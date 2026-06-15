@@ -1223,13 +1223,14 @@ async function getEmployeeAvailability(req: Request, res: Response) {
       exactDaysLeftParam !== "" &&
       !isNaN(parsedExactDaysLeft);
 
-    // daysLeft uses max-range (<= N) filtering; exactDaysLeft uses exact-day match.
+    // daysLeft and exactDaysLeft both filter expiring/gap rows by days remaining (<= N).
+    // exactDaysLeft is kept for portal compatibility; exact-day matching is applied client-side.
     const effectiveDaysLeftFilter = daysLeftParam
       ? daysLeftParam
       : hasExactDaysLeft
         ? String(parsedExactDaysLeft)
         : undefined;
-    const useExactDaysMatch = !daysLeftParam && hasExactDaysLeft;
+    const useExactDaysMatch = false;
 
     const guards = await User.find({
       companyId,
