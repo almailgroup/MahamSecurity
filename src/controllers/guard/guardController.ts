@@ -64,23 +64,27 @@ const requiresCivilIdExpiryDate = (civilId: unknown, civilIdExpiryDate: unknown)
 
 const CLEARED_SITE_FILTER_VALUES = new Set(["", "all", "null", "undefined", "none"]);
 
-async function rollbackIncompleteGuardCreation(userId: Types.ObjectId) {
+async function rollbackIncompleteGuardCreation(userId: Types.ObjectId, session: mongoose.ClientSession) {
   try {
-    const guardProfile = await Guard.findOne({ user: userId }).select("_id").lean();
+    const guardProfile = await Guard.findOne({ user: userId })
+      .select("_id")
+      .session(session)
+      .lean();
     const guardProfileId = guardProfile?._id;
+
+    if (session.inTransaction()) {
+      await session.abortTransaction();
+    }
 
     const cleanupTasks: Promise<unknown>[] = [
       Document.deleteMany({ user: userId }),
-      PayrollSetting.deleteMany({ guard: userId }),
       DailyAttendance.deleteMany({ guardId: userId }),
     ];
 
     if (guardProfileId) {
       cleanupTasks.push(WeekoffPlan.deleteMany({ guard: guardProfileId }));
-      cleanupTasks.push(Guard.deleteOne({ _id: guardProfileId }));
     }
 
-    cleanupTasks.push(User.deleteOne({ _id: userId }));
     await Promise.allSettled(cleanupTasks);
   } catch (rollbackError) {
     console.error("Failed to rollback incomplete guard creation", rollbackError);
@@ -104,7 +108,9 @@ async function createGuard(req: Request, res: Response) {
   }
   let createdUserId: Types.ObjectId | null = null;
   let guardCreationCompleted = false;
+  const session = await mongoose.startSession();
   try {
+    session.startTransaction();
     console.log("req.body :", req.body);
     const {
       name,
@@ -232,7 +238,7 @@ async function createGuard(req: Request, res: Response) {
     };
 
     // Create user
-    const user = await User.create(userPayload);
+    const [user] = await User.create([userPayload], { session });
     createdUserId = user._id as Types.ObjectId;
 
     // Create documents if guardDocument array exists
@@ -245,8 +251,8 @@ async function createGuard(req: Request, res: Response) {
 
     let resolvedSelfieReminderInterval =
       selfieReminderInterval !== undefined &&
-      selfieReminderInterval !== null &&
-      selfieReminderInterval !== ""
+        selfieReminderInterval !== null &&
+        selfieReminderInterval !== ""
         ? Number(selfieReminderInterval)
         : undefined;
     if (resolvedSelfieReminderInterval === undefined) {
@@ -287,7 +293,7 @@ async function createGuard(req: Request, res: Response) {
 
     const attendanceTz = await getCompanyAttendanceTimezone(companyIdFromUser.toString());
     const normalizedJoinDate = normalizeJoinDateToStoredInstant(joinDate, attendanceTz);
-    const createdGuard = await Guard.create({ ...guardPayload, joinDate: normalizedJoinDate });
+    const [createdGuard] = await Guard.create([{ ...guardPayload, joinDate: normalizedJoinDate }], { session });
     await upsertYearWiseWeekoffPlans(createdGuard._id, req.body.weekoffDates, attendanceTz);
 
     const payrollDefaults = {
@@ -308,7 +314,7 @@ async function createGuard(req: Request, res: Response) {
       },
     };
 
-    await PayrollSetting.create(payrollDefaults);
+    await PayrollSetting.create([payrollDefaults], { session });
 
     const joinDayYmd =
       typeof joinDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(joinDate.trim())
@@ -325,6 +331,7 @@ async function createGuard(req: Request, res: Response) {
         joinDayReferenceInstant
       );
     }
+    await session.commitTransaction();
     guardCreationCompleted = true;
     const findCmp: any = await Company.findOne({
       company: companyIdFromUser,
@@ -341,7 +348,9 @@ async function createGuard(req: Request, res: Response) {
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "guard.Guard_created");
   } catch (error: any) {
     if (createdUserId && !guardCreationCompleted) {
-      await rollbackIncompleteGuardCreation(createdUserId);
+      await rollbackIncompleteGuardCreation(createdUserId, session);
+    } else if (session.inTransaction()) {
+      await session.abortTransaction();
     }
     if (
       error?.code === 11000 &&
@@ -362,6 +371,7 @@ async function createGuard(req: Request, res: Response) {
       error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
     );
   } finally {
+    session.endSession();
     if (lock) {
       await releaseLock(lock);
     }
