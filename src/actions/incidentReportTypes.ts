@@ -42,6 +42,7 @@ export interface IncidentReportListPayload {
     search?: string;
     companyId: string;
     siteId: string;
+    guardId: string;
 }
 
 export interface DataResponse {

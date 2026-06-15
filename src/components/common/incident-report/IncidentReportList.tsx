@@ -10,10 +10,11 @@ import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/comp
 import { DataTable } from "../tables/DataTable";
 import Loading from "../loader";
 import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
+import { GuardSearchSelect } from "@/components/common/guard/GuardSearchSelect";
 import { listIncidentReportsApi } from "@/actions/incidentReportAction";
 import type { IncidentReportPayload } from "@/actions/incidentReportTypes";
 import { sitesList } from "@/actions/siteAction";
-import { getProfile } from "@/actions/authAction";
+import { getGuardList, getProfile } from "@/actions/authAction";
 import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
@@ -69,6 +70,7 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
     const [limit, setLimit] = useState(10);
     const [total, setTotal] = useState(0);
     const [siteId, setSiteId] = useState("");
+    const [guardId, setGuardId] = useState("");
     const [openResponseModal, setOpenResponseModal] = useState(false);
     const [selectedReport, setSelectedReport] = useState<IncidentReportPayload | null>(null);
 
@@ -114,14 +116,32 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
         }
     );
 
+    const { data: guardData } = useQuery(
+        useMemo(() => ["guard-list-for-incident-reports", resolvedSiteId], [resolvedSiteId]),
+        async () => {
+            const response = await getGuardList({
+                siteId: resolvedSiteId || undefined,
+            });
+            if (response?.status === 2) {
+                handleApiError(response);
+            }
+            return response?.data;
+        },
+        {
+            enabled:
+                adminData?.userType !== UserType.SUPERVISOR || permissions.includes("guard_list"),
+            refetchOnWindowFocus: false,
+        }
+    );
+
     const {
         data: listData,
         isFetching,
         isError,
     } = useQuery(
         useMemo(
-            () => ["incident-reports-list", currentPage, limit, searchText, companyId, resolvedSiteId],
-            [currentPage, limit, searchText, companyId, resolvedSiteId]
+            () => ["incident-reports-list", currentPage, limit, searchText, companyId, resolvedSiteId, guardId],
+            [currentPage, limit, searchText, companyId, resolvedSiteId, guardId]
         ),
         async () => {
             const response = await listIncidentReportsApi({
@@ -130,6 +150,7 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
                 search: searchText,
                 companyId,
                 siteId: resolvedSiteId,
+                guardId,
             });
 
             if (response?.status === 2) {
@@ -261,6 +282,8 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
 
     const showSiteFilter =
         !isSiteUser && (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list"));
+    const showGuardFilter =
+        adminData?.userType !== UserType.SUPERVISOR || permissions.includes("guard_list");
 
     if (!companyId && !(isSiteUser && resolvedSiteId)) {
         return (
@@ -297,21 +320,42 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
                         </div>
                     }
                     headerFilters={
-                        showSiteFilter ? (
-                            <GuardSiteSearchSelect
-                                sites={siteData || []}
-                                value={siteId || "all"}
-                                onChange={(value: string) => {
-                                    setSiteId(value === "all" ? "" : value);
-                                    setCurrentPage(1);
-                                }}
-                                placeholder={t("shifting.select_site")}
-                                searchPlaceholder={t("guard_module.search_site_here")}
-                                noResultsText={t("general_module.no_sites_found")}
-                                extraOption={{ _id: "all", name: t("common.all") }}
-                                clearSentinelId="all"
-                                triggerClassName="input-class text-muted w-[160px] h-10 text-sm"
-                            />
+                        showSiteFilter || showGuardFilter ? (
+                            <>
+                                {showSiteFilter && (
+                                    <GuardSiteSearchSelect
+                                        sites={siteData || []}
+                                        value={siteId || "all"}
+                                        onChange={(value: string) => {
+                                            setSiteId(value === "all" ? "" : value);
+                                            setGuardId("");
+                                            setCurrentPage(1);
+                                        }}
+                                        placeholder={t("shifting.select_site")}
+                                        searchPlaceholder={t("guard_module.search_site_here")}
+                                        noResultsText={t("general_module.no_sites_found")}
+                                        extraOption={{ _id: "all", name: t("common.all") }}
+                                        clearSentinelId="all"
+                                        triggerClassName="input-class text-muted w-[160px] h-10 text-sm"
+                                    />
+                                )}
+                                {showGuardFilter && (
+                                    <GuardSearchSelect
+                                        guards={guardData || []}
+                                        value={guardId || "all"}
+                                        onChange={(value: string) => {
+                                            setGuardId(value === "all" ? "" : value);
+                                            setCurrentPage(1);
+                                        }}
+                                        placeholder={t("scheduling.select_guard")}
+                                        searchPlaceholder={t("guard_module.search_site_here")}
+                                        noResultsText={t("general_module.no_guards_found")}
+                                        extraOption={{ _id: "all", name: t("common.all") }}
+                                        clearSentinelId="all"
+                                        triggerClassName="input-class text-muted w-[160px] h-10 text-sm"
+                                    />
+                                )}
+                            </>
                         ) : undefined
                     }
                 />
