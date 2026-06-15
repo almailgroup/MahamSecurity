@@ -320,18 +320,42 @@ async function createGuard(req: Request, res: Response) {
     if (session.inTransaction()) {
       await session.abortTransaction();
     }
-    // if (
-    //   error?.code === 11000 &&
-    //   (error?.keyPattern?.guardNumber !== undefined ||
-    //     error?.keyValue?.guardNumber !== undefined)
-    // ) {
-    //   return await prepareErrorResponse(
-    //     req,
-    //     res,
-    //     "guard.Guard_number_already_exists",
-    //     StatusCodes.BAD_REQUEST
-    //   );
-    // }
+    if (
+      error?.code === 11000 &&
+      (error?.keyPattern?.guardNumber !== undefined ||
+        error?.keyValue?.guardNumber !== undefined)
+    ) {
+      return await prepareErrorResponse(
+        req,
+        res,
+        "guard.Guard_number_already_exists",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+    if (
+      error?.code === 11000 &&
+      (error?.keyPattern?.email !== undefined ||
+        error?.keyValue?.email !== undefined)
+    ) {
+      return await prepareErrorResponse(
+        req,
+        res,
+        "guard.Email_already_exists",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+    if (
+      error?.code === 11000 &&
+      (error?.keyPattern?.mobile !== undefined ||
+        error?.keyValue?.mobile !== undefined)
+    ) {
+      return await prepareErrorResponse(
+        req,
+        res,
+        "guard.Mobile_already_exists",
+        StatusCodes.BAD_REQUEST
+      );
+    }
     return await prepareErrorResponse(
       req,
       res,
@@ -1219,6 +1243,30 @@ async function updateGuard(req: Request, res: Response) {
         req,
         res,
         "guard.Guard_number_already_exists",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+    if (
+      error?.code === 11000 &&
+      (error?.keyPattern?.email !== undefined ||
+        error?.keyValue?.email !== undefined)
+    ) {
+      return await prepareErrorResponse(
+        req,
+        res,
+        "guard.Email_already_exists",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+    if (
+      error?.code === 11000 &&
+      (error?.keyPattern?.mobile !== undefined ||
+        error?.keyValue?.mobile !== undefined)
+    ) {
+      return await prepareErrorResponse(
+        req,
+        res,
+        "guard.Mobile_already_exists",
         StatusCodes.BAD_REQUEST
       );
     }
