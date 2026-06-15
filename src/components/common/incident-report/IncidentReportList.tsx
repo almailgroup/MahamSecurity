@@ -22,6 +22,7 @@ import { handleApiError } from "@/lib/validation";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import IncidentReportResponseModal from "./IncidentReportResponseModal";
+import { getIncidentReportStatusInfo } from "./incidentReportStatus";
 
 interface IncidentReportListProps {
     t: (key: string) => string;
@@ -190,14 +191,6 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
         setSelectedReport(null);
     };
 
-    const statusMap: Record<string, { label: string; variant: "lightWarning" | "lightPrimary" | "lightSuccess" | "lightDanger" | "light" }> =
-        {
-            "1": { label: t("incident_report.status_pending"), variant: "lightWarning" },
-            "2": { label: t("incident_report.status_in_progress"), variant: "lightPrimary" },
-            "3": { label: t("incident_report.status_resolved"), variant: "lightSuccess" },
-            "4": { label: t("incident_report.status_rejected"), variant: "lightDanger" },
-        };
-
     const columns: ColumnDef<IncidentReportPayload>[] = [
         {
             accessorKey: "id",
@@ -252,8 +245,7 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
             accessorKey: "status",
             header: t("general_module.status"),
             cell: ({ row }) => {
-                const statusKey = String(row.original.status ?? "");
-                const statusInfo = statusMap[statusKey] || { label: t("incident_report.status_unknown"), variant: "light" as const };
+                const statusInfo = getIncidentReportStatusInfo(row.original.status, t);
                 return <Badge variant={statusInfo.variant}>{statusInfo.label}</Badge>;
             },
         },

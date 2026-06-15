@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ChevronLeft } from "lucide-react";
 import type { IncidentReportPayload, IncidentReportResponse } from "@/actions/incidentReportTypes";
 import IncidentReportAttachments from "./IncidentReportAttachments";
+import { getIncidentReportActionLabel } from "./incidentReportStatus";
 
 interface IncidentReportResponseModalProps {
     open: boolean;
@@ -14,19 +15,7 @@ interface IncidentReportResponseModalProps {
 }
 
 const formatAction = (action: IncidentReportResponse["action"], t: (key: string) => string) => {
-    if (action === undefined || action === null || action === "") {
-        return "-";
-    }
-
-    const actionMap: Record<string, string> = {
-        "1": t("incident_report.action_pending"),
-        "2": t("incident_report.action_in_progress"),
-        "3": t("incident_report.action_resolved"),
-        "4": t("incident_report.action_rejected"),
-    };
-
-    const actionKey = String(action);
-    return actionMap[actionKey] || String(action);
+    return getIncidentReportActionLabel(action, t);
 };
 
 const ResponseSection = ({

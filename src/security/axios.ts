@@ -239,6 +239,7 @@ const ADMIN_API_URL = {
 
    // Incident Report Module
    listIncidentReports: path(BASE_URL, "/incident-report/list-incident-reports"),
+   createIncidentReport: path(BASE_URL, "/incident-report/create-incident-report"),
 };
 
 export { ADMIN_API_URL, AUTH_API_URL };
