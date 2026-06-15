@@ -66,7 +66,7 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const [siteFilter, setSiteFilter] = useState("");
 
     const userType = Number(adminData?.userType);
-    const isAuthReady = adminData && typeof adminData === "object";
+    const isAuthReady = Boolean(adminData && typeof adminData === "object");
 
     const showSiteFilter =
         userType !== UserType.SITES &&

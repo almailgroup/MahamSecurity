@@ -239,6 +239,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
             : [],
       },
       validateOnBlur: false,
+      validateOnChange: false,
       validate: createZodValidator(schema),
       onSubmit: async (values) => {
          console.log("Form values:", values);

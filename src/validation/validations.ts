@@ -532,19 +532,13 @@ export const addGuardValidationSchema = (t: any) =>
       notes: z.preprocess(
          (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
          z
-            .string({ required_error: t("guard_module.notes_required") })
+            .string()
             .min(2, { message: t("guard_module.notes_min") })
             .max(255, { message: t("guard_module.notes_max") })
+            .optional()
       ),
 
-      nationality: z.preprocess(
-         (val) => (val === "" ? undefined : val),
-         z
-            .string({ required_error: t("guard_module.nationality_required") })
-            .trim()
-            .min(2, { message: t("guard_module.nationality_min") })
-            .max(100, { message: t("guard_module.nationality_max") })
-      ),
+      nationality: z.string().nonempty({ message: t("guard_module.nationality_required") }),
 
       civilId: z.preprocess(
          (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
@@ -656,10 +650,10 @@ export const addGuardValidationSchema = (t: any) =>
             .optional()
       ),
 
-      siteId: z.preprocess(
-         (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
-         z.string().min(24, { message: t("guard_module.default_site_invalid") }).max(24).optional()
-      ),
+      siteId: z
+         .string()
+         .trim()
+         .min(1, { message: t("scheduling.site_required") }),
       selfieReminderInterval: z.preprocess(
          (val) => {
             if (val === "" || val === undefined || val === null) return undefined;
@@ -686,12 +680,11 @@ export const addGuardValidationSchema = (t: any) =>
             return s === "" ? undefined : s;
          },
          z
-            .string({
-               required_error: t("guard_module.height_required"),
-            })
+            .string()
             .regex(/^\d{1,3}(\.\d{1,2})?$/, { message: t("guard_module.height_invalid") })
             .refine((val) => Number(val) > 0, { message: t("guard_module.height_invalid") })
             .refine((val) => Number(val) <= 272, { message: t("guard_module.height_max") })
+            .optional()
       ),
 
       weight: z.preprocess(
@@ -701,12 +694,11 @@ export const addGuardValidationSchema = (t: any) =>
             return s === "" ? undefined : s;
          },
          z
-            .string({
-               required_error: t("guard_module.weight_required"),
-            })
+            .string()
             .regex(/^\d{1,3}(\.\d{1,2})?$/, { message: t("guard_module.weight_invalid") })
             .refine((val) => Number(val) > 0, { message: t("guard_module.weight_invalid") })
             .refine((val) => Number(val) <= 500, { message: t("guard_module.weight_max") })
+            .optional()
       ),
       guardDocument: z
          .array(
@@ -969,19 +961,13 @@ export const updateGuardValidationSchema = (t: any) =>
       notes: z.preprocess(
          (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
          z
-            .string({ required_error: t("guard_module.notes_required") })
+            .string()
             .min(2, { message: t("guard_module.notes_min") })
             .max(255, { message: t("guard_module.notes_max") })
+            .optional()
       ),
 
-      nationality: z.preprocess(
-         (val) => (val === "" ? undefined : val),
-         z
-            .string({ required_error: t("guard_module.nationality_required") })
-            .trim()
-            .min(2, { message: t("guard_module.nationality_min") })
-            .max(100, { message: t("guard_module.nationality_max") })
-      ),
+      nationality: z.string().nonempty({ message: t("guard_module.nationality_required") }),
 
       civilId: z.preprocess(
          (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
@@ -1093,10 +1079,10 @@ export const updateGuardValidationSchema = (t: any) =>
             .optional()
       ),
 
-      siteId: z.preprocess(
-         (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
-         z.string().min(24, { message: t("guard_module.default_site_invalid") }).max(24).optional()
-      ),
+      siteId: z
+         .string()
+         .trim()
+         .min(1, { message: t("scheduling.site_required") }),
       selfieReminderInterval: z.preprocess(
          (val) => {
             if (val === "" || val === undefined || val === null) return undefined;
@@ -1123,12 +1109,11 @@ export const updateGuardValidationSchema = (t: any) =>
             return s === "" ? undefined : s;
          },
          z
-            .string({
-               required_error: t("guard_module.height_required"),
-            })
+            .string()
             .regex(/^\d{1,3}(\.\d{1,2})?$/, { message: t("guard_module.height_invalid") })
             .refine((val) => Number(val) > 0, { message: t("guard_module.height_invalid") })
             .refine((val) => Number(val) <= 272, { message: t("guard_module.height_max") })
+            .optional()
       ),
 
       weight: z.preprocess(
@@ -1138,12 +1123,11 @@ export const updateGuardValidationSchema = (t: any) =>
             return s === "" ? undefined : s;
          },
          z
-            .string({
-               required_error: t("guard_module.weight_required"),
-            })
+            .string()
             .regex(/^\d{1,3}(\.\d{1,2})?$/, { message: t("guard_module.weight_invalid") })
             .refine((val) => Number(val) > 0, { message: t("guard_module.weight_invalid") })
             .refine((val) => Number(val) <= 500, { message: t("guard_module.weight_max") })
+            .optional()
       ),
 
       guardDocument: z

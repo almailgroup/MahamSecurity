@@ -5,3 +5,4 @@ export const GUARD_FULL_WIDTH_ROW_CLASS = "col-span-2";
 export const GUARD_PAIRED_ROW_CLASS = "col-span-2 grid gap-4 grid-cols-2";
 export const GUARD_JOIN_WEEKOFF_ROW_CLASS =
     "col-span-2 grid grid-cols-2 gap-x-4 gap-y-0 [grid-template-rows:auto_auto_auto]";
+export const GUARD_ADDRESS_SECTION_CLASS = "rounded-md border border-input p-4 space-y-4";

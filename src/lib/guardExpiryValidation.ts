@@ -1,4 +1,5 @@
 import type { ZodSchema } from "zod";
+import { MAX_WEEK_OFF_DAYS } from "@/lib/weekOffDays";
 
 export type GuardConditionalExpiryValues = {
     civilId?: string | null;
@@ -46,6 +47,17 @@ export const getGuardConditionalExpiryErrors = (
     return errors;
 };
 
+export const getGuardWeekOffDaysErrors = (
+    values: { weekOffDays?: number[] },
+    t: (key: string) => string
+): Record<string, string> => {
+    const days = values.weekOffDays ?? [];
+    if (days.length > MAX_WEEK_OFF_DAYS) {
+        return { weekOffDays: t("guard_module.weekoff_max_days_exceeded") };
+    }
+    return {};
+};
+
 const zodIssuesToFieldErrors = (error: unknown): Record<string, string> => {
     const issues = (error as { issues?: { path: (string | number)[]; message: string }[] })?.issues ?? [];
     return issues.reduce<Record<string, string>>((acc, issue) => {
@@ -59,15 +71,13 @@ const zodIssuesToFieldErrors = (error: unknown): Record<string, string> => {
 
 export const createGuardFormValidator = <T extends Record<string, unknown> = Record<string, unknown>>(
     schema: ZodSchema,
-    t: (key: string) => string,
-    options?: { checkPassport?: boolean }
+    t: (key: string) => string
 ) => {
     return async (values: T) => {
-        const conditionalErrors = getGuardConditionalExpiryErrors(
-            values as GuardConditionalExpiryValues,
-            t,
-            options
-        );
+        const conditionalErrors = {
+            ...getGuardConditionalExpiryErrors(values as GuardConditionalExpiryValues, t),
+            ...getGuardWeekOffDaysErrors(values as { weekOffDays?: number[] }, t),
+        };
 
         try {
             schema.parse(values);
