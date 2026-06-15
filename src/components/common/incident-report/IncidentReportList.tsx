@@ -9,12 +9,10 @@ import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { DataTable } from "../tables/DataTable";
 import Loading from "../loader";
-import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
 import { GuardSearchSelect } from "@/components/common/guard/GuardSearchSelect";
 import { listIncidentReportsApi } from "@/actions/incidentReportAction";
-import type { IncidentReportPayload } from "@/actions/incidentReportTypes";
-import { sitesList } from "@/actions/siteAction";
-import { getGuardList, getProfile } from "@/actions/authAction";
+import type { IncidentReportListPayload, IncidentReportPayload } from "@/actions/incidentReportTypes";
+import { getGuardList } from "@/actions/authAction";
 import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
@@ -29,40 +27,66 @@ interface IncidentReportListProps {
     lng: string;
 }
 
-const resolveIncidentReportIds = (adminData: any, filterSiteId: string, profileData?: any) => {
+const resolveListContextId = (adminData: any) => {
     const userType = adminData?.userType;
 
     if (userType === UserType.SITES) {
         return {
-            companyId:
-                adminData?.companyId ||
-                adminData?.company?._id ||
-                profileData?.companyId ||
-                profileData?.company?._id ||
-                profileData?.company ||
-                "",
-            siteId: adminData?._id || adminData?.id || "",
-        };
-    }
-
-    if (userType === UserType.COMPANY) {
-        return {
-            companyId: adminData?._id || adminData?.id || "",
-            siteId: filterSiteId,
+            isSiteContext: true,
+            contextId: adminData?._id || adminData?.id || "",
         };
     }
 
     if (userType === UserType.SUPERVISOR) {
         return {
-            companyId: adminData?.companyId || adminData?.company?._id || adminData?._id || adminData?.id || "",
-            siteId: filterSiteId,
+            isSiteContext: false,
+            contextId:
+                adminData?.companyId ||
+                adminData?.company?._id ||
+                adminData?._id ||
+                adminData?.id ||
+                "",
         };
     }
 
     return {
-        companyId: adminData?._id || adminData?.id || "",
-        siteId: filterSiteId,
+        isSiteContext: false,
+        contextId: adminData?._id || adminData?.id || "",
     };
+};
+
+const buildListRequestParams = ({
+    isSiteContext,
+    contextId,
+    currentPage,
+    limit,
+    searchText,
+    guardId,
+}: {
+    isSiteContext: boolean;
+    contextId: string;
+    currentPage: number;
+    limit: number;
+    searchText: string;
+    guardId: string;
+}): IncidentReportListPayload => {
+    const params: IncidentReportListPayload = {
+        page: currentPage,
+        limit,
+        search: searchText,
+    };
+
+    if (guardId) {
+        params.guardId = guardId;
+    }
+
+    if (isSiteContext) {
+        params.siteId = contextId;
+    } else {
+        params.companyId = contextId;
+    }
+
+    return params;
 };
 
 const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
@@ -70,7 +94,6 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [total, setTotal] = useState(0);
-    const [siteId, setSiteId] = useState("");
     const [guardId, setGuardId] = useState("");
     const [openResponseModal, setOpenResponseModal] = useState(false);
     const [selectedReport, setSelectedReport] = useState<IncidentReportPayload | null>(null);
@@ -80,49 +103,14 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
     const { permissions } = permissionProvider();
     const companyTimezone = adminData?.attendanceTimezone ?? "";
     const isSiteUser = adminData?.userType === UserType.SITES;
-
-    const { data: profileData } = useQuery(
-        useMemo(() => ["adminProfile", "incident-reports"], []),
-        async () => {
-            const response = await getProfile();
-            if (response?.status === 2) {
-                handleApiError(response);
-                return null;
-            }
-            return response?.data;
-        },
-        {
-            enabled: isSiteUser,
-            refetchOnWindowFocus: false,
-            staleTime: 60_000,
-        }
-    );
-
-    const { companyId, siteId: resolvedSiteId } = resolveIncidentReportIds(adminData, siteId, profileData);
-
-    const { data: siteData } = useQuery(
-        useMemo(() => ["siteListForIncidentReports"], []),
-        async () => {
-            const response = await sitesList({});
-            if (response?.status === 2) {
-                handleApiError(response);
-            }
-            return response?.data;
-        },
-        {
-            enabled:
-                !isSiteUser &&
-                (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")),
-            refetchOnWindowFocus: false,
-        }
-    );
+    const { isSiteContext, contextId } = resolveListContextId(adminData);
 
     const { data: guardData } = useQuery(
-        useMemo(() => ["guard-list-for-incident-reports", resolvedSiteId], [resolvedSiteId]),
+        useMemo(() => ["guard-list-for-incident-reports", isSiteContext, contextId], [isSiteContext, contextId]),
         async () => {
-            const response = await getGuardList({
-                siteId: resolvedSiteId || undefined,
-            });
+            const response = await getGuardList(
+                isSiteContext ? { siteId: contextId } : {}
+            );
             if (response?.status === 2) {
                 handleApiError(response);
             }
@@ -130,9 +118,23 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
         },
         {
             enabled:
-                adminData?.userType !== UserType.SUPERVISOR || permissions.includes("guard_list"),
+                !!contextId &&
+                (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("guard_list")),
             refetchOnWindowFocus: false,
         }
+    );
+
+    const listRequestParams = useMemo(
+        () =>
+            buildListRequestParams({
+                isSiteContext,
+                contextId,
+                currentPage,
+                limit,
+                searchText,
+                guardId,
+            }),
+        [isSiteContext, contextId, currentPage, limit, searchText, guardId]
     );
 
     const {
@@ -141,18 +143,19 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
         isError,
     } = useQuery(
         useMemo(
-            () => ["incident-reports-list", currentPage, limit, searchText, companyId, resolvedSiteId, guardId],
-            [currentPage, limit, searchText, companyId, resolvedSiteId, guardId]
+            () => [
+                "incident-reports-list",
+                isSiteContext,
+                contextId,
+                currentPage,
+                limit,
+                searchText,
+                guardId,
+            ],
+            [isSiteContext, contextId, currentPage, limit, searchText, guardId]
         ),
         async () => {
-            const response = await listIncidentReportsApi({
-                page: currentPage,
-                limit,
-                search: searchText,
-                companyId,
-                siteId: resolvedSiteId,
-                guardId,
-            });
+            const response = await listIncidentReportsApi(listRequestParams);
 
             if (response?.status === 2) {
                 handleApiError(response);
@@ -162,7 +165,7 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
             return response?.data || [];
         },
         {
-            enabled: !!companyId || (isSiteUser && !!resolvedSiteId),
+            enabled: !!contextId,
             refetchOnWindowFocus: false,
         }
     );
@@ -272,15 +275,13 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
         },
     ];
 
-    const showSiteFilter =
-        !isSiteUser && (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list"));
     const showGuardFilter =
         adminData?.userType !== UserType.SUPERVISOR || permissions.includes("guard_list");
 
-    if (!companyId && !(isSiteUser && resolvedSiteId)) {
+    if (!contextId) {
         return (
             <div className="flex items-center justify-center min-h-[300px] text-muted-foreground">
-                {isSiteUser && !profileData ? <Loading /> : t("incident_report.missing_context")}
+                {t("incident_report.missing_context")}
             </div>
         );
     }
@@ -312,42 +313,21 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
                         </div>
                     }
                     headerFilters={
-                        showSiteFilter || showGuardFilter ? (
-                            <>
-                                {showSiteFilter && (
-                                    <GuardSiteSearchSelect
-                                        sites={siteData || []}
-                                        value={siteId || "all"}
-                                        onChange={(value: string) => {
-                                            setSiteId(value === "all" ? "" : value);
-                                            setGuardId("");
-                                            setCurrentPage(1);
-                                        }}
-                                        placeholder={t("shifting.select_site")}
-                                        searchPlaceholder={t("guard_module.search_site_here")}
-                                        noResultsText={t("general_module.no_sites_found")}
-                                        extraOption={{ _id: "all", name: t("common.all") }}
-                                        clearSentinelId="all"
-                                        triggerClassName="input-class text-muted w-[160px] h-10 text-sm"
-                                    />
-                                )}
-                                {showGuardFilter && (
-                                    <GuardSearchSelect
-                                        guards={guardData || []}
-                                        value={guardId || "all"}
-                                        onChange={(value: string) => {
-                                            setGuardId(value === "all" ? "" : value);
-                                            setCurrentPage(1);
-                                        }}
-                                        placeholder={t("scheduling.select_guard")}
-                                        searchPlaceholder={t("guard_module.search_site_here")}
-                                        noResultsText={t("general_module.no_guards_found")}
-                                        extraOption={{ _id: "all", name: t("common.all") }}
-                                        clearSentinelId="all"
-                                        triggerClassName="input-class text-muted w-[160px] h-10 text-sm"
-                                    />
-                                )}
-                            </>
+                        showGuardFilter ? (
+                            <GuardSearchSelect
+                                guards={guardData || []}
+                                value={guardId || "all"}
+                                onChange={(value: string) => {
+                                    setGuardId(value === "all" ? "" : value);
+                                    setCurrentPage(1);
+                                }}
+                                placeholder={t("scheduling.select_guard")}
+                                searchPlaceholder={t("guard_module.search_site_here")}
+                                noResultsText={t("general_module.no_guards_found")}
+                                extraOption={{ _id: "all", name: t("common.all") }}
+                                clearSentinelId="all"
+                                triggerClassName="input-class text-muted w-[160px] h-10 text-sm"
+                            />
                         ) : undefined
                     }
                 />

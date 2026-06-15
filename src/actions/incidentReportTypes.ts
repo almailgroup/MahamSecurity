@@ -49,9 +49,9 @@ export interface IncidentReportListPayload {
     page?: number;
     limit?: number;
     search?: string;
-    companyId: string;
-    siteId: string;
-    guardId: string;
+    companyId?: string;
+    siteId?: string;
+    guardId?: string;
 }
 
 export interface CreateIncidentReportPayload {

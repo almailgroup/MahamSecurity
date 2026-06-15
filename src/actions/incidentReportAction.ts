@@ -7,7 +7,12 @@ import { withDefaultIncidentReportStatus } from "@/actions/incidentReportTypes";
 
 export async function listIncidentReportsApi(params: IncidentReportListPayload) {
     try {
-        const response = await createAxiosPrivate().get(ADMIN_API_URL.listIncidentReports, { params });
+        const queryParams = Object.fromEntries(
+            Object.entries(params).filter(([, value]) => value !== undefined && value !== "")
+        );
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.listIncidentReports, {
+            params: queryParams,
+        });
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;
     } catch (error: any) {
