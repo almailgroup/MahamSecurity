@@ -6,94 +6,132 @@ import { ProfileUpdateStatus, NotificationType, IsSiteTransfer } from "../utils/
 import { sendNotification } from "../controllers/notification/notificationController";
 import { Company } from "../models/companyModel";
 import { Scheduling } from "../models/schedulingModel";
+import { acquireLock, releaseLock } from "../utils/redisLock";
 import moment from "moment-timezone";
 
-let isProfileUpdateRequestCronRunning = false;
+const DEFAULT_PROFILE_UPDATE_THRESHOLD_MINUTES = 2880;
+const ESCALATION_CRON_LOCK_KEY = "lock:profile-update:cron:escalation";
+const ESCALATION_CRON_LOCK_TTL_MS = 5 * 60 * 1000; // slightly under 30-min schedule
 
 const processProfileUpdateRequestEscalation = async () => {
-  if (isProfileUpdateRequestCronRunning) {
-    console.log("Profile update request cron skipped: previous run still in progress");
+  const lock = await acquireLock(ESCALATION_CRON_LOCK_KEY, ESCALATION_CRON_LOCK_TTL_MS);
+  if (!lock) {
+    console.log("Profile update request escalation cron skipped: lock not acquired");
     return;
   }
 
-  isProfileUpdateRequestCronRunning = true;
-
   try {
     const now = new Date();
+    const nowMs = now.getTime();
 
-    // Find requests that are pending at the site supervisor stage
     const pendingRequests = await ProfileUpdateRequest.find({
       status: ProfileUpdateStatus.PENDING,
       siteStatus: ProfileUpdateStatus.PENDING,
+    })
+      .select("_id guardId companyId siteId createdAt")
+      .lean();
+
+    if (!pendingRequests.length) {
+      return;
+    }
+
+    const companyIds = [...new Set(pendingRequests.map((request) => request.companyId))];
+    const settings = await CompnaySetting.find({
+      companyId: { $in: companyIds },
+      isDeleted: 0,
+    })
+      .select("companyId profileUpdateThreshold")
+      .lean();
+
+    const thresholdByCompanyId = new Map<string, number>(
+      settings.map((setting) => [
+        String(setting.companyId),
+        setting.profileUpdateThreshold ?? DEFAULT_PROFILE_UPDATE_THRESHOLD_MINUTES,
+      ])
+    );
+
+    const thresholdExpiredRequests = pendingRequests.filter((request) => {
+      const thresholdMinutes =
+        thresholdByCompanyId.get(String(request.companyId)) ?? DEFAULT_PROFILE_UPDATE_THRESHOLD_MINUTES;
+      const createdAtMs = new Date(request.createdAt).getTime();
+      return createdAtMs + thresholdMinutes * 60 * 1000 <= nowMs;
     });
-    // console.log("pendingRequests", pendingRequests);
 
-    for (const request of pendingRequests) {
-      // Verify Company and Site/Supervisor are active and not deleted
-      const companyUser = await User.findOne({
-        _id: request.companyId,
-        isActive: 1,
-        isDeleted: 0,
-      });
+    if (!thresholdExpiredRequests.length) {
+      return;
+    }
 
-      const siteUser = await User.findOne({
-        _id: request.siteId,
-        isActive: 1,
-        isDeleted: 0,
-      });
+    const relatedUserIds = new Set<string>();
+    for (const request of thresholdExpiredRequests) {
+      relatedUserIds.add(String(request.companyId));
+      relatedUserIds.add(String(request.siteId));
+      relatedUserIds.add(String(request.guardId));
+    }
 
-      const guardUser = await User.findOne({
-        _id: request.guardId,
-        isActive: 1,
-        isDeleted: 0,
-      });
+    const activeUsers = await User.find({
+      _id: { $in: [...relatedUserIds] },
+      isActive: 1,
+      isDeleted: 0,
+    })
+      .select("_id name companyId")
+      .lean();
+
+    const activeUserById = new Map(activeUsers.map((user) => [String(user._id), user]));
+
+    const requestsToEscalate = thresholdExpiredRequests.filter((request) => {
+      const companyUser = activeUserById.get(String(request.companyId));
+      const siteUser = activeUserById.get(String(request.siteId));
+      const guardUser = activeUserById.get(String(request.guardId));
 
       if (!companyUser || !siteUser || !guardUser) {
-        continue;
+        return false;
       }
 
-      // Verify guard still belongs to the same company
-      if (String(guardUser.companyId) !== String(request.companyId)) {
-        continue;
-      }
+      return String(guardUser.companyId) === String(request.companyId);
+    });
 
-      // Look up the threshold from settings
-      const setting = await CompnaySetting.findOne({
-        companyId: request.companyId,
-        isDeleted: 0,
-      });
+    if (!requestsToEscalate.length) {
+      return;
+    }
 
-      const thresholdMinutes = setting && setting.profileUpdateThreshold !== undefined ? setting.profileUpdateThreshold : 2880;
-      const createdAtTime = new Date((request as any).createdAt).getTime();
+    await ProfileUpdateRequest.bulkWrite(
+      requestsToEscalate.map((request) => ({
+        updateOne: {
+          filter: {
+            _id: request._id,
+            status: ProfileUpdateStatus.PENDING,
+            siteStatus: ProfileUpdateStatus.PENDING,
+          },
+          update: {
+            $set: {
+              siteStatus: ProfileUpdateStatus.ESCALATED,
+              escalatedAt: now,
+            },
+          },
+        },
+      }))
+    );
 
-      // Check if threshold time has passed since createdAt
-      if (createdAtTime + thresholdMinutes * 60 * 1000 <= now.getTime()) {
-        // Update statuses and set the escalatedAt time
-        request.siteStatus = ProfileUpdateStatus.ESCALATED;
-        request.escalatedAt = now;
-        await request.save();
-
-        // Get guard user name for notification message
-        const guardUser = await User.findById(request.guardId).select("name");
-
-        // Send notification to Company
+    await Promise.allSettled(
+      requestsToEscalate.map(async (request) => {
+        const guardUser = activeUserById.get(String(request.guardId));
         try {
           await sendNotification({
-            senderId: request.siteId.toString(),
-            recipientId: request.companyId.toString(),
+            senderId: String(request.siteId),
+            recipientId: String(request.companyId),
             notificationType: NotificationType.PROFILE_UPDATE_ESCALATED,
-            profileRequestId: request._id.toString(),
+            profileRequestId: String(request._id),
             message: `A profile update request for guard ${guardUser?.name || "Guard"} has been escalated to the company.`,
           });
         } catch (notificationError) {
           console.error(`Failed to send escalation notification for profile request ${request._id}:`, notificationError);
         }
-      }
-    }
+      })
+    );
   } catch (error) {
     console.error("Error in profile update request escalation cron:", error);
   } finally {
-    isProfileUpdateRequestCronRunning = false;
+    await releaseLock(lock);
   }
 };
 
@@ -226,7 +264,7 @@ const processPendingRequestScheduleTransfer = async () => {
 
 export const initializeProfileUpdateRequestCron = () => {
   cron.schedule(
-    "*/30 * * * *", // Run every 30 minutes
+    "* * * * *", // Run every 30 minutes
     async () => {
       await processProfileUpdateRequestEscalation();
     },

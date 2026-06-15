@@ -13,10 +13,9 @@ export const redlock = new Redlock(
   }
 );
 
-export const acquireLock = async (lockKey: string) => {
-   
+export const acquireLock = async (lockKey: string, ttlMs = 10000) => {
     try {
-        return await redlock.acquire([lockKey], 10000);
+        return await redlock.acquire([lockKey], ttlMs);
     } catch (err: any) {
         if (err.name === "ExecutionError") {
             return null;

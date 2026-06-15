@@ -2,59 +2,93 @@ import mongoose, { model, Schema } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
 import { ProfileUpdateStatus, IsSiteTransfer } from "../utils/enum";
 
+export interface FieldChange<T = unknown> {
+    currentValue?: T | null;
+    requestedValue?: T | null;
+}
+
+export interface AddressFields {
+    fullAddress?: string;
+    country?: string;
+    state?: string;
+    city?: string;
+}
+
+const stringFieldChangeSchema = {
+    currentValue: { type: String },
+    requestedValue: { type: String },
+};
+
+const dateFieldChangeSchema = {
+    currentValue: { type: Date },
+    requestedValue: { type: Date },
+};
+
+const numberFieldChangeSchema = {
+    currentValue: { type: Number },
+    requestedValue: { type: Number },
+};
+
+const objectIdFieldChangeSchema = (ref: string) => ({
+    currentValue: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref,
+    },
+    requestedValue: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref,
+    },
+});
+
+const presentAddressValueSchema = {
+    fullAddress: { type: String },
+    country: { type: String },
+    state: { type: String },
+    city: { type: String },
+};
+
+const permanentAddressValueSchema = {
+    fullAddress: { type: String },
+    country: { type: String },
+    state: { type: String },
+    city: { type: String },
+};
+
+const addressFieldChangeSchema = (valueSchema: Record<string, unknown>) => ({
+    currentValue: { type: mongoose.Schema.Types.Mixed },
+    requestedValue: valueSchema,
+});
+
 export interface ProfileUpdateRequestDoc {
     guardId: mongoose.Schema.Types.ObjectId;
     companyId: mongoose.Schema.Types.ObjectId;
     siteId: mongoose.Schema.Types.ObjectId;
-    //userModal Fields
-    name?: string;
-    email?: string;
-    mobile?: string;
-    profileImage?: string;
-    //guardModal Fields
-    gender?: string;
-    dateOfBirth?: Date;
-    height?: string;
-    weight?: string;
-    language?: string;
-    nationality?: string;
-    nationalityId?: mongoose.ObjectId;
-    civilId?: string;
-    civilIdExpiryDate?: Date;
-    passportNumber?: string;
-    passportExpiryDate?: Date;
-    drivingLicence?: string;
-    drivingLicenceExpiryDate?: Date;
-    //present address
-    presentAddress?: {
-        fullAddress?: string;
-        country?: string;
-        state?: string;
-        city?: string;
-        street?: string;
-        zipCode?: string;
-    };
-    presentAddressCountryId?: mongoose.ObjectId;
-    presentAddressStateId?: mongoose.ObjectId;
-    presentAddressCityId?: mongoose.ObjectId;
-
-    //permanent address
-    permanentAddress: {
-        fullAddress: string;
-        displayAddress: string;
-        country: string;
-        state: string;
-        city: string;
-        street: string;
-        zipCode: string;
-    };
-    permanentAddressCountryId?: mongoose.ObjectId;
-    permanentAddressStateId?: mongoose.ObjectId;
-    permanentAddressCityId?: mongoose.ObjectId;
-
-    qualification?: string;
-    experience?: number;
-    //requestStatusModal Fields
+    name?: FieldChange<string>;
+    email?: FieldChange<string>;
+    mobile?: FieldChange<string>;
+    profileImage?: FieldChange<string>;
+    gender?: FieldChange<string>;
+    dateOfBirth?: FieldChange<Date>;
+    height?: FieldChange<string>;
+    weight?: FieldChange<string>;
+    nationality?: FieldChange<string>;
+    nationalityId?: FieldChange<mongoose.ObjectId>;
+    civilId?: FieldChange<string>;
+    civilIdExpiryDate?: FieldChange<Date>;
+    passportNumber?: FieldChange<string>;
+    passportExpiryDate?: FieldChange<Date>;
+    drivingLicence?: FieldChange<string>;
+    drivingLicenceExpiryDate?: FieldChange<Date>;
+    presentAddress?: FieldChange<AddressFields>;
+    presentAddressCountryId?: FieldChange<mongoose.ObjectId>;
+    presentAddressStateId?: FieldChange<mongoose.ObjectId>;
+    presentAddressCityId?: FieldChange<mongoose.ObjectId>;
+    permanentAddress?: FieldChange<AddressFields>;
+    permanentAddressCountryId?: FieldChange<mongoose.ObjectId>;
+    permanentAddressStateId?: FieldChange<mongoose.ObjectId>;
+    permanentAddressCityId?: FieldChange<mongoose.ObjectId>;
+    qualification?: FieldChange<string>;
+    experience?: FieldChange<number>;
     siteStatus: number;
     siteActionedAt: Date | null;
     companyStatus: number;
@@ -66,6 +100,8 @@ export interface ProfileUpdateRequestDoc {
     previousSiteId?: mongoose.Schema.Types.ObjectId | null;
     isSiteTransfer?: number;
     isSiteTransferAt?: Date | null;
+    createdAt?: Date;
+    updatedAt?: Date;
 }
 
 const profileUpdateRequestSchema = new Schema<ProfileUpdateRequestDoc>(
@@ -85,76 +121,41 @@ const profileUpdateRequestSchema = new Schema<ProfileUpdateRequestDoc>(
             ref: AppStatic.modelConstants.UserModel,
             required: true,
         },
-        name: { type: String },
-        email: { type: String },
-        mobile: { type: String },
-        profileImage: { type: String },
-
+        name: stringFieldChangeSchema,
+        email: stringFieldChangeSchema,
+        mobile: stringFieldChangeSchema,
+        profileImage: stringFieldChangeSchema,
         gender: {
-            type: String,
-            enum: ["male", "female", "other"],
+            currentValue: {
+                type: String,
+                enum: ["male", "female", "other"],
+            },
+            requestedValue: {
+                type: String,
+                enum: ["male", "female", "other"],
+            },
         },
-
-        dateOfBirth: { type: Date },
-        height: { type: String },
-        weight: { type: String },
-        language: { type: String },
-        nationality: { type: String },
-        nationalityId: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: AppStatic.modelConstants.CountriesModel,
-        },
-        civilId: { type: String },
-        civilIdExpiryDate: { type: Date },
-        passportNumber: { type: String },
-        passportExpiryDate: { type: Date },
-        drivingLicence: { type: String },
-        drivingLicenceExpiryDate: { type: Date },
-
-        presentAddress: {
-            fullAddress: { type: String },
-            country: { type: String },
-            state: { type: String },
-            city: { type: String },
-            street: { type: String },
-            zipCode: { type: String },
-        },
-        presentAddressCountryId: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: AppStatic.modelConstants.CountriesModel,
-        },
-        presentAddressStateId: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: AppStatic.modelConstants.StateModel,
-        },
-        presentAddressCityId: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: AppStatic.modelConstants.CityModel,
-        },
-
-        permanentAddress: {
-            fullAddress: { type: String },
-            country: { type: String },
-            state: { type: String },
-            city: { type: String },
-            street: { type: String },
-            zipCode: { type: String },
-        },
-        permanentAddressCountryId: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: AppStatic.modelConstants.CountriesModel,
-        },
-        permanentAddressStateId: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: AppStatic.modelConstants.StateModel,
-        },
-        permanentAddressCityId: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: AppStatic.modelConstants.CityModel,
-        },
-
-        qualification: { type: String },
-        experience: { type: Number },
+        dateOfBirth: dateFieldChangeSchema,
+        height: stringFieldChangeSchema,
+        weight: stringFieldChangeSchema,
+        nationality: stringFieldChangeSchema,
+        nationalityId: objectIdFieldChangeSchema(AppStatic.modelConstants.CountriesModel),
+        civilId: stringFieldChangeSchema,
+        civilIdExpiryDate: dateFieldChangeSchema,
+        passportNumber: stringFieldChangeSchema,
+        passportExpiryDate: dateFieldChangeSchema,
+        drivingLicence: stringFieldChangeSchema,
+        drivingLicenceExpiryDate: dateFieldChangeSchema,
+        presentAddress: addressFieldChangeSchema(presentAddressValueSchema),
+        presentAddressCountryId: objectIdFieldChangeSchema(AppStatic.modelConstants.CountriesModel),
+        presentAddressStateId: objectIdFieldChangeSchema(AppStatic.modelConstants.StateModel),
+        presentAddressCityId: objectIdFieldChangeSchema(AppStatic.modelConstants.CityModel),
+        permanentAddress: addressFieldChangeSchema(permanentAddressValueSchema),
+        permanentAddressCountryId: objectIdFieldChangeSchema(AppStatic.modelConstants.CountriesModel),
+        permanentAddressStateId: objectIdFieldChangeSchema(AppStatic.modelConstants.StateModel),
+        permanentAddressCityId: objectIdFieldChangeSchema(AppStatic.modelConstants.CityModel),
+        qualification: stringFieldChangeSchema,
+        experience: numberFieldChangeSchema,
         siteStatus: {
             type: Number,
             enum: ProfileUpdateStatus,

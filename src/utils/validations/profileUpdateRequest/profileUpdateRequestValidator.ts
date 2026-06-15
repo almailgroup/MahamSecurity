@@ -2,6 +2,8 @@ import { z } from "zod";
 import { Request } from "express";
 import { ProfileUpdateStatus } from "../../enum";
 
+const objectId = z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid ObjectId");
+
 export const createProfileUpdateRequestValidator = (req: Request) =>
     z.object({
         name: z.string().min(2, req.t("validation.name_min")).optional(),
@@ -20,7 +22,7 @@ export const createProfileUpdateRequestValidator = (req: Request) =>
             if (typeof arg === "string" || arg instanceof Date) return new Date(arg);
             return arg;
         }, z.date()).optional(),
-        nationalityId: z.string().optional().nullable(),
+        nationalityId: objectId.optional().nullable(),
         civilId: z.string().optional(),
         civilIdExpiryDate: z.preprocess((arg: any) => {
             if (typeof arg === "string" || arg instanceof Date) return new Date(arg);
@@ -42,27 +44,22 @@ export const createProfileUpdateRequestValidator = (req: Request) =>
                 country: z.string().optional(),
                 state: z.string().optional(),
                 city: z.string().optional(),
-                street: z.string().optional(),
-                zipCode: z.string().optional(),
             })
             .optional(),
-        presentAddressCountryId: z.string().optional().nullable(),
-        presentAddressStateId: z.string().optional().nullable(),
-        presentAddressCityId: z.string().optional().nullable(),
+        presentAddressCountryId: objectId.optional().nullable(),
+        presentAddressStateId: objectId.optional().nullable(),
+        presentAddressCityId: objectId.optional().nullable(),
         permanentAddress: z
             .object({
                 fullAddress: z.string().optional(),
-                displayAddress: z.string().optional(),
                 country: z.string().optional(),
                 state: z.string().optional(),
                 city: z.string().optional(),
-                street: z.string().optional(),
-                zipCode: z.string().optional(),
             })
             .optional(),
-        permanentAddressCountryId: z.string().optional().nullable(),
-        permanentAddressStateId: z.string().optional().nullable(),
-        permanentAddressCityId: z.string().optional().nullable(),
+        permanentAddressCountryId: objectId.optional().nullable(),
+        permanentAddressStateId: objectId.optional().nullable(),
+        permanentAddressCityId: objectId.optional().nullable(),
         qualification: z.string().optional(),
         experience: z.number().optional(),
     }).refine((data) => {
@@ -72,6 +69,7 @@ export const createProfileUpdateRequestValidator = (req: Request) =>
         message: req.t("validation.no_fields_to_update"),
         path: [],
     }).superRefine((data, ctx) => {
+
         if (data.presentAddress?.country && !data.presentAddressCountryId) {
             ctx.addIssue({
                 code: z.ZodIssueCode.custom,

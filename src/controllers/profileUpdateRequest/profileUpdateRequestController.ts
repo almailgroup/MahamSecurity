@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { StatusCodes } from "http-status-codes";
-import { ProfileUpdateRequest } from "../../models/profileUpdateRequestModel";
+import { ProfileUpdateRequest, FieldChange } from "../../models/profileUpdateRequestModel";
 import { User } from "../../models/userModel";
 import { Guard } from "../../models/guardModel";
 import { Scheduling } from "../../models/schedulingModel";
@@ -19,6 +19,18 @@ import { acquireLock, releaseLock } from "../../utils/redisLock";
 import faceRecognitionService from "../../services/faceRecognitionService";
 import countriesController from "../common/countriesController";
 
+const ALLOWED_FIELDS = [
+    "name", "email", "mobile", "profileImage",
+    "gender", "dateOfBirth", "height", "weight", "nationalityId",
+    "civilId", "civilIdExpiryDate", "passportNumber", "passportExpiryDate",
+    "drivingLicence", "drivingLicenceExpiryDate", "presentAddress", "qualification", "experience",
+    "presentAddressCountryId", "presentAddressStateId", "presentAddressCityId",
+    "permanentAddress", "permanentAddressCountryId", "permanentAddressStateId", "permanentAddressCityId",
+] as const;
+
+type AllowedField = (typeof ALLOWED_FIELDS)[number];
+
+
 const isPrimitiveEqual = (v1: any, v2: any) => {
     const val1 = v1 === null || v1 === undefined ? "" : String(v1).trim();
     const val2 = v2 === null || v2 === undefined ? "" : String(v2).trim();
@@ -36,24 +48,18 @@ const isDateEqual = (d1: any, d2: any) => {
 const isAddressEqual = (addr1: any, addr2: any) => {
     if (!addr1 && !addr2) return true;
     if (!addr1 || !addr2) return false;
-    const keys = ["fullAddress", "country", "state", "city", "street", "zipCode", "zipcode"];
+    const keys = ["fullAddress", "country", "state", "city"];
     for (const key of keys) {
         const val1 = addr1[key] === null || addr1[key] === undefined ? "" : String(addr1[key]).trim();
         const val2 = addr2[key] === null || addr2[key] === undefined ? "" : String(addr2[key]).trim();
         if (val1 !== val2) {
-            if ((key === "zipCode" || key === "zipcode") &&
-                (addr1.zipCode || addr1.zipcode) &&
-                (addr2.zipCode || addr2.zipcode)) {
-                const z1 = String(addr1.zipCode || addr1.zipcode).trim();
-                const z2 = String(addr2.zipCode || addr2.zipcode).trim();
-                if (z1 === z2) continue;
-            }
             return false;
         }
     }
     return true;
 };
 
+// Converts mongoose address object into normal object.
 const getRawAddress = (addr: any) => {
     if (!addr) return {};
     if (typeof addr.toObject === "function") {
@@ -62,8 +68,120 @@ const getRawAddress = (addr: any) => {
     return addr;
 };
 
+//it would return requested value from the field object (Requested Value)
+const getFieldRequestedValue = (field: any): any => {
+    if (field !== null && field !== undefined) {
+        const rawField = typeof field.toObject === "function" ? field.toObject() : field;
+        if (typeof rawField === "object" && "requestedValue" in rawField) {
+            return rawField.requestedValue;
+        }
+    }
+    return field;
+};
+
+//it would return current value from the field object (Current Value)
+const getFieldCurrentValue = (field: any): any => {
+    if (field !== null && field !== undefined) {
+        const rawField = typeof field.toObject === "function" ? field.toObject() : field;
+        if (typeof rawField === "object" && "currentValue" in rawField) {
+            return rawField.currentValue;
+        }
+    }
+    return undefined;
+};
+
+
+const getProfileCurrentValue = (
+    key: AllowedField | "nationality",
+    guardUser: any,
+    guardProfile: any,
+    previousNationalityName?: string | null
+): any => {
+    if (["name", "email", "mobile", "profileImage"].includes(key)) {
+        return guardUser[key];
+    }
+    if (key === "permanentAddress") {
+        return getRawAddress(guardUser.address);
+    }
+    if (["permanentAddressCountryId", "permanentAddressStateId", "permanentAddressCityId"].includes(key)) {
+        const mapKeys: Record<string, string> = {
+            permanentAddressCountryId: "countryId",
+            permanentAddressStateId: "stateId",
+            permanentAddressCityId: "cityId",
+        };
+        return guardUser[mapKeys[key]];
+    }
+    if (key === "presentAddress") {
+        return getRawAddress(guardProfile.presentAddress);
+    }
+    if (key === "nationalityId") {
+        const val = guardProfile.nationality;
+        return val && mongoose.Types.ObjectId.isValid(String(val)) ? val : null;
+    }
+    if (key === "nationality") {
+        if (previousNationalityName) return previousNationalityName;
+        const val = guardProfile.nationality;
+        return val && !mongoose.Types.ObjectId.isValid(String(val)) ? String(val) : null;
+    }
+    return guardProfile[key];
+};
+
+//it was giving current and requested value in a formated way
+const buildAddressFieldChange = (
+    currentAddr: any,
+    requestedAddr: any,
+    existingField?: FieldChange<any>
+): FieldChange<any> => {
+    const existingRequested = existingField ? getFieldRequestedValue(existingField) : {};
+    const rawCurrent = getRawAddress(currentAddr);
+    // If the guard has no existing address, store null instead of {}
+    // Mongoose cannot cast an empty {} into its nested subdocument schema
+    const currentValue = existingField
+        ? getFieldCurrentValue(existingField)
+        : (Object.keys(rawCurrent).length > 0 ? rawCurrent : null);
+    const requestedValue = {
+        ...getRawAddress(existingRequested),
+        ...getRawAddress(requestedAddr),
+    };
+    return { currentValue, requestedValue };
+};
+
+const buildStoredFieldChange = (
+    key: AllowedField | "nationality",
+    requestedVal: any,
+    guardUser: any,
+    guardProfile: any,
+    existingField?: FieldChange<any>,
+    previousNationalityName?: string | null
+): FieldChange<any> => {
+    if (key === "presentAddress" || key === "permanentAddress") {
+        const currentAddr = key === "presentAddress"
+            ? guardProfile.presentAddress
+            : guardUser.address;
+        return buildAddressFieldChange(currentAddr, requestedVal, existingField);
+    }
+
+    return {
+        currentValue: existingField
+            ? getFieldCurrentValue(existingField)
+            : getProfileCurrentValue(key, guardUser, guardProfile, previousNationalityName) ?? null,
+        requestedValue: requestedVal,
+    };
+};
+
+const fieldsAreEqual = (key: string, val1: any, val2: any): boolean => {
+    if (["dateOfBirth", "civilIdExpiryDate", "passportExpiryDate", "drivingLicenceExpiryDate"].includes(key)) {
+        return isDateEqual(val1, val2);
+    }
+    if (["presentAddress", "permanentAddress"].includes(key)) {
+        return isAddressEqual(val1, val2);
+    }
+    return isPrimitiveEqual(val1, val2);
+};
+
 export const createProfileUpdateRequest = async (req: Request, res: Response) => {
     const { _id: userId, userType } = req.user as UserPayload;
+    console.log("req.body", req.body);
     if (userType !== UserType.GUARD) {
         return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
     }
@@ -75,16 +193,8 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
     }
 
     try {
-        const updateFields: any = {};
-        const allowedFields = [
-            "name", "email", "mobile", "profileImage",
-            "gender", "dateOfBirth", "height", "weight", "nationalityId",
-            "civilId", "civilIdExpiryDate", "passportNumber", "passportExpiryDate",
-            "drivingLicence", "drivingLicenceExpiryDate", "presentAddress", "qualification", "experience",
-            "presentAddressCountryId", "presentAddressStateId", "presentAddressCityId",
-            "permanentAddress", "permanentAddressCountryId", "permanentAddressStateId", "permanentAddressCityId"
-        ];
-        for (const field of allowedFields) {
+        const updateFields: Record<string, any> = {};
+        for (const field of ALLOWED_FIELDS) {
             if (req.body[field] !== undefined) {
                 updateFields[field] = req.body[field];
             }
@@ -95,7 +205,6 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
             updateFields.nationality = country.nationality;
         }
 
-        // Check if there is already a pending request
         const existingRequest = await ProfileUpdateRequest.findOne({
             guardId: userId,
             status: ProfileUpdateStatus.PENDING,
@@ -109,7 +218,6 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
             }
         }
 
-        // Retrieve guard information
         const guardUser = await User.findById(userId);
         if (!guardUser || guardUser.isDeleted === 1) {
             return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
@@ -119,7 +227,6 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
         }
         const companyId = guardUser.companyId;
 
-        // Validate face image if new one is provided
         if (updateFields.profileImage && updateFields.profileImage !== guardUser.profileImage) {
             await faceRecognitionService.validateReferenceFaceImage(updateFields.profileImage);
         }
@@ -129,7 +236,20 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
             return throwError("guard.guard_profile_not_found", StatusCodes.NOT_FOUND);
         }
 
-        // Determine request routing based on scheduling
+        let previousNationalityName: string | null = null;
+        if (guardProfile.nationality) {
+            try {
+                if (mongoose.Types.ObjectId.isValid(String(guardProfile.nationality))) {
+                    const prevCountry = await countriesController.getCountryById(String(guardProfile.nationality));
+                    previousNationalityName = prevCountry?.nationality || null;
+                } else {
+                    previousNationalityName = String(guardProfile.nationality);
+                }
+            } catch (err) {
+                console.error("Error fetching previous country:", err);
+            }
+        }
+
         let siteId = null;
         const now = new Date();
         const activeSchedule = await Scheduling.findOne({
@@ -143,8 +263,6 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
         if (activeSchedule) {
             siteId = activeSchedule.siteId;
         } else {
-            // Check if guard has schedules but no active schedule for the current date
-            // Send request to the Last Scheduled Site (most recent schedule in the past)
             const lastSchedule = await Scheduling.findOne({
                 guardId: userId,
                 toDate: { $lt: now },
@@ -155,7 +273,6 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
             if (lastSchedule) {
                 siteId = lastSchedule.siteId;
             } else {
-                // If the guard has no schedules at all (or none in the past), route to Default Site
                 siteId = guardProfile.siteId;
             }
         }
@@ -164,96 +281,61 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
             return throwError("guard.default_site_required", StatusCodes.BAD_REQUEST);
         }
 
-        // Construct merged fields to validate and check changes
-        const finalFields: any = {};
-        for (const field of allowedFields) {
+        //it will update the fields for existing records
+        const finalRequestedFields: Record<string, any> = {};
+        for (const field of ALLOWED_FIELDS) {
             if (updateFields[field] !== undefined) {
-                if (field === "presentAddress") {
-                    finalFields.presentAddress = {
-                        ...(isUpdating ? getRawAddress(existingRequest.presentAddress) : {}),
-                        ...updateFields.presentAddress
-                    };
-                } else if (field === "permanentAddress") {
-                    finalFields.permanentAddress = {
-                        ...(isUpdating ? getRawAddress(existingRequest.permanentAddress) : {}),
-                        ...updateFields.permanentAddress
+                if (field === "presentAddress" || field === "permanentAddress") {
+                    const existingField = isUpdating && (existingRequest as any)[field] && (existingRequest as any)[field].requestedValue !== undefined
+                        ? (existingRequest as any)[field]
+                        : undefined;
+                    const existingRequested = existingField ? getFieldRequestedValue(existingField) : {};
+                    finalRequestedFields[field] = {
+                        ...getRawAddress(existingRequested),
+                        ...getRawAddress(updateFields[field]),
                     };
                 } else {
-                    finalFields[field] = updateFields[field];
+                    finalRequestedFields[field] = updateFields[field];
                 }
-            } else if (isUpdating && (existingRequest as any)[field] !== undefined) {
-                if (field === "presentAddress") {
-                    finalFields.presentAddress = getRawAddress(existingRequest.presentAddress);
-                } else if (field === "permanentAddress") {
-                    finalFields.permanentAddress = getRawAddress(existingRequest.permanentAddress);
-                } else {
-                    finalFields[field] = (existingRequest as any)[field];
-                }
+            } else if (isUpdating && (existingRequest as any)[field] && (existingRequest as any)[field].requestedValue !== undefined) {
+                finalRequestedFields[field] = getFieldRequestedValue((existingRequest as any)[field]);
             }
         }
 
-        // Check email/mobile uniqueness for final fields
-        if (finalFields.email) {
+        if (finalRequestedFields.email) {
             const emailExists = await User.findOne({
-                email: finalFields.email.toLowerCase(),
+                email: String(finalRequestedFields.email).toLowerCase(),
                 isDeleted: 0,
-                _id: { $ne: userId }
+                _id: { $ne: userId },
             });
             if (emailExists) {
                 return throwError("validation.email_already_exist", StatusCodes.BAD_REQUEST);
             }
         }
-        if (finalFields.mobile) {
+        if (finalRequestedFields.mobile) {
             const mobileExists = await User.findOne({
-                mobile: finalFields.mobile,
+                mobile: finalRequestedFields.mobile,
                 isDeleted: 0,
-                _id: { $ne: userId }
+                _id: { $ne: userId },
             });
             if (mobileExists) {
                 return throwError("validation.mobile_already_exist", StatusCodes.BAD_REQUEST);
             }
         }
 
-        // Check if the incoming fields differ from the current active profile (or the existing pending request if updating)
+        // it was checking that there is any change in the profile fields or pending request value
         let hasChanges = false;
         for (const key of Object.keys(updateFields)) {
             const incomingVal = updateFields[key];
-            let currentVal: any;
-            let equal = true;
+            let compareVal: any;
 
-            if (isUpdating && existingRequest) {
-                // Compare directly against the existing pending request
-                currentVal = (existingRequest as any)[key];
+            if (isUpdating && existingRequest && (existingRequest as any)[key] && (existingRequest as any)[key].requestedValue !== undefined) {
+                compareVal = getFieldRequestedValue((existingRequest as any)[key]);
             } else {
-                // Compare against the active database profile
-                if (["name", "email", "mobile", "profileImage"].includes(key)) {
-                    currentVal = (guardUser as any)[key];
-                } else if (key === "permanentAddress") {
-                    currentVal = guardUser.address;
-                } else if (["permanentAddressCountryId", "permanentAddressStateId", "permanentAddressCityId"].includes(key)) {
-                    const mapKeys: Record<string, string> = {
-                        permanentAddressCountryId: "countryId",
-                        permanentAddressStateId: "stateId",
-                        permanentAddressCityId: "cityId",
-                    };
-                    currentVal = (guardUser as any)[mapKeys[key]];
-                } else if (key === "presentAddress") {
-                    currentVal = guardProfile.presentAddress;
-                } else {
-                    currentVal = (guardProfile as any)[key];
-                }
+                compareVal = getProfileCurrentValue(key as AllowedField, guardUser, guardProfile, previousNationalityName);
             }
 
-            // Perform equivalence checks based on type
-            if (["dateOfBirth", "civilIdExpiryDate", "passportExpiryDate", "drivingLicenceExpiryDate"].includes(key)) {
-                equal = isDateEqual(incomingVal, currentVal);
-            } else if (["presentAddress", "permanentAddress"].includes(key)) {
-                equal = isAddressEqual(incomingVal, currentVal);
-            } else {
-                equal = isPrimitiveEqual(incomingVal, currentVal);
-            }
-
-            if (!equal) {
+            if (!fieldsAreEqual(key, incomingVal, compareVal)) {
                 hasChanges = true;
                 break;
             }
@@ -263,52 +345,66 @@ export const createProfileUpdateRequest = async (req: Request, res: Response) =>
             return await prepareSuccessResponse(StatusCodes.OK, req, res, "guard.profile_update_no_changes");
         }
 
-        if (isUpdating && existingRequest) {
-            // Update existing request
-            for (const key of allowedFields) {
-                if (updateFields[key] !== undefined) {
-                    if (key === "presentAddress") {
-                        existingRequest.presentAddress = {
-                            ...getRawAddress(existingRequest.presentAddress),
-                            ...updateFields.presentAddress
-                        };
-                    } else if (key === "permanentAddress") {
-                        existingRequest.permanentAddress = {
-                            ...getRawAddress(existingRequest.permanentAddress),
-                            ...updateFields.permanentAddress
-                        };
-                    } else {
-                        (existingRequest as any)[key] = updateFields[key];
-                    }
-                }
+        //creating data in currentvalue and request value format
+        const storedFields: Record<string, FieldChange<any>> = {};
+        for (const field of ALLOWED_FIELDS) {
+            if (updateFields[field] !== undefined) {
+                const existingField = isUpdating && (existingRequest as any)[field] && (existingRequest as any)[field].requestedValue !== undefined
+                    ? (existingRequest as any)[field]
+                    : undefined;
+                storedFields[field] = buildStoredFieldChange(
+                    field,
+                    updateFields[field],
+                    guardUser,
+                    guardProfile,
+                    existingField,
+                    previousNationalityName
+                );
             }
-            await existingRequest.save();
+        }
 
+        if (updateFields.nationality) {
+            const existingNationality = isUpdating && (existingRequest as any).nationality && (existingRequest as any).nationality.requestedValue !== undefined
+                ? (existingRequest as any).nationality
+                : undefined;
+            storedFields.nationality = buildStoredFieldChange(
+                "nationality" as AllowedField,
+                updateFields.nationality,
+                guardUser,
+                guardProfile,
+                existingNationality,
+                previousNationalityName
+            );
+        }
+
+        if (isUpdating && existingRequest) {
+            await ProfileUpdateRequest.updateOne(
+                { _id: existingRequest._id },
+                { $set: storedFields }
+            );
 
             return await prepareSuccessResponse(StatusCodes.OK, req, res, "guard.profile_update_requested");
-        } else {
-            // Create new request
-            const request = await ProfileUpdateRequest.create({
-                guardId: userId,
-                companyId,
-                siteId,
-                ...updateFields,
-                siteStatus: ProfileUpdateStatus.PENDING,
-                companyStatus: ProfileUpdateStatus.PENDING,
-                status: ProfileUpdateStatus.PENDING,
-            });
-
-            // Send notification to Site Supervisor / Site User
-            await sendNotification({
-                senderId: userId,
-                recipientId: siteId,
-                notificationType: NotificationType.PROFILE_UPDATE_REQUESTED,
-                profileRequestId: request._id,
-                message: `Guard ${guardUser.name} has requested a profile update. Please review and approve.`,
-            });
-
-            return await prepareSuccessResponse(StatusCodes.CREATED, req, res, "guard.profile_update_requested");
         }
+
+        const request = await ProfileUpdateRequest.create({
+            guardId: userId,
+            companyId,
+            siteId,
+            ...storedFields,
+            siteStatus: ProfileUpdateStatus.PENDING,
+            companyStatus: ProfileUpdateStatus.PENDING,
+            status: ProfileUpdateStatus.PENDING,
+        });
+
+        await sendNotification({
+            senderId: userId,
+            recipientId: siteId,
+            notificationType: NotificationType.PROFILE_UPDATE_REQUESTED,
+            profileRequestId: request._id,
+            message: `Guard ${guardUser.name} has requested a profile update. Please review and approve.`,
+        });
+
+        return await prepareSuccessResponse(StatusCodes.CREATED, req, res, "guard.profile_update_requested");
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -341,7 +437,7 @@ export const getProfileUpdateRequests = async (req: Request, res: Response) => {
         } else {
             return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
         }
-        // Apply filters
+
         if (req.query.status) {
             match.status = parseInt(req.query.status as string);
         }
@@ -351,7 +447,7 @@ export const getProfileUpdateRequests = async (req: Request, res: Response) => {
                 if ([ProfileUpdateStatus.APPROVED, ProfileUpdateStatus.ESCALATED].includes(siteStatusVal)) {
                     match.siteStatus = siteStatusVal;
                 } else {
-                    match.siteStatus = -1; // restrict unauthorized values
+                    match.siteStatus = -1;
                 }
             } else {
                 match.siteStatus = siteStatusVal;
@@ -380,6 +476,10 @@ export const getProfileUpdateRequests = async (req: Request, res: Response) => {
         }
 
         const list = await ProfileUpdateRequest.find(match)
+            .select(
+                "-presentAddressCountryId -presentAddressStateId -presentAddressCityId " +
+                "-permanentAddressCountryId -permanentAddressStateId -permanentAddressCityId"
+            )
             .populate({
                 path: "guardId",
                 select: "name",
@@ -448,7 +548,6 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
             return throwError("guard.profile_request_already_processed", StatusCodes.BAD_REQUEST);
         }
 
-        // Check if company and site supervisor are active and not deleted
         const companyUser = await User.findOne({ _id: request.companyId, isActive: 1, isDeleted: 0 });
         if (!companyUser) {
             return throwError("company.Company_not_found", StatusCodes.NOT_FOUND);
@@ -459,35 +558,34 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
             return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
         }
 
-        // Check if guard is active and not deleted at the time of approval
         const guardUser = await User.findOne({ _id: request.guardId, isActive: 1, isDeleted: 0 });
         if (!guardUser) {
             return throwError("guard.Guard_not_found", StatusCodes.NOT_FOUND);
         }
 
-        // Verify guard still belongs to the same company
         if (String(guardUser.companyId) !== String(request.companyId)) {
             return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
         }
 
+        const requestedEmail = getFieldRequestedValue(request.email);
+        const requestedMobile = getFieldRequestedValue(request.mobile);
 
-        // Check email/mobile uniqueness for other active/non-deleted users at approval time
         if (action === ProfileUpdateStatus.APPROVED) {
-            if (request.email) {
+            if (requestedEmail) {
                 const emailExists = await User.findOne({
-                    email: request.email.toLowerCase(),
+                    email: String(requestedEmail).toLowerCase(),
                     isDeleted: 0,
-                    _id: { $ne: request.guardId }
+                    _id: { $ne: request.guardId },
                 });
                 if (emailExists) {
                     return throwError("validation.email_already_exist", StatusCodes.BAD_REQUEST);
                 }
             }
-            if (request.mobile) {
+            if (requestedMobile) {
                 const mobileExists = await User.findOne({
-                    mobile: request.mobile,
+                    mobile: requestedMobile,
                     isDeleted: 0,
-                    _id: { $ne: request.guardId }
+                    _id: { $ne: request.guardId },
                 });
                 if (mobileExists) {
                     return throwError("validation.mobile_already_exist", StatusCodes.BAD_REQUEST);
@@ -498,7 +596,6 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
         const now = new Date();
         const isEscalated = request.siteStatus === ProfileUpdateStatus.ESCALATED;
 
-        // Site Supervisor action logic
         if (userType === UserType.SITES) {
             if (String(request.siteId) !== String(userId)) {
                 return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
@@ -516,43 +613,41 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
                 request.siteStatus = ProfileUpdateStatus.APPROVED;
                 request.siteActionedAt = now;
 
-                // Auto-reject other pending requests with the same email or mobile
-                if (request.email) {
+                if (requestedEmail) {
                     await ProfileUpdateRequest.updateMany(
                         {
                             _id: { $ne: request._id },
                             status: ProfileUpdateStatus.PENDING,
-                            email: request.email.toLowerCase()
+                            "email.requestedValue": String(requestedEmail).toLowerCase(),
                         },
                         {
                             $set: {
                                 status: ProfileUpdateStatus.REJECTED,
                                 siteStatus: ProfileUpdateStatus.REJECTED,
                                 companyStatus: ProfileUpdateStatus.REJECTED,
-                                rejectionReason: "Email is already taken by another user."
-                            }
+                                rejectionReason: "Email is already taken by another user.",
+                            },
                         }
                     );
                 }
-                if (request.mobile) {
+                if (requestedMobile) {
                     await ProfileUpdateRequest.updateMany(
                         {
                             _id: { $ne: request._id },
                             status: ProfileUpdateStatus.PENDING,
-                            mobile: request.mobile
+                            "mobile.requestedValue": requestedMobile,
                         },
                         {
                             $set: {
                                 status: ProfileUpdateStatus.REJECTED,
                                 siteStatus: ProfileUpdateStatus.REJECTED,
                                 companyStatus: ProfileUpdateStatus.REJECTED,
-                                rejectionReason: "Mobile number is already taken by another user."
-                            }
+                                rejectionReason: "Mobile number is already taken by another user.",
+                            },
                         }
                     );
                 }
 
-                // Send notification to Company
                 await sendNotification({
                     senderId: userId,
                     recipientId: request.companyId,
@@ -566,7 +661,6 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
                 request.rejectionReason = rejectionReason;
                 request.siteActionedAt = now;
 
-                // Send notification to Guard
                 await sendNotification({
                     senderId: userId,
                     recipientId: request.guardId,
@@ -577,14 +671,12 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
             }
         }
 
-        // Company / Supervisor action logic
         if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
             const companyId = await getCompanyId(req);
             if (String(request.companyId) !== String(companyId)) {
                 return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
             }
 
-            // Ensure Site phase has been resolved, either by approval or threshold timeout
             const isSiteApproved = request.siteStatus === ProfileUpdateStatus.APPROVED;
             if (!isSiteApproved && !isEscalated) {
                 return throwError("guard.profile_request_pending_site_approval", StatusCodes.BAD_REQUEST);
@@ -596,15 +688,20 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
                 request.companyActionedAt = now;
                 request.status = ProfileUpdateStatus.APPROVED;
 
-                // Apply changes to User and Guard documents
                 const userUpdate: any = {};
-                if (request.name !== null && request.name !== undefined) userUpdate.name = request.name;
-                if (request.email !== null && request.email !== undefined) userUpdate.email = request.email;
-                if (request.mobile !== null && request.mobile !== undefined) userUpdate.mobile = request.mobile;
-                if (request.profileImage !== null && request.profileImage !== undefined) userUpdate.profileImage = request.profileImage;
+                const requestedName = getFieldRequestedValue(request.name);
+                const requestedProfileImage = getFieldRequestedValue(request.profileImage);
 
-                if (request.permanentAddress) {
-                    const addressVal = getRawAddress(request.permanentAddress);
+                if (requestedName !== null && requestedName !== undefined) userUpdate.name = requestedName;
+                if (requestedEmail !== null && requestedEmail !== undefined) userUpdate.email = requestedEmail;
+                if (requestedMobile !== null && requestedMobile !== undefined) userUpdate.mobile = requestedMobile;
+                if (requestedProfileImage !== null && requestedProfileImage !== undefined) {
+                    userUpdate.profileImage = requestedProfileImage;
+                }
+
+                const requestedPermanentAddress = getFieldRequestedValue(request.permanentAddress);
+                if (requestedPermanentAddress) {
+                    const addressVal = getRawAddress(requestedPermanentAddress);
                     userUpdate.address = {
                         ...getRawAddress(guardUser.address),
                         ...Object.keys(addressVal).reduce((acc: any, key) => {
@@ -616,14 +713,19 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
                         }, {}),
                     };
                 }
-                if (request.permanentAddressCountryId !== undefined && request.permanentAddressCountryId !== null) {
-                    userUpdate.countryId = request.permanentAddressCountryId;
+
+                const requestedPermanentCountryId = getFieldRequestedValue(request.permanentAddressCountryId);
+                const requestedPermanentStateId = getFieldRequestedValue(request.permanentAddressStateId);
+                const requestedPermanentCityId = getFieldRequestedValue(request.permanentAddressCityId);
+
+                if (requestedPermanentCountryId !== undefined && requestedPermanentCountryId !== null) {
+                    userUpdate.countryId = requestedPermanentCountryId;
                 }
-                if (request.permanentAddressStateId !== undefined) {
-                    userUpdate.stateId = request.permanentAddressStateId;
+                if (requestedPermanentStateId !== undefined) {
+                    userUpdate.stateId = requestedPermanentStateId;
                 }
-                if (request.permanentAddressCityId !== undefined) {
-                    userUpdate.cityId = request.permanentAddressCityId;
+                if (requestedPermanentCityId !== undefined) {
+                    userUpdate.cityId = requestedPermanentCityId;
                 }
 
                 if (Object.keys(userUpdate).length > 0) {
@@ -635,19 +737,25 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
                     "gender", "dateOfBirth", "height", "weight", "language", "joinDate",
                     "nationalityId", "civilId", "civilIdExpiryDate", "passportNumber", "passportExpiryDate",
                     "drivingLicence", "drivingLicenceExpiryDate", "qualification", "experience",
-                    "presentAddressCountryId", "presentAddressStateId", "presentAddressCityId"
-                ];
+                    "presentAddressCountryId", "presentAddressStateId", "presentAddressCityId",
+                ] as const;
+
                 for (const key of guardKeys) {
-                    const val = (request as any)[key];
+                    const val = getFieldRequestedValue((request as any)[key]);
                     if (val !== null && val !== undefined) {
-                        guardUpdate[key] = val;
+                        if (key === "nationalityId") {
+                            guardUpdate.nationality = val;
+                        } else {
+                            guardUpdate[key] = val;
+                        }
                     }
                 }
 
-                if (request.presentAddress) {
+                const requestedPresentAddress = getFieldRequestedValue(request.presentAddress);
+                if (requestedPresentAddress) {
                     const guardProfile = await Guard.findOne({ user: request.guardId });
                     if (guardProfile) {
-                        const addressVal = getRawAddress(request.presentAddress);
+                        const addressVal = getRawAddress(requestedPresentAddress);
                         guardUpdate.presentAddress = {
                             ...getRawAddress(guardProfile.presentAddress),
                             ...Object.keys(addressVal).reduce((acc: any, key) => {
@@ -665,7 +773,6 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
                     await Guard.updateOne({ user: request.guardId }, { $set: guardUpdate });
                 }
 
-                // Send notification to Guard
                 await sendNotification({
                     senderId: userId,
                     recipientId: request.guardId,
@@ -679,7 +786,6 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
                 request.rejectionReason = rejectionReason;
                 request.companyActionedAt = now;
 
-                // Send notification to Guard
                 await sendNotification({
                     senderId: userId,
                     recipientId: request.guardId,
