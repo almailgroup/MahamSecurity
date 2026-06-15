@@ -6,6 +6,8 @@ export type GuardConditionalExpiryValues = {
     civilIdExpiryDate?: Date | string | null;
     drivingLicence?: string | null;
     drivingLicenceExpiryDate?: Date | string | null;
+    passportNumber?: string | null;
+    passportExpiryDate?: Date | string | null;
 };
 
 const hasValidExpiryDate = (value: unknown): boolean => {
@@ -16,7 +18,8 @@ const hasValidExpiryDate = (value: unknown): boolean => {
 
 export const getGuardConditionalExpiryErrors = (
     values: GuardConditionalExpiryValues,
-    t: (key: string) => string
+    t: (key: string) => string,
+    options?: { checkPassport?: boolean }
 ): Record<string, string> => {
     const errors: Record<string, string> = {};
 
@@ -30,6 +33,15 @@ export const getGuardConditionalExpiryErrors = (
         !hasValidExpiryDate(values.drivingLicenceExpiryDate)
     ) {
         errors.drivingLicenceExpiryDate = t("guard_module.driving_licence_expiry_required_when_id");
+    }
+
+    if (
+        options?.checkPassport &&
+        typeof values.passportNumber === "string" &&
+        values.passportNumber.trim() &&
+        !hasValidExpiryDate(values.passportExpiryDate)
+    ) {
+        errors.passportExpiryDate = t("guard_module.passport_expiry_required_when_id");
     }
 
     return errors;

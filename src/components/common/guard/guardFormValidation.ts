@@ -105,14 +105,22 @@ export const handleGuardFieldValueChange = (options: {
     setFieldError: (field: string, message?: string | undefined) => void;
     setErrors?: (errors: Record<string, string>) => void;
     errors?: Record<string, unknown>;
+    backendErrors?: Record<string, string>;
 }) => {
-    options.setFieldValue(options.field, options.value, false);
-    clearGuardFieldErrorState({
-        field: options.field,
-        setFieldError: options.setFieldError,
-        setErrors: options.setErrors,
-        errors: options.errors,
-    });
+    const isBackendError = options.backendErrors && options.field in options.backendErrors;
+    
+    options.setFieldValue(options.field, options.value, isBackendError);
+    
+    if (isBackendError && options.backendErrors) {
+        options.setFieldError(options.field, options.backendErrors[options.field]);
+    } else {
+        clearGuardFieldErrorState({
+            field: options.field,
+            setFieldError: options.setFieldError,
+            setErrors: options.setErrors,
+            errors: options.errors,
+        });
+    }
 };
 
 export const normalizeGuardApiErrorPayload = (data: { error?: unknown }): unknown => {

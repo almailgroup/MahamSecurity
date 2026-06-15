@@ -66,14 +66,18 @@ import {
 import {
     blockSpaceKeyDown,
     clearGuardFieldError,
+    coerceGuardFieldErrorMessage,
     createGuardFieldBlurHandler,
     createGuardFormSubmitHandler,
     createGuardTextFieldProps,
+    extractGuardNumberDuplicateMessage,
     getGuardFieldErrorClass,
     handleGuardFieldValueChange,
     handleGuardFormApiError,
     handleGuardFormFieldInteraction,
+    isGuardNumberDuplicateApiError,
     markGuardFieldTouched,
+    normalizeGuardApiErrorPayload,
 } from "@/components/common/guard/guardFormValidation";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
 import { deleteImageS3Bucket } from "@/aws/fileUpload";
@@ -146,6 +150,9 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     const [isDataLoaded, setIsDataLoaded] = useState(false);
     const userType = Number(adminData?.userType);
     const showSiteSelect = [UserType.COMPANY, UserType.SUPERVISOR].includes(userType);
+    // Holds backend API errors independently from Formik's validation state.
+    // These persist through blur/change re-validation and are only cleared on next submit.
+    const backendErrorsRef = useRef<Record<string, string>>({});
 
     const { data: attendanceSetting } = useQuery(
         useMemo(() => ["getAttendanceSettingV2ForEditGuard"], []),
@@ -420,7 +427,11 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         validateOnMount: false,
         validateOnBlur: true,
         validateOnChange: submitAttempted,
-        validate: createGuardFormValidator(updateGuardSchema, t),
+        validate: async (values) => {
+            const schemaErrors = await createGuardFormValidator(updateGuardSchema, t)(values);
+            // Merge persisted backend errors; schema errors take priority for the same field
+            return { ...backendErrorsRef.current, ...schemaErrors };
+        },
         onSubmit: async (values) => {
             try {
                 setBtnLoading(true);
@@ -559,18 +570,21 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
     const formRef = useRef<HTMLFormElement>(null);
 
-    const onGuardFormSubmit = useMemo(
-        () =>
-            createGuardFormSubmitHandler({
-                validateForm,
-                setErrors,
-                setFieldTouched,
-                setSubmitAttempted,
-                handleSubmit,
-                formRef,
-            }),
-        [validateForm, setErrors, setFieldTouched, handleSubmit]
-    );
+    const onGuardFormSubmit = useMemo(() => {
+        const baseHandler = createGuardFormSubmitHandler({
+            validateForm,
+            setErrors,
+            setFieldTouched,
+            setSubmitAttempted,
+            handleSubmit,
+            formRef,
+        });
+        return async (event?: React.FormEvent<HTMLFormElement>) => {
+            // Clear persisted backend errors before each new submission attempt
+            backendErrorsRef.current = {};
+            await baseHandler(event);
+        };
+    }, [validateForm, setErrors, setFieldTouched, handleSubmit]);
 
     const guardTextFieldHandlers = useMemo(
         () => ({
@@ -698,6 +712,25 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             onSuccess: async (data: any) => {
                 const errorStatus = data?.status;
                 if (errorStatus == 2) {
+                    // Extract and store backend errors in the ref so they persist through re-validation
+                    const duplicateFallbackMessage = t("guard_module.employee_id_already_exists");
+                    if (isGuardNumberDuplicateApiError(data)) {
+                        const msg = extractGuardNumberDuplicateMessage(data, duplicateFallbackMessage);
+                        backendErrorsRef.current = { guardNumber: msg };
+                    } else {
+                        const payload = normalizeGuardApiErrorPayload(data);
+                        if (payload && typeof payload === "object") {
+                            const extracted: Record<string, string> = {};
+                            Object.keys(payload as Record<string, unknown>).forEach((key) => {
+                                const message = coerceGuardFieldErrorMessage((payload as Record<string, unknown>)[key]);
+                                if (message) {
+                                    const fieldKey = key.split(".").pop() ?? key;
+                                    extracted[fieldKey] = message;
+                                }
+                            });
+                            backendErrorsRef.current = extracted;
+                        }
+                    }
                     handleGuardFormApiError({
                         data,
                         t,
@@ -707,7 +740,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                         setErrors,
                         errors,
                         formRef,
-                        duplicateFallbackMessage: t("guard_module.employee_id_already_exists"),
+                        duplicateFallbackMessage,
                     });
                     // Cleanup orphaned profile image if backend validation fails
                     if (newlyUploadedProfileImageRef.current) {
@@ -1185,8 +1218,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                     maxLength={50}
                                                     {...getGuardTextFieldProps("guardNumber")}
                                                     onChange={(e) => {
-                                                        clearGuardFieldError(setFieldError, "guardNumber");
-                                                        setErrors?.({ ...(errors as Record<string, string>), guardNumber: "" });
                                                         handleGuardFieldValueChange({
                                                             field: "guardNumber",
                                                             value: e.target.value,
@@ -1194,6 +1225,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                             setFieldError,
                                                             setErrors,
                                                             errors,
+                                                            backendErrors: backendErrorsRef.current,
                                                         });
                                                     }}
                                                 />
@@ -1226,15 +1258,15 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                     triggerClassName="input-class text-muted h-10 text-sm"
                                                     extraOption={
                                                         guardData?.guardType &&
-                                                        !(
-                                                            guardTypeData?.data
-                                                                ? guardTypeData.data.filter((pkg: any) => pkg.isActive == 1)
-                                                                : []
-                                                        ).find((g: any) => g._id === guardData.guardType._id)
+                                                            !(
+                                                                guardTypeData?.data
+                                                                    ? guardTypeData.data.filter((pkg: any) => pkg.isActive == 1)
+                                                                    : []
+                                                            ).find((g: any) => g._id === guardData.guardType._id)
                                                             ? {
-                                                                  _id: guardData.guardType._id,
-                                                                  title: guardData.guardType.title,
-                                                              }
+                                                                _id: guardData.guardType._id,
+                                                                title: guardData.guardType.title,
+                                                            }
                                                             : null
                                                     }
                                                 />
@@ -1281,6 +1313,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                         setFieldError,
                                                         setErrors,
                                                         errors,
+                                                        backendErrors: backendErrorsRef.current,
                                                     });
                                                 }}
                                             >
@@ -1453,6 +1486,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                         setFieldError,
                                                         setErrors,
                                                         errors,
+                                                        backendErrors: backendErrorsRef.current,
                                                     });
                                                     markGuardFieldTouched(setFieldTouched, "nationality");
                                                 }}

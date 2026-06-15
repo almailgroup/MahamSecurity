@@ -4,7 +4,21 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "react-query";
 import { ChevronDown, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { fetchNationalities } from "@/lib/nationalitiesApi";
+import { countriesList } from "@/actions/authAction";
+
+type CountryNationalityRecord = {
+    _id: string;
+    name?: string;
+    nationality?: string;
+};
+
+const fetchNationalities = async (): Promise<CountryNationalityRecord[]> => {
+    const response = await countriesList({ params: { isAll: 3 } });
+    if (response?.status === 2) {
+        throw new Error("Failed to load nationalities");
+    }
+    return (response?.data as CountryNationalityRecord[]) ?? [];
+};
 
 type GuardNationalitySearchSelectProps = {
     value: string;
@@ -38,7 +52,11 @@ export const GuardNationalitySearchSelect = ({
     });
 
     const allOptions = useMemo(() => {
-        const set = new Set(nationalities);
+        const set = new Set(
+            nationalities
+                .map((n) => n.nationality || n.name)
+                .filter((val): val is string => typeof val === "string" && val.trim() !== "")
+        );
         if (value?.trim()) {
             set.add(value.trim());
         }
