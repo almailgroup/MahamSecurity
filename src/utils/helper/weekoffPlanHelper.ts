@@ -56,7 +56,8 @@ export function normalizeYearWiseWeekoffPlans(
 export async function upsertYearWiseWeekoffPlans(
   guardObjectId: mongoose.Types.ObjectId,
   weekoffPlanBody: unknown,
-  companyAttendanceZone?: string | null
+  companyAttendanceZone?: string | null,
+  session?: mongoose.ClientSession
 ): Promise<void> {
   if (!Array.isArray(weekoffPlanBody) || weekoffPlanBody.length === 0) {
     return;
@@ -67,15 +68,13 @@ export async function upsertYearWiseWeekoffPlans(
     companyAttendanceZone
   );
 
-  await Promise.all(
-    plans.map((plan) =>
-      WeekoffPlan.findOneAndUpdate(
-        { guard: guardObjectId, year: plan.year },
-        { $set: { weekoffDates: plan.weekoffDates } },
-        { upsert: true, new: true, runValidators: true }
-      )
-    )
-  );
+  for (const plan of plans) {
+    await WeekoffPlan.findOneAndUpdate(
+      { guard: guardObjectId, year: plan.year },
+      { $set: { weekoffDates: plan.weekoffDates } },
+      { upsert: true, new: true, runValidators: true, session }
+    );
+  }
 }
 
 const utcCalendarDayKey = (d: Date): string => moment.utc(d).format("YYYY-MM-DD");
@@ -123,7 +122,8 @@ export async function isGuardUserWeekoffOnDate(
     typeof guardUserId === "string"
       ? new mongoose.Types.ObjectId(guardUserId)
       : new mongoose.Types.ObjectId(String(guardUserId));
-  const guardDoc = await Guard.findOne({ user: userObjectId }, { _id: 1 }).lean();
+  const guardDoc = await Guard.findOne({ user: userObjectId }, { _id: 1 })
+    .lean();
   if (!guardDoc?._id) return false;
   return isGuardProfileWeekoffOnDate(guardDoc._id, date, timeZone);
 }
