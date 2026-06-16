@@ -92,7 +92,7 @@
     "expiry_date_must_be_future": "Ablaufdatum muss in der Zukunft liegen.",
     "Face_recognition_not_configured": "Gesichtserkennung ist nicht konfiguriert. Support kontaktieren.",
     "S3_storage_not_configured": "Dateispeicher (S3) ist nicht konfiguriert. Support kontaktieren.",
-    "Failed_to_process_image_for_face_detection": "Bild konnte für die Gesichtserkennung nicht verarbeitet werden. Bitte laden Sie ein deutliches PNG- oder JPEG-Bild mit einem einzelnen Gesicht hoch."
+    "Failed_to_process_image_for_face_detection": "Bitte laden Sie ein deutliches PNG- oder JPEG-Bild mit einem einzelnen Gesicht hoch."
   },
   "validation": {
     "token_required": "Token ist erforderlich.",
@@ -190,6 +190,7 @@
     "weekoff_year_required": "Jahr ist erforderlich.",
     "weekoff_year_number": "Jahr muss eine Zahl sein.",
     "weekoff_date_invalid": "Ungültiges Datum für freien Tag.",
+        "weekoff_days_max": "Wochenfreitage dürfen 5 Tage nicht überschreiten",
     "guardNumber_string": "Die Mitarbeiternummer muss eine Zeichenfolge sein.",
     "guardNumber_min": "Die Mitarbeiternummer ist erforderlich.",
     "guardNumber_max": "Die Mitarbeiternummer darf maximal 30 Zeichen haben.",
@@ -526,12 +527,20 @@
     "only_one_id_allowed": "Es kann nur eine ID gleichzeitig angegeben werden.",
     "civil_id_expiry_required": "Ablaufdatum der Personalausweisnummer ist erforderlich, wenn eine Personalausweisnummer angegeben wird.",
     "driving_licence_format": "Der Führerschein darf nur Buchstaben, Zahlen und Bindestriche enthalten.",
+    "presentAddressCountryId_required": "Länder-ID der gegenwärtigen Adresse ist erforderlich.",
+    "presentAddressCountryId_string": "Länder-ID der gegenwärtigen Adresse muss eine Zeichenkette sein.",
+    "presentAddressCountryId_invalid": "Länder-ID der gegenwärtigen Adresse ist ungültig.",
     "presentAddressStateId_required": "Bundesland-ID der gegenwärtigen Adresse ist erforderlich.",
     "presentAddressStateId_string": "Bundesland-ID der gegenwärtigen Adresse muss eine Zeichenkette sein.",
     "presentAddressStateId_invalid": "Bundesland-ID der gegenwärtigen Adresse ist ungültig.",
     "presentAddressCityId_required": "Stadt-ID der gegenwärtigen Adresse ist erforderlich.",
     "presentAddressCityId_string": "Stadt-ID der gegenwärtigen Adresse muss eine Zeichenkette sein.",
-    "presentAddressCityId_invalid": "Stadt-ID der gegenwärtigen Adresse ist ungültig."
+    "presentAddressCityId_invalid": "Stadt-ID der gegenwärtigen Adresse ist ungültig.",
+    "permanentAddressCountryId_required": "Länder-ID der permanenten Adresse ist erforderlich.",
+    "permanentAddressStateId_required": "Bundesland-ID der permanenten Adresse ist erforderlich.",
+    "permanentAddressCityId_required": "Stadt-ID der permanenten Adresse ist erforderlich.",
+    "nationalityId_required": "Nationalität ist erforderlich.",
+    "isPresentSameAsPermanent_invalid_type": "Gleich wie permanente Adresse muss ein boolescher Wert sein."
   },
   "guardType": {
     "GuardType_created": "Mitarbeitertyp erfolgreich erstellt.",
@@ -586,6 +595,7 @@
     "Guard_not_found": "Mitarbeiter nicht gefunden.",
     "Guard_fetched": "Mitarbeiter erfolgreich abgerufen.",
     "Guard_updated": "Mitarbeiter erfolgreich aktualisiert.",
+    "profile_update_no_changes": "Keine Änderungen festgestellt. Das Profil ist bereits auf dem neuesten Stand.",
     "Guard_already_deleted": "Mitarbeiter wurde bereits gelöscht.",
     "Guard_deleted": "Mitarbeiter erfolgreich gelöscht.",
     "Invalid_guard_id": "Ungültige Mitarbeiter-ID.",
@@ -600,6 +610,9 @@
     "Default_site_not_found": "Die ausgewählte Site wurde nicht gefunden oder ist für Ihr Unternehmen nicht aktiv.",
     "guardId_must_be_array": "Mitarbeiter-IDs müssen ein Array sein.",
     "Guard_number_already_exists": "Diese Mitarbeiternummer ist bereits vergeben. Bitte eine andere wählen.",
+    "Email_already_exists": "E-Mail existiert bereits.",
+    "Mobile_already_exists": "Mobilnummer existiert bereits.",
+    "Mobile_number_already_exists": "Mobilnummer existiert bereits.",
     "Profile_image_required": "Profilbild ist für die Gesichtsregistrierung erforderlich.",
     "Invalid_profile_image_path": "Ungültiger Profilbild-Pfad.",
     "No_face_detected_in_profile_image": "Kein Gesicht im Profilbild erkannt. Laden Sie ein klares Frontalfoto hoch.",

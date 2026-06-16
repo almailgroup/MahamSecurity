@@ -45,3 +45,14 @@ export const validateMinimumAge = (dateString: string, minimumAge: number = MINI
   }
   return age >= minimumAge;
 };
+
+export const hasValidCivilIdExpiryDate = (value: unknown): boolean => {
+  if (value === undefined || value === null || value === "") return false;
+  const parsed = value instanceof Date ? value : new Date(String(value).trim());
+  return !Number.isNaN(parsed.getTime());
+};
+
+export const requiresCivilIdExpiryDate = (civilId: unknown, civilIdExpiryDate: unknown): boolean => {
+  const trimmedCivilId = typeof civilId === "string" ? civilId.trim() : "";
+  return Boolean(trimmedCivilId) && !hasValidCivilIdExpiryDate(civilIdExpiryDate);
+};
