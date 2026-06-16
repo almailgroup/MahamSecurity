@@ -25,8 +25,8 @@ import { User } from "../../models/userModel";
 
 /** `guardId` is the guard User id (same as `Guard.user`). */
 async function isDailyDateAllowedForJoin(
-    guardUserId: string | mongoose.ObjectId,
-    companyId: string | mongoose.ObjectId,
+    guardUserId: string | mongoose.Types.ObjectId,
+    companyId: string | mongoose.Types.ObjectId,
     dateUtcStart: Date,
     session?: mongoose.ClientSession
 ): Promise<boolean> {
@@ -41,8 +41,8 @@ async function isDailyDateAllowedForJoin(
 }
 
 export const getAutoAttendanceStatus = async (
-    guardId: mongoose.ObjectId | string,
-    companyId: mongoose.ObjectId | string,
+    guardId: mongoose.Types.ObjectId | string,
+    companyId: mongoose.Types.ObjectId | string,
     date: Date,
     session?: mongoose.ClientSession
 ) => {
