@@ -46,7 +46,6 @@ import { GuardJoinWeekoffRow } from "@/components/common/guard/GuardJoinWeekoffR
 import { GuardJoinDateField } from "@/components/common/guard/GuardJoinDateField";
 import { GuardSelfieReminderField } from "@/components/common/guard/GuardSelfieReminderField";
 import {
-    GUARD_FULL_WIDTH_ROW_CLASS,
     GUARD_PAIRED_FIELD_LABEL_CLASS,
     GUARD_PAIRED_ROW_CLASS,
 } from "@/components/common/guard/guardFormFieldLayout";
@@ -1245,7 +1244,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 />
                                                 <ErrorMessage name="mobile" component="span" className="pt-1 text-red-600 text-sm" />
                                             </div>
-                                            <div className={GUARD_FULL_WIDTH_ROW_CLASS} data-guard-field="guardType">
+                                            <div data-guard-field="guardType">
                                                 <label htmlFor="guardType" className="block text-sm font-medium mb-1.5">
                                                     {t("guard_module.select_guard_type")}
                                                     <span className="text-red-600">*</span>
@@ -1285,20 +1284,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                     </SelectContent>
                                                 </Select>
                                             </div>
-                                        </div>
-
-                                        <div aria-hidden="true" className="pointer-events-none invisible">
-                                            <label className="block text-sm font-medium mb-1.5">
-                                                {t("guard_module.mobile")}
-                                            </label>
-                                            <div className="h-10" />
-                                        </div>
-
-                                        <div aria-hidden="true" className="pointer-events-none invisible">
-                                            <label className="block text-sm font-medium mb-1.5">
-                                                {t("guard_module.password")}
-                                            </label>
-                                            <div className="h-10" />
                                         </div>
 
                                         <div data-guard-field="gender">
