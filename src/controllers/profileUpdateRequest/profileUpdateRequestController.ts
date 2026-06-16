@@ -72,8 +72,11 @@ const getRawAddress = (addr: any) => {
 const getFieldRequestedValue = (field: any): any => {
     if (field !== null && field !== undefined) {
         const rawField = typeof field.toObject === "function" ? field.toObject() : field;
-        if (typeof rawField === "object" && "requestedValue" in rawField) {
-            return rawField.requestedValue;
+        if (typeof rawField === "object" && !(rawField instanceof Date) && !Array.isArray(rawField)) {
+            if ("requestedValue" in rawField) {
+                return rawField.requestedValue;
+            }
+            return undefined;
         }
     }
     return field;
