@@ -43,15 +43,18 @@ export function getEffectiveApprovalStatus(
 ) {
     if (row.effectiveStatus != null) return row.effectiveStatus;
     const { siteStatus, companyStatus } = getApprovalActorStatus(row);
-    if (companyStatus !== AttendanceApprovalStatus.PENDING) return companyStatus;
-    if (siteStatus !== AttendanceApprovalStatus.PENDING) return siteStatus;
-    return row.status ?? AttendanceApprovalStatus.PENDING;
+    if (companyStatus !== AttendanceApprovalStatus.PENDING) {
+        return companyStatus;
+    }
+    return siteStatus;
 }
 
 export function canSiteActOnApproval(row: AttendanceApprovalPayload) {
     const { siteStatus, companyStatus } = getApprovalActorStatus(row);
-    const canSiteUpdate = row.canSiteUpdate ?? companyStatus === AttendanceApprovalStatus.PENDING;
-    return canSiteUpdate && siteStatus === AttendanceApprovalStatus.PENDING;
+    return (
+        siteStatus === AttendanceApprovalStatus.PENDING &&
+        companyStatus === AttendanceApprovalStatus.PENDING
+    );
 }
 
 export function canCompanyActOnApproval(row: AttendanceApprovalPayload) {

@@ -1819,11 +1819,12 @@ export const attendanceApprovalRejectValidationSchema = (t: any) => {
             .refine((val) => [1, 2, 3].includes(val), {
                message: t("attendance.approval_rejection_action_invalid"),
             }),
-         penaltyAmount: z.coerce.number().optional(),
+         penaltyAmount: z.string().optional(),
       })
       .superRefine((data, ctx) => {
          if (data.rejectionActionType === 3) {
-            if (data.penaltyAmount === undefined || Number.isNaN(data.penaltyAmount)) {
+            const amount = (data.penaltyAmount ?? "").trim();
+            if (!amount) {
                ctx.addIssue({
                   code: z.ZodIssueCode.custom,
                   message: t("attendance.approval_penalty_amount_required"),
@@ -1831,7 +1832,16 @@ export const attendanceApprovalRejectValidationSchema = (t: any) => {
                });
                return;
             }
-            if (data.penaltyAmount <= 0) {
+            if (!/^\d+(\.\d{1,2})?$/.test(amount)) {
+               ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  message: t("attendance.approval_penalty_amount_format"),
+                  path: ["penaltyAmount"],
+               });
+               return;
+            }
+            const parsed = Number(amount);
+            if (parsed <= 0) {
                ctx.addIssue({
                   code: z.ZodIssueCode.custom,
                   message: t("attendance.approval_penalty_amount_positive"),
@@ -1858,32 +1868,67 @@ export const manualClockInUpdateValidationSchema = (t: any) => {
 };
 
 export const manualCreateAttendanceValidationSchema = (t: any) => {
-   return z.object({
-      schedulingId: z
-         .string()
-         .trim()
-         .refine((val) => val !== "", {
-            message: t("attendance.schedulingId_required"),
-         }),
-      guardId: z
-         .string()
-         .trim()
-         .refine((val) => val !== "", {
-            message: t("attendance.guardId_required"),
-         }),
-      date: z
-         .string()
-         .trim()
-         .min(1, { message: t("attendance.date_required") }),
-      checkInTime: z
-         .string()
-         .trim()
-         .min(5, { message: t("attendance.checkInTime_required") }),
-      checkOutTime: z
-         .string()
-         .trim()
-         .min(5, { message: t("attendance.checkOutTime_required") }),
-   });
+   const optionalTime = z
+      .string()
+      .optional()
+      .transform((value) => (value?.trim() ? value.trim() : undefined))
+      .refine(
+         (value) => value === undefined || /^([01]\d|2[0-3]):([0-5]\d)$/.test(value),
+         { message: t("attendance.time_format_invalid") }
+      );
+
+   return z
+      .object({
+         schedulingId: z
+            .string()
+            .trim()
+            .refine((val) => val !== "", {
+               message: t("attendance.schedulingId_required"),
+            }),
+         guardId: z
+            .string()
+            .trim()
+            .refine((val) => val !== "", {
+               message: t("attendance.guardId_required"),
+            }),
+         date: z
+            .string()
+            .trim()
+            .min(1, { message: t("attendance.date_required") }),
+         checkInTime: optionalTime,
+         checkOutTime: optionalTime,
+      })
+      .superRefine((data, ctx) => {
+         if (!data.checkInTime && !data.checkOutTime) {
+            ctx.addIssue({
+               code: z.ZodIssueCode.custom,
+               message: t("attendance.at_least_one_time_required"),
+               path: ["checkInTime"],
+            });
+            return;
+         }
+
+         if (data.checkOutTime && !data.checkInTime) {
+            ctx.addIssue({
+               code: z.ZodIssueCode.custom,
+               message: t("attendance.check_in_required_for_check_out"),
+               path: ["checkInTime"],
+            });
+            return;
+         }
+
+         if (
+            data.checkInTime &&
+            data.checkOutTime &&
+            data.checkOutTime <= data.checkInTime
+         ) {
+            ctx.addIssue({
+               code: z.ZodIssueCode.custom,
+               message: t("attendance.checkout_after_checkin"),
+               path: ["checkOutTime"],
+            });
+         }
+      });
 };
 
 export const payRollValidationSchema = (t: any) => {

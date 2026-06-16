@@ -19,7 +19,8 @@ import AttendanceApprovalShiftHistoryAccordion, {
 } from "@/components/common/attendance-approval/AttendanceApprovalShiftHistoryAccordion";
 import AttendanceApprovalApproveModal from "@/modals/AttendanceApprovalApproveModal";
 import AttendanceApprovalRejectModal from "@/modals/AttendanceApprovalRejectModal";
-import { AttendanceApprovalStatus, AttendanceApprovalType, UserType } from "@/actions/clientCommon";
+import { AttendanceApprovalStatus, UserType } from "@/actions/clientCommon";
+import { getAttendanceApprovalTypeLabel } from "@/helpers/attendanceApprovalTypeHelper";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import {
@@ -53,7 +54,7 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
         }
     }, [approvalId, router]);
 
-    const { data: approvalData, isFetching, refetch } = useQuery(
+    const { data: approvalData, isFetching } = useQuery(
         useMemo(() => ["attendance-approval-detail", approvalId], [approvalId]),
         async () => {
             const response = await getAttendanceApprovalDetail(approvalId!);
@@ -77,10 +78,7 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
     const formatHistoryActionTaken = (entry: ShiftActionHistoryItem) =>
         formatHistoryActionTakenLabel(t, entry);
 
-    const getTypeLabel = (type?: number) => {
-        if (type === AttendanceApprovalType.EARLY_CHECK_OUT) return t("attendance.approval_type_early_checkout");
-        return t("attendance.approval_type_late_checkin");
-    };
+    const getTypeLabel = (type?: number) => getAttendanceApprovalTypeLabel(t, type);
 
     const getStatusLabel = (status?: number) => {
         const labels: Record<number, string> = {
@@ -171,6 +169,11 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
                                 <p className="text-sm text-muted-foreground">{t("attendance.approval_type")}</p>
                                 <div className="flex flex-wrap items-center gap-2">
                                     <p className="font-medium">{getTypeLabel(approvalData.type)}</p>
+                                    {approvalData.isManualEntry && (
+                                        <Badge variant="lightPrimary">
+                                            {t("attendance.approval_manual_entry")}
+                                        </Badge>
+                                    )}
                                     {approvalData.isRepeatCheckIn && (
                                         <Badge variant="lightWarning">
                                             {t("attendance.approval_again_checkin")}
@@ -200,7 +203,7 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
                             <p className="font-medium">{approvalData.graceMinutes ?? "-"}</p>
                         </div>
 
-                        <div>
+                        {/* <div>
                             <p className="text-sm text-muted-foreground">{t("attendance.approval_deviation")}</p>
                             <div className="flex flex-wrap items-center gap-2">
                                 <p className="font-medium">
@@ -217,7 +220,7 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
                                     </Badge>
                                 )}
                             </div>
-                        </div>
+                        </div> */}
 
                         <div>
                             <p className="text-sm text-muted-foreground">{t("attendance.approval_site_status")}</p>
@@ -320,7 +323,6 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
                     open={openApproveModal}
                     close={() => {
                         setOpenApproveModal(false);
-                        refetch();
                     }}
                     editData={approvalData}
                     companyTimezone={companyTimezone}
@@ -333,7 +335,6 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
                     close={() => {
                         setOpenModal(false);
                         setEditData(null);
-                        refetch();
                     }}
                     editData={editData}
                     companyTimezone={companyTimezone}

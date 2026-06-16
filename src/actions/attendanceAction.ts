@@ -106,8 +106,8 @@ export interface CreateManualAttendancePayload {
     guardId: string;
     schedulingId: string;
     date: Date | string;
-    checkInTime: string;
-    checkOutTime: string;
+    checkInTime?: string;
+    checkOutTime?: string;
 }
 
 export async function createManualAttendance(payload: CreateManualAttendancePayload) {

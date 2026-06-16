@@ -9,6 +9,7 @@ import {
     AttendanceApprovalPayload,
 } from "@/actions/attendanceApprovalAction";
 import { loadApprovalShiftContext } from "@/helpers/attendanceApprovalActionUiHelper";
+import { getManualApprovalEntryMessage } from "@/helpers/attendanceManualApprovalHelper";
 import { handleApiError } from "@/lib/validation";
 import { Loader } from "lucide-react";
 import { FC, useState } from "react";
@@ -18,6 +19,7 @@ import { toast } from "react-toastify";
 interface Props {
     open: boolean;
     close: () => void;
+    onCompleted?: () => void;
     editData: AttendanceApprovalPayload | null;
     companyTimezone?: string;
     t: (key: string) => string;
@@ -26,6 +28,7 @@ interface Props {
 const AttendanceApprovalApproveModal: FC<Props> = ({
     open,
     close,
+    onCompleted,
     editData,
     companyTimezone = "",
     t,
@@ -60,15 +63,25 @@ const AttendanceApprovalApproveModal: FC<Props> = ({
                 return;
             }
             toast.success(response?.message || t("attendance.approval_success"));
-            handleClose();
             queryClient.invalidateQueries(["attendance-approval-list"]);
             queryClient.invalidateQueries(["attendance-approval-detail"]);
+            queryClient.invalidateQueries(["attendance-list"]);
+            onCompleted?.();
+            handleClose();
         } finally {
             setBtnLoading(false);
         }
     };
 
     const hasExistingActions = (shiftContext?.displayableExistingActions?.length ?? 0) > 0;
+    const isManualEntry = editData?.isManualEntry === true;
+    const dialogTitle = isManualEntry
+        ? t("attendance.manual_approval_prompt_title")
+        : t("attendance.approval_confirm_title");
+    const dialogText =
+        isManualEntry && editData?.type != null
+            ? getManualApprovalEntryMessage(t, editData.type)
+            : t("attendance.approval_confirm_text");
 
     return (
         <Dialog
@@ -77,12 +90,14 @@ const AttendanceApprovalApproveModal: FC<Props> = ({
                 if (!value) handleClose();
             }}
         >
-            <DialogContent className={hasExistingActions ? "max-w-2xl" : "max-w-md"}>
-                <DialogHeader>
-                    <DialogTitle>{t("attendance.approval_confirm_title")}</DialogTitle>
+            <DialogContent
+                className={`${hasExistingActions ? "max-w-2xl" : "max-w-md"} flex w-[calc(100vw-1.5rem)] flex-col gap-0 overflow-hidden p-0 max-h-[min(92dvh,100%)] sm:w-full top-[max(1rem,50%-46dvh)] translate-y-0 sm:top-[50%] sm:translate-y-[-50%]`}
+            >
+                <DialogHeader className="shrink-0">
+                    <DialogTitle className="pr-8 text-left break-words">{dialogTitle}</DialogTitle>
                 </DialogHeader>
 
-                <div className="dialog-body space-y-5 px-6 pt-5 pb-4">
+                <div className="dialog-body min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-5 px-4 py-4 sm:px-6 sm:pt-5 sm:pb-4">
                     {hasExistingActions && shiftContext && (
                         <AttendanceApprovalExistingActionsPanel
                             shiftContext={shiftContext}
@@ -93,11 +108,17 @@ const AttendanceApprovalApproveModal: FC<Props> = ({
                         />
                     )}
 
-                    <p className="text-sm text-muted-foreground">{t("attendance.approval_confirm_text")}</p>
+                    <p className="text-sm text-muted-foreground">{dialogText}</p>
                 </div>
 
-                <DialogFooter className="gap-2 px-6 sm:gap-2">
-                    <Button type="button" variant="outline" onClick={handleClose} disabled={btnLoading}>
+                <DialogFooter className="shrink-0 bg-background sm:px-6">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        onClick={handleClose}
+                        disabled={btnLoading}
+                        className="w-full sm:w-auto"
+                    >
                         {t("common.cancel")}
                     </Button>
                     <Button
@@ -105,6 +126,7 @@ const AttendanceApprovalApproveModal: FC<Props> = ({
                         variant="lightSuccess"
                         onClick={handleApprove}
                         disabled={btnLoading}
+                        className="w-full sm:w-auto"
                     >
                         {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("general_module.approved")}
                     </Button>

@@ -15,6 +15,8 @@ import moment from "moment";
 import { Input } from "@/components/ui/input";
 import { convertToEnglishNumerals } from "@/utils/numeralUtils";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
+import type { ManualAttendanceApprovalRequestSummary } from "@/modals/ManualAttendanceApprovalPromptModal";
+import { normalizeManualApprovalRequests } from "@/helpers/attendanceManualApprovalHelper";
 
 interface Props {
    open: boolean;
@@ -22,9 +24,10 @@ interface Props {
    editData: AttendanceData | null;
    t: (key: string) => string;
    lng: string;
+   onApprovalRequired?: (approvalRequests: ManualAttendanceApprovalRequestSummary[]) => void;
 }
 
-const AttendanceCreateModal: FC<Props> = ({ open, close, editData, t, lng }) => {
+const AttendanceCreateModal: FC<Props> = ({ open, close, editData, t, lng, onApprovalRequired }) => {
    const queryClient = useQueryClient();
    const [btnLoading, setBtnLoading] = useState(false);
    const [selectedSchedule, setSelectedSchedule] = useState<any>(null);
@@ -92,8 +95,16 @@ const AttendanceCreateModal: FC<Props> = ({ open, close, editData, t, lng }) => 
             } else {
                const message = data?.message;
                toast.success(message);
+               const responseData = data?.data;
+               const approvalRequests = responseData?.approvalRequests;
                handleClose();
                queryClient.invalidateQueries(["attendance-list"]);
+               queryClient.invalidateQueries(["attendance-approval-list"]);
+               if (approvalRequests?.length) {
+                  window.setTimeout(() => {
+                     onApprovalRequired?.(normalizeManualApprovalRequests(approvalRequests));
+                  }, 0);
+               }
             }
             setBtnLoading(false);
          },
@@ -117,7 +128,18 @@ const AttendanceCreateModal: FC<Props> = ({ open, close, editData, t, lng }) => 
       onSubmit: async (values) => {
          setBtnLoading(true);
          try {
-            await createManualAttendanceApi(values);
+            const payload: CreateManualAttendancePayload = {
+               guardId: values.guardId,
+               schedulingId: values.schedulingId,
+               date: values.date,
+            };
+            if (values.checkInTime?.trim()) {
+               payload.checkInTime = values.checkInTime.trim();
+            }
+            if (values.checkOutTime?.trim()) {
+               payload.checkOutTime = values.checkOutTime.trim();
+            }
+            await createManualAttendanceApi(payload);
          } catch (error) {
             setBtnLoading(false);
          }
@@ -286,7 +308,6 @@ const AttendanceCreateModal: FC<Props> = ({ open, close, editData, t, lng }) => 
                               <div>
                                  <label htmlFor="checkInTime" className="block text-sm font-medium mb-1">
                                     {t("attendance.select_start_time")}
-                                    <span className="text-red-600">*</span>
                                  </label>
                                  <TimeInput
                                     // label={t("attendance.check_in_time")}
@@ -305,7 +326,6 @@ const AttendanceCreateModal: FC<Props> = ({ open, close, editData, t, lng }) => 
                               <div>
                                  <label htmlFor="checkOutTime" className="block text-sm font-medium mb-1">
                                     {t("attendance.select_end_time")}
-                                    <span className="text-red-600">*</span>
                                  </label>
                                  <TimeInput
                                     // label={t("attendance.check_out_time")}

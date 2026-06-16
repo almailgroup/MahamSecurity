@@ -6,9 +6,9 @@ import {
 } from "@/actions/attendanceApprovalAction";
 import {
     AttendanceApprovalStatus,
-    AttendanceApprovalType,
     AttendanceRejectionActionType,
 } from "@/actions/clientCommon";
+import { isCheckOutApprovalType } from "@/helpers/attendanceApprovalTypeHelper";
 
 type TranslationFn = (key: string, options?: Record<string, unknown>) => string;
 
@@ -69,7 +69,7 @@ export function formatApprovalActionLabel(t: TranslationFn, approval: ApprovalAc
     if (approval.siteApprovedAt || approval.companyApprovedAt) {
         return t("attendance.approval_action_partially_approved");
     }
-    if (approval.type === AttendanceApprovalType.EARLY_CHECK_OUT) {
+    if (isCheckOutApprovalType(approval.type)) {
         return t("attendance.approval_action_pending_early_checkout");
     }
     return t("attendance.approval_action_pending_late_checkin");

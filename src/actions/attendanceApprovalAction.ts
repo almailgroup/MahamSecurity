@@ -99,6 +99,7 @@ export interface AttendanceApprovalPayload {
     companyStatus?: number;
     effectiveStatus?: number;
     canSiteUpdate?: boolean;
+    isManualEntry?: boolean;
     shiftContext?: ShiftActionContextPayload | null;
     requestActionHistory?: ShiftActionHistoryItem[];
     shiftActionHistoryByRequest?: ShiftActionHistoryGroup[];

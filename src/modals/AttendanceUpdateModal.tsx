@@ -14,6 +14,8 @@ import { updateManualAttendance, UpdateManualAttendancePayload } from "@/actions
 import TimeInput from "@/components/ui/TimeInput";
 import moment from "moment";
 import { convertToEnglishNumerals } from "@/utils/numeralUtils";
+import type { ManualAttendanceApprovalRequestSummary } from "@/modals/ManualAttendanceApprovalPromptModal";
+import { normalizeManualApprovalRequests } from "@/helpers/attendanceManualApprovalHelper";
 
 interface Props {
    open: boolean;
@@ -21,9 +23,10 @@ interface Props {
    editData: AttendanceData | null;
    t: (key: string) => string;
    lng: string;
+   onApprovalRequired?: (approvalRequests: ManualAttendanceApprovalRequestSummary[]) => void;
 }
 
-const AttendanceUpdateModal: FC<Props> = ({ open, close, editData, t, lng }) => {
+const AttendanceUpdateModal: FC<Props> = ({ open, close, editData, t, lng, onApprovalRequired }) => {
    const queryClient = useQueryClient();
    const [btnLoading, setBtnLoading] = useState(false);
    const schema = manualClockInUpdateValidationSchema(t);
@@ -40,8 +43,16 @@ const AttendanceUpdateModal: FC<Props> = ({ open, close, editData, t, lng }) => 
             } else {
                const message = data?.message;
                toast.success(message);
+               const responseData = data?.data;
+               const approvalRequests = responseData?.approvalRequests;
                handleClose();
                queryClient.invalidateQueries(["attendance-list"]);
+               queryClient.invalidateQueries(["attendance-approval-list"]);
+               if (approvalRequests?.length) {
+                  window.setTimeout(() => {
+                     onApprovalRequired?.(normalizeManualApprovalRequests(approvalRequests));
+                  }, 0);
+               }
             }
             setBtnLoading(false);
          },

@@ -18,10 +18,10 @@ import AttendanceApprovalApproveModal from "@/modals/AttendanceApprovalApproveMo
 import AttendanceApprovalRejectModal from "@/modals/AttendanceApprovalRejectModal";
 import {
     AttendanceApprovalStatus,
-    AttendanceApprovalType,
     AttendanceRejectionActionType,
     UserType,
 } from "@/actions/clientCommon";
+import { getAttendanceApprovalTypeLabel } from "@/helpers/attendanceApprovalTypeHelper";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { ATTENDANCE_CHECK_IN_OUT_DATETIME_FORMAT, formatAttendanceCheckInOutDateTime, formatDateInTimezone } from "@/helpers/timezoneHelper";
@@ -152,13 +152,9 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
     const handleApproveModalClose = () => {
         setOpenApproveModal(false);
         setApproveData(null);
-        refetch();
     };
 
-    const getTypeLabel = (type: number) => {
-        if (type === AttendanceApprovalType.EARLY_CHECK_OUT) return t("attendance.approval_type_early_checkout");
-        return t("attendance.approval_type_late_checkin");
-    };
+    const getTypeLabel = (type: number) => getAttendanceApprovalTypeLabel(t, type);
 
     const getStatusLabel = (row: AttendanceApprovalPayload) => {
         const effectiveStatus = getEffectiveApprovalStatus(row);
@@ -236,7 +232,14 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
             header: t("attendance.approval_type"),
             cell: ({ row }) => (
                 <div className="space-y-1">
-                    <div>{getTypeLabel(row.original.type)}</div>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span>{getTypeLabel(row.original.type)}</span>
+                        {row.original.isManualEntry && (
+                            <Badge variant="lightPrimary" className="text-xs">
+                                {t("attendance.approval_manual_entry")}
+                            </Badge>
+                        )}
+                    </div>
                     {row.original.isRepeatCheckIn && (
                         <Badge variant="lightWarning" className="text-xs">
                             {t("attendance.approval_again_checkin")}
@@ -260,25 +263,25 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
             header: t("attendance.approval_actual_time"),
             cell: ({ getValue }) => formatDateTime(getValue() as string),
         },
-        {
-            accessorKey: "minutesDeviation",
-            header: t("attendance.approval_deviation"),
-            cell: ({ row, getValue }) => (
-                <div className="space-y-1">
-                    <div>{`${getValue() ?? 0} ${t("attendance.approval_minutes")}`}</div>
-                    {row.original.isRepeatCheckIn && (
-                        <Badge variant="lightWarning" className="text-xs">
-                            {t("attendance.approval_again_checkin")}
-                        </Badge>
-                    )}
-                    {row.original.isRepeatCheckOut && (
-                        <Badge variant="lightWarning" className="text-xs">
-                            {t("attendance.approval_again_checkout")}
-                        </Badge>
-                    )}
-                </div>
-            ),
-        },
+        // {
+        //     accessorKey: "minutesDeviation",
+        //     header: t("attendance.approval_deviation"),
+        //     cell: ({ row, getValue }) => (
+        //         <div className="space-y-1">
+        //             <div>{`${getValue() ?? 0} ${t("attendance.approval_minutes")}`}</div>
+        //             {row.original.isRepeatCheckIn && (
+        //                 <Badge variant="lightWarning" className="text-xs">
+        //                     {t("attendance.approval_again_checkin")}
+        //                 </Badge>
+        //             )}
+        //             {row.original.isRepeatCheckOut && (
+        //                 <Badge variant="lightWarning" className="text-xs">
+        //                     {t("attendance.approval_again_checkout")}
+        //                 </Badge>
+        //             )}
+        //         </div>
+        //     ),
+        // },
         {
             accessorKey: "siteStatus",
             header: t("attendance.approval_site_status"),

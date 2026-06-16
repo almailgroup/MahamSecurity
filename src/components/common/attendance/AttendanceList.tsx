@@ -16,6 +16,9 @@ import { GuardSearchSelect } from "@/components/common/guard/GuardSearchSelect";
 import { sitesList } from "@/actions/siteAction";
 import { getGuardList, getProfile } from "@/actions/authAction";
 import AttendanceCreateModal from "@/modals/AttendanceCreateModal";
+import ManualAttendanceApprovalPromptModal, {
+  ManualAttendanceApprovalRequestSummary,
+} from "@/modals/ManualAttendanceApprovalPromptModal";
 import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
@@ -53,6 +56,10 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
 
   const [openAttendanceModal, setOpenAttendanceModal] = useState(false);
   const [editAttendanceData, setEditAttendanceData] = useState<AttendanceData | null>(null);
+  const [approvalPromptOpen, setApprovalPromptOpen] = useState(false);
+  const [manualApprovalRequests, setManualApprovalRequests] = useState<
+    ManualAttendanceApprovalRequestSummary[]
+  >([]);
   const [startYear, setStartYear] = useState<number | null>(null);
   const [startMonthIndex, setStartMonthIndex] = useState(""); // createdAt month (0-indexed)
   const currentYear = moment().year();
@@ -506,6 +513,23 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
               editData={editAttendanceData}
               t={t}
               lng={lng}
+              onApprovalRequired={(requests) => {
+                setManualApprovalRequests(requests);
+                setApprovalPromptOpen(true);
+              }}
+            />
+          )}
+          {approvalPromptOpen && (
+            <ManualAttendanceApprovalPromptModal
+              open={approvalPromptOpen}
+              close={() => {
+                setApprovalPromptOpen(false);
+                setManualApprovalRequests([]);
+              }}
+              approvalRequests={manualApprovalRequests}
+              userType={adminData?.userType}
+              companyTimezone={companyTimezone}
+              t={t}
             />
           )}
         </CardContent>

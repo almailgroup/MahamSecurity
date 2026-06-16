@@ -11,6 +11,9 @@ import { formatMinutesAsHoursAndMinutes, localizeFormattedDateDigits } from "@/u
 import MapViewModal from "@/modals/LeaveMapViewModal";
 import AttendanceUpdateModal from "@/modals/AttendanceUpdateModal";
 import AttendanceCreateModal from "@/modals/AttendanceCreateModal";
+import ManualAttendanceApprovalPromptModal, {
+  ManualAttendanceApprovalRequestSummary,
+} from "@/modals/ManualAttendanceApprovalPromptModal";
 import Swal from "sweetalert2";
 import { deleteAttendance } from "@/actions/attendanceAction";
 import { useQueryClient } from "react-query";
@@ -21,6 +24,11 @@ import {
 } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
+import {
+  canManualAttendanceUpsert,
+  collectPendingApprovalRequests,
+  hasPendingAttendanceApproval,
+} from "@/helpers/attendanceManualApprovalHelper";
 import SelfiePreviewModal from "./SelfiePreviewModal";
 
 export interface AttendanceData {
@@ -28,6 +36,8 @@ export interface AttendanceData {
   date: string;
   status: number;
   autoAttendanceStatus: number;
+  hasApprovalRejection?: boolean;
+  approvalRejectionActionType?: number | null;
   effectiveMinutes: number;
   grossMinutes: number;
   guard: {
@@ -96,6 +106,22 @@ export interface AttendanceData {
     checkOutRejectionActionType?: number | null;
     checkInPenaltyAmount?: number | null;
     checkOutPenaltyAmount?: number | null;
+    checkInApprovalRequest?: {
+      _id: string;
+      type: number;
+      status: number;
+      siteStatus?: number;
+      companyStatus?: number;
+      isManualEntry?: boolean;
+    } | null;
+    checkOutApprovalRequest?: {
+      _id: string;
+      type: number;
+      status: number;
+      siteStatus?: number;
+      companyStatus?: number;
+      isManualEntry?: boolean;
+    } | null;
   }>;
   schedule: {
     _id: string;
@@ -134,6 +160,7 @@ interface AttendancePopoverContentProps {
   permissions: string[];
   attendanceTimezone: string;
   onViewSelfie: (imageUrl: string) => void;
+  onReviewPendingApprovals: (attendanceData: AttendanceData) => void;
 }
 
 const BASE_IMAGE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL || "";
@@ -180,7 +207,23 @@ const collectRecordApprovalBadges = (
   const badges: RecordApprovalBadgeKey[] = [];
 
   const add = (badge: RecordApprovalBadgeKey) => {
-    const key = badge.kind === "penalty" ? `penalty:${badge.amount ?? 0}` : badge.kind;
+    if (badge.kind === "penalty") {
+      const existingIndex = badges.findIndex((b) => b.kind === "penalty");
+      if (existingIndex >= 0) {
+        const existing = badges[existingIndex];
+        if (existing.kind === "penalty") {
+          const prev = existing.amount ?? 0;
+          const next = badge.amount ?? 0;
+          existing.amount = Math.max(prev, next) || prev || next || null;
+        }
+        return;
+      }
+      seen.add("penalty");
+      badges.push(badge);
+      return;
+    }
+
+    const key = badge.kind;
     if (seen.has(key)) return;
     seen.add(key);
     badges.push(badge);
@@ -354,7 +397,12 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
   permissions,
   attendanceTimezone,
   onViewSelfie,
+  onReviewPendingApprovals,
 }) => {
+  const canUpsert = canManualAttendanceUpsert(adminData.userType, permissions);
+  const hasPendingApproval = hasPendingAttendanceApproval(attendanceData.attendances);
+  const pendingApprovalRequests = collectPendingApprovalRequests(attendanceData.attendances);
+
   return (
     <div className="w-auto bg-white dark:bg-background p-0 rounded-lg">
       <div className="bg-gray-100 dark:bg-card p-2 rounded-t-lg flex justify-between items-center gap-2">
@@ -362,10 +410,7 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
           <p className="text-sm font-semibold">{attendanceData?.site?.name}</p>
           <p className="text-sm">{attendanceData?.guard?.name}</p>
         </div>
-        {([UserType.COMPANY].includes(adminData.userType) ||
-          ([UserType.SUPERVISOR].includes(adminData.userType) &&
-            permissions.includes("attendance_upsert_manual"))) &&
-          attendanceData?.schedule && (
+        {canUpsert && attendanceData?.schedule && !hasPendingApproval && (
             <Button
               size="sm"
               variant="lightPrimary"
@@ -376,6 +421,18 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
             </Button>
           )}
       </div>
+      {hasPendingApproval && pendingApprovalRequests.length > 0 && (
+        <div className="px-2 pb-2 flex justify-end">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => onReviewPendingApprovals(attendanceData)}
+          >
+            {t("attendance.review_pending_approval")}
+          </Button>
+        </div>
+      )}
       <div className="border-b border-gray-300 dark:border-gray-600 mb-2"></div>
       {attendanceData?.attendances && attendanceData.attendances.length > 0 ? (
         <ul className="mt-2 flex flex-col gap-1.5 max-h-48 overflow-y-auto px-2 pb-2">
@@ -387,9 +444,7 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
                   <span className="text-sm flex-grow">
                     {formatAttendanceCheckInOutDateTime(attendance.checkIn, attendanceTimezone)}
                   </span>
-                  {([UserType.COMPANY].includes(adminData.userType) ||
-                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                      permissions.includes("attendance_upsert_manual"))) && (
+                  {canUpsert && !hasPendingApproval && (
                       <Button
                         size="sm"
                         variant="lightPrimary"
@@ -420,9 +475,7 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
                       </span>
                     </>
                   )}
-                  {([UserType.COMPANY].includes(adminData.userType) ||
-                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                      permissions.includes("attendance_upsert_manual"))) && (
+                  {canUpsert && !hasPendingApproval && (
                       <Button
                         size="sm"
                         variant="lightPrimary"
@@ -442,9 +495,10 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                {([UserType.COMPANY].includes(adminData.userType) ||
-                  ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                    permissions.includes("attendance_delete"))) && (
+                {(adminData.userType === UserType.COMPANY ||
+                  (adminData.userType === UserType.SUPERVISOR &&
+                    permissions.includes("attendance_delete"))) &&
+                  !hasPendingApproval && (
                     <Button
                       size="sm"
                       variant="lightDanger"
@@ -475,6 +529,12 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
   const [editAttendanceData, setEditAttendanceData] = useState<AttendanceData | null>(null);
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
   const [selfieModalImage, setSelfieModalImage] = useState("");
+  const [approvalPromptOpen, setApprovalPromptOpen] = useState(false);
+  const [approvalPromptSource, setApprovalPromptSource] =
+    useState<"after_save" | "pending_review">("after_save");
+  const [manualApprovalRequests, setManualApprovalRequests] = useState<
+    ManualAttendanceApprovalRequestSummary[]
+  >([]);
   const queryClient = useQueryClient();
   const useStore = useAuthStore();
   const { adminData } = useStore();
@@ -527,6 +587,26 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
   const handleAttendanceModalClose = () => {
     setOpenAttendanceModal(false);
     setEditAttendanceData(null);
+  };
+
+  const handleManualApprovalRequired = (approvalRequests: ManualAttendanceApprovalRequestSummary[]) => {
+    setApprovalPromptSource("after_save");
+    setManualApprovalRequests(approvalRequests);
+    setApprovalPromptOpen(true);
+  };
+
+  const handleReviewPendingApprovals = (data: AttendanceData) => {
+    const requests = collectPendingApprovalRequests(data.attendances);
+    if (!requests.length) return;
+    setApprovalPromptSource("pending_review");
+    setManualApprovalRequests(requests);
+    setApprovalPromptOpen(true);
+    setIsPopoverOpen(false);
+  };
+
+  const handleApprovalPromptClose = () => {
+    setApprovalPromptOpen(false);
+    setManualApprovalRequests([]);
   };
 
   const handleDelete = async (data: any) => {
@@ -655,6 +735,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
                       permissions={permissions}
                       attendanceTimezone={adminData?.attendanceTimezone ?? ""}
                       onViewSelfie={handleViewSelfie}
+                      onReviewPendingApprovals={handleReviewPendingApprovals}
                     />
                   </PopoverContent>
                 </Popover>
@@ -687,6 +768,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
                       permissions={permissions}
                       attendanceTimezone={adminData?.attendanceTimezone ?? ""}
                       onViewSelfie={handleViewSelfie}
+                      onReviewPendingApprovals={handleReviewPendingApprovals}
                     />
                   </PopoverContent>
                 </Popover>
@@ -743,6 +825,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
                     permissions={permissions}
                     attendanceTimezone={adminData?.attendanceTimezone ?? ""}
                     onViewSelfie={handleViewSelfie}
+                    onReviewPendingApprovals={handleReviewPendingApprovals}
                   />
                 </PopoverContent>
               </Popover>
@@ -763,7 +846,14 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
       )}
 
       {openModal && (
-        <AttendanceUpdateModal open={openModal} close={handleModalClose} editData={editData} t={t} lng={lng} />
+        <AttendanceUpdateModal
+          open={openModal}
+          close={handleModalClose}
+          editData={editData}
+          t={t}
+          lng={lng}
+          onApprovalRequired={handleManualApprovalRequired}
+        />
       )}
 
       {openAttendanceModal && (
@@ -773,6 +863,19 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
           editData={editAttendanceData}
           t={t}
           lng={lng}
+          onApprovalRequired={handleManualApprovalRequired}
+        />
+      )}
+
+      {approvalPromptOpen && (
+        <ManualAttendanceApprovalPromptModal
+          open={approvalPromptOpen}
+          close={handleApprovalPromptClose}
+          approvalRequests={manualApprovalRequests}
+          promptSource={approvalPromptSource}
+          userType={adminData?.userType}
+          companyTimezone={adminData?.attendanceTimezone}
+          t={t}
         />
       )}
 
