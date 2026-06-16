@@ -1,6 +1,6 @@
 "use client";
 
-import { NotificationType, UserType } from "@/actions/clientCommon";
+import { NotificationType, UserType, resolveNotificationType } from "@/actions/clientCommon";
 import moment from "moment";
 import { FC } from "react";
 import { useParams } from "next/navigation";
@@ -38,8 +38,21 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({ notificatio
     const taskDescription = notification?.scheduledTask?.task?.description || "Unnamed Task";
     const guardName = notification?.scheduledTask?.guard?.name || notification?.leaves?.guard?.name || "Unknown";
     const message = notification?.message || "";
+    const notificationType = resolveNotificationType(notification.notificationType);
+    const incidentReport =
+      notification?.incidentReports ||
+      notification?.incidentReportDetails ||
+      notification?.incidentReport;
 
-    switch (notification.notificationType) {
+    if (incidentReport) {
+      const title = incidentReport.title || incidentReport.subject || t("incident_report.title");
+      return t("notification.incidentReport", {
+        sender: senderName,
+        title,
+      });
+    }
+
+    switch (notificationType) {
       case NotificationType.SOS_NOTIFICATION: {
         const address = notification.address?.fullAddress || "Unknown location";
         return t("notification.sos", { sender: senderName, message, location: address });
@@ -191,8 +204,41 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({ notificatio
         return notification?.message || "";
       }
 
+      case NotificationType.INCIDENT_REPORT_CREATED: {
+        const report =
+          notification?.incidentReports ||
+          notification?.incidentReportDetails ||
+          notification?.incidentReport;
+        return t("notification.incidentReportCreated", {
+          sender: senderName,
+          title: report?.title || report?.subject || "",
+        });
+      }
+
+      case NotificationType.INCIDENT_REPORT_SITE_RESPONSE: {
+        const report =
+          notification?.incidentReports ||
+          notification?.incidentReportDetails ||
+          notification?.incidentReport;
+        return t("notification.incidentReportSiteResponse", {
+          sender: senderName,
+          title: report?.title || report?.subject || "",
+        });
+      }
+
+      case NotificationType.INCIDENT_REPORT_COMPANY_RESPONSE: {
+        const report =
+          notification?.incidentReports ||
+          notification?.incidentReportDetails ||
+          notification?.incidentReport;
+        return t("notification.incidentReportCompanyResponse", {
+          sender: senderName,
+          title: report?.title || report?.subject || "",
+        });
+      }
+
       default:
-        return "";
+        return message;
     }
   };
 

@@ -1560,7 +1560,15 @@
     "complainEscalated": "{{sender}} द्वारा दर्ज शिकायत \"{{subject}}\" को एस्केलेट कर दिया गया है।",
     "selfieReminder": "अनुस्मारक: {{sender}} ने अपनी सेल्फी चेक-इन जमा नहीं की है। कृपया अनुवर्ती कार्रवाई करें।",
     "complainReply": "{{sender}} ने शिकायत \"{{subject}}\" का जवाब दिया।",
-    "complainReplyAndStatus": "{{sender}} ने शिकायत \"{{subject}}\" का जवाब दिया और उसकी स्थिति \"{{status}}\" में अपडेट की।"
+    "complainReplyAndStatus": "{{sender}} ने शिकायत \"{{subject}}\" का जवाब दिया और उसकी स्थिति \"{{status}}\" में अपडेट की।",
+    "incident_report_details": "घटना रिपोर्ट विवरण",
+    "support_ticket_reply_details": "सपोर्ट टिकट उत्तर विवरण",
+    "selfie_reminder_details": "सेल्फी अनुस्मारक विवरण",
+    "sos_response_details": "SOS उत्तर विवरण",
+    "incidentReport": "{{sender}} ने घटना रिपोर्ट \"{{title}}\" के लिए अपडेट भेजा।",
+    "incidentReportCreated": "{{sender}} ने नई घटना रिपोर्ट \"{{title}}\" बनाई।",
+    "incidentReportSiteResponse": "{{sender}} ने घटना रिपोर्ट \"{{title}}\" में साइट प्रतिक्रिया जोड़ी।",
+    "incidentReportCompanyResponse": "{{sender}} ने घटना रिपोर्ट \"{{title}}\" में कंपनी प्रतिक्रिया जोड़ी।"
   },
   "complain": {
     "complain_list": "शिकायत सूची",
@@ -1936,6 +1944,7 @@
     "response_added_success": "प्रतिक्रिया सफलतापूर्वक जोड़ी गई",
     "update_response": "प्रतिक्रिया अपडेट करें",
     "response_updated_success": "प्रतिक्रिया सफलतापूर्वक अपडेट की गई",
-    "processing_files": "फ़ाइलें प्रोसेस हो रही हैं..."
+    "processing_files": "फ़ाइलें प्रोसेस हो रही हैं...",
+    "closed_by_company_no_response": "यह टिकट कंपनी द्वारा बंद कर दिया गया है। आप प्रतिक्रिया जोड़ या संपादित नहीं कर सकते।"
   }
 }

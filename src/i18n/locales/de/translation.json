@@ -1489,7 +1489,15 @@
     "complainEscalated": "Die Beschwerde \"{{subject}}\" von {{sender}} wurde eskaliert.",
     "selfieReminder": "Erinnerung: {{sender}} hat kein Selfie-Check-in eingereicht. Bitte nachfassen.",
     "complainReply": "{{sender}} hat auf die Beschwerde \"{{subject}}\" geantwortet.",
-    "complainReplyAndStatus": "{{sender}} hat auf die Beschwerde \"{{subject}}\" geantwortet und den Status auf \"{{status}}\" aktualisiert."
+    "complainReplyAndStatus": "{{sender}} hat auf die Beschwerde \"{{subject}}\" geantwortet und den Status auf \"{{status}}\" aktualisiert.",
+    "incident_report_details": "Vorfallbericht-Details",
+    "support_ticket_reply_details": "Support-Ticket-Antwort-Details",
+    "selfie_reminder_details": "Selfie-Erinnerungsdetails",
+    "sos_response_details": "SOS-Antwort-Details",
+    "incidentReport": "{{sender}} hat ein Update für den Vorfallbericht \"{{title}}\" gesendet.",
+    "incidentReportCreated": "{{sender}} hat einen neuen Vorfallbericht \"{{title}}\" erstellt.",
+    "incidentReportSiteResponse": "{{sender}} hat eine Standortantwort zum Vorfallbericht \"{{title}}\" hinzugefügt.",
+    "incidentReportCompanyResponse": "{{sender}} hat eine Firmenantwort zum Vorfallbericht \"{{title}}\" hinzugefügt."
   },
   "package": {
     "package": "Paket",
@@ -1864,6 +1872,7 @@
     "response_added_success": "Antwort erfolgreich hinzugefügt",
     "update_response": "Antwort aktualisieren",
     "response_updated_success": "Antwort erfolgreich aktualisiert",
-    "processing_files": "Dateien werden verarbeitet..."
+    "processing_files": "Dateien werden verarbeitet...",
+    "closed_by_company_no_response": "Dieses Ticket wurde von der Firma geschlossen. Sie können keine Antworten hinzufügen oder bearbeiten."
   }
 }

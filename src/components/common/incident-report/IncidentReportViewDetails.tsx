@@ -14,16 +14,16 @@ interface IncidentReportViewDetailsProps {
     showSiteName?: boolean;
 }
 
-const DetailField = ({
+const DetailRow = ({
     label,
     children,
 }: {
     label: string;
     children: ReactNode;
 }) => (
-    <div>
-        <p className="text-sm font-medium mb-1">{label}</p>
-        <div className="text-sm whitespace-pre-wrap break-words">{children}</div>
+    <div className="flex flex-col gap-1 py-3 border-b border-border/50 last:border-0 sm:flex-row sm:gap-4">
+        <p className="text-sm font-medium text-muted-foreground sm:w-[38%] sm:shrink-0">{label}</p>
+        <div className="text-sm text-foreground whitespace-pre-wrap break-words sm:flex-1">{children}</div>
     </div>
 );
 
@@ -38,46 +38,36 @@ const IncidentReportViewDetails = ({
     const guardName = report.guard?.name || report.user?.name || "-";
 
     return (
-        <div className="space-y-4">
-            <div className="space-y-4 bg-white dark:bg-background rounded-xl p-4 shadow-sm border border-border">
-                {showSiteName && (
-                    <DetailField label={t("site.site_name")}>{report.site?.name || "-"}</DetailField>
-                )}
+        <div className="space-y-1">
+            {showSiteName && (
+                <DetailRow label={t("site.site_name")}>{report.site?.name || "-"}</DetailRow>
+            )}
 
-                <DetailField label={t("guard_module.guard_name")}>{guardName}</DetailField>
+            <DetailRow label={t("guard_module.guard_name")}>{guardName}</DetailRow>
 
-                <DetailField label={t("incident_report.title")}>{title}</DetailField>
+            <DetailRow label={t("incident_report.title")}>{title}</DetailRow>
 
-                <DetailField label={t("shifting.description")}>{report.description || "-"}</DetailField>
+            <DetailRow label={t("shifting.description")}>{report.description || "-"}</DetailRow>
 
-                <DetailField label={t("ticket.created_at")}>
-                    {report.createdAt
-                        ? formatDateInTimezone(report.createdAt, companyTimezone, "DD MMM YYYY, hh:mm A")
-                        : "-"}
-                </DetailField>
+            <DetailRow label={t("ticket.created_at")}>
+                {report.createdAt
+                    ? formatDateInTimezone(report.createdAt, companyTimezone, "DD MMM YYYY, hh:mm A")
+                    : "-"}
+            </DetailRow>
 
-                <div>
-                    <p className="text-sm font-medium mb-1">{t("general_module.status")}</p>
-                    <Badge variant={statusInfo.variants as any}>{statusInfo.label}</Badge>
-                </div>
+            <DetailRow label={t("general_module.status")}>
+                <Badge variant={statusInfo.variants as any}>{statusInfo.label}</Badge>
+            </DetailRow>
 
-                <div>
-                    <p className="text-sm font-medium mb-2">{t("incident_report.documents_attachments")}</p>
-                    <IncidentReportAttachments documents={report.siteResponse?.document || report.companyResponse?.document || []} t={t} />
-                </div>
+            <div className="pt-3">
+                <p className="text-sm font-medium text-muted-foreground mb-2">
+                    {t("incident_report.documents_attachments")}
+                </p>
+                <IncidentReportAttachments
+                    documents={report.siteResponse?.document || report.companyResponse?.document || []}
+                    t={t}
+                />
             </div>
-
-            {/* <IncidentReportResponseView
-                title={t("incident_report.site_response")}
-                responseData={report.siteResponse}
-                t={t}
-            />
-
-            <IncidentReportResponseView
-                title={t("incident_report.company_response")}
-                responseData={report.companyResponse}
-                t={t}
-            /> */}
         </div>
     );
 };

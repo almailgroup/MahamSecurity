@@ -34,7 +34,19 @@ export enum NotificationType {
     PROFILE_UPDATE_APPROVED = 20,
     PROFILE_UPDATE_REJECTED = 21,
     PROFILE_UPDATE_ESCALATED = 22,
+    INCIDENT_REPORT_CREATED = 23,
+    INCIDENT_REPORT_SITE_RESPONSE = 24,
+    INCIDENT_REPORT_COMPANY_RESPONSE = 25,
 }
+
+export const resolveNotificationType = (value: unknown): number | undefined => {
+    if (value === undefined || value === null || value === "") {
+        return undefined;
+    }
+
+    const asNumber = Number(value);
+    return Number.isNaN(asNumber) ? undefined : asNumber;
+};
 
 export enum WebUserType {
     ADMIN_USER = "admin",

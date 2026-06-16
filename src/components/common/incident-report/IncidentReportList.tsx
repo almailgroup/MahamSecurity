@@ -21,7 +21,11 @@ import { convertToArabicNumerals } from "@/utils/numeralUtils";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import IncidentReportResponseModal from "./IncidentReportResponseModal";
 import IncidentReportViewResponseModal from "./IncidentReportViewResponseModal";
-import { getIncidentReportStatusInfo, hasIncidentReportResponse } from "./incidentReportStatus";
+import {
+    getIncidentReportStatusInfo,
+    hasIncidentReportResponse,
+    isIncidentReportClosedByCompany,
+} from "./incidentReportStatus";
 
 interface IncidentReportListProps {
     t: (key: string) => string;
@@ -268,12 +272,13 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
         },
         {
             id: "actions",
-            header: t("general_module.actions"),
+            header: t("general_module.action"),
             cell: ({ row }) => {
                 const responseData = isSiteContext
                     ? row.original.siteResponse
                     : row.original.companyResponse;
                 const hasResponse = hasIncidentReportResponse(responseData);
+                const isClosedByCompany = isIncidentReportClosedByCompany(row.original);
 
                 return (
                     <TooltipProvider>
@@ -292,27 +297,29 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
                                     <p>{t("general_module.view")}</p>
                                 </TooltipContent>
                             </Tooltip>
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button
-                                        size="sm"
-                                        variant="lightPrimary"
-                                        onClick={() => handleOpenResponse(row.original)}
-                                    >
-                                        <MessageSquareText className="w-4 h-4" />
-                                        <span className="ml-1 hidden sm:inline">
-                                            {hasResponse
-                                                ? t("incident_report.edit_response")
-                                                : t("incident_report.add_response")}
-                                        </span>
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    {hasResponse
-                                        ? t("incident_report.edit_response")
-                                        : t("incident_report.add_response")}
-                                </TooltipContent>
-                            </Tooltip>
+                            {!isClosedByCompany && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button
+                                            size="sm"
+                                            variant="lightPrimary"
+                                            onClick={() => handleOpenResponse(row.original)}
+                                        >
+                                            <MessageSquareText className="w-4 h-4" />
+                                            <span className="ml-1 hidden sm:inline">
+                                                {hasResponse
+                                                    ? t("incident_report.edit_response")
+                                                    : t("incident_report.add_response")}
+                                            </span>
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        {hasResponse
+                                            ? t("incident_report.edit_response")
+                                            : t("incident_report.add_response")}
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
                         </div>
                     </TooltipProvider>
                 );

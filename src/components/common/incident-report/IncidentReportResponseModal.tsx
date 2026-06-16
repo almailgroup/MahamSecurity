@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ChevronLeft } from "lucide-react";
 import type { IncidentReportPayload } from "@/actions/incidentReportTypes";
 import IncidentReportResponseForm from "./IncidentReportResponseForm";
+import { isIncidentReportClosedByCompany } from "./incidentReportStatus";
 
 interface IncidentReportResponseModalProps {
     open: boolean;
@@ -29,6 +30,7 @@ const IncidentReportResponseModal = ({
     const responseTitle = isSiteContext
         ? t("incident_report.site_response")
         : t("incident_report.company_response");
+    const isClosedByCompany = isIncidentReportClosedByCompany(report);
 
     const handleSuccess = () => {
         onSuccess();
@@ -46,17 +48,23 @@ const IncidentReportResponseModal = ({
                     <div className="w-8" />
                 </div>
 
-                <div className="overflow-y-auto flex-1 p-4 custom-scrollbar space-y-4">
-                    <h4 className="font-bold text-gray-500 dark:text-gray-400 text-sm tracking-wider uppercase">
+                <div className="overflow-y-auto flex-1 px-4 pb-4 pt-3 custom-scrollbar">
+                    <h4 className="text-xs font-semibold text-muted-foreground tracking-wider uppercase mb-4">
                         {responseTitle}
                     </h4>
-                    <IncidentReportResponseForm
-                        incidentReportId={report._id}
-                        isSiteContext={isSiteContext}
-                        responseData={responseData}
-                        t={t}
-                        onSuccess={handleSuccess}
-                    />
+                    {isClosedByCompany ? (
+                        <p className="text-sm text-muted-foreground">
+                            {t("incident_report.closed_by_company_no_response")}
+                        </p>
+                    ) : (
+                        <IncidentReportResponseForm
+                            incidentReportId={report._id}
+                            isSiteContext={isSiteContext}
+                            responseData={responseData}
+                            t={t}
+                            onSuccess={handleSuccess}
+                        />
+                    )}
                 </div>
             </DialogContent>
         </Dialog>

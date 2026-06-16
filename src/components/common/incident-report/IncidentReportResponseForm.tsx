@@ -208,7 +208,7 @@ const IncidentReportResponseForm = ({
 
     return (
         <FormikProvider value={formik}>
-            <form onSubmit={handleSubmit} className="space-y-4 bg-white dark:bg-background rounded-xl p-4 shadow-sm border border-border">
+            <form onSubmit={handleSubmit} className="space-y-5">
                 <div>
                     <label htmlFor="action" className="block text-sm font-medium mb-1">
                         {t("incident_report.action")}

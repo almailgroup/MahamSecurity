@@ -1,5 +1,9 @@
-import { IncidentActionStatus, IncidentReportStatus } from "@/actions/incidentReportTypes";
-import type { IncidentReportResponse } from "@/actions/incidentReportTypes";
+import {
+    IncidentActionStatus,
+    IncidentReportStatus,
+    type IncidentReportPayload,
+    type IncidentReportResponse,
+} from "@/actions/incidentReportTypes";
 
 type StatusVariant = "lightOrange" | "lightWarning" | "lightPrimary" | "lightSuccess" | "lightDanger" | "light";
 
@@ -77,3 +81,13 @@ export const hasIncidentReportResponse = (responseData?: IncidentReportResponse)
         responseData?.response?.trim() ||
             (Array.isArray(responseData?.document) && responseData.document.length > 0)
     );
+
+export const isIncidentReportClosedByCompany = (report: IncidentReportPayload): boolean => {
+    const companyAction = normalizeStatusKey(report.companyResponse?.action);
+    const reportStatus = normalizeStatusKey(report.status);
+
+    return (
+        companyAction === IncidentReportStatus.CLOSE.toLowerCase() ||
+        reportStatus === IncidentReportStatus.CLOSE.toLowerCase()
+    );
+};

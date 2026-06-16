@@ -1564,7 +1564,15 @@
     "complainEscalated": "Complaint \"{{subject}}\" raised by {{sender}} has been escalated.",
     "selfieReminder": "Reminder: {{sender}} has not submitted their selfie check-in. Please follow up.",
     "complainReply": "{{sender}} replied to complaint \"{{subject}}\".",
-    "complainReplyAndStatus": "{{sender}} replied to complaint \"{{subject}}\" and updated its status to \"{{status}}\"."
+    "complainReplyAndStatus": "{{sender}} replied to complaint \"{{subject}}\" and updated its status to \"{{status}}\".",
+    "incident_report_details": "Incident Report Details",
+    "support_ticket_reply_details": "Support Ticket Reply Details",
+    "selfie_reminder_details": "Selfie Reminder Details",
+    "sos_response_details": "SOS Response Details",
+    "incidentReport": "{{sender}} sent an update for incident report \"{{title}}\".",
+    "incidentReportCreated": "{{sender}} created a new incident report \"{{title}}\".",
+    "incidentReportSiteResponse": "{{sender}} added a site response to incident report \"{{title}}\".",
+    "incidentReportCompanyResponse": "{{sender}} added a company response to incident report \"{{title}}\"."
   },
   "complain": {
     "complain_list": "Complain List",
@@ -1940,6 +1948,7 @@
     "response_added_success": "Response added successfully",
     "update_response": "Update Response",
     "response_updated_success": "Response updated successfully",
-    "processing_files": "Processing files..."
+    "processing_files": "Processing files...",
+    "closed_by_company_no_response": "This ticket has been closed by the company. You cannot add or edit responses."
   }
 }

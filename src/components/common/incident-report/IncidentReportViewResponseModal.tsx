@@ -36,7 +36,7 @@ const IncidentReportViewResponseModal = ({
                     <div className="w-8" />
                 </div>
 
-                <div className="overflow-y-auto flex-1 p-4 custom-scrollbar">
+                <div className="overflow-y-auto flex-1 px-4 pb-4 pt-3 custom-scrollbar">
                     <IncidentReportViewDetails
                         report={report}
                         t={t}

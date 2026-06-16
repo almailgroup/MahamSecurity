@@ -1559,7 +1559,15 @@
     "complainEscalated": "تم تصعيد البلاغ \"{{subject}}\" المقدم من {{sender}}.",
     "selfieReminder": "تذكير: لم يقم {{sender}} بتقديم صورة سيلفي لتسجيل الحضور. يرجى المتابعة.",
     "complainReply": "{{sender}} رد على البلاغ \"{{subject}}\".",
-    "complainReplyAndStatus": "{{sender}} رد على البلاغ \"{{subject}}\" وحدّث حالته إلى \"{{status}}\"."
+    "complainReplyAndStatus": "{{sender}} رد على البلاغ \"{{subject}}\" وحدّث حالته إلى \"{{status}}\".",
+    "incident_report_details": "تفاصيل تقرير الحادث",
+    "support_ticket_reply_details": "تفاصيل رد تذكرة الدعم",
+    "selfie_reminder_details": "تفاصيل تذكير السيلفي",
+    "sos_response_details": "تفاصيل رد SOS",
+    "incidentReport": "{{sender}} أرسل تحديثًا لتقرير الحادث \"{{title}}\".",
+    "incidentReportCreated": "{{sender}} أنشأ تقرير حادث جديد \"{{title}}\".",
+    "incidentReportSiteResponse": "{{sender}} أضاف رد الموقع لتقرير الحادث \"{{title}}\".",
+    "incidentReportCompanyResponse": "{{sender}} أضاف رد الشركة لتقرير الحادث \"{{title}}\"."
   },
   "complain": {
     "complain_list": "قائمة الشكاوى",
@@ -1935,6 +1943,7 @@
     "response_added_success": "تمت إضافة الرد بنجاح",
     "update_response": "تحديث الرد",
     "response_updated_success": "تم تحديث الرد بنجاح",
-    "processing_files": "جاري معالجة الملفات..."
+    "processing_files": "جاري معالجة الملفات...",
+    "closed_by_company_no_response": "تم إغلاق هذه التذكرة من قبل الشركة. لا يمكنك إضافة أو تعديل الردود."
   }
 }
