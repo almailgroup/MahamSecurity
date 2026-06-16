@@ -1224,5 +1224,27 @@
     "Qr_code_fetched": "QR code fetched successfully.",
     "Qr_code_regenerated": "QR code regenerated successfully.",
     "Qr_checkin_successful": "QR check-in successful."
+  },
+  "incident": {
+    "Incident_created_successfully": "Incident report created successfully.",
+    "Incident_updated_successfully": "Incident report updated successfully.",
+    "Incident_deleted_successfully": "Incident report deleted successfully.",
+    "Incident_not_found": "Incident report not found.",
+    "Incident_list_fetched": "Incident reports fetched successfully.",
+    "Incident_report_id_required": "Incident report ID is required.",
+    "Action_required": "Action is required.",
+    "Action_invalid": "Invalid action.",
+    "Action_cannot_be_pending": "Action cannot be pending.",
+    "Response_required": "Response is required.",
+    "Response_min_length": "Response is too short.",
+    "At_least_one_field_required": "At least one field is required to update.",
+    "Company_response_already_exists": "Company response already exists. Please use update API.",
+    "Company_response_not_found": "Company response not found. Please add response first.",
+    "Company_response_added_successfully": "Company response added successfully.",
+    "Company_response_updated_successfully": "Company response updated successfully.",
+    "Site_response_already_exists": "Site response already exists. Please use update API.",
+    "Site_response_not_found": "Site response not found. Please add response first.",
+    "Site_response_added_successfully": "Site response added successfully.",
+    "Site_response_updated_successfully": "Site response updated successfully."
   }
 }
