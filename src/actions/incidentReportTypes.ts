@@ -5,19 +5,28 @@ export interface IncidentReportDocument {
     path?: string;
     type?: string;
     url?: string;
+    size?: number;
+    thumbnail?: string | null;
 }
 
 export interface IncidentReportResponse {
-    action?: string | number;
+    action?: IncidentActionStatus | string | number;
     response?: string;
     document?: IncidentReportDocument[] | string[];
 }
 
-export enum IncidentReportStatus {
+export enum IncidentActionStatus {
+    PENDING = "pending",
     OPEN = "open",
-    IN_PROGRESS = "in_progress",
-    RESOLVED = "resolved",
-    REJECTED = "rejected",
+    UNDER_INVESTIGATION = "underInvestigation",
+    CLOSE = "close",
+}
+
+export enum IncidentReportStatus {
+    PENDING = "pending",
+    OPEN = "open",
+    UNDER_INVESTIGATION = "underInvestigation",
+    CLOSE = "close",
 }
 
 export const DEFAULT_INCIDENT_REPORT_STATUS = IncidentReportStatus.OPEN;
@@ -29,6 +38,7 @@ export interface IncidentReportPayload {
     description?: string;
     status?: IncidentReportStatus | string;
     createdAt?: string;
+    document?: IncidentReportDocument[] | string[];
     site?: {
         _id?: string;
         name?: string;
@@ -71,6 +81,14 @@ export function withDefaultIncidentReportStatus(
         ...payload,
         status: payload.status ?? DEFAULT_INCIDENT_REPORT_STATUS,
     };
+}
+
+export interface AddIncidentReportResponsePayload {
+    incidentReportId: string;
+    action: IncidentActionStatus;
+    response: string;
+    document?: IncidentReportDocument[];
+    removeDocument?: string[];
 }
 
 export interface DataResponse {

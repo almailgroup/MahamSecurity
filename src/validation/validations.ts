@@ -2529,6 +2529,19 @@ export const ComplainReplyValidationSchema = (t: any) =>
          .optional(),
    });
 
+export const IncidentReportResponseValidationSchema = (t: any) =>
+   z.object({
+      action: z
+         .string()
+         .trim()
+         .min(1, { message: t("incident_report.action_required") }),
+      response: z
+         .string()
+         .trim()
+         .min(5, { message: t("incident_report.response_min") })
+         .max(1000, { message: t("incident_report.response_max") }),
+   });
+
 export const backDetailsUpdateValidationSchema = (t: any) =>
    z.object({
       guards: z

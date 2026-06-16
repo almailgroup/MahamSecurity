@@ -3,57 +3,37 @@
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft } from "lucide-react";
-import type { IncidentReportPayload, IncidentReportResponse } from "@/actions/incidentReportTypes";
-import IncidentReportAttachments from "./IncidentReportAttachments";
-import { getIncidentReportActionLabel } from "./incidentReportStatus";
+import type { IncidentReportPayload } from "@/actions/incidentReportTypes";
+import IncidentReportResponseForm from "./IncidentReportResponseForm";
 
 interface IncidentReportResponseModalProps {
     open: boolean;
     close: () => void;
     report: IncidentReportPayload | null;
     t: (key: string) => string;
+    isSiteContext: boolean;
+    onSuccess: () => void;
 }
 
-const formatAction = (action: IncidentReportResponse["action"], t: (key: string) => string) => {
-    return getIncidentReportActionLabel(action, t);
-};
-
-const ResponseSection = ({
-    title,
-    responseData,
+const IncidentReportResponseModal = ({
+    open,
+    close,
+    report,
     t,
-}: {
-    title: string;
-    responseData?: IncidentReportResponse;
-    t: (key: string) => string;
-}) => {
-    return (
-        <div className="space-y-3">
-            <h4 className="font-bold text-gray-500 dark:text-gray-400 text-sm tracking-wider uppercase">{title}</h4>
-            <div className="bg-white dark:bg-background rounded-xl p-4 shadow-sm border border-border space-y-4">
-                <div className="grid grid-cols-1 gap-3">
-                    <div className="flex flex-col gap-1 border border-border rounded-md p-3">
-                        <p className="text-sm font-medium text-muted-foreground">{t("incident_report.action")}</p>
-                        <p className="text-sm break-words">{formatAction(responseData?.action, t)}</p>
-                    </div>
-                    <div className="flex flex-col gap-1 border border-border rounded-md p-3">
-                        <p className="text-sm font-medium text-muted-foreground">{t("incident_report.response")}</p>
-                        <p className="text-sm break-words whitespace-pre-wrap">{responseData?.response || "-"}</p>
-                    </div>
-                    <div className="flex flex-col gap-2 border border-border rounded-md p-3">
-                        <p className="text-sm font-medium text-muted-foreground">
-                            {t("incident_report.documents_attachments")}
-                        </p>
-                        <IncidentReportAttachments documents={responseData?.document} t={t} />
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
-};
+    isSiteContext,
+    onSuccess,
+}: IncidentReportResponseModalProps) => {
+    if (!open || !report) return null;
 
-const IncidentReportResponseModal = ({ open, close, report, t }: IncidentReportResponseModalProps) => {
-    if (!open) return null;
+    const responseData = isSiteContext ? report.siteResponse : report.companyResponse;
+    const responseTitle = isSiteContext
+        ? t("incident_report.site_response")
+        : t("incident_report.company_response");
+
+    const handleSuccess = () => {
+        onSuccess();
+        close();
+    };
 
     return (
         <Dialog open={open} onOpenChange={close}>
@@ -66,16 +46,16 @@ const IncidentReportResponseModal = ({ open, close, report, t }: IncidentReportR
                     <div className="w-8" />
                 </div>
 
-                <div className="overflow-y-auto flex-1 p-4 custom-scrollbar space-y-6">
-                    <ResponseSection
-                        title={t("incident_report.site_response")}
-                        responseData={report?.siteResponse}
+                <div className="overflow-y-auto flex-1 p-4 custom-scrollbar space-y-4">
+                    <h4 className="font-bold text-gray-500 dark:text-gray-400 text-sm tracking-wider uppercase">
+                        {responseTitle}
+                    </h4>
+                    <IncidentReportResponseForm
+                        incidentReportId={report._id}
+                        isSiteContext={isSiteContext}
+                        responseData={responseData}
                         t={t}
-                    />
-                    <ResponseSection
-                        title={t("incident_report.company_response")}
-                        responseData={report?.companyResponse}
-                        t={t}
+                        onSuccess={handleSuccess}
                     />
                 </div>
             </DialogContent>

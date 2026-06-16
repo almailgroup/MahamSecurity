@@ -1895,6 +1895,7 @@
     "site_response": "سائٹ کا جواب",
     "company_response": "کمپنی کا جواب",
     "response_details": "جواب کی تفصیلات",
+    "report_details": "واقعے کی رپورٹ کی تفصیلات",
     "view_response": "جواب کی تفصیلات دیکھیں",
     "no_response_data": "کوئی جواب کا ڈیٹا دستیاب نہیں ہے۔",
     "no_documents": "کوئی دستاویزات منسلک نہیں ہیں۔",
@@ -1904,6 +1905,8 @@
     "search_placeholder": "واقعات کی رپورٹس تلاش کریں...",
     "status_open": "کھلا",
     "status_pending": "زیر التواء",
+    "status_under_investigation": "تحقیقات کے تحت",
+    "status_close": "بند",
     "status_in_progress": "جاری",
     "status_resolved": "حل شدہ",
     "status_rejected": "مسترد",
@@ -1911,6 +1914,17 @@
     "action_open": "کھلا",
     "action_in_progress": "جاری",
     "action_resolved": "حل شدہ",
-    "action_rejected": "مسترد"
+    "action_rejected": "مسترد",
+    "select_action": "عمل منتخب کریں",
+    "enter_response": "جواب درج کریں",
+    "add_response": "جواب شامل کریں",
+    "edit_response": "جواب میں ترمیم کریں",
+    "action_required": "عمل درکار ہے",
+    "response_min": "جواب کم از کم 5 حروف کا ہونا چاہیے",
+    "response_max": "جواب 1000 حروف سے زیادہ نہیں ہونا چاہیے",
+    "response_added_success": "جواب کامیابی سے شامل ہو گیا",
+    "update_response": "جواب اپ ڈیٹ کریں",
+    "response_updated_success": "جواب کامیابی سے اپ ڈیٹ ہو گیا",
+    "processing_files": "فائلیں پروسیس ہو رہی ہیں..."
   }
 }

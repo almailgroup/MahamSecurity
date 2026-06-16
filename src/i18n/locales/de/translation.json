@@ -1825,6 +1825,7 @@
     "site_response": "Standortantwort",
     "company_response": "Unternehmensantwort",
     "response_details": "Antwortdetails",
+    "report_details": "Vorfallbericht-Details",
     "view_response": "Antwortdetails anzeigen",
     "no_response_data": "Keine Antwortdaten verfügbar.",
     "no_documents": "Keine Dokumente angehängt.",
@@ -1834,6 +1835,8 @@
     "search_placeholder": "Vorfallberichte suchen...",
     "status_open": "Offen",
     "status_pending": "Ausstehend",
+    "status_under_investigation": "In Untersuchung",
+    "status_close": "Geschlossen",
     "status_in_progress": "In Bearbeitung",
     "status_resolved": "Gelöst",
     "status_rejected": "Abgelehnt",
@@ -1841,6 +1844,17 @@
     "action_open": "Offen",
     "action_in_progress": "In Bearbeitung",
     "action_resolved": "Gelöst",
-    "action_rejected": "Abgelehnt"
+    "action_rejected": "Abgelehnt",
+    "select_action": "Aktion auswählen",
+    "enter_response": "Antwort eingeben",
+    "add_response": "Antwort hinzufügen",
+    "edit_response": "Antwort bearbeiten",
+    "action_required": "Aktion ist erforderlich",
+    "response_min": "Antwort muss mindestens 5 Zeichen lang sein",
+    "response_max": "Antwort darf 1000 Zeichen nicht überschreiten",
+    "response_added_success": "Antwort erfolgreich hinzugefügt",
+    "update_response": "Antwort aktualisieren",
+    "response_updated_success": "Antwort erfolgreich aktualisiert",
+    "processing_files": "Dateien werden verarbeitet..."
   }
 }

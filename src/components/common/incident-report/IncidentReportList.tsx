@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import type { ColumnDef } from "@tanstack/react-table";
-import { MessageSquareText } from "lucide-react";
+import { EyeIcon, MessageSquareText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
@@ -20,7 +20,8 @@ import { handleApiError } from "@/lib/validation";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import IncidentReportResponseModal from "./IncidentReportResponseModal";
-import { getIncidentReportStatusInfo } from "./incidentReportStatus";
+import IncidentReportViewResponseModal from "./IncidentReportViewResponseModal";
+import { getIncidentReportStatusInfo, hasIncidentReportResponse } from "./incidentReportStatus";
 
 interface IncidentReportListProps {
     t: (key: string) => string;
@@ -96,7 +97,9 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
     const [total, setTotal] = useState(0);
     const [guardId, setGuardId] = useState("");
     const [openResponseModal, setOpenResponseModal] = useState(false);
+    const [openViewResponseModal, setOpenViewResponseModal] = useState(false);
     const [selectedReport, setSelectedReport] = useState<IncidentReportPayload | null>(null);
+    const [viewReport, setViewReport] = useState<IncidentReportPayload | null>(null);
 
     const useStore = useAuthStore();
     const { adminData } = useStore();
@@ -141,6 +144,7 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
         data: listData,
         isFetching,
         isError,
+        refetch,
     } = useQuery(
         useMemo(
             () => [
@@ -192,6 +196,16 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
     const handleCloseResponse = () => {
         setOpenResponseModal(false);
         setSelectedReport(null);
+    };
+
+    const handleOpenViewResponse = (report: IncidentReportPayload) => {
+        setViewReport(report);
+        setOpenViewResponseModal(true);
+    };
+
+    const handleCloseViewResponse = () => {
+        setOpenViewResponseModal(false);
+        setViewReport(null);
     };
 
     const columns: ColumnDef<IncidentReportPayload>[] = [
@@ -249,29 +263,60 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
             header: t("general_module.status"),
             cell: ({ row }) => {
                 const statusInfo = getIncidentReportStatusInfo(row.original.status, t);
-                return <Badge variant={statusInfo.variant}>{statusInfo.label}</Badge>;
+                return <Badge variant={statusInfo.variants as any}>{statusInfo.label}</Badge>;  
             },
         },
         {
             id: "actions",
             header: t("general_module.actions"),
-            cell: ({ row }) => (
-                <TooltipProvider>
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <Button
-                                size="sm"
-                                variant="lightPrimary"
-                                onClick={() => handleOpenResponse(row.original)}
-                            >
-                                <MessageSquareText className="w-4 h-4" />
-                                <span className="ml-1 hidden sm:inline">{t("incident_report.response")}</span>
-                            </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>{t("incident_report.view_response")}</TooltipContent>
-                    </Tooltip>
-                </TooltipProvider>
-            ),
+            cell: ({ row }) => {
+                const responseData = isSiteContext
+                    ? row.original.siteResponse
+                    : row.original.companyResponse;
+                const hasResponse = hasIncidentReportResponse(responseData);
+
+                return (
+                    <TooltipProvider>
+                        <div className="flex items-center gap-2">
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button
+                                        size="icon-sm"
+                                        variant="lightSecondary"
+                                        onClick={() => handleOpenViewResponse(row.original)}
+                                    >
+                                        <EyeIcon size={20} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("general_module.view")}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button
+                                        size="sm"
+                                        variant="lightPrimary"
+                                        onClick={() => handleOpenResponse(row.original)}
+                                    >
+                                        <MessageSquareText className="w-4 h-4" />
+                                        <span className="ml-1 hidden sm:inline">
+                                            {hasResponse
+                                                ? t("incident_report.edit_response")
+                                                : t("incident_report.add_response")}
+                                        </span>
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    {hasResponse
+                                        ? t("incident_report.edit_response")
+                                        : t("incident_report.add_response")}
+                                </TooltipContent>
+                            </Tooltip>
+                        </div>
+                    </TooltipProvider>
+                );
+            },
         },
     ];
 
@@ -338,6 +383,17 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
                 close={handleCloseResponse}
                 report={selectedReport}
                 t={t}
+                isSiteContext={isSiteContext}
+                onSuccess={() => refetch()}
+            />
+
+            <IncidentReportViewResponseModal
+                open={openViewResponseModal}
+                close={handleCloseViewResponse}
+                report={viewReport}
+                t={t}
+                companyTimezone={companyTimezone}
+                showSiteName={!isSiteUser}
             />
         </>
     );
