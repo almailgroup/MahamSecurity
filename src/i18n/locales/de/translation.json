@@ -539,7 +539,8 @@
     "permanentAddressCountryId_required": "Länder-ID der permanenten Adresse ist erforderlich.",
     "permanentAddressStateId_required": "Bundesland-ID der permanenten Adresse ist erforderlich.",
     "permanentAddressCityId_required": "Stadt-ID der permanenten Adresse ist erforderlich.",
-    "nationalityId_required": "Nationalität ist erforderlich."
+    "nationalityId_required": "Nationalität ist erforderlich.",
+    "isPresentSameAsPermanent_invalid_type": "Gleich wie permanente Adresse muss ein boolescher Wert sein."
   },
   "guardType": {
     "GuardType_created": "Mitarbeitertyp erfolgreich erstellt.",

@@ -80,8 +80,8 @@ export const getAutoAttendanceStatus = async (
     console.log("holiday in getAutoAttendanceStatus:", holiday);
 
     // const isCompanyAvailable = availabilitySetting?.days.includes(moment(startOfDay).day()) || false;
-
-    const onWeekoff = await isGuardUserWeekoffOnDate(guardId, startOfDay, tz, session);
+    const onWeekoff = await isGuardUserWeekoffOnDate(guardId, startOfDay, tz);
+    // const onWeekoff = await isGuardUserWeekoffOnDate(guardId, startOfDay, tz, session);
     const isCompanyAvailable = !onWeekoff;
     console.log("isCompanyAvailable in getAutoAttendanceStatus:", isCompanyAvailable);
 

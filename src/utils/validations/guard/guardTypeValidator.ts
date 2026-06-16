@@ -497,6 +497,12 @@ const guardValidator = (req: Request) =>
     presentAddressStateId: objectIdValidator(req, "presentAddressStateId", true).optional().nullable(),
     presentAddressCityId: objectIdValidator(req, "presentAddressCityId", true).optional().nullable(),
 
+    isPresentSameAsPermanent: z
+      .boolean({
+        invalid_type_error: req.t("validation.isPresentSameAsPermanent_invalid_type"),
+      })
+      .optional(),
+
     qualification: z
       .string()
       .trim()
@@ -772,6 +778,12 @@ const guardupdateValidator = (req: Request) =>
       presentAddressCountryId: objectIdValidator(req, "presentAddressCountryId", true).optional().nullable(),
       presentAddressStateId: objectIdValidator(req, "presentAddressStateId", true).optional().nullable(),
       presentAddressCityId: objectIdValidator(req, "presentAddressCityId", true).optional().nullable(),
+
+      isPresentSameAsPermanent: z
+        .boolean({
+          invalid_type_error: req.t("validation.isPresentSameAsPermanent_invalid_type"),
+        })
+        .optional(),
 
       qualification: z
         .string()

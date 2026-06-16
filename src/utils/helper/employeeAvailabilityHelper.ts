@@ -553,16 +553,28 @@ export const buildEmployeeAvailabilityRows = (
 
       const showBecauseFullyFreeSoon =
         daysUntilFullyFree >= 1 && daysUntilFullyFree <= 7;
+      const showBecauseBlockEndingSoon =
+        daysUntilBlockEnds >= 1 && daysUntilBlockEnds <= 7;
       const showBecauseUpcomingGap = Boolean(upcomingGap);
 
-      // Show when fully unassigned within 7 days, OR when a real 1–7 day free gap exists
-      // before the next assignment (week-offs and approved leave excluded).
-      if (showBecauseFullyFreeSoon || showBecauseUpcomingGap) {
-        const displaySchedule = showBecauseUpcomingGap ? chainEnd : lastAssignment;
+      // Show when fully unassigned within 7 days, current assignment block ends
+      // within 7 days, OR when a real 1–7 day free gap exists before the next assignment.
+      if (
+        showBecauseFullyFreeSoon ||
+        showBecauseBlockEndingSoon ||
+        showBecauseUpcomingGap
+      ) {
+        const displaySchedule = showBecauseUpcomingGap
+          ? chainEnd
+          : showBecauseBlockEndingSoon && !showBecauseFullyFreeSoon
+            ? chainEnd
+            : lastAssignment;
         const siteId = displaySchedule.siteId.toString();
         const daysLeft = showBecauseUpcomingGap
           ? Math.max(1, daysUntilBlockEnds)
-          : daysUntilFullyFree;
+          : showBecauseFullyFreeSoon
+            ? daysUntilFullyFree
+            : daysUntilBlockEnds;
 
         results.push({
           guardId,
@@ -710,10 +722,39 @@ export const sortEmployeeAvailabilityRows = (
   });
 };
 
+export const sortEmployeeAvailabilityRowsByDaysLeft = (
+  rows: EmployeeAvailabilityRow[]
+): EmployeeAvailabilityRow[] =>
+  [...rows].sort((a, b) => {
+    const orderDiff = (a.daysLeft ?? 999) - (b.daysLeft ?? 999);
+    if (orderDiff !== 0) {
+      return orderDiff;
+    }
+
+    return a.guardName.localeCompare(b.guardName);
+  });
+
+const matchesExpiringOrGapDaysLeft = (
+  row: EmployeeAvailabilityRow,
+  days: number,
+  exactMatch: boolean
+): boolean => {
+  if (row.daysLeft === null) {
+    return false;
+  }
+
+  if (row.status !== "expiring" && row.status !== "gap"  && row.status !== "upcoming") {
+    return false;
+  }
+
+  return exactMatch ? row.daysLeft === days : row.daysLeft <= days;
+};
+
 export const filterEmployeeAvailabilityRows = (
   rows: EmployeeAvailabilityRow[],
   search?: string,
-  daysLeftFilter?: string
+  daysLeftFilter?: string,
+  exactDaysMatch = false
 ): EmployeeAvailabilityRow[] => {
   let filtered = excludeInvalidExpiringRows(rows);
 
@@ -728,12 +769,8 @@ export const filterEmployeeAvailabilityRows = (
     } else {
       const days = parseInt(daysLeftFilter, 10);
       if (!isNaN(days)) {
-        filtered = filtered.filter(
-          (row) =>
-            (row.status === "expiring" &&
-              row.daysLeft !== null &&
-              row.daysLeft <= days) ||
-            (row.status === "gap" && row.daysLeft !== null && row.daysLeft <= days)
+        filtered = filtered.filter((row) =>
+          matchesExpiringOrGapDaysLeft(row, days, exactDaysMatch)
         );
       }
     }
@@ -744,6 +781,7 @@ export const filterEmployeeAvailabilityRows = (
       g.status === "free" ||
       g.status === "upcoming" ||
       g.status === "gap" ||
+      g.status === "expiring" ||
       (g.daysLeft !== null && g.daysLeft <= 7)
   );
 };

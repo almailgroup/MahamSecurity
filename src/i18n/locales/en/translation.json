@@ -582,6 +582,7 @@
     "permanentAddressCountryId_required": "Permanent address country ID is required.",
     "permanentAddressStateId_required": "Permanent address state ID is required.",
     "permanentAddressCityId_required": "Permanent address city ID is required.",
+    "isPresentSameAsPermanent_invalid_type": "Same as permanent address must be a boolean value.",
     "defaultSite_required": "Default site is required.",
     "defaultSite_string": "Default site must be a string.",
     "defaultSite_invalid": "Default site is invalid."

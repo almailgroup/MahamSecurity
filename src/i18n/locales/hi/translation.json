@@ -556,6 +556,7 @@
     "permanentAddressCountryId_required": "स्थायी पते की देश आईडी आवश्यक है।",
     "permanentAddressStateId_required": "स्थायी पते की राज्य आईडी आवश्यक है।",
     "permanentAddressCityId_required": "स्थायी पते की शहर आईडी आवश्यक है।",
+    "isPresentSameAsPermanent_invalid_type": "स्थायी पते के समान मान बoolean होना चाहिए।",
     "no_fields_to_update": "अपडेट का अनुरोध करने के लिए कम से कम एक प्रोफ़ाइल फ़ील्ड प्रदान किया जाना चाहिए।",
     "rejection_reason_required": "कृपया अस्वीकृति का कारण प्रदान करें।",
     "action_required": "कार्रवाई आवश्यक है।",
