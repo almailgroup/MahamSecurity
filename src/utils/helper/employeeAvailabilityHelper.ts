@@ -743,7 +743,7 @@ const matchesExpiringOrGapDaysLeft = (
     return false;
   }
 
-  if (row.status !== "expiring" && row.status !== "gap") {
+  if (row.status !== "expiring" && row.status !== "gap"  && row.status !== "upcoming") {
     return false;
   }
 

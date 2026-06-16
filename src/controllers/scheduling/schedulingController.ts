@@ -1326,7 +1326,7 @@ async function getEmployeeAvailability(req: Request, res: Response) {
     } else if (effectiveDaysLeftFilter) {
       rows = rows.filter(
         (row) =>
-          (row.status === "expiring" || row.status === "gap") &&
+          (row.status === "expiring" || row.status === "gap" || row.status === "upcoming") &&
           row.daysLeft !== null &&
           row.daysLeft >= 1 &&
           row.daysLeft <= 7
