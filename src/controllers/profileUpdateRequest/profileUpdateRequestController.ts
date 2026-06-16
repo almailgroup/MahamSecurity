@@ -536,10 +536,6 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
             return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
         }
 
-        if (![ProfileUpdateStatus.APPROVED, ProfileUpdateStatus.REJECTED].includes(action)) {
-            return throwError("validation.invalid_action", StatusCodes.BAD_REQUEST);
-        }
-
         if (action === ProfileUpdateStatus.REJECTED) {
             const reason = rejectionReason?.trim();
             if (!reason) {
