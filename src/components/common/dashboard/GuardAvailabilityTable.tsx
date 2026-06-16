@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import type { ColumnDef } from "@tanstack/react-table";
 import Loading from "@/components/common/loader";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useGuardAvailabilityQuery } from "@/hooks/useGuardAvailabilityQuery";
 import {
@@ -16,8 +15,8 @@ import {
 import { useAuthStore } from "@/hooks/useAuthStore";
 import GuardAvailabilitySectionTable from "@/components/common/dashboard/GuardAvailabilitySectionTable";
 
-const SECTION_ROW_LIMIT = 5;
-const DASHBOARD_TOTAL_LIMIT = 10;
+const SECTION_ROW_LIMIT = 10;
+const FREE_GUARDS_ROW_LIMIT = 10;
 
 type GuardAvailabilityTableProps = {
     t: (key: string, options?: Record<string, string | number>) => string;
@@ -32,36 +31,68 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
     const { adminData } = useStore();
     const companyTimezone = adminData?.attendanceTimezone;
 
-    const { rawRows, total, isFetching, isError } = useGuardAvailabilityQuery();
+    const {
+        rawRows: willBeFreeRawRows,
+        total: willBeFreeTotal,
+        isFetching: willBeFreeFetching,
+        isError: willBeFreeError,
+    } = useGuardAvailabilityQuery({
+        search: "",
+        daysLeft: "7",
+        page: 1,
+        limit: SECTION_ROW_LIMIT,
+    });
 
-    const labeledRows = useMemo(() => labelGuardAvailabilityRows(rawRows, t), [rawRows, t]);
+    const {
+        rawRows: freeGuardRawRows,
+        total: freeGuardTotal,
+        isFetching: freeGuardFetching,
+        isError: freeGuardError,
+    } = useGuardAvailabilityQuery({
+        search: "",
+        daysLeft: "free",
+        page: 1,
+        limit: FREE_GUARDS_ROW_LIMIT,
+    });
 
     const expiringRows = useMemo(
-        () =>
-            labeledRows
-                .filter((row) => row.status === "expiring" || row.status === "gap")
-                .sort((a, b) => (a.daysRemaining ?? 0) - (b.daysRemaining ?? 0))
-                .slice(0, SECTION_ROW_LIMIT),
-        [labeledRows]
+        () => labelGuardAvailabilityRows(willBeFreeRawRows, t),
+        [willBeFreeRawRows, t]
     );
 
     const freeRows = useMemo(
-        () =>
-            labeledRows
-                .filter((row) => row.status === "free")
-                .slice(0, SECTION_ROW_LIMIT),
-        [labeledRows]
+        () => labelGuardAvailabilityRows(freeGuardRawRows, t),
+        [freeGuardRawRows, t]
     );
 
-    const showViewAll = total > DASHBOARD_TOTAL_LIMIT;
+    const isFetching = willBeFreeFetching || freeGuardFetching;
+    const isError = willBeFreeError || freeGuardError;
+    const showViewAll =
+        willBeFreeTotal > SECTION_ROW_LIMIT || freeGuardTotal > SECTION_ROW_LIMIT;
 
-    const columns: ColumnDef<LabeledGuardAvailabilityRow>[] = useMemo(
+    const expiringColumns: ColumnDef<LabeledGuardAvailabilityRow>[] = useMemo(
         () =>
             buildGuardAvailabilityColumns({
                 t,
                 lng,
                 companyTimezone,
                 idOffset: 0,
+                scheduleFromHeader: t("leave.from"),
+                scheduleToHeader: t("leave.to"),
+            }),
+        [t, lng, companyTimezone]
+    );
+
+    const freeColumns: ColumnDef<LabeledGuardAvailabilityRow>[] = useMemo(
+        () =>
+            buildGuardAvailabilityColumns({
+                t,
+                lng,
+                companyTimezone,
+                idOffset: 0,
+                scheduleFromHeader: t("leave.from"),
+                scheduleToHeader: t("leave.to"),
+                timeLeftHeader: t("general_module.status"),
             }),
         [t, lng, companyTimezone]
     );
@@ -88,11 +119,12 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
             <CardHeader className="flex flex-row items-center justify-between gap-4">
                 <CardTitle>{t("dashboard.guard_availability_list")}</CardTitle>
                 {showViewAll ? (
-                    <Button variant="link" className="h-auto p-0 font-semibold" asChild>
-                        <Link href={`/${lng}/${webUser}/scheduling/employee-availability`}>
-                            {t("notification.view_all")}
-                        </Link>
-                    </Button>
+                    <Link
+                        href={`/${lng}/${webUser}/scheduling/employee-availability`}
+                        className="shrink-0 text-sm font-semibold text-secondary hover:underline dark:text-white/80"
+                    >
+                        {t("notification.view_all")}
+                    </Link>
                 ) : null}
             </CardHeader>
             <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
@@ -105,7 +137,7 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
                         </CardHeader>
                         <CardContent className="p-4 xl:p-6">
                             <GuardAvailabilitySectionTable
-                                columns={columns}
+                                columns={expiringColumns}
                                 data={expiringRows}
                                 emptyMessage={emptyMessage}
                                 tableClass={tableClass}
@@ -120,7 +152,7 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
                         </CardHeader>
                         <CardContent className="p-4 xl:p-6">
                             <GuardAvailabilitySectionTable
-                                columns={columns}
+                                columns={freeColumns}
                                 data={freeRows}
                                 emptyMessage={emptyMessage}
                                 tableClass={tableClass}

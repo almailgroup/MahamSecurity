@@ -45,11 +45,17 @@ export const buildGuardAvailabilityColumns = ({
     lng,
     companyTimezone,
     idOffset = 0,
+    scheduleFromHeader,
+    scheduleToHeader,
+    timeLeftHeader,
 }: {
     t: TranslationFn;
     lng: string;
     companyTimezone?: string;
     idOffset?: number;
+    scheduleFromHeader?: string;
+    scheduleToHeader?: string;
+    timeLeftHeader?: string;
 }): ColumnDef<LabeledGuardAvailabilityRow>[] => [
     {
         accessorKey: "id",
@@ -68,21 +74,21 @@ export const buildGuardAvailabilityColumns = ({
     },
     {
         accessorKey: "scheduleFrom",
-        header: t("dashboard.schedule_from"),
+        header: scheduleFromHeader ?? t("dashboard.schedule_from"),
         cell: ({ row }) => (
             <div>{formatGuardAvailabilityScheduleDate(row.original.scheduleFrom, companyTimezone)}</div>
         ),
     },
     {
         accessorKey: "scheduleTo",
-        header: t("dashboard.schedule_to"),
+        header: scheduleToHeader ?? t("dashboard.schedule_to"),
         cell: ({ row }) => (
             <div>{formatGuardAvailabilityScheduleDate(row.original.scheduleTo, companyTimezone)}</div>
         ),
     },
     {
         accessorKey: "timeLeftLabel",
-        header: t("dashboard.time_left"),
+        header: timeLeftHeader ?? t("dashboard.time_left"),
         cell: ({ row }) => {
             const {
                 isFreeGuard,
@@ -121,7 +127,7 @@ export const buildGuardAvailabilityColumns = ({
                             <Tooltip>
                                 <TooltipTrigger asChild>
                                     <span
-                                        className="inline-flex h-6 w-6 cursor-help items-center justify-center rounded-full border border-yellow-300 bg-yellow-50 text-xs text-yellow-800 dark:border-yellow-700 dark:bg-yellow-950 dark:text-yellow-200"
+                                        className="inline-flex h-6 w-6 cursor-default items-center justify-center rounded-full border border-yellow-300 bg-yellow-50 text-xs text-yellow-800 dark:border-yellow-700 dark:bg-yellow-950 dark:text-yellow-200"
                                         aria-label={gapTooltipLabel}
                                     >
                                         ⚠

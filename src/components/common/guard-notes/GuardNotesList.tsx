@@ -13,7 +13,7 @@ import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { EyeIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { GuardSearchSelect } from "@/components/common/guard/GuardSearchSelect";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 type GuardInfo = {
   _id: string;
@@ -195,20 +195,27 @@ export default function GuardNotesList({ t, lng, webUser }: { t: (key: string) =
         isLoading={isLoading}
         loadingComponent={<Loading />}
         headerFilters={
-          <GuardSearchSelect
-            guards={guardOptions.map((g) => ({ _id: g._id, name: g.name }))}
-            value={guardFilter || "all"}
-            onChange={(value) => {
+          <Select
+            value={guardFilter}
+            onValueChange={(value) => {
               setGuardFilter(value === "all" ? "" : value);
               setCurrentPage(1);
             }}
-            placeholder={t("notes.select_employee") || "Select Employee"}
-            searchPlaceholder={t("guard_module.search_site_here") || "Search employee..."}
-            noResultsText={t("general_module.no_guards_found") || "No employees found"}
-            extraOption={{ _id: "all", name: t("notes.select_employee") || "Select Employee" }}
-            clearSentinelId="all"
-            triggerClassName="input-class text-muted w-[250px] min-w-[250px] h-10"
-          />
+          >
+            <SelectTrigger className="input-class text-muted w-[250px] min-w-[250px] h-10">
+              <SelectValue placeholder={t("notes.select_employee") || "Select Employee"} />
+            </SelectTrigger>
+            <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_employee") || "Search employee..."}>
+              <SelectGroup>
+                <SelectItem value="all">{t("attendance.all_guards") || "All"}</SelectItem>
+                {(guardOptions || []).map((guard: any) => (
+                  <SelectItem key={guard._id} value={guard._id}>
+                    {guard.name}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
         }
       />
 

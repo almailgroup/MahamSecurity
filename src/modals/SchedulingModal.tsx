@@ -7,7 +7,7 @@ import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClo
 import { toast } from "react-toastify";
 import { Loader, X } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { sitesList } from "@/actions/siteAction";
 import "react-time-picker/dist/TimePicker.css";
@@ -28,9 +28,6 @@ import { SingleDatePicker } from "@/components/ui/CustomDatePicker";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone, getTimezoneCurrentDate } from "@/helpers/timezoneHelper";
 import { getCurrentDateInCompanyTimezone, isScheduleCurrentlyActive } from "@/lib/schedulingDateHelper";
-
-import { GuardSearchSelect } from "@/components/common/guard/GuardSearchSelect";
-import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
 
 // Helper function to convert Arabic numerals to Western numerals
 const convertArabicToEnglishNumbers = (str: string): string => {
@@ -242,6 +239,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
             : [],
       },
       validateOnBlur: false,
+      validateOnChange: false,
       validate: createZodValidator(schema),
       onSubmit: async (values) => {
          console.log("Form values:", values);
@@ -409,17 +407,24 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                  {t("scheduling.guard")}
                                  <span className="text-red-600">*</span>
                               </label>
-                              <GuardSearchSelect
-                                 guards={guardData || []}
-                                 value={getFieldProps("guardId").value}
-                                 onChange={handleGuardChange}
-                                 placeholder={t("scheduling.select_guard")}
-                                 searchPlaceholder={t("guard_module.search_site_here")}
-                                 noResultsText={t("general_module.no_guards_found")}
-                                 disabled={shouldDisableEditStartFields}
-                                 isLoading={guardFetching}
-                                 triggerClassName="input-class h-10 text-sm"
-                              />
+                              <Select
+                                 value={getFieldProps("guardId").value || ""}
+                                 onValueChange={handleGuardChange}
+                                 disabled={shouldDisableEditStartFields || guardFetching}
+                              >
+                                 <SelectTrigger className="input-class h-10 text-sm">
+                                    <SelectValue placeholder={t("scheduling.select_guard")} />
+                                 </SelectTrigger>
+                                 <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_employee") || "Search employee..."}>
+                                    <SelectGroup>
+                                       {(guardData || []).map((guard: any) => (
+                                          <SelectItem key={guard._id} value={guard._id}>
+                                             {guard.name}
+                                          </SelectItem>
+                                       ))}
+                                    </SelectGroup>
+                                 </SelectContent>
+                              </Select>
                               <ErrorMessage name="guardId" component="p" className="text-red-600 text-sm mt-1" />
                            </div>
 
@@ -428,17 +433,24 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                  {t("shifting.site")}
                                  <span className="text-red-600">*</span>
                               </label>
-                              <GuardSiteSearchSelect
-                                 sites={siteData || []}
-                                 value={getFieldProps("siteId").value}
-                                 onChange={handleSiteChange}
-                                 placeholder={t("shifting.select_site")}
-                                 searchPlaceholder={t("guard_module.search_site_here")}
-                                 noResultsText={t("general_module.no_sites_found")}
-                                 disabled={isSiteSelectDisabled}
-                                 isLoading={isFetching}
-                                 triggerClassName="input-class h-10 text-sm"
-                              />
+                              <Select
+                                 value={getFieldProps("siteId").value || ""}
+                                 onValueChange={handleSiteChange}
+                                 disabled={isSiteSelectDisabled || isFetching}
+                              >
+                                 <SelectTrigger className="input-class h-10 text-sm">
+                                    <SelectValue placeholder={t("shifting.select_site")} />
+                                 </SelectTrigger>
+                                 <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_site") || "Search site..."}>
+                                    <SelectGroup>
+                                       {(siteData || []).map((site: any) => (
+                                          <SelectItem key={site._id} value={site._id}>
+                                             {site.name}
+                                          </SelectItem>
+                                       ))}
+                                    </SelectGroup>
+                                 </SelectContent>
+                              </Select>
                               <ErrorMessage name="siteId" component="p" className="text-red-600 text-sm mt-1" />
                               {isSiteSelectDisabled && (
                                  <p className="text-xs text-muted-foreground mt-1">

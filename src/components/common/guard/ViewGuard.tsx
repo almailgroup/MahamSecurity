@@ -16,6 +16,7 @@ import moment from "moment";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { sanitizeWeekOffDays, WEEK_OFF_DAYS } from "@/lib/weekOffDays";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
@@ -48,7 +49,6 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
             if (response?.status == 2) {
                 handleApiError(response);
             }
-            console.log("Guard API Response:", response?.data);
             return response?.data;
         },
         {
@@ -62,11 +62,13 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
         label,
         value,
         className = "",
+        preserveCase = false,
     }: {
         icon?: React.ComponentType<{ className?: string }>;
         label: string;
         value: string | undefined;
         className?: string;
+        preserveCase?: boolean;
     }) => (
         <div
             className={`bg-card  rounded-xl p-6 shadow-sm border border-border hover:shadow-md transition-all duration-200 ${className}`}
@@ -77,15 +79,33 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                     {label}
                 </label>
             </div>
-            <p className="font-medium text-lg leading-relaxed capitalize">
+            <p className={`font-medium text-lg leading-relaxed ${preserveCase ? "normal-case" : "capitalize"}`}>
                 {value || <span className="text-gray-400 italic normal-case">Not specified</span>}
             </p>
         </div>
     );
 
+    const weekOffDaysLabel = useMemo(() => {
+        const selectedDays = sanitizeWeekOffDays(guardData?.guard?.weekOffDays ?? []);
+        if (selectedDays.length === 0) {
+            return undefined;
+        }
+
+        return selectedDays
+            .map((day) => {
+                const dayMeta = WEEK_OFF_DAYS.find((entry) => entry.value === day);
+                return dayMeta ? t(dayMeta.labelKey) : String(day);
+            })
+            .join(", ");
+    }, [guardData?.guard?.weekOffDays, t]);
+
     // Check if guard documents exist and have items
     const hasGuardDocuments =
         guardData?.guardDocuments && Array.isArray(guardData.guardDocuments) && guardData.guardDocuments.length > 0;
+
+    const additionalNotes = guardData?.guard?.notes?.trim();
+    const hasAdditionalNotes =
+        Boolean(additionalNotes) && additionalNotes !== t("guard_module.no_addtional_notes");
 
     return (
         <>
@@ -167,6 +187,7 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                                             icon={Mail}
                                                             label={t("guard_module.email")}
                                                             value={guardData?.email}
+                                                            preserveCase
                                                         />
                                                         <FormField
                                                             icon={Users}
@@ -200,6 +221,11 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                                                 adminData?.attendanceTimezone,
                                                                 "DD/MM/YYYY"
                                                             )}
+                                                        />
+                                                        <FormField
+                                                            icon={Calendar}
+                                                            label={t("guard_module.weekoff_dates")}
+                                                            value={weekOffDaysLabel}
                                                         />
                                                     </div>
                                                 </div>
@@ -417,29 +443,25 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                             </div>
 
                                             {/* Additional Notes Section */}
-                                            <div className="bg-card rounded-2xl shadow-lg border border-border overflow-hidden">
-                                                <div className="bg-muted/30 border-b border-border px-6 py-4">
-                                                    <h2 className="text-xl font-semibold text-foreground flex items-center gap-2">
-                                                        <FileText className="w-5 h-5" />
-                                                        {t("guard_module.addtional_notes")}
-                                                    </h2>
-                                                </div>
-                                                <div className="p-6">
-                                                    <div className="bg-transparent rounded-xl p-6 border border-border">
-                                                        <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide mb-3 flex items-center gap-2">
-                                                            <FileText className="w-4 h-4" />
-                                                            {t("guard_module.notes")}
-                                                        </label>
-                                                        <p className="leading-relaxed text-base">
-                                                            {guardData?.guard?.notes || (
-                                                                <span className="text-gray-400 italic">
-                                                                    {t("guard_module.no_addtional_notes")}
-                                                                </span>
-                                                            )}
-                                                        </p>
+                                            {hasAdditionalNotes && (
+                                                <div className="bg-card rounded-2xl shadow-lg border border-border overflow-hidden">
+                                                    <div className="bg-muted/30 border-b border-border px-6 py-4">
+                                                        <h2 className="text-xl font-semibold text-foreground flex items-center gap-2">
+                                                            <FileText className="w-5 h-5" />
+                                                            {t("guard_module.addtional_notes")}
+                                                        </h2>
+                                                    </div>
+                                                    <div className="p-6">
+                                                        <div className="bg-transparent rounded-xl p-6 border border-border">
+                                                            <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide mb-3 flex items-center gap-2">
+                                                                <FileText className="w-4 h-4" />
+                                                                {t("guard_module.notes")}
+                                                            </label>
+                                                            <p className="leading-relaxed text-base">{additionalNotes}</p>
+                                                        </div>
                                                     </div>
                                                 </div>
-                                            </div>
+                                            )}
 
                                             {/* Guard Documents/Images Section - Only show if documents exist */}
                                             {hasGuardDocuments && (
