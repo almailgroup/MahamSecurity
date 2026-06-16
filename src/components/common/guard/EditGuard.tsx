@@ -804,8 +804,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         if (!values.guardType) {
             if (guardData?.guardType?._id) {
                 setFieldValue("guardType", guardData.guardType._id);
-            } else if (guardTypeData?.data?.length > 0) {
-                setFieldValue("guardType", guardTypeData.data[0]._id);
             }
         }
     }, [guardData?.guardType?._id, guardTypeData?.data, values.guardType, setFieldValue]);
