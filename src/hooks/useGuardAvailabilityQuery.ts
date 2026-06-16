@@ -13,15 +13,16 @@ type UseGuardAvailabilityQueryOptions = {
     page?: number;
     limit?: number;
     enabled?: boolean;
+    exactMatch?: boolean;
 };
 
 export const useGuardAvailabilityQuery = (options: UseGuardAvailabilityQueryOptions = {}) => {
-    const { search = "", daysLeft = "", page, limit, enabled = true } = options;
+    const { search = "", daysLeft = "", page, limit, enabled = true, exactMatch = false } = options;
 
     const query = useQuery(
         useMemo(
-            () => ["guard-availability", search, daysLeft, page, limit],
-            [search, daysLeft, page, limit]
+            () => ["guard-availability", search, daysLeft, page, limit, exactMatch],
+            [search, daysLeft, page, limit, exactMatch]
         ),
         async () => {
             const apiParams: Parameters<typeof employeeAvailabilityApi>[0] = {
@@ -32,6 +33,11 @@ export const useGuardAvailabilityQuery = (options: UseGuardAvailabilityQueryOpti
 
             if (daysLeft === "free") {
                 apiParams.daysLeft = "free";
+            } else if (daysLeft && exactMatch) {
+                const exactDays = Number(daysLeft);
+                if (Number.isFinite(exactDays)) {
+                    apiParams.exactDaysLeft = exactDays;
+                }
             } else if (daysLeft) {
                 apiParams.daysLeft = daysLeft;
             }
@@ -45,7 +51,7 @@ export const useGuardAvailabilityQuery = (options: UseGuardAvailabilityQueryOpti
 
             const items = Array.isArray(response?.data) ? response.data : [];
             const rows =
-                daysLeft && daysLeft !== "free"
+                daysLeft && daysLeft !== "free" && !exactMatch
                     ? mapEmployeeAvailabilityList(items)
                     : filterEmployeeAvailabilityByDaysLeft(mapEmployeeAvailabilityList(items), daysLeft);
 
