@@ -19,7 +19,7 @@ import TaskIcon from "../icons/sidebar/TaskIcon";
 import SupportTicketIcon from "../icons/sidebar/SupportTicketIcon";
 import RolePermissionIcon from "../icons/sidebar/RolePermissionIcon";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { NotebookTabs, ListTodo } from "lucide-react";
+import { NotebookTabs, ListTodo, FileWarning } from "lucide-react";
 
 type Submenu = {
   href: string;
@@ -152,6 +152,9 @@ export function useMenuList(pathname: string): Group[] {
   const cmpProfileRequestList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("view_request_profile_list"));
+  const cmpIncidentReportList =
+    [UserType.COMPANY].includes(adminData.userType) ||
+    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("incident_report_list"));
 
   return [
     {
@@ -539,6 +542,23 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
+
+    ...(cmpIncidentReportList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/incident-reports`,
+              label: t("incident_report.incident_reports"),
+              active: pathname.includes("incident-reports"),
+              icon: <FileWarning className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
 
     ...(cmpSettingList
       ? [
@@ -930,6 +950,18 @@ export function useMenuList(pathname: string): Group[] {
               label: t("sos.sos"),
               active: pathname.includes("/sos"),
               icon: <SupportTicketIcon className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/incident-reports`,
+              label: t("incident_report.incident_reports"),
+              active: pathname.includes("incident-reports"),
+              icon: <FileWarning className="size-5" />,
               submenus: [],
             },
           ],

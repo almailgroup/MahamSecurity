@@ -1,0 +1,79 @@
+import { IncidentActionStatus, IncidentReportStatus } from "@/actions/incidentReportTypes";
+import type { IncidentReportResponse } from "@/actions/incidentReportTypes";
+
+type StatusVariant = "lightOrange" | "lightWarning" | "lightPrimary" | "lightSuccess" | "lightDanger" | "light";
+
+type IncidentStatusConfig = {
+    labelKey: string;
+    variants: StatusVariant;
+};
+
+const normalizeStatusKey = (value: string | number | undefined | null): string =>
+    String(value ?? "").toLowerCase();
+
+const incidentStatusMap: Record<string, IncidentStatusConfig> = {
+    [IncidentReportStatus.PENDING.toLowerCase()]: {
+        labelKey: "incident_report.status_pending",
+        variants: "lightOrange",
+    },
+    [IncidentReportStatus.OPEN.toLowerCase()]: {
+        labelKey: "incident_report.status_open",
+        variants: "lightWarning",
+    },
+    [IncidentReportStatus.UNDER_INVESTIGATION.toLowerCase()]: {
+        labelKey: "incident_report.status_under_investigation",
+        variants: "lightPrimary",
+    },
+    [IncidentReportStatus.CLOSE.toLowerCase()]: {
+        labelKey: "incident_report.status_close",
+        variants: "lightSuccess",
+    },
+};
+
+const getIncidentStatusConfig = (
+    value: string | number | undefined | null
+): IncidentStatusConfig | undefined => incidentStatusMap[normalizeStatusKey(value)];
+
+export const getIncidentReportStatusInfo = (
+    status: IncidentReportStatus | string | number | undefined,
+    t: (key: string) => string
+): { label: string; variants: StatusVariant } => {
+    const config = getIncidentStatusConfig(status);
+
+    if (!config) {
+        return { label: t("incident_report.status_unknown"), variants: "light" };
+    }
+
+    return { label: t(config.labelKey), variants: config.variants };
+};
+
+export const getIncidentReportActionLabel = (
+    action: string | number | undefined | null,
+    t: (key: string) => string
+): string => {
+    if (action === undefined || action === null || action === "") {
+        return t("incident_report.status_pending");
+    }
+
+    const config = getIncidentStatusConfig(action);
+    return config ? t(config.labelKey) : String(action);
+};
+
+export const INCIDENT_ACTION_OPTIONS = [
+    IncidentActionStatus.PENDING,
+    IncidentActionStatus.OPEN,
+    IncidentActionStatus.UNDER_INVESTIGATION,
+    IncidentActionStatus.CLOSE,
+] as const;
+
+export const getIncidentActionOptions = (t: (key: string) => string) =>
+    INCIDENT_ACTION_OPTIONS.map((value) => ({
+        value,
+        label: getIncidentReportActionLabel(value, t),
+    }));
+
+export const hasIncidentReportResponse = (responseData?: IncidentReportResponse) =>
+    Boolean(
+        responseData?.response?.trim() ||
+            (Array.isArray(responseData?.document) && responseData.document.length > 0)
+    );

@@ -1,0 +1,165 @@
+"use client";
+
+import { useState } from "react";
+import Image from "next/image";
+import IconPdf from "@/components/icons/IconPdf";
+import SwiperSupportImagePreviewModal from "@/components/common/SwiperImagePreviewModal";
+import type { IncidentReportDocument } from "@/actions/incidentReportTypes";
+
+const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
+
+const IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+const VIDEO_TYPES = [
+    "video/mp4",
+    "video/mov",
+    "video/avi",
+    "video/mkv",
+    "video/webm",
+    "video/quicktime",
+    "video/x-msvideo",
+];
+
+const isImagePath = (filePath: string) => /\.(jpg|jpeg|png|gif|webp)$/i.test(filePath);
+const isVideoPath = (filePath: string) => /\.(mp4|webm|ogg|mov|avi|mkv)$/i.test(filePath);
+const isPdfPath = (filePath: string) => /\.(pdf)$/i.test(filePath);
+
+const normalizeDocument = (document: IncidentReportDocument | string) => {
+    if (typeof document === "string") {
+        return {
+            fileUrl: document,
+            fileType: isImagePath(document)
+                ? "image/jpeg"
+                : isVideoPath(document)
+                  ? "video/mp4"
+                  : isPdfPath(document)
+                    ? "application/pdf"
+                    : "application/octet-stream",
+            name: document.split("/").pop() || document,
+        };
+    }
+
+    const fileUrl = document.fileUrl || document.path || document.url || "";
+    const fileType =
+        document.fileType ||
+        document.type ||
+        (isImagePath(fileUrl)
+            ? "image/jpeg"
+            : isVideoPath(fileUrl)
+              ? "video/mp4"
+              : isPdfPath(fileUrl)
+                ? "application/pdf"
+                : "application/octet-stream");
+
+    return {
+        fileUrl,
+        fileType,
+        name: document.name || fileUrl.split("/").pop() || fileUrl,
+    };
+};
+
+interface IncidentReportAttachmentsProps {
+    documents?: IncidentReportDocument[] | string[];
+    t: (key: string) => string;
+}
+
+const IncidentReportAttachments = ({ documents, t }: IncidentReportAttachmentsProps) => {
+    const [mediaPreviewModal, setMediaPreviewModal] = useState(false);
+    const [mediaItems, setMediaItems] = useState<string[]>([]);
+    const [initialMediaIndex, setInitialMediaIndex] = useState(0);
+
+    if (!documents || documents.length === 0) {
+        return <p className="text-sm text-muted-foreground">{t("incident_report.no_documents")}</p>;
+    }
+
+    const normalizedDocuments = documents.map(normalizeDocument).filter((doc) => !!doc.fileUrl);
+
+    if (normalizedDocuments.length === 0) {
+        return <p className="text-sm text-muted-foreground">{t("incident_report.no_documents")}</p>;
+    }
+
+    const handleMediaClick = (clickedIndex: number) => {
+        const mediaUrls = normalizedDocuments.map((item) => item.fileUrl);
+        setMediaItems(mediaUrls);
+        setInitialMediaIndex(clickedIndex);
+        setMediaPreviewModal(true);
+    };
+
+    const handleMediaModalClose = () => {
+        setMediaItems([]);
+        setInitialMediaIndex(0);
+        setMediaPreviewModal(false);
+    };
+
+    const handleDownload = (fileUrl: string, fileName: string) => {
+        const link = document.createElement("a");
+        link.href = `${BASE_URL}/${fileUrl}`;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.download = fileName;
+        link.click();
+    };
+
+    return (
+        <>
+            <div className="grid grid-cols-1 xsm:grid-cols-2 md:grid-cols-3 gap-2">
+                {normalizedDocuments.map((attachment, idx) => {
+                    const isImageFile = IMAGE_TYPES.includes(attachment.fileType) || isImagePath(attachment.fileUrl);
+                    const isVideoFile = VIDEO_TYPES.includes(attachment.fileType) || isVideoPath(attachment.fileUrl);
+
+                    return (
+                        <div
+                            key={`${attachment.fileUrl}-${idx}`}
+                            className="border border-border p-4 rounded-lg bg-background flex flex-col items-center justify-center gap-2 min-h-[160px]"
+                        >
+                            {isImageFile ? (
+                                <Image
+                                    onClick={() => handleMediaClick(idx)}
+                                    src={`${BASE_URL}/${attachment.fileUrl}`}
+                                    alt={attachment.name}
+                                    height={140}
+                                    width={140}
+                                    className="object-cover cursor-pointer max-h-[140px] rounded-md"
+                                />
+                            ) : isVideoFile ? (
+                                <video
+                                    onClick={() => handleMediaClick(idx)}
+                                    className="object-cover w-full max-h-[140px] rounded-md cursor-pointer"
+                                    controls
+                                >
+                                    <source src={`${BASE_URL}/${attachment.fileUrl}`} />
+                                </video>
+                            ) : (
+                                <button
+                                    type="button"
+                                    className="w-full h-[120px] flex flex-col items-center justify-center cursor-pointer"
+                                    onClick={() => handleDownload(attachment.fileUrl, attachment.name)}
+                                >
+                                    <IconPdf className="w-[40%]" />
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                onClick={() => handleDownload(attachment.fileUrl, attachment.name)}
+                                className="text-xs text-primary hover:underline truncate max-w-full"
+                                title={attachment.name}
+                            >
+                                {attachment.name}
+                            </button>
+                        </div>
+                    );
+                })}
+            </div>
+
+            {mediaPreviewModal && (
+                <SwiperSupportImagePreviewModal
+                    modalOpen={mediaPreviewModal}
+                    modelClose={handleMediaModalClose}
+                    mediaItems={mediaItems}
+                    initialIndex={initialMediaIndex}
+                />
+            )}
+        </>
+    );
+};
+
+export default IncidentReportAttachments;
