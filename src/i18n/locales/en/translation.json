@@ -1836,6 +1836,8 @@
     "requested_value": "Requested Value",
     "rejection_reason": "Rejection Reason",
     "rejection_reason_required": "Please provide a reason for rejection.",
+    "rejectionReason_too_short": "Rejection reason must be at least 10 characters.",
+    "rejectionReason_too_long": "Rejection reason cannot exceed 250 characters.",
     "approve_success": "Profile update request approved successfully",
     "reject_success": "Profile update request rejected successfully",
     "approve_confirm_title": "Are you sure?",
