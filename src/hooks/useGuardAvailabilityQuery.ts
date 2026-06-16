@@ -33,13 +33,11 @@ export const useGuardAvailabilityQuery = (options: UseGuardAvailabilityQueryOpti
 
             if (daysLeft === "free") {
                 apiParams.daysLeft = "free";
-            } else if (daysLeft && exactMatch) {
-                const exactDays = Number(daysLeft);
-                if (Number.isFinite(exactDays)) {
-                    apiParams.exactDaysLeft = exactDays;
-                }
             } else if (daysLeft) {
                 apiParams.daysLeft = daysLeft;
+                if (exactMatch) {
+                    apiParams.exactMatch = true;
+                }
             }
 
             const response = await employeeAvailabilityApi(apiParams);
@@ -53,7 +51,7 @@ export const useGuardAvailabilityQuery = (options: UseGuardAvailabilityQueryOpti
             const rows =
                 daysLeft && daysLeft !== "free" && !exactMatch
                     ? mapEmployeeAvailabilityList(items)
-                    : filterEmployeeAvailabilityByDaysLeft(mapEmployeeAvailabilityList(items), daysLeft);
+                    : filterEmployeeAvailabilityByDaysLeft(mapEmployeeAvailabilityList(items), daysLeft, exactMatch);
 
             return {
                 rows,
