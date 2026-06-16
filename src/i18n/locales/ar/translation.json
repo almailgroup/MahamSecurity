@@ -1195,5 +1195,27 @@
     "Qr_code_fetched": "تم جلب رمز QR بنجاح.",
     "Qr_code_regenerated": "تم إعادة إنشاء رمز QR بنجاح.",
     "Qr_checkin_successful": "تم تسجيل الدخول بواسطة QR بنجاح."
+  },
+  "incident": {
+    "Incident_created_successfully": "تم إنشاء تقرير الحادث بنجاح.",
+    "Incident_updated_successfully": "تم تحديث تقرير الحادث بنجاح.",
+    "Incident_deleted_successfully": "تم حذف تقرير الحادث بنجاح.",
+    "Incident_not_found": "تقرير الحادث غير موجود.",
+    "Incident_list_fetched": "تم جلب تقارير الحوادث بنجاح.",
+    "Incident_report_id_required": "معرّف تقرير الحادث مطلوب.",
+    "Action_required": "الإجراء مطلوب.",
+    "Action_invalid": "إجراء غير صالح.",
+    "Action_cannot_be_pending": "لا يمكن أن يكون الإجراء قيد الانتظار.",
+    "Response_required": "الرد مطلوب.",
+    "Response_min_length": "الرد قصير جداً.",
+    "At_least_one_field_required": "مطلوب حقل واحد على الأقل للتحديث.",
+    "Company_response_already_exists": "رد الشركة موجود بالفعل. يرجى استخدام واجهة التحديث.",
+    "Company_response_not_found": "رد الشركة غير موجود. يرجى إضافة الرد أولاً.",
+    "Company_response_added_successfully": "تمت إضافة رد الشركة بنجاح.",
+    "Company_response_updated_successfully": "تم تحديث رد الشركة بنجاح.",
+    "Site_response_already_exists": "رد الموقع موجود بالفعل. يرجى استخدام واجهة التحديث.",
+    "Site_response_not_found": "رد الموقع غير موجود. يرجى إضافة الرد أولاً.",
+    "Site_response_added_successfully": "تمت إضافة رد الموقع بنجاح.",
+    "Site_response_updated_successfully": "تم تحديث رد الموقع بنجاح."
   }
 }

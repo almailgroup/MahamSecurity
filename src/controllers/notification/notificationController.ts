@@ -45,7 +45,8 @@ export const sendNotification = async (data: any) => {
     attendanceId,
     siteId,
     sosId,
-    profileRequestId
+    profileRequestId,
+    incidentReportId
   } = data;
   let title = "";
   let body = "";
@@ -503,6 +504,57 @@ export const sendNotification = async (data: any) => {
         message: body,
         notificationType: NotificationType.PROFILE_UPDATE_ESCALATED,
         profileRequestId,
+      });
+      break;
+    }
+
+    case NotificationType.INCIDENT_REPORT_CREATED: {
+      title = "New Incident Report Created";
+      body = `A new incident report has been created: "${message || 'Incident'}"`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.INCIDENT_REPORT_CREATED,
+        incidentReportId,
+        siteId,
+      });
+      break;
+    }
+
+    case NotificationType.INCIDENT_REPORT_COMPANY_RESPONSE: {
+      title = "Incident Report Response Updated";
+      body = `Company responded to incident report: "${message || "Response updated"}"`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.INCIDENT_REPORT_COMPANY_RESPONSE,
+        incidentReportId,
+        siteId,
+      });
+      break;
+    }
+
+    case NotificationType.INCIDENT_REPORT_SITE_RESPONSE: {
+      title = "Incident Report Site Response Updated";
+      body = `Site responded to incident report: "${message || "Response updated"}"`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.INCIDENT_REPORT_SITE_RESPONSE,
+        incidentReportId,
+        siteId,
       });
       break;
     }

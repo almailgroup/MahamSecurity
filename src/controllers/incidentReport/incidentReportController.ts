@@ -1,0 +1,604 @@
+import { StatusCodes } from "http-status-codes";
+import { Request, Response } from "express";
+import { IncidentReport } from "../../models/incidentReportModel";
+import { UserPayload } from "../../utils/interface/user";
+import { IncidentActionStatus, NotificationType, UserType } from "../../utils/enum";
+import { sendNotification } from "../notification/notificationController";
+import { prepareErrorResponse, prepareSuccessResponse, preparePaginationResponse } from "../../utils/handler/responseHandler";
+import { getCompanyId } from "../../utils/helper/userHelper";
+import mongoose from "mongoose";
+function parseGeoPoint(latitude: unknown, longitude: unknown): { type: "Point"; coordinates: [number, number] } | null {
+    if (latitude === undefined || longitude === undefined || latitude === null || longitude === null) {
+        return null;
+    }
+    if (typeof latitude === "string" && latitude.trim() === "") return null;
+    if (typeof longitude === "string" && longitude.trim() === "") return null;
+    const lat = typeof latitude === "number" ? latitude : parseFloat(String(latitude).trim());
+    const lng = typeof longitude === "number" ? longitude : parseFloat(String(longitude).trim());
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+    if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+    return { type: "Point", coordinates: [lng, lat] };
+}
+
+async function findCompanyIncidentReport(req: Request, incidentReportId: string) {
+    const companyId = await getCompanyId(req);
+    const incident = await IncidentReport.findOne({
+        _id: incidentReportId,
+        companyId: new mongoose.Types.ObjectId(companyId.toString()),
+        isDeleted: 0,
+    });
+
+    return { incident, companyId };
+}
+
+function hasCompanyResponse(incident: any): boolean {
+    const action = incident?.companyResponse?.action;
+    const response = incident?.companyResponse?.response?.trim();
+    return Boolean(
+        response ||
+        (action && action !== IncidentActionStatus.PENDING)
+    );
+}
+
+async function findSiteIncidentReport(req: Request, incidentReportId: string) {
+    const { _id: userId, userType } = req.user as UserPayload;
+
+    const matchCondition: Record<string, unknown> = {
+        _id: incidentReportId,
+        isDeleted: 0,
+    };
+
+    if (userType === UserType.SITES) {
+        matchCondition.siteId = new mongoose.Types.ObjectId(userId.toString());
+    } else {
+        const companyId = await getCompanyId(req);
+        matchCondition.companyId = new mongoose.Types.ObjectId(companyId.toString());
+    }
+
+    const incident = await IncidentReport.findOne(matchCondition);
+    return { incident };
+}
+
+function hasSiteResponse(incident: any): boolean {
+    const action = incident?.siteResponse?.action;
+    const response = incident?.siteResponse?.response?.trim();
+    return Boolean(
+        response ||
+        (action && action !== IncidentActionStatus.PENDING)
+    );
+}
+
+export const addCompanyIncidentResponse = async (req: Request, res: Response) => {
+    try {
+        const { incidentReportId, action, response, document } = req.body;
+        const { _id: userId } = req.user as UserPayload;
+
+        const { incident } = await findCompanyIncidentReport(req, incidentReportId);
+
+        if (!incident) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "incident.Incident_not_found",
+                StatusCodes.NOT_FOUND
+            );
+        }
+
+        const updatedIncident = await IncidentReport.findByIdAndUpdate(
+            incidentReportId,
+            {
+                $set: {
+                    companyResponse: {
+                        action,
+                        response: response.trim(),
+                        document: document || [],
+                    },
+                },
+            },
+            { new: true }
+        );
+
+        await sendNotification({
+            senderId: userId.toString(),
+            recipientId: incident.siteId.toString(),
+            notificationType: NotificationType.INCIDENT_REPORT_COMPANY_RESPONSE,
+            message: response,
+            incidentReportId: incidentReportId.toString(),
+            siteId: incident.siteId.toString(),
+        });
+
+        return await prepareSuccessResponse(
+            StatusCodes.CREATED,
+            req,
+            res,
+            "incident.Company_response_added_successfully",
+            updatedIncident
+        );
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+};
+
+export const updateCompanyIncidentResponse = async (req: Request, res: Response) => {
+    try {
+        const { incidentReportId, action, response, document } = req.body;
+        const { _id: userId } = req.user as UserPayload;
+
+        const { incident } = await findCompanyIncidentReport(req, incidentReportId);
+
+        if (!incident) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "incident.Incident_not_found",
+                StatusCodes.NOT_FOUND
+            );
+        }
+
+        if (!hasCompanyResponse(incident)) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "incident.Company_response_not_found",
+                StatusCodes.BAD_REQUEST
+            );
+        }
+
+        const updateData: Record<string, unknown> = {};
+        if (action !== undefined) updateData["companyResponse.action"] = action;
+        if (response !== undefined) updateData["companyResponse.response"] = response.trim();
+        if (document !== undefined) updateData["companyResponse.document"] = document || [];
+
+        const updatedIncident = await IncidentReport.findByIdAndUpdate(
+            incidentReportId,
+            { $set: updateData },
+            { new: true }
+        );
+
+        await sendNotification({
+            senderId: userId.toString(),
+            recipientId: incident.siteId.toString(),
+            notificationType: NotificationType.INCIDENT_REPORT_COMPANY_RESPONSE,
+            message: response || incident.companyResponse?.response,
+            incidentReportId: incidentReportId.toString(),
+            siteId: incident.siteId.toString(),
+        });
+
+        return await prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            "incident.Company_response_updated_successfully",
+            updatedIncident
+        );
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+};
+
+export const addSiteIncidentResponse = async (req: Request, res: Response) => {
+    try {
+        const { incidentReportId, action, response, document } = req.body;
+        const { _id: userId } = req.user as UserPayload;
+
+        const { incident } = await findSiteIncidentReport(req, incidentReportId);
+
+        if (!incident) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "incident.Incident_not_found",
+                StatusCodes.NOT_FOUND
+            );
+        }
+
+        const updatedIncident = await IncidentReport.findByIdAndUpdate(
+            incidentReportId,
+            {
+                $set: {
+                    siteResponse: {
+                        action,
+                        response: response.trim(),
+                        document: document || [],
+                    },
+                },
+            },
+            { new: true }
+        );
+
+        await sendNotification({
+            senderId: userId.toString(),
+            recipientId: incident.companyId.toString(),
+            notificationType: NotificationType.INCIDENT_REPORT_SITE_RESPONSE,
+            message: response,
+            incidentReportId: incidentReportId.toString(),
+            siteId: incident.siteId.toString(),
+        });
+
+        return await prepareSuccessResponse(
+            StatusCodes.CREATED,
+            req,
+            res,
+            "incident.Site_response_added_successfully",
+            updatedIncident
+        );
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+};
+
+export const updateSiteIncidentResponse = async (req: Request, res: Response) => {
+    try {
+        const { incidentReportId, action, response, document } = req.body;
+        const { _id: userId } = req.user as UserPayload;
+
+        const { incident } = await findSiteIncidentReport(req, incidentReportId);
+
+        if (!incident) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "incident.Incident_not_found",
+                StatusCodes.NOT_FOUND
+            );
+        }
+
+        if (!hasSiteResponse(incident)) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "incident.Site_response_not_found",
+                StatusCodes.BAD_REQUEST
+            );
+        }
+
+        const updateData: Record<string, unknown> = {};
+        if (action !== undefined) updateData["siteResponse.action"] = action;
+        if (response !== undefined) updateData["siteResponse.response"] = response.trim();
+        if (document !== undefined) updateData["siteResponse.document"] = document || [];
+
+        const updatedIncident = await IncidentReport.findByIdAndUpdate(
+            incidentReportId,
+            { $set: updateData },
+            { new: true }
+        );
+
+        await sendNotification({
+            senderId: userId.toString(),
+            recipientId: incident.companyId.toString(),
+            notificationType: NotificationType.INCIDENT_REPORT_SITE_RESPONSE,
+            message: response || incident.siteResponse?.response,
+            incidentReportId: incidentReportId.toString(),
+            siteId: incident.siteId.toString(),
+        });
+
+        return await prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            "incident.Site_response_updated_successfully",
+            updatedIncident
+        );
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+};
+
+export const createIncidentReport = async (req: Request, res: Response) => {
+    try {
+        const {
+            siteId,
+            companyId,
+            guardId,
+            subject,
+            description,
+            document,
+            address,
+        } = req.body;
+
+        const { _id: userId } = req.user as UserPayload;
+
+        const lat = req.body.latitude ?? address?.latitude;
+        const lng = req.body.longitude ?? address?.longitude;
+        const geo = parseGeoPoint(lat, lng);
+        const finalLocation = geo || { type: "Point", coordinates: [0, 0] };
+
+        const cleanAddress = address ? { ...address } : {};
+        delete cleanAddress.latitude;
+        delete cleanAddress.longitude;
+
+        const incidentData = await IncidentReport.create({
+            siteId,
+            companyId,
+            guardId: guardId || null,
+            subject: subject?.trim(),
+            description: description?.trim(),
+            document,
+            address: cleanAddress,
+            location: finalLocation,
+            isDeleted: 0,
+        });
+
+        // Send notification to both Site and Company
+        // 1. To Site
+        await sendNotification({
+            senderId: userId.toString(),
+            recipientId: siteId,
+            notificationType: NotificationType.INCIDENT_REPORT_CREATED,
+            message: subject,
+            incidentReportId: incidentData._id.toString(),
+            siteId,
+        });
+
+        // 2. To Company
+        await sendNotification({
+            senderId: userId.toString(),
+            recipientId: companyId,
+            notificationType: NotificationType.INCIDENT_REPORT_CREATED,
+            message: subject,
+            incidentReportId: incidentData._id.toString(),
+            siteId,
+        });
+
+        return await prepareSuccessResponse(
+            StatusCodes.CREATED,
+            req,
+            res,
+            "incident.Incident_created_successfully",
+            incidentData
+        );
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+};
+
+export const updateIncidentReport = async (req: Request, res: Response) => {
+    try {
+        const {
+            incidentReportId,
+            siteId,
+            companyId,
+            guardId,
+            subject,
+            description,
+            document,
+            address,
+        } = req.body;
+
+        const incident = await IncidentReport.findOne({
+            _id: incidentReportId,
+            isDeleted: 0,
+        });
+
+        if (!incident) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "incident.Incident_not_found",
+                StatusCodes.NOT_FOUND
+            );
+        }
+
+        const updateData: any = {};
+        if (siteId !== undefined) updateData.siteId = siteId;
+        if (companyId !== undefined) updateData.companyId = companyId;
+        if (guardId !== undefined) updateData.guardId = guardId || null;
+        if (subject !== undefined) updateData.subject = subject.trim();
+        if (description !== undefined) updateData.description = description.trim();
+        if (document !== undefined) updateData.document = document;
+
+        if (address !== undefined) {
+            const cleanAddress = { ...address };
+            delete cleanAddress.latitude;
+            delete cleanAddress.longitude;
+            updateData.address = cleanAddress;
+        }
+
+        const lat = req.body.latitude ?? address?.latitude;
+        const lng = req.body.longitude ?? address?.longitude;
+        const geo = parseGeoPoint(lat, lng);
+        if (geo) {
+            updateData.location = geo;
+        }
+
+        const updatedIncident = await IncidentReport.findByIdAndUpdate(
+            incidentReportId,
+            { $set: updateData },
+            { new: true }
+        );
+
+        return await prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            "incident.Incident_updated_successfully",
+            updatedIncident
+        );
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+};
+
+export const deleteIncidentReport = async (req: Request, res: Response) => {
+    try {
+        const incidentReportId = (req.query.incidentReportId as string) || req.body.incidentReportId;
+
+        if (!incidentReportId) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "error.Missing_required_parameters",
+                StatusCodes.BAD_REQUEST
+            );
+        }
+
+        const incident = await IncidentReport.findOne({
+            _id: incidentReportId,
+            isDeleted: 0,
+        });
+
+        if (!incident) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "incident.Incident_not_found",
+                StatusCodes.NOT_FOUND
+            );
+        }
+
+        await IncidentReport.findByIdAndUpdate(incidentReportId, {
+            $set: { isDeleted: 1 },
+        });
+
+        return await prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            "incident.Incident_deleted_successfully"
+        );
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+};
+
+export const listIncidentReports = async (req: Request, res: Response) => {
+    try {
+        const siteId = req.query.siteId as string | undefined;
+        const companyId = req.query.companyId as string | undefined;
+        const guardId = req.query.guardId as string | undefined;
+        console.log(siteId, 'site', companyId, 'company', guardId, 'guard');
+
+        const page = parseInt(req.query.page as string) || 1;
+        const limit = parseInt(req.query.limit as string) || 10;
+        const skip = (page - 1) * limit;
+
+        const matchCondition: any = { isDeleted: 0 };
+        if (siteId) matchCondition.siteId = new mongoose.Types.ObjectId(siteId);
+        if (companyId) matchCondition.companyId = new mongoose.Types.ObjectId(companyId);
+        if (guardId) matchCondition.guardId = new mongoose.Types.ObjectId(guardId);
+
+        const result = await IncidentReport.aggregate([
+            { $match: matchCondition },
+
+            {
+                $lookup: {
+                    from: "users",
+                    localField: "siteId",
+                    foreignField: "_id",
+                    as: "site",
+                },
+            },
+            {
+                $unwind: {
+                    path: "$site",
+                    preserveNullAndEmptyArrays: true,
+                },
+            },
+
+            {
+                $lookup: {
+                    from: "users",
+                    localField: "guardId",
+                    foreignField: "_id",
+                    as: "guard",
+                },
+            },
+            {
+                $unwind: {
+                    path: "$guard",
+                    preserveNullAndEmptyArrays: true,
+                },
+            },
+
+            {
+                $addFields: {
+                    status: companyId
+                        ? { $ifNull: ["$companyResponse.action", "pending"] }
+                        : { $ifNull: ["$siteResponse.action", "pending"] },
+                },
+            },
+
+            { $sort: { createdAt: -1 } },
+
+            {
+                $facet: {
+                    data: [
+                        { $skip: skip },
+                        { $limit: limit },
+                    ],
+                    total: [
+                        { $count: "count" },
+                    ],
+                },
+            },
+        ]);
+
+        const data = (result[0]?.data || []).map((item: any) => ({
+            ...item,
+            status: companyId
+                ? item.companyResponse?.action || "pending"
+                : item.siteResponse?.action || "pending",
+        }));
+
+        const total = result[0]?.total[0]?.count || 0;
+
+        return await preparePaginationResponse(StatusCodes.OK, req, res, data, {
+            total,
+            page,
+            limit,
+        });
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+};
+
+export default {
+    createIncidentReport,
+    updateIncidentReport,
+    deleteIncidentReport,
+    listIncidentReports,
+    addCompanyIncidentResponse,
+    updateCompanyIncidentResponse,
+    addSiteIncidentResponse,
+    updateSiteIncidentResponse,
+};

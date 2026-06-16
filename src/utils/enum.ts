@@ -96,6 +96,9 @@ export enum NotificationType {
   PROFILE_UPDATE_APPROVED = 20,
   PROFILE_UPDATE_REJECTED = 21,
   PROFILE_UPDATE_ESCALATED = 22,
+  INCIDENT_REPORT_CREATED = 23,
+  INCIDENT_REPORT_COMPANY_RESPONSE = 24,
+  INCIDENT_REPORT_SITE_RESPONSE = 25,
 }
 
 export enum TaskType {
@@ -169,4 +172,11 @@ export enum ProfileUpdateStatus {
 export enum IsSiteTransfer {
   NO = 0,
   YES = 1,
+}
+
+export enum IncidentActionStatus {
+  PENDING = "pending",
+  OPEN = "open",
+  UNDER_INVESTIGATION = "underInvestigation",
+  CLOSE = "close",
 }
