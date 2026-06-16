@@ -1230,7 +1230,7 @@ async function getEmployeeAvailability(req: Request, res: Response) {
       : hasExactDaysLeft
         ? String(parsedExactDaysLeft)
         : undefined;
-    const useExactDaysMatch = false;
+    const useExactDaysMatch = hasExactDaysLeft;
 
     const guards = await User.find({
       companyId,
