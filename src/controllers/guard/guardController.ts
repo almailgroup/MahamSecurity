@@ -69,9 +69,15 @@ async function createGuard(req: Request, res: Response) {
   const { _id: addedByUserId } = req.user as UserPayload;
   const companyIdFromUser = await getCompanyId(req);
   const emailForLock = String(req.body?.email ?? "").trim().toLowerCase();
-  const lockKey = `lock:createGuard:${emailForLock}`;
-  const lock = await acquireLock(lockKey);
-  if (!lock) {
+  const mobileForLock = String(req.body?.mobile ?? "").trim();
+  const guardNumberForLock = String(req.body?.guardNumber ?? "").trim().toLowerCase();
+
+  const emailLockKey = `lock:createGuard:${emailForLock}`;
+  const mobileLockKey = `lock:createGuard:mobile:${mobileForLock}`;
+  const guardNumberLockKey = `lock:createGuard:guardNumber:${guardNumberForLock}`;
+
+  const emailLock = await acquireLock(emailLockKey);
+  if (!emailLock) {
     return await prepareErrorResponse(
       req,
       res,
@@ -79,9 +85,25 @@ async function createGuard(req: Request, res: Response) {
       StatusCodes.CONFLICT
     );
   }
+
+  const mobileLock = await acquireLock(mobileLockKey);
+  if (!mobileLock) {
+    await releaseLock(emailLock);
+    return await prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
+  }
+
+  const guardNumberLock = guardNumberForLock ? await acquireLock(guardNumberLockKey) : null;
+  if (guardNumberForLock && !guardNumberLock) {
+    await releaseLock(emailLock);
+    await releaseLock(mobileLock);
+    return await prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
+  }
+
   const session = await mongoose.startSession();
+  session.startTransaction();
+
   try {
-    session.startTransaction();
+
     console.log("req.body :", req.body);
     const {
       name,
@@ -156,6 +178,7 @@ async function createGuard(req: Request, res: Response) {
         StatusCodes.BAD_REQUEST
       );
     }
+
 
     if (profileImage) {
       await faceRecognitionService.validateReferenceFaceImage(profileImage);
@@ -234,6 +257,7 @@ async function createGuard(req: Request, res: Response) {
     const guardPayload = {
       user: user._id,
       addedBy: addedByUserId,
+      companyId : companyIdFromUser,
       gender,
       dateOfBirth,
       height,
@@ -366,9 +390,9 @@ async function createGuard(req: Request, res: Response) {
     );
   } finally {
     session.endSession();
-    if (lock) {
-      await releaseLock(lock);
-    }
+    if (emailLock) await releaseLock(emailLock);
+    if (mobileLock) await releaseLock(mobileLock);
+    if (guardNumberLock) await releaseLock(guardNumberLock);
   }
 }
 
@@ -423,6 +447,11 @@ async function getAllGuards(req: Request, res: Response) {
         siteFilterObjectId = new Types.ObjectId(siteIdParam);
       }
     }
+
+
+    console.log("siteFilterObjectId", siteFilterObjectId);
+    console.log("userType", userType);
+    console.log("siteIdParam", siteIdParam);
 
     const matchStage: any = {
       userType: UserType.GUARD,
@@ -949,31 +978,48 @@ async function getGuardById(req: Request, res: Response) {
 }
 
 // Update Gaurd
-async function updateGuard(req: Request, res: Response) {
+async function updateGuard(req: Request, res: Response) {   
   console.log("update.req.body :", req.body);
   const companyIdFromUser = await getCompanyId(req);
-  const guardId = req.body.guardId as string;
-  const lockKey = `lock:updateGuard:${guardId}`;
-  const lock = await acquireLock(lockKey);
-  if (!lock) {
-    return await prepareErrorResponse(
-      req,
-      res,
-      "error.request_in_progress",
-      StatusCodes.CONFLICT
-    );
+  const emailForLock = String(req.body?.email ?? "").trim().toLowerCase();
+  const mobileForLock = String(req.body?.mobile ?? "").trim();
+  const guardNumberForLock = String(req.body?.guardNumber ?? "").trim().toLowerCase();
+
+  const emailLockKey = `lock:updateGuard:email:${emailForLock}`;
+  const mobileLockKey = `lock:updateGuard:mobile:${mobileForLock}`;
+  const guardNumberLockKey = `lock:updateGuard:guardNumber:${guardNumberForLock}`;
+
+
+  const emailLock = emailForLock ? await acquireLock(emailLockKey) : null;
+  if (emailForLock && !emailLock) {
+    return await prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
   }
+
+  const mobileLock = mobileForLock ? await acquireLock(mobileLockKey) : null;
+  if (mobileForLock && !mobileLock) {
+    if (emailLock) await releaseLock(emailLock);
+    return await prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
+  }
+
+  const guardNumberLock = guardNumberForLock ? await acquireLock(guardNumberLockKey) : null;
+  if (guardNumberForLock && !guardNumberLock) {
+    if (emailLock) await releaseLock(emailLock);
+    if (mobileLock) await releaseLock(mobileLock);
+    return await prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
+  }
+
+  const session = await mongoose.startSession();
+  session.startTransaction();
+
   try {
     const {
       guardId,
       name,
       email,
       mobile,
-      // language,
       countryId,
       stateId,
       cityId,
-      // coordinates,
       gender,
       dateOfBirth,
       height,
@@ -986,7 +1032,6 @@ async function updateGuard(req: Request, res: Response) {
       notes,
       weekoffDates,
       profileImage,
-      // New fields
       nationality,
       civilId,
       civilIdExpiryDate,
@@ -999,7 +1044,6 @@ async function updateGuard(req: Request, res: Response) {
       siteId,
       selfieReminderInterval,
       weekOffDays,
-      // Present address location IDs
       presentAddressCountryId,
       presentAddressStateId,
       presentAddressCityId,
@@ -1033,21 +1077,18 @@ async function updateGuard(req: Request, res: Response) {
       await faceRecognitionService.validateReferenceFaceImage(profileImage);
     }
 
-    // Store original email and mobile before update
     const originalEmail = guard.email;
     const originalMobile = guard.mobile;
 
-    // Handle documents
     const newDocs =
       guardDocument?.length > 0
-        ? await uploadHelper.createDocuments(guardDocument, guardId, UserDocumentType.ADD_GURD)
+        ? await uploadHelper.createDocumentsWithSession(guardDocument, guardId, UserDocumentType.ADD_GURD, session)
         : [];
 
     if (removeDocument && Array.isArray(removeDocument) && removeDocument.length > 0) {
-      await uploadHelper.removeDocuments(removeDocument, guardId, UserDocumentType.ADD_GURD);
+      await uploadHelper.removeDocumentsWithSession(removeDocument, guardId, UserDocumentType.ADD_GURD, session);
     }
 
-    // Prepare address fields to update
     const addressFields = extractAddressFields(req.body);
     const mergedAddress = Object.keys(addressFields).length
       ? { address: { ...(guard.address || {}), ...addressFields } }
@@ -1062,25 +1103,10 @@ async function updateGuard(req: Request, res: Response) {
         cityId
       );
     if (nationality) await countriesController.getCountryById(nationality);
+    if (presentAddressCountryId) await countriesController.getCountryById(presentAddressCountryId);
+    if (presentAddressStateId) await countriesController.getStateById(presentAddressCountryId, presentAddressStateId);
+    if (presentAddressCityId) await countriesController.getCityById(presentAddressCountryId, presentAddressStateId, presentAddressCityId);
 
-    if (presentAddressCountryId) {
-      await countriesController.getCountryById(presentAddressCountryId);
-    }
-    if (presentAddressStateId) {
-      await countriesController.getStateById(
-        presentAddressCountryId,
-        presentAddressStateId
-      );
-    }
-    if (presentAddressCityId) {
-      await countriesController.getCityById(
-        presentAddressCountryId,
-        presentAddressStateId,
-        presentAddressCityId
-      );
-    }
-
-    // Separate data for User model
     const userUpdateData = Object.fromEntries(
       Object.entries({
         name: trimmedName,
@@ -1088,30 +1114,25 @@ async function updateGuard(req: Request, res: Response) {
         mobile,
         ...mergedAddress,
         countryId,
-        // location: { coordinates },
       }).filter(([_, value]) => value !== undefined && value !== null && value !== "")
     );
     userUpdateData.stateId = stateId || null;
     userUpdateData.cityId = cityId || null;
 
-    // Always handle profileImage - either set it, clear it, or preserve existing
     if (profileImage === null || profileImage === "") {
       userUpdateData.profileImage = null;
     } else if (profileImage !== undefined) {
       userUpdateData.profileImage = profileImage;
     }
-    // If profileImage is undefined, it won't be updated, preserving the existing value
 
     const resolvedPresentAddress = resolvePresentAddress(req.body);
 
-    // Separate data for Guard model
     const guardUpdateData = Object.fromEntries(
       Object.entries({
         gender,
         dateOfBirth,
         height,
         weight,
-        // language,
         guardType,
         notes: trimmedNote,
         nationality,
@@ -1125,61 +1146,30 @@ async function updateGuard(req: Request, res: Response) {
       }).filter(([_, value]) => value !== undefined && value !== null && value !== "")
     ) as Record<string, unknown>;
 
-    if (resolvedPresentAddress !== undefined) {
-      guardUpdateData.presentAddress = resolvedPresentAddress;
-    }
-
-    // Always update present address location IDs when provided
-    if (presentAddressCountryId !== undefined) {
-      guardUpdateData.presentAddressCountryId = presentAddressCountryId || null;
-    }
-    if (presentAddressStateId !== undefined) {
-      guardUpdateData.presentAddressStateId = presentAddressStateId || null;
-    }
-    if (presentAddressCityId !== undefined) {
-      guardUpdateData.presentAddressCityId = presentAddressCityId || null;
-    }
-
-    if (isPresentSameAsPermanent !== undefined) {
-      guardUpdateData.isPresentSameAsPermanent = Boolean(isPresentSameAsPermanent);
-    }
-
-    if (experience !== undefined && experience !== null && experience !== "") {
-      guardUpdateData.experience = Number(experience);
-    }
-
+    if (resolvedPresentAddress !== undefined) guardUpdateData.presentAddress = resolvedPresentAddress;
+    if (presentAddressCountryId !== undefined) guardUpdateData.presentAddressCountryId = presentAddressCountryId || null;
+    if (presentAddressStateId !== undefined) guardUpdateData.presentAddressStateId = presentAddressStateId || null;
+    if (presentAddressCityId !== undefined) guardUpdateData.presentAddressCityId = presentAddressCityId || null;
+    if (isPresentSameAsPermanent !== undefined) guardUpdateData.isPresentSameAsPermanent = Boolean(isPresentSameAsPermanent);
+    if (experience !== undefined && experience !== null && experience !== "") guardUpdateData.experience = Number(experience);
     if (selfieReminderInterval !== undefined) {
-      guardUpdateData.selfieReminderInterval = selfieReminderInterval !== null && selfieReminderInterval !== "" ? Number(selfieReminderInterval) : null;
+      guardUpdateData.selfieReminderInterval =
+        selfieReminderInterval !== null && selfieReminderInterval !== ""
+          ? Number(selfieReminderInterval)
+          : null;
     }
+    if (siteId !== undefined) guardUpdateData.siteId = siteId || null;
 
-    if (siteId !== undefined) {
-      guardUpdateData.siteId = siteId || null;
-    }
-
-    if (
-      guardNumber !== undefined &&
-      guardNumber !== null &&
-      String(guardNumber).trim() !== ""
-    ) {
+    if (guardNumber !== undefined && guardNumber !== null && String(guardNumber).trim() !== "") {
       const trimmedGuardNumber = String(guardNumber).trim();
-      if (
-        await guardNumberExistsInCompany(
-          companyIdFromUser as Types.ObjectId,
-          trimmedGuardNumber,
-          guardId
-        )
-      ) {
-        return await prepareErrorResponse(
-          req,
-          res,
-          "guard.Guard_number_already_exists",
-          StatusCodes.BAD_REQUEST
-        );
+      if (await guardNumberExistsInCompany(companyIdFromUser as Types.ObjectId, trimmedGuardNumber, guardId)) {
+        return await prepareErrorResponse(req, res, "guard.Guard_number_already_exists", StatusCodes.BAD_REQUEST);
       }
       guardUpdateData.guardNumber = trimmedGuardNumber;
     }
 
     const attendanceTz = await getCompanyAttendanceTimezone(companyIdFromUser.toString());
+
     if (joinDate !== undefined && joinDate !== null && joinDate !== "") {
       guardUpdateData.joinDate = normalizeJoinDateToStoredInstant(joinDate, attendanceTz);
     }
@@ -1188,20 +1178,20 @@ async function updateGuard(req: Request, res: Response) {
       guardUpdateData.weekOffDays = normalizeWeekOffDays(weekOffDays);
     }
 
-    // Update guard and user
     await Promise.all([
-      User.findByIdAndUpdate(guardId, { $set: userUpdateData }),
-      Guard.findOneAndUpdate({ user: guardId }, { $set: guardUpdateData }, { upsert: true }),
+      User.findByIdAndUpdate(guardId, { $set: userUpdateData }, { session }),
+      Guard.findOneAndUpdate({ user: guardId }, { $set: guardUpdateData }, { upsert: true, session }),
     ]);
 
     if (weekoffDates !== undefined) {
       const guardDoc = await Guard.findOne({ user: guardId }, { _id: 1 }).lean();
       if (guardDoc?._id) {
-        await upsertYearWiseWeekoffPlans(guardDoc._id, weekoffDates, attendanceTz);
+        await upsertYearWiseWeekoffPlans(guardDoc._id, weekoffDates, attendanceTz, session);
       }
     }
 
-    // Check for logout condition
+    await session.commitTransaction();
+
     const mobileChanged = mobile && mobile !== originalMobile;
     const emailChanged = email && email !== originalEmail;
 
@@ -1210,14 +1200,13 @@ async function updateGuard(req: Request, res: Response) {
       await emitForceLogout(guardId, "Your credentials were updated. Please log in again.");
     }
 
-    // Ensure payroll setting exists
     const existingPayroll = await PayrollSetting.findOne({
       guard: guardId,
       company: companyIdFromUser,
     });
 
     if (!existingPayroll) {
-      const payrollDefaults = {
+      await PayrollSetting.create({
         guard: guardId,
         company: companyIdFromUser,
         basicWage: 0,
@@ -1226,57 +1215,29 @@ async function updateGuard(req: Request, res: Response) {
         hourlyWage: 0,
         overTimeWage: 0,
         pfContribution: 0,
-        pfContributionType: 2, // 1 = percentage, 2 = fixed
+        pfContributionType: 2,
         bankDetails: {
           accountNumber: "",
           accountHolderName: "",
           bankName: "",
           swiftCode: "",
         },
-      };
-
-      await PayrollSetting.create(payrollDefaults);
+      });
     }
-
-    await releaseLock(lock);
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "guard.Guard_updated");
   } catch (error: any) {
-    await releaseLock(lock);
-    if (
-      error?.code === 11000 &&
-      (error?.keyPattern?.guardNumber !== undefined ||
-        error?.keyValue?.guardNumber !== undefined)
-    ) {
-      return await prepareErrorResponse(
-        req,
-        res,
-        "guard.Guard_number_already_exists",
-        StatusCodes.BAD_REQUEST
-      );
+    if (session.inTransaction()) {
+      await session.abortTransaction();
     }
-    if (
-      error?.code === 11000 &&
-      (error?.keyPattern?.email !== undefined ||
-        error?.keyValue?.email !== undefined)
-    ) {
-      return await prepareErrorResponse(
-        req,
-        res,
-        "guard.Email_already_exists",
-        StatusCodes.BAD_REQUEST
-      );
+
+    if (error?.code === 11000 && (error?.keyPattern?.guardNumber !== undefined || error?.keyValue?.guardNumber !== undefined)) {
+      return await prepareErrorResponse(req, res, "guard.Guard_number_already_exists", StatusCodes.BAD_REQUEST);
     }
-    if (
-      error?.code === 11000 &&
-      (error?.keyPattern?.mobile !== undefined ||
-        error?.keyValue?.mobile !== undefined)
-    ) {
-      return await prepareErrorResponse(
-        req,
-        res,
-        "guard.Mobile_already_exists",
-        StatusCodes.BAD_REQUEST
-      );
+    if (error?.code === 11000 && (error?.keyPattern?.email !== undefined || error?.keyValue?.email !== undefined)) {
+      return await prepareErrorResponse(req, res, "guard.Email_already_exists", StatusCodes.BAD_REQUEST);
+    }
+    if (error?.code === 11000 && (error?.keyPattern?.mobile !== undefined || error?.keyValue?.mobile !== undefined)) {
+      return await prepareErrorResponse(req, res, "guard.Mobile_already_exists", StatusCodes.BAD_REQUEST);
     }
     return await prepareErrorResponse(
       req,
@@ -1284,6 +1245,11 @@ async function updateGuard(req: Request, res: Response) {
       error?.message || "error.internal_server_error",
       error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
     );
+  } finally {
+    session.endSession();
+    if (emailLock) await releaseLock(emailLock);
+    if (mobileLock) await releaseLock(mobileLock);
+    if (guardNumberLock) await releaseLock(guardNumberLock);
   }
 }
 
