@@ -16,7 +16,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import GuardAvailabilitySectionTable from "@/components/common/dashboard/GuardAvailabilitySectionTable";
 
 const SECTION_ROW_LIMIT = 10;
-const FREE_GUARDS_ROW_LIMIT = 100;
+const FREE_GUARDS_ROW_LIMIT = 10;
 
 type GuardAvailabilityTableProps = {
     t: (key: string, options?: Record<string, string | number>) => string;
