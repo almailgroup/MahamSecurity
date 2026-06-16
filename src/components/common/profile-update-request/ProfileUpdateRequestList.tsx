@@ -13,7 +13,6 @@ import Loading from "../loader";
 import { handleApiError } from "@/lib/validation";
 import { getProfileUpdateRequestsApi, ProfileUpdateRequestPayload } from "@/actions/profileUpdateRequestAction";
 import { sitesList } from "@/actions/siteAction";
-import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
 import ProfileUpdateRequestModal from "@/modals/ProfileUpdateRequestModal";
 import moment from "moment";
 import { useAuthStore } from "@/hooks/useAuthStore";
@@ -135,26 +134,21 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
         cell: ({ row }) => row.original.siteId?.name || t("general_module.na"),
       },
       {
-        accessorKey: "createdAt",
-        header: t("general_module.joining_date"), // or a custom date label
-        cell: ({ row }) => moment(row.original.createdAt).format("DD/MM/YYYY hh:mm A"),
-      },
-      {
         accessorKey: "siteStatus",
         header: t("profile_request.site_status"),
         cell: ({ row }) => {
           const status = row.original.siteStatus;
-          const variant = 
+          const variant =
             status === 0 ? "lightWarning" :
-            status === 1 ? "lightSuccess" :
-            status === 2 ? "lightDanger" :
-            "lightPrimary";
+              status === 1 ? "lightSuccess" :
+                status === 2 ? "lightDanger" :
+                  "lightPrimary";
           return (
             <Badge variant={variant}>
               {status === 0 ? t("profile_request.pending") :
-               status === 1 ? t("profile_request.approved") :
-               status === 2 ? t("profile_request.rejected") :
-               t("profile_request.escalated")}
+                status === 1 ? t("profile_request.approved") :
+                  status === 2 ? t("profile_request.rejected") :
+                    t("profile_request.escalated")}
             </Badge>
           );
         },
@@ -164,15 +158,15 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
         header: t("profile_request.company_status"),
         cell: ({ row }) => {
           const status = row.original.companyStatus;
-          const variant = 
+          const variant =
             status === 0 ? "lightWarning" :
-            status === 1 ? "lightSuccess" :
-            "lightDanger";
+              status === 1 ? "lightSuccess" :
+                "lightDanger";
           return (
             <Badge variant={variant}>
               {status === 0 ? t("profile_request.pending") :
-               status === 1 ? t("profile_request.approved") :
-               t("profile_request.rejected")}
+                status === 1 ? t("profile_request.approved") :
+                  t("profile_request.rejected")}
             </Badge>
           );
         },
@@ -236,7 +230,7 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
               }}
             >
               <SelectTrigger className="input-class text-muted w-[180px]">
-                <SelectValue placeholder={t("profile_request.site_status") || "Site Status"} />
+                <SelectValue placeholder={t("profile_request.select_site_status") || "Select Site Status"} />
               </SelectTrigger>
               <SelectContent showSearch={false}>
                 <SelectGroup>
@@ -245,7 +239,9 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
                     <SelectItem value="0">{t("profile_request.pending")}</SelectItem>
                   )}
                   <SelectItem value="1">{t("profile_request.approved")}</SelectItem>
-                  <SelectItem value="2">{t("profile_request.rejected")}</SelectItem>
+                  {!(userType === UserType.COMPANY || userType === UserType.SUPERVISOR) && (
+                    <SelectItem value="2">{t("profile_request.rejected")}</SelectItem>
+                  )}
                   <SelectItem value="3">{t("profile_request.escalated")}</SelectItem>
                 </SelectGroup>
               </SelectContent>
@@ -259,8 +255,8 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
                 setCurrentPage(1);
               }}
             >
-              <SelectTrigger className="input-class text-muted w-[180px]">
-                <SelectValue placeholder={t("profile_request.company_status") || "Company Status"} />
+              <SelectTrigger className="input-class text-muted w-[200px]">
+                <SelectValue placeholder={t("profile_request.select_company_status") || "Select Company Status"} />
               </SelectTrigger>
               <SelectContent showSearch={false}>
                 <SelectGroup>
@@ -274,19 +270,28 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
 
             {/* Site filter (Company side only) */}
             {showSiteFilter && (
-              <GuardSiteSearchSelect
-                sites={siteOptions}
+              <Select
                 value={filterSiteId}
-                onChange={(val) => {
-                  setFilterSiteId(val);
+                onValueChange={(val) => {
+                  setFilterSiteId(val === " " ? "" : val);
                   setCurrentPage(1);
                 }}
-                placeholder={t("guard_module.select_site") || "Select Site"}
-                searchPlaceholder={t("guard_module.search_site_here") || "Search site here..."}
-                noResultsText={t("general_module.no_data_found") || "No data found"}
-                isLoading={isSiteOptionsLoading}
-                triggerClassName="input-class text-muted w-[220px] min-w-[220px]"
-              />
+                disabled={isSiteOptionsLoading}
+              >
+                <SelectTrigger className="input-class text-muted w-[220px] min-w-[200px]">
+                  <SelectValue placeholder={t("guard_module.select_site") || "Select Site"} />
+                </SelectTrigger>
+                <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_site") || "Search site..."}>
+                  <SelectGroup>
+                    <SelectItem value=" ">{t("attendance.all_sites") || "All"}</SelectItem>
+                    {(siteOptions || []).map((site: any) => (
+                      <SelectItem key={site._id} value={site._id}>
+                        {site.name}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
             )}
 
 

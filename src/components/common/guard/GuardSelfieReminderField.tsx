@@ -3,6 +3,7 @@
 import { ErrorMessage } from "formik";
 import { markGuardFieldTouched } from "@/components/common/guard/guardFormValidation";
 import { cn } from "@/lib/utils";
+import { Input } from "@/components/ui/input";
 
 type GuardSelfieReminderFieldProps = {
     t: (key: string) => string;
@@ -35,7 +36,7 @@ export const GuardSelfieReminderField = ({
                 {t("common_setting.notification_interval")}
                 <span className="text-red-600">*</span>
             </label>
-            <input
+            <Input
                 id="selfieReminderInterval"
                 type="number"
                 min={30}
@@ -67,7 +68,7 @@ export const GuardSelfieReminderField = ({
                     (getFieldProps("selfieReminderInterval").onBlur as React.FocusEventHandler<HTMLInputElement>)?.(e);
                 }}
                 className={cn(
-                    "show-spinner flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
+                    "input-class flex h-10 w-full text-md placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50",
                     fieldErrorClassName
                 )}
             />

@@ -1,18 +1,17 @@
 "use client";
 
 import { FC, useState, useMemo } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
-import { useMutation, useQuery, useQueryClient } from "react-query";
+import { useMutation, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
-import { Loader, X, Check, AlertTriangle, User, Shield } from "lucide-react";
+import { Loader, User, Shield, MapPin, AlertTriangle } from "lucide-react";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
-import { getGuardByIdApi } from "@/actions/authAction";
-import { actionProfileUpdateRequestApi, ProfileUpdateRequestPayload } from "@/actions/profileUpdateRequestAction";
+import { actionProfileUpdateRequestApi, FieldChange, ProfileUpdateRequestPayload } from "@/actions/profileUpdateRequestAction";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { UserType, ProfileUpdateStatus } from "@/actions/clientCommon";
@@ -30,6 +29,14 @@ interface Props {
   t: (key: string) => string;
 }
 
+const getRequestedValue = <T,>(field?: FieldChange<T> | null): T | null | undefined => {
+  return field?.requestedValue;
+};
+
+const getCurrentValue = <T,>(field?: FieldChange<T> | null): T | null | undefined => {
+  return field?.currentValue;
+};
+
 const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
   const queryClient = useQueryClient();
   const { permissions } = permissionProvider();
@@ -40,38 +47,17 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
   const [currentImgError, setCurrentImgError] = useState(false);
   const [requestedImgError, setRequestedImgError] = useState(false);
 
-  // Fetch current guard details
-  const { data: guardData, isLoading: isGuardLoading } = useQuery(
-    useMemo(() => ["get-guard-details-for-comparison", editData?.guardId?._id], [editData?.guardId?._id]),
-    async () => {
-      const response = await getGuardByIdApi(editData!.guardId._id, true);
-      if (response?.status === 2) {
-        handleApiError(response);
-      }
-      return response?.data;
-    },
-    {
-      enabled: open && !!editData?.guardId?._id,
-      refetchOnWindowFocus: false,
-    }
-  );
-
-  // Check if supervisor/company has access to action the request
   const canAction = useMemo(() => {
     if (!editData || editData.status !== ProfileUpdateStatus.PENDING) return false;
-    
-    // Site supervisor validation
+
     if (adminData.userType === UserType.SITES) {
       return editData.siteStatus === ProfileUpdateStatus.PENDING;
     }
 
-    // Company / company supervisor validation
     if ([UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType)) {
-      // If supervisor, check for specific action permission
       if (adminData.userType === UserType.SUPERVISOR && !permissions.includes("request_profile_status_action")) {
         return false;
       }
-      // Ensure site approval (or auto transfer) is done before company actions
       const isSiteApproved = editData.siteStatus === ProfileUpdateStatus.APPROVED || editData.siteStatus === ProfileUpdateStatus.ESCALATED;
       return isSiteApproved && editData.companyStatus === ProfileUpdateStatus.PENDING;
     }
@@ -79,7 +65,6 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
     return false;
   }, [editData, adminData.userType, permissions]);
 
-  // Mutations
   const { mutateAsync: actionRequestApi } = useMutation(
     async (payload: { action: number; rejectionReason?: string }) => {
       return await actionProfileUpdateRequestApi(editData!._id, payload);
@@ -105,7 +90,6 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
   const schema = z.object({
     action: z.number(),
     rejectionReason: z.string().trim().optional().refine((val) => {
-      // If action is REJECT (2), rejectionReason is required
       if (formik.values.action === 2) {
         return val && val.length > 0;
       }
@@ -118,7 +102,7 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
   const formik = useFormik({
     enableReinitialize: true,
     initialValues: {
-      action: 1, // 1 for approve, 2 for reject
+      action: 1,
       rejectionReason: "",
     },
     validateOnBlur: false,
@@ -136,7 +120,7 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
     },
   });
 
-  const { handleSubmit, resetForm, getFieldProps, setFieldError, values, setFieldValue } = formik;
+  const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue } = formik;
 
   const handleClose = () => {
     close();
@@ -149,8 +133,7 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
 
   useHeadlessDialogEscapeClose(open, handleClose);
 
-  // Helper to format values for display
-  const formatVal = (key: string, val: any, isDate?: boolean) => {
+  const formatVal = (val: any, isDate?: boolean) => {
     if (val === null || val === undefined || val === "") return "-";
     if (isDate) {
       return moment(val).format("DD/MM/YYYY");
@@ -158,19 +141,17 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
     return String(val);
   };
 
-  // Setup the list of fields to compare
-  const comparisonList = useMemo(() => {
-    if (!editData || !guardData) return [];
+  const { generalList, presentAddressList, permanentAddressList } = useMemo(() => {
+    if (!editData) return { generalList: [], presentAddressList: [], permanentAddressList: [] };
 
     const FIELDS_CONFIG = [
-      { key: "name", labelKey: "name", isUserField: true },
-      { key: "email", labelKey: "email", isUserField: true },
-      { key: "mobile", labelKey: "mobile", isUserField: true },
+      { key: "name", labelKey: "name" },
+      { key: "email", labelKey: "email" },
+      { key: "mobile", labelKey: "mobile" },
       { key: "gender", labelKey: "gender" },
       { key: "dateOfBirth", labelKey: "dateOfBirth", isDate: true },
       { key: "height", labelKey: "height" },
       { key: "weight", labelKey: "weight" },
-      { key: "notes", labelKey: "notes" },
       { key: "nationality", labelKey: "nationality" },
       { key: "civilId", labelKey: "civilId" },
       { key: "civilIdExpiryDate", labelKey: "civilIdExpiryDate", isDate: true },
@@ -182,50 +163,78 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
       { key: "experience", labelKey: "experience" },
     ];
 
-    const list: any[] = [];
-
+    const genList: any[] = [];
     FIELDS_CONFIG.forEach((cfg) => {
-      const requestedVal = (editData as any)[cfg.key];
-      // Only include fields that are in the request payload
+      const fieldChange = (editData as any)[cfg.key] as FieldChange | undefined;
+      const requestedVal = getRequestedValue(fieldChange);
       if (requestedVal !== undefined && requestedVal !== null) {
-        const currentVal = cfg.isUserField ? guardData[cfg.key] : guardData.guard?.[cfg.key];
-        list.push({
+        const currentVal = getCurrentValue(fieldChange);
+        genList.push({
           label: t(`profile_request.${cfg.labelKey}`),
-          current: formatVal(cfg.key, currentVal, cfg.isDate),
-          requested: formatVal(cfg.key, requestedVal, cfg.isDate),
-          isChanged: String(currentVal) !== String(requestedVal),
+          current: formatVal(currentVal, cfg.isDate),
+          requested: formatVal(requestedVal, cfg.isDate),
+          isChanged: String(currentVal ?? "") !== String(requestedVal ?? ""),
         });
       }
     });
 
-    // Handle address specifically
-    if (editData.presentAddress) {
-      const reqAddr = editData.presentAddress;
-      const currAddr = guardData.guard?.presentAddress || {};
-      const addressKeys = ["fullAddress", "country", "state", "city", "street", "zipCode"];
-      
+    const presAddrList: any[] = [];
+    const presentAddressChange = editData.presentAddress;
+    if (presentAddressChange) {
+      const reqAddr = getRequestedValue(presentAddressChange) || {};
+      const currAddr = getCurrentValue(presentAddressChange) || {};
+      const addressKeys = ["fullAddress", "country", "state", "city"];
+
       addressKeys.forEach((k) => {
         const requestedVal = (reqAddr as any)[k];
         if (requestedVal !== undefined && requestedVal !== null) {
           const currentVal = (currAddr as any)[k];
-          list.push({
-            label: `${t("profile_request.fullAddress")} (${t(`profile_request.${k}`) || k})`,
-            current: formatVal(k, currentVal),
-            requested: formatVal(k, requestedVal),
-            isChanged: String(currentVal) !== String(requestedVal),
+          presAddrList.push({
+            label: t(`profile_request.${k}`) || k,
+            current: formatVal(currentVal),
+            requested: formatVal(requestedVal),
+            isChanged: String(currentVal ?? "") !== String(requestedVal ?? ""),
           });
         }
       });
     }
 
-    return list;
-  }, [editData, guardData, t]);
+    const permAddrList: any[] = [];
+    const permanentAddressChange = editData.permanentAddress;
+    if (permanentAddressChange) {
+      const reqAddr = getRequestedValue(permanentAddressChange) || {};
+      const currAddr = getCurrentValue(permanentAddressChange) || {};
+      const addressKeys = ["fullAddress", "country", "state", "city"];
 
-  const showProfileImageRow = editData?.profileImage !== undefined && editData?.profileImage !== null;
+      addressKeys.forEach((k) => {
+        const requestedVal = (reqAddr as any)[k];
+        if (requestedVal !== undefined && requestedVal !== null) {
+          const currentVal = (currAddr as any)[k];
+          permAddrList.push({
+            label: t(`profile_request.${k}`) || k,
+            current: formatVal(currentVal),
+            requested: formatVal(requestedVal),
+            isChanged: String(currentVal ?? "") !== String(requestedVal ?? ""),
+          });
+        }
+      });
+    }
+
+    return {
+      generalList: genList,
+      presentAddressList: presAddrList,
+      permanentAddressList: permAddrList,
+    };
+  }, [editData, t]);
+
+  const profileImageChange = editData?.profileImage;
+  const showProfileImageRow = getRequestedValue(profileImageChange) !== undefined && getRequestedValue(profileImageChange) !== null;
+  const currentProfileImage = getCurrentValue(profileImageChange);
+  const requestedProfileImage = getRequestedValue(profileImageChange);
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) handleClose(); }}>
-      <DialogContent 
+      <DialogContent
         className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-xl shadow-2xl border border-border bg-background"
         onPointerDownOutside={(e) => e.preventDefault()}
       >
@@ -236,225 +245,316 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
           </DialogTitle>
         </DialogHeader>
 
-        {isGuardLoading ? (
-          <div className="flex flex-col items-center justify-center py-16 gap-3">
-            <Loader className="w-8 h-8 animate-spin text-primary" />
-            <p className="text-sm text-muted-foreground">{t("general_module.na")}</p>
-          </div>
-        ) : (
-          <div className="dialog-body px-6 py-4 space-y-6">
-            {/* Guard/Request Basic Info Card */}
-            <div className="bg-card/50 rounded-xl p-4 border border-border/80 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 shadow-sm backdrop-blur-sm">
-              <div>
-                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
-                  {t("general_module.guard")}
-                </span>
-                <span className="text-base font-bold text-foreground">
-                  {editData?.guardId?.name || t("general_module.na")}
-                </span>
-              </div>
-              <div>
-                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
-                  {t("general_module.site")}
-                </span>
-                <span className="text-base font-semibold text-foreground">
-                  {editData?.siteId?.name || t("general_module.na")}
-                </span>
-              </div>
-              <div>
-                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
-                  {t("profile_request.site_status")}
-                </span>
-                <div className="mt-1">
-                  <Badge
-                    variant={
-                      editData?.siteStatus === 0 ? "lightWarning" :
+        <div className="dialog-body px-6 py-4 space-y-6">
+          <div className="bg-card/50 rounded-xl p-4 border border-border/80 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 shadow-sm backdrop-blur-sm">
+            <div>
+              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
+                {t("general_module.guard")}
+              </span>
+              <span className="text-base font-bold text-foreground">
+                {editData?.guardId?.name || t("general_module.na")}
+              </span>
+            </div>
+            <div>
+              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
+                {t("general_module.site")}
+              </span>
+              <span className="text-base font-semibold text-foreground">
+                {editData?.siteId?.name || t("general_module.na")}
+              </span>
+            </div>
+            <div>
+              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
+                {t("profile_request.site_status")}
+              </span>
+              <div className="mt-1">
+                <Badge
+                  variant={
+                    editData?.siteStatus === 0 ? "lightWarning" :
                       editData?.siteStatus === 1 ? "lightSuccess" :
-                      editData?.siteStatus === 2 ? "lightDanger" :
-                      "lightPrimary"
-                    }
-                  >
-                    {editData?.siteStatus === 0 ? t("profile_request.pending") :
-                     editData?.siteStatus === 1 ? t("profile_request.approved") :
-                     editData?.siteStatus === 2 ? t("profile_request.rejected") :
-                     t("profile_request.escalated")}
-                  </Badge>
-                </div>
+                        editData?.siteStatus === 2 ? "lightDanger" :
+                          "lightPrimary"
+                  }
+                >
+                  {editData?.siteStatus === 0 ? t("profile_request.pending") :
+                    editData?.siteStatus === 1 ? t("profile_request.approved") :
+                      editData?.siteStatus === 2 ? t("profile_request.rejected") :
+                        t("profile_request.escalated")}
+                </Badge>
               </div>
-              <div>
-                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
-                  {t("profile_request.company_status")}
-                </span>
-                <div className="mt-1">
-                  <Badge
-                    variant={
-                      editData?.companyStatus === 0 ? "lightWarning" :
+            </div>
+            <div>
+              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
+                {t("profile_request.company_status")}
+              </span>
+              <div className="mt-1">
+                <Badge
+                  variant={
+                    editData?.companyStatus === 0 ? "lightWarning" :
                       editData?.companyStatus === 1 ? "lightSuccess" :
-                      "lightDanger"
-                    }
-                  >
-                    {editData?.companyStatus === 0 ? t("profile_request.pending") :
-                     editData?.companyStatus === 1 ? t("profile_request.approved") :
-                     t("profile_request.rejected")}
-                  </Badge>
-                </div>
+                        "lightDanger"
+                  }
+                >
+                  {editData?.companyStatus === 0 ? t("profile_request.pending") :
+                    editData?.companyStatus === 1 ? t("profile_request.approved") :
+                      t("profile_request.rejected")}
+                </Badge>
               </div>
             </div>
-
-            {/* Profile Image Comparison */}
-            {showProfileImageRow && (
-              <div className="bg-card rounded-xl p-6 border border-border shadow-sm">
-                <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-4">
-                  {t("profile_request.profile_image")}
-                </h3>
-                <div className="grid grid-cols-2 gap-6 items-center justify-items-center">
-                  <div className="flex flex-col items-center gap-2">
-                    <span className="text-xs text-muted-foreground font-medium">{t("profile_request.current_value")}</span>
-                    <div className="relative w-28 h-28 rounded-full overflow-hidden border-2 border-border shadow-md bg-muted flex items-center justify-center">
-                      {guardData?.profileImage && !currentImgError ? (
-                        <Image
-                          src={`${BASE_URL}/${guardData.profileImage}`}
-                          alt="Current Profile"
-                          width={112}
-                          height={112}
-                          className="w-full h-full object-cover object-center"
-                          onError={() => setCurrentImgError(true)}
-                        />
-                      ) : (
-                        <User className="w-12 h-12 text-muted-foreground" />
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex flex-col items-center gap-2">
-                    <span className="text-xs text-primary font-medium">{t("profile_request.requested_value")}</span>
-                    <div className="relative w-28 h-28 rounded-full overflow-hidden border-2 border-primary/50 shadow-md bg-muted flex items-center justify-center">
-                      {editData?.profileImage && !requestedImgError ? (
-                        <Image
-                          src={`${BASE_URL}/${editData.profileImage}`}
-                          alt="Requested Profile"
-                          width={112}
-                          height={112}
-                          className="w-full h-full object-cover object-center"
-                          onError={() => setRequestedImgError(true)}
-                        />
-                      ) : (
-                        <User className="w-12 h-12 text-muted-foreground" />
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Side-by-Side Values Comparison Table */}
-            <div className="border border-border rounded-xl overflow-hidden shadow-sm">
-              <table className="min-w-full divide-y divide-border">
-                <thead className="bg-muted/50">
-                  <tr>
-                    <th scope="col" className="px-6 py-3.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider w-[30%]">
-                      {t("profile_request.field")}
-                    </th>
-                    <th scope="col" className="px-6 py-3.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider w-[35%]">
-                      {t("profile_request.current_value")}
-                    </th>
-                    <th scope="col" className="px-6 py-3.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider w-[35%]">
-                      {t("profile_request.requested_value")}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="bg-card divide-y divide-border/60">
-                  {comparisonList.length === 0 ? (
-                    <tr>
-                      <td colSpan={3} className="px-6 py-8 text-center text-sm text-muted-foreground italic">
-                        {t("general_module.no_data_found")}
-                      </td>
-                    </tr>
-                  ) : (
-                    comparisonList.map((item, idx) => (
-                      <tr key={idx} className="hover:bg-muted/10 transition-colors">
-                        <td className="px-6 py-4 text-sm font-semibold text-foreground">
-                          {item.label}
-                        </td>
-                        <td className="px-6 py-4 text-sm text-muted-foreground break-all">
-                          {item.current}
-                        </td>
-                        <td className={`px-6 py-4 text-sm font-medium break-all ${
-                          item.isChanged 
-                            ? "text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-950/20" 
-                            : "text-foreground"
-                        }`}>
-                          {item.requested}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Show Rejection Reason if already rejected */}
-            {editData?.status === ProfileUpdateStatus.REJECTED && editData?.rejectionReason && (
-              <div className="bg-rose-50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-800/40 rounded-xl p-4 flex gap-3 items-start">
-                <AlertTriangle className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" />
-                <div>
-                  <h4 className="text-sm font-bold text-rose-800 dark:text-rose-400">
-                    {t("profile_request.rejection_reason")}
-                  </h4>
-                  <p className="text-sm text-rose-700 dark:text-rose-300/95 mt-1 break-all">
-                    {editData.rejectionReason}
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {/* Rejection Form Field if in Action mode */}
-            {isRejectMode && (
-              <FormikProvider value={formik}>
-                <form onSubmit={handleSubmit} className="space-y-4 pt-4 border-t border-border">
-                  <div>
-                    <label className="block text-sm font-semibold text-foreground mb-2">
-                      {t("profile_request.rejection_reason")} <span className="text-red-500">*</span>
-                    </label>
-                    <Input
-                      id="rejectionReason"
-                      type="text"
-                      placeholder={t("profile_request.rejection_reason")}
-                      {...getFieldProps("rejectionReason")}
-                      className="w-full"
-                    />
-                    <ErrorMessage
-                      name="rejectionReason"
-                      component="span"
-                      className="pt-1 text-red-600 text-xs font-medium block"
-                    />
-                  </div>
-                  <div className="flex gap-2 justify-end w-full">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setIsRejectMode(false)}
-                      disabled={btnLoading}
-                      className="flex-1 sm:flex-initial text-xs sm:text-sm sm:px-4"
-                    >
-                      {t("general_module.back")}
-                    </Button>
-                    <Button
-                      type="submit"
-                      variant="danger"
-                      size="sm"
-                      disabled={btnLoading}
-                      onClick={() => setFieldValue("action", 2)}
-                      className="flex-1 sm:flex-initial text-xs sm:text-sm sm:px-4"
-                    >
-                      {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("general_module.rejected")}
-                    </Button>
-                  </div>
-                </form>
-              </FormikProvider>
-            )}
           </div>
-        )}
+
+          {showProfileImageRow && (
+            <div className="bg-card rounded-xl p-6 border border-border shadow-sm">
+              <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-4">
+                {t("profile_request.profile_image")}
+              </h3>
+              <div className="grid grid-cols-2 gap-6 items-center justify-items-center">
+                <div className="flex flex-col items-center gap-2">
+                  <span className="text-xs text-muted-foreground font-medium">{t("profile_request.current_value")}</span>
+                  <div className="relative w-28 h-28 rounded-full overflow-hidden border-2 border-border shadow-md bg-muted flex items-center justify-center">
+                    {currentProfileImage && !currentImgError ? (
+                      <Image
+                        src={`${BASE_URL}/${currentProfileImage}`}
+                        alt="Current Profile"
+                        width={112}
+                        height={112}
+                        className="w-full h-full object-cover object-center"
+                        onError={() => setCurrentImgError(true)}
+                      />
+                    ) : (
+                      <User className="w-12 h-12 text-muted-foreground" />
+                    )}
+                  </div>
+                </div>
+                <div className="flex flex-col items-center gap-2">
+                  <span className="text-xs text-primary font-medium">{t("profile_request.requested_value")}</span>
+                  <div className="relative w-28 h-28 rounded-full overflow-hidden border-2 border-primary/50 shadow-md bg-muted flex items-center justify-center">
+                    {requestedProfileImage && !requestedImgError ? (
+                      <Image
+                        src={`${BASE_URL}/${requestedProfileImage}`}
+                        alt="Requested Profile"
+                        width={112}
+                        height={112}
+                        className="w-full h-full object-cover object-center"
+                        onError={() => setRequestedImgError(true)}
+                      />
+                    ) : (
+                      <User className="w-12 h-12 text-muted-foreground" />
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {(() => {
+            const hasAnyChanges = generalList.length > 0 || presentAddressList.length > 0 || permanentAddressList.length > 0;
+
+            if (!hasAnyChanges) {
+              return (
+                <div className="border border-border rounded-xl p-8 text-center text-sm text-muted-foreground italic bg-card shadow-sm">
+                  {t("general_module.no_data_found")}
+                </div>
+              );
+            }
+
+            return (
+              <div className="space-y-6">
+                {generalList.length > 0 && (
+                  <div className="bg-card rounded-xl border border-border overflow-hidden shadow-sm">
+                    <div className="bg-muted/40 border-b border-border px-6 py-3 flex items-center gap-2">
+                      <User className="w-4 h-4 text-primary" />
+                      <h3 className="text-sm font-bold text-foreground uppercase tracking-wider">
+                        {t("profile_request.general_information") || "General Information"}
+                      </h3>
+                    </div>
+                    <table className="min-w-full divide-y divide-border">
+                      <thead className="bg-muted/20">
+                        <tr>
+                          <th scope="col" className="px-6 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider w-[30%]">
+                            {t("profile_request.field")}
+                          </th>
+                          <th scope="col" className="px-6 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider w-[35%]">
+                            {t("profile_request.current_value")}
+                          </th>
+                          <th scope="col" className="px-6 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider w-[35%]">
+                            {t("profile_request.requested_value")}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="bg-card divide-y divide-border/60">
+                        {generalList.map((item, idx) => (
+                          <tr key={idx} className="hover:bg-muted/10 transition-colors">
+                            <td className="px-6 py-3.5 text-sm font-semibold text-foreground">
+                              {item.label}
+                            </td>
+                            <td className="px-6 py-3.5 text-sm text-muted-foreground break-all">
+                              {item.current}
+                            </td>
+                            <td className={`px-6 py-3.5 text-sm font-medium break-all ${item.isChanged
+                              ? "text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-950/20"
+                              : "text-foreground"
+                              }`}>
+                              {item.requested}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+
+                {presentAddressList.length > 0 && (
+                  <div className="bg-card rounded-xl border border-border overflow-hidden shadow-sm">
+                    <div className="bg-muted/40 border-b border-border px-6 py-3 flex items-center gap-2">
+                      <MapPin className="w-4 h-4 text-primary" />
+                      <h3 className="text-sm font-bold text-foreground uppercase tracking-wider">
+                        {t("guard_module.present_address") || "Present Address"}
+                      </h3>
+                    </div>
+                    <table className="min-w-full divide-y divide-border">
+                      <thead className="bg-muted/20">
+                        <tr>
+                          <th scope="col" className="px-6 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider w-[30%]">
+                            {t("profile_request.field")}
+                          </th>
+                          <th scope="col" className="px-6 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider w-[35%]">
+                            {t("profile_request.current_value")}
+                          </th>
+                          <th scope="col" className="px-6 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider w-[35%]">
+                            {t("profile_request.requested_value")}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="bg-card divide-y divide-border/60">
+                        {presentAddressList.map((item, idx) => (
+                          <tr key={idx} className="hover:bg-muted/10 transition-colors">
+                            <td className="px-6 py-3.5 text-sm font-semibold text-foreground">
+                              {item.label}
+                            </td>
+                            <td className="px-6 py-3.5 text-sm text-muted-foreground break-all">
+                              {item.current}
+                            </td>
+                            <td className={`px-6 py-3.5 text-sm font-medium break-all ${item.isChanged
+                              ? "text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-950/20"
+                              : "text-foreground"
+                              }`}>
+                              {item.requested}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+
+                {permanentAddressList.length > 0 && (
+                  <div className="bg-card rounded-xl border border-border overflow-hidden shadow-sm">
+                    <div className="bg-muted/40 border-b border-border px-6 py-3 flex items-center gap-2">
+                      <MapPin className="w-4 h-4 text-primary" />
+                      <h3 className="text-sm font-bold text-foreground uppercase tracking-wider">
+                        {t("guard_module.permanent_address") || "Permanent Address"}
+                      </h3>
+                    </div>
+                    <table className="min-w-full divide-y divide-border">
+                      <thead className="bg-muted/20">
+                        <tr>
+                          <th scope="col" className="px-6 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider w-[30%]">
+                            {t("profile_request.field")}
+                          </th>
+                          <th scope="col" className="px-6 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider w-[35%]">
+                            {t("profile_request.current_value")}
+                          </th>
+                          <th scope="col" className="px-6 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider w-[35%]">
+                            {t("profile_request.requested_value")}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="bg-card divide-y divide-border/60">
+                        {permanentAddressList.map((item, idx) => (
+                          <tr key={idx} className="hover:bg-muted/10 transition-colors">
+                            <td className="px-6 py-3.5 text-sm font-semibold text-foreground">
+                              {item.label}
+                            </td>
+                            <td className="px-6 py-3.5 text-sm text-muted-foreground break-all">
+                              {item.current}
+                            </td>
+                            <td className={`px-6 py-3.5 text-sm font-medium break-all ${item.isChanged
+                              ? "text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-950/20"
+                              : "text-foreground"
+                              }`}>
+                              {item.requested}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          {editData?.status === ProfileUpdateStatus.REJECTED && editData?.rejectionReason && (
+            <div className="bg-rose-50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-800/40 rounded-xl p-4 flex gap-3 items-start">
+              <AlertTriangle className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" />
+              <div>
+                <h4 className="text-sm font-bold text-rose-800 dark:text-rose-400">
+                  {t("profile_request.rejection_reason")}
+                </h4>
+                <p className="text-sm text-rose-700 dark:text-rose-300/95 mt-1 break-all">
+                  {editData.rejectionReason}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {isRejectMode && (
+            <FormikProvider value={formik}>
+              <form onSubmit={handleSubmit} className="space-y-4 pt-4 border-t border-border">
+                <div>
+                  <label className="block text-sm font-semibold text-foreground mb-2">
+                    {t("profile_request.rejection_reason")} <span className="text-red-500">*</span>
+                  </label>
+                  <Input
+                    id="rejectionReason"
+                    type="text"
+                    placeholder={t("profile_request.rejection_reason")}
+                    {...getFieldProps("rejectionReason")}
+                    className="w-full"
+                  />
+                  <ErrorMessage
+                    name="rejectionReason"
+                    component="span"
+                    className="pt-1 text-red-600 text-xs font-medium block"
+                  />
+                </div>
+                <div className="flex gap-2 justify-end w-full">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setIsRejectMode(false)}
+                    disabled={btnLoading}
+                    className="flex-1 sm:flex-initial text-xs sm:text-sm sm:px-4"
+                  >
+                    {t("general_module.back")}
+                  </Button>
+                  <Button
+                    type="submit"
+                    variant="danger"
+                    size="sm"
+                    disabled={btnLoading}
+                    onClick={() => setFieldValue("action", 2)}
+                    className="flex-1 sm:flex-initial text-xs sm:text-sm sm:px-4"
+                  >
+                    {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("general_module.rejected")}
+                  </Button>
+                </div>
+              </form>
+            </FormikProvider>
+          )}
+        </div>
 
         {!isRejectMode && (
           <div className="px-6 pb-6 pt-0 mt-auto">

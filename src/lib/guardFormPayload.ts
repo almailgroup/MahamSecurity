@@ -145,6 +145,13 @@ export const resolveAttendanceSettingRecord = (data: unknown): AttendanceSetting
     return null;
 };
 
+export const GUARD_ATTENDANCE_SETTING_QUERY_OPTIONS = {
+    refetchOnMount: "always" as const,
+    refetchOnWindowFocus: true,
+    staleTime: 0,
+    cacheTime: 0,
+};
+
 export const resolveDefaultSelfieReminderInterval = (
     attendanceSetting: AttendanceSettingRecord | null | undefined
 ): number => {

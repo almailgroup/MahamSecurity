@@ -28,7 +28,6 @@ import Image from "next/image";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone, getTimezoneCurrentDate } from "@/helpers/timezoneHelper";
 
-import { GuardSearchSelect } from "@/components/common/guard/GuardSearchSelect";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 const todayDate = new Date().toISOString().split("T")[0];
 
@@ -379,17 +378,24 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                           </div>
                                        ) : (
                                           <>
-                                             <GuardSearchSelect
-                                                guards={guardData || []}
-                                                value={getFieldProps("guardId").value}
-                                                onChange={(value) => setFieldValue("guardId", value)}
-                                                placeholder={t("task.select_guard")}
-                                                searchPlaceholder={t("guard_module.search_site_here")}
-                                                noResultsText={t("general_module.no_guards_found")}
-                                                disabled={isFieldDisabled("guardId")}
-                                                isLoading={guardFetching}
-                                                triggerClassName="input-class h-10 text-sm"
-                                             />
+                                             <Select
+                                                value={getFieldProps("guardId").value || ""}
+                                                onValueChange={(value) => setFieldValue("guardId", value)}
+                                                disabled={isFieldDisabled("guardId") || guardFetching}
+                                             >
+                                                <SelectTrigger className="input-class h-10 text-sm">
+                                                   <SelectValue placeholder={t("task.select_guard")} />
+                                                </SelectTrigger>
+                                                <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_employee") || "Search employee..."}>
+                                                   <SelectGroup>
+                                                      {(guardData || []).map((guard: any) => (
+                                                         <SelectItem key={guard._id} value={guard._id}>
+                                                            {guard.name}
+                                                         </SelectItem>
+                                                      ))}
+                                                   </SelectGroup>
+                                                </SelectContent>
+                                             </Select>
                                              <ErrorMessage
                                                 name="guardId"
                                                 component="p"

@@ -14,8 +14,6 @@ import { Badge } from "@/components/ui/badge";
 import { handleApiError } from "@/lib/validation";
 import SchedulingModal from "@/modals/SchedulingModal";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
-import { GuardSearchSelect } from "@/components/common/guard/GuardSearchSelect";
 import {
     cancelScheduling,
     deleteScheduling,
@@ -99,9 +97,9 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                 search: searchText,
                 page: currentPage,
                 limit: limit,
-                isCancel: filterOption,
-                siteId: siteId,
-                guardId: guardId,
+                isCancel: filterOption.trim(),
+                siteId: siteId === "all" ? "" : siteId,
+                guardId: guardId === "all" ? "" : guardId,
                 fromDate: startDate ? convertToEnglishNumerals(startDate.toString(), lng) : "", // Convert Arabic numerals to English
                 toDate: endDate ? convertToEnglishNumerals(endDate.toString(), lng) : "", // Convert Arabic numerals to English
             });
@@ -599,9 +597,9 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                             <SelectTrigger className="input-class text-muted w-[160px]">
                                                 <SelectValue placeholder={t("shifting.select_site")} />
                                             </SelectTrigger>
-                                            <SelectContent>
+                                            <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_site") || "Search site..."}>
                                                 <SelectGroup>
-                                                    <SelectItem value="all">{t("common.all")}</SelectItem>
+                                                    <SelectItem value="all">{t("attendance.all_sites") || "All"}</SelectItem>
                                                     {siteData?.map((site: any) => (
                                                         <SelectItem key={site._id} value={site._id} className="text-sm">
                                                             {site.name}
@@ -623,9 +621,9 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                             <SelectTrigger className="input-class text-muted w-[160px]">
                                                 <SelectValue placeholder={t("scheduling.select_guard")} />
                                             </SelectTrigger>
-                                            <SelectContent>
+                                            <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_employee") || "Search employee..."}>
                                                 <SelectGroup>
-                                                    <SelectItem value="all">{t("common.all")}</SelectItem>
+                                                    <SelectItem value="all">{t("attendance.all_guards") || "All"}</SelectItem>
                                                     {guardData?.map((guard: any) => (
                                                         <SelectItem key={guard._id} value={guard._id} className="text-sm">
                                                             {guard.name}

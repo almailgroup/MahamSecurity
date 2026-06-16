@@ -11,8 +11,6 @@ import { handleApiError } from "@/lib/validation";
 import { attendanceListApi } from "@/actions/attendanceAction";
 import Loading2 from "../loader2";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { GuardSiteSearchSelect } from "@/components/common/guard/GuardSiteSearchSelect";
-import { GuardSearchSelect } from "@/components/common/guard/GuardSearchSelect";
 import { sitesList } from "@/actions/siteAction";
 import { getGuardList, getProfile } from "@/actions/authAction";
 import AttendanceCreateModal from "@/modals/AttendanceCreateModal";
@@ -343,37 +341,51 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
             <div className="flex items-start justify-between xxl:flex-row flex-col-reverse gap-2">
               <div className="flex items-center gap-2">
                  {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("guard_list")) && (
-                  <GuardSearchSelect
-                    guards={guardData || []}
-                    value={guardId || "all"}
-                    onChange={(value: string) => {
+                  <Select
+                    value={guardId}
+                    onValueChange={(value) => {
                       setGuardId(value === "all" ? "" : value);
                       setCurrentPage(1);
                     }}
-                    placeholder={t("scheduling.select_guard")}
-                    searchPlaceholder={t("guard_module.search_site_here")}
-                    noResultsText={t("general_module.no_guards_found")}
-                    extraOption={{ _id: "all", name: t("attendance.all_guards") || "All Employees" }}
-                    clearSentinelId="all"
-                    triggerClassName="input-class text-muted w-[150px] h-9 text-sm"
-                  />
+                  >
+                    <SelectTrigger className="input-class text-muted w-[150px] h-9 text-sm">
+                      <SelectValue placeholder={t("scheduling.select_guard")} />
+                    </SelectTrigger>
+                    <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_employee") || "Search employee..."}>
+                      <SelectGroup>
+                        <SelectItem value="all">{t("attendance.all_guards") || "All"}</SelectItem>
+                        {(guardData || []).map((guard: any) => (
+                          <SelectItem key={guard._id} value={guard._id}>
+                            {guard.name}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
                 )}
                 {adminData?.userType !== UserType.SITES &&
                   (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")) && (
-                    <GuardSiteSearchSelect
-                      sites={siteData || []}
-                      value={siteId || "all"}
-                      onChange={(value: string) => {
+                    <Select
+                      value={siteId}
+                      onValueChange={(value) => {
                         setSiteId(value === "all" ? "" : value);
                         setCurrentPage(1);
                       }}
-                      placeholder={t("shifting.select_site")}
-                      searchPlaceholder={t("guard_module.search_site_here")}
-                      noResultsText={t("general_module.no_sites_found")}
-                      extraOption={{ _id: "all", name: t("attendance.all_sites") || "All Sites" }}
-                      clearSentinelId="all"
-                      triggerClassName="input-class text-muted w-[150px] h-9 text-sm"
-                    />
+                    >
+                      <SelectTrigger className="input-class text-muted w-[150px] h-9 text-sm">
+                        <SelectValue placeholder={t("shifting.select_site")} />
+                      </SelectTrigger>
+                      <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_site") || "Search site..."}>
+                        <SelectGroup>
+                          <SelectItem value="all">{t("attendance.all_sites") || "All"}</SelectItem>
+                          {(siteData || []).map((site: any) => (
+                            <SelectItem key={site._id} value={site._id}>
+                              {site.name}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
                   )}
               </div>
 

@@ -637,16 +637,15 @@ export interface AddGuardPayload {
     password: string;
     gender: string;
     dateOfBirth: Date | null;
-    height: string;
-    weight: string;
-    guard: string;
+    height?: string;
+    weight?: string;
     guardType: string;
     joinDate: string | Date | null;
     city: string;
     state: string;
     country: string;
     address: string;
-    notes: string;
+    notes?: string;
     guardDocument: any[];
     location: {
         type: "Point";
@@ -684,6 +683,7 @@ export interface AddGuardPayload {
     presentAddressCountryId?: string | null;
     presentAddressStateId?: string | null;
     presentAddressCityId?: string | null;
+    isPresentSameAsPermanent?: boolean;
 }
 
 export async function addGuardApi(payload: AddGuardPayload) {
@@ -710,10 +710,8 @@ export interface UpdateGuardPayload {
     guardNumber?: string;
     gender: string;
     dateOfBirth: Date | null;
-    height: string;
-    weight: string;
-    /** Legacy form field; not required by API */
-    guard?: unknown;
+    height?: string;
+    weight?: string;
     guardType: string;
     joinDate: string | Date | null;
     city: string;
@@ -751,6 +749,7 @@ export interface UpdateGuardPayload {
     presentAddressCountryId?: string | null;
     presentAddressStateId?: string | null;
     presentAddressCityId?: string | null;
+    isPresentSameAsPermanent?: boolean;
 }
 
 export async function editGuardApi(payload: UpdateGuardPayload) {
