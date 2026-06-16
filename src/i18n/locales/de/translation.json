@@ -1217,6 +1217,8 @@
     "Site_response_already_exists": "Standortantwort existiert bereits. Bitte Update-API verwenden.",
     "Site_response_not_found": "Standortantwort nicht gefunden. Bitte zuerst eine Antwort hinzufügen.",
     "Site_response_added_successfully": "Standortantwort erfolgreich hinzugefügt.",
-    "Site_response_updated_successfully": "Standortantwort erfolgreich aktualisiert."
+    "Site_response_updated_successfully": "Standortantwort erfolgreich aktualisiert.",
+    "Incident_create_in_progress": "Die Erstellung des Vorfallberichts laeuft bereits. Bitte versuchen Sie es erneut.",
+    "Incident_closed_by_company": "Dieser Vorfallbericht wurde von der Firma geschlossen. Es koennen keine weiteren Antworten hinzugefuegt oder bearbeitet werden."
   }
 }

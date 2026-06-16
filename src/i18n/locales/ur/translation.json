@@ -1216,6 +1216,8 @@
     "Site_response_already_exists": "سائٹ کا جواب پہلے سے موجود ہے۔ براہ کرم اپ ڈیٹ API استعمال کریں۔",
     "Site_response_not_found": "سائٹ کا جواب نہیں ملا۔ براہ کرم پہلے جواب شامل کریں۔",
     "Site_response_added_successfully": "سائٹ کا جواب کامیابی سے شامل ہو گیا۔",
-    "Site_response_updated_successfully": "سائٹ کا جواب کامیابی سے اپ ڈیٹ ہو گیا۔"
+    "Site_response_updated_successfully": "سائٹ کا جواب کامیابی سے اپ ڈیٹ ہو گیا۔",
+    "Incident_create_in_progress": "واقعے کی رپورٹ بنانا پہلے سے جاری ہے۔ براہ کرم دوبارہ کوشش کریں۔",
+    "Incident_closed_by_company": "یہ واقعے کی رپورٹ کمپنی نے بند کر دی ہے۔ مزید کوئی جواب شامل یا اپ ڈیٹ نہیں کیا جا سکتا۔"
   }
 }

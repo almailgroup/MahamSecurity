@@ -6,6 +6,7 @@ import { IncidentActionStatus, NotificationType, UserType } from "../../utils/en
 import { sendNotification } from "../notification/notificationController";
 import { prepareErrorResponse, prepareSuccessResponse, preparePaginationResponse } from "../../utils/handler/responseHandler";
 import { getCompanyId } from "../../utils/helper/userHelper";
+import { acquireLock, releaseLock } from "../../utils/redisLock";
 import mongoose from "mongoose";
 function parseGeoPoint(latitude: unknown, longitude: unknown): { type: "Point"; coordinates: [number, number] } | null {
     if (latitude === undefined || longitude === undefined || latitude === null || longitude === null) {
@@ -68,6 +69,10 @@ function hasSiteResponse(incident: any): boolean {
     );
 }
 
+function isIncidentClosedByCompany(incident: any): boolean {
+    return incident?.companyResponse?.action === IncidentActionStatus.CLOSE;
+}
+
 export const addCompanyIncidentResponse = async (req: Request, res: Response) => {
     try {
         const { incidentReportId, action, response, document } = req.body;
@@ -81,6 +86,15 @@ export const addCompanyIncidentResponse = async (req: Request, res: Response) =>
                 res,
                 "incident.Incident_not_found",
                 StatusCodes.NOT_FOUND
+            );
+        }
+
+        if (isIncidentClosedByCompany(incident)) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "incident.Incident_closed_by_company",
+                StatusCodes.BAD_REQUEST
             );
         }
 
@@ -149,6 +163,15 @@ export const updateCompanyIncidentResponse = async (req: Request, res: Response)
             );
         }
 
+        if (isIncidentClosedByCompany(incident)) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "incident.Incident_closed_by_company",
+                StatusCodes.BAD_REQUEST
+            );
+        }
+
         const updateData: Record<string, unknown> = {};
         if (action !== undefined) updateData["companyResponse.action"] = action;
         if (response !== undefined) updateData["companyResponse.response"] = response.trim();
@@ -199,6 +222,15 @@ export const addSiteIncidentResponse = async (req: Request, res: Response) => {
                 res,
                 "incident.Incident_not_found",
                 StatusCodes.NOT_FOUND
+            );
+        }
+
+        if (isIncidentClosedByCompany(incident)) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "incident.Incident_closed_by_company",
+                StatusCodes.BAD_REQUEST
             );
         }
 
@@ -267,6 +299,15 @@ export const updateSiteIncidentResponse = async (req: Request, res: Response) =>
             );
         }
 
+        if (isIncidentClosedByCompany(incident)) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "incident.Incident_closed_by_company",
+                StatusCodes.BAD_REQUEST
+            );
+        }
+
         const updateData: Record<string, unknown> = {};
         if (action !== undefined) updateData["siteResponse.action"] = action;
         if (response !== undefined) updateData["siteResponse.response"] = response.trim();
@@ -305,6 +346,18 @@ export const updateSiteIncidentResponse = async (req: Request, res: Response) =>
 };
 
 export const createIncidentReport = async (req: Request, res: Response) => {
+    const { _id: userId } = req.user as UserPayload;
+    const lockKey = `lock:incident-report:create:${userId}`;
+    const lock = await acquireLock(lockKey);
+    if (!lock) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            "incident.Incident_create_in_progress",
+            StatusCodes.CONFLICT
+        );
+    }
+
     try {
         const {
             siteId,
@@ -315,8 +368,6 @@ export const createIncidentReport = async (req: Request, res: Response) => {
             document,
             address,
         } = req.body;
-
-        const { _id: userId } = req.user as UserPayload;
 
         const lat = req.body.latitude ?? address?.latitude;
         const lng = req.body.longitude ?? address?.longitude;
@@ -374,6 +425,8 @@ export const createIncidentReport = async (req: Request, res: Response) => {
             error?.message || "error.internal_server_error",
             error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
         );
+    } finally {
+        await releaseLock(lock);
     }
 };
 
@@ -501,6 +554,7 @@ export const listIncidentReports = async (req: Request, res: Response) => {
         const siteId = req.query.siteId as string | undefined;
         const companyId = req.query.companyId as string | undefined;
         const guardId = req.query.guardId as string | undefined;
+        const search = (req.query.search as string)?.trim();
         console.log(siteId, 'site', companyId, 'company', guardId, 'guard');
 
         const page = parseInt(req.query.page as string) || 1;
@@ -511,6 +565,12 @@ export const listIncidentReports = async (req: Request, res: Response) => {
         if (siteId) matchCondition.siteId = new mongoose.Types.ObjectId(siteId);
         if (companyId) matchCondition.companyId = new mongoose.Types.ObjectId(companyId);
         if (guardId) matchCondition.guardId = new mongoose.Types.ObjectId(guardId);
+        if (search) {
+            matchCondition.$or = [
+                { subject: { $regex: search, $options: "i" } },
+                { description: { $regex: search, $options: "i" } },
+            ];
+        }
 
         const result = await IncidentReport.aggregate([
             { $match: matchCondition },

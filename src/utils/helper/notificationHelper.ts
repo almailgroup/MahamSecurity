@@ -16,6 +16,84 @@ import moment from "moment";
 import mongoose from "mongoose";
 import { isPermission } from "../../middlewares/userPermission";
 
+export const incidentReportNotificationLookupStages = [
+    {
+        $lookup: {
+            from: "incidentreports",
+            localField: "incidentReportId",
+            foreignField: "_id",
+            pipeline: [
+                {
+                    $lookup: {
+                        from: "users",
+                        localField: "siteId",
+                        foreignField: "_id",
+                        pipeline: [
+                            {
+                                $project: {
+                                    name: 1,
+                                },
+                            },
+                        ],
+                        as: "site",
+                    },
+                },
+                {
+                    $unwind: {
+                        path: "$site",
+                        preserveNullAndEmptyArrays: true,
+                    },
+                },
+                {
+                    $lookup: {
+                        from: "users",
+                        localField: "guardId",
+                        foreignField: "_id",
+                        pipeline: [
+                            {
+                                $project: {
+                                    name: 1,
+                                    profileImage: 1,
+                                },
+                            },
+                        ],
+                        as: "guard",
+                    },
+                },
+                {
+                    $unwind: {
+                        path: "$guard",
+                        preserveNullAndEmptyArrays: true,
+                    },
+                },
+                {
+                    $project: {
+                        subject: 1,
+                        description: 1,
+                        document: 1,
+                        address: 1,
+                        siteId: 1,
+                        companyId: 1,
+                        guardId: 1,
+                        siteResponse: 1,
+                        companyResponse: 1,
+                        createdAt: 1,
+                        site: 1,
+                        guard: 1,
+                    },
+                },
+            ],
+            as: "incidentReportDetails",
+        },
+    },
+    {
+        $unwind: {
+            path: "$incidentReportDetails",
+            preserveNullAndEmptyArrays: true,
+        },
+    },
+];
+
 export async function firebaseNotification(
     title: string,
     body: string,
@@ -386,6 +464,7 @@ const getNotification = async (notificationId: any) => {
                 preserveNullAndEmptyArrays: true,
             },
         },
+        ...incidentReportNotificationLookupStages,
         {
             $project: {
                 updatedAt: 0,

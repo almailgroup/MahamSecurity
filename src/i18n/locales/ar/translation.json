@@ -1216,6 +1216,8 @@
     "Site_response_already_exists": "رد الموقع موجود بالفعل. يرجى استخدام واجهة التحديث.",
     "Site_response_not_found": "رد الموقع غير موجود. يرجى إضافة الرد أولاً.",
     "Site_response_added_successfully": "تمت إضافة رد الموقع بنجاح.",
-    "Site_response_updated_successfully": "تم تحديث رد الموقع بنجاح."
+    "Site_response_updated_successfully": "تم تحديث رد الموقع بنجاح.",
+    "Incident_create_in_progress": "إنشاء بلاغ الحادث قيد التنفيذ بالفعل. يرجى المحاولة مرة أخرى.",
+    "Incident_closed_by_company": "تم إغلاق تقرير الحادث من قبل الشركة. لا يمكن إضافة أو تعديل أي رد آخر."
   }
 }

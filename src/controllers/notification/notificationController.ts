@@ -13,6 +13,7 @@ import {
   createNotification,
   deleteAndUnsubscribeNotifcation,
   firebaseNotification,
+  incidentReportNotificationLookupStages,
 } from "../../utils/helper/notificationHelper";
 import { throwError } from "../../utils/handler/errorHandler";
 import mongoose from "mongoose";
@@ -897,6 +898,7 @@ async function notificationList(req: Request, res: Response) {
           preserveNullAndEmptyArrays: true,
         },
       },
+      ...incidentReportNotificationLookupStages,
       {
         $project: {
           updatedAt: 0,

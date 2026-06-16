@@ -1245,6 +1245,8 @@
     "Site_response_already_exists": "Site response already exists. Please use update API.",
     "Site_response_not_found": "Site response not found. Please add response first.",
     "Site_response_added_successfully": "Site response added successfully.",
-    "Site_response_updated_successfully": "Site response updated successfully."
+    "Site_response_updated_successfully": "Site response updated successfully.",
+    "Incident_create_in_progress": "Incident creation is already in progress. Please try again.",
+    "Incident_closed_by_company": "This incident report is closed by the company. No further response can be added or updated."
   }
 }
