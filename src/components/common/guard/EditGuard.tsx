@@ -415,6 +415,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             presentAddressCity: guardData?.guard?.presentAddress?.city ?? "",
             presentAddressStreet: guardData?.guard?.presentAddress?.street ?? "",
             presentAddressZipCode: guardData?.guard?.presentAddress?.zipCode ?? "",
+            isPresentSameAsPermanent: guardData?.guard?.isPresentSameAsPermanent ?? false,
             qualification: guardData?.guard?.qualification?.trim() ?? "",
             experience:
                 guardData?.guard?.experience === 0 || guardData?.guard?.experience
@@ -502,6 +503,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     presentAddressCountryId: values.presentAddressCountryId || null,
                     presentAddressStateId: values.presentAddressStateId || null,
                     presentAddressCityId: values.presentAddressCityId || null,
+                    isPresentSameAsPermanent: values.isPresentSameAsPermanent ?? false,
                     nationality: values.nationality?.trim() || undefined,
                     passportNumber: values.passportNumber?.trim() || undefined,
                     civilId: values.civilId?.trim() || undefined,
@@ -689,18 +691,9 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             }
             presentAddressSnapshot.current = null;
         }
+        setFieldValue("isPresentSameAsPermanent", checked);
         setSameAsCurrent(checked);
     };
-
-    useEffect(() => {
-        if (!guardData) return;
-        const present = (presentAddressLine(guardData?.guard?.presentAddress) || "").trim();
-        const permanent = (guardData?.address?.fullAddress ?? "").trim();
-        if (present && permanent && present === permanent) {
-            setSameAsCurrent(true);
-        }
-    }, [guardData]);
-
 
     const { mutateAsync: editGuard } = useMutation(
         async (data: UpdateGuardPayload) => {
@@ -991,6 +984,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         clearGuardFieldError(setFieldError, "siteId");
         setFieldTouched("nationality", false, false);
         setFieldTouched("siteId", false, false);
+
+        setSameAsCurrent(guardData?.guard?.isPresentSameAsPermanent ?? false);
 
         setIsDataLoaded(true);
     }, [guardData, guardId, setFieldValue, setFieldError, setFieldTouched, setErrors]);
