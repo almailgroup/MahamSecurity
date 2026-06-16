@@ -286,7 +286,7 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
             {adminData?.userType !== UserType.SITES &&
               (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")) && (
                 <Select
-                  value={siteId || "all"}
+                  value={siteId}
                   onValueChange={(value) => {
                     setSiteId(value === "all" ? "" : value);
                     setCurrentPage(1);
@@ -309,7 +309,7 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
               )}
             {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("guard_list")) && (
               <Select
-                value={guardId || "all"}
+                value={guardId}
                 onValueChange={(value) => {
                   setGuardId(value === "all" ? "" : value);
                   setCurrentPage(1);

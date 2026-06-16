@@ -40,9 +40,9 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
     const [total, setTotal] = useState(0);
     const [openModal, setOpenModal] = useState(false);
     const [editData, setEditData] = useState<SchedulingPayload | null>(null);
-    const [filterOption, setFilterOption] = useState(" ");
-    const [siteId, setSiteId] = useState<string>("all");
-    const [guardId, setGuardId] = useState<string>("all");
+    const [filterOption, setFilterOption] = useState("");
+    const [siteId, setSiteId] = useState<string>("");
+    const [guardId, setGuardId] = useState<string>("");
     const [startDate, setStartDate] = useState<Date | null>(null);
     const [endDate, setEndDate] = useState<Date | null>(null);
     const [openViewModal, setViewOpenModal] = useState(false);
@@ -590,7 +590,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                         <Select
                                             value={siteId}
                                             onValueChange={(value: string) => {
-                                                setSiteId(value);
+                                                setSiteId(value === "all" ? "" : value);
                                                 setCurrentPage(1);
                                             }}
                                         >
@@ -614,7 +614,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                         <Select
                                             value={guardId}
                                             onValueChange={(value: string) => {
-                                                setGuardId(value);
+                                                setGuardId(value === "all" ? "" : value);
                                                 setCurrentPage(1);
                                             }}
                                         >

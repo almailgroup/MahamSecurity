@@ -1870,6 +1870,8 @@
     "company_status": "कंपनी स्थिति",
     "action": "कार्रवाई",
     "select_status": "स्थिति चुनें",
+    "select_site_status": "साइट स्थिति चुनें",
+    "select_company_status": "कंपनी स्थिति चुनें",
     "failed_to_action": "प्रोफ़ाइल अनुरोध स्थिति अपडेट करने में विफल",
     "profile_image": "प्रोफ़ाइल छवि"
   },

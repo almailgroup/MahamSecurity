@@ -549,87 +549,87 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 isLoading={isLoading}
                 loadingComponent={<Loading />}
                 headerDatePicker={
-    <div className="flex flex-col gap-2 w-fit">
-        {/* Row 1: Search */}
-        <SearchInput
-    placeholder={t("common.search")}
-    value={searchInputValue}
-    onChange={setSearchInputValue}
-    onSearch={submitSearch}
-    onClear={handleClearSearch}
-    className="w-[260px]"
-/>  
+                    <div className="flex flex-col gap-3 w-fit">
+                        {/* Row 1: Search */}
+                        <SearchInput
+                            placeholder={t("common.search")}
+                            value={searchInputValue}
+                            onChange={setSearchInputValue}
+                            onSearch={submitSearch}
+                            onClear={handleClearSearch}
+                            className="w-[260px]"
+                        />
 
-        {/* Row 2: Filters */}
-        <div className="flex flex-wrap items-center gap-2">
-            <Select
-                value={statusFilter || " "}
-                onValueChange={(value) => {
-                    setStatusFilter(value.trim());
-                    setCurrentPage(1);
-                }}
-            >
-                <SelectTrigger className="input-class text-muted h-10 w-[160px]">
-                    <SelectValue placeholder={t("common.select_status")} />
-                </SelectTrigger>
-                <SelectContent className="z-50">
-                    <SelectGroup>
-                        <SelectItem value=" ">{t("common.all")}</SelectItem>
-                        <SelectItem value="1">{t("common.actived")}</SelectItem>
-                        <SelectItem value="2">{t("common.inactived")}</SelectItem>
-                    </SelectGroup>
-                </SelectContent>
-            </Select>
+                        {/* Row 2: Filters */}
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Select
+                                value={statusFilter}
+                                onValueChange={(value) => {
+                                    setStatusFilter(value.trim());
+                                    setCurrentPage(1);
+                                }}
+                            >
+                                <SelectTrigger className="input-class text-muted h-10 w-[180px]">
+                                    <SelectValue placeholder={t("common.select_status")} />
+                                </SelectTrigger>
+                                <SelectContent className="z-50">
+                                    <SelectGroup>
+                                        <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                        <SelectItem value="1">{t("common.actived")}</SelectItem>
+                                        <SelectItem value="2">{t("common.inactived")}</SelectItem>
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
 
-            <Select
-                value={guardTypeFilter || " "}
-                onValueChange={(value) => {
-                    setGuardTypeFilter(value.trim());
-                    setCurrentPage(1);
-                }}
-            >
-                <SelectTrigger className="input-class text-muted h-10 w-[160px]">
-                    <SelectValue placeholder={t("guard_module.select_guard_type")} />
-                </SelectTrigger>
-                <SelectContent className="z-50" showSearch={true} searchPlaceholder={t("guard_module.search_guard_type") || "Search employee type..."}>
-                    <SelectGroup>
-                        <SelectItem value=" ">{t("attendance.all_guards") || "All"}</SelectItem>
-                        {guardTypeOptions.map((gt) => (
-                            <SelectItem key={gt._id} value={gt._id}>
-                                {gt.title}
-                            </SelectItem>
-                        ))}
-                    </SelectGroup>
-                </SelectContent>
-            </Select>
- 
-            {showSiteFilter && (
-                <Select
-                    value={siteFilter || " "}
-                    onValueChange={(value) => {
-                        setSiteFilter(value === " " ? "" : value);
-                        setCurrentPage(1);
-                    }}
-                    disabled={isSiteOptionsLoading}
-                >
-                    <SelectTrigger className="input-class text-muted h-10 w-[160px]">
-                        <SelectValue placeholder={t("guard_module.select_site")} />
-                    </SelectTrigger>
-                    <SelectContent className="z-50" showSearch={true} searchPlaceholder={t("guard_module.search_site") || "Search site..."}>
-                        <SelectGroup>
-                            <SelectItem value=" ">{t("attendance.all_sites") || "All"}</SelectItem>
-                            {siteOptions.map((site) => (
-                                <SelectItem key={site._id} value={site._id}>
-                                    {site.name}
-                                </SelectItem>
-                            ))}
-                        </SelectGroup>
-                    </SelectContent>
-                </Select>
-            )}
-        </div>
-    </div>
-}
+                            <Select
+                                value={guardTypeFilter}
+                                onValueChange={(value) => {
+                                    setGuardTypeFilter(value.trim());
+                                    setCurrentPage(1);
+                                }}
+                            >
+                                <SelectTrigger className="input-class text-muted h-10 w-[200px]">
+                                    <SelectValue placeholder={t("guard_module.select_guard_type")} />
+                                </SelectTrigger>
+                                <SelectContent className="z-50" showSearch={true} searchPlaceholder={t("guard_module.search_guard_type") || "Search employee type..."}>
+                                    <SelectGroup>
+                                        <SelectItem value=" ">{t("attendance.all_guards") || "All"}</SelectItem>
+                                        {guardTypeOptions.map((gt) => (
+                                            <SelectItem key={gt._id} value={gt._id}>
+                                                {gt.title}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+
+                            {showSiteFilter && (
+                                <Select
+                                    value={siteFilter}
+                                    onValueChange={(value) => {
+                                        setSiteFilter(value === " " ? "" : value);
+                                        setCurrentPage(1);
+                                    }}
+                                    disabled={isSiteOptionsLoading}
+                                >
+                                    <SelectTrigger className="input-class text-muted h-10 w-[180px]">
+                                        <SelectValue placeholder={t("guard_module.select_site")} />
+                                    </SelectTrigger>
+                                    <SelectContent className="z-50" showSearch={true} searchPlaceholder={t("guard_module.search_site") || "Search site..."}>
+                                        <SelectGroup>
+                                            <SelectItem value=" ">{t("attendance.all_sites") || "All"}</SelectItem>
+                                            {siteOptions.map((site) => (
+                                                <SelectItem key={site._id} value={site._id}>
+                                                    {site.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectGroup>
+                                    </SelectContent>
+                                </Select>
+                            )}
+                        </div>
+                    </div>
+                }
                 headerActions={
                     showAddEmployeeButton ? (
                         <TooltipProvider>

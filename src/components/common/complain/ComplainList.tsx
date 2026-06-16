@@ -562,7 +562,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                             <>
                                 {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")) && (
                                     <Select
-                                        value={siteId || "all"}
+                                        value={siteId}
                                         onValueChange={(value: string) => {
                                             setSiteId(value === "all" ? "" : value);
                                             setCurrentPage(1);

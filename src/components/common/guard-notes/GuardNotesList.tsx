@@ -196,7 +196,7 @@ export default function GuardNotesList({ t, lng, webUser }: { t: (key: string) =
         loadingComponent={<Loading />}
         headerFilters={
           <Select
-            value={guardFilter || "all"}
+            value={guardFilter}
             onValueChange={(value) => {
               setGuardFilter(value === "all" ? "" : value);
               setCurrentPage(1);

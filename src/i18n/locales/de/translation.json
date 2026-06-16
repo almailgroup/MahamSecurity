@@ -1818,6 +1818,8 @@
     "company_status": "Unternehmensstatus",
     "action": "Aktion",
     "select_status": "Status auswählen",
+    "select_site_status": "Standortstatus auswählen",
+    "select_company_status": "Unternehmensstatus auswählen",
     "failed_to_action": "Fehler beim Aktualisieren des Profilanfragestatus",
     "profile_image": "Profilbild"
   }

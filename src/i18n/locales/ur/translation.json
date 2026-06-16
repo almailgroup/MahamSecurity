@@ -1868,6 +1868,8 @@
     "company_status": "کمپنی کی حیثیت",
     "action": "کارروائی",
     "select_status": "حیثیت منتخب کریں",
+    "select_site_status": "سائٹ کی حیثیت منتخب کریں",
+    "select_company_status": "کمپنی کی حیثیت منتخب کریں",
     "failed_to_action": "پروفائل کی درخواست کی حیثیت کو اپ ڈیٹ کرنے میں ناکامی",
     "profile_image": "پروفائل امیج"
   },

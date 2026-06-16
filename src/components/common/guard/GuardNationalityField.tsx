@@ -83,7 +83,7 @@ export const GuardNationalityField = memo(function GuardNationalityField({
                         }
                     />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_nationality") || "Search nationality..."}>
                     {nationalityOptions.map((country) => (
                         <SelectItem key={country._id} value={country._id} className="text-md">
                             {country.nationality|| country.name}

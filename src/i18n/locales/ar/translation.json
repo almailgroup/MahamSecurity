@@ -1869,6 +1869,8 @@
     "company_status": "حالة الشركة",
     "action": "الإجراء",
     "select_status": "اختر الحالة",
+    "select_site_status": "اختر حالة الموقع",
+    "select_company_status": "اختر حالة الشركة",
     "failed_to_action": "فشل في تحديث حالة طلب الملف الشخصي",
     "profile_image": "صورة الملف الشخصي"
   },

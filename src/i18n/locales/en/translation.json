@@ -1874,6 +1874,8 @@
     "company_status": "Company Status",
     "action": "Action",
     "select_status": "Select Status",
+    "select_site_status": "Select Site Status",
+    "select_company_status": "Select Company Status",
     "failed_to_action": "Failed to update profile request status",
     "profile_image": "Profile Image"
   },

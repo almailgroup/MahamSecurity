@@ -1008,9 +1008,8 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                             <SelectTrigger className="input-class text-muted">
                                                 <SelectValue placeholder={t("guard_module.select_guard_type")} />
                                             </SelectTrigger>
-                                            <SelectContent>
+                                            <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_guard_type") || "Search employee type..."}>
                                                 <SelectGroup>
-                                                    <SelectLabel>{t("guard_module.select_guard_type")}</SelectLabel>
                                                     {isLoading && <SelectItem value="loading">Loading...</SelectItem>}
                                                     {guardTypeData?.data && guardTypeData?.data.length > 0 ? (
                                                         (() => {
@@ -1244,7 +1243,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                                         }
                                                     />
                                                 </SelectTrigger>
-                                                <SelectContent>
+                                                <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_site") || "Search site..."}>
                                                     {siteOptions
                                                         .filter((site) => site.isActive !== 0)
                                                         .map((site) => (
