@@ -1199,35 +1199,51 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             <ErrorMessage name="email" component="span" className="pt-1 text-red-500 text-md" />
                                         </div>
 
+                                        <div data-guard-field="guardNumber">
+                                            <label htmlFor="guardNumber" className="block text-sm font-medium mb-1.5">
+                                                {t("guard_module.guard_number")}
+                                                <span className="text-red-600">*</span>
+                                            </label>
+                                            <Input
+                                                id="guardNumber"
+                                                type="text"
+                                                placeholder={t("guard_module.guard_number_placeholder")}
+                                                maxLength={50}
+                                                {...getGuardTextFieldProps("guardNumber")}
+                                                onChange={(e) => {
+                                                    handleGuardFieldValueChange({
+                                                        field: "guardNumber",
+                                                        value: e.target.value,
+                                                        setFieldValue,
+                                                        setFieldError,
+                                                        setErrors,
+                                                        errors,
+                                                        backendErrors: backendErrorsRef.current,
+                                                    });
+                                                }}
+                                            />
+                                            <ErrorMessage
+                                                name="guardNumber"
+                                                component="span"
+                                                className="pt-1 text-red-500 text-md"
+                                            />
+                                        </div>
+
                                         <div className={GUARD_PAIRED_ROW_CLASS}>
-                                            <div data-guard-field="guardNumber">
-                                                <label htmlFor="guardNumber" className="block text-sm font-medium mb-1.5">
-                                                    {t("guard_module.guard_number")}
+                                            <div data-guard-field="mobile">
+                                                <label htmlFor="number" className="block text-sm font-medium mb-1.5">
+                                                    {t("guard_module.mobile")}
                                                     <span className="text-red-600">*</span>
                                                 </label>
-                                                <Input
-                                                    id="guardNumber"
-                                                    type="text"
-                                                    placeholder={t("guard_module.guard_number_placeholder")}
-                                                    maxLength={50}
-                                                    {...getGuardTextFieldProps("guardNumber")}
-                                                    onChange={(e) => {
-                                                        handleGuardFieldValueChange({
-                                                            field: "guardNumber",
-                                                            value: e.target.value,
-                                                            setFieldValue,
-                                                            setFieldError,
-                                                            setErrors,
-                                                            errors,
-                                                            backendErrors: backendErrorsRef.current,
-                                                        });
+                                                <PhoneInput
+                                                    field={{
+                                                        name: "mobile",
+                                                        value: values.mobile || guardData?.mobile || "",
+                                                        onChange: (value: string) => setFieldValue("mobile", value),
+                                                        onBlur: () => setFieldTouched("mobile", true),
                                                     }}
                                                 />
-                                                <ErrorMessage
-                                                    name="guardNumber"
-                                                    component="span"
-                                                    className="pt-1 text-red-500 text-md"
-                                                />
+                                                <ErrorMessage name="mobile" component="span" className="pt-1 text-red-600 text-sm" />
                                             </div>
                                             <div className={GUARD_FULL_WIDTH_ROW_CLASS} data-guard-field="guardType">
                                                 <label htmlFor="guardType" className="block text-sm font-medium mb-1.5">
@@ -1271,21 +1287,11 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             </div>
                                         </div>
 
-                                        {/* Mobile */}
-                                        <div data-guard-field="mobile">
-                                            <label htmlFor="number" className="block text-sm font-medium mb-1.5">
+                                        <div aria-hidden="true" className="pointer-events-none invisible">
+                                            <label className="block text-sm font-medium mb-1.5">
                                                 {t("guard_module.mobile")}
-                                                <span className="text-red-600">*</span>
                                             </label>
-                                            <PhoneInput
-                                                field={{
-                                                    name: "mobile",
-                                                    value: values.mobile || guardData?.mobile || "",
-                                                    onChange: (value: string) => setFieldValue("mobile", value),
-                                                    onBlur: () => setFieldTouched("mobile", true),
-                                                }}
-                                            />
-                                            <ErrorMessage name="mobile" component="span" className="pt-1 text-red-600 text-sm" />
+                                            <div className="h-10" />
                                         </div>
 
                                         <div aria-hidden="true" className="pointer-events-none invisible">
