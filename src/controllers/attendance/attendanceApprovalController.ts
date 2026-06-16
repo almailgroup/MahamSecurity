@@ -17,7 +17,10 @@ import {
 } from "../../utils/enum";
 import { getCompanyId, getCompanyAttendanceTimezone } from "../../utils/helper/userHelper";
 import { resolveAttendanceZone } from "../../utils/helper/attendanceDateHelper";
+import { isCheckInApprovalType } from "../../utils/helper/attendanceApprovalTypeHelper";
 import { applyApprovalRequestAction } from "../../utils/helper/attendanceApprovalActionHelper";
+import { buildAttendanceApprovalActionLockKey } from "../../utils/helper/attendanceRedisLockHelper";
+import { acquireLock, releaseLock } from "../../utils/redisLock";
 import { enrichApprovalRowsWithRepeatFlags } from "../../utils/helper/attendanceApprovalListHelper";
 import {
   attachApprovalStatusMeta,
@@ -28,6 +31,7 @@ import {
   syncApprovalDocumentStatuses,
 } from "../../utils/helper/attendanceApprovalStatusHelper";
 import { removePenaltyFromSalary } from "../../utils/helper/attendanceApprovalRejectionHelper";
+import { clearDailyAttendanceRejectionAction, isDailyAttendanceRejectionLocked } from "../../utils/helper/dailyAttendanceApprovalActionHelper";
 import {
   buildShiftActionContext,
   listShiftActionHistory,
@@ -149,6 +153,7 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
           penaltyAmount: 1,
           shiftRejectionId: 1,
           rejectedAt: 1,
+          isManualEntry: 1,
           createdAt: 1,
           "guard.name": 1,
           "guard.email": 1,
@@ -171,6 +176,16 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
 
     const enrichedRows = (await enrichApprovalRowsWithRepeatFlags(rows, companyTz)).map((row) =>
       attachApprovalStatusMeta(row)
+    );
+
+    // Backfill legacy rows: under the old dual-approval rule, company-only approve left
+    // effectiveStatus Pending and never ran finalizeApprovedRequest. With the new rule
+    // (company decision final), those rows show Approved but attendance/payroll may still
+    // be PENDING — reconcile on list load so they are finalized without a migration script.
+    await Promise.all(
+      enrichedRows
+        .filter((row) => row.effectiveStatus === AttendanceApprovalStatus.APPROVED)
+        .map((row) => reconcileStuckApprovedApproval(row._id))
     );
 
     return preparePaginationResponse(StatusCodes.OK, req, res, enrichedRows, {
@@ -244,6 +259,7 @@ const getAttendanceApprovalDetail = async (req: Request, res: Response) => {
           penaltyAmount: 1,
           shiftRejectionId: 1,
           rejectedAt: 1,
+          isManualEntry: 1,
           createdAt: 1,
           "guard.name": 1,
           "guard.email": 1,
@@ -255,6 +271,9 @@ const getAttendanceApprovalDetail = async (req: Request, res: Response) => {
     if (!approval) {
       return prepareErrorResponse(req, res, "attendance.Approval_request_not_found", StatusCodes.NOT_FOUND);
     }
+
+    // Same legacy backfill as list — see reconcileStuckApprovedApproval.
+    await reconcileStuckApprovedApproval(approval._id);
 
     const companyTz = await getCompanyAttendanceTimezone(String(companyId));
     const zone = resolveAttendanceZone(companyTz);
@@ -321,8 +340,9 @@ const finalizeApprovedRequest = async (
 ) => {
   const companyTz = await getCompanyAttendanceTimezone(approval.companyId.toString());
   const zone = resolveAttendanceZone(companyTz);
-  const refInstant =
-    approval.type === AttendanceApprovalType.LATE_CHECK_IN ? attendance.checkIn : attendance.checkOut;
+  const refInstant = isCheckInApprovalType(approval.type)
+    ? attendance.checkIn
+    : attendance.checkOut;
   const startOfDay = moment.tz(moment(refInstant).valueOf(), zone).startOf("day").toDate();
   const endOfDay = moment.tz(moment(refInstant).valueOf(), zone).endOf("day").toDate();
 
@@ -346,9 +366,24 @@ const finalizeApprovedRequest = async (
     });
   }
 
-  if (approval.type === AttendanceApprovalType.LATE_CHECK_IN) {
+  if (isCheckInApprovalType(approval.type)) {
     attendance.checkInApprovalStatus = AttendanceApprovalStatus.APPROVED;
-    await attendance.save();
+  } else {
+    attendance.checkOutApprovalStatus = AttendanceApprovalStatus.APPROVED;
+  }
+  await attendance.save();
+
+  const rejectionLocked = await isDailyAttendanceRejectionLocked({
+    guardId: approval.guardId,
+    companyId: approval.companyId,
+    startOfDay,
+    endOfDay,
+  });
+  if (rejectionLocked) {
+    return;
+  }
+
+  if (isCheckInApprovalType(approval.type)) {
     await updateDailyAttendanceForCheckIn(
       approval.guardId.toString(),
       approval.schedulingId.toString(),
@@ -358,10 +393,49 @@ const finalizeApprovedRequest = async (
       endOfDay
     );
   } else {
-    attendance.checkOutApprovalStatus = AttendanceApprovalStatus.APPROVED;
-    await attendance.save();
     await updateDailyAttendanceForCheckOut(attendance._id, startOfDay, endOfDay);
     await newPayrollController.updateSalaryForAttendance(attendance);
+  }
+};
+
+/** Backfill attendance/payroll when effective status is already Approved but finalize never ran (legacy dual-approval). */
+const reconcileStuckApprovedApproval = async (
+  approvalId: mongoose.Types.ObjectId | string
+): Promise<void> => {
+  const approval = await AttendanceApproval.findOne({
+    _id: approvalId,
+    isDeleted: 0,
+  });
+  if (!approval) return;
+
+  const meta = hydrateApprovalActorStatuses(approval);
+  syncApprovalDocumentStatuses(approval);
+  if (meta.effectiveStatus !== AttendanceApprovalStatus.APPROVED) {
+    if (approval.isModified()) {
+      await approval.save();
+    }
+    return;
+  }
+
+  const attendance = await Attendance.findOne({
+    _id: approval.attendanceId,
+    isDeleted: 0,
+  });
+  if (!attendance) return;
+
+  const sessionStatus = isCheckInApprovalType(approval.type)
+    ? attendance.checkInApprovalStatus
+    : attendance.checkOutApprovalStatus;
+
+  if (sessionStatus === AttendanceApprovalStatus.APPROVED) {
+    if (approval.status !== AttendanceApprovalStatus.APPROVED) {
+      await approval.save();
+    }
+    return;
+  }
+
+  if (sessionStatus == null || sessionStatus === AttendanceApprovalStatus.PENDING) {
+    await finalizeApprovedRequest(approval, attendance);
   }
 };
 
@@ -382,10 +456,15 @@ const clearApprovalRejectionFields = async (
 };
 
 const approveAttendanceApproval = async (req: Request, res: Response) => {
+  const { approvalRequestId } = req.body;
+  const lock = await acquireLock(buildAttendanceApprovalActionLockKey(String(approvalRequestId ?? "")));
+  if (!lock) {
+    return prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
+  }
+
   try {
     const companyId = await getCompanyId(req);
     const { userType, _id: approverId } = req.user as UserPayload;
-    const { approvalRequestId } = req.body;
 
     if (![UserType.SITES, UserType.COMPANY].includes(userType)) {
       return prepareErrorResponse(req, res, "attendance.Approval_not_allowed", StatusCodes.FORBIDDEN);
@@ -440,12 +519,30 @@ const approveAttendanceApproval = async (req: Request, res: Response) => {
 
     const companyTz = await getCompanyAttendanceTimezone(approval.companyId.toString());
     const zone = resolveAttendanceZone(companyTz);
-    const refInstant =
-      approval.type === AttendanceApprovalType.LATE_CHECK_IN ? attendance.checkIn : attendance.checkOut;
+    const refInstant = isCheckInApprovalType(approval.type)
+      ? attendance.checkIn
+      : attendance.checkOut;
 
     if (effectiveMeta.effectiveStatus === AttendanceApprovalStatus.APPROVED) {
+      const startOfDay = moment.tz(moment(refInstant).valueOf(), zone).startOf("day").toDate();
+      const endOfDay = moment.tz(moment(refInstant).valueOf(), zone).endOf("day").toDate();
+
       if (previousEffectiveStatus === AttendanceApprovalStatus.REJECTED) {
         await clearApprovalRejectionFields(approval, refInstant);
+        const rejectionLocked = await isDailyAttendanceRejectionLocked({
+          guardId: approval.guardId,
+          companyId: approval.companyId,
+          startOfDay,
+          endOfDay,
+        });
+        if (!rejectionLocked) {
+          await clearDailyAttendanceRejectionAction({
+            guardId: approval.guardId,
+            companyId: approval.companyId,
+            startOfDay,
+            endOfDay,
+          });
+        }
       }
       await finalizeApprovedRequest(approval, attendance);
 
@@ -473,16 +570,23 @@ const approveAttendanceApproval = async (req: Request, res: Response) => {
       error?.message || "error.internal_server_error",
       error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
     );
+  } finally {
+    await releaseLock(lock);
   }
 };
 
 /** Reject a single approval request (cascades to non-pending only for half-day / absent). */
 const rejectAttendanceApproval = async (req: Request, res: Response) => {
+  const { approvalRequestId } = req.body;
+  const lock = await acquireLock(buildAttendanceApprovalActionLockKey(String(approvalRequestId ?? "")));
+  if (!lock) {
+    return prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
+  }
+
   try {
     const companyId = await getCompanyId(req);
     const { userType, _id: approverId } = req.user as UserPayload;
     const {
-      approvalRequestId,
       rejectionReason,
       rejectionActionType,
       penaltyAmount,
@@ -524,8 +628,9 @@ const rejectAttendanceApproval = async (req: Request, res: Response) => {
 
     const companyTz = await getCompanyAttendanceTimezone(approval.companyId.toString());
     const zone = resolveAttendanceZone(companyTz);
-    const refInstant =
-      approval.type === AttendanceApprovalType.LATE_CHECK_IN ? attendance.checkIn : attendance.checkOut;
+    const refInstant = isCheckInApprovalType(approval.type)
+      ? attendance.checkIn
+      : attendance.checkOut;
     const startOfDay = moment.tz(moment(refInstant).valueOf(), zone).startOf("day").toDate();
     const endOfDay = moment.tz(moment(refInstant).valueOf(), zone).endOf("day").toDate();
     const actionType = Number(rejectionActionType) as AttendanceRejectionActionType;
@@ -584,6 +689,8 @@ const rejectAttendanceApproval = async (req: Request, res: Response) => {
       messageKey,
       error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
     );
+  } finally {
+    await releaseLock(lock);
   }
 };
 

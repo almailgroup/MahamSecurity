@@ -7,10 +7,10 @@ import { Shifting } from "../../models/shiftingModel";
 import { User } from "../../models/userModel";
 import {
   AttendanceApprovalStatus,
-  AttendanceApprovalType,
   AttendanceRejectionActionType,
   AttendanceShiftHistoryEventType,
 } from "../enum";
+import { isCheckOutApprovalType } from "./attendanceApprovalTypeHelper";
 
 export type ShiftActionConflict = {
   approvalRequestId: string;
@@ -77,7 +77,7 @@ export function formatApprovalRequestActionLabel(approval: {
   if (approval.siteApprovedAt || approval.companyApprovedAt) {
     return "Partially Approved";
   }
-  if (approval.type === AttendanceApprovalType.EARLY_CHECK_OUT) {
+  if (isCheckOutApprovalType(approval.type ?? 0)) {
     return "Pending Early Check-out";
   }
   return "Pending Late Check-in";

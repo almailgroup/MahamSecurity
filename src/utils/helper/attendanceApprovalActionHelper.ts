@@ -9,6 +9,7 @@ import {
   AttendanceShiftHistoryEventType,
   UserType,
 } from "../enum";
+import { isCheckInApprovalType } from "./attendanceApprovalTypeHelper";
 import { syncApprovalDocumentStatuses } from "./attendanceApprovalStatusHelper";
 import {
   applyAttendanceRejectionAction,
@@ -20,6 +21,7 @@ import {
   findShiftApprovalsForDay,
   recordShiftActionHistory,
 } from "./attendanceShiftActionHistoryHelper";
+import { recordDailyAttendanceRejectionAction } from "./dailyAttendanceApprovalActionHelper";
 
 function cascadesToNonPending(actionType: AttendanceRejectionActionType): boolean {
   return (
@@ -36,7 +38,7 @@ async function applyRejectionToAttendanceRecord(
   },
   approvalType: AttendanceApprovalType
 ) {
-  if (approvalType === AttendanceApprovalType.LATE_CHECK_IN) {
+  if (isCheckInApprovalType(approvalType)) {
     attendance.checkInApprovalStatus = AttendanceApprovalStatus.REJECTED;
   } else {
     attendance.checkOutApprovalStatus = AttendanceApprovalStatus.REJECTED;
@@ -150,6 +152,16 @@ export async function applyApprovalRequestAction(params: {
         resolvedPenaltyAmount
       );
     }
+
+    await recordDailyAttendanceRejectionAction({
+      guardId: triggerApproval.guardId,
+      companyId: triggerApproval.companyId,
+      startOfDay,
+      endOfDay,
+      schedulingId: triggerApproval.schedulingId,
+      attendanceId: triggerApproval.attendanceId,
+      rejectionActionType: input.actionType,
+    });
   }
 
   const updatedApprovals: mongoose.HydratedDocument<any>[] = [];
@@ -193,7 +205,7 @@ export async function applyApprovalRequestAction(params: {
     const attendance = await Attendance.findOne({ _id: approval.attendanceId, isDeleted: 0 });
     if (attendance) {
       if (input.actionType === AttendanceRejectionActionType.PENALTY_DEDUCTION) {
-        if (approval.type === AttendanceApprovalType.LATE_CHECK_IN) {
+        if (isCheckInApprovalType(approval.type)) {
           attendance.checkInApprovalStatus = AttendanceApprovalStatus.REJECTED;
         } else {
           attendance.checkOutApprovalStatus = AttendanceApprovalStatus.REJECTED;

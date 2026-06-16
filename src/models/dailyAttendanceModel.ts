@@ -1,6 +1,6 @@
 import mongoose, { Schema, Document, model } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
-import { DailyAttendanceStatus, DailyAttendanceType } from "../utils/enum";
+import { DailyAttendanceStatus, DailyAttendanceType, AttendanceRejectionActionType } from "../utils/enum";
 import moment from "moment";
 import { getAutoAttendanceStatus } from "../utils/helper/dailyAttendanceHelper";
 
@@ -21,6 +21,10 @@ export interface IDailyAttendance extends IDailyAttendanceDocument {
   scheduleId?: mongoose.Types.ObjectId;
   availabilityId?: mongoose.Types.ObjectId;
   notes?: string;
+  /** True when late/early approval was rejected with a guard action on this day. */
+  hasApprovalRejection?: boolean;
+  /** AttendanceRejectionActionType when hasApprovalRejection is true. */
+  approvalRejectionActionType?: AttendanceRejectionActionType | null;
   grossMinutes: number;
   effectiveMinutes: number;
   isActive: number;
@@ -85,6 +89,14 @@ const dailyAttendanceSchema = new Schema<IDailyAttendance>(
     },
     notes: {
       type: String,
+    },
+    hasApprovalRejection: {
+      type: Boolean,
+      default: false,
+    },
+    approvalRejectionActionType: {
+      type: Number,
+      default: null,
     },
     grossMinutes: {
       type: Number,

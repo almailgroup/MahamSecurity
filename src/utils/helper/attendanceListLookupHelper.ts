@@ -35,8 +35,12 @@ export const attendanceRecordsLookupPipeline: Record<string, unknown>[] = [
         { $sort: { createdAt: -1 } },
         {
           $project: {
+            _id: 1,
             type: 1,
             status: 1,
+            siteStatus: 1,
+            companyStatus: 1,
+            isManualEntry: 1,
             rejectionActionType: 1,
             penaltyAmount: 1,
           },
@@ -53,7 +57,7 @@ export const attendanceRecordsLookupPipeline: Record<string, unknown>[] = [
             $filter: {
               input: "$approvalRequests",
               as: "req",
-              cond: { $eq: ["$$req.type", AttendanceApprovalType.LATE_CHECK_IN] },
+              cond: { $in: ["$$req.type", [AttendanceApprovalType.LATE_CHECK_IN]] },
             },
           },
           0,
@@ -65,7 +69,7 @@ export const attendanceRecordsLookupPipeline: Record<string, unknown>[] = [
             $filter: {
               input: "$approvalRequests",
               as: "req",
-              cond: { $eq: ["$$req.type", AttendanceApprovalType.EARLY_CHECK_OUT] },
+              cond: { $in: ["$$req.type", [AttendanceApprovalType.EARLY_CHECK_OUT]] },
             },
           },
           0,
@@ -155,6 +159,8 @@ export const attendanceRecordsLookupPipeline: Record<string, unknown>[] = [
       checkOutRejectionActionType: 1,
       checkInPenaltyAmount: 1,
       checkOutPenaltyAmount: 1,
+      checkInApprovalRequest: 1,
+      checkOutApprovalRequest: 1,
     },
   },
 ];

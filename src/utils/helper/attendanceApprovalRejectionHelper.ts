@@ -14,6 +14,7 @@ import {
 } from "./dailyAttendanceHelper";
 import { DailyAttendance } from "../../models/dailyAttendanceModel";
 import { getMonthlyAttendanceSummaryData } from "./payrollHelper";
+import { recordDailyAttendanceRejectionAction } from "./dailyAttendanceApprovalActionHelper";
 
 export type RejectionActionInput = {
   actionType: AttendanceRejectionActionType;
@@ -322,6 +323,17 @@ export async function applyAttendanceRejectionAction(params: {
     penaltyAmount > 0
       ? await applyPenaltyDeductionToSalary(guardId, companyId, refDate, penaltyAmount)
       : null;
+
+  await recordDailyAttendanceRejectionAction({
+    guardId,
+    companyId,
+    startOfDay,
+    endOfDay,
+    schedulingId,
+    attendanceId,
+    rejectionActionType: input.actionType,
+    dailyAttendance,
+  });
 
   return { dailyAttendance, salary, penaltyAmount };
 }

@@ -30,6 +30,7 @@ export interface attendanceApprovalModelDoc {
   penaltyAmount?: number | null;
   shiftRejectionId?: mongoose.Types.ObjectId | null;
   rejectedAt?: Date | null;
+  isManualEntry?: boolean;
   isDeleted: number;
 }
 
@@ -114,6 +115,7 @@ const attendanceApprovalSchema = new Schema<attendanceApprovalModelDoc>(
       default: null,
     },
     rejectedAt: { type: Date, default: null },
+    isManualEntry: { type: Boolean, default: false },
     isDeleted: { type: Number, default: 0 },
   },
   { timestamps: true }
@@ -123,6 +125,7 @@ attendanceApprovalSchema.index({ companyId: 1, status: 1, isDeleted: 1 });
 attendanceApprovalSchema.index({ siteId: 1, status: 1, isDeleted: 1 });
 attendanceApprovalSchema.index({ attendanceId: 1 });
 attendanceApprovalSchema.index({ shiftRejectionId: 1 });
+attendanceApprovalSchema.index({ companyId: 1, isManualEntry: 1, isDeleted: 1 });
 
 export const AttendanceApproval = model<attendanceApprovalModelDoc>(
   AppStatic.modelConstants.AttendanceApprovalModel,

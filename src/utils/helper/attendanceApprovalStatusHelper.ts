@@ -8,7 +8,10 @@ export type ApprovalActorStatuses = {
   canSiteUpdate: boolean;
 };
 
-/** Company decision wins when not pending; otherwise Site decision applies. */
+/**
+ * Company decision is final once company has acted.
+ * Until then, site approval/rejection is the effective status.
+ */
 export function resolveEffectiveApprovalStatus(
   siteStatus: AttendanceApprovalStatus,
   companyStatus: AttendanceApprovalStatus
@@ -16,10 +19,7 @@ export function resolveEffectiveApprovalStatus(
   if (companyStatus !== AttendanceApprovalStatus.PENDING) {
     return companyStatus;
   }
-  if (siteStatus !== AttendanceApprovalStatus.PENDING) {
-    return siteStatus;
-  }
-  return AttendanceApprovalStatus.PENDING;
+  return siteStatus;
 }
 
 export function canSiteUpdateApproval(companyStatus: AttendanceApprovalStatus): boolean {
@@ -28,8 +28,8 @@ export function canSiteUpdateApproval(companyStatus: AttendanceApprovalStatus): 
 
 export function canSiteActOnApproval(meta: ApprovalActorStatuses): boolean {
   return (
-    canSiteUpdateApproval(meta.companyStatus) &&
-    meta.siteStatus === AttendanceApprovalStatus.PENDING
+    meta.siteStatus === AttendanceApprovalStatus.PENDING &&
+    meta.companyStatus === AttendanceApprovalStatus.PENDING
   );
 }
 
@@ -192,13 +192,7 @@ export function buildEffectiveStatusAggregationStages(
           $cond: [
             { $ne: ["$_companyStatus", AttendanceApprovalStatus.PENDING] },
             "$_companyStatus",
-            {
-              $cond: [
-                { $ne: ["$_siteStatus", AttendanceApprovalStatus.PENDING] },
-                "$_siteStatus",
-                AttendanceApprovalStatus.PENDING,
-              ],
-            },
+            "$_siteStatus",
           ],
         },
       },

@@ -2,18 +2,20 @@ import { z } from "zod";
 import { Request } from "express";
 import { objectIdValidator, uploadRelativePathValidator } from "../common/commonValidator";
 
+const attendanceCoordinatesField = (req: Request) => ({
+  coordinates: z
+    .array(z.number(), {
+      required_error: req.t("validation.coordinates_required"),
+      invalid_type_error: req.t("validation.coordinates_array_invalid"),
+    })
+    .length(2, req.t("validation.coordinates_length")),
+});
+
 const checkInValidator = (req: Request) =>
   z.object({
     schedulingId: objectIdValidator(req, "schedulingId"),
     checkInImage: uploadRelativePathValidator(req, "attendance.Check_in_image_required"),
-    latitude: z.number({
-      required_error: req.t("validation.latitude_required"),
-      invalid_type_error: req.t("validation.latitude_number"),
-    }),
-    longitude: z.number({
-      required_error: req.t("validation.longitude_required"),
-      invalid_type_error: req.t("validation.longitude_number"),
-    }),
+    ...attendanceCoordinatesField(req),
     deviceInfo: z.string().optional(),
     address: z
       .string({
@@ -59,15 +61,6 @@ const checkInValidator = (req: Request) =>
       .regex(/^[0-9A-Za-z\s-]+$/, {
         message: req.t("validation.zipcode_format"),
       })
-      .optional(),
-    // countryId: objectIdValidator(req, "countryId", true).optional(),
-    // stateId: objectIdValidator(req, "stateId", true).optional(),
-    // cityId: objectIdValidator(req, "cityId", true).optional(),
-    coordinates: z
-      .array(z.number(), {
-        invalid_type_error: req.t("validation.coordinates_array_invalid"),
-      })
-      .length(2, req.t("validation.coordinates_length"))
       .optional(),
   });
 
@@ -75,14 +68,7 @@ const checkOutValidator = (req: Request) =>
   z.object({
     attendanceId: objectIdValidator(req, "attendanceId"),
     checkOutImage: uploadRelativePathValidator(req, "attendance.Check_out_image_required"),
-    latitude: z.number({
-      required_error: req.t("validation.latitude_required"),
-      invalid_type_error: req.t("validation.latitude_number"),
-    }),
-    longitude: z.number({
-      required_error: req.t("validation.longitude_required"),
-      invalid_type_error: req.t("validation.longitude_number"),
-    }),
+    ...attendanceCoordinatesField(req),
     deviceInfo: z.string().optional(),
     address: z
       .string({
@@ -128,15 +114,6 @@ const checkOutValidator = (req: Request) =>
       .regex(/^[0-9A-Za-z\s-]+$/, {
         message: req.t("validation.zipcode_format"),
       })
-      .optional(),
-    // countryId: objectIdValidator(req, "countryId", true).optional(),
-    // stateId: objectIdValidator(req, "stateId", true).optional(),
-    // cityId: objectIdValidator(req, "cityId", true).optional(),
-    coordinates: z
-      .array(z.number(), {
-        invalid_type_error: req.t("validation.coordinates_array_invalid"),
-      })
-      .length(2, req.t("validation.coordinates_length"))
       .optional(),
   });
 
@@ -162,42 +139,31 @@ const selfieVerificationValidator = (req: Request) =>
 
 // Validator for updating existing attendance
 export const manualAttendanceUpdateValidator = (req: Request) =>
-    z
-      .object({
-        type: z
-          .number({ required_error: req.t("validation.type_required") })
-          .int()
-          .min(1)
-          .max(2),
-        attendanceId: objectIdValidator(req, "attendanceId"),
-        date: z.string().date().optional(),
-        time: z
-        .string({ required_error: req.t("validation.time_required") })
-        .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, req.t("validation.time_format"))
-      })
-    // .superRefine(async (data, ctx) => {
-    //   if (data.type === 2) {
-    //     // For check-out
-    //     const attendance = await Attendance.findOne({
-    //       _id: data.attendanceId,
-    //       isDeleted: 0,
-    //     });
+  z.object({
+    type: z
+      .number({ required_error: req.t("validation.type_required") })
+      .int()
+      .min(1)
+      .max(2),
+    attendanceId: objectIdValidator(req, "attendanceId"),
+    date: z.string({ required_error: req.t("validation.date_required") }).date(),
+    time: z
+      .string({ required_error: req.t("validation.time_required") })
+      .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, req.t("validation.time_format")),
+  });
 
-    //     if (!attendance) return false;
-
-    //     if (data.time) {
-    //       // Validate check-out time is after check-in time
-    //       if (moment(data.time).isBefore(moment(attendance.checkIn))) {
-    //         ctx.addIssue({
-    //           code: z.ZodIssueCode.custom,
-    //           message: req.t("validation.checkout_after_checkin"),
-    //           path: ["time"],
-    //         });
-    //       }
-    //     }
-    //   }
-    //   return true;
-    // });
+const optionalManualTimeField = (req: Request) =>
+  z
+    .union([z.string(), z.undefined(), z.null()])
+    .optional()
+    .transform((value) => {
+      const trimmed = typeof value === "string" ? value.trim() : "";
+      return trimmed.length > 0 ? trimmed : undefined;
+    })
+    .refine(
+      (value) => value === undefined || /^([01]\d|2[0-3]):([0-5]\d)$/.test(value),
+      req.t("validation.time_format")
+    );
 
 // Validator for creating new manual attendance
 export const manualAttendanceCreateValidator = (req: Request) =>
@@ -205,27 +171,37 @@ export const manualAttendanceCreateValidator = (req: Request) =>
     .object({
       guardId: objectIdValidator(req, "guardId"),
       schedulingId: objectIdValidator(req, "schedulingId"),
-      date: z.string().date().optional(),
-      checkInTime: z
-      .string({ required_error: req.t("validation.time_required") })
-      .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, req.t("validation.time_format")),
-      checkOutTime: z
-      .string({ required_error: req.t("validation.time_required") })
-      .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, req.t("validation.time_format")),
+      date: z.string({ required_error: req.t("validation.date_required") }).date(),
+      checkInTime: optionalManualTimeField(req),
+      checkOutTime: optionalManualTimeField(req),
     })
-    // .superRefine((data, ctx) => {
-    //   // If both times are provided, validate check-out is after check-in
-    //   if (data.checkInTime && data.checkOutTime) {
-    //     if (moment(data.checkOutTime).isBefore(moment(data.checkInTime))) {
-    //       ctx.addIssue({
-    //         code: z.ZodIssueCode.custom,
-    //         message: req.t("validation.checkout_after_checkin"),
-    //         path: ["checkOutTime"],
-    //       });
-    //     }
-    //   }
-    //   return true;
-    // });
+    .superRefine((data, ctx) => {
+      if (!data.checkInTime && !data.checkOutTime) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: req.t("attendance.At_least_one_time_required"),
+          path: ["checkInTime"],
+        });
+        return;
+      }
+
+      if (data.checkOutTime && !data.checkInTime) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: req.t("attendance.Check_in_required_for_check_out"),
+          path: ["checkInTime"],
+        });
+        return;
+      }
+
+      if (data.checkInTime && data.checkOutTime && data.checkOutTime <= data.checkInTime) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: req.t("validation.checkout_after_checkin"),
+          path: ["checkOutTime"],
+        });
+      }
+    });
 
     // Manual attendance validator
 // const manualAttendanceValidator = (req: Request) =>

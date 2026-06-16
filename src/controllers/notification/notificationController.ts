@@ -33,13 +33,20 @@ import { complain } from "../../models/complainModel";
 import { SupportTicket } from "../../models/supportTicketModel";
 import { getCompanyAttendanceTimezone } from "../../utils/helper/userHelper";
 import { resolveAttendanceZone } from "../../utils/helper/attendanceDateHelper";
+import {
+  isCheckInApprovalType,
+  isCheckOutApprovalType,
+} from "../../utils/helper/attendanceApprovalTypeHelper";
 
 const resolveAttendanceApprovalType = async (
   approvalType: number | undefined,
   attendanceId: string | mongoose.Types.ObjectId | undefined
 ): Promise<AttendanceApprovalType | undefined> => {
-  if (approvalType === AttendanceApprovalType.LATE_CHECK_IN || approvalType === AttendanceApprovalType.EARLY_CHECK_OUT) {
-    return approvalType;
+  if (
+    approvalType != null &&
+    (isCheckInApprovalType(approvalType) || isCheckOutApprovalType(approvalType))
+  ) {
+    return approvalType as AttendanceApprovalType;
   }
   if (!attendanceId) return undefined;
 
@@ -475,7 +482,7 @@ export const sendNotification = async (data: any) => {
     case NotificationType.ATTENDANCE_APPROVAL_REQUEST: {
       const resolvedType = await resolveAttendanceApprovalType(approvalType, attendanceId);
       const guardName = senderData?.name || "A guard";
-      const isEarlyCheckOut = resolvedType === AttendanceApprovalType.EARLY_CHECK_OUT;
+      const isEarlyCheckOut = resolvedType != null && isCheckOutApprovalType(resolvedType);
 
       title = isEarlyCheckOut ? "Early Check-out Approval" : "Late Check-in Approval";
       body =
@@ -514,7 +521,7 @@ export const sendNotification = async (data: any) => {
     case NotificationType.ATTENDANCE_APPROVAL_GRANTED: {
       const resolvedType = await resolveAttendanceApprovalType(approvalType, attendanceId);
       const approverName = senderData?.name || "Manager";
-      const isEarlyCheckOut = resolvedType === AttendanceApprovalType.EARLY_CHECK_OUT;
+      const isEarlyCheckOut = resolvedType != null && isCheckOutApprovalType(resolvedType);
 
       title = isEarlyCheckOut ? "Early Check-out Approved" : "Late Check-in Approved";
       body =

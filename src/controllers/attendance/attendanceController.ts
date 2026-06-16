@@ -30,7 +30,7 @@ import { DailyAttendance } from "../../models/dailyAttendanceModel";
 import newPayrollController from "../../controllers/payroll/newPayrollController";
 import { resolveAttendanceZone } from "../../utils/helper/attendanceDateHelper";
 import { calculateDistanceInKm } from "../../utils/helper/distanceHelper";
-import { verifyAttendanceSiteLocation } from "../../utils/helper/attendanceSiteLocationHelper";
+import { verifyAttendanceSiteLocation, resolveAttendanceCoordinates } from "../../utils/helper/attendanceSiteLocationHelper";
 import { verifyAttendanceProfileFace } from "../../utils/helper/attendanceProfileFaceHelper";
 import {
   getCompanyGraceSettings,
@@ -44,12 +44,27 @@ import {
 import { AttendanceApproval } from "../../models/attendanceApprovalModel";
 import { sendAttendanceApprovalRequestNotifications } from "../../utils/helper/notificationHelper";
 import QRCodeService from "../../services/qrCodeService";
+import {
+  loadManualShiftContext,
+  parseManualDateTimeInZone,
+  resolveManualCheckOutDateTime,
+  syncManualAttendanceApprovalRequests,
+  validateManualCheckInAgainstShift,
+} from "../../utils/helper/manualAttendanceHelper";
+import { isAttendanceSessionCountable } from "../../utils/helper/attendanceApprovalStatusHelper";
+import { acquireLock, releaseLock } from "../../utils/redisLock";
+import {
+  buildAttendanceCheckInLockKey,
+  buildAttendanceCheckOutLockKey,
+  buildManualAttendanceCreateLockKey,
+  buildManualAttendanceUpdateLockKey,
+} from "../../utils/helper/attendanceRedisLockHelper";
 
 /**
  * POST /attendance/check-in (Guard)
  *
- * Required body: schedulingId, checkInImage, latitude, longitude
- * Optional: qrKey, deviceInfo, address fields, coordinates
+ * Required body: schedulingId, checkInImage, coordinates [longitude, latitude]
+ * Optional: qrKey, deviceInfo, address fields
  *
  * Verification order (all must pass before attendance is created):
  * 1. QR key — decode, verify in DB, match scheduling site (when qrKey sent)
@@ -63,6 +78,12 @@ import QRCodeService from "../../services/qrCodeService";
  * Persists: attendance with checkIn, checkInLocation, selfieVerifications
  */
 const checkIn = async (req: Request, res: Response) => {
+  const userId = req.user._id.toString();
+  const lock = await acquireLock(buildAttendanceCheckInLockKey(userId));
+  if (!lock) {
+    return prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
+  }
+
   try {
     const {
       schedulingId,
@@ -76,11 +97,18 @@ const checkIn = async (req: Request, res: Response) => {
       zipcode,
       coordinates,
       checkInImage,
-      latitude,
-      longitude,
     } = req.body;
-    const userId = req.user._id.toString();
     const ipAddress = req.ip.split(":").pop();
+
+    const resolvedLocation = resolveAttendanceCoordinates({ coordinates });
+    if (resolvedLocation.ok === false) {
+      return prepareErrorResponse(req, res, resolvedLocation.messageKey, StatusCodes.BAD_REQUEST);
+    }
+    const {
+      latitude: guardLatitude,
+      longitude: guardLongitude,
+      coordinates: guardCoordinates,
+    } = resolvedLocation.coords;
 
     // ── QR Key validation (only when qrKey is provided) ───────────────────
     let qrSiteId: string | null = null;
@@ -176,7 +204,11 @@ const checkIn = async (req: Request, res: Response) => {
     }
 
     // ── Site geofence (before face API) ─────────────────────────────────────
-    const locationVerification = await verifyAttendanceSiteLocation(latitude, longitude, siteId);
+    const locationVerification = await verifyAttendanceSiteLocation(
+      guardLatitude,
+      guardLongitude,
+      siteId
+    );
     if (locationVerification.ok === false) {
       return prepareErrorResponse(req, res, locationVerification.messageKey, StatusCodes.BAD_REQUEST);
     }
@@ -185,8 +217,8 @@ const checkIn = async (req: Request, res: Response) => {
     const profileVerification = await verifyAttendanceProfileFace(
       userId,
       checkInImage,
-      latitude,
-      longitude,
+      guardLatitude,
+      guardLongitude,
       companyTz
     );
     if (profileVerification.ok === false) {
@@ -243,12 +275,10 @@ const checkIn = async (req: Request, res: Response) => {
         countryId: findCountry ? findCountry?._id : null,
         stateId: findState ? findState?._id : null,
         cityId: findCity ? findCity?._id : null,
-        location: coordinates
-          ? {
-              type: "Point",
-              coordinates,
-            }
-          : undefined,
+        location: {
+          type: "Point",
+          coordinates: guardCoordinates,
+        },
       },
       isDeleted: 0,
     });
@@ -273,6 +303,7 @@ const checkIn = async (req: Request, res: Response) => {
         schedulingId: scheduling._id,
         type: AttendanceApprovalType.LATE_CHECK_IN,
         status: AttendanceApprovalStatus.PENDING,
+        isManualEntry: false,
         scheduledTime: shiftWindow.shiftStart,
         actualTime: checkInTime,
         graceMinutes: graceSettings.lateCheckInTime,
@@ -313,14 +344,16 @@ const checkIn = async (req: Request, res: Response) => {
       error?.message || "error.internal_server_error",
       error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
     );
+  } finally {
+    await releaseLock(lock);
   }
 };
 
 /**
  * POST /attendance/check-out (Guard)
  *
- * Required body: attendanceId, checkOutImage, latitude, longitude
- * Optional: qrKey, deviceInfo, address fields, coordinates
+ * Required body: attendanceId, checkOutImage, coordinates [longitude, latitude]
+ * Optional: qrKey, deviceInfo, address fields
  *
  * Verification order (all must pass before check-out is saved):
  * 1. QR key — decode, verify in DB, match scheduling site (when qrKey sent)
@@ -333,6 +366,12 @@ const checkIn = async (req: Request, res: Response) => {
  * Persists: checkOut time, checkOutLocation, checkOutSelfieVerifications; updates daily attendance + payroll
  */
 const checkOut = async (req: Request, res: Response) => {
+  const userId = req.user._id.toString();
+  const lock = await acquireLock(buildAttendanceCheckOutLockKey(userId));
+  if (!lock) {
+    return prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
+  }
+
   try {
     const {
       attendanceId,
@@ -346,11 +385,18 @@ const checkOut = async (req: Request, res: Response) => {
       zipcode,
       coordinates,
       checkOutImage,
-      latitude,
-      longitude,
     } = req.body;
-    const userId = req.user._id.toString();
     const ipAddress = req.ip.split(":").pop();
+
+    const resolvedLocation = resolveAttendanceCoordinates({ coordinates });
+    if (resolvedLocation.ok === false) {
+      return prepareErrorResponse(req, res, resolvedLocation.messageKey, StatusCodes.BAD_REQUEST);
+    }
+    const {
+      latitude: guardLatitude,
+      longitude: guardLongitude,
+      coordinates: guardCoordinates,
+    } = resolvedLocation.coords;
 
     // ── QR key validation (optional) ────────────────────────────────────────
     let qrSiteId: string | null = null;
@@ -441,8 +487,12 @@ const checkOut = async (req: Request, res: Response) => {
     // Allow check-out once checked in (including before shift start); early check-out approval handled below.
 
     // ── Site geofence (before face API) ─────────────────────────────────────
-    const locationVerification = await verifyAttendanceSiteLocation(latitude, longitude, siteId);
-    if (locationVerification.ok === false) {
+    const locationVerification = await verifyAttendanceSiteLocation(
+      guardLatitude,
+      guardLongitude,
+      siteId
+    );
+     if (locationVerification.ok === false) {
       return prepareErrorResponse(req, res, locationVerification.messageKey, StatusCodes.BAD_REQUEST);
     }
 
@@ -450,8 +500,8 @@ const checkOut = async (req: Request, res: Response) => {
     const profileVerification = await verifyAttendanceProfileFace(
       userId,
       checkOutImage,
-      latitude,
-      longitude,
+      guardLatitude,
+      guardLongitude,
       companyTz,
       "attendance.Profile_image_required_before_checkout"
     );
@@ -494,12 +544,10 @@ const checkOut = async (req: Request, res: Response) => {
       countryId: findCountry ? findCountry._id : null,
       stateId: findState ? findState._id : null,
       cityId: findCity ? findCity._id : null,
-      location: coordinates
-        ? {
-            type: "Point",
-            coordinates,
-          }
-        : undefined,
+      location: {
+        type: "Point",
+        coordinates: guardCoordinates,
+      },
     };
 
     if (isEarly) {
@@ -516,6 +564,7 @@ const checkOut = async (req: Request, res: Response) => {
         schedulingId: scheduling._id,
         type: AttendanceApprovalType.EARLY_CHECK_OUT,
         status: AttendanceApprovalStatus.PENDING,
+        isManualEntry: false,
         scheduledTime: shiftWindow.shiftEnd,
         actualTime: checkOutTime,
         graceMinutes: graceSettings.earlyCheckOutTime,
@@ -561,6 +610,8 @@ const checkOut = async (req: Request, res: Response) => {
       error?.message || "error.internal_server_error",
       error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
     );
+  } finally {
+    await releaseLock(lock);
   }
 };
 
@@ -667,20 +718,25 @@ const uploadSelfieVerification = async (req: Request, res: Response) => {
   }
 };
 
-// Manual attendance update (check-in/check-out)
+// Manual attendance update (check-in/check-out) — shift/grace validation; skips location & profile
 const manualAttendance = async (req: Request, res: Response) => {
+  const { attendanceId } = req.body;
+  const lock = await acquireLock(buildManualAttendanceUpdateLockKey(String(attendanceId ?? "")));
+  if (!lock) {
+    return prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
+  }
+
   try {
     const {
       type, // 1 for check-in, 2 for check-out
-      attendanceId,
       time, // check-in or check-out time
       date, // date for check-in/check-out
     } = req.body;
     const companyId: any = await getCompanyId(req);
     const ipAddress = req.ip.split(":").pop();
     const userId: any = req.user._id.toString();
+    const actorUserType = (req.user as { userType: UserType }).userType;
 
-    // Find attendance record
     const attendance = await Attendance.findOne({
       _id: attendanceId,
       isDeleted: 0,
@@ -696,14 +752,9 @@ const manualAttendance = async (req: Request, res: Response) => {
     }
 
     const now = moment.utc();
-
-    // Resolve company timezone for correct calendar-day boundaries
     const companyTz = await getCompanyAttendanceTimezone(companyId.toString());
     const zone = resolveAttendanceZone(companyTz);
-    const startOfDay = moment.tz(moment(attendance.checkIn).valueOf(), zone).startOf("day").toDate();
-    const endOfDay   = moment.tz(moment(attendance.checkIn).valueOf(), zone).endOf("day").toDate();
 
-    // Verify guard belongs to company
     const guard = await User.findOne({
       _id: attendance.userId,
       companyId,
@@ -720,8 +771,30 @@ const manualAttendance = async (req: Request, res: Response) => {
       );
     }
 
-    // Check if checkInDateTime is in the future
-    if (moment(date).isAfter(now)) {
+    const baseDateStr = date
+      ? moment(date).format("YYYY-MM-DD")
+      : moment.tz(attendance.checkIn, zone).format("YYYY-MM-DD");
+    const referenceMoment = moment.tz(baseDateStr, zone);
+    const startOfDay = referenceMoment.clone().startOf("day").toDate();
+    const endOfDay = referenceMoment.clone().endOf("day").toDate();
+
+    const scheduling = await Scheduling.findOne({
+      _id: attendance.schedulingId,
+      guardId: attendance.userId,
+      fromDate: { $lte: endOfDay },
+      toDate: { $gte: startOfDay },
+    });
+
+    if (!scheduling) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "attendance.No_active_scheduling",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    if (date && moment(date).isAfter(now)) {
       return prepareErrorResponse(
         req,
         res,
@@ -730,21 +803,43 @@ const manualAttendance = async (req: Request, res: Response) => {
       );
     }
 
-    // Helper: Parse time string into a UTC Date, interpreting date+time in the company's timezone
-    const parseDateTime = (dateStr: string, timeStr: string) => {
-      const [hours, minutes] = timeStr.split(":").map(Number);
-      return moment.tz(dateStr, zone)
-        .set({ hour: hours, minute: minutes, second: 0, millisecond: 0 })
-        .toDate();
-    };
+    const shiftContext = await loadManualShiftContext({
+      shiftId: String(scheduling.shiftId),
+      companyId: String(companyId),
+      companyTz,
+      referenceMoment,
+    });
 
-    const baseDateStr = date ? moment(date).format("YYYY-MM-DD") : moment.tz(zone).format("YYYY-MM-DD");
+    if (shiftContext.ok === false) {
+      return prepareErrorResponse(
+        req,
+        res,
+        shiftContext.messageKey,
+        shiftContext.statusCode
+      );
+    }
+
+    const { shiftWindow, graceSettings } = shiftContext;
 
     if (type === 1) {
-      // Update check-in
-      const checkInTime = time ? parseDateTime(baseDateStr, time) : moment.utc().toDate();
+      const checkInTime = time
+        ? parseManualDateTimeInZone(baseDateStr, time, zone)
+        : moment.utc().toDate();
 
-      // If there's a check-out time, verify check-in is before check-out
+      const checkInValidation = validateManualCheckInAgainstShift({
+        checkInTime,
+        shiftWindow,
+        graceSettings,
+      });
+      if (checkInValidation.ok === false) {
+        return prepareErrorResponse(
+          req,
+          res,
+          checkInValidation.messageKey,
+          StatusCodes.BAD_REQUEST
+        );
+      }
+
       if (attendance.checkOut && checkInTime >= attendance.checkOut) {
         return prepareErrorResponse(
           req,
@@ -754,41 +849,73 @@ const manualAttendance = async (req: Request, res: Response) => {
         );
       }
 
+      const { hasConflict } = await checkAttendanceTimeConflict(
+        attendance.userId.toString(),
+        checkInTime,
+        attendance.checkOut ?? undefined,
+        attendance._id
+      );
+      if (hasConflict) {
+        return prepareErrorResponse(
+          req,
+          res,
+          "attendance.Time_conflict_exists",
+          StatusCodes.BAD_REQUEST
+        );
+      }
+
+      const dailyAttendance = await DailyAttendance.findOne({
+        guardId: attendance.userId,
+        companyId,
+        date: { $gte: startOfDay, $lte: endOfDay },
+        isDeleted: 0,
+      });
+
+      if (dailyAttendance && attendance.checkOut) {
+        const data = await calculateDailyAttendanceHours(
+          dailyAttendance,
+          checkInTime,
+          attendance.checkOut,
+          attendance._id
+        );
+        if (!data) {
+          return prepareErrorResponse(
+            req,
+            res,
+            "attendance.Total_attendance_duration_cannot_exceed_24_hours",
+            StatusCodes.BAD_REQUEST
+          );
+        }
+      }
+
+      const approvalSync = await syncManualAttendanceApprovalRequests({
+        attendanceId: attendance._id,
+        guardId: String(attendance.userId),
+        companyId: String(companyId),
+        siteId: String(scheduling.siteId),
+        schedulingId: String(scheduling._id),
+        actorId: userId,
+        actorUserType,
+        checkInTime,
+        checkOutTime: attendance.checkOut,
+        shiftWindow,
+        graceSettings,
+        queueCheckIn: true,
+        queueCheckOut: false,
+      });
+
       attendance.checkIn = checkInTime;
       attendance.ipAddress = ipAddress || attendance.ipAddress;
       attendance.manualCheckIn = true;
       attendance.manualCheckInBy = userId;
       attendance.autoCheckedOut = false;
-
-      const dailyAttendance = await DailyAttendance.findOne({
-        guardId: attendance.userId,
-        companyId: companyId,
-        date: { $gte: startOfDay, $lte: endOfDay },
-        isDeleted: 0,
-      });
-
-      if (dailyAttendance) {
-        if (attendance.checkOut) {
-          const data = await calculateDailyAttendanceHours(
-            dailyAttendance,
-            attendance.checkIn,
-            attendance.checkOut,
-            attendance._id
-          );
-          if (!data) {
-            return prepareErrorResponse(
-              req,
-              res,
-              "attendance.Total_attendance_duration_cannot_exceed_24_hours",
-              StatusCodes.BAD_REQUEST
-            );
-          }
-        }
+      attendance.checkInApprovalStatus = approvalSync.checkInApprovalStatus;
+      if (approvalSync.checkOutApprovalStatus != null) {
+        attendance.checkOutApprovalStatus = approvalSync.checkOutApprovalStatus;
       }
 
       await attendance.save();
 
-      // Update daily attendance
       await updateDailyAttendanceForCheckIn(
         guard._id.toString(),
         attendance.schedulingId.toString(),
@@ -798,24 +925,44 @@ const manualAttendance = async (req: Request, res: Response) => {
         endOfDay
       );
 
-      await newPayrollController.updateSalaryForAttendance(attendance);
+      if (isAttendanceSessionCountable(attendance)) {
+        await newPayrollController.updateSalaryForAttendance(attendance);
+      }
+
+      const responseData = {
+        attendance,
+        approvalRequests: approvalSync.approvalRequests,
+        requiresApproval: approvalSync.requiresApproval,
+      };
+
+      if (approvalSync.requiresApproval) {
+        return prepareSuccessResponse(
+          StatusCodes.OK,
+          req,
+          res,
+          "attendance.Manual_attendance_pending_approval",
+          responseData
+        );
+      }
+
       return prepareSuccessResponse(
         StatusCodes.OK,
         req,
         res,
         "attendance.Manual_check_in_successful",
-        attendance
+        responseData
       );
-    } else if (type === 2) {
-      const checkInMoment = moment(attendance.checkIn).utc();
-      let checkOutTime = time ? parseDateTime(baseDateStr, time) : moment.utc().toDate();
+    }
 
-      // If check-out is not after check-in, push it to the next day
+    if (type === 2) {
+      let checkOutTime = time
+        ? parseManualDateTimeInZone(baseDateStr, time, zone)
+        : moment.utc().toDate();
+
       if (checkOutTime <= attendance.checkIn) {
         checkOutTime = moment(checkOutTime).add(1, "day").toDate();
       }
 
-      // Verify check-out is after check-in
       if (checkOutTime <= attendance.checkIn) {
         return prepareErrorResponse(
           req,
@@ -825,50 +972,109 @@ const manualAttendance = async (req: Request, res: Response) => {
         );
       }
 
+      const { hasConflict } = await checkAttendanceTimeConflict(
+        attendance.userId.toString(),
+        attendance.checkIn,
+        checkOutTime,
+        attendance._id
+      );
+      if (hasConflict) {
+        return prepareErrorResponse(
+          req,
+          res,
+          "attendance.Time_conflict_exists",
+          StatusCodes.BAD_REQUEST
+        );
+      }
+
+      const dailyAttendance = await DailyAttendance.findOne({
+        guardId: attendance.userId,
+        companyId,
+        date: { $gte: startOfDay, $lte: endOfDay },
+        isDeleted: 0,
+      });
+
+      if (dailyAttendance) {
+        const data = await calculateDailyAttendanceHours(
+          dailyAttendance,
+          attendance.checkIn,
+          checkOutTime,
+          attendance._id
+        );
+        if (!data) {
+          return prepareErrorResponse(
+            req,
+            res,
+            "attendance.Total_attendance_duration_cannot_exceed_24_hours",
+            StatusCodes.BAD_REQUEST
+          );
+        }
+      }
+
+      const approvalSync = await syncManualAttendanceApprovalRequests({
+        attendanceId: attendance._id,
+        guardId: String(attendance.userId),
+        companyId: String(companyId),
+        siteId: String(scheduling.siteId),
+        schedulingId: String(scheduling._id),
+        actorId: userId,
+        actorUserType,
+        checkInTime: attendance.checkIn,
+        checkOutTime,
+        shiftWindow,
+        graceSettings,
+        queueCheckIn: false,
+        queueCheckOut: true,
+      });
+
       attendance.checkOut = checkOutTime;
       attendance.ipAddress = ipAddress || attendance.ipAddress;
       attendance.manualCheckOut = true;
       attendance.manualCheckOutBy = userId;
-
-      const dailyAttendance = await DailyAttendance.findOne({
-        guardId: attendance.userId,
-        companyId: companyId,
-        date: { $gte: startOfDay, $lte: endOfDay },
-        isDeleted: 0,
-      });
-      if (dailyAttendance) {
-        if (attendance.checkOut) {
-          const data = await calculateDailyAttendanceHours(
-            dailyAttendance,
-            attendance.checkIn,
-            attendance.checkOut,
-            attendance._id
-          );
-          if (!data) {
-            return prepareErrorResponse(
-              req,
-              res,
-              "attendance.Total_attendance_duration_cannot_exceed_24_hours",
-              StatusCodes.BAD_REQUEST
-            );
-          }
-        }
+      if (approvalSync.checkInApprovalStatus != null) {
+        attendance.checkInApprovalStatus = approvalSync.checkInApprovalStatus;
       }
+      attendance.checkOutApprovalStatus = approvalSync.checkOutApprovalStatus;
 
       await attendance.save();
 
-      // Update daily attendance
       await updateDailyAttendanceForCheckOut(attendanceId, startOfDay, endOfDay);
-      await newPayrollController.updateSalaryForAttendance(attendance);
+
+      if (isAttendanceSessionCountable(attendance)) {
+        await newPayrollController.updateSalaryForAttendance(attendance);
+      }
+
+      const responseData = {
+        attendance,
+        approvalRequests: approvalSync.approvalRequests,
+        requiresApproval: approvalSync.requiresApproval,
+      };
+
+      if (approvalSync.requiresApproval) {
+        return prepareSuccessResponse(
+          StatusCodes.OK,
+          req,
+          res,
+          "attendance.Manual_attendance_pending_approval",
+          responseData
+        );
+      }
 
       return prepareSuccessResponse(
         StatusCodes.OK,
         req,
         res,
         "attendance.Manual_check_out_successful",
-        attendance
+        responseData
       );
     }
+
+    return prepareErrorResponse(
+      req,
+      res,
+      "validation.type_required",
+      StatusCodes.BAD_REQUEST
+    );
   } catch (error: any) {
     console.error("Manual attendance update error:", error);
     return prepareErrorResponse(
@@ -877,6 +1083,8 @@ const manualAttendance = async (req: Request, res: Response) => {
       error?.message || "error.internal_server_error",
       error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
     );
+  } finally {
+    await releaseLock(lock);
   }
 };
 
@@ -884,14 +1092,19 @@ const manualAttendance = async (req: Request, res: Response) => {
 const checkAttendanceTimeConflict = async (
   guardId: string,
   checkInTime: Date,
-  checkOutTime?: Date
+  checkOutTime?: Date,
+  excludeAttendanceId?: string | mongoose.Types.ObjectId | null
 ): Promise<{ hasConflict: boolean }> => {
   try {
-    const timeConflictQuery = {
+    const timeConflictQuery: Record<string, unknown> = {
       userId: guardId,
       isDeleted: 0,
       $or: [] as any[],
     };
+
+    if (excludeAttendanceId) {
+      timeConflictQuery._id = { $ne: excludeAttendanceId };
+    }
 
     if (checkOutTime) {
       // If check-out time is provided, check for all possible conflicts
@@ -946,13 +1159,22 @@ const checkAttendanceTimeConflict = async (
 
 // Update createManualAttendance to use the new helper function
 const createManualAttendance = async (req: Request, res: Response) => {
+  const { guardId, schedulingId, date } = req.body;
+  const dateKey = date ? moment(date).format("YYYY-MM-DD") : "unknown";
+  const lock = await acquireLock(
+    buildManualAttendanceCreateLockKey(String(guardId ?? ""), String(schedulingId ?? ""), dateKey)
+  );
+  if (!lock) {
+    return prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
+  }
+
   try {
-    const { guardId, schedulingId, date, checkInTime, checkOutTime } = req.body;
+    const { checkInTime, checkOutTime } = req.body;
     const companyId: any = await getCompanyId(req);
     const ipAddress = req.ip.split(":").pop();
     const userId: any = req.user._id.toString();
+    const actorUserType = (req.user as { userType: UserType }).userType;
 
-    // Verify guard belongs to company
     const guard = await User.findOne({
       _id: guardId,
       companyId,
@@ -968,19 +1190,11 @@ const createManualAttendance = async (req: Request, res: Response) => {
         StatusCodes.NOT_FOUND
       );
     }
-    const now = moment.utc();
 
-    // Resolve company timezone once — used for all datetime construction
+    const now = moment.utc();
     const companyTz = await getCompanyAttendanceTimezone(companyId.toString());
     const zone = resolveAttendanceZone(companyTz);
 
-    // Create check-in datetime: interpret the provided date+time in the company's timezone
-    const [checkInHours, checkInMinutes] = checkInTime.split(":").map(Number);
-    const checkInDateTime = moment.tz(date, zone)
-      .set({ hour: checkInHours, minute: checkInMinutes, second: 0, millisecond: 0 })
-      .toDate();
-
-    // Check if checkInDateTime is in the future
     if (moment(date).isAfter(now)) {
       return prepareErrorResponse(
         req,
@@ -990,31 +1204,104 @@ const createManualAttendance = async (req: Request, res: Response) => {
       );
     }
 
-    // Create check-out datetime: interpret in company timezone
-    let checkOutDateTime = null;
-    if (checkOutTime) {
-      const [checkOutHours, checkOutMinutes] = checkOutTime.split(":").map(Number);
-      checkOutDateTime = moment.tz(date, zone)
-        .set({ hour: checkOutHours, minute: checkOutMinutes, second: 0, millisecond: 0 })
-        .toDate();
+    const baseDateStr = moment(date).format("YYYY-MM-DD");
+    const referenceMoment = moment.tz(baseDateStr, zone);
+    const startOfDay = referenceMoment.clone().startOf("day").toDate();
+    const endOfDay = referenceMoment.clone().endOf("day").toDate();
 
-      // If check-out is not after check-in, push it to the next day
-      if (checkOutDateTime <= checkInDateTime) {
-        checkOutDateTime = moment(checkOutDateTime).add(1, "day").toDate();
+    const scheduling = await Scheduling.findOne({
+      _id: schedulingId,
+      guardId,
+      fromDate: { $lte: endOfDay },
+      toDate: { $gte: startOfDay },
+    });
+
+    if (!scheduling) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "attendance.No_active_scheduling",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    const shiftContext = await loadManualShiftContext({
+      shiftId: String(scheduling.shiftId),
+      companyId: String(companyId),
+      companyTz,
+      referenceMoment,
+    });
+
+    if (shiftContext.ok === false) {
+      return prepareErrorResponse(
+        req,
+        res,
+        shiftContext.messageKey,
+        shiftContext.statusCode
+      );
+    }
+
+    const { shiftWindow, graceSettings } = shiftContext;
+
+    const hasCheckIn = Boolean(checkInTime?.trim());
+    const hasCheckOut = Boolean(checkOutTime?.trim());
+
+    let checkInDateTime: Date | null = null;
+    let checkOutDateTime: Date | null = null;
+
+    if (hasCheckIn) {
+      checkInDateTime = parseManualDateTimeInZone(baseDateStr, checkInTime.trim(), zone);
+
+      const checkInValidation = validateManualCheckInAgainstShift({
+        checkInTime: checkInDateTime,
+        shiftWindow,
+        graceSettings,
+      });
+      if (checkInValidation.ok === false) {
+        return prepareErrorResponse(
+          req,
+          res,
+          checkInValidation.messageKey,
+          StatusCodes.BAD_REQUEST
+        );
       }
     }
 
-    // Day boundaries in company timezone for the provided date
-    const startOfDay = moment.tz(date, zone).startOf("day").toDate();
-    const endOfDay   = moment.tz(date, zone).endOf("day").toDate();
+    if (hasCheckOut) {
+      if (!checkInDateTime) {
+        return prepareErrorResponse(
+          req,
+          res,
+          "attendance.Check_in_required_for_check_out",
+          StatusCodes.BAD_REQUEST
+        );
+      }
+
+      checkOutDateTime = resolveManualCheckOutDateTime(
+        checkInDateTime,
+        baseDateStr,
+        checkOutTime.trim(),
+        zone
+      );
+
+      if (checkOutDateTime <= checkInDateTime) {
+        return prepareErrorResponse(
+          req,
+          res,
+          "attendance.Check_out_time_must_be_after_check_in",
+          StatusCodes.BAD_REQUEST
+        );
+      }
+    }
 
     const dailyAttendance = await DailyAttendance.findOne({
-      guardId: guardId,
-      companyId: companyId,
+      guardId,
+      companyId,
       date: { $gte: startOfDay, $lte: endOfDay },
       isDeleted: 0,
     });
-    if (dailyAttendance) {
+
+    if (dailyAttendance && checkInDateTime && checkOutDateTime) {
       const data = await calculateDailyAttendanceHours(
         dailyAttendance,
         checkInDateTime,
@@ -1031,28 +1318,10 @@ const createManualAttendance = async (req: Request, res: Response) => {
       }
     }
 
-    const scheduling = await Scheduling.findOne({
-      _id: schedulingId,
-      guardId: guardId,
-      // isDeleted: 0,
-      // isCancel: 1,
-      fromDate: { $lte: endOfDay },
-      toDate: { $gte: startOfDay },
-    });
-
-    if (!scheduling) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "attendance.No_active_scheduling",
-        StatusCodes.BAD_REQUEST
-      );
-    }
-    // Check for time conflicts
     const { hasConflict } = await checkAttendanceTimeConflict(
       guardId,
-      checkInDateTime,
-      checkOutDateTime
+      checkInDateTime!,
+      checkOutDateTime ?? undefined
     );
 
     if (hasConflict) {
@@ -1064,42 +1333,82 @@ const createManualAttendance = async (req: Request, res: Response) => {
       );
     }
 
-    // Create new attendance record
     const attendance = new Attendance({
       userId: guardId,
-      schedulingId: schedulingId,
+      schedulingId,
       checkIn: checkInDateTime,
       checkOut: checkOutDateTime,
       ipAddress,
       isDeleted: 0,
-      manualCheckIn: true,
-      manualCheckInBy: userId,
-      ...(checkOutDateTime && {
-        manualCheckOut: true,
-        manualCheckOutBy: userId,
-      }),
+      manualCheckIn: hasCheckIn,
+      manualCheckInBy: hasCheckIn ? userId : null,
+      manualCheckOut: hasCheckOut,
+      manualCheckOutBy: hasCheckOut ? userId : null,
     });
 
     await attendance.save();
 
-    // Update daily attendance
-    await updateDailyAttendanceForCheckIn(
-      guardId,
-      schedulingId,
-      companyId,
-      attendance._id,
-      startOfDay,
-      endOfDay
-    );
+    const approvalSync = await syncManualAttendanceApprovalRequests({
+      attendanceId: attendance._id,
+      guardId: String(guardId),
+      companyId: String(companyId),
+      siteId: String(scheduling.siteId),
+      schedulingId: String(scheduling._id),
+      actorId: userId,
+      actorUserType,
+      checkInTime: checkInDateTime!,
+      checkOutTime: checkOutDateTime,
+      shiftWindow,
+      graceSettings,
+      queueCheckIn: hasCheckIn,
+      queueCheckOut: hasCheckOut,
+    });
 
-    await newPayrollController.updateSalaryForAttendance(attendance);
+    attendance.checkInApprovalStatus = approvalSync.checkInApprovalStatus;
+    attendance.checkOutApprovalStatus = approvalSync.checkOutApprovalStatus;
+    await attendance.save();
+
+    if (hasCheckIn) {
+      await updateDailyAttendanceForCheckIn(
+        guardId,
+        schedulingId,
+        companyId,
+        attendance._id,
+        startOfDay,
+        endOfDay
+      );
+    }
+
+    if (hasCheckOut) {
+      await updateDailyAttendanceForCheckOut(attendance._id, startOfDay, endOfDay);
+    }
+
+    if (isAttendanceSessionCountable(attendance)) {
+      await newPayrollController.updateSalaryForAttendance(attendance);
+    }
+
+    const responseData = {
+      attendance,
+      approvalRequests: approvalSync.approvalRequests,
+      requiresApproval: approvalSync.requiresApproval,
+    };
+
+    if (approvalSync.requiresApproval) {
+      return prepareSuccessResponse(
+        StatusCodes.OK,
+        req,
+        res,
+        "attendance.Manual_attendance_pending_approval",
+        responseData
+      );
+    }
 
     return prepareSuccessResponse(
       StatusCodes.OK,
       req,
       res,
       "attendance.Manual_attendance_created_successfully",
-      attendance
+      responseData
     );
   } catch (error: any) {
     console.error("Create manual attendance error:", error);
@@ -1109,6 +1418,8 @@ const createManualAttendance = async (req: Request, res: Response) => {
       error?.message || "error.internal_server_error",
       error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
     );
+  } finally {
+    await releaseLock(lock);
   }
 };
 
