@@ -160,7 +160,7 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
     );
 
     const companyId = resolveSiteCompanyId(adminData, siteDetails, editReport, profileData);
-    const companyName = resolveSiteCompanyName(adminData, siteDetails, profileData);
+    const companyName = resolveSiteCompanyName(adminData, siteDetails, profileData, editReport);
     const userId = adminData?._id || adminData?.id || "";
     const isCompanyContextLoading = isSiteUser && (isSiteDetailsFetching || isProfileFetching) && !companyId;
 
@@ -334,18 +334,13 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
                   accessorKey: "company",
                   header: t("incident_report.company_information"),
                   cell: ({ row }) => {
-                      const name = row.original.company?.name || "-";
-                      const id =
-                          row.original.company?._id ||
-                          row.original.companyId ||
-                          row.original.company?.companyId ||
+                      const name =
+                          row.original.company?.companyDetails?.companyName ||
+                          row.original.company?.companyName ||
+                          row.original.company?.name ||
+                          companyName ||
                           "-";
-                      return (
-                          <div>
-                              <div>{name}</div>
-                              <div className="text-xs text-muted-foreground">{id}</div>
-                          </div>
-                      );
+                      return <div>{name}</div>;
                   },
               },
               {

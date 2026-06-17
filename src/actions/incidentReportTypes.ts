@@ -60,6 +60,10 @@ export interface IncidentReportPayload {
         _id?: string;
         name?: string;
         companyId?: string;
+        companyName?: string;
+        companyDetails?: {
+            companyName?: string;
+        };
     };
     guard?: {
         _id?: string;

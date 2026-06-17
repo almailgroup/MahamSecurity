@@ -141,14 +141,6 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
    };
    useEffect(() => {
       if (isAuthenticated && permissionReady) {
-         if (
-            !adminData?.userType &&
-            cleanPathname !== `/dashboard` &&
-            cleanPathname !== `/permission_denied` &&
-            !path?.includes("/auth")
-         ) {
-            return;
-         }
          handleRoutePermissions();
       }
    }, [isAuthenticated, path, route, permissionReady, adminData, permissions, webUser]);

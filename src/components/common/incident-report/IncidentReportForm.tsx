@@ -289,9 +289,10 @@ const IncidentReportForm = ({
                     </label>
                     <Input
                         id="companyName"
-                        value={companyName || companyId}
+                        value={companyName || "-"}
                         disabled
-                        className="input-class h-10 text-sm bg-muted"
+                        readOnly
+                        className="input-class h-10 text-sm bg-muted/40 text-muted-foreground opacity-70 cursor-not-allowed"
                     />
                 </div>
 

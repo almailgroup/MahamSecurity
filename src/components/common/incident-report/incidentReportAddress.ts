@@ -146,21 +146,52 @@ export const resolveSiteCompanyId = (
 export const resolveSiteCompanyName = (
     adminData: any,
     siteDetails?: Record<string, unknown> | null,
-    profileData?: Record<string, unknown> | null
+    profileData?: Record<string, unknown> | null,
+    editData?: {
+        company?: {
+            name?: string;
+            companyName?: string;
+            companyDetails?: { companyName?: string };
+        };
+    } | null
 ): string => {
     const fromCompanyField = (company: unknown): string => {
         if (!company || typeof company !== "object") {
             return "";
         }
 
-        return (company as { name?: string }).name || "";
+        const companyRecord = company as {
+            name?: string;
+            companyName?: string;
+            companyDetails?: { companyName?: string };
+        };
+
+        return (
+            companyRecord.companyDetails?.companyName ||
+            companyRecord.companyName ||
+            companyRecord.name ||
+            ""
+        );
+    };
+
+    const fromRecord = (record?: Record<string, unknown> | null): string => {
+        if (!record) {
+            return "";
+        }
+
+        return (
+            fromCompanyField(record.company) ||
+            (record.companyDetails as { companyName?: string } | undefined)?.companyName ||
+            (record.companyName as string | undefined) ||
+            ""
+        );
     };
 
     return (
-        fromCompanyField(siteDetails?.company) ||
-        fromCompanyField(profileData?.company) ||
-        fromCompanyField(adminData?.company) ||
-        (adminData?.companyName as string | undefined) ||
+        fromRecord(siteDetails) ||
+        fromRecord(profileData) ||
+        fromRecord(adminData) ||
+        fromCompanyField(editData?.company) ||
         ""
     );
 };
