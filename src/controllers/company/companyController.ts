@@ -26,6 +26,7 @@ import { getCompanyId } from "../../utils/helper/userHelper";
 import { AvailabilitySetting } from "../../models/availabilitySettingModel";
 import { sendEmailAndPwdUser } from "../../email";
 import { CompnaySetting } from "../../models/SettingModel";
+import { createDefaultCompanyRoles } from "../../utils/helper/roleHelper";
 dotenv.config();
 
 // Create Company
@@ -99,6 +100,8 @@ export const createCompany = async (req: Request, res: Response) => {
             },
             { new: true, upsert: true, runValidators: true }
         );
+
+        await createDefaultCompanyRoles(company._id);
 
         await sendEmailAndPwdUser(email, password, name, cmpName, email, UserType.COMPANY);
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "company.Company_created");
