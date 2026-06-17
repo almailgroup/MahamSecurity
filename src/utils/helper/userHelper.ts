@@ -255,15 +255,6 @@ export async function guardNumberExistsInCompany(
   return !!existingUser;
 }
 
-/** True if another guard profile already uses this guardNumber within the same company (excludes the guard user being updated). */
-export async function guardNumberExistsForOtherGuard(
-  guardNumber: string | undefined,
-  currentGuardUserId: string,
-  companyId: string | Types.ObjectId
-): Promise<boolean> {
-  return guardNumberExistsInCompany(companyId, guardNumber, currentGuardUserId);
-}
-
 export async function checkAvailable(data: string, type: number): Promise<{ status: boolean }> {
   // type: 1 = mobile, 2 = email
   try {
