@@ -98,7 +98,7 @@ const buildListRequestParams = ({
     return params;
 };
 
-const handleIncidentReportApiError = (response: any, t: (key: string) => string) => {
+const handleIncidentReportListApiError = (response: any, t: (key: string) => string) => {
     if (response?.errorCode === 406) {
         toast.error(t("incident_report.load_failed"));
         return;
@@ -133,7 +133,7 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
         async () => {
             const response = await getOneSite(siteId);
             if (response?.status === 2) {
-                handleIncidentReportApiError(response, t);
+                return undefined;
             }
             return response?.data;
         },
@@ -148,7 +148,7 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
         async () => {
             const response = await getProfile();
             if (response?.status === 2) {
-                handleIncidentReportApiError(response, t);
+                return undefined;
             }
             return response?.data;
         },
@@ -170,7 +170,7 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
                 isSiteContext ? { siteId: contextId } : {}
             );
             if (response?.status === 2) {
-                handleIncidentReportApiError(response, t);
+                return [];
             }
             return response?.data;
         },
@@ -217,7 +217,8 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
             const response = await listIncidentReportsApi(listRequestParams);
 
             if (response?.status === 2) {
-                handleIncidentReportApiError(response, t);
+                handleIncidentReportListApiError(response, t);
+                throw new Error("incident-reports-list-failed");
             }
 
             setTotal(response?.meta?.total || 0);
