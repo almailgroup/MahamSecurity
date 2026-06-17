@@ -2551,21 +2551,21 @@ export const IncidentReportValidationSchema = (t: any) =>
          subject: z
             .string()
             .trim()
-            .min(1, { message: t("incident_report.subject_required") })
-            .min(2, { message: t("incident_report.subject_min") })
-            .max(200, { message: t("incident_report.subject_max") }),
+            .max(200, { message: t("incident_report.subject_max") })
+            .refine((val) => val !== "", { message: t("incident_report.subject_required") })
+            .refine((val) => val.length >= 2, { message: t("incident_report.subject_min") }),
          description: z
             .string()
             .trim()
-            .min(1, { message: t("incident_report.description_required") })
-            .min(5, { message: t("incident_report.description_min") })
-            .max(2000, { message: t("incident_report.description_max") }),
+            .max(2000, { message: t("incident_report.description_max") })
+            .refine((val) => val !== "", { message: t("incident_report.description_required") })
+            .refine((val) => val.length >= 5, { message: t("incident_report.description_min") }),
          address: z
             .string()
             .trim()
-            .min(1, { message: t("site.address_required") })
-            .min(2, { message: t("site.address_min") })
-            .max(255, { message: t("site.address_max_length") }),
+            .max(255, { message: t("site.address_max_length") })
+            .refine((val) => val !== "", { message: t("incident_report.full_address_required") })
+            .refine((val) => val.length >= 2, { message: t("site.address_min") }),
          latitude: z.string().optional(),
          longitude: z.string().optional(),
       })
@@ -2575,10 +2575,16 @@ export const IncidentReportValidationSchema = (t: any) =>
          const hasLat = latStr !== "";
          const hasLng = lngStr !== "";
          if (hasLat !== hasLng) {
+            const message = t("site.latitude_longitude_both");
             ctx.addIssue({
                code: z.ZodIssueCode.custom,
-               message: t("site.latitude_longitude_both"),
+               message,
                path: ["latitude"],
+            });
+            ctx.addIssue({
+               code: z.ZodIssueCode.custom,
+               message,
+               path: ["longitude"],
             });
             return;
          }

@@ -1958,6 +1958,7 @@
     "subject_required": "موضوع درکار ہے",
     "subject_min": "موضوع کم از کم 2 حروف کا ہونا چاہیے",
     "subject_max": "موضوع 200 حروف سے زیادہ نہیں ہونا چاہیے",
+    "full_address_required": "مکمل پتہ درکار ہے",
     "description_required": "تفصیل درکار ہے",
     "description_min": "تفصیل کم از کم 5 حروف کی ہونی چاہیے",
     "description_max": "تفصیل 2000 حروف سے زیادہ نہیں ہونی چاہیے",

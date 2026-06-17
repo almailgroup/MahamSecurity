@@ -1959,6 +1959,7 @@
     "subject_required": "الموضوع مطلوب",
     "subject_min": "يجب أن يكون الموضوع على الأقل حرفين",
     "subject_max": "يجب ألا يتجاوز الموضوع 200 حرف",
+    "full_address_required": "العنوان الكامل مطلوب",
     "description_required": "الوصف مطلوب",
     "description_min": "يجب أن يكون الوصف على الأقل 5 أحرف",
     "description_max": "يجب ألا يتجاوز الوصف 2000 حرف",

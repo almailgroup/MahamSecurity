@@ -1888,6 +1888,7 @@
     "subject_required": "Betreff ist erforderlich",
     "subject_min": "Betreff muss mindestens 2 Zeichen lang sein",
     "subject_max": "Betreff darf maximal 200 Zeichen lang sein",
+    "full_address_required": "Vollständige Adresse ist erforderlich",
     "description_required": "Beschreibung ist erforderlich",
     "description_min": "Beschreibung muss mindestens 5 Zeichen lang sein",
     "description_max": "Beschreibung darf maximal 2000 Zeichen lang sein",
