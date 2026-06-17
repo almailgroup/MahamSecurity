@@ -14,6 +14,7 @@ import { GuardSearchSelect } from "@/components/common/guard/GuardSearchSelect";
 import { deleteIncidentReportApi, listIncidentReportsApi } from "@/actions/incidentReportAction";
 import type { IncidentReportListPayload, IncidentReportPayload } from "@/actions/incidentReportTypes";
 import { getGuardList } from "@/actions/authAction";
+import { getOneSite } from "@/actions/siteAction";
 import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
@@ -28,7 +29,7 @@ import {
     hasIncidentReportResponse,
     isIncidentReportClosedByCompany,
 } from "./incidentReportStatus";
-import { resolveIncidentReportAddressText } from "./incidentReportAddress";
+import { resolveIncidentReportAddressText, resolveSiteCompanyId } from "./incidentReportAddress";
 
 interface IncidentReportListProps {
     t: (key: string) => string;
@@ -117,11 +118,23 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
     const isSiteUser = adminData?.userType === UserType.SITES;
     const { isSiteContext, contextId } = resolveListContextId(adminData);
     const siteId = isSiteUser ? contextId : adminData?.siteId || adminData?.site?._id || "";
-    const companyId =
-        adminData?.companyId ||
-        adminData?.company?._id ||
-        adminData?.company?.companyId ||
-        "";
+
+    const { data: siteDetails } = useQuery(
+        useMemo(() => ["site-details-for-incident-reports", siteId], [siteId]),
+        async () => {
+            const response = await getOneSite(siteId);
+            if (response?.status === 2) {
+                handleApiError(response);
+            }
+            return response?.data;
+        },
+        {
+            enabled: isSiteUser && !!siteId,
+            refetchOnWindowFocus: false,
+        }
+    );
+
+    const companyId = resolveSiteCompanyId(adminData, siteDetails, editReport);
 
     const { data: guardData, isFetching: isGuardListFetching } = useQuery(
         useMemo(() => ["guard-list-for-incident-reports", isSiteContext, contextId], [isSiteContext, contextId]),

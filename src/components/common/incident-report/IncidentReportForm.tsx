@@ -24,7 +24,11 @@ import type {
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { IncidentReportValidationSchema } from "@/validation/validations";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
-import { resolveIncidentReportAddressText } from "./incidentReportAddress";
+import {
+    buildIncidentReportAddressPayload,
+    resolveIncidentReportAddressCoordinates,
+    resolveIncidentReportAddressText,
+} from "./incidentReportAddress";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
@@ -52,6 +56,11 @@ const IncidentReportForm = ({
 }: IncidentReportFormProps) => {
     const [btnLoading, setBtnLoading] = useState(false);
     const isEditing = Boolean(editData?._id);
+    const editCoordinates = resolveIncidentReportAddressCoordinates(
+        editData?.address,
+        editData?.latitude,
+        editData?.longitude
+    );
 
     const { mutateAsync: submitAddReportApi } = useMutation(
         async (data: AddIncidentReportPayload) => addIncidentReportApi(data)
@@ -68,14 +77,19 @@ const IncidentReportForm = ({
             subject: editData?.subject || editData?.title || "",
             description: editData?.description || "",
             address: resolveIncidentReportAddressText(editData?.address),
-            latitude: editData?.latitude != null ? String(editData.latitude) : "",
-            longitude: editData?.longitude != null ? String(editData.longitude) : "",
+            latitude: editCoordinates.latitude,
+            longitude: editCoordinates.longitude,
             document: [] as any[],
             removeDocument: [] as string[],
         },
         validateOnBlur: false,
         validate: createZodValidator(IncidentReportValidationSchema(t)),
         onSubmit: async (values) => {
+            if (!companyId) {
+                toast.error(t("incident_report.missing_context"));
+                return;
+            }
+
             setBtnLoading(true);
 
             try {
@@ -114,16 +128,21 @@ const IncidentReportForm = ({
                 const latitude = values.latitude.trim();
                 const longitude = values.longitude.trim();
                 const combinedDocuments = [...formattedExistingFiles, ...uploadedFileObjects];
+                const addressPayload = buildIncidentReportAddressPayload({
+                    fullAddress: values.address,
+                    latitude,
+                    longitude,
+                    existingAddress: editData?.address,
+                });
 
                 if (isEditing && editData?._id) {
                     const payload: UpdateIncidentReportPayload = {
                         incidentReportId: editData._id,
+                        companyId,
                         guardId: values.guardId,
                         subject: values.subject.trim(),
                         description: values.description.trim(),
-                        address: values.address.trim(),
-                        latitude: latitude || undefined,
-                        longitude: longitude || undefined,
+                        address: addressPayload,
                         document: combinedDocuments,
                         removeDocument: values.removeDocument,
                     };
@@ -142,9 +161,7 @@ const IncidentReportForm = ({
                         guardId: values.guardId,
                         subject: values.subject.trim(),
                         description: values.description.trim(),
-                        address: values.address.trim(),
-                        latitude: latitude || undefined,
-                        longitude: longitude || undefined,
+                        address: addressPayload,
                         siteId,
                         companyId,
                         document: combinedDocuments,
@@ -359,7 +376,11 @@ const IncidentReportForm = ({
                     </div>
                 </div>
 
-                <Button type="submit" disabled={btnLoading || guardsLoading} className="w-full">
+                <Button
+                    type="submit"
+                    disabled={btnLoading || guardsLoading || !companyId}
+                    className="w-full"
+                >
                     {btnLoading ? (
                         <>
                             <Loader className="w-4 h-4 animate-spin mr-2" />

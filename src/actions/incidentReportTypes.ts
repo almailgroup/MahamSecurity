@@ -33,7 +33,10 @@ export const DEFAULT_INCIDENT_REPORT_STATUS = IncidentReportStatus.OPEN;
 
 export interface IncidentReportAddress {
     fullAddress?: string;
+    displayAddress?: string;
     country?: string;
+    latitude?: string | number;
+    longitude?: string | number;
 }
 
 export interface IncidentReportPayload {
@@ -92,9 +95,7 @@ export interface CreateIncidentReportPayload {
 export interface AddIncidentReportPayload {
     subject: string;
     description: string;
-    address: string;
-    latitude?: string;
-    longitude?: string;
+    address: IncidentReportAddress;
     companyId: string;
     siteId: string;
     guardId: string;
@@ -105,9 +106,8 @@ export interface UpdateIncidentReportPayload {
     incidentReportId: string;
     subject: string;
     description: string;
-    address: string;
-    latitude?: string;
-    longitude?: string;
+    address: IncidentReportAddress;
+    companyId: string;
     guardId: string;
     document?: IncidentReportDocument[];
     removeDocument?: string[];
