@@ -55,7 +55,10 @@ const IncidentReportViewDetails = ({
                 <p className="text-sm font-medium text-muted-foreground mb-2">
                     {t("incident_report.documents_attachments")}
                 </p>
-                <IncidentReportAttachments documents={report.document} t={t} />
+                <IncidentReportAttachments
+                    documents={report?.document || report?.siteResponse?.document || report?.companyResponse?.document || []}
+                    t={t}
+                />
             </div>
 
             <IncidentReportResponseSection

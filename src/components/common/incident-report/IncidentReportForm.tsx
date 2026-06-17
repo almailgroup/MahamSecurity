@@ -314,19 +314,6 @@ const IncidentReportForm = ({
         <FormikProvider value={formik}>
             <form onSubmit={handleFormSubmit} className="space-y-5">
                 <div>
-                    <label htmlFor="companyName" className="block text-sm font-medium mb-1">
-                        {t("incident_report.company_name")}
-                    </label>
-                    <Input
-                        id="companyName"
-                        value={companyName || "-"}
-                        disabled
-                        readOnly
-                        className="input-class h-10 text-sm bg-muted/40 text-muted-foreground opacity-70 cursor-not-allowed"
-                    />
-                </div>
-
-                <div>
                     <label htmlFor="guardId" className="block text-sm font-medium mb-1">
                         {t("guard_module.guard_name")}
                         <span className="text-muted-foreground font-normal">
@@ -406,7 +393,7 @@ const IncidentReportForm = ({
                     </label>
                     <Textarea
                         id="address"
-                        placeholder={t("site.enter_full_address")}
+                        placeholder={t("guard_module.enter_full_address")}
                         rows={2}
                         {...getFieldProps("address")}
                     />
