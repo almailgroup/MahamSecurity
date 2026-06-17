@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { devtools, persist } from "zustand/middleware";
+import { queryClient } from "@/react-query";
 
 export interface AuthStoreProps {
     isAuthenticated: boolean;
@@ -53,6 +54,7 @@ export const createAuthStore = (storageKey: string) => {
                     },
 
                     removeAdminData: async () => {
+                        queryClient.clear();
                         set({
                             accessToken: "",
                             adminData: "",

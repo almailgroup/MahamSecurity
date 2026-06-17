@@ -17,7 +17,7 @@ import permissionProvider from "@/context/PermissionProvider";
 import { UserType, ProfileUpdateStatus } from "@/actions/clientCommon";
 import moment from "moment";
 import Image from "next/image";
-import { z } from "zod";
+import { profileUpdateRequestValidationSchema } from "@/validation/validations";
 import Swal from "sweetalert2";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
@@ -87,33 +87,7 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
     }
   );
 
-  const schema = z.object({
-    action: z.number(),
-    rejectionReason: z.string().trim().optional(),
-  }).superRefine((data, ctx) => {
-    if (data.action === 2) {
-      const reason = data.rejectionReason?.trim();
-      if (!reason) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: t("profile_request.rejection_reason_required"),
-          path: ["rejectionReason"],
-        });
-      } else if (reason.length < 10) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: t("profile_request.rejectionReason_too_short"),
-          path: ["rejectionReason"],
-        });
-      } else if (reason.length > 250) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: t("profile_request.rejectionReason_too_long"),
-          path: ["rejectionReason"],
-        });
-      }
-    }
-  });
+  const schema = useMemo(() => profileUpdateRequestValidationSchema(t), [t]);
 
   const formik = useFormik({
     enableReinitialize: true,
