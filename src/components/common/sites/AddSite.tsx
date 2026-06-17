@@ -1,11 +1,11 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef, useCallback } from "react";
 import dynamic from "next/dynamic";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQuery } from "react-query";
 import { toast } from "react-toastify";
-import { ArrowLeft, Loader, Mail } from "lucide-react";
+import { ArrowLeft, Loader } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { createZodValidator, handleApiError } from "@/lib/validation";
@@ -18,6 +18,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { siteValidationSchema } from "@/validation/validations";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { kmInputToMetersForMapPreview, parseKmInputToStoredKm, sanitizeKmRadiusInput } from "@/lib/siteRadius";
+import {
+    createGuardFormSubmitHandler,
+    createGuardTextFieldProps,
+    handleGuardFormFieldInteraction,
+} from "@/components/common/guard/guardFormValidation";
 
 const SiteLocationPicker = dynamic(() => import("./SiteLocationPicker"), {
     ssr: false,
@@ -30,7 +35,8 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
     const router = useRouter();
     const [countryId, setCountryId] = useState<any>();
     const [stateId, setStateId] = useState<any>();
-
+    const [submitAttempted, setSubmitAttempted] = useState(false);
+    const formRef = useRef<HTMLFormElement>(null);
 
     const schema = siteValidationSchema(t);
 
@@ -98,7 +104,9 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
             longitude: "73.181221",
             allowedRadius: "",
         },
-        validateOnBlur: false,
+        validateOnMount: false,
+        validateOnBlur: true,
+        validateOnChange: submitAttempted,
         validate: createZodValidator(schema),
         onSubmit: async (values) => {
             setBtnLoading(true);
@@ -358,7 +366,51 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
     //     setIsModalOpen(true);
     // };
 
-    const { handleSubmit, getFieldProps, setFieldError, setFieldValue, values } = formik;
+    const {
+        handleSubmit,
+        getFieldProps,
+        setFieldError,
+        setFieldValue,
+        setFieldTouched,
+        setErrors,
+        validateForm,
+        validateField,
+        values,
+    } = formik;
+
+    const onSiteFormSubmit = useMemo(
+        () =>
+            createGuardFormSubmitHandler({
+                validateForm,
+                setErrors,
+                setFieldTouched,
+                setSubmitAttempted,
+                handleSubmit,
+                formRef,
+            }),
+        [validateForm, setErrors, setFieldTouched, handleSubmit]
+    );
+
+    const siteTextFieldHandlers = useMemo(
+        () => ({
+            setFieldValue,
+            setFieldTouched,
+            validateField,
+        }),
+        [setFieldValue, setFieldTouched, validateField]
+    );
+
+    const getSiteTextFieldProps = useCallback(
+        (fieldName: string, options?: { blockSpaces?: boolean }) =>
+            createGuardTextFieldProps(fieldName, getFieldProps as any, siteTextFieldHandlers, options),
+        [getFieldProps, siteTextFieldHandlers]
+    );
+
+    const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const value = e.target.value;
+        setFieldValue("email", value, submitAttempted);
+        setFieldTouched("email", true, false);
+    };
 
     return (
         <Card className="mb-6">
@@ -373,11 +425,17 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
             <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
                 <div className="dialog-body">
                     <FormikProvider value={formik}>
-                        <form onSubmit={handleSubmit} className="space-y-6 px-6 py-4">
+                        <form
+                            ref={formRef}
+                            onSubmit={onSiteFormSubmit}
+                            onChange={(e) => handleGuardFormFieldInteraction(setFieldTouched, e)}
+                            onBlur={(e) => handleGuardFormFieldInteraction(setFieldTouched, e)}
+                            className="space-y-6 px-6 py-4"
+                        >
                             {/* Form Fields Grid */}
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                                 {/* Name */}
-                                <div>
+                                <div data-guard-field="name">
                                     <label htmlFor="name" className="block text-md font-medium mb-2">
                                         {t("site.site_name")}
                                         <span className="text-red-600">*</span>
@@ -386,7 +444,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                         id="name"
                                         type="text"
                                         placeholder={t("site.enter_site_name")}
-                                        {...getFieldProps("name")}
+                                        {...getSiteTextFieldProps("name")}
                                         onKeyDown={(e) => {
                                             const allowedRegex = /^[a-zA-Z0-9 ]$/;
                                             if (
@@ -402,16 +460,16 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                 </div>
 
                                 {/* Email */}
-                                <div>
+                                <div data-guard-field="email">
                                     <label className="block text-md font-medium mb-2">
                                         {t("site.email")}
                                         <span className="text-red-600">*</span>
                                     </label>
                                     <InputIcon
                                         type="email"
-                                        prefixIcon={<Mail className="text-primary" />}
                                         placeholder={t("site.enter_email")}
-                                        {...getFieldProps("email")}
+                                        {...getSiteTextFieldProps("email")}
+                                        onChange={handleEmailChange}
                                         autoComplete="email"
                                         id="email"
                                     />
@@ -419,7 +477,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                 </div>
 
                                 {/* Mobile */}
-                                <div>
+                                <div data-guard-field="mobile">
                                     <label className="block text-md font-medium mb-2">
                                         {t("site.mobile")}
                                         <span className="text-red-600">*</span>
@@ -428,31 +486,30 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                         field={{
                                             name: "mobile",
                                             value: formik.values.mobile,
-                                            onChange: (value: string) => formik.setFieldValue("mobile", value),
-                                            onBlur: () => formik.setFieldTouched("mobile", true),
+                                            onChange: (value: string) => setFieldValue("mobile", value, submitAttempted),
+                                            onBlur: () => setFieldTouched("mobile", true),
                                         }}
                                     />
                                     <ErrorMessage name="mobile" component="p" className="text-red-600 text-md mt-1" />
                                 </div>
 
                                 {/* Password */}
-                                <div>
-                                    <label className="block text-md font-medium mb-2">
+                                <div data-guard-field="password">
+                                    <label htmlFor="password" className="block text-md font-medium mb-2">
                                         {t("site.password")}
                                         <span className="text-red-600">*</span>
                                     </label>
                                     <InputPassWord
-                                        type="text"
-                                        placeholder={t("site.enter_password")}
-                                        {...getFieldProps("password")}
-                                        autoComplete="new-password"
                                         id="password"
+                                        placeholder={t("site.enter_password")}
+                                        {...getSiteTextFieldProps("password", { blockSpaces: true })}
+                                        autoComplete="new-password"
                                     />
                                     <ErrorMessage name="password" component="p" className="text-red-600 text-md mt-1" />
                                 </div>
 
                                 {/* Location */}
-                                <div>
+                                <div data-guard-field="address">
                                     <label className="block text-md font-medium mb-2">
                                         {t("site.address")}
                                         <span className="text-red-600">*</span>
@@ -462,7 +519,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                             id="address"
                                             type="text"
                                             placeholder={t("site.enter_address")}
-                                            {...getFieldProps("address")}
+                                            {...getSiteTextFieldProps("address")}
                                         // disabled={locationFiledDisable}
                                         />
                                         {/* <span className="absolute top-1/2 right-4 -translate-y-1/2">
@@ -476,7 +533,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                 </div>
 
                                 {/* Country */}
-                                <div>
+                                <div data-guard-field="countryId">
                                     {/* {CountrySelect} */}
                                     <label className="block text-md font-medium mb-2">
                                         {t("site.country")}
@@ -485,14 +542,15 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                     <Select
                                         value={getFieldProps("countryId").value}
                                         onValueChange={(value) => {
-                                            setFieldValue("countryId", value);
-                                            setFieldValue("country", getCountryName(value)); // Set country name
+                                            setFieldValue("countryId", value, submitAttempted);
+                                            setFieldValue("country", getCountryName(value));
                                             setCountryId(value);
                                             setFieldValue("stateId", "");
-                                            setFieldValue("state", ""); // Clear state name
+                                            setFieldValue("state", "");
                                             setFieldValue("cityId", "");
-                                            setFieldValue("city", ""); // Clear city name
+                                            setFieldValue("city", "");
                                             setStateId(undefined);
+                                            setFieldTouched("countryId", true, false);
                                         }}
                                     >
                                         <SelectTrigger className="input-class h-10 text-md">
@@ -619,7 +677,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
 
                                 <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-5">
                                     <div className="space-y-5">
-                                        <div>
+                                        <div data-guard-field="latitude">
                                             <label htmlFor="latitude" className="block text-md font-medium mb-2">
                                                 {t("site.latitude")}
                                                 <span className="text-red-600">*</span>
@@ -629,11 +687,11 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                                 type="text"
                                                 inputMode="decimal"
                                                 placeholder={t("site.enter_latitude")}
-                                                {...getFieldProps("latitude")}
+                                                {...getSiteTextFieldProps("latitude")}
                                             />
                                             <ErrorMessage name="latitude" component="p" className="text-red-600 text-md mt-1" />
                                         </div>
-                                        <div>
+                                        <div data-guard-field="allowedRadius">
                                             <label htmlFor="allowedRadius" className="block text-md font-medium mb-2">
                                                 {t("site.allowed_radius")}
                                                 <span className="text-red-600">*</span>
@@ -643,16 +701,21 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                                 type="text"
                                                 inputMode="decimal"
                                                 placeholder={t("site.enter_allowed_radius")}
-                                                {...getFieldProps("allowedRadius")}
-                                                onChange={(e) =>
-                                                    setFieldValue("allowedRadius", sanitizeKmRadiusInput(e.target.value))
-                                                }
+                                                {...getSiteTextFieldProps("allowedRadius")}
+                                                onChange={(e) => {
+                                                    setFieldValue(
+                                                        "allowedRadius",
+                                                        sanitizeKmRadiusInput(e.target.value),
+                                                        submitAttempted
+                                                    );
+                                                    setFieldTouched("allowedRadius", true, false);
+                                                }}
                                             />
                                             <p className="text-muted-foreground text-sm mt-1">{t("site.allowed_radius_hint")}</p>
                                             <ErrorMessage name="allowedRadius" component="p" className="text-red-600 text-md mt-1" />
                                         </div>
                                     </div>
-                                    <div>
+                                    <div data-guard-field="longitude">
                                         <label htmlFor="longitude" className="block text-md font-medium mb-2">
                                             {t("site.longitude")}
                                             <span className="text-red-600">*</span>
@@ -662,7 +725,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                             type="text"
                                             inputMode="decimal"
                                             placeholder={t("site.enter_longitude")}
-                                            {...getFieldProps("longitude")}
+                                            {...getSiteTextFieldProps("longitude")}
                                         />
                                         <ErrorMessage name="longitude" component="p" className="text-red-600 text-md mt-1" />
                                     </div>
