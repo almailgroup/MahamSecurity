@@ -49,6 +49,8 @@ export interface IncidentReportPayload {
     longitude?: string | number;
     status?: IncidentReportStatus | string;
     createdAt?: string;
+    createdByType?: number;
+    createdById?: string;
     document?: IncidentReportDocument[] | string[];
     companyId?: string;
     guardId?: string;

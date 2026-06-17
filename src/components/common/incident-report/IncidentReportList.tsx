@@ -3,14 +3,14 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import type { ColumnDef } from "@tanstack/react-table";
-import { EyeIcon, MessageSquareText, Plus } from "lucide-react";
+import { EyeIcon, MessageSquareText, Plus, Edit, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { DataTable } from "../tables/DataTable";
 import Loading from "../loader";
 import { GuardSearchSelect } from "@/components/common/guard/GuardSearchSelect";
-import { listIncidentReportsApi } from "@/actions/incidentReportAction";
+import { listIncidentReportsApi, deleteIncidentReportApi } from "@/actions/incidentReportAction";
 import type { IncidentReportListPayload, IncidentReportPayload } from "@/actions/incidentReportTypes";
 import { getGuardList, getProfile } from "@/actions/authAction";
 import { getOneSite } from "@/actions/siteAction";
@@ -21,10 +21,13 @@ import { handleApiError } from "@/lib/validation";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { toast } from "react-toastify";
+import Swal from "sweetalert2";
 import IncidentReportModal from "./IncidentReportModal";
 import IncidentReportResponseModal from "./IncidentReportResponseModal";
 import IncidentReportViewResponseModal from "./IncidentReportViewResponseModal";
 import {
+    canDeleteSiteIncidentReport,
+    canEditSiteIncidentReport,
     getIncidentReportStatusInfo,
     hasIncidentReportResponse,
     isIncidentReportClosedByCompany,
@@ -274,6 +277,55 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
         setEditReport(null);
     };
 
+    const handleEditReport = (report: IncidentReportPayload) => {
+        setEditReport(report);
+        setOpenReportModal(true);
+    };
+
+    const handleDeleteReport = async (report: IncidentReportPayload) => {
+        const confirmed = await Swal.fire({
+            title: t("incident_report.delete_confirm_title"),
+            text: t("incident_report.delete_confirm_text"),
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: t("common.yes"),
+            cancelButtonText: t("common.cancel"),
+            showLoaderOnConfirm: true,
+            preConfirm: async () => {
+                try {
+                    const response = await deleteIncidentReportApi({
+                        incidentReportId: report._id,
+                    });
+
+                    if (response?.status === 2) {
+                        Swal.showValidationMessage(
+                            response.error?.error || t("common.failedToDelete")
+                        );
+                        return false;
+                    }
+
+                    return true;
+                } catch (error: any) {
+                    Swal.showValidationMessage(error.message || t("common.failedToDelete"));
+                    return false;
+                }
+            },
+            allowOutsideClick: () => !Swal.isLoading(),
+        });
+
+        if (confirmed.isConfirmed) {
+            toast.success(t("incident_report.delete_success"));
+            refetch();
+        }
+    };
+
+    const permissionContext = {
+        userType: adminData?.userType,
+        permissions,
+    };
+
     const columns: ColumnDef<IncidentReportPayload>[] = [
         {
             accessorKey: "id",
@@ -341,6 +393,14 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
                     : row.original.companyResponse;
                 const hasResponse = hasIncidentReportResponse(responseData);
                 const isClosedByCompany = isIncidentReportClosedByCompany(row.original);
+                const canEdit = canEditSiteIncidentReport({
+                    report: row.original,
+                    ...permissionContext,
+                });
+                const canDelete = canDeleteSiteIncidentReport({
+                    report: row.original,
+                    ...permissionContext,
+                });
 
                 return (
                     <TooltipProvider>
@@ -379,6 +439,38 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
                                         {hasResponse
                                             ? t("incident_report.edit_response")
                                             : t("incident_report.add_response")}
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
+                            {canEdit && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button
+                                            size="icon-sm"
+                                            variant="lightSecondary"
+                                            onClick={() => handleEditReport(row.original)}
+                                        >
+                                            <Edit size={20} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("incident_report.edit_report")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
+                            {canDelete && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button
+                                            size="icon-sm"
+                                            variant="lightDanger"
+                                            onClick={() => handleDeleteReport(row.original)}
+                                        >
+                                            <Trash2 size={20} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("general_module.delete")}</p>
                                     </TooltipContent>
                                 </Tooltip>
                             )}
@@ -473,19 +565,27 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
                 showSiteName={!isSiteUser}
             />
 
-            {isSiteUser && openReportModal && (
+            {(isSiteUser || editReport) && openReportModal && (
                 <IncidentReportModal
                     open={openReportModal}
                     close={handleCloseReportModal}
                     editData={editReport}
-                    siteId={siteId}
-                    companyId={companyId}
+                    siteId={editReport?.site?._id || siteId}
+                    companyId={
+                        editReport?.companyId ||
+                        editReport?.company?._id ||
+                        editReport?.company?.companyId ||
+                        companyId
+                    }
                     companyName={companyName}
                     userId={userId}
                     guards={guardData || []}
                     guardsLoading={isGuardListFetching || isCompanyContextLoading}
                     t={t}
-                    onSuccess={() => refetch()}
+                    onSuccess={() => {
+                        handleCloseReportModal();
+                        refetch();
+                    }}
                 />
             )}
         </>

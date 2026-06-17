@@ -1,3 +1,4 @@
+import { UserType } from "@/actions/clientCommon";
 import {
     IncidentActionStatus,
     IncidentReportStatus,
@@ -90,4 +91,55 @@ export const isIncidentReportClosedByCompany = (report: IncidentReportPayload): 
         companyAction === IncidentReportStatus.CLOSE.toLowerCase() ||
         reportStatus === IncidentReportStatus.CLOSE.toLowerCase()
     );
+};
+
+export const isSiteCreatedIncidentReport = (report: IncidentReportPayload): boolean =>
+    Number(report.createdByType) === UserType.SITES;
+
+export const canEditSiteIncidentReport = ({
+    report,
+    userType,
+    permissions,
+}: {
+    report: IncidentReportPayload;
+    userType?: number;
+    permissions: string[];
+}): boolean => {
+    if (!isSiteCreatedIncidentReport(report) || isIncidentReportClosedByCompany(report)) {
+        return false;
+    }
+
+    if (userType === UserType.SITES) {
+        return true;
+    }
+
+    if (userType === UserType.COMPANY || userType === UserType.SUPERVISOR) {
+        return permissions.includes("incident_report_edit");
+    }
+
+    return false;
+};
+
+export const canDeleteSiteIncidentReport = ({
+    report,
+    userType,
+    permissions,
+}: {
+    report: IncidentReportPayload;
+    userType?: number;
+    permissions: string[];
+}): boolean => {
+    if (!isSiteCreatedIncidentReport(report) || isIncidentReportClosedByCompany(report)) {
+        return false;
+    }
+
+    if (userType === UserType.SITES) {
+        return true;
+    }
+
+    if (userType === UserType.COMPANY || userType === UserType.SUPERVISOR) {
+        return permissions.includes("incident_report_delete");
+    }
+
+    return false;
 };
