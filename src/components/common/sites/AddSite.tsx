@@ -8,7 +8,7 @@ import { toast } from "react-toastify";
 import { ArrowLeft, Loader } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
-import { createZodValidator, handleApiError } from "@/lib/validation";
+import { handleApiError } from "@/lib/validation";
 import { citiesList, countriesList, stateList } from "@/actions/authAction";
 import { addSite } from "@/actions/siteAction";
 import { InputIcon } from "@/components/ui/input-icon";
@@ -42,10 +42,26 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
     const [stateId, setStateId] = useState<any>();
     const [submitAttempted, setSubmitAttempted] = useState(false);
     const formRef = useRef<HTMLFormElement>(null);
-    const mobileFieldFocusedRef = useRef(false);
+    const mobileSyncSuppressedRef = useRef(true);
 
     const schema = siteValidationSchema(t);
-    const siteFieldValidator = useMemo(() => createZodValidator(schema), [schema]);
+    const siteFieldValidator = useMemo(() => {
+        return async (formValues: Record<string, unknown>) => {
+            try {
+                schema.parse(formValues);
+                return {};
+            } catch (error: unknown) {
+                const issues = (error as { issues?: { path: (string | number)[]; message: string }[] })?.issues ?? [];
+                return issues.reduce<Record<string, string>>((acc, issue) => {
+                    const field = issue.path?.[0];
+                    if (field !== undefined && field !== null) {
+                        acc[String(field)] = issue.message;
+                    }
+                    return acc;
+                }, {});
+            }
+        };
+    }, [schema]);
 
     // country list
     const { data: countriesData, isFetching: countryFetching } = useQuery(
@@ -441,26 +457,34 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
         void validateSiteField("email", value);
     };
 
+    const markMobileUserInteracted = useCallback(() => {
+        mobileSyncSuppressedRef.current = false;
+    }, []);
+
     const handleMobileFieldValueChange = useCallback(
         (value: string) => {
-            setFieldValue("mobile", value, false);
+            if (!isDialCodeOnlyMobileValue(value)) {
+                mobileSyncSuppressedRef.current = false;
+            }
 
-            if (isDialCodeOnlyMobileValue(value) && !mobileFieldFocusedRef.current && !submitAttempted) {
-                setFieldError("mobile", undefined);
+            if (isDialCodeOnlyMobileValue(value) && mobileSyncSuppressedRef.current && !submitAttempted) {
                 return;
             }
 
+            setFieldValue("mobile", value, false);
             setFieldTouched("mobile", true, false);
             void validateSiteField("mobile", value);
         },
-        [setFieldValue, setFieldError, setFieldTouched, validateSiteField, submitAttempted]
+        [setFieldValue, setFieldTouched, validateSiteField, submitAttempted]
     );
 
     const handleMobileBlur = useCallback(() => {
-        setFieldTouched("mobile", true, false);
-        if (mobileFieldFocusedRef.current || submitAttempted) {
-            void validateSiteField("mobile", values.mobile);
+        if (mobileSyncSuppressedRef.current && !submitAttempted) {
+            return;
         }
+
+        setFieldTouched("mobile", true, false);
+        void validateSiteField("mobile", values.mobile);
     }, [setFieldTouched, validateSiteField, values.mobile, submitAttempted]);
 
     return (
@@ -530,8 +554,12 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                 {/* Mobile */}
                                 <div
                                     id="mobile"
-                                    onFocusCapture={() => {
-                                        mobileFieldFocusedRef.current = true;
+                                    onPointerDown={markMobileUserInteracted}
+                                    onKeyDownCapture={markMobileUserInteracted}
+                                    onChange={(event) => {
+                                        if (mobileSyncSuppressedRef.current && !submitAttempted) {
+                                            event.stopPropagation();
+                                        }
                                     }}
                                 >
                                     <label className="block text-md font-medium mb-2">
@@ -540,7 +568,6 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                     </label>
                                     <PhoneInput
                                         field={{
-                                            name: "mobile",
                                             value: formik.values.mobile,
                                             onChange: handleMobileFieldValueChange,
                                             onBlur: handleMobileBlur,
