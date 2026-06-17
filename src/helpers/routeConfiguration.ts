@@ -307,7 +307,12 @@ export const routeArray = [
    },
    {
       routeName: "/incident-reports",
+      permissionName: [],
+      userType: [UserType.SITES],
+   },
+   {
+      routeName: "/incident-reports",
       permissionName: [{ company: ["incident_report_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR],
    }
 ];

@@ -21,6 +21,7 @@ import permissionProvider from "@/context/PermissionProvider";
 import { handleApiError } from "@/lib/validation";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { toast } from "react-toastify";
 import IncidentReportModal from "./IncidentReportModal";
 import IncidentReportResponseModal from "./IncidentReportResponseModal";
 import IncidentReportViewResponseModal from "./IncidentReportViewResponseModal";
@@ -98,6 +99,15 @@ const buildListRequestParams = ({
     return params;
 };
 
+const handleIncidentReportApiError = (response: any, t: (key: string) => string) => {
+    if (response?.errorCode === 406) {
+        toast.error(t("incident_report.load_failed"));
+        return;
+    }
+
+    handleApiError(response);
+};
+
 const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
     const [searchText, setSearchText] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
@@ -124,7 +134,7 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
         async () => {
             const response = await getOneSite(siteId);
             if (response?.status === 2) {
-                handleApiError(response);
+                handleIncidentReportApiError(response, t);
             }
             return response?.data;
         },
@@ -139,7 +149,7 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
         async () => {
             const response = await getProfile();
             if (response?.status === 2) {
-                handleApiError(response);
+                handleIncidentReportApiError(response, t);
             }
             return response?.data;
         },
@@ -161,7 +171,7 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
                 isSiteContext ? { siteId: contextId } : {}
             );
             if (response?.status === 2) {
-                handleApiError(response);
+                handleIncidentReportApiError(response, t);
             }
             return response?.data;
         },
@@ -208,7 +218,7 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
             const response = await listIncidentReportsApi(listRequestParams);
 
             if (response?.status === 2) {
-                handleApiError(response);
+                handleIncidentReportApiError(response, t);
             }
 
             setTotal(response?.meta?.total || 0);
