@@ -28,6 +28,8 @@ const modelConstants = {
   HolidaySettingModal: "HolidaySetting",
   AvailabilitySettingModal: "AvailabilitySetting",
   LeavePolicyModal: "LeavePolicy",
+  LeavePolicyV2Model: "leavepolicyv2s",
+  LeaveTypeV2Model: "leavetypev2s",
   AttendanceModel: "Attendance",
   LeaveModel: "Leave",
   DailyAttendance: "DailyAttendance",

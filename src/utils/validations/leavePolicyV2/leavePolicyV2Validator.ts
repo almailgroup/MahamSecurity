@@ -1,0 +1,117 @@
+import { z } from "zod";
+import { Request } from "express";
+import { objectIdValidator } from "../common/commonValidator";
+
+const preprocessTrimmedString = (val: unknown) =>
+    typeof val === "string" ? val.trim() : val;
+
+export const leavePolicyV2Validator = (req: Request) =>
+    z
+        .object({
+            policyName: z.preprocess(
+                preprocessTrimmedString,
+                z
+                    .string({
+                        required_error: req.t("leavePolicy1.policy_name_required"),
+                    })
+                    .min(2, req.t("leavePolicy1.policy_name_required"))
+                    .max(100, req.t("leavePolicy1.policy_name_required"))
+            ),
+            leaveYearType: z.enum(["calendar", "financial", "anniversary"], {
+                required_error: req.t("leavePolicy1.leave_year_type_required"),
+                invalid_type_error: req.t("leavePolicy1.leave_year_type_required"),
+            }),
+            financialYearStart: z
+                .union([z.string(), z.date()])
+                .optional()
+                .nullable(),
+        })
+        .superRefine((data, ctx) => {
+            if (data.leaveYearType === "financial") {
+                const start = data.financialYearStart;
+                if (
+                    start === undefined ||
+                    start === null ||
+                    (typeof start === "string" && !start.trim()) ||
+                    (typeof start === "string" && Number.isNaN(Date.parse(start)))
+                ) {
+                    ctx.addIssue({
+                        code: z.ZodIssueCode.custom,
+                        message: req.t("leavePolicy1.financial_year_start_required"),
+                        path: ["financialYearStart"],
+                    });
+                }
+            }
+        });
+
+export const leaveTypeV2Validator = (req: Request) =>
+    z
+        .object({
+            policyId: objectIdValidator(req, "policyId"),
+            leaveName: z.preprocess(
+                preprocessTrimmedString,
+                z
+                    .string({
+                        required_error: req.t("leavePolicy1.leave_name_required"),
+                    })
+                    .min(1, req.t("leavePolicy1.leave_name_required"))
+            ),
+            leaveCode: z.preprocess(
+                (val) => (typeof val === "string" ? val.trim().toUpperCase() : val),
+                z
+                    .string({
+                        required_error: req.t("leavePolicy1.leave_code_required"),
+                    })
+                    .max(10, req.t("leavePolicy1.leave_code_invalid"))
+                    .regex(/^[A-Z]+$/, req.t("leavePolicy1.leave_code_invalid"))
+            ),
+            paidType: z.enum(["paid", "unpaid"], {
+                required_error: req.t("leavePolicy1.paid_type_required"),
+                invalid_type_error: req.t("leavePolicy1.paid_type_required"),
+            }),
+            eligibleAfterMonths: z.coerce
+                .number({
+                    required_error: req.t("leavePolicy1.eligible_after_months"),
+                    invalid_type_error: req.t("leavePolicy1.eligible_after_months"),
+                })
+                .min(0, req.t("leavePolicy1.eligible_after_months")),
+            daysPerYear: z.coerce
+                .number({
+                    required_error: req.t("leavePolicy1.days_per_year_min"),
+                    invalid_type_error: req.t("leavePolicy1.days_per_year_min"),
+                })
+                .min(0.5, req.t("leavePolicy1.days_per_year_min")),
+            carryForwardDays: z.coerce.number().min(0).optional().default(0),
+            medicalDocumentRequired: z.coerce.boolean().optional().default(false),
+            advanceNoticeRequired: z.coerce.boolean().optional().default(false),
+            advanceNoticeDays: z
+                .array(
+                    z.object({
+                        leaveDays: z.coerce
+                            .number()
+                            .min(0.5, req.t("leavePolicy1.days_per_year_min")),
+                        applyBeforeDays: z.coerce
+                            .number()
+                            .int(req.t("leavePolicy1.apply_before_days_label"))
+                            .min(1, req.t("leavePolicy1.apply_before_days_label")),
+                    })
+                )
+                .optional()
+                .default([]),
+        })
+        .superRefine((data, ctx) => {
+            if (data.advanceNoticeRequired) {
+                if (!data.advanceNoticeDays || data.advanceNoticeDays.length === 0) {
+                    ctx.addIssue({
+                        code: z.ZodIssueCode.custom,
+                        message: req.t("leavePolicy1.notice_rules_required"),
+                        path: ["advanceNoticeDays"],
+                    });
+                }
+            }
+        });
+
+export default {
+    leavePolicyV2Validator,
+    leaveTypeV2Validator,
+};
