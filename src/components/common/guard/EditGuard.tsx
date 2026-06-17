@@ -616,6 +616,34 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         () => toCompanyTimezoneDate(values.joinDate) || parseGuardDate(values.joinDate),
         [values.joinDate, companyTimezone]
     );
+    const extendedFormValues = useMemo(
+        () => ({
+            civilId: values.civilId || "",
+            civilIdExpiryDate:
+                toCompanyTimezoneDate(values.civilIdExpiryDate) ?? values.civilIdExpiryDate ?? null,
+            passportNumber: values.passportNumber || "",
+            passportExpiryDate:
+                toCompanyTimezoneDate(values.passportExpiryDate) ?? values.passportExpiryDate ?? null,
+            drivingLicence: values.drivingLicence || "",
+            drivingLicenceExpiryDate:
+                toCompanyTimezoneDate(values.drivingLicenceExpiryDate) ??
+                values.drivingLicenceExpiryDate ??
+                null,
+            qualification: values.qualification || "",
+            experience: values.experience ?? "",
+        }),
+        [
+            values.civilId,
+            values.civilIdExpiryDate,
+            values.passportNumber,
+            values.passportExpiryDate,
+            values.drivingLicence,
+            values.drivingLicenceExpiryDate,
+            values.qualification,
+            values.experience,
+            companyTimezone,
+        ]
+    );
 
     const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
@@ -1501,22 +1529,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                         <GuardExtendedFormFields
                                             t={t}
-                                            values={{
-                                                civilId: values.civilId || "",
-                                                civilIdExpiryDate:
-                                                    toCompanyTimezoneDate(values.civilIdExpiryDate) ??
-                                                    values.civilIdExpiryDate ?? null,
-                                                passportNumber: values.passportNumber || "",
-                                                passportExpiryDate:
-                                                    toCompanyTimezoneDate(values.passportExpiryDate) ??
-                                                    values.passportExpiryDate ?? null,
-                                                drivingLicence: values.drivingLicence || "",
-                                                drivingLicenceExpiryDate:
-                                                    toCompanyTimezoneDate(values.drivingLicenceExpiryDate) ??
-                                                    values.drivingLicenceExpiryDate ?? null,
-                                                qualification: values.qualification || "",
-                                                experience: values.experience ?? "",
-                                            }}
+                                            values={extendedFormValues}
                                             setFieldValue={setFieldValue}
                                             setFieldTouched={setFieldTouched}
                                             setFieldError={setFieldError}

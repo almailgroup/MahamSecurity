@@ -1,6 +1,6 @@
 "use client";
 
-import { memo } from "react";
+import { memo, useMemo } from "react";
 import { ErrorMessage } from "formik";
 import { Input } from "@/components/ui/input";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
@@ -48,7 +48,7 @@ export const GuardExtendedFormFields = memo(function GuardExtendedFormFields({
     getFieldErrorClass,
 }: GuardExtendedFormFieldsProps)  {
     const fieldErrorClass = (fieldName: string) => getFieldErrorClass?.(fieldName) ?? "";
-    const minExpiryDate = today;
+    const minExpiryDate = useMemo(() => today, [today.getTime()]);
     const touchField = (field: string) => {
         if (setFieldTouched) {
             markGuardFieldTouched(setFieldTouched, field);
@@ -61,6 +61,19 @@ export const GuardExtendedFormFields = memo(function GuardExtendedFormFields({
         const parsed = new Date(d);
         return isNaN(parsed.getTime()) ? undefined : parsed;
     };
+
+    const civilIdExpiryDateValue = useMemo(
+        () => parseDate(values.civilIdExpiryDate),
+        [values.civilIdExpiryDate]
+    );
+    const drivingLicenceExpiryDateValue = useMemo(
+        () => parseDate(values.drivingLicenceExpiryDate),
+        [values.drivingLicenceExpiryDate]
+    );
+    const passportExpiryDateValue = useMemo(
+        () => parseDate(values.passportExpiryDate),
+        [values.passportExpiryDate]
+    );
 
     const handleExpiryChange = (field: string) => (date: Date | undefined) => {
         setFieldValue(field, date ?? null);
@@ -148,7 +161,7 @@ export const GuardExtendedFormFields = memo(function GuardExtendedFormFields({
                         {t("guard_module.civil_id_expiry")}
                     </label>
                     <AdvanceDatePicker
-                        date={parseDate(values.civilIdExpiryDate)}
+                        date={civilIdExpiryDateValue}
                         onDateChange={handleExpiryChange("civilIdExpiryDate")}
                         placeholder={t("date_time_picker.placeholder")}
                         minDate={minExpiryDate}
@@ -186,7 +199,7 @@ export const GuardExtendedFormFields = memo(function GuardExtendedFormFields({
                         {t("guard_module.driving_licence_expiry")}
                     </label>
                     <AdvanceDatePicker
-                        date={parseDate(values.drivingLicenceExpiryDate)}
+                        date={drivingLicenceExpiryDateValue}
                         onDateChange={handleExpiryChange("drivingLicenceExpiryDate")}
                         placeholder={t("date_time_picker.placeholder")}
                         minDate={minExpiryDate}
@@ -238,7 +251,7 @@ export const GuardExtendedFormFields = memo(function GuardExtendedFormFields({
                         {requiredPassport && <span className="text-red-600">*</span>}
                     </label>
                     <AdvanceDatePicker
-                        date={parseDate(values.passportExpiryDate)}
+                        date={passportExpiryDateValue}
                         onDateChange={handleExpiryChange("passportExpiryDate")}
                         placeholder={t("date_time_picker.placeholder")}
                         minDate={minExpiryDate}
