@@ -1780,6 +1780,8 @@
     "requested_value": "Angeforderter Wert",
     "rejection_reason": "Ablehnungsgrund",
     "rejection_reason_required": "Bitte geben Sie einen Ablehnungsgrund an.",
+    "rejectionReason_too_short": "Der Ablehnungsgrund muss mindestens 10 Zeichen lang sein.",
+    "rejectionReason_too_long": "Der Ablehnungsgrund darf 250 Zeichen nicht überschreiten.",
     "approve_success": "Profilaktualisierungsanfrage erfolgreich genehmigt",
     "reject_success": "Profilaktualisierungsanfrage erfolgreich abgelehnt",
     "approve_confirm_title": "Sind Sie sicher?",

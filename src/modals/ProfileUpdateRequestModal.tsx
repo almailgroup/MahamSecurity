@@ -89,14 +89,30 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
 
   const schema = z.object({
     action: z.number(),
-    rejectionReason: z.string().trim().optional().refine((val) => {
-      if (formik.values.action === 2) {
-        return val && val.length > 0;
+    rejectionReason: z.string().trim().optional(),
+  }).superRefine((data, ctx) => {
+    if (data.action === 2) {
+      const reason = data.rejectionReason?.trim();
+      if (!reason) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: t("profile_request.rejection_reason_required"),
+          path: ["rejectionReason"],
+        });
+      } else if (reason.length < 10) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: t("profile_request.rejectionReason_too_short"),
+          path: ["rejectionReason"],
+        });
+      } else if (reason.length > 250) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: t("profile_request.rejectionReason_too_long"),
+          path: ["rejectionReason"],
+        });
       }
-      return true;
-    }, {
-      message: t("profile_request.rejection_reason_required"),
-    }),
+    }
   });
 
   const formik = useFormik({

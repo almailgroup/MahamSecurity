@@ -1831,6 +1831,8 @@
     "requested_value": "القيمة المطلوبة",
     "rejection_reason": "سبب الرفض",
     "rejection_reason_required": "يرجى تقديم سبب للرفض.",
+    "rejectionReason_too_short": "سبب الرفض يجب أن يكون 10 أحرف على الأقل.",
+    "rejectionReason_too_long": "سبب الرفض لا يمكن أن يتجاوز 250 حرفاً.",
     "approve_success": "تمت الموافقة على طلب تحديث الملف الشخصي بنجاح",
     "reject_success": "تم رفض طلب تحديث الملف الشخصي بنجاح",
     "approve_confirm_title": "هل أنت متأكد؟",
