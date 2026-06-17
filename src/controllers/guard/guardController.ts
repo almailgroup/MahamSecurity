@@ -55,303 +55,303 @@ import { requiresCivilIdExpiryDate } from "../../utils/validations/common/common
 const CLEARED_SITE_FILTER_VALUES = new Set(["", "all", "null", "undefined", "none"]);
 
 // Create gaurd
-  async function createGuard(req: Request, res: Response) {
-    const { _id: addedByUserId } = req.user as UserPayload;
-    const companyIdFromUser = await getCompanyId(req);
-    const emailForLock = String(req.body?.email ?? "").trim().toLowerCase();
-    const mobileForLock = String(req.body?.mobile ?? "").trim();
-    const guardNumberForLock = String(req.body?.guardNumber ?? "").trim().toLowerCase();
+async function createGuard(req: Request, res: Response) {
+  const { _id: addedByUserId } = req.user as UserPayload;
+  const companyIdFromUser = await getCompanyId(req);
+  const emailForLock = String(req.body?.email ?? "").trim().toLowerCase();
+  const mobileForLock = String(req.body?.mobile ?? "").trim();
+  const guardNumberForLock = String(req.body?.guardNumber ?? "").trim().toLowerCase();
 
-    const emailLockKey = `lock:createGuard:${emailForLock}`;
-    const mobileLockKey = `lock:createGuard:mobile:${mobileForLock}`;
-    const guardNumberLockKey = `lock:createGuard:guardNumber:${companyIdFromUser}:${guardNumberForLock}`;
+  const emailLockKey = `lock:createGuard:${emailForLock}`;
+  const mobileLockKey = `lock:createGuard:mobile:${mobileForLock}`;
+  const guardNumberLockKey = `lock:createGuard:guardNumber:${companyIdFromUser}:${guardNumberForLock}`;
 
-    const emailLock = await acquireLock(emailLockKey);
-    if (!emailLock) {
-      return await prepareErrorResponse(
-        req,
-        res,
-        "error.request_in_progress",
-        StatusCodes.CONFLICT
-      );
-    }
+  const emailLock = await acquireLock(emailLockKey);
+  if (!emailLock) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      "error.request_in_progress",
+      StatusCodes.CONFLICT
+    );
+  }
 
-    const mobileLock = await acquireLock(mobileLockKey);
-    if (!mobileLock) {
-      await releaseLock(emailLock);
-      return await prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
-    }
+  const mobileLock = await acquireLock(mobileLockKey);
+  if (!mobileLock) {
+    await releaseLock(emailLock);
+    return await prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
+  }
 
-    const guardNumberLock = guardNumberForLock ? await acquireLock(guardNumberLockKey) : null;
-    if (guardNumberForLock && !guardNumberLock) {
-      await releaseLock(emailLock);
-      await releaseLock(mobileLock);
-      return await prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
-    }
+  const guardNumberLock = guardNumberForLock ? await acquireLock(guardNumberLockKey) : null;
+  if (guardNumberForLock && !guardNumberLock) {
+    await releaseLock(emailLock);
+    await releaseLock(mobileLock);
+    return await prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
+  }
 
-    const session = await mongoose.startSession();
-    session.startTransaction();
+  const session = await mongoose.startSession();
+  session.startTransaction();
 
-    try {
+  try {
 
-      console.log("req.body :", req.body);
-      const {
-        name,
-        email,
-        mobile,
-        password,
-        guardNumber: guardNumberInput,
-        // language,
-        address,
-        city,
-        state,
-        country,
-        // street,
-        // zipcode,
-        countryId,
-        stateId,
-        cityId,
-        // coordinates,
-        gender,
-        dateOfBirth,
-        height,
-        weight,
-        guardType,
-        joinDate,
-        guardDocument,
-        notes,
-        profileImage,
-        // New fields
-        nationality,
-        civilId,
-        civilIdExpiryDate,
-        passportNumber,
-        passportExpiryDate,
-        drivingLicence,
-        drivingLicenceExpiryDate,
-        qualification,
-        experience,
-        siteId,
-        selfieReminderInterval,
-        weekOffDays,
-        // Present address location IDs
-        presentAddressCountryId,
-        presentAddressStateId,
-        presentAddressCityId,
-        isPresentSameAsPermanent,
-      } = req.body;
+    console.log("req.body :", req.body);
+    const {
+      name,
+      email,
+      mobile,
+      password,
+      guardNumber: guardNumberInput,
+      // language,
+      address,
+      city,
+      state,
+      country,
+      // street,
+      // zipcode,
+      countryId,
+      stateId,
+      cityId,
+      // coordinates,
+      gender,
+      dateOfBirth,
+      height,
+      weight,
+      guardType,
+      joinDate,
+      guardDocument,
+      notes,
+      profileImage,
+      // New fields
+      nationality,
+      civilId,
+      civilIdExpiryDate,
+      passportNumber,
+      passportExpiryDate,
+      drivingLicence,
+      drivingLicenceExpiryDate,
+      qualification,
+      experience,
+      siteId,
+      selfieReminderInterval,
+      weekOffDays,
+      // Present address location IDs
+      presentAddressCountryId,
+      presentAddressStateId,
+      presentAddressCityId,
+      isPresentSameAsPermanent,
+    } = req.body;
 
-      const trimmedGuardNumber =
-        guardNumberInput !== undefined && guardNumberInput !== null
-          ? String(guardNumberInput).trim()
-          : "";
-      let guardNumber: string;
-      if (!trimmedGuardNumber) {
-        guardNumber = await generateUniqueNumber(companyIdFromUser as Types.ObjectId);
-      } else {
-        if (await guardNumberExistsInCompany(companyIdFromUser as any, trimmedGuardNumber)) {
-          if (session.inTransaction()) await session.abortTransaction();
-          return await prepareErrorResponse(
-            req,
-            res,
-            "guard.Guard_number_already_exists",
-            StatusCodes.BAD_REQUEST
-          );
-        }
-        guardNumber = trimmedGuardNumber;
-      }
-
-      if (requiresCivilIdExpiryDate(civilId, civilIdExpiryDate)) {
+    const trimmedGuardNumber =
+      guardNumberInput !== undefined && guardNumberInput !== null
+        ? String(guardNumberInput).trim()
+        : "";
+    let guardNumber: string;
+    if (!trimmedGuardNumber) {
+      guardNumber = await generateUniqueNumber(companyIdFromUser as Types.ObjectId);
+    } else {
+      if (await guardNumberExistsInCompany(companyIdFromUser as any, trimmedGuardNumber)) {
         if (session.inTransaction()) await session.abortTransaction();
         return await prepareErrorResponse(
           req,
           res,
-          "validation.civil_id_expiry_required",
+          "guard.Guard_number_already_exists",
           StatusCodes.BAD_REQUEST
         );
       }
+      guardNumber = trimmedGuardNumber;
+    }
 
-
-      if (profileImage) {
-        await faceRecognitionService.validateReferenceFaceImage(profileImage);
-      }
-      const hashedPassword = bcryptPassword(password);
-      const trimmedName = name?.trim();
-      const trimmedNote = notes?.trim();
-
-      if (countryId) await countriesController.getCountryById(countryId);
-      if (stateId) await countriesController.getStateById(countryId, stateId);
-      if (cityId) await countriesController.getCityById(countryId, stateId, cityId);
-      if (nationality) await countriesController.getCountryById(nationality);
-
-      if (presentAddressCountryId) {
-        await countriesController.getCountryById(presentAddressCountryId);
-      }
-      if (presentAddressStateId) {
-        await countriesController.getStateById(
-          presentAddressCountryId,
-          presentAddressStateId
-        );
-      }
-      if (presentAddressCityId) {
-        await countriesController.getCityById(
-          presentAddressCountryId,
-          presentAddressStateId,
-          presentAddressCityId
-        );
-      }
-
-      // User creation payload
-      const userPayload = {
-        name: trimmedName,
-        email,
-        mobile,
-        profileImage: profileImage || null,
-        userType: UserType.GUARD,
-        password: hashedPassword,
-        companyId: companyIdFromUser,
-        countryId,
-        stateId: stateId || null,
-        cityId: cityId || null,
-        // location: { coordinates },
-        address: {
-          fullAddress: address,
-          city,
-          state,
-          country,
-          // street,
-          // zipCode: zipcode,
-        },
-      };
-
-      // Create user
-      const [user] = await User.create([userPayload], { session });
-
-      // Create documents if guardDocument array exists
-      const documentIds =
-        guardDocument?.length > 0
-          ? await uploadHelper.createDocumentsWithSession(guardDocument, user._id, UserDocumentType.ADD_GURD, session)
-          : [];
-
-      const resolvedPresentAddress = resolvePresentAddress(req.body);
-
-      let resolvedSelfieReminderInterval =
-        selfieReminderInterval !== undefined &&
-          selfieReminderInterval !== null &&
-          selfieReminderInterval !== ""
-          ? Number(selfieReminderInterval)
-          : undefined;
-      if (resolvedSelfieReminderInterval === undefined) {
-        resolvedSelfieReminderInterval = await getCompanySelfieReminderInterval(companyIdFromUser as any);
-      }
-
-      // Guard creation payload
-      const guardPayload = {
-        user: user._id,
-        addedBy: addedByUserId,
-        companyId: companyIdFromUser,
-        gender,
-        dateOfBirth,
-        height,
-        weight,
-        // language,
-        guardType,
-        joinDate,
-        notes: trimmedNote,
-        guardNumber,
-        // New fields
-        nationality,
-        civilId: civilId || undefined,
-        civilIdExpiryDate: civilIdExpiryDate || undefined,
-        passportNumber: passportNumber || undefined,
-        passportExpiryDate: passportExpiryDate || undefined,
-        drivingLicence: drivingLicence?.trim() || undefined,
-        drivingLicenceExpiryDate: drivingLicenceExpiryDate || undefined,
-        presentAddress: resolvedPresentAddress ?? undefined,
-        presentAddressCountryId: presentAddressCountryId || null,
-        presentAddressStateId: presentAddressStateId || null,
-        presentAddressCityId: presentAddressCityId || null,
-        isPresentSameAsPermanent: Boolean(isPresentSameAsPermanent),
-        qualification: qualification?.trim() || undefined,
-        experience: experience !== undefined && experience !== null && experience !== "" ? Number(experience) : undefined,
-        siteId: siteId || null,
-        selfieReminderInterval: resolvedSelfieReminderInterval,
-        weekOffDays: normalizeWeekOffDays(weekOffDays),
-      };
-
-      const attendanceTz = await getCompanyAttendanceTimezone(companyIdFromUser.toString());
-      const normalizedJoinDate = normalizeJoinDateToStoredInstant(joinDate, attendanceTz);
-      const [createdGuard] = await Guard.create([{ ...guardPayload, joinDate: normalizedJoinDate }], { session });
-      await upsertYearWiseWeekoffPlans(createdGuard._id, req.body.weekoffDates, attendanceTz, session);
-
-      const payrollDefaults = {
-        guard: user._id,
-        company: companyIdFromUser,
-        basicWage: 0,
-        grossWage: 0,
-        netWage: 0,
-        hourlyWage: 0,
-        overTimeWage: 0,
-        pfContribution: 0,
-        pfContributionType: 2, // 1=percentage, 2=fixed
-        bankDetails: {
-          accountNumber: "",
-          accountHolderName: "",
-          bankName: "",
-          swiftCode: "",
-        },
-      };
-
-      await PayrollSetting.create([payrollDefaults], { session });
-
-      const joinDayYmd =
-        typeof joinDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(joinDate.trim())
-          ? joinDate.trim()
-          : companyLocalDateKey(normalizedJoinDate, attendanceTz);
-      const todayCompanyYmd = companyLocalDateKey(new Date(), attendanceTz);
-      if (joinDayYmd >= todayCompanyYmd) {
-        const joinDayReferenceInstant = moment
-          .tz(`${joinDayYmd} 12:00:00`, "YYYY-MM-DD HH:mm:ss", attendanceTz)
-          .toDate();
-        await createDailyAttendanceRecord(
-          user._id.toString(),
-          companyIdFromUser.toString(),
-          joinDayReferenceInstant,
-          session
-        );
-      }
-
-      await session.commitTransaction();
-      const findCmp: any = await Company.findOne({
-        company: companyIdFromUser,
-        isDeleted: 0,
-      }).populate({ path: "company", select: "email" });
-      await sendEmailAndPwdUser(
-        email,
-        password,
-        name,
-        findCmp?.companyName,
-        findCmp?.company?.email,
-        UserType.GUARD
-      );
-      return await prepareSuccessResponse(StatusCodes.OK, req, res, "guard.Guard_created");
-    } catch (error: any) {
-      if (session.inTransaction()) {
-        await session.abortTransaction();
-      }
+    if (requiresCivilIdExpiryDate(civilId, civilIdExpiryDate)) {
+      if (session.inTransaction()) await session.abortTransaction();
       return await prepareErrorResponse(
         req,
         res,
-        error?.message || "error.internal_server_error",
-        error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        "validation.civil_id_expiry_required",
+        StatusCodes.BAD_REQUEST
       );
-    } finally {
-      session.endSession();
-      if (emailLock) await releaseLock(emailLock);
-      if (mobileLock) await releaseLock(mobileLock);
-      if (guardNumberLock) await releaseLock(guardNumberLock);
     }
+
+
+    if (profileImage) {
+      await faceRecognitionService.validateReferenceFaceImage(profileImage);
+    }
+    const hashedPassword = bcryptPassword(password);
+    const trimmedName = name?.trim();
+    const trimmedNote = notes?.trim();
+
+    if (countryId) await countriesController.getCountryById(countryId);
+    if (stateId) await countriesController.getStateById(countryId, stateId);
+    if (cityId) await countriesController.getCityById(countryId, stateId, cityId);
+    if (nationality) await countriesController.getCountryById(nationality);
+
+    if (presentAddressCountryId) {
+      await countriesController.getCountryById(presentAddressCountryId);
+    }
+    if (presentAddressStateId) {
+      await countriesController.getStateById(
+        presentAddressCountryId,
+        presentAddressStateId
+      );
+    }
+    if (presentAddressCityId) {
+      await countriesController.getCityById(
+        presentAddressCountryId,
+        presentAddressStateId,
+        presentAddressCityId
+      );
+    }
+
+    // User creation payload
+    const userPayload = {
+      name: trimmedName,
+      email,
+      mobile,
+      profileImage: profileImage || null,
+      userType: UserType.GUARD,
+      password: hashedPassword,
+      companyId: companyIdFromUser,
+      countryId,
+      stateId: stateId || null,
+      cityId: cityId || null,
+      // location: { coordinates },
+      address: {
+        fullAddress: address,
+        city,
+        state,
+        country,
+        // street,
+        // zipCode: zipcode,
+      },
+    };
+
+    // Create user
+    const [user] = await User.create([userPayload], { session });
+
+    // Create documents if guardDocument array exists
+    const documentIds =
+      guardDocument?.length > 0
+        ? await uploadHelper.createDocumentsWithSession(guardDocument, user._id, UserDocumentType.ADD_GURD, session)
+        : [];
+
+    const resolvedPresentAddress = resolvePresentAddress(req.body);
+
+    let resolvedSelfieReminderInterval =
+      selfieReminderInterval !== undefined &&
+        selfieReminderInterval !== null &&
+        selfieReminderInterval !== ""
+        ? Number(selfieReminderInterval)
+        : undefined;
+    if (resolvedSelfieReminderInterval === undefined) {
+      resolvedSelfieReminderInterval = await getCompanySelfieReminderInterval(companyIdFromUser as any);
+    }
+
+    // Guard creation payload
+    const guardPayload = {
+      user: user._id,
+      addedBy: addedByUserId,
+      companyId: companyIdFromUser,
+      gender,
+      dateOfBirth,
+      height,
+      weight,
+      // language,
+      guardType,
+      joinDate,
+      notes: trimmedNote,
+      guardNumber,
+      // New fields
+      nationality,
+      civilId: civilId || undefined,
+      civilIdExpiryDate: civilIdExpiryDate || undefined,
+      passportNumber: passportNumber || undefined,
+      passportExpiryDate: passportExpiryDate || undefined,
+      drivingLicence: drivingLicence?.trim() || undefined,
+      drivingLicenceExpiryDate: drivingLicenceExpiryDate || undefined,
+      presentAddress: resolvedPresentAddress ?? undefined,
+      presentAddressCountryId: presentAddressCountryId || null,
+      presentAddressStateId: presentAddressStateId || null,
+      presentAddressCityId: presentAddressCityId || null,
+      isPresentSameAsPermanent: Boolean(isPresentSameAsPermanent),
+      qualification: qualification?.trim() || undefined,
+      experience: experience !== undefined && experience !== null && experience !== "" ? Number(experience) : undefined,
+      siteId: siteId || null,
+      selfieReminderInterval: resolvedSelfieReminderInterval,
+      weekOffDays: normalizeWeekOffDays(weekOffDays),
+    };
+
+    const attendanceTz = await getCompanyAttendanceTimezone(companyIdFromUser.toString());
+    const normalizedJoinDate = normalizeJoinDateToStoredInstant(joinDate, attendanceTz);
+    const [createdGuard] = await Guard.create([{ ...guardPayload, joinDate: normalizedJoinDate }], { session });
+    await upsertYearWiseWeekoffPlans(createdGuard._id, req.body.weekoffDates, attendanceTz, session);
+
+    const payrollDefaults = {
+      guard: user._id,
+      company: companyIdFromUser,
+      basicWage: 0,
+      grossWage: 0,
+      netWage: 0,
+      hourlyWage: 0,
+      overTimeWage: 0,
+      pfContribution: 0,
+      pfContributionType: 2, // 1=percentage, 2=fixed
+      bankDetails: {
+        accountNumber: "",
+        accountHolderName: "",
+        bankName: "",
+        swiftCode: "",
+      },
+    };
+
+    await PayrollSetting.create([payrollDefaults], { session });
+
+    const joinDayYmd =
+      typeof joinDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(joinDate.trim())
+        ? joinDate.trim()
+        : companyLocalDateKey(normalizedJoinDate, attendanceTz);
+    const todayCompanyYmd = companyLocalDateKey(new Date(), attendanceTz);
+    if (joinDayYmd >= todayCompanyYmd) {
+      const joinDayReferenceInstant = moment
+        .tz(`${joinDayYmd} 12:00:00`, "YYYY-MM-DD HH:mm:ss", attendanceTz)
+        .toDate();
+      await createDailyAttendanceRecord(
+        user._id.toString(),
+        companyIdFromUser.toString(),
+        joinDayReferenceInstant,
+        session
+      );
+    }
+
+    await session.commitTransaction();
+    const findCmp: any = await Company.findOne({
+      company: companyIdFromUser,
+      isDeleted: 0,
+    }).populate({ path: "company", select: "email" });
+    await sendEmailAndPwdUser(
+      email,
+      password,
+      name,
+      findCmp?.companyName,
+      findCmp?.company?.email,
+      UserType.GUARD
+    );
+    return await prepareSuccessResponse(StatusCodes.OK, req, res, "guard.Guard_created");
+  } catch (error: any) {
+    if (session.inTransaction()) {
+      await session.abortTransaction();
+    }
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  } finally {
+    session.endSession();
+    if (emailLock) await releaseLock(emailLock);
+    if (mobileLock) await releaseLock(mobileLock);
+    if (guardNumberLock) await releaseLock(guardNumberLock);
   }
+}
 
 // Company wise Get all guard
 async function getAllGuards(req: Request, res: Response) {
@@ -1132,8 +1132,8 @@ async function updateGuard(req: Request, res: Response) {
       guardUpdateData.weekOffDays = normalizeWeekOffDays(weekOffDays);
     }
 
-      await User.findByIdAndUpdate(guardId, { $set: userUpdateData }, { session });
-      await Guard.findOneAndUpdate({ user: guardId }, { $set: guardUpdateData }, { upsert: true, session });
+    await User.findByIdAndUpdate(guardId, { $set: userUpdateData }, { session });
+    await Guard.findOneAndUpdate({ user: guardId }, { $set: guardUpdateData }, { upsert: true, session });
 
     if (weekoffDates !== undefined) {
       const guardDoc = await Guard.findOne({ user: guardId }, { _id: 1 }).session(session).lean();
@@ -1361,39 +1361,25 @@ function normalizePresentAddressFields(
 function resolvePresentAddress(
   body: Record<string, unknown>
 ): GuardPresentAddressPayload | null | undefined {
-  const hasPresentAddressFull = Object.prototype.hasOwnProperty.call(body, "presentAddressFull");
   const hasPresentAddress = Object.prototype.hasOwnProperty.call(body, "presentAddress");
 
-  if (!hasPresentAddressFull && !hasPresentAddress) {
+  if (!hasPresentAddress) {
     return undefined;
   }
 
   const nested = body.presentAddress;
   if (nested && typeof nested === "object" && !Array.isArray(nested)) {
     const normalized = normalizePresentAddressFields(nested as Record<string, unknown>);
-    if (Object.keys(normalized).length > 0) {
-      return normalized;
-    }
-    if (hasPresentAddress) {
-      return null;
-    }
+    return Object.keys(normalized).length > 0 ? normalized : null;
   }
 
-  if (typeof body.presentAddress === "string") {
-    const trimmed = body.presentAddress.trim();
+  if (typeof nested === "string") {
+    const trimmed = nested.trim();
     return trimmed ? { fullAddress: trimmed } : null;
   }
 
-  if (hasPresentAddressFull) {
-    const trimmed = String(body.presentAddressFull ?? "").trim();
-    return trimmed ? { fullAddress: trimmed } : null;
-  }
-
-  if (hasPresentAddress) {
-    return null;
-  }
-
-  return undefined;
+  // presentAddress was sent but as null/number/boolean/array — treat as a clear
+  return null;
 }
 
 function extractAddressFields(body: any) {
