@@ -789,6 +789,17 @@ async function getGuardById(req: Request, res: Response) {
       },
       { $unwind: { path: "$presentAddressCity", preserveNullAndEmptyArrays: true } },
 
+      // Lookup nationality country
+      {
+        $lookup: {
+          from: "countries",
+          localField: "guard.nationality",
+          foreignField: "_id",
+          as: "nationalityCountry",
+        },
+      },
+      { $unwind: { path: "$nationalityCountry", preserveNullAndEmptyArrays: true } },
+
       // Lookup siteId details
       {
         $lookup: {
@@ -856,6 +867,10 @@ async function getGuardById(req: Request, res: Response) {
           deletedAt: 1,
           // Guard-specific fields
           nationality: "$guard.nationality",
+          nationalityCountry: 1,
+          nationalityDisplay: {
+            $ifNull: ["$nationalityCountry.nationality", "$nationalityCountry.name"]
+          },
           guard: {
             gender: "$guard.gender",
             dateOfBirth: "$guard.dateOfBirth",
@@ -867,6 +882,9 @@ async function getGuardById(req: Request, res: Response) {
             addedBy: "$guard.addedBy",
             guardNumber: "$guard.guardNumber",
             nationality: "$guard.nationality",
+            nationalityDisplay: {
+              $ifNull: ["$nationalityCountry.nationality", "$nationalityCountry.name"]
+            },
             civilId: "$guard.civilId",
             civilIdExpiryDate: "$guard.civilIdExpiryDate",
             passportNumber: "$guard.passportNumber",
