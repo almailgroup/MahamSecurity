@@ -99,7 +99,7 @@ export interface AddIncidentReportPayload {
     companyId: string;
     siteId: string;
     guardId: string;
-    document?: IncidentReportDocument[];
+    documents?: IncidentReportDocument[];
 }
 
 export interface UpdateIncidentReportPayload {
@@ -109,7 +109,7 @@ export interface UpdateIncidentReportPayload {
     address: IncidentReportAddress;
     companyId: string;
     guardId: string;
-    document?: IncidentReportDocument[];
+    documents?: IncidentReportDocument[];
     removeDocument?: string[];
 }
 

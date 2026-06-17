@@ -13,7 +13,7 @@ import Loading from "../loader";
 import { GuardSearchSelect } from "@/components/common/guard/GuardSearchSelect";
 import { deleteIncidentReportApi, listIncidentReportsApi } from "@/actions/incidentReportAction";
 import type { IncidentReportListPayload, IncidentReportPayload } from "@/actions/incidentReportTypes";
-import { getGuardList } from "@/actions/authAction";
+import { getGuardList, getProfile } from "@/actions/authAction";
 import { getOneSite } from "@/actions/siteAction";
 import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
@@ -119,7 +119,7 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
     const { isSiteContext, contextId } = resolveListContextId(adminData);
     const siteId = isSiteUser ? contextId : adminData?.siteId || adminData?.site?._id || "";
 
-    const { data: siteDetails } = useQuery(
+    const { data: siteDetails, isFetching: isSiteDetailsFetching } = useQuery(
         useMemo(() => ["site-details-for-incident-reports", siteId], [siteId]),
         async () => {
             const response = await getOneSite(siteId);
@@ -134,7 +134,23 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
         }
     );
 
-    const companyId = resolveSiteCompanyId(adminData, siteDetails, editReport);
+    const { data: profileData, isFetching: isProfileFetching } = useQuery(
+        useMemo(() => ["profile-for-incident-reports"], []),
+        async () => {
+            const response = await getProfile();
+            if (response?.status === 2) {
+                handleApiError(response);
+            }
+            return response?.data;
+        },
+        {
+            enabled: isSiteUser,
+            refetchOnWindowFocus: false,
+        }
+    );
+
+    const companyId = resolveSiteCompanyId(adminData, siteDetails, editReport, profileData);
+    const isCompanyContextLoading = isSiteUser && (isSiteDetailsFetching || isProfileFetching) && !companyId;
 
     const { data: guardData, isFetching: isGuardListFetching } = useQuery(
         useMemo(() => ["guard-list-for-incident-reports", isSiteContext, contextId], [isSiteContext, contextId]),
@@ -667,7 +683,7 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
                     siteId={siteId}
                     companyId={companyId}
                     guards={guardData || []}
-                    guardsLoading={isGuardListFetching}
+                    guardsLoading={isGuardListFetching || isCompanyContextLoading}
                     t={t}
                     onSuccess={() => refetch()}
                 />

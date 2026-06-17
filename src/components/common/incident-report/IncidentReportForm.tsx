@@ -143,7 +143,7 @@ const IncidentReportForm = ({
                         subject: values.subject.trim(),
                         description: values.description.trim(),
                         address: addressPayload,
-                        document: combinedDocuments,
+                        documents: combinedDocuments,
                         removeDocument: values.removeDocument,
                     };
 
@@ -164,7 +164,7 @@ const IncidentReportForm = ({
                         address: addressPayload,
                         siteId,
                         companyId,
-                        document: combinedDocuments,
+                        documents: combinedDocuments,
                     };
 
                     const data = await submitAddReportApi(payload);

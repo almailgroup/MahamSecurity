@@ -79,16 +79,40 @@ export const buildIncidentReportAddressPayload = ({
 
 export const resolveSiteCompanyId = (
     adminData: any,
-    siteDetails?: { companyId?: string; company?: { _id?: string; companyId?: string } } | null,
-    editData?: { companyId?: string; company?: { _id?: string; companyId?: string } } | null
-): string =>
-    siteDetails?.companyId ||
-    siteDetails?.company?._id ||
-    siteDetails?.company?.companyId ||
-    adminData?.companyId ||
-    adminData?.company?._id ||
-    adminData?.company?.companyId ||
-    editData?.companyId ||
-    editData?.company?._id ||
-    editData?.company?.companyId ||
-    "";
+    siteDetails?: Record<string, unknown> | null,
+    editData?: { companyId?: string; company?: { _id?: string; companyId?: string } } | null,
+    profileData?: Record<string, unknown> | null
+): string => {
+    const fromCompanyField = (company: unknown): string => {
+        if (!company) {
+            return "";
+        }
+
+        if (typeof company === "string") {
+            return company;
+        }
+
+        if (typeof company === "object") {
+            const companyRecord = company as { _id?: string; companyId?: string; id?: string };
+            return companyRecord._id || companyRecord.companyId || companyRecord.id || "";
+        }
+
+        return "";
+    };
+
+    return (
+        (siteDetails?.companyId as string | undefined) ||
+        fromCompanyField(siteDetails?.company) ||
+        (profileData?.companyId as string | undefined) ||
+        fromCompanyField(profileData?.company) ||
+        (profileData?.parentId as string | undefined) ||
+        (profileData?.parentCompanyId as string | undefined) ||
+        (profileData?.createdBy as string | undefined) ||
+        adminData?.companyId ||
+        fromCompanyField(adminData?.company) ||
+        editData?.companyId ||
+        editData?.company?._id ||
+        editData?.company?.companyId ||
+        ""
+    );
+};
