@@ -346,7 +346,7 @@ export const updateSiteIncidentResponse = async (req: Request, res: Response) =>
 };
 
 export const createIncidentReport = async (req: Request, res: Response) => {
-    const { _id: userId } = req.user as UserPayload;
+    const { _id: userId, userType } = req.user as UserPayload;    
     const lockKey = `lock:incident-report:create:${userId}`;
     const lock = await acquireLock(lockKey);
     if (!lock) {
@@ -381,7 +381,18 @@ export const createIncidentReport = async (req: Request, res: Response) => {
         const incidentData = await IncidentReport.create({
             siteId,
             companyId,
+            // Guard create kare to guardId avse
+            // Site create kare ane guard select kare to guardId avse
+            // Site guard select na kare to null rehse
             guardId: guardId || null,
+        
+            createdByType:
+                userType === UserType.SITES
+                    ? UserType.SITES
+                    : UserType.GUARD,
+        
+            createdById: userId,
+        
             subject: subject?.trim(),
             description: description?.trim(),
             document,
@@ -389,27 +400,54 @@ export const createIncidentReport = async (req: Request, res: Response) => {
             location: finalLocation,
             isDeleted: 0,
         });
+        if (userType === UserType.GUARD) {
 
-        // Send notification to both Site and Company
-        // 1. To Site
-        await sendNotification({
-            senderId: userId.toString(),
-            recipientId: siteId,
-            notificationType: NotificationType.INCIDENT_REPORT_CREATED,
-            message: subject,
-            incidentReportId: incidentData._id.toString(),
-            siteId,
-        });
-
-        // 2. To Company
-        await sendNotification({
-            senderId: userId.toString(),
-            recipientId: companyId,
-            notificationType: NotificationType.INCIDENT_REPORT_CREATED,
-            message: subject,
-            incidentReportId: incidentData._id.toString(),
-            siteId,
-        });
+            // Existing flow - no changes
+        
+            await sendNotification({
+                senderId: userId.toString(),
+                recipientId: siteId,
+                notificationType: NotificationType.INCIDENT_REPORT_CREATED,
+                message: subject,
+                incidentReportId: incidentData._id.toString(),
+                siteId,
+            });
+        
+            await sendNotification({
+                senderId: userId.toString(),
+                recipientId: companyId,
+                notificationType: NotificationType.INCIDENT_REPORT_CREATED,
+                message: subject,
+                incidentReportId: incidentData._id.toString(),
+                siteId,
+            });
+        
+        } else if (userType === UserType.SITES) {
+        
+            // If guard selected then notify guard
+        
+            if (guardId) {
+                await sendNotification({
+                    senderId: userId.toString(),
+                    recipientId: guardId,
+                    notificationType: NotificationType.INCIDENT_REPORT_CREATED,
+                    message: subject,
+                    incidentReportId: incidentData._id.toString(),
+                    siteId,
+                });
+            }
+        
+            // Always notify company
+        
+            await sendNotification({
+                senderId: userId.toString(),
+                recipientId: companyId,
+                notificationType: NotificationType.INCIDENT_REPORT_CREATED,
+                message: subject,
+                incidentReportId: incidentData._id.toString(),
+                siteId,
+            });
+        }
 
         return await prepareSuccessResponse(
             StatusCodes.CREATED,

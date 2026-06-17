@@ -1,6 +1,6 @@
 import mongoose, { model, Schema } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
-import { IncidentActionStatus } from "../utils/enum";
+import { IncidentActionStatus, UserType } from "../utils/enum";
 
 export interface IncidentDocument {
     name: string;
@@ -13,6 +13,8 @@ export interface incidentReportModelDoc {
     siteId: mongoose.Schema.Types.ObjectId;
     companyId: mongoose.Schema.Types.ObjectId;
     guardId?: mongoose.Schema.Types.ObjectId;
+    createdByType: UserType;
+    createdById?: mongoose.Schema.Types.ObjectId;
     subject: string;
     description: string;
     document?: IncidentDocument[] | null;
@@ -37,12 +39,15 @@ export interface incidentReportModelDoc {
     isDeleted: number;
 }
 
-const incidentDocumentSchema = new Schema<IncidentDocument>({
-    name: { type: String, required: true, trim: true },
-    description: { type: String, trim: true, default: "" },
-    type: { type: String, required: true, trim: true },
-    url: { type: String, required: true, trim: true },
-}, { _id: false });
+const incidentDocumentSchema = new Schema<IncidentDocument>(
+    {
+        name: { type: String, required: true, trim: true },
+        description: { type: String, trim: true, default: "" },
+        type: { type: String, required: true, trim: true },
+        url: { type: String, required: true, trim: true },
+    },
+    { _id: false }
+);
 
 const incidentReportSchema = new Schema<incidentReportModelDoc>(
     {
@@ -64,34 +69,46 @@ const incidentReportSchema = new Schema<incidentReportModelDoc>(
             default: null,
             index: true,
         },
-        subject: { type: String, required: true, trim: true },
-        description: { type: String, required: true, trim: true },
-        document: { type: [incidentDocumentSchema], default: [] },
+
+        // NEW FIELD - Who created the report
+        createdByType: {
+            type: Number,
+            enum: [UserType.GUARD, UserType.SITES],
+            default: UserType.GUARD,
+            index: true,
+        },
+        // NEW FIELD - Creator user id
+        createdById: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+            default: null,
+            index: true,
+        },
+        subject: { type: String, required: true, trim: true, },
+        description: { type: String, required: true, trim: true, },
+        document: {
+            type: [incidentDocumentSchema],
+            default: [],
+        },
         address: {
-            fullAddress: { type: String, required: true, trim: true },
-            country: { type: String, required: true, trim: true },
+            fullAddress: { type: String, required: true, trim: true, },
+            country: { type: String, trim: true, default: "" },
         },
         location: {
-            type: {
-                default: "Point",
-                type: String,
-            },
-            coordinates: {
-                default: [0, 0],
-                type: [Number],
-            },
+            type: { default: "Point", type: String, },
+            coordinates: { default: [0, 0], type: [Number], },
         },
         siteResponse: {
-            action: { type: String, enum: IncidentActionStatus, default:IncidentActionStatus.PENDING },
-            response: { type: String, trim: true },
-            document: { type: [incidentDocumentSchema], default: [] },
+            action: { type: String, enum: IncidentActionStatus, default: IncidentActionStatus.PENDING, },
+            response: { type: String, trim: true, },
+            document: { type: [incidentDocumentSchema], default: [], },
         },
         companyResponse: {
-            action: { type: String, enum: IncidentActionStatus, default:IncidentActionStatus.PENDING },
-            response: { type: String, trim: true },
-            document: { type: [incidentDocumentSchema], default: [] },
+            action: { type: String, enum: IncidentActionStatus, default: IncidentActionStatus.PENDING,  },
+            response: { type: String, trim: true, },
+            document: { type: [incidentDocumentSchema], default: [], },
         },
-        isDeleted: { type: Number, default: 0, comment: "0 -> No | 1 -> Yes" },
+        isDeleted: { type: Number, default: 0, comment: "0 -> No | 1 -> Yes", },
     },
     { timestamps: true }
 );

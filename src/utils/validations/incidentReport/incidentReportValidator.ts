@@ -38,8 +38,8 @@ const addIncidentReportValidator = (req: Request) =>
       }),
       country: z.string({
         required_error: "Country is required",
-      }),
-    }),
+      }).optional(),
+    }).optional(),
   });
 
 const updateIncidentReportValidator = (req: Request) =>
