@@ -586,7 +586,7 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                                             </label>
                                             <InputIcon
                                                 type="email"
-                                                prefixIcon={<Mail className="text-primary" />}
+                                                // prefixIcon={<Mail className="text-primary" />}
                                                 placeholder={t("site.enter_email")}
                                                 {...getSiteTextFieldProps("email")}
                                                 onChange={handleEmailChange}
