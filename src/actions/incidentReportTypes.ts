@@ -92,14 +92,23 @@ export interface CreateIncidentReportPayload {
     document?: IncidentReportDocument[];
 }
 
+export interface IncidentReportLocation {
+    type: "Point";
+    coordinates: [number, number];
+}
+
 export interface AddIncidentReportPayload {
     subject: string;
     description: string;
     address: IncidentReportAddress;
     companyId: string;
     siteId: string;
-    guardId: string;
-    documents?: IncidentReportDocument[];
+    guardId: string | null;
+    createdByType: number;
+    createdById: string;
+    document?: IncidentReportDocument[];
+    location?: IncidentReportLocation;
+    isDeleted: 0;
 }
 
 export interface UpdateIncidentReportPayload {
@@ -108,9 +117,13 @@ export interface UpdateIncidentReportPayload {
     description: string;
     address: IncidentReportAddress;
     companyId: string;
-    guardId: string;
-    documents?: IncidentReportDocument[];
+    guardId: string | null;
+    createdByType: number;
+    createdById: string;
+    document?: IncidentReportDocument[];
+    location?: IncidentReportLocation;
     removeDocument?: string[];
+    isDeleted: 0;
 }
 
 export interface DeleteIncidentReportPayload {

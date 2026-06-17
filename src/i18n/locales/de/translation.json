@@ -1893,6 +1893,7 @@
     "description_max": "Beschreibung darf maximal 2000 Zeichen lang sein",
     "company_information": "Firmeninformationen",
     "guard_information": "Wächterinformationen",
+    "guard_optional": "Optional",
     "guard_required": "Wächter ist erforderlich"
   }
 }

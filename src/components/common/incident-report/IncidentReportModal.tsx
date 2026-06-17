@@ -13,6 +13,8 @@ interface IncidentReportModalProps {
     editData?: IncidentReportPayload | null;
     siteId: string;
     companyId: string;
+    companyName: string;
+    userId: string;
     guards: GuardOption[];
     guardsLoading?: boolean;
     t: (key: string) => string;
@@ -25,6 +27,8 @@ const IncidentReportModal = ({
     editData,
     siteId,
     companyId,
+    companyName,
+    userId,
     guards,
     guardsLoading = false,
     t,
@@ -57,6 +61,8 @@ const IncidentReportModal = ({
                         editData={editData}
                         siteId={siteId}
                         companyId={companyId}
+                        companyName={companyName}
+                        userId={userId}
                         guards={guards}
                         guardsLoading={guardsLoading}
                         t={t}

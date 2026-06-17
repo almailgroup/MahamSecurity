@@ -26,9 +26,11 @@ import { IncidentReportValidationSchema } from "@/validation/validations";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
 import {
     buildIncidentReportAddressPayload,
+    buildIncidentReportLocationPayload,
     resolveIncidentReportAddressCoordinates,
     resolveIncidentReportAddressText,
 } from "./incidentReportAddress";
+import { UserType } from "@/actions/clientCommon";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
@@ -36,6 +38,8 @@ interface IncidentReportFormProps {
     editData?: IncidentReportPayload | null;
     siteId: string;
     companyId: string;
+    companyName: string;
+    userId: string;
     guards: GuardOption[];
     guardsLoading?: boolean;
     t: (key: string) => string;
@@ -49,6 +53,8 @@ const IncidentReportForm = ({
     editData,
     siteId,
     companyId,
+    companyName,
+    userId,
     guards,
     guardsLoading = false,
     t,
@@ -134,17 +140,23 @@ const IncidentReportForm = ({
                     longitude,
                     existingAddress: editData?.address,
                 });
+                const locationPayload = buildIncidentReportLocationPayload(latitude, longitude);
+                const resolvedGuardId = values.guardId?.trim() || null;
 
                 if (isEditing && editData?._id) {
                     const payload: UpdateIncidentReportPayload = {
                         incidentReportId: editData._id,
                         companyId,
-                        guardId: values.guardId,
+                        guardId: resolvedGuardId,
+                        createdByType: UserType.SITES,
+                        createdById: userId,
                         subject: values.subject.trim(),
                         description: values.description.trim(),
                         address: addressPayload,
-                        documents: combinedDocuments,
+                        location: locationPayload,
+                        document: combinedDocuments,
                         removeDocument: values.removeDocument,
+                        isDeleted: 0,
                     };
 
                     const data = await submitUpdateReportApi(payload);
@@ -158,13 +170,17 @@ const IncidentReportForm = ({
                     toast.success(data?.message || t("incident_report.update_success"));
                 } else {
                     const payload: AddIncidentReportPayload = {
-                        guardId: values.guardId,
+                        guardId: resolvedGuardId,
+                        createdByType: UserType.SITES,
+                        createdById: userId,
                         subject: values.subject.trim(),
                         description: values.description.trim(),
                         address: addressPayload,
+                        location: locationPayload,
                         siteId,
                         companyId,
-                        documents: combinedDocuments,
+                        document: combinedDocuments,
+                        isDeleted: 0,
                     };
 
                     const data = await submitAddReportApi(payload);
@@ -268,9 +284,24 @@ const IncidentReportForm = ({
         <FormikProvider value={formik}>
             <form onSubmit={handleSubmit} className="space-y-5">
                 <div>
+                    <label htmlFor="companyName" className="block text-sm font-medium mb-1">
+                        {t("incident_report.company_name")}
+                    </label>
+                    <Input
+                        id="companyName"
+                        value={companyName || companyId}
+                        disabled
+                        className="input-class h-10 text-sm bg-muted"
+                    />
+                </div>
+
+                <div>
                     <label htmlFor="guardId" className="block text-sm font-medium mb-1">
                         {t("guard_module.guard_name")}
-                        <span className="text-red-600">*</span>
+                        <span className="text-muted-foreground font-normal">
+                            {" "}
+                            ({t("incident_report.guard_optional")})
+                        </span>
                     </label>
                     <GuardSearchSelect
                         guards={guards}

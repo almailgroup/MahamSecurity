@@ -1964,6 +1964,7 @@
     "description_max": "يجب ألا يتجاوز الوصف 2000 حرف",
     "company_information": "معلومات الشركة",
     "guard_information": "معلومات الحارس",
+    "guard_optional": "اختياري",
     "guard_required": "الحارس مطلوب"
   }
 }

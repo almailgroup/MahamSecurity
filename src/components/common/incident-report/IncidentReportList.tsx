@@ -29,7 +29,7 @@ import {
     hasIncidentReportResponse,
     isIncidentReportClosedByCompany,
 } from "./incidentReportStatus";
-import { resolveIncidentReportAddressText, resolveSiteCompanyId } from "./incidentReportAddress";
+import { resolveIncidentReportAddressText, resolveSiteCompanyId, resolveSiteCompanyName } from "./incidentReportAddress";
 
 interface IncidentReportListProps {
     t: (key: string) => string;
@@ -150,6 +150,8 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
     );
 
     const companyId = resolveSiteCompanyId(adminData, siteDetails, editReport, profileData);
+    const companyName = resolveSiteCompanyName(adminData, siteDetails, profileData);
+    const userId = adminData?._id || adminData?.id || "";
     const isCompanyContextLoading = isSiteUser && (isSiteDetailsFetching || isProfileFetching) && !companyId;
 
     const { data: guardData, isFetching: isGuardListFetching } = useQuery(
@@ -682,6 +684,8 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
                     editData={editReport}
                     siteId={siteId}
                     companyId={companyId}
+                    companyName={companyName}
+                    userId={userId}
                     guards={guardData || []}
                     guardsLoading={isGuardListFetching || isCompanyContextLoading}
                     t={t}

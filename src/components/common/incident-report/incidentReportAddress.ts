@@ -1,3 +1,5 @@
+import type { IncidentReportLocation } from "@/actions/incidentReportTypes";
+
 export interface IncidentReportAddressObject {
     fullAddress?: string;
     displayAddress?: string;
@@ -50,6 +52,30 @@ export const resolveIncidentReportAddressCoordinates = (
         latitude: latitude != null ? String(latitude) : "",
         longitude: longitude != null ? String(longitude) : "",
         country: "",
+    };
+};
+
+export const buildIncidentReportLocationPayload = (
+    latitude = "",
+    longitude = ""
+): IncidentReportLocation | undefined => {
+    const latStr = latitude.trim();
+    const lngStr = longitude.trim();
+
+    if (!latStr || !lngStr) {
+        return undefined;
+    }
+
+    const lat = Number(latStr.replace(",", "."));
+    const lng = Number(lngStr.replace(",", "."));
+
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+        return undefined;
+    }
+
+    return {
+        type: "Point",
+        coordinates: [lng, lat],
     };
 };
 
@@ -113,6 +139,28 @@ export const resolveSiteCompanyId = (
         editData?.companyId ||
         editData?.company?._id ||
         editData?.company?.companyId ||
+        ""
+    );
+};
+
+export const resolveSiteCompanyName = (
+    adminData: any,
+    siteDetails?: Record<string, unknown> | null,
+    profileData?: Record<string, unknown> | null
+): string => {
+    const fromCompanyField = (company: unknown): string => {
+        if (!company || typeof company !== "object") {
+            return "";
+        }
+
+        return (company as { name?: string }).name || "";
+    };
+
+    return (
+        fromCompanyField(siteDetails?.company) ||
+        fromCompanyField(profileData?.company) ||
+        fromCompanyField(adminData?.company) ||
+        (adminData?.companyName as string | undefined) ||
         ""
     );
 };

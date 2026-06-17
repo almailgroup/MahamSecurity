@@ -1963,6 +1963,7 @@
     "description_max": "تفصیل 2000 حروف سے زیادہ نہیں ہونی چاہیے",
     "company_information": "کمپنی کی معلومات",
     "guard_information": "گارڈ کی معلومات",
+    "guard_optional": "اختیاری",
     "guard_required": "گارڈ درکار ہے"
   }
 }
