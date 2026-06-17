@@ -606,6 +606,45 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         [errors, submitAttempted]
     );
 
+    const adultMaxBirthDate = useMemo(() => getAdultMaxBirthDate(), []);
+    const dobDateValue = useMemo(
+        () => toCompanyTimezoneDate(values.dateOfBirth) || undefined,
+        [values.dateOfBirth, companyTimezone]
+    );
+    const guardJoinDateMax = useMemo(() => getGuardJoinDateMax(), []);
+    const guardJoinDateValue = useMemo(
+        () => toCompanyTimezoneDate(values.joinDate) || parseGuardDate(values.joinDate),
+        [values.joinDate, companyTimezone]
+    );
+    const extendedFormValues = useMemo(
+        () => ({
+            civilId: values.civilId || "",
+            civilIdExpiryDate:
+                toCompanyTimezoneDate(values.civilIdExpiryDate) ?? values.civilIdExpiryDate ?? null,
+            passportNumber: values.passportNumber || "",
+            passportExpiryDate:
+                toCompanyTimezoneDate(values.passportExpiryDate) ?? values.passportExpiryDate ?? null,
+            drivingLicence: values.drivingLicence || "",
+            drivingLicenceExpiryDate:
+                toCompanyTimezoneDate(values.drivingLicenceExpiryDate) ??
+                values.drivingLicenceExpiryDate ??
+                null,
+            qualification: values.qualification || "",
+            experience: values.experience ?? "",
+        }),
+        [
+            values.civilId,
+            values.civilIdExpiryDate,
+            values.passportNumber,
+            values.passportExpiryDate,
+            values.drivingLicence,
+            values.drivingLicenceExpiryDate,
+            values.qualification,
+            values.experience,
+            companyTimezone,
+        ]
+    );
+
     const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
         setFieldValue("email", value, submitAttempted);
@@ -804,8 +843,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         if (!values.guardType) {
             if (guardData?.guardType?._id) {
                 setFieldValue("guardType", guardData.guardType._id);
-            } else if (guardTypeData?.data?.length > 0) {
-                setFieldValue("guardType", guardTypeData.data[0]._id);
             }
         }
     }, [guardData?.guardType?._id, guardTypeData?.data, values.guardType, setFieldValue]);
@@ -1329,10 +1366,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 <span className="text-red-600">*</span>
                                             </label>
                                             <AdvanceDatePicker
-                                                date={toCompanyTimezoneDate(values.dateOfBirth) || undefined}
+                                                date={dobDateValue}
                                                 onDateChange={handleFromDateChange}
                                                 placeholder={t("date_time_picker.placeholder")}
-                                                maxDate={getAdultMaxBirthDate()}
+                                                maxDate={adultMaxBirthDate}
                                                 today={todayInCompanyTz}
                                             />
                                             <ErrorMessage
@@ -1384,11 +1421,11 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             <GuardJoinDateField
                                                 t={t}
                                                 required={false}
-                                                date={toCompanyTimezoneDate(values.joinDate) || parseGuardDate(values.joinDate)}
+                                                date={guardJoinDateValue}
                                                 onDateChange={handleJoinDateChange}
                                                 placeholder={t("date_time_picker.placeholder")}
                                                 minDate={GUARD_JOIN_DATE_MIN}
-                                                maxDate={getGuardJoinDateMax()}
+                                                maxDate={guardJoinDateMax}
                                                 today={todayInCompanyTz}
                                                 disabled
                                             />
@@ -1492,22 +1529,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                         <GuardExtendedFormFields
                                             t={t}
-                                            values={{
-                                                civilId: values.civilId || "",
-                                                civilIdExpiryDate:
-                                                    toCompanyTimezoneDate(values.civilIdExpiryDate) ??
-                                                    values.civilIdExpiryDate ?? null,
-                                                passportNumber: values.passportNumber || "",
-                                                passportExpiryDate:
-                                                    toCompanyTimezoneDate(values.passportExpiryDate) ??
-                                                    values.passportExpiryDate ?? null,
-                                                drivingLicence: values.drivingLicence || "",
-                                                drivingLicenceExpiryDate:
-                                                    toCompanyTimezoneDate(values.drivingLicenceExpiryDate) ??
-                                                    values.drivingLicenceExpiryDate ?? null,
-                                                qualification: values.qualification || "",
-                                                experience: values.experience ?? "",
-                                            }}
+                                            values={extendedFormValues}
                                             setFieldValue={setFieldValue}
                                             setFieldTouched={setFieldTouched}
                                             setFieldError={setFieldError}
