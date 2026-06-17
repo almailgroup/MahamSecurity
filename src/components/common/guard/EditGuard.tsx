@@ -397,7 +397,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         },
         validateOnMount: false,
         validateOnBlur: true,
-        validateOnChange: submitAttempted,
+        validateOnChange: true,
         validate: async (values) => {
             const schemaErrors = await createGuardFormValidator(updateGuardSchema, t)(values);
             // Merge persisted backend errors; schema errors take priority for the same field
@@ -549,22 +549,20 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 setFieldError("dateOfBirth", t("guard_module.dateOfBirth_must_be_18"));
                 return;
             }
-            setFieldValue("dateOfBirth", date, false);
+            setFieldValue("dateOfBirth", date, true);
         } else {
-            setFieldValue("dateOfBirth", null, false);
+            setFieldValue("dateOfBirth", null, true);
         }
         setFieldTouched("dateOfBirth", true, false);
-        void validateField("dateOfBirth");
     };
 
     const handleJoinDateChange = (date: Date | undefined) => {
         if (date) {
-            setFieldValue("joinDate", date, false);
+            setFieldValue("joinDate", date, true);
         } else {
-            setFieldValue("joinDate", null, false);
+            setFieldValue("joinDate", null, true);
         }
         setFieldTouched("joinDate", true, false);
-        void validateField("joinDate");
     };
 
     const formRef = useRef<HTMLFormElement>(null);
@@ -646,9 +644,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
     const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
-        setFieldValue("email", value, false);
+        setFieldValue("email", value, true);
         setFieldTouched("email", true, false);
-        void validateField("email");
     };
 
     const handleEmailBlur = useMemo(
@@ -1027,22 +1024,20 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     }, [guardData, guardId, setFieldValue, setFieldError, setFieldTouched, setErrors]);
 
     useEffect(() => {
-        if (!submitAttempted || !values.email) return;
-        if (values.email.length > 100) {
-            setFieldTouched("email", true, false);
-            validateField("email");
-        }
-    }, [submitAttempted, values.email, setFieldTouched, validateField]);
+        if (!values.email || values.email.length <= 100) return;
+        setFieldTouched("email", true, false);
+        void validateField("email");
+    }, [values.email, setFieldTouched, validateField]);
 
     useEffect(() => {
-        if (!submitAttempted || !values.dateOfBirth) return;
+        if (!values.dateOfBirth) return;
         const maxBirthDate = getAdultMaxBirthDate();
         const dob = values.dateOfBirth instanceof Date ? values.dateOfBirth : new Date(values.dateOfBirth);
         if (!Number.isNaN(dob.getTime()) && dob > maxBirthDate) {
             setFieldTouched("dateOfBirth", true, false);
             setFieldError("dateOfBirth", t("guard_module.dateOfBirth_must_be_18"));
         }
-    }, [submitAttempted, values.dateOfBirth, setFieldError, setFieldTouched, t]);
+    }, [values.dateOfBirth, setFieldError, setFieldTouched, t]);
 
     const fileInputRef = useRef<HTMLInputElement | null>(null);
 

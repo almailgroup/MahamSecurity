@@ -57,7 +57,7 @@ export const createGuardTextFieldProps = <T extends Record<string, unknown>>(
                 | ((event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void)
                 | undefined
         )?.(event);
-        void handlers.validateField?.(fieldName);
+        handlers.setFieldTouched(fieldName, true, false);
     };
 
     if (!options?.blockSpaces) {
@@ -121,7 +121,7 @@ export const handleGuardFieldValueChange = (options: {
 }) => {
     const isBackendError = options.backendErrors && options.field in options.backendErrors;
     
-    options.setFieldValue(options.field, options.value, false);
+    options.setFieldValue(options.field, options.value, !isBackendError);
     options.setFieldTouched?.(options.field, true, false);
     
     if (isBackendError && options.backendErrors) {
@@ -134,8 +134,6 @@ export const handleGuardFieldValueChange = (options: {
             errors: options.errors,
         });
     }
-
-    void options.validateField?.(options.field);
 };
 
 export const normalizeGuardApiErrorPayload = (data: { error?: unknown }): unknown => {

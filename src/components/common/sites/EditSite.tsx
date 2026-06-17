@@ -28,6 +28,7 @@ import {
 import {
     createGuardFormSubmitHandler,
     createGuardTextFieldProps,
+    handleGuardFieldValueChange,
     handleGuardFormFieldInteraction,
 } from "@/components/common/guard/guardFormValidation";
 import SiteQRSection from "./SiteQRSection";
@@ -158,7 +159,7 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
         },
         validateOnMount: false,
         validateOnBlur: true,
-        validateOnChange: submitAttempted,
+        validateOnChange: true,
         validate: createZodValidator(schema),
         onSubmit: async (values) => {
             setBtnLoading(true);
@@ -196,6 +197,7 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
         validateForm,
         validateField,
         values,
+        errors,
     } = formik;
 
     const onSiteFormSubmit = useMemo(
@@ -228,10 +230,24 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
 
     const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
-        setFieldValue("email", value, false);
+        setFieldValue("email", value, true);
         setFieldTouched("email", true, false);
-        void validateField("email");
     };
+
+    const handleSiteFieldValueChange = useCallback(
+        (field: string, value: unknown) => {
+            handleGuardFieldValueChange({
+                field,
+                value,
+                setFieldValue,
+                setFieldError,
+                setErrors,
+                errors,
+                setFieldTouched,
+            });
+        },
+        [setFieldValue, setFieldError, setErrors, errors, setFieldTouched]
+    );
 
     // Edit Site mutation with improved error handling
     const { mutateAsync: editSiteApi } = useMutation(
@@ -563,11 +579,7 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                                                 field={{
                                                     name: "mobile",
                                                     value: formik.values.mobile,
-                                                    onChange: (value: string) => {
-                                                        setFieldValue("mobile", value, false);
-                                                        setFieldTouched("mobile", true, false);
-                                                        void validateField("mobile");
-                                                    },
+                                                    onChange: (value: string) => handleSiteFieldValueChange("mobile", value),
                                                     onBlur: () => setFieldTouched("mobile", true),
                                                 }}
                                             />
@@ -608,7 +620,7 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                                             <Select
                                                 value={getFieldProps("countryId").value}
                                                 onValueChange={(value) => {
-                                                    setFieldValue("countryId", value, false);
+                                                    handleSiteFieldValueChange("countryId", value);
                                                     setFieldValue("country", getCountryName(value));
                                                     setCountryId(value);
                                                     setFieldValue("stateId", "");
@@ -616,8 +628,6 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                                                     setFieldValue("cityId", "");
                                                     setFieldValue("city", "");
                                                     setStateId(undefined);
-                                                    setFieldTouched("countryId", true, false);
-                                                    void validateField("countryId");
                                                 }}
                                             >
                                                 <SelectTrigger className="input-class h-10 text-md">
@@ -762,12 +772,10 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                                                         placeholder={t("site.enter_allowed_radius")}
                                                         {...getSiteTextFieldProps("allowedRadius")}
                                                         onChange={(e) => {
-                                                            setFieldValue(
+                                                            handleSiteFieldValueChange(
                                                                 "allowedRadius",
-                                                                sanitizeKmRadiusInput(e.target.value),
-                                                                submitAttempted
+                                                                sanitizeKmRadiusInput(e.target.value)
                                                             );
-                                                            setFieldTouched("allowedRadius", true, false);
                                                         }}
                                                     />
                                                     <p className="text-muted-foreground text-sm mt-1">{t("site.allowed_radius_hint")}</p>

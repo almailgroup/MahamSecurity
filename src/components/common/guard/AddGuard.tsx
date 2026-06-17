@@ -323,7 +323,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
         validateOnMount: false,
         validateOnBlur: true,
-        validateOnChange: submitAttempted,
+        validateOnChange: true,
         validate: async (values) => {
             const schemaErrors = await createGuardFormValidator(addGuardSchema, t)(values);
             // Merge persisted backend errors; schema errors take priority for the same field
@@ -519,9 +519,8 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
     const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
-        setFieldValue("email", value, false);
+        setFieldValue("email", value, true);
         setFieldTouched("email", true, false);
-        void validateField("email");
     };
 
     const handleEmailBlur = useMemo(
@@ -749,22 +748,20 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                 setFieldTouched("dateOfBirth", true, false);
                 return;
             }
-            setFieldValue("dateOfBirth", date, false);
+            setFieldValue("dateOfBirth", date, true);
         } else {
-            setFieldValue("dateOfBirth", null, false);
+            setFieldValue("dateOfBirth", null, true);
         }
         setFieldTouched("dateOfBirth", true, false);
-        void validateField("dateOfBirth");
     };
 
     const handleJoinDateChange = (date: Date | undefined) => {
         if (date) {
-            setFieldValue("joinDate", date, false);
+            setFieldValue("joinDate", date, true);
         } else {
-            setFieldValue("joinDate", null, false);
+            setFieldValue("joinDate", null, true);
         }
         setFieldTouched("joinDate", true, false);
-        void validateField("joinDate");
     };
 
     const handleProfileImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
