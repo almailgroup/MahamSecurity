@@ -1370,20 +1370,16 @@ export const siteValidationSchema = (t: any) =>
             if (!val) {
                ctx.addIssue({
                   code: z.ZodIssueCode.custom,
-                  message: t("site.password_required"),
+                  message: t("guard_module.password_required"),
                });
                return;
             }
-            if (val.length < 8) {
-               ctx.addIssue({ code: z.ZodIssueCode.custom, message: t("site.password_min") });
-               return;
-            }
-            if (val.length > 20) {
-               ctx.addIssue({ code: z.ZodIssueCode.custom, message: t("site.password_max") });
-               return;
-            }
-            if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$/.test(val)) {
-               ctx.addIssue({ code: z.ZodIssueCode.custom, message: t("site.password_format") });
+            const error = getGuardPasswordValidationError(val, t);
+            if (error) {
+               ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  message: error,
+               });
             }
          })
       ),
