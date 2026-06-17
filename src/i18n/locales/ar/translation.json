@@ -904,6 +904,7 @@
     "approval_penalty_amount_positive": "يجب أن يكون مبلغ الغرامة أكبر من صفر.",
     "approval_penalty_amount_format": "أدخل مبلغًا صالحًا بحد أقصى منزلتين عشريتين (مثال: 2.33).",
     "approval_existing_shift_actions_title": "تم العثور على إجراءات موجودة",
+    "approval_existing_shift_actions_loading": "جاري تحميل الإجراءات الموجودة…",
     "approval_existing_shift_actions_help": "يرجى مراجعة الإجراءات الموجودة قبل اتخاذ إجراء جديد.",
     "approval_shift_date": "التاريخ",
     "approval_created_at": "تاريخ الإنشاء",

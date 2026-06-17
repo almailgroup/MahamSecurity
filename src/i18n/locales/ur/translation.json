@@ -904,6 +904,7 @@
     "approval_penalty_amount_positive": "جرمانے کی رقم صفر سے زیادہ ہونی چاہیے۔",
     "approval_penalty_amount_format": "2 اعشاریہ جگہوں تک درست رقم درج کریں (مثال: 2.33)۔",
     "approval_existing_shift_actions_title": "موجودہ کارروائیاں ملیں",
+    "approval_existing_shift_actions_loading": "موجودہ کارروائیاں لوڈ ہو رہی ہیں…",
     "approval_existing_shift_actions_help": "نئی کارروائی کرنے سے پہلے موجودہ کارروائیوں کا جائزہ لیں۔",
     "approval_shift_date": "تاریخ",
     "approval_created_at": "تاریخ تخلیق",

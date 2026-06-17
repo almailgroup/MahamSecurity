@@ -904,6 +904,7 @@
     "approval_penalty_amount_positive": "जुर्माना राशि शून्य से अधिक होनी चाहिए।",
     "approval_penalty_amount_format": "2 दशमलव स्थानों तक मान्य राशि दर्ज करें (उदा. 2.33)।",
     "approval_existing_shift_actions_title": "मौजूदा कार्रवाइयाँ मिली",
+    "approval_existing_shift_actions_loading": "मौजूदा कार्रवाइयाँ लोड हो रही हैं…",
     "approval_existing_shift_actions_help": "नई कार्रवाई करने से पहले मौजूदा कार्रवाइयों की समीक्षा करें।",
     "approval_shift_date": "तारीख",
     "approval_created_at": "बनाने की तारीख",

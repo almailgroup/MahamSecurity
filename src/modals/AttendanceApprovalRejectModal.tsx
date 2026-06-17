@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import AttendanceApprovalExistingActionsPanel from "@/components/common/attendance-approval/AttendanceApprovalExistingActionsPanel";
+import AttendanceApprovalExistingActionsSection from "@/components/common/attendance-approval/AttendanceApprovalExistingActionsSection";
 import { loadApprovalShiftContext } from "@/helpers/attendanceApprovalActionUiHelper";
 import { sanitizePenaltyAmountInput } from "@/helpers/penaltyAmountInputHelper";
 import { FC, useState } from "react";
@@ -55,7 +55,7 @@ const AttendanceApprovalRejectModal: FC<Props> = ({
     const queryClient = useQueryClient();
     const [btnLoading, setBtnLoading] = useState(false);
 
-    const { data: shiftContext } = useQuery(
+    const { data: shiftContext, isLoading: isShiftContextLoading } = useQuery(
         ["approval-shift-context", editData?._id],
         async () => {
             if (!editData?._id) return null;
@@ -147,15 +147,14 @@ const AttendanceApprovalRejectModal: FC<Props> = ({
                 <FormikProvider value={formik}>
                     <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
                         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:pt-5 space-y-4">
-                            {hasExistingActions && shiftContext && (
-                                <AttendanceApprovalExistingActionsPanel
-                                    shiftContext={shiftContext}
-                                    companyTimezone={companyTimezone}
-                                    guardNameFallback={editData?.guard?.name}
-                                    actualTimeFallback={editData?.actualTime}
-                                    t={t}
-                                />
-                            )}
+                            <AttendanceApprovalExistingActionsSection
+                                isLoading={isShiftContextLoading}
+                                shiftContext={shiftContext}
+                                companyTimezone={companyTimezone}
+                                guardNameFallback={editData?.guard?.name}
+                                actualTimeFallback={editData?.actualTime}
+                                t={t}
+                            />
 
                             <div className="space-y-3">
                                 <Label>
