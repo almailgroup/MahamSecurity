@@ -1,4 +1,4 @@
-import { Request, Response } from "express";
+import { Request, response, Response } from "express";
 import { StatusCodes } from "http-status-codes";
 import { ProfileUpdateRequest, FieldChange } from "../../models/profileUpdateRequestModel";
 import { User } from "../../models/userModel";
@@ -512,6 +512,64 @@ export const getProfileUpdateRequests = async (req: Request, res: Response) => {
     }
 };
 
+export const getProfileUpdateRequestById = async (req: Request, res: Response) => {
+    try {
+        const { _id: userId, userType } = req.user as UserPayload;
+        const { requestId } = req.params as any;
+
+        if (!mongoose.Types.ObjectId.isValid(requestId)) {
+            return throwError("common.invalid_request_id", StatusCodes.BAD_REQUEST);
+        }
+
+        const request = await ProfileUpdateRequest.findById(requestId)
+            .populate({
+                path: "guardId",
+                select: "name",
+            })
+            .populate({
+                path: "siteId",
+                select: "name",
+            })
+            .lean();
+
+        if (!request) {
+            return throwError("guard.profile_request_not_found", StatusCodes.NOT_FOUND);
+        }
+
+        // Authorization check
+        if (userType === UserType.GUARD) {
+            const reqGuardId = (request.guardId as any)?._id || request.guardId;
+            if (String(reqGuardId) !== String(userId)) {
+                return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
+            }
+        } else if (userType === UserType.SITES) {
+            const reqSiteId = (request.siteId as any)?._id || request.siteId;
+            if (String(reqSiteId) !== String(userId)) {
+                return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
+            }
+        } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+            const companyId = await getCompanyId(req);
+            if (String(request.companyId) !== String(companyId)) {
+                return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
+            }
+            if (![ProfileUpdateStatus.APPROVED, ProfileUpdateStatus.ESCALATED].includes(request.siteStatus)) {
+                return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
+            }
+        } else {
+            return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
+        }
+
+        return res.status(StatusCodes.OK).json(request);
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+};
+
 export const actionProfileUpdateRequest = async (req: Request, res: Response) => {
     const { requestId } = req.params as any;
 
@@ -655,7 +713,8 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
                     recipientId: request.companyId,
                     notificationType: NotificationType.PROFILE_UPDATE_REQUESTED,
                     profileRequestId: request._id,
-                    message: "A profile update request has been approved by the site supervisor and is pending your approval.",
+                    guardId: request.guardId,
+                    message: `${guardUser?.name || "Guard"}'s profile update request has been approved by the site supervisor and is pending your approval.`,
                 });
             } else {
                 request.siteStatus = ProfileUpdateStatus.REJECTED;
@@ -669,6 +728,7 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
                     notificationType: NotificationType.PROFILE_UPDATE_REJECTED,
                     profileRequestId: request._id,
                     message: `Your profile update request has been rejected by the site supervisor. Reason: ${rejectionReason}`,
+                    rejectionReason,
                 });
             }
         }
@@ -794,6 +854,7 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
                     notificationType: NotificationType.PROFILE_UPDATE_REJECTED,
                     profileRequestId: request._id,
                     message: `Your profile update request has been rejected by the company. Reason: ${rejectionReason}`,
+                    rejectionReason,
                 });
             }
         }

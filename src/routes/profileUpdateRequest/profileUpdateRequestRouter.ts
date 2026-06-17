@@ -8,6 +8,7 @@ import { checkUserPermissionMiddleware } from "../../middlewares/userPermission"
 import {
     createProfileUpdateRequest,
     getProfileUpdateRequests,
+    getProfileUpdateRequestById,
     actionProfileUpdateRequest,
 } from "../../controllers/profileUpdateRequest/profileUpdateRequestController";
 
@@ -23,6 +24,22 @@ const profileUpdateRequestRoutesArray: RouteProps[] = [
         method: "get",
         path: "/",
         handler: getProfileUpdateRequests,
+        middleware: [
+            JwtAuth([
+                UserType.GUARD,
+                UserType.SITES,
+                UserType.SUPERVISOR,
+                UserType.COMPANY,
+            ]),
+            checkUserPermissionMiddleware({
+                [UserType.SUPERVISOR]: ["view_request_profile_list"],
+            }),
+        ],
+    },
+    {
+        method: "get",
+        path: "/:requestId",
+        handler: getProfileUpdateRequestById,
         middleware: [
             JwtAuth([
                 UserType.GUARD,
