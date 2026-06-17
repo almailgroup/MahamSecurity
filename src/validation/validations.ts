@@ -26,6 +26,20 @@ const getTodayInTimezone = (timezone?: string): Date => {
    return today;
 };
 
+const preprocessEmptyValue = (val: unknown): unknown => {
+   if (val === "" || val === undefined || val === null) return undefined;
+   if (typeof val === "string" && val.trim() === "") return undefined;
+   return val;
+};
+
+const preprocessEmptyMobile = (val: unknown): unknown => {
+   const empty = preprocessEmptyValue(val);
+   if (empty === undefined) return undefined;
+   const subscriberDigits = String(val).trim().replace(/^\+\d+\s*/, "").replace(/\D/g, "");
+   if (subscriberDigits.length === 0) return undefined;
+   return val;
+};
+
 export const loginEmailValidationSchema = (t: any) =>
    z.object({
       email: z
@@ -367,7 +381,7 @@ export const addGuardValidationSchema = (t: any) =>
       ),
 
       mobile: z.preprocess(
-         (val) => (val === "" ? undefined : val),
+         preprocessEmptyMobile,
          z
             .string({
                required_error: t("guard_module.phone_required"),
@@ -446,7 +460,10 @@ export const addGuardValidationSchema = (t: any) =>
             .max(255, { message: t("guard_module.permanent_address_max") })
       ),
 
-      countryId: z.string().nonempty({ message: t("guard_module.permanent_address_country_required") }),
+      countryId: z.preprocess(
+         preprocessEmptyValue,
+         z.string({ required_error: t("guard_module.permanent_address_country_required") })
+      ),
 
       stateId: z.preprocess(
          (val) => (val === "" ? undefined : val),
@@ -506,9 +523,9 @@ export const addGuardValidationSchema = (t: any) =>
       // ),
 
       guardType: z.preprocess(
-         (val) => (val === "" ? undefined : val),
+         preprocessEmptyValue,
          z.string({
-            required_error: t("guard_module.GuardType_not_found"),
+            required_error: t("guard_module.guard_type_required"),
          })
       ),
 
@@ -545,7 +562,10 @@ export const addGuardValidationSchema = (t: any) =>
             .optional()
       ),
 
-      nationality: z.string().nonempty({ message: t("guard_module.nationality_required") }),
+      nationality: z.preprocess(
+         preprocessEmptyValue,
+         z.string({ required_error: t("guard_module.nationality_required") })
+      ),
 
       civilId: z.preprocess(
          (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
@@ -657,10 +677,10 @@ export const addGuardValidationSchema = (t: any) =>
             .optional()
       ),
 
-      siteId: z
-         .string()
-         .trim()
-         .min(1, { message: t("scheduling.site_required") }),
+      siteId: z.preprocess(
+         preprocessEmptyValue,
+         z.string({ required_error: t("scheduling.site_required") })
+      ),
       selfieReminderInterval: z.preprocess(
          (val) => {
             if (val === "" || val === undefined || val === null) return undefined;
@@ -799,7 +819,7 @@ export const updateGuardValidationSchema = (t: any) =>
       ),
 
       mobile: z.preprocess(
-         (val) => (val === "" ? undefined : val),
+         preprocessEmptyMobile,
          z
             .string({
                required_error: t("guard_module.phone_required"),
@@ -868,7 +888,10 @@ export const updateGuardValidationSchema = (t: any) =>
             .max(255, { message: t("guard_module.permanent_address_max") })
       ),
 
-      countryId: z.string().nonempty({ message: t("guard_module.permanent_address_country_required") }),
+      countryId: z.preprocess(
+         preprocessEmptyValue,
+         z.string({ required_error: t("guard_module.permanent_address_country_required") })
+      ),
 
       stateId: z.preprocess(
          (val) => (val === "" ? undefined : val),
@@ -936,10 +959,10 @@ export const updateGuardValidationSchema = (t: any) =>
       // ),
 
       guardType: z.preprocess(
-         (val) => (val === "" ? undefined : val),
+         preprocessEmptyValue,
          z.string({
-            required_error: t("guard_module.GuardType_not_found"),
-         }).optional()
+            required_error: t("guard_module.guard_type_required"),
+         })
       ),
 
       joinDate: z.preprocess(
@@ -974,7 +997,10 @@ export const updateGuardValidationSchema = (t: any) =>
             .optional()
       ),
 
-      nationality: z.string().nonempty({ message: t("guard_module.nationality_required") }),
+      nationality: z.preprocess(
+         preprocessEmptyValue,
+         z.string({ required_error: t("guard_module.nationality_required") })
+      ),
 
       civilId: z.preprocess(
          (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
@@ -1086,10 +1112,10 @@ export const updateGuardValidationSchema = (t: any) =>
             .optional()
       ),
 
-      siteId: z
-         .string()
-         .trim()
-         .min(1, { message: t("scheduling.site_required") }),
+      siteId: z.preprocess(
+         preprocessEmptyValue,
+         z.string({ required_error: t("scheduling.site_required") })
+      ),
       selfieReminderInterval: z.preprocess(
          (val) => {
             if (val === "" || val === undefined || val === null) return undefined;
@@ -1330,7 +1356,7 @@ export const siteValidationSchema = (t: any) =>
       ),
 
       mobile: z.preprocess(
-         (val) => (val === "" ? undefined : val),
+         preprocessEmptyMobile,
          z
             .string({ required_error: t("site.mobile_required") })
             .trim()
@@ -1444,7 +1470,7 @@ export const siteEditValidationSchema = (t: any) =>
       ),
 
       mobile: z.preprocess(
-         (val) => (val === "" ? undefined : val),
+         preprocessEmptyMobile,
          z
             .string({ required_error: t("site.mobile_required") })
             .trim()
@@ -1690,10 +1716,10 @@ export const schedulingValidationSchema = (t: any) =>
          .string()
          .trim()
          .min(1, { message: t("scheduling.guard_required") }),
-      siteId: z
-         .string()
-         .trim()
-         .min(1, { message: t("scheduling.site_required") }),
+      siteId: z.preprocess(
+         preprocessEmptyValue,
+         z.string({ required_error: t("scheduling.site_required") })
+      ),
       shiftId: z
          .string()
          .trim()

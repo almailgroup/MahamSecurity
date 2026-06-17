@@ -408,8 +408,9 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
 
     const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
-        setFieldValue("email", value, submitAttempted);
+        setFieldValue("email", value, false);
         setFieldTouched("email", true, false);
+        void validateField("email");
     };
 
     return (
@@ -486,7 +487,11 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                         field={{
                                             name: "mobile",
                                             value: formik.values.mobile,
-                                            onChange: (value: string) => setFieldValue("mobile", value, submitAttempted),
+                                            onChange: (value: string) => {
+                                                setFieldValue("mobile", value, false);
+                                                setFieldTouched("mobile", true, false);
+                                                void validateField("mobile");
+                                            },
                                             onBlur: () => setFieldTouched("mobile", true),
                                         }}
                                     />
@@ -542,7 +547,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                     <Select
                                         value={getFieldProps("countryId").value}
                                         onValueChange={(value) => {
-                                            setFieldValue("countryId", value, submitAttempted);
+                                            setFieldValue("countryId", value, false);
                                             setFieldValue("country", getCountryName(value));
                                             setCountryId(value);
                                             setFieldValue("stateId", "");
@@ -551,6 +556,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                             setFieldValue("city", "");
                                             setStateId(undefined);
                                             setFieldTouched("countryId", true, false);
+                                            void validateField("countryId");
                                         }}
                                     >
                                         <SelectTrigger className="input-class h-10 text-md">

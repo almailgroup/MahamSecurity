@@ -474,9 +474,11 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                 setErrors,
                 errors,
                 backendErrors: backendErrorsRef.current,
+                setFieldTouched,
+                validateField,
             });
         },
-        [setFieldValue, setFieldError, setErrors, errors]
+        [setFieldValue, setFieldError, setErrors, errors, setFieldTouched, validateField]
     );
 
     const onGuardFormSubmit = useMemo(() => {
@@ -517,8 +519,9 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
     const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
-        setFieldValue("email", value, submitAttempted);
+        setFieldValue("email", value, false);
         setFieldTouched("email", true, false);
+        void validateField("email");
     };
 
     const handleEmailBlur = useMemo(
@@ -743,23 +746,25 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
             if (date > maxBirthDate) {
                 setFieldValue("dateOfBirth", null);
                 setFieldError("dateOfBirth", t("guard_module.dateOfBirth_must_be_18"));
+                setFieldTouched("dateOfBirth", true, false);
                 return;
             }
-            setFieldValue("dateOfBirth", date); // Store as Date object for validation
+            setFieldValue("dateOfBirth", date, false);
         } else {
-            setFieldValue("dateOfBirth", null); // Store as null for validation
+            setFieldValue("dateOfBirth", null, false);
         }
-        setFieldError("dateOfBirth", ""); // Clear error when date is selected or cleared
+        setFieldTouched("dateOfBirth", true, false);
+        void validateField("dateOfBirth");
     };
 
     const handleJoinDateChange = (date: Date | undefined) => {
-        // Fix: Handle undefined/cleared dates properly
         if (date) {
-            setFieldValue("joinDate", date); // Store as Date object for validation
+            setFieldValue("joinDate", date, false);
         } else {
-            setFieldValue("joinDate", null); // Store as null for validation
+            setFieldValue("joinDate", null, false);
         }
-        setFieldError("joinDate", ""); // Clear error when date is selected or cleared
+        setFieldTouched("joinDate", true, false);
+        void validateField("joinDate");
     };
 
     const handleProfileImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -985,6 +990,8 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                                     setErrors,
                                                     errors,
                                                     backendErrors: backendErrorsRef.current,
+                                                    setFieldTouched,
+                                                    validateField,
                                                 });
                                             }}
                                         />
@@ -1026,7 +1033,18 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         field={{
                                             name: "mobile",
                                             value: formik.values.mobile,
-                                            onChange: (value: string) => setFieldValue("mobile", value),
+                                            onChange: (value: string) =>
+                                                handleGuardFieldValueChange({
+                                                    field: "mobile",
+                                                    value,
+                                                    setFieldValue,
+                                                    setFieldError,
+                                                    setErrors,
+                                                    errors,
+                                                    backendErrors: backendErrorsRef.current,
+                                                    setFieldTouched,
+                                                    validateField,
+                                                }),
                                             onBlur: () => setFieldTouched("mobile", true),
                                         }}
                                     />
@@ -1049,6 +1067,8 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                                 setErrors,
                                                 errors,
                                                 backendErrors: backendErrorsRef.current,
+                                                setFieldTouched,
+                                                validateField,
                                             });
                                         }}
                                     >
@@ -1103,6 +1123,8 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                                 setErrors,
                                                 errors,
                                                 backendErrors: backendErrorsRef.current,
+                                                setFieldTouched,
+                                                validateField,
                                             });
                                         }}
                                     >
@@ -1231,8 +1253,10 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                                         setFieldError,
                                                         setErrors,
                                                         errors,
+                                                        backendErrors: backendErrorsRef.current,
+                                                        setFieldTouched,
+                                                        validateField,
                                                     });
-                                                    markGuardFieldTouched(setFieldTouched, "siteId");
                                                 }}
                                                 disabled={isSiteLoading}
                                             >
