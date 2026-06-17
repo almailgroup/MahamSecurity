@@ -606,6 +606,17 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         [errors, submitAttempted]
     );
 
+    const adultMaxBirthDate = useMemo(() => getAdultMaxBirthDate(), []);
+    const dobDateValue = useMemo(
+        () => toCompanyTimezoneDate(values.dateOfBirth) || undefined,
+        [values.dateOfBirth, companyTimezone]
+    );
+    const guardJoinDateMax = useMemo(() => getGuardJoinDateMax(), []);
+    const guardJoinDateValue = useMemo(
+        () => toCompanyTimezoneDate(values.joinDate) || parseGuardDate(values.joinDate),
+        [values.joinDate, companyTimezone]
+    );
+
     const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
         setFieldValue("email", value, submitAttempted);
@@ -1327,10 +1338,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 <span className="text-red-600">*</span>
                                             </label>
                                             <AdvanceDatePicker
-                                                date={toCompanyTimezoneDate(values.dateOfBirth) || undefined}
+                                                date={dobDateValue}
                                                 onDateChange={handleFromDateChange}
                                                 placeholder={t("date_time_picker.placeholder")}
-                                                maxDate={getAdultMaxBirthDate()}
+                                                maxDate={adultMaxBirthDate}
                                                 today={todayInCompanyTz}
                                             />
                                             <ErrorMessage
@@ -1382,11 +1393,11 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             <GuardJoinDateField
                                                 t={t}
                                                 required={false}
-                                                date={toCompanyTimezoneDate(values.joinDate) || parseGuardDate(values.joinDate)}
+                                                date={guardJoinDateValue}
                                                 onDateChange={handleJoinDateChange}
                                                 placeholder={t("date_time_picker.placeholder")}
                                                 minDate={GUARD_JOIN_DATE_MIN}
-                                                maxDate={getGuardJoinDateMax()}
+                                                maxDate={guardJoinDateMax}
                                                 today={todayInCompanyTz}
                                                 disabled
                                             />

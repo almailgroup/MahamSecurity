@@ -849,6 +849,11 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
             e.preventDefault();
         }
     };
+
+    const guardJoinDateMax = useMemo(() => getGuardJoinDateMax(), []);
+    const guardJoinDateValue = useMemo(() => parseGuardDate(values.joinDate), [values.joinDate]);
+    const adultMaxBirthDate = useMemo(() => getAdultMaxBirthDate(), []);
+
     const today = new Date();
 
     return (
@@ -1144,7 +1149,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         date={values.dateOfBirth || undefined}
                                         onDateChange={handleFromDateChange}
                                         placeholder={t("date_time_picker.placeholder")}
-                                        maxDate={getAdultMaxBirthDate()}
+                                        maxDate={adultMaxBirthDate}
                                         today={todayInCompanyTz}
                                     />
                                     <ErrorMessage name="dateOfBirth" component="div" className="text-red-500 text-sm mt-1" />
@@ -1203,11 +1208,11 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                 <div className={GUARD_PAIRED_ROW_CLASS}>
                                     <GuardJoinDateField
                                         t={t}
-                                        date={parseGuardDate(values.joinDate)}
+                                        date={guardJoinDateValue}
                                         onDateChange={handleJoinDateChange}
                                         placeholder={t("date_time_picker.placeholder")}
                                         minDate={GUARD_JOIN_DATE_MIN}
-                                        maxDate={getGuardJoinDateMax()}
+                                        maxDate={guardJoinDateMax}
                                         today={todayInCompanyTz}
                                     />
                                     {showSiteSelect && (
