@@ -1962,6 +1962,9 @@
     "subject_max": "विषय 200 अक्षरों से अधिक नहीं होना चाहिए",
     "description_required": "विवरण आवश्यक है",
     "description_min": "विवरण कम से कम 5 अक्षरों का होना चाहिए",
-    "description_max": "विवरण 2000 अक्षरों से अधिक नहीं होना चाहिए"
+    "description_max": "विवरण 2000 अक्षरों से अधिक नहीं होना चाहिए",
+    "company_information": "कंपनी की जानकारी",
+    "guard_information": "गार्ड की जानकारी",
+    "guard_required": "गार्ड आवश्यक है"
   }
 }

@@ -2547,6 +2547,10 @@ export const IncidentReportResponseValidationSchema = (t: any) =>
 export const IncidentReportValidationSchema = (t: any) =>
    z
       .object({
+         guardId: z
+            .string()
+            .trim()
+            .min(1, { message: t("incident_report.guard_required") }),
          subject: z
             .string()
             .trim()

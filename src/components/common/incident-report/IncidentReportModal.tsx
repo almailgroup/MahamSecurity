@@ -4,6 +4,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft } from "lucide-react";
 import type { IncidentReportPayload } from "@/actions/incidentReportTypes";
+import type { GuardOption } from "@/components/common/guard/GuardSearchSelect";
 import IncidentReportForm from "./IncidentReportForm";
 
 interface IncidentReportModalProps {
@@ -12,6 +13,8 @@ interface IncidentReportModalProps {
     editData?: IncidentReportPayload | null;
     siteId: string;
     companyId: string;
+    guards: GuardOption[];
+    guardsLoading?: boolean;
     t: (key: string) => string;
     onSuccess: () => void;
 }
@@ -22,6 +25,8 @@ const IncidentReportModal = ({
     editData,
     siteId,
     companyId,
+    guards,
+    guardsLoading = false,
     t,
     onSuccess,
 }: IncidentReportModalProps) => {
@@ -52,6 +57,8 @@ const IncidentReportModal = ({
                         editData={editData}
                         siteId={siteId}
                         companyId={companyId}
+                        guards={guards}
+                        guardsLoading={guardsLoading}
                         t={t}
                         onSuccess={handleSuccess}
                     />

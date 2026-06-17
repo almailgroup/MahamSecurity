@@ -1890,6 +1890,9 @@
     "subject_max": "Betreff darf maximal 200 Zeichen lang sein",
     "description_required": "Beschreibung ist erforderlich",
     "description_min": "Beschreibung muss mindestens 5 Zeichen lang sein",
-    "description_max": "Beschreibung darf maximal 2000 Zeichen lang sein"
+    "description_max": "Beschreibung darf maximal 2000 Zeichen lang sein",
+    "company_information": "Firmeninformationen",
+    "guard_information": "Wächterinformationen",
+    "guard_required": "Wächter ist erforderlich"
   }
 }

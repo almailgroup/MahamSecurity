@@ -1966,6 +1966,9 @@
     "subject_max": "Subject must not exceed 200 characters",
     "description_required": "Description is required",
     "description_min": "Description must be at least 5 characters",
-    "description_max": "Description must not exceed 2000 characters"
+    "description_max": "Description must not exceed 2000 characters",
+    "company_information": "Company Information",
+    "guard_information": "Guard Information",
+    "guard_required": "Guard is required"
   }
 }

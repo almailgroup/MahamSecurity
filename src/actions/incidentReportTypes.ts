@@ -92,7 +92,7 @@ export interface AddIncidentReportPayload {
     longitude?: string;
     companyId: string;
     siteId: string;
-    guardId?: string;
+    guardId: string;
     document?: IncidentReportDocument[];
 }
 
@@ -103,6 +103,7 @@ export interface UpdateIncidentReportPayload {
     address: string;
     latitude?: string;
     longitude?: string;
+    guardId: string;
     document?: IncidentReportDocument[];
     removeDocument?: string[];
 }

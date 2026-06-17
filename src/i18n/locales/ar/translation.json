@@ -1961,6 +1961,9 @@
     "subject_max": "يجب ألا يتجاوز الموضوع 200 حرف",
     "description_required": "الوصف مطلوب",
     "description_min": "يجب أن يكون الوصف على الأقل 5 أحرف",
-    "description_max": "يجب ألا يتجاوز الوصف 2000 حرف"
+    "description_max": "يجب ألا يتجاوز الوصف 2000 حرف",
+    "company_information": "معلومات الشركة",
+    "guard_information": "معلومات الحارس",
+    "guard_required": "الحارس مطلوب"
   }
 }

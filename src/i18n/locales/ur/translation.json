@@ -1960,6 +1960,9 @@
     "subject_max": "موضوع 200 حروف سے زیادہ نہیں ہونا چاہیے",
     "description_required": "تفصیل درکار ہے",
     "description_min": "تفصیل کم از کم 5 حروف کی ہونی چاہیے",
-    "description_max": "تفصیل 2000 حروف سے زیادہ نہیں ہونی چاہیے"
+    "description_max": "تفصیل 2000 حروف سے زیادہ نہیں ہونی چاہیے",
+    "company_information": "کمپنی کی معلومات",
+    "guard_information": "گارڈ کی معلومات",
+    "guard_required": "گارڈ درکار ہے"
   }
 }

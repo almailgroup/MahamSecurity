@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import FileUploader from "@/components/ui/FileUploader";
 import { cn } from "@/lib/utils";
+import { GuardSearchSelect, type GuardOption } from "@/components/common/guard/GuardSearchSelect";
 import IncidentReportFormDocuments from "./IncidentReportFormDocuments";
 import {
     addIncidentReportApi,
@@ -30,14 +31,21 @@ interface IncidentReportFormProps {
     editData?: IncidentReportPayload | null;
     siteId: string;
     companyId: string;
+    guards: GuardOption[];
+    guardsLoading?: boolean;
     t: (key: string) => string;
     onSuccess: () => void;
 }
+
+const resolveEditGuardId = (editData?: IncidentReportPayload | null) =>
+    editData?.guardId || editData?.guard?._id || editData?.user?._id || "";
 
 const IncidentReportForm = ({
     editData,
     siteId,
     companyId,
+    guards,
+    guardsLoading = false,
     t,
     onSuccess,
 }: IncidentReportFormProps) => {
@@ -55,6 +63,7 @@ const IncidentReportForm = ({
     const formik = useFormik({
         enableReinitialize: true,
         initialValues: {
+            guardId: resolveEditGuardId(editData),
             subject: editData?.subject || editData?.title || "",
             description: editData?.description || "",
             address: editData?.address || "",
@@ -108,6 +117,7 @@ const IncidentReportForm = ({
                 if (isEditing && editData?._id) {
                     const payload: UpdateIncidentReportPayload = {
                         incidentReportId: editData._id,
+                        guardId: values.guardId,
                         subject: values.subject.trim(),
                         description: values.description.trim(),
                         address: values.address.trim(),
@@ -128,6 +138,7 @@ const IncidentReportForm = ({
                     toast.success(data?.message || t("incident_report.update_success"));
                 } else {
                     const payload: AddIncidentReportPayload = {
+                        guardId: values.guardId,
                         subject: values.subject.trim(),
                         description: values.description.trim(),
                         address: values.address.trim(),
@@ -233,11 +244,29 @@ const IncidentReportForm = ({
         formik.setFieldValue("document", updatedDocs);
     };
 
-    const { handleSubmit, getFieldProps, setFieldError, values } = formik;
+    const { handleSubmit, getFieldProps, setFieldError, setFieldValue, values } = formik;
 
     return (
         <FormikProvider value={formik}>
             <form onSubmit={handleSubmit} className="space-y-5">
+                <div>
+                    <label htmlFor="guardId" className="block text-sm font-medium mb-1">
+                        {t("guard_module.guard_name")}
+                        <span className="text-red-600">*</span>
+                    </label>
+                    <GuardSearchSelect
+                        guards={guards}
+                        value={values.guardId}
+                        onChange={(value) => setFieldValue("guardId", value)}
+                        placeholder={t("scheduling.select_guard")}
+                        searchPlaceholder={t("guard_module.search_site_here")}
+                        noResultsText={t("general_module.no_guards_found")}
+                        isLoading={guardsLoading}
+                        triggerClassName="input-class h-10 text-sm"
+                    />
+                    <ErrorMessage name="guardId" component="span" className="pt-1 text-red-600 text-sm" />
+                </div>
+
                 <div>
                     <label htmlFor="subject" className="block text-sm font-medium mb-1">
                         {t("ticket.subject")}
@@ -329,7 +358,7 @@ const IncidentReportForm = ({
                     </div>
                 </div>
 
-                <Button type="submit" disabled={btnLoading} className="w-full">
+                <Button type="submit" disabled={btnLoading || guardsLoading} className="w-full">
                     {btnLoading ? (
                         <>
                             <Loader className="w-4 h-4 animate-spin mr-2" />
