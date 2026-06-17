@@ -7,7 +7,6 @@ import {
   AttendanceApprovalType,
   AttendanceRejectionActionType,
   AttendanceShiftHistoryEventType,
-  UserType,
 } from "../enum";
 import { isCheckInApprovalType } from "./attendanceApprovalTypeHelper";
 import { syncApprovalDocumentStatuses } from "./attendanceApprovalStatusHelper";
@@ -18,18 +17,9 @@ import {
   RejectionActionInput,
 } from "./attendanceApprovalRejectionHelper";
 import {
-  findShiftApprovalsForDay,
   recordShiftActionHistory,
 } from "./attendanceShiftActionHistoryHelper";
 import { recordDailyAttendanceRejectionAction } from "./dailyAttendanceApprovalActionHelper";
-
-function cascadesToNonPending(actionType: AttendanceRejectionActionType): boolean {
-  return (
-    actionType === AttendanceRejectionActionType.HALF_DAY_LEAVE ||
-    actionType === AttendanceRejectionActionType.FULL_DAY_ABSENT ||
-    actionType === AttendanceRejectionActionType.PENALTY_DEDUCTION
-  );
-}
 
 async function applyRejectionToAttendanceRecord(
   attendance: mongoose.Document & {
@@ -62,31 +52,12 @@ async function revertPreviousPenaltyIfAny(
 }
 
 async function resolveTargetApprovals(
-  triggerApproval: mongoose.HydratedDocument<any>,
-  startOfDay: Date,
-  endOfDay: Date,
-  actionType: AttendanceRejectionActionType
+  triggerApproval: mongoose.HydratedDocument<any>
 ) {
-  if (!cascadesToNonPending(actionType)) {
-    return [triggerApproval];
-  }
-
-  const allApprovals = await findShiftApprovalsForDay(
-    triggerApproval.guardId,
-    triggerApproval.schedulingId,
-    triggerApproval.companyId,
-    startOfDay,
-    endOfDay
-  );
-
-  const targetMap = new Map<string, mongoose.HydratedDocument<any>>();
-  for (const approval of allApprovals) {
-    if (approval.status !== AttendanceApprovalStatus.PENDING) {
-      targetMap.set(String(approval._id), approval);
-    }
-  }
-  targetMap.set(String(triggerApproval._id), triggerApproval);
-  return Array.from(targetMap.values());
+  // Only the request being acted on is updated. Daily attendance / salary side effects
+  // are shift-day scoped but each AttendanceApproval row stays independent so company
+  // can act on remaining requests separately after site rejections.
+  return [triggerApproval];
 }
 
 export async function applyApprovalRequestAction(params: {
@@ -97,20 +68,12 @@ export async function applyApprovalRequestAction(params: {
   startOfDay: Date;
   endOfDay: Date;
   refDate: Date;
-  actorUserType?: UserType;
 }) {
-  const { triggerApproval, approverId, rejectionReason, input, startOfDay, endOfDay, refDate, actorUserType } =
+  const { triggerApproval, approverId, rejectionReason, input, startOfDay, endOfDay, refDate } =
     params;
-  const isCascade = cascadesToNonPending(input.actionType);
-  const rejectingAsSite = actorUserType === UserType.SITES;
 
   const rejectedAt = moment.utc().toDate();
-  const targets = await resolveTargetApprovals(
-    triggerApproval,
-    startOfDay,
-    endOfDay,
-    input.actionType
-  );
+  const targets = await resolveTargetApprovals(triggerApproval);
 
   let dailyAttendance = null;
   let salary = null;
@@ -171,20 +134,6 @@ export async function applyApprovalRequestAction(params: {
     const previousRejectionActionType = approval.rejectionActionType ?? null;
     const previousPenaltyAmount = approval.penaltyAmount ?? null;
     const isTrigger = String(approval._id) === String(triggerApproval._id);
-
-    // Cascade to other shift requests: only the rejecting actor's status changes;
-    // preserve the other party's approval (e.g. Site Approved + Company Rejected).
-    if (!isTrigger && actorUserType != null) {
-      if (rejectingAsSite) {
-        approval.siteStatus = AttendanceApprovalStatus.REJECTED;
-        approval.siteApprovedBy = null;
-        approval.siteApprovedAt = null;
-      } else {
-        approval.companyStatus = AttendanceApprovalStatus.REJECTED;
-        approval.companyApprovedBy = null;
-        approval.companyApprovedAt = null;
-      }
-    }
 
     approval.shiftRejectionId = null;
     approval.rejectedBy = approverId;

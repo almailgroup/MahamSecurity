@@ -575,7 +575,7 @@ const approveAttendanceApproval = async (req: Request, res: Response) => {
   }
 };
 
-/** Reject a single approval request (cascades to non-pending only for half-day / absent). */
+/** Reject a single approval request (daily attendance side effects are shift-day scoped). */
 const rejectAttendanceApproval = async (req: Request, res: Response) => {
   const { approvalRequestId } = req.body;
   const lock = await acquireLock(buildAttendanceApprovalActionLockKey(String(approvalRequestId ?? "")));
@@ -669,7 +669,6 @@ const rejectAttendanceApproval = async (req: Request, res: Response) => {
       startOfDay,
       endOfDay,
       refDate: refInstant,
-      actorUserType: userType,
     });
 
     return prepareSuccessResponse(StatusCodes.OK, req, res, "attendance.Approval_rejected", {
