@@ -235,13 +235,7 @@ export async function guardNumberExistsInCompany(
   const normalized = guardNumber.trim();
   const companyObjectId = new Types.ObjectId(String(companyId));
 
-  const guardsWithNumber = await Guard.find({ guardNumber: normalized }).select("user").lean();
-  if (guardsWithNumber.length === 0) return false;
-
-  const guardUserIds = guardsWithNumber
-    .map((guard) => guard.user)
-    .filter((userId) => userId != null);
-
+  const guardUserIds = await Guard.distinct("user", { guardNumber: normalized });
   if (guardUserIds.length === 0) return false;
 
   const userFilter: Record<string, unknown> = {
@@ -265,18 +259,9 @@ export async function guardNumberExistsInCompany(
 export async function guardNumberExistsForOtherGuard(
   guardNumber: string | undefined,
   currentGuardUserId: string,
-  companyId?: string | Types.ObjectId
+  companyId: string | Types.ObjectId
 ): Promise<boolean> {
-  if (!guardNumber?.trim() || !Types.ObjectId.isValid(currentGuardUserId)) return false;
-  let resolvedCompanyId = companyId;
-  if (!resolvedCompanyId) {
-    const guardUser = await User.findById(currentGuardUserId).select("companyId").lean();
-    if (guardUser?.companyId) {
-      resolvedCompanyId = new Types.ObjectId(String(guardUser.companyId));
-    }
-  }
-  if (!resolvedCompanyId) return false;
-  return guardNumberExistsInCompany(resolvedCompanyId, guardNumber, currentGuardUserId);
+  return guardNumberExistsInCompany(companyId, guardNumber, currentGuardUserId);
 }
 
 export async function checkAvailable(data: string, type: number): Promise<{ status: boolean }> {

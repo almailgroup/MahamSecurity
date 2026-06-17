@@ -64,7 +64,7 @@ const CLEARED_SITE_FILTER_VALUES = new Set(["", "all", "null", "undefined", "non
 
     const emailLockKey = `lock:createGuard:${emailForLock}`;
     const mobileLockKey = `lock:createGuard:mobile:${mobileForLock}`;
-    const guardNumberLockKey = `lock:createGuard:guardNumber:${guardNumberForLock}`;
+    const guardNumberLockKey = `lock:createGuard:guardNumber:${companyIdFromUser}:${guardNumberForLock}`;
 
     const emailLock = await acquireLock(emailLockKey);
     if (!emailLock) {
@@ -338,42 +338,6 @@ const CLEARED_SITE_FILTER_VALUES = new Set(["", "all", "null", "undefined", "non
     } catch (error: any) {
       if (session.inTransaction()) {
         await session.abortTransaction();
-      }
-      if (
-        error?.code === 11000 &&
-        (error?.keyPattern?.guardNumber !== undefined ||
-          error?.keyValue?.guardNumber !== undefined)
-      ) {
-        return await prepareErrorResponse(
-          req,
-          res,
-          "guard.Guard_number_already_exists",
-          StatusCodes.BAD_REQUEST
-        );
-      }
-      if (
-        error?.code === 11000 &&
-        (error?.keyPattern?.email !== undefined ||
-          error?.keyValue?.email !== undefined)
-      ) {
-        return await prepareErrorResponse(
-          req,
-          res,
-          "guard.Email_already_exists",
-          StatusCodes.BAD_REQUEST
-        );
-      }
-      if (
-        error?.code === 11000 &&
-        (error?.keyPattern?.mobile !== undefined ||
-          error?.keyValue?.mobile !== undefined)
-      ) {
-        return await prepareErrorResponse(
-          req,
-          res,
-          "guard.Mobile_already_exists",
-          StatusCodes.BAD_REQUEST
-        );
       }
       return await prepareErrorResponse(
         req,
@@ -980,7 +944,7 @@ async function updateGuard(req: Request, res: Response) {
 
   const emailLockKey = `lock:updateGuard:email:${emailForLock}`;
   const mobileLockKey = `lock:updateGuard:mobile:${mobileForLock}`;
-  const guardNumberLockKey = `lock:updateGuard:guardNumber:${guardNumberForLock}`;
+  const guardNumberLockKey = `lock:updateGuard:guardNumber:${companyIdFromUser}:${guardNumberForLock}`;
 
   const emailLock = emailForLock ? await acquireLock(emailLockKey) : null;
   if (emailForLock && !emailLock) {
@@ -1018,7 +982,6 @@ async function updateGuard(req: Request, res: Response) {
       weight,
       guardType,
       guardNumber,
-      joinDate,
       guardDocument,
       removeDocument,
       notes,
@@ -1165,10 +1128,6 @@ async function updateGuard(req: Request, res: Response) {
 
     const attendanceTz = await getCompanyAttendanceTimezone(companyIdFromUser.toString());
 
-    if (joinDate !== undefined && joinDate !== null && joinDate !== "") {
-      guardUpdateData.joinDate = normalizeJoinDateToStoredInstant(joinDate, attendanceTz);
-    }
-
     if (weekOffDays !== undefined) {
       guardUpdateData.weekOffDays = normalizeWeekOffDays(weekOffDays);
     }
@@ -1183,6 +1142,35 @@ async function updateGuard(req: Request, res: Response) {
       }
     }
 
+    const existingPayroll = await PayrollSetting.findOne({
+      guard: guardId,
+      company: companyIdFromUser,
+    }).session(session);
+
+    if (!existingPayroll) {
+      await PayrollSetting.create(
+        [
+          {
+            guard: guardId,
+            company: companyIdFromUser,
+            basicWage: 0,
+            grossWage: 0,
+            netWage: 0,
+            hourlyWage: 0,
+            overTimeWage: 0,
+            pfContribution: 0,
+            pfContributionType: 2,
+            bankDetails: {
+              accountNumber: "",
+              accountHolderName: "",
+              bankName: "",
+              swiftCode: "",
+            },
+          },
+        ],
+        { session }
+      );
+    }
 
     await session.commitTransaction();
 
@@ -1193,46 +1181,12 @@ async function updateGuard(req: Request, res: Response) {
       await invalidateAllUserTokens(guardId);
       await emitForceLogout(guardId, "Your credentials were updated. Please log in again.");
     }
-
-    const existingPayroll = await PayrollSetting.findOne({
-      guard: guardId,
-      company: companyIdFromUser,
-    });
-
-    if (!existingPayroll) {
-      await PayrollSetting.create({
-        guard: guardId,
-        company: companyIdFromUser,
-        basicWage: 0,
-        grossWage: 0,
-        netWage: 0,
-        hourlyWage: 0,
-        overTimeWage: 0,
-        pfContribution: 0,
-        pfContributionType: 2,
-        bankDetails: {
-          accountNumber: "",
-          accountHolderName: "",
-          bankName: "",
-          swiftCode: "",
-        },
-      });
-    }
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "guard.Guard_updated");
   } catch (error: any) {
     if (session.inTransaction()) {
       await session.abortTransaction();
     }
 
-    if (error?.code === 11000 && (error?.keyPattern?.guardNumber !== undefined || error?.keyValue?.guardNumber !== undefined)) {
-      return await prepareErrorResponse(req, res, "guard.Guard_number_already_exists", StatusCodes.BAD_REQUEST);
-    }
-    if (error?.code === 11000 && (error?.keyPattern?.email !== undefined || error?.keyValue?.email !== undefined)) {
-      return await prepareErrorResponse(req, res, "guard.Email_already_exists", StatusCodes.BAD_REQUEST);
-    }
-    if (error?.code === 11000 && (error?.keyPattern?.mobile !== undefined || error?.keyValue?.mobile !== undefined)) {
-      return await prepareErrorResponse(req, res, "guard.Mobile_already_exists", StatusCodes.BAD_REQUEST);
-    }
     return await prepareErrorResponse(
       req,
       res,
