@@ -31,6 +31,11 @@ import {
     handleGuardFieldValueChange,
     handleGuardFormFieldInteraction,
 } from "@/components/common/guard/guardFormValidation";
+
+const isDialCodeOnlyMobileValue = (value: string) => {
+    const subscriberDigits = String(value).trim().replace(/^\+\d+\s*/, "").replace(/\D/g, "");
+    return subscriberDigits.length === 0;
+};
 import SiteQRSection from "./SiteQRSection";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { AuthStoreProps } from "@/context/createAuthStore";
@@ -65,6 +70,7 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
     const [showError404, setShowError404] = useState(false);
     const [submitAttempted, setSubmitAttempted] = useState(false);
     const formRef = useRef<HTMLFormElement>(null);
+    const mobileFieldFocusedRef = useRef(false);
 
     useEffect(() => {
         if (!siteId) {
@@ -249,6 +255,25 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
         [setFieldValue, setFieldError, setErrors, errors, setFieldTouched]
     );
 
+    const handleMobileFieldValueChange = useCallback(
+        (value: string) => {
+            if (isDialCodeOnlyMobileValue(value) && !mobileFieldFocusedRef.current && !submitAttempted) {
+                return;
+            }
+
+            handleGuardFieldValueChange({
+                field: "mobile",
+                value,
+                setFieldValue,
+                setFieldError,
+                setErrors,
+                errors,
+                setFieldTouched,
+            });
+        },
+        [setFieldValue, setFieldError, setErrors, errors, setFieldTouched, submitAttempted]
+    );
+
     // Edit Site mutation with improved error handling
     const { mutateAsync: editSiteApi } = useMutation(
         async (data: any) => {
@@ -295,9 +320,9 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
             const site = siteData;
 
             // Set form values based on API response structure
-            setFieldValue("name", site.name || "");
-            setFieldValue("email", site.email || "");
-            setFieldValue("mobile", site.mobile || "");
+            setFieldValue("name", site.name || "", false);
+            setFieldValue("email", site.email || "", false);
+            setFieldValue("mobile", site.mobile || "", false);
 
             // Handle address data structure
             const address = site.address || {};
@@ -570,7 +595,12 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                                         </div>
 
                                         {/* Mobile */}
-                                        <div data-guard-field="mobile">
+                                        <div
+                                            id="mobile"
+                                            onFocusCapture={() => {
+                                                mobileFieldFocusedRef.current = true;
+                                            }}
+                                        >
                                             <label className="block text-md font-medium mb-2">
                                                 {t("site.mobile")}
                                                 <span className="text-red-600">*</span>
@@ -579,7 +609,7 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                                                 field={{
                                                     name: "mobile",
                                                     value: formik.values.mobile,
-                                                    onChange: (value: string) => handleSiteFieldValueChange("mobile", value),
+                                                    onChange: handleMobileFieldValueChange,
                                                     onBlur: () => setFieldTouched("mobile", true),
                                                 }}
                                             />

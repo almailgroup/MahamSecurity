@@ -21,8 +21,14 @@ import { kmInputToMetersForMapPreview, parseKmInputToStoredKm, sanitizeKmRadiusI
 import {
     createGuardFormSubmitHandler,
     createGuardTextFieldProps,
+    handleGuardFieldValueChange,
     handleGuardFormFieldInteraction,
 } from "@/components/common/guard/guardFormValidation";
+
+const isDialCodeOnlyMobileValue = (value: string) => {
+    const subscriberDigits = String(value).trim().replace(/^\+\d+\s*/, "").replace(/\D/g, "");
+    return subscriberDigits.length === 0;
+};
 
 const SiteLocationPicker = dynamic(() => import("./SiteLocationPicker"), {
     ssr: false,
@@ -37,7 +43,6 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
     const [stateId, setStateId] = useState<any>();
     const [submitAttempted, setSubmitAttempted] = useState(false);
     const formRef = useRef<HTMLFormElement>(null);
-    const isInitialMobileSyncRef = useRef(true);
     const mobileFieldFocusedRef = useRef(false);
 
     const schema = siteValidationSchema(t);
@@ -378,6 +383,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
         validateForm,
         validateField,
         values,
+        errors,
     } = formik;
 
     const onSiteFormSubmit = useMemo(
@@ -415,25 +421,24 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
         void validateField("email");
     };
 
-    const handleMobileChange = useCallback(
+    const handleMobileFieldValueChange = useCallback(
         (value: string) => {
-            setFieldValue("mobile", value, false);
-            if (isInitialMobileSyncRef.current) {
-                isInitialMobileSyncRef.current = false;
+            if (isDialCodeOnlyMobileValue(value) && !mobileFieldFocusedRef.current && !submitAttempted) {
                 return;
             }
-            setFieldTouched("mobile", true, false);
-            void validateField("mobile");
-        },
-        [setFieldValue, setFieldTouched, validateField]
-    );
 
-    const handleMobileBlur = useCallback(() => {
-        setFieldTouched("mobile", true, false);
-        if (mobileFieldFocusedRef.current) {
-            void validateField("mobile");
-        }
-    }, [setFieldTouched, validateField]);
+            handleGuardFieldValueChange({
+                field: "mobile",
+                value,
+                setFieldValue,
+                setFieldError,
+                setErrors,
+                errors,
+                setFieldTouched,
+            });
+        },
+        [setFieldValue, setFieldError, setErrors, errors, setFieldTouched, submitAttempted]
+    );
 
     return (
         <Card className="mb-6">
@@ -501,7 +506,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
 
                                 {/* Mobile */}
                                 <div
-                                    data-guard-field="mobile"
+                                    id="mobile"
                                     onFocusCapture={() => {
                                         mobileFieldFocusedRef.current = true;
                                     }}
@@ -514,8 +519,8 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                         field={{
                                             name: "mobile",
                                             value: formik.values.mobile,
-                                            onChange: handleMobileChange,
-                                            onBlur: handleMobileBlur,
+                                            onChange: handleMobileFieldValueChange,
+                                            onBlur: () => setFieldTouched("mobile", true),
                                         }}
                                     />
                                     <ErrorMessage name="mobile" component="p" className="text-red-600 text-md mt-1" />
