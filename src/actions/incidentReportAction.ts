@@ -1,7 +1,9 @@
 "use server";
 
+import { headers } from "next/headers";
 import { ADMIN_API_URL } from "@/security/axios";
 import { createAxiosPrivate } from "@/security/useAxios";
+import { getProfile } from "@/actions/authAction";
 import type {
     AddIncidentReportPayload,
     AddIncidentReportResponsePayload,
@@ -9,9 +11,52 @@ import type {
     DataResponse,
     DeleteIncidentReportPayload,
     IncidentReportListPayload,
+    IncidentReportPayload,
     UpdateIncidentReportPayload,
 } from "@/actions/incidentReportTypes";
 import { withDefaultIncidentReportStatus } from "@/actions/incidentReportTypes";
+import {
+    INCIDENT_REPORT_MUTATION_BLOCKED_CODE,
+    canSiteUserMutateIncidentReport,
+    isSiteCreatedIncidentReport,
+} from "@/actions/incidentReportPermissions";
+
+const buildMutationBlockedResponse = (): DataResponse => ({
+    status: 2,
+    error: { error: INCIDENT_REPORT_MUTATION_BLOCKED_CODE },
+    message: INCIDENT_REPORT_MUTATION_BLOCKED_CODE,
+});
+
+const enforceSiteIncidentReportMutationGuard = async (
+    incidentReportId: string
+): Promise<DataResponse | null> => {
+    const pathUser = headers().get("x-slug");
+    if (pathUser !== "site") {
+        return null;
+    }
+
+    const profileResponse = await getProfile();
+    const siteId = profileResponse?.data?._id || profileResponse?.data?.id;
+    if (!siteId) {
+        return null;
+    }
+
+    const listResponse = await listIncidentReportsApi({ siteId, page: 1, limit: 500 });
+    if (listResponse.status === 2) {
+        return listResponse;
+    }
+
+    const report = listResponse.data?.find((item: IncidentReportPayload) => item._id === incidentReportId);
+    if (!report || !isSiteCreatedIncidentReport(report)) {
+        return null;
+    }
+
+    if (!canSiteUserMutateIncidentReport(report)) {
+        return buildMutationBlockedResponse();
+    }
+
+    return null;
+};
 
 export async function listIncidentReportsApi(params: IncidentReportListPayload) {
     try {
@@ -71,6 +116,11 @@ export async function addIncidentReportApi(payload: AddIncidentReportPayload) {
 
 export async function updateIncidentReportApi(payload: UpdateIncidentReportPayload) {
     try {
+        const guardResponse = await enforceSiteIncidentReportMutationGuard(payload.incidentReportId);
+        if (guardResponse) {
+            return guardResponse;
+        }
+
         const response = await createAxiosPrivate().put(ADMIN_API_URL.updateIncidentReport, payload);
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;
@@ -87,6 +137,11 @@ export async function updateIncidentReportApi(payload: UpdateIncidentReportPaylo
 
 export async function deleteIncidentReportApi(payload: DeleteIncidentReportPayload) {
     try {
+        const guardResponse = await enforceSiteIncidentReportMutationGuard(payload.incidentReportId);
+        if (guardResponse) {
+            return guardResponse;
+        }
+
         const response = await createAxiosPrivate().delete(ADMIN_API_URL.deleteIncidentReport, {
             data: payload,
         });

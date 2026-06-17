@@ -24,13 +24,15 @@ import type {
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { IncidentReportValidationSchema } from "@/validation/validations";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
+import { UserType } from "@/actions/clientCommon";
 import {
     buildIncidentReportAddressPayload,
     buildIncidentReportLocationPayload,
     resolveIncidentReportAddressCoordinates,
     resolveIncidentReportAddressText,
 } from "./incidentReportAddress";
-import { UserType } from "@/actions/clientCommon";
+import { canSiteUserMutateIncidentReport } from "@/actions/incidentReportPermissions";
+import { resolveIncidentReportMutationErrorMessage } from "./incidentReportMutationErrors";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
@@ -100,6 +102,11 @@ const IncidentReportForm = ({
                 return;
             }
 
+            if (isEditing && editData && !canSiteUserMutateIncidentReport(editData)) {
+                toast.error(t("incident_report.edit_delete_blocked_company_action"));
+                return;
+            }
+
             setBtnLoading(true);
 
             try {
@@ -166,6 +173,7 @@ const IncidentReportForm = ({
                     const data = await submitUpdateReportApi(payload);
 
                     if (data?.status === 2) {
+                        toast.error(resolveIncidentReportMutationErrorMessage(data, t));
                         handleApiError(data?.error, setFieldError);
                         setBtnLoading(false);
                         return;

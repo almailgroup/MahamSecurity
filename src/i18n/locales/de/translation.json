@@ -1883,6 +1883,7 @@
     "delete_success": "Vorfallbericht erfolgreich gelöscht",
     "delete_confirm_title": "Vorfallbericht löschen?",
     "delete_confirm_text": "Diese Aktion kann nicht rückgängig gemacht werden.",
+    "edit_delete_blocked_company_action": "Dieser Bericht kann nicht mehr bearbeitet oder gelöscht werden, da das Unternehmen mit der Bearbeitung begonnen hat.",
     "company_name": "Firmenname",
     "company_id": "Firmen-ID",
     "guard_name": "Wächtername",

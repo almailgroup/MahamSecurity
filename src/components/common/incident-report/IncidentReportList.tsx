@@ -33,6 +33,7 @@ import {
     resolveIncidentReportResponseStatusValue,
 } from "./incidentReportStatus";
 import { resolveSiteCompanyId, resolveSiteCompanyName } from "./incidentReportAddress";
+import { resolveIncidentReportMutationErrorMessage } from "./incidentReportMutationErrors";
 
 interface IncidentReportListProps {
     t: (key: string) => string;
@@ -229,7 +230,7 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
         },
         {
             enabled: !!contextId,
-            refetchOnWindowFocus: false,
+            refetchOnWindowFocus: isSiteUser,
         }
     );
 
@@ -301,7 +302,7 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
 
                     if (response?.status === 2) {
                         Swal.showValidationMessage(
-                            response.error?.error || t("common.failedToDelete")
+                            resolveIncidentReportMutationErrorMessage(response, t)
                         );
                         return false;
                     }

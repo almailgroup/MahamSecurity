@@ -1955,6 +1955,7 @@
     "delete_success": "घटना रिपोर्ट सफलतापूर्वक हटाई गई",
     "delete_confirm_title": "घटना रिपोर्ट हटाएं?",
     "delete_confirm_text": "यह क्रिया पूर्ववत नहीं की जा सकती।",
+    "edit_delete_blocked_company_action": "यह रिपोर्ट अब संपादित या हटाई नहीं जा सकती क्योंकि कंपनी ने इसकी प्रक्रिया शुरू कर दी है।",
     "company_name": "कंपनी का नाम",
     "company_id": "कंपनी आईडी",
     "guard_name": "गार्ड का नाम",

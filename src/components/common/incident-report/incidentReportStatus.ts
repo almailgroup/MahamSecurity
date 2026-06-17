@@ -5,6 +5,11 @@ import {
     type IncidentReportPayload,
     type IncidentReportResponse,
 } from "@/actions/incidentReportTypes";
+import {
+    canSiteUserMutateIncidentReport,
+    hasCompanyTakenActionOnIncidentReport,
+    isSiteCreatedIncidentReport,
+} from "@/actions/incidentReportPermissions";
 
 type StatusVariant = "lightOrange" | "lightWarning" | "lightPrimary" | "lightSuccess" | "lightDanger" | "light";
 
@@ -118,8 +123,11 @@ export const isIncidentReportClosedByCompany = (report: IncidentReportPayload): 
     );
 };
 
-export const isSiteCreatedIncidentReport = (report: IncidentReportPayload): boolean =>
-    Number(report.createdByType) === UserType.SITES;
+export {
+    canSiteUserMutateIncidentReport,
+    hasCompanyTakenActionOnIncidentReport,
+    isSiteCreatedIncidentReport,
+} from "@/actions/incidentReportPermissions";
 
 export const canEditSiteIncidentReport = ({
     report,
@@ -130,16 +138,20 @@ export const canEditSiteIncidentReport = ({
     userType?: number;
     permissions: string[];
 }): boolean => {
-    if (!isSiteCreatedIncidentReport(report) || isIncidentReportClosedByCompany(report)) {
+    if (!isSiteCreatedIncidentReport(report)) {
+        if (userType === UserType.COMPANY || userType === UserType.SUPERVISOR) {
+            return permissions.includes("incident_report_edit") && !isIncidentReportClosedByCompany(report);
+        }
+
         return false;
     }
 
     if (userType === UserType.SITES) {
-        return true;
+        return canSiteUserMutateIncidentReport(report);
     }
 
     if (userType === UserType.COMPANY || userType === UserType.SUPERVISOR) {
-        return permissions.includes("incident_report_edit");
+        return permissions.includes("incident_report_edit") && !isIncidentReportClosedByCompany(report);
     }
 
     return false;
@@ -154,16 +166,20 @@ export const canDeleteSiteIncidentReport = ({
     userType?: number;
     permissions: string[];
 }): boolean => {
-    if (!isSiteCreatedIncidentReport(report) || isIncidentReportClosedByCompany(report)) {
+    if (!isSiteCreatedIncidentReport(report)) {
+        if (userType === UserType.COMPANY || userType === UserType.SUPERVISOR) {
+            return permissions.includes("incident_report_delete") && !isIncidentReportClosedByCompany(report);
+        }
+
         return false;
     }
 
     if (userType === UserType.SITES) {
-        return true;
+        return canSiteUserMutateIncidentReport(report);
     }
 
     if (userType === UserType.COMPANY || userType === UserType.SUPERVISOR) {
-        return permissions.includes("incident_report_delete");
+        return permissions.includes("incident_report_delete") && !isIncidentReportClosedByCompany(report);
     }
 
     return false;
