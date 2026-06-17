@@ -1,10 +1,11 @@
 "use client";
 
-import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import type { IncidentReportPayload } from "@/actions/incidentReportTypes";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import IncidentReportAttachments from "./IncidentReportAttachments";
+import IncidentReportDetailRow from "./IncidentReportDetailRow";
+import IncidentReportResponseSection from "./IncidentReportResponseSection";
 import { getIncidentReportStatusInfo } from "./incidentReportStatus";
 
 interface IncidentReportViewDetailsProps {
@@ -14,19 +15,6 @@ interface IncidentReportViewDetailsProps {
     showSiteName?: boolean;
 }
 
-const DetailRow = ({
-    label,
-    children,
-}: {
-    label: string;
-    children: ReactNode;
-}) => (
-    <div className="flex flex-col gap-1 py-3 border-b border-border/50 last:border-0 sm:flex-row sm:gap-4">
-        <p className="text-sm font-medium text-muted-foreground sm:w-[38%] sm:shrink-0">{label}</p>
-        <div className="text-sm text-foreground whitespace-pre-wrap break-words sm:flex-1">{children}</div>
-    </div>
-);
-
 const IncidentReportViewDetails = ({
     report,
     t,
@@ -35,39 +23,52 @@ const IncidentReportViewDetails = ({
 }: IncidentReportViewDetailsProps) => {
     const statusInfo = getIncidentReportStatusInfo(report.status, t);
     const title = report.title || report.subject || "-";
-    const guardName = report.guard?.name || report.user?.name || "-";
+    const employeeName = report.guard?.name || report.user?.name || "-";
 
     return (
         <div className="space-y-1">
             {showSiteName && (
-                <DetailRow label={t("site.site_name")}>{report.site?.name || "-"}</DetailRow>
+                <IncidentReportDetailRow label={t("site.site_name")}>
+                    {report.site?.name || "-"}
+                </IncidentReportDetailRow>
             )}
 
-            <DetailRow label={t("guard_module.guard_name")}>{guardName}</DetailRow>
+            <IncidentReportDetailRow label={t("notes.employee_name")}>{employeeName}</IncidentReportDetailRow>
 
-            <DetailRow label={t("incident_report.title")}>{title}</DetailRow>
+            <IncidentReportDetailRow label={t("incident_report.title")}>{title}</IncidentReportDetailRow>
 
-            <DetailRow label={t("shifting.description")}>{report.description || "-"}</DetailRow>
+            <IncidentReportDetailRow label={t("shifting.description")}>
+                {report.description || "-"}
+            </IncidentReportDetailRow>
 
-            <DetailRow label={t("ticket.created_at")}>
+            <IncidentReportDetailRow label={t("ticket.created_at")}>
                 {report.createdAt
                     ? formatDateInTimezone(report.createdAt, companyTimezone, "DD MMM YYYY, hh:mm A")
                     : "-"}
-            </DetailRow>
+            </IncidentReportDetailRow>
 
-            <DetailRow label={t("general_module.status")}>
+            <IncidentReportDetailRow label={t("general_module.status")}>
                 <Badge variant={statusInfo.variants as any}>{statusInfo.label}</Badge>
-            </DetailRow>
+            </IncidentReportDetailRow>
 
             <div className="pt-3">
                 <p className="text-sm font-medium text-muted-foreground mb-2">
                     {t("incident_report.documents_attachments")}
                 </p>
-                <IncidentReportAttachments
-                    documents={report.siteResponse?.document || report.companyResponse?.document || []}
-                    t={t}
-                />
+                <IncidentReportAttachments documents={report.document} t={t} />
             </div>
+
+            <IncidentReportResponseSection
+                title={t("incident_report.site_response")}
+                response={report.siteResponse}
+                t={t}
+            />
+
+            <IncidentReportResponseSection
+                title={t("incident_report.company_response")}
+                response={report.companyResponse}
+                t={t}
+            />
         </div>
     );
 };

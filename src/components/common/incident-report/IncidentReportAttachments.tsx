@@ -77,8 +77,20 @@ const IncidentReportAttachments = ({ documents, t }: IncidentReportAttachmentsPr
         return <p className="text-sm text-muted-foreground">{t("incident_report.no_documents")}</p>;
     }
 
-    const handleMediaClick = (clickedIndex: number) => {
-        const mediaUrls = normalizedDocuments.map((item) => item.fileUrl);
+    const mediaDocuments = normalizedDocuments.filter((attachment) => {
+        const isImageFile = IMAGE_TYPES.includes(attachment.fileType) || isImagePath(attachment.fileUrl);
+        const isVideoFile = VIDEO_TYPES.includes(attachment.fileType) || isVideoPath(attachment.fileUrl);
+        return isImageFile || isVideoFile;
+    });
+
+    const handleMediaClick = (fileUrl: string) => {
+        const mediaUrls = mediaDocuments.map((item) => item.fileUrl);
+        const clickedIndex = mediaUrls.indexOf(fileUrl);
+
+        if (clickedIndex === -1) {
+            return;
+        }
+
         setMediaItems(mediaUrls);
         setInitialMediaIndex(clickedIndex);
         setMediaPreviewModal(true);
@@ -113,7 +125,7 @@ const IncidentReportAttachments = ({ documents, t }: IncidentReportAttachmentsPr
                         >
                             {isImageFile ? (
                                 <Image
-                                    onClick={() => handleMediaClick(idx)}
+                                    onClick={() => handleMediaClick(attachment.fileUrl)}
                                     src={`${BASE_URL}/${attachment.fileUrl}`}
                                     alt={attachment.name}
                                     height={140}
@@ -122,7 +134,7 @@ const IncidentReportAttachments = ({ documents, t }: IncidentReportAttachmentsPr
                                 />
                             ) : isVideoFile ? (
                                 <video
-                                    onClick={() => handleMediaClick(idx)}
+                                    onClick={() => handleMediaClick(attachment.fileUrl)}
                                     className="object-cover w-full max-h-[140px] rounded-md cursor-pointer"
                                     controls
                                 >
