@@ -142,9 +142,9 @@ export async function deleteIncidentReportApi(payload: DeleteIncidentReportPaylo
             return guardResponse;
         }
 
-        const response = await createAxiosPrivate().delete(ADMIN_API_URL.deleteIncidentReport, {
-            data: payload,
-        });
+        const response = await createAxiosPrivate().delete(
+            `${ADMIN_API_URL.deleteIncidentReport}?incidentReportId=${payload.incidentReportId}`
+        );
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;
     } catch (error: any) {

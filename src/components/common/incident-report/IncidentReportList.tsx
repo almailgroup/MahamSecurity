@@ -302,7 +302,7 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
 
                     if (response?.status === 2) {
                         Swal.showValidationMessage(
-                            resolveIncidentReportMutationErrorMessage(response, t)
+                            resolveIncidentReportMutationErrorMessage(response, t, "delete")
                         );
                         return false;
                     }
