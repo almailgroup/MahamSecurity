@@ -359,7 +359,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
           tableClass="md:max-h-[440px] theme-scrollbar md:overflow-y-auto"
         />
       )}
-      {[UserType.SUPERVISOR].includes(userType) && permissions.includes("guard_list") && (
+      {[UserType.SUPERVISOR].includes(userType) && permissions.includes("employee_availability_list") && (
         <GuardAvailabilityTable
           t={t}
           lng={lng}
