@@ -7,13 +7,14 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import AttendanceApprovalExistingActionsSection from "@/components/common/attendance-approval/AttendanceApprovalExistingActionsSection";
 import { loadApprovalShiftContext } from "@/helpers/attendanceApprovalActionUiHelper";
 import { sanitizePenaltyAmountInput } from "@/helpers/penaltyAmountInputHelper";
+import { cn } from "@/lib/utils";
 import { FC, useState } from "react";
 import { useQuery } from "react-query";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useQueryClient } from "react-query";
 import { toast } from "react-toastify";
-import { Loader } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { CalendarClock, IndianRupee, Info, Loader, UserX } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import {
@@ -44,6 +45,27 @@ interface Props {
 const approvalDialogContentClass =
     "flex w-[calc(100vw-1.5rem)] max-w-2xl flex-col gap-0 overflow-hidden p-0 max-h-[min(92dvh,100%)] sm:w-full top-[max(1rem,50%-46dvh)] translate-y-0 sm:top-[50%] sm:translate-y-[-50%]";
 
+const rejectionActionOptions = [
+    {
+        value: AttendanceRejectionActionType.PENALTY_DEDUCTION,
+        id: "reject-penalty",
+        labelKey: "attendance.approval_reject_penalty_deduction",
+        Icon: IndianRupee,
+    },
+    {
+        value: AttendanceRejectionActionType.HALF_DAY_LEAVE,
+        id: "reject-half-day",
+        labelKey: "attendance.approval_reject_half_day_leave",
+        Icon: CalendarClock,
+    },
+    {
+        value: AttendanceRejectionActionType.FULL_DAY_ABSENT,
+        id: "reject-absent",
+        labelKey: "attendance.approval_reject_full_day_absent",
+        Icon: UserX,
+    },
+] as const;
+
 const AttendanceApprovalRejectModal: FC<Props> = ({
     open,
     close,
@@ -64,7 +86,6 @@ const AttendanceApprovalRejectModal: FC<Props> = ({
         { enabled: open && !!editData?._id, refetchOnWindowFocus: false }
     );
 
-    const hasExistingActions = (shiftContext?.displayableExistingActions?.length ?? 0) > 0;
     const shiftRequestCount = shiftContext?.existingRequestActions?.length ?? 0;
     const schema = attendanceApprovalRejectValidationSchema(t);
 
@@ -146,7 +167,7 @@ const AttendanceApprovalRejectModal: FC<Props> = ({
 
                 <FormikProvider value={formik}>
                     <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-                        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:pt-5 space-y-4">
+                        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:pt-5 space-y-5">
                             <AttendanceApprovalExistingActionsSection
                                 isLoading={isShiftContextLoading}
                                 shiftContext={shiftContext}
@@ -154,10 +175,11 @@ const AttendanceApprovalRejectModal: FC<Props> = ({
                                 guardNameFallback={editData?.guard?.name}
                                 actualTimeFallback={editData?.actualTime}
                                 t={t}
+                                variant="highlight"
                             />
 
                             <div className="space-y-3">
-                                <Label>
+                                <Label className="text-base font-semibold">
                                     {t("attendance.approval_rejection_action")}{" "}
                                     <span className="text-red-600">*</span>
                                 </Label>
@@ -166,47 +188,36 @@ const AttendanceApprovalRejectModal: FC<Props> = ({
                                     onValueChange={(value) =>
                                         setFieldValue("rejectionActionType", Number(value))
                                     }
-                                    className="flex flex-col gap-3"
+                                    className="grid grid-cols-1 gap-3 sm:grid-cols-3"
                                 >
-                                    <div className="flex items-start gap-3">
-                                        <RadioGroupItem
-                                            value={String(AttendanceRejectionActionType.PENALTY_DEDUCTION)}
-                                            id="reject-penalty"
-                                            className="mt-0.5 shrink-0"
-                                        />
-                                        <Label
-                                            htmlFor="reject-penalty"
-                                            className="font-normal leading-snug break-words"
-                                        >
-                                            {t("attendance.approval_reject_penalty_deduction")}
-                                        </Label>
-                                    </div>
-                                    <div className="flex items-start gap-3">
-                                        <RadioGroupItem
-                                            value={String(AttendanceRejectionActionType.HALF_DAY_LEAVE)}
-                                            id="reject-half-day"
-                                            className="mt-0.5 shrink-0"
-                                        />
-                                        <Label
-                                            htmlFor="reject-half-day"
-                                            className="font-normal leading-snug break-words"
-                                        >
-                                            {t("attendance.approval_reject_half_day_leave")}
-                                        </Label>
-                                    </div>
-                                    <div className="flex items-start gap-3">
-                                        <RadioGroupItem
-                                            value={String(AttendanceRejectionActionType.FULL_DAY_ABSENT)}
-                                            id="reject-absent"
-                                            className="mt-0.5 shrink-0"
-                                        />
-                                        <Label
-                                            htmlFor="reject-absent"
-                                            className="font-normal leading-snug break-words"
-                                        >
-                                            {t("attendance.approval_reject_full_day_absent")}
-                                        </Label>
-                                    </div>
+                                    {rejectionActionOptions.map(({ value, id, labelKey, Icon }) => {
+                                        const isSelected = values.rejectionActionType === value;
+
+                                        return (
+                                            <label
+                                                key={value}
+                                                htmlFor={id}
+                                                className={cn(
+                                                    "flex cursor-pointer items-center gap-3 rounded-xl border p-3.5 transition-colors",
+                                                    isSelected
+                                                        ? "border-primary bg-muted/30"
+                                                        : "border-border bg-card hover:bg-muted/10"
+                                                )}
+                                            >
+                                                <RadioGroupItem
+                                                    value={String(value)}
+                                                    id={id}
+                                                    className="shrink-0"
+                                                />
+                                                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted/50">
+                                                    <Icon className="size-4 text-foreground" />
+                                                </div>
+                                                <span className="min-w-0 flex-1 text-sm font-semibold leading-snug break-words">
+                                                    {t(labelKey)}
+                                                </span>
+                                            </label>
+                                        );
+                                    })}
                                 </RadioGroup>
                                 <ErrorMessage
                                     name="rejectionActionType"
@@ -214,15 +225,18 @@ const AttendanceApprovalRejectModal: FC<Props> = ({
                                     className="pt-1 text-red-600 text-sm"
                                 />
                                 {showCascadeActionNote && (
-                                    <p className="text-sm rounded-md border border-amber-200/80 bg-amber-50/70 px-3 py-2 text-amber-900 break-words dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-100">
-                                        {t("attendance.approval_rejection_action_cascade_note")}
-                                    </p>
+                                    <div className="flex gap-2.5 rounded-lg border bg-muted/20 px-3 py-2.5">
+                                        <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                                        <p className="text-sm text-muted-foreground break-words">
+                                            {t("attendance.approval_rejection_action_cascade_note")}
+                                        </p>
+                                    </div>
                                 )}
                             </div>
 
                             {values.rejectionActionType === AttendanceRejectionActionType.PENALTY_DEDUCTION && (
-                                <div className="space-y-1.5">
-                                    <Label htmlFor="penaltyAmount">
+                                <div className="space-y-2">
+                                    <Label htmlFor="penaltyAmount" className="text-base font-semibold">
                                         {t("attendance.approval_penalty_amount")}{" "}
                                         <span className="text-red-600">*</span>
                                     </Label>
@@ -249,8 +263,8 @@ const AttendanceApprovalRejectModal: FC<Props> = ({
                                 </div>
                             )}
 
-                            <div className="space-y-1.5">
-                                <Label htmlFor="rejectionReason">
+                            <div className="space-y-2">
+                                <Label htmlFor="rejectionReason" className="text-base font-semibold">
                                     {t("attendance.approval_enter_reason")}{" "}
                                     <span className="text-red-600">*</span>
                                 </Label>
@@ -268,15 +282,15 @@ const AttendanceApprovalRejectModal: FC<Props> = ({
                             </div>
                         </div>
 
-                        <DialogFooter className="shrink-0 bg-background">
-                            <Button type="submit" disabled={btnLoading} className="w-full sm:w-auto">
+                        <div className="shrink-0 border-t border-border px-4 py-4 sm:px-6">
+                            <Button type="submit" disabled={btnLoading} className="h-11 w-full">
                                 {btnLoading ? (
                                     <Loader className="w-4 h-4 animate-spin" />
                                 ) : (
                                     t("site.submit")
                                 )}
                             </Button>
-                        </DialogFooter>
+                        </div>
                     </form>
                 </FormikProvider>
             </DialogContent>

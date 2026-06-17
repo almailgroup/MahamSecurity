@@ -2,7 +2,10 @@
 
 import { ShiftActionContextPayload } from "@/actions/attendanceApprovalAction";
 import AttendanceApprovalExistingActionsPanel from "@/components/common/attendance-approval/AttendanceApprovalExistingActionsPanel";
+import { cn } from "@/lib/utils";
 import { Loader } from "lucide-react";
+
+type PanelVariant = "default" | "highlight";
 
 type Props = {
     isLoading: boolean;
@@ -12,10 +15,13 @@ type Props = {
     actualTimeFallback?: string;
     t: (key: string, options?: Record<string, unknown>) => string;
     className?: string;
+    variant?: PanelVariant;
 };
 
-const panelShellClass =
-    "rounded-xl border border-amber-200 bg-amber-50/60 px-3 py-4 sm:px-5 sm:py-5 dark:border-amber-500/40 dark:bg-amber-950/40";
+const shellByVariant: Record<PanelVariant, string> = {
+    default: "rounded-xl border bg-card px-3 py-4 sm:px-5 sm:py-5",
+    highlight: "rounded-xl border bg-muted/20 px-3 py-4 sm:px-5 sm:py-5",
+};
 
 export default function AttendanceApprovalExistingActionsSection({
     isLoading,
@@ -25,16 +31,21 @@ export default function AttendanceApprovalExistingActionsSection({
     actualTimeFallback,
     t,
     className = "",
+    variant = "default",
 }: Props) {
     if (isLoading) {
         return (
             <div
-                className={`${panelShellClass} flex min-h-[9rem] flex-col items-center justify-center gap-3 ${className}`}
+                className={cn(
+                    shellByVariant[variant],
+                    "flex min-h-[9rem] flex-col items-center justify-center gap-3",
+                    className
+                )}
                 aria-busy="true"
                 aria-live="polite"
             >
-                <Loader className="h-6 w-6 animate-spin text-amber-700 dark:text-amber-300" />
-                <p className="text-sm text-amber-800 dark:text-amber-200/90">
+                <Loader className="h-6 w-6 animate-spin text-muted-foreground" />
+                <p className="text-sm text-muted-foreground">
                     {t("attendance.approval_existing_shift_actions_loading")}
                 </p>
             </div>
@@ -53,6 +64,7 @@ export default function AttendanceApprovalExistingActionsSection({
             actualTimeFallback={actualTimeFallback}
             t={t}
             className={className}
+            variant={variant}
         />
     );
 }

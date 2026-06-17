@@ -2,7 +2,7 @@
 
 import AttendanceApprovalExistingActionsSection from "@/components/common/attendance-approval/AttendanceApprovalExistingActionsSection";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import {
     approveAttendanceApproval,
@@ -24,6 +24,9 @@ interface Props {
     companyTimezone?: string;
     t: (key: string) => string;
 }
+
+const approvalDialogContentClass =
+    "flex w-[calc(100vw-1.5rem)] max-w-2xl flex-col gap-0 overflow-hidden p-0 max-h-[min(92dvh,100%)] sm:w-full top-[max(1rem,50%-46dvh)] translate-y-0 sm:top-[50%] sm:translate-y-[-50%]";
 
 const AttendanceApprovalApproveModal: FC<Props> = ({
     open,
@@ -73,8 +76,6 @@ const AttendanceApprovalApproveModal: FC<Props> = ({
         }
     };
 
-    const hasExistingActions = (shiftContext?.displayableExistingActions?.length ?? 0) > 0;
-    const showExistingActionsSection = isShiftContextLoading || hasExistingActions;
     const isManualEntry = editData?.isManualEntry === true;
     const dialogTitle = isManualEntry
         ? t("attendance.manual_approval_prompt_title")
@@ -91,46 +92,53 @@ const AttendanceApprovalApproveModal: FC<Props> = ({
                 if (!value) handleClose();
             }}
         >
-            <DialogContent
-                className={`${showExistingActionsSection ? "max-w-2xl" : "max-w-md"} flex w-[calc(100vw-1.5rem)] flex-col gap-0 overflow-hidden p-0 max-h-[min(92dvh,100%)] sm:w-full top-[max(1rem,50%-46dvh)] translate-y-0 sm:top-[50%] sm:translate-y-[-50%]`}
-            >
+            <DialogContent className={approvalDialogContentClass}>
                 <DialogHeader className="shrink-0">
                     <DialogTitle className="pr-8 text-left break-words">{dialogTitle}</DialogTitle>
                 </DialogHeader>
 
-                <div className="dialog-body min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-5 px-4 py-4 sm:px-6 sm:pt-5 sm:pb-4">
-                    <AttendanceApprovalExistingActionsSection
-                        isLoading={isShiftContextLoading}
-                        shiftContext={shiftContext}
-                        companyTimezone={companyTimezone}
-                        guardNameFallback={editData?.guard?.name}
-                        actualTimeFallback={editData?.actualTime}
-                        t={t}
-                    />
+                <div className="flex min-h-0 flex-1 flex-col">
+                    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:pt-5 space-y-5">
+                        <AttendanceApprovalExistingActionsSection
+                            isLoading={isShiftContextLoading}
+                            shiftContext={shiftContext}
+                            companyTimezone={companyTimezone}
+                            guardNameFallback={editData?.guard?.name}
+                            actualTimeFallback={editData?.actualTime}
+                            t={t}
+                            variant="highlight"
+                        />
 
-                    <p className="text-sm text-muted-foreground">{dialogText}</p>
+                        <p className="text-sm text-muted-foreground break-words">{dialogText}</p>
+                    </div>
+
+                    <div className="shrink-0 border-t border-border px-4 py-4 sm:px-6">
+                        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={handleClose}
+                                disabled={btnLoading}
+                                className="h-11 w-full sm:w-auto"
+                            >
+                                {t("common.cancel")}
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="default"
+                                onClick={handleApprove}
+                                disabled={btnLoading}
+                                className="h-11 w-full sm:w-auto"
+                            >
+                                {btnLoading ? (
+                                    <Loader className="w-4 h-4 animate-spin" />
+                                ) : (
+                                    t("general_module.approved")
+                                )}
+                            </Button>
+                        </div>
+                    </div>
                 </div>
-
-                <DialogFooter className="shrink-0 bg-background sm:px-6">
-                    <Button
-                        type="button"
-                        variant="outline"
-                        onClick={handleClose}
-                        disabled={btnLoading}
-                        className="w-full sm:w-auto"
-                    >
-                        {t("common.cancel")}
-                    </Button>
-                    <Button
-                        type="button"
-                        variant="lightSuccess"
-                        onClick={handleApprove}
-                        disabled={btnLoading}
-                        className="w-full sm:w-auto"
-                    >
-                        {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("general_module.approved")}
-                    </Button>
-                </DialogFooter>
             </DialogContent>
         </Dialog>
     );
