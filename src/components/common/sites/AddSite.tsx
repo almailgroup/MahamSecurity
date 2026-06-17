@@ -38,6 +38,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
     const [stateId, setStateId] = useState<any>();
     const [submitAttempted, setSubmitAttempted] = useState(false);
     const formRef = useRef<HTMLFormElement>(null);
+    const backendErrorsRef = useRef<Record<string, string>>({});
 
     const schema = siteValidationSchema(t);
 
@@ -107,7 +108,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
         },
         validateOnMount: false,
         validateOnBlur: true,
-        validateOnChange: true,
+        validateOnChange: submitAttempted,
         validate: createZodValidator(schema),
         onSubmit: async (values) => {
             setBtnLoading(true);
@@ -378,6 +379,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
         validateField,
         values,
         errors,
+        touched,
     } = formik;
 
     const onSiteFormSubmit = useMemo(
@@ -410,24 +412,10 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
 
     const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
-        setFieldValue("email", value, true);
+        setFieldValue("email", value, false);
         setFieldTouched("email", true, false);
+        void validateField("email");
     };
-
-    const handleSiteFieldValueChange = useCallback(
-        (field: string, value: unknown) => {
-            handleGuardFieldValueChange({
-                field,
-                value,
-                setFieldValue,
-                setFieldError,
-                setErrors,
-                errors,
-                setFieldTouched,
-            });
-        },
-        [setFieldValue, setFieldError, setErrors, errors, setFieldTouched]
-    );
 
     return (
         <Card className="mb-6">
@@ -503,7 +491,21 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                         field={{
                                             name: "mobile",
                                             value: formik.values.mobile,
-                                            onChange: (value: string) => handleSiteFieldValueChange("mobile", value),
+                                            onChange: (value: string) =>
+                                                handleGuardFieldValueChange({
+                                                    field: "mobile",
+                                                    value,
+                                                    setFieldValue,
+                                                    setFieldError,
+                                                    setErrors,
+                                                    errors,
+                                                    backendErrors: backendErrorsRef.current,
+                                                    setFieldTouched,
+                                                    validateField:
+                                                        submitAttempted || touched.mobile
+                                                            ? validateField
+                                                            : undefined,
+                                                }),
                                             onBlur: () => setFieldTouched("mobile", true),
                                         }}
                                     />
@@ -559,7 +561,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                     <Select
                                         value={getFieldProps("countryId").value}
                                         onValueChange={(value) => {
-                                            handleSiteFieldValueChange("countryId", value);
+                                            setFieldValue("countryId", value, false);
                                             setFieldValue("country", getCountryName(value));
                                             setCountryId(value);
                                             setFieldValue("stateId", "");
@@ -567,6 +569,8 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                             setFieldValue("cityId", "");
                                             setFieldValue("city", "");
                                             setStateId(undefined);
+                                            setFieldTouched("countryId", true, false);
+                                            void validateField("countryId");
                                         }}
                                     >
                                         <SelectTrigger className="input-class h-10 text-md">
@@ -719,10 +723,12 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                                 placeholder={t("site.enter_allowed_radius")}
                                                 {...getSiteTextFieldProps("allowedRadius")}
                                                 onChange={(e) => {
-                                                    handleSiteFieldValueChange(
+                                                    setFieldValue(
                                                         "allowedRadius",
-                                                        sanitizeKmRadiusInput(e.target.value)
+                                                        sanitizeKmRadiusInput(e.target.value),
+                                                        submitAttempted
                                                     );
+                                                    setFieldTouched("allowedRadius", true, false);
                                                 }}
                                             />
                                             <p className="text-muted-foreground text-sm mt-1">{t("site.allowed_radius_hint")}</p>
