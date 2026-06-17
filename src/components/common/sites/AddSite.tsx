@@ -21,7 +21,6 @@ import { kmInputToMetersForMapPreview, parseKmInputToStoredKm, sanitizeKmRadiusI
 import {
     createGuardFormSubmitHandler,
     createGuardTextFieldProps,
-    handleGuardFieldValueChange,
     handleGuardFormFieldInteraction,
 } from "@/components/common/guard/guardFormValidation";
 
@@ -38,7 +37,8 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
     const [stateId, setStateId] = useState<any>();
     const [submitAttempted, setSubmitAttempted] = useState(false);
     const formRef = useRef<HTMLFormElement>(null);
-    const backendErrorsRef = useRef<Record<string, string>>({});
+    const isInitialMobileSyncRef = useRef(true);
+    const mobileFieldFocusedRef = useRef(false);
 
     const schema = siteValidationSchema(t);
 
@@ -378,7 +378,6 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
         validateForm,
         validateField,
         values,
-        errors,
     } = formik;
 
     const onSiteFormSubmit = useMemo(
@@ -415,6 +414,26 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
         setFieldTouched("email", true, false);
         void validateField("email");
     };
+
+    const handleMobileChange = useCallback(
+        (value: string) => {
+            setFieldValue("mobile", value, false);
+            if (isInitialMobileSyncRef.current) {
+                isInitialMobileSyncRef.current = false;
+                return;
+            }
+            setFieldTouched("mobile", true, false);
+            void validateField("mobile");
+        },
+        [setFieldValue, setFieldTouched, validateField]
+    );
+
+    const handleMobileBlur = useCallback(() => {
+        setFieldTouched("mobile", true, false);
+        if (mobileFieldFocusedRef.current) {
+            void validateField("mobile");
+        }
+    }, [setFieldTouched, validateField]);
 
     return (
         <Card className="mb-6">
@@ -481,7 +500,12 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                 </div>
 
                                 {/* Mobile */}
-                                <div data-guard-field="mobile">
+                                <div
+                                    data-guard-field="mobile"
+                                    onFocusCapture={() => {
+                                        mobileFieldFocusedRef.current = true;
+                                    }}
+                                >
                                     <label className="block text-md font-medium mb-2">
                                         {t("site.mobile")}
                                         <span className="text-red-600">*</span>
@@ -490,19 +514,8 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                         field={{
                                             name: "mobile",
                                             value: formik.values.mobile,
-                                            onChange: (value: string) =>
-                                                handleGuardFieldValueChange({
-                                                    field: "mobile",
-                                                    value,
-                                                    setFieldValue,
-                                                    setFieldError,
-                                                    setErrors,
-                                                    errors,
-                                                    backendErrors: backendErrorsRef.current,
-                                                    setFieldTouched,
-                                                    validateField,
-                                                }),
-                                            onBlur: () => setFieldTouched("mobile", true),
+                                            onChange: handleMobileChange,
+                                            onBlur: handleMobileBlur,
                                         }}
                                     />
                                     <ErrorMessage name="mobile" component="p" className="text-red-600 text-md mt-1" />
