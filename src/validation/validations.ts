@@ -2551,21 +2551,21 @@ export const IncidentReportValidationSchema = (t: any) =>
          subject: z
             .string()
             .trim()
+            .min(1, { message: t("incident_report.subject_required") })
             .min(2, { message: t("incident_report.subject_min") })
-            .max(200, { message: t("incident_report.subject_max") })
-            .refine((val) => val !== "", { message: t("incident_report.subject_required") }),
+            .max(200, { message: t("incident_report.subject_max") }),
          description: z
             .string()
             .trim()
+            .min(1, { message: t("incident_report.description_required") })
             .min(5, { message: t("incident_report.description_min") })
-            .max(2000, { message: t("incident_report.description_max") })
-            .refine((val) => val !== "", { message: t("incident_report.description_required") }),
+            .max(2000, { message: t("incident_report.description_max") }),
          address: z
             .string()
             .trim()
+            .min(1, { message: t("site.address_required") })
             .min(2, { message: t("site.address_min") })
-            .max(255, { message: t("site.address_max_length") })
-            .refine((val) => val !== "", { message: t("site.address_required") }),
+            .max(255, { message: t("site.address_max_length") }),
          latitude: z.string().optional(),
          longitude: z.string().optional(),
       })

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation } from "react-query";
 import { Loader } from "lucide-react";
@@ -49,6 +49,8 @@ interface IncidentReportFormProps {
 const resolveEditGuardId = (editData?: IncidentReportPayload | null) =>
     editData?.guardId || editData?.guard?._id || editData?.user?._id || "";
 
+const INCIDENT_REPORT_FIELD_ERROR_CLASS = "text-red-600 text-md mt-1";
+
 const IncidentReportForm = ({
     editData,
     siteId,
@@ -61,6 +63,7 @@ const IncidentReportForm = ({
     onSuccess,
 }: IncidentReportFormProps) => {
     const [btnLoading, setBtnLoading] = useState(false);
+    const [submitAttempted, setSubmitAttempted] = useState(false);
     const isEditing = Boolean(editData?._id);
     const editCoordinates = resolveIncidentReportAddressCoordinates(
         editData?.address,
@@ -88,7 +91,8 @@ const IncidentReportForm = ({
             document: [] as any[],
             removeDocument: [] as string[],
         },
-        validateOnBlur: false,
+        validateOnBlur: true,
+        validateOnChange: submitAttempted,
         validate: createZodValidator(IncidentReportValidationSchema(t)),
         onSubmit: async (values) => {
             if (!companyId) {
@@ -278,11 +282,29 @@ const IncidentReportForm = ({
         formik.setFieldValue("document", updatedDocs);
     };
 
-    const { handleSubmit, getFieldProps, setFieldError, setFieldValue, values } = formik;
+    const { handleSubmit, getFieldProps, setFieldError, setFieldValue, setFieldTouched, setErrors, validateForm, values } =
+        formik;
+
+    const handleFormSubmit = async (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        setSubmitAttempted(true);
+
+        const validationErrors = await validateForm();
+        if (Object.keys(validationErrors).length > 0) {
+            setErrors(validationErrors);
+            Object.keys(validationErrors).forEach((field) => {
+                setFieldTouched(field, true, false);
+            });
+            return;
+        }
+
+        setSubmitAttempted(false);
+        handleSubmit(event);
+    };
 
     return (
         <FormikProvider value={formik}>
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleFormSubmit} className="space-y-5">
                 <div>
                     <label htmlFor="companyName" className="block text-sm font-medium mb-1">
                         {t("incident_report.company_name")}
@@ -314,7 +336,7 @@ const IncidentReportForm = ({
                         isLoading={guardsLoading}
                         triggerClassName="input-class h-10 text-sm"
                     />
-                    <ErrorMessage name="guardId" component="span" className="pt-1 text-red-600 text-sm" />
+                    <ErrorMessage name="guardId" component="p" className={INCIDENT_REPORT_FIELD_ERROR_CLASS} />
                 </div>
 
                 <div>
@@ -327,7 +349,7 @@ const IncidentReportForm = ({
                         placeholder={t("ticket.subject")}
                         {...getFieldProps("subject")}
                     />
-                    <ErrorMessage name="subject" component="span" className="pt-1 text-red-600 text-sm" />
+                    <ErrorMessage name="subject" component="p" className={INCIDENT_REPORT_FIELD_ERROR_CLASS} />
                 </div>
 
                 <div>
@@ -341,7 +363,7 @@ const IncidentReportForm = ({
                         rows={4}
                         {...getFieldProps("description")}
                     />
-                    <ErrorMessage name="description" component="span" className="pt-1 text-red-600 text-sm" />
+                    <ErrorMessage name="description" component="p" className={INCIDENT_REPORT_FIELD_ERROR_CLASS} />
                 </div>
 
                 <div>
@@ -380,7 +402,7 @@ const IncidentReportForm = ({
                         rows={2}
                         {...getFieldProps("address")}
                     />
-                    <ErrorMessage name="address" component="span" className="pt-1 text-red-600 text-sm" />
+                    <ErrorMessage name="address" component="p" className={INCIDENT_REPORT_FIELD_ERROR_CLASS} />
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -393,7 +415,7 @@ const IncidentReportForm = ({
                             placeholder={t("site.enter_latitude")}
                             {...getFieldProps("latitude")}
                         />
-                        <ErrorMessage name="latitude" component="span" className="pt-1 text-red-600 text-sm" />
+                        <ErrorMessage name="latitude" component="p" className={INCIDENT_REPORT_FIELD_ERROR_CLASS} />
                     </div>
                     <div>
                         <label htmlFor="longitude" className="block text-sm font-medium mb-1">
@@ -404,7 +426,7 @@ const IncidentReportForm = ({
                             placeholder={t("site.enter_longitude")}
                             {...getFieldProps("longitude")}
                         />
-                        <ErrorMessage name="longitude" component="span" className="pt-1 text-red-600 text-sm" />
+                        <ErrorMessage name="longitude" component="p" className={INCIDENT_REPORT_FIELD_ERROR_CLASS} />
                     </div>
                 </div>
 
