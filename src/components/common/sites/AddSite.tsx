@@ -21,7 +21,6 @@ import { kmInputToMetersForMapPreview, parseKmInputToStoredKm, sanitizeKmRadiusI
 import {
     createGuardFormSubmitHandler,
     createGuardTextFieldProps,
-    handleGuardFieldValueChange,
     handleGuardFormFieldInteraction,
 } from "@/components/common/guard/guardFormValidation";
 
@@ -46,6 +45,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
     const mobileFieldFocusedRef = useRef(false);
 
     const schema = siteValidationSchema(t);
+    const siteFieldValidator = useMemo(() => createZodValidator(schema), [schema]);
 
     // country list
     const { data: countriesData, isFetching: countryFetching } = useQuery(
@@ -112,9 +112,9 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
             allowedRadius: "",
         },
         validateOnMount: false,
-        validateOnBlur: true,
-        validateOnChange: true,
-        validate: createZodValidator(schema),
+        validateOnBlur: false,
+        validateOnChange: false,
+        validate: siteFieldValidator,
         onSubmit: async (values) => {
             setBtnLoading(true);
             try {
@@ -383,8 +383,15 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
         validateForm,
         validateField,
         values,
-        errors,
     } = formik;
+
+    const validateSiteField = useCallback(
+        async (fieldName: string, fieldValue: unknown) => {
+            const fieldErrors = await siteFieldValidator({ ...values, [fieldName]: fieldValue });
+            setFieldError(fieldName, fieldErrors[fieldName]);
+        },
+        [siteFieldValidator, values, setFieldError]
+    );
 
     const onSiteFormSubmit = useMemo(
         () =>
@@ -409,36 +416,52 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
     );
 
     const getSiteTextFieldProps = useCallback(
-        (fieldName: string, options?: { blockSpaces?: boolean }) =>
-            createGuardTextFieldProps(fieldName, getFieldProps as any, siteTextFieldHandlers, options),
-        [getFieldProps, siteTextFieldHandlers]
+        (fieldName: string, options?: { blockSpaces?: boolean }) => {
+            const props = createGuardTextFieldProps(fieldName, getFieldProps as any, siteTextFieldHandlers, options);
+
+            return {
+                ...props,
+                onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+                    props.onChange?.(event);
+                    void validateSiteField(fieldName, event.target.value);
+                },
+                onBlur: (event: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+                    props.onBlur?.(event);
+                    void validateSiteField(fieldName, event.target.value.trim());
+                },
+            };
+        },
+        [getFieldProps, siteTextFieldHandlers, validateSiteField]
     );
 
     const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
         setFieldValue("email", value, false);
         setFieldTouched("email", true, false);
-        void validateField("email");
+        void validateSiteField("email", value);
     };
 
     const handleMobileFieldValueChange = useCallback(
         (value: string) => {
+            setFieldValue("mobile", value, false);
+
             if (isDialCodeOnlyMobileValue(value) && !mobileFieldFocusedRef.current && !submitAttempted) {
+                setFieldError("mobile", undefined);
                 return;
             }
 
-            handleGuardFieldValueChange({
-                field: "mobile",
-                value,
-                setFieldValue,
-                setFieldError,
-                setErrors,
-                errors,
-                setFieldTouched,
-            });
+            setFieldTouched("mobile", true, false);
+            void validateSiteField("mobile", value);
         },
-        [setFieldValue, setFieldError, setErrors, errors, setFieldTouched, submitAttempted]
+        [setFieldValue, setFieldError, setFieldTouched, validateSiteField, submitAttempted]
     );
+
+    const handleMobileBlur = useCallback(() => {
+        setFieldTouched("mobile", true, false);
+        if (mobileFieldFocusedRef.current || submitAttempted) {
+            void validateSiteField("mobile", values.mobile);
+        }
+    }, [setFieldTouched, validateSiteField, values.mobile, submitAttempted]);
 
     return (
         <Card className="mb-6">
@@ -520,7 +543,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                             name: "mobile",
                                             value: formik.values.mobile,
                                             onChange: handleMobileFieldValueChange,
-                                            onBlur: () => setFieldTouched("mobile", true),
+                                            onBlur: handleMobileBlur,
                                         }}
                                     />
                                     <ErrorMessage name="mobile" component="p" className="text-red-600 text-md mt-1" />
@@ -584,7 +607,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                             setFieldValue("city", "");
                                             setStateId(undefined);
                                             setFieldTouched("countryId", true, false);
-                                            void validateField("countryId");
+                                            void validateSiteField("countryId", value);
                                         }}
                                     >
                                         <SelectTrigger className="input-class h-10 text-md">
@@ -737,12 +760,10 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                                 placeholder={t("site.enter_allowed_radius")}
                                                 {...getSiteTextFieldProps("allowedRadius")}
                                                 onChange={(e) => {
-                                                    setFieldValue(
-                                                        "allowedRadius",
-                                                        sanitizeKmRadiusInput(e.target.value),
-                                                        submitAttempted
-                                                    );
+                                                    const sanitized = sanitizeKmRadiusInput(e.target.value);
+                                                    setFieldValue("allowedRadius", sanitized, false);
                                                     setFieldTouched("allowedRadius", true, false);
+                                                    void validateSiteField("allowedRadius", sanitized);
                                                 }}
                                             />
                                             <p className="text-muted-foreground text-sm mt-1">{t("site.allowed_radius_hint")}</p>
