@@ -29,10 +29,15 @@ import type {
 } from "@/actions/incidentReportTypes";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { IncidentReportResponseValidationSchema } from "@/validation/validations";
-import { uploadS3File } from "@/helpers/uploadImageHelper";
+import {
+    ALLOWED_INCIDENT_REPORT_DOCUMENT_TYPES,
+    MAX_INCIDENT_REPORT_DOCUMENTS,
+    MAX_INCIDENT_REPORT_FILE_SIZE,
+    buildIncidentReportDocumentPayload,
+    createIncidentReportDocumentPreviewItems,
+    formatIncidentReportEditDocuments,
+} from "./incidentReportDocuments";
 import { getIncidentActionOptions, hasIncidentReportResponse } from "./incidentReportStatus";
-
-const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 interface IncidentReportResponseFormProps {
     incidentReportId: string;
@@ -75,32 +80,22 @@ const IncidentReportResponseForm = ({
             setBtnLoading(true);
 
             try {
-                let uploadedFileObjects: any[] = [];
-                const newFiles = values.document.filter((item: any) => item.file && item.file instanceof File);
-                const filesToUpload = newFiles.map((item: any) => item.file);
+                const { combinedDocuments, error: uploadError } = await buildIncidentReportDocumentPayload(
+                    values.document,
+                    t
+                );
 
-                if (filesToUpload.length > 0) {
-                    try {
-                        const uploadedFiles = await uploadS3File(filesToUpload, "document");
-
-                        uploadedFileObjects = uploadedFiles.map((uploaded: any, index: number) => ({
-                            name: filesToUpload[index].name,
-                            size: filesToUpload[index].size,
-                            type: filesToUpload[index].type,
-                            url: uploaded.path,
-                        }));
-                    } catch (uploadError: any) {
-                        toast.error(uploadError.message || t("common.failed_to_upload"));
-                        setBtnLoading(false);
-                        return;
-                    }
+                if (uploadError) {
+                    toast.error(uploadError);
+                    setBtnLoading(false);
+                    return;
                 }
 
                 const payload: AddIncidentReportResponsePayload = {
                     incidentReportId,
                     action: values.action as IncidentActionStatus,
                     response: values.response.trim(),
-                    document: uploadedFileObjects,
+                    document: combinedDocuments as AddIncidentReportResponsePayload["document"],
                     removeDocument: values.removeDocument,
                 };
 
@@ -131,26 +126,7 @@ const IncidentReportResponseForm = ({
 
     useEffect(() => {
         if (responseData?.document && responseData.document.length > 0) {
-            const formattedImages = responseData.document.map((doc: any) => {
-                if (typeof doc === "string") {
-                    return {
-                        path: `${BASE_URL}/${doc}`,
-                        name: doc.split("/").pop() || doc,
-                        url: doc,
-                    };
-                }
-
-                const fileKey = doc.url || doc.fileUrl || doc.path;
-                return {
-                    path: `${BASE_URL}/${fileKey}`,
-                    name: doc.name,
-                    _id: doc._id,
-                    url: fileKey,
-                    type: doc.type || doc.fileType,
-                };
-            });
-
-            formik.setFieldValue("document", formattedImages);
+            formik.setFieldValue("document", formatIncidentReportEditDocuments(responseData.document));
         }
     }, [responseData]);
 
@@ -158,35 +134,25 @@ const IncidentReportResponseForm = ({
         if (files.length === 0) return;
 
         const selectedFiles = formik.values.document || [];
-        const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp", "application/pdf"];
 
-        if (files.length + selectedFiles.length > 5) {
+        if (files.length + selectedFiles.length > MAX_INCIDENT_REPORT_DOCUMENTS) {
             toast.error(t("leave.max_file_limit"));
             return;
         }
 
-        const hasInvalidType = files.some((file) => !allowedTypes.includes(file.type));
+        const hasInvalidType = files.some((file) => !ALLOWED_INCIDENT_REPORT_DOCUMENT_TYPES.includes(file.type));
         if (hasInvalidType) {
             toast.error(t("guard_module.invalid_file_type"));
             return;
         }
 
-        const maxFileSize = 5 * 1024 * 1024;
-        const hasOversizedFile = files.some((file) => file.size > maxFileSize);
+        const hasOversizedFile = files.some((file) => file.size > MAX_INCIDENT_REPORT_FILE_SIZE);
         if (hasOversizedFile) {
             toast.error(t("common.file_too_large"));
             return;
         }
 
-        const uploadedDocs = files.map((file: File) => ({
-            file,
-            name: file.name,
-            size: file.size,
-            type: file.type,
-            path: URL.createObjectURL(file),
-            thumbnail: null,
-        }));
-
+        const uploadedDocs = createIncidentReportDocumentPreviewItems(files);
         formik.setFieldValue("document", [...(formik.values.document || []), ...uploadedDocs]);
     };
 
