@@ -42,7 +42,6 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
     const [stateId, setStateId] = useState<any>();
     const [submitAttempted, setSubmitAttempted] = useState(false);
     const formRef = useRef<HTMLFormElement>(null);
-    const mobileFieldFocusedRef = useRef(false);
 
     const schema = siteValidationSchema(t);
     const siteFieldValidator = useMemo(() => createZodValidator(schema), [schema]);
@@ -443,22 +442,24 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
 
     const handleMobileFieldValueChange = useCallback(
         (value: string) => {
-            setFieldValue("mobile", value, false);
+            const previousHadSubscriberDigits = !isDialCodeOnlyMobileValue(values.mobile);
+            const hasSubscriberDigits = !isDialCodeOnlyMobileValue(value);
+            const userEditedMobile = previousHadSubscriberDigits || hasSubscriberDigits;
 
-            if (isDialCodeOnlyMobileValue(value) && !mobileFieldFocusedRef.current && !submitAttempted) {
-                setFieldError("mobile", undefined);
+            if (isDialCodeOnlyMobileValue(value) && !userEditedMobile && !submitAttempted) {
                 return;
             }
 
+            setFieldValue("mobile", value, false);
             setFieldTouched("mobile", true, false);
             void validateSiteField("mobile", value);
         },
-        [setFieldValue, setFieldError, setFieldTouched, validateSiteField, submitAttempted]
+        [values.mobile, setFieldValue, setFieldTouched, validateSiteField, submitAttempted]
     );
 
     const handleMobileBlur = useCallback(() => {
         setFieldTouched("mobile", true, false);
-        if (mobileFieldFocusedRef.current || submitAttempted) {
+        if (!isDialCodeOnlyMobileValue(values.mobile) || submitAttempted) {
             void validateSiteField("mobile", values.mobile);
         }
     }, [setFieldTouched, validateSiteField, values.mobile, submitAttempted]);
@@ -528,12 +529,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                 </div>
 
                                 {/* Mobile */}
-                                <div
-                                    id="mobile"
-                                    onFocusCapture={() => {
-                                        mobileFieldFocusedRef.current = true;
-                                    }}
-                                >
+                                <div id="mobile">
                                     <label className="block text-md font-medium mb-2">
                                         {t("site.mobile")}
                                         <span className="text-red-600">*</span>
