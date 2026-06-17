@@ -94,6 +94,9 @@ export function useMenuList(pathname: string): Group[] {
   const cmpNotesList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("employee_list_notes"));
+  const cmpEmployeeAvailabilityList =
+    [UserType.COMPANY].includes(adminData.userType) ||
+    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("employee_availability_list"));
   const cmpSiteList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("site_list"));
@@ -414,7 +417,7 @@ export function useMenuList(pathname: string): Group[] {
                   active:
                     pathname.includes("/scheduling") && !pathname.includes("employee-availability"),
                 },
-                ...(cmpGuardList
+                ...(cmpEmployeeAvailabilityList
                   ? [
                     {
                       href: `/${lng}/${webUser}/scheduling/employee-availability`,
