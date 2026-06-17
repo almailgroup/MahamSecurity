@@ -1,5 +1,4 @@
 export interface IncidentReportDocument {
-    _id?: string;
     fileUrl?: string;
     fileType?: string;
     name?: string;
@@ -7,7 +6,6 @@ export interface IncidentReportDocument {
     type?: string;
     url?: string;
     size?: number;
-    fileSize?: number;
     thumbnail?: string | null;
 }
 
