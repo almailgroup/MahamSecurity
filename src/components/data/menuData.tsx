@@ -439,9 +439,9 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: `${webUser}/leave-policy`,
+              href: `${webUser}/leave1/list`,
               label: t("leavePolicy.leave_policy"),
-              active: pathname.includes("/leave-policy"),
+              active: pathname.includes("/leave1"),
               icon: <LeavePolicyIcon className="size-5" />,
               submenus: [],
             },
@@ -478,6 +478,7 @@ export function useMenuList(pathname: string): Group[] {
               active:
                 pathname.includes("/leave") &&
                 !pathname.includes("/leave-policy") &&
+                !pathname.includes("/leave1") &&
                 !pathname.includes("/leave-setting"),
               icon: <LeaveIcon className="size-5" />,
               submenus: [],
@@ -833,6 +834,7 @@ export function useMenuList(pathname: string): Group[] {
               active:
                 pathname.includes("/leave") &&
                 !pathname.includes("/leave-policy") &&
+                !pathname.includes("/leave1") &&
                 !pathname.includes("/leave-setting"),
               icon: <LeaveIcon className="size-5" />,
               submenus: [],
