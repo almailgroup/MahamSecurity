@@ -3,14 +3,15 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import type { ColumnDef } from "@tanstack/react-table";
-import { EyeIcon, MessageSquareText } from "lucide-react";
+import { Edit, EyeIcon, MessageSquareText, Plus, Trash2 } from "lucide-react";
+import Swal from "sweetalert2";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { DataTable } from "../tables/DataTable";
 import Loading from "../loader";
 import { GuardSearchSelect } from "@/components/common/guard/GuardSearchSelect";
-import { listIncidentReportsApi } from "@/actions/incidentReportAction";
+import { deleteIncidentReportApi, listIncidentReportsApi } from "@/actions/incidentReportAction";
 import type { IncidentReportListPayload, IncidentReportPayload } from "@/actions/incidentReportTypes";
 import { getGuardList } from "@/actions/authAction";
 import { UserType } from "@/actions/clientCommon";
@@ -19,6 +20,7 @@ import permissionProvider from "@/context/PermissionProvider";
 import { handleApiError } from "@/lib/validation";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import IncidentReportModal from "./IncidentReportModal";
 import IncidentReportResponseModal from "./IncidentReportResponseModal";
 import IncidentReportViewResponseModal from "./IncidentReportViewResponseModal";
 import {
@@ -102,8 +104,10 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
     const [guardId, setGuardId] = useState("");
     const [openResponseModal, setOpenResponseModal] = useState(false);
     const [openViewResponseModal, setOpenViewResponseModal] = useState(false);
+    const [openReportModal, setOpenReportModal] = useState(false);
     const [selectedReport, setSelectedReport] = useState<IncidentReportPayload | null>(null);
     const [viewReport, setViewReport] = useState<IncidentReportPayload | null>(null);
+    const [editReport, setEditReport] = useState<IncidentReportPayload | null>(null);
 
     const useStore = useAuthStore();
     const { adminData } = useStore();
@@ -111,6 +115,12 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
     const companyTimezone = adminData?.attendanceTimezone ?? "";
     const isSiteUser = adminData?.userType === UserType.SITES;
     const { isSiteContext, contextId } = resolveListContextId(adminData);
+    const siteId = isSiteUser ? contextId : adminData?.siteId || adminData?.site?._id || "";
+    const companyId =
+        adminData?.companyId ||
+        adminData?.company?._id ||
+        adminData?.company?.companyId ||
+        "";
 
     const { data: guardData } = useQuery(
         useMemo(() => ["guard-list-for-incident-reports", isSiteContext, contextId], [isSiteContext, contextId]),
@@ -212,6 +222,61 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
         setViewReport(null);
     };
 
+    const handleOpenReportModal = () => {
+        setEditReport(null);
+        setOpenReportModal(true);
+    };
+
+    const handleEditReport = (report: IncidentReportPayload) => {
+        setEditReport(report);
+        setOpenReportModal(true);
+    };
+
+    const handleCloseReportModal = () => {
+        setOpenReportModal(false);
+        setEditReport(null);
+    };
+
+    const handleDeleteReport = async (report: IncidentReportPayload) => {
+        const confirmed = await Swal.fire({
+            title: t("incident_report.delete_confirm_title"),
+            text: t("incident_report.delete_confirm_text"),
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: t("common.yes"),
+            cancelButtonText: t("common.cancel"),
+            showLoaderOnConfirm: true,
+            preConfirm: async () => {
+                try {
+                    const response = await deleteIncidentReportApi({
+                        incidentReportId: report._id,
+                    });
+                    if (response.status === 2) {
+                        Swal.fire(
+                            t("common.error"),
+                            response.error?.error || t("common.failedToDelete"),
+                            "error"
+                        );
+                        return false;
+                    }
+
+                    Swal.fire(t("common.success"), t("incident_report.delete_success"), "success");
+                    return true;
+                } catch (error: any) {
+                    Swal.fire(t("common.error"), error.message || t("common.failedToDelete"), "error");
+                    return false;
+                }
+            },
+            allowOutsideClick: () => !Swal.isLoading(),
+        });
+
+        if (confirmed.isConfirmed) {
+            refetch();
+        }
+    };
+
     const columns: ColumnDef<IncidentReportPayload>[] = [
         {
             accessorKey: "id",
@@ -230,12 +295,45 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
                       ),
                   } as ColumnDef<IncidentReportPayload>,
               ]
-            : []),
+            : [
+                  {
+                      accessorKey: "company.name",
+                      header: t("incident_report.company_name"),
+                      cell: ({ row }: { row: { original: IncidentReportPayload } }) => (
+                          <div>{row.original.company?.name || "-"}</div>
+                      ),
+                  } as ColumnDef<IncidentReportPayload>,
+                  {
+                      accessorKey: "companyId",
+                      header: t("incident_report.company_id"),
+                      cell: ({ row }: { row: { original: IncidentReportPayload } }) => (
+                          <div>
+                              {row.original.company?._id ||
+                                  row.original.companyId ||
+                                  row.original.company?.companyId ||
+                                  "-"}
+                          </div>
+                      ),
+                  } as ColumnDef<IncidentReportPayload>,
+              ]),
         {
             accessorKey: "guard.name",
-            header: t("guard_module.guard_name"),
+            header: t("incident_report.guard_name"),
             cell: ({ row }) => <div>{row.original.guard?.name || row.original.user?.name || "-"}</div>,
         },
+        ...(isSiteUser
+            ? [
+                  {
+                      accessorKey: "guardId",
+                      header: t("incident_report.guard_id"),
+                      cell: ({ row }: { row: { original: IncidentReportPayload } }) => (
+                          <div>
+                              {row.original.guard?._id || row.original.guardId || row.original.user?._id || "-"}
+                          </div>
+                      ),
+                  } as ColumnDef<IncidentReportPayload>,
+              ]
+            : []),
         {
             accessorKey: "title",
             header: t("incident_report.title"),
@@ -297,6 +395,38 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
                                     <p>{t("general_module.view")}</p>
                                 </TooltipContent>
                             </Tooltip>
+                            {isSiteUser && (
+                                <>
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button
+                                                size="icon-sm"
+                                                variant="lightPrimary"
+                                                onClick={() => handleEditReport(row.original)}
+                                            >
+                                                <Edit size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("incident_report.edit_report")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button
+                                                size="icon-sm"
+                                                variant="lightDanger"
+                                                onClick={() => handleDeleteReport(row.original)}
+                                            >
+                                                <Trash2 size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("general_module.delete")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                </>
+                            )}
                             {!isClosedByCompany && (
                                 <Tooltip>
                                     <TooltipTrigger asChild>
@@ -382,6 +512,14 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
                             />
                         ) : undefined
                     }
+                    headerActions={
+                        isSiteUser ? (
+                            <Button type="button" onClick={handleOpenReportModal}>
+                                <Plus className="mr-2 h-4 w-4" />
+                                {t("incident_report.add_report")}
+                            </Button>
+                        ) : undefined
+                    }
                 />
             )}
 
@@ -402,6 +540,18 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
                 companyTimezone={companyTimezone}
                 showSiteName={!isSiteUser}
             />
+
+            {isSiteUser && openReportModal && (
+                <IncidentReportModal
+                    open={openReportModal}
+                    close={handleCloseReportModal}
+                    editData={editReport}
+                    siteId={siteId}
+                    companyId={companyId}
+                    t={t}
+                    onSuccess={() => refetch()}
+                />
+            )}
         </>
     );
 };

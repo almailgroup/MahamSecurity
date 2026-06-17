@@ -1944,6 +1944,23 @@
     "update_response": "تحديث الرد",
     "response_updated_success": "تم تحديث الرد بنجاح",
     "processing_files": "جاري معالجة الملفات...",
-    "closed_by_company_no_response": "تم إغلاق هذه التذكرة من قبل الشركة. لا يمكنك إضافة أو تعديل الردود."
+    "closed_by_company_no_response": "تم إغلاق هذه التذكرة من قبل الشركة. لا يمكنك إضافة أو تعديل الردود.",
+    "add_report": "إضافة تقرير",
+    "edit_report": "تعديل التقرير",
+    "add_success": "تمت إضافة تقرير الحادث بنجاح",
+    "update_success": "تم تحديث تقرير الحادث بنجاح",
+    "delete_success": "تم حذف تقرير الحادث بنجاح",
+    "delete_confirm_title": "حذف تقرير الحادث؟",
+    "delete_confirm_text": "لا يمكن التراجع عن هذا الإجراء.",
+    "company_name": "اسم الشركة",
+    "company_id": "معرف الشركة",
+    "guard_name": "اسم الحارس",
+    "guard_id": "معرف الحارس",
+    "subject_required": "الموضوع مطلوب",
+    "subject_min": "يجب أن يكون الموضوع على الأقل حرفين",
+    "subject_max": "يجب ألا يتجاوز الموضوع 200 حرف",
+    "description_required": "الوصف مطلوب",
+    "description_min": "يجب أن يكون الوصف على الأقل 5 أحرف",
+    "description_max": "يجب ألا يتجاوز الوصف 2000 حرف"
   }
 }

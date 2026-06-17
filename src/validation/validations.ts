@@ -2544,6 +2544,63 @@ export const IncidentReportResponseValidationSchema = (t: any) =>
          .max(1000, { message: t("incident_report.response_max") }),
    });
 
+export const IncidentReportValidationSchema = (t: any) =>
+   z
+      .object({
+         subject: z
+            .string()
+            .trim()
+            .min(2, { message: t("incident_report.subject_min") })
+            .max(200, { message: t("incident_report.subject_max") })
+            .refine((val) => val !== "", { message: t("incident_report.subject_required") }),
+         description: z
+            .string()
+            .trim()
+            .min(5, { message: t("incident_report.description_min") })
+            .max(2000, { message: t("incident_report.description_max") })
+            .refine((val) => val !== "", { message: t("incident_report.description_required") }),
+         address: z
+            .string()
+            .trim()
+            .min(2, { message: t("site.address_min") })
+            .max(255, { message: t("site.address_max_length") })
+            .refine((val) => val !== "", { message: t("site.address_required") }),
+         latitude: z.string().optional(),
+         longitude: z.string().optional(),
+      })
+      .superRefine((data, ctx) => {
+         const latStr = (data.latitude ?? "").trim();
+         const lngStr = (data.longitude ?? "").trim();
+         const hasLat = latStr !== "";
+         const hasLng = lngStr !== "";
+         if (hasLat !== hasLng) {
+            ctx.addIssue({
+               code: z.ZodIssueCode.custom,
+               message: t("site.latitude_longitude_both"),
+               path: ["latitude"],
+            });
+            return;
+         }
+         if (hasLat && hasLng) {
+            const lat = Number(latStr.replace(",", "."));
+            const lng = Number(lngStr.replace(",", "."));
+            if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
+               ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  message: t("site.latitude_invalid"),
+                  path: ["latitude"],
+               });
+            }
+            if (!Number.isFinite(lng) || lng < -180 || lng > 180) {
+               ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  message: t("site.longitude_invalid"),
+                  path: ["longitude"],
+               });
+            }
+         }
+      });
+
 export const backDetailsUpdateValidationSchema = (t: any) =>
    z.object({
       guards: z

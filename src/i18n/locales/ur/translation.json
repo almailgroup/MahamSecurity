@@ -1943,6 +1943,23 @@
     "update_response": "جواب اپ ڈیٹ کریں",
     "response_updated_success": "جواب کامیابی سے اپ ڈیٹ ہو گیا",
     "processing_files": "فائلیں پروسیس ہو رہی ہیں...",
-    "closed_by_company_no_response": "یہ ٹکٹ کمپنی نے بند کر دیا ہے۔ آپ جواب شامل یا ترمیم نہیں کر سکتے۔"
+    "closed_by_company_no_response": "یہ ٹکٹ کمپنی نے بند کر دیا ہے۔ آپ جواب شامل یا ترمیم نہیں کر سکتے۔",
+    "add_report": "رپورٹ شامل کریں",
+    "edit_report": "رپورٹ میں ترمیم کریں",
+    "add_success": "واقعے کی رپورٹ کامیابی سے شامل ہو گئی",
+    "update_success": "واقعے کی رپورٹ کامیابی سے اپ ڈیٹ ہو گئی",
+    "delete_success": "واقعے کی رپورٹ کامیابی سے حذف ہو گئی",
+    "delete_confirm_title": "واقعے کی رپورٹ حذف کریں؟",
+    "delete_confirm_text": "یہ عمل واپس نہیں کیا جا سکتا۔",
+    "company_name": "کمپنی کا نام",
+    "company_id": "کمپنی آئی ڈی",
+    "guard_name": "گارڈ کا نام",
+    "guard_id": "گارڈ آئی ڈی",
+    "subject_required": "موضوع درکار ہے",
+    "subject_min": "موضوع کم از کم 2 حروف کا ہونا چاہیے",
+    "subject_max": "موضوع 200 حروف سے زیادہ نہیں ہونا چاہیے",
+    "description_required": "تفصیل درکار ہے",
+    "description_min": "تفصیل کم از کم 5 حروف کی ہونی چاہیے",
+    "description_max": "تفصیل 2000 حروف سے زیادہ نہیں ہونی چاہیے"
   }
 }

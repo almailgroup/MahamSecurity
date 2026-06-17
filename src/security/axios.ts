@@ -240,6 +240,9 @@ const ADMIN_API_URL = {
    // Incident Report Module
    listIncidentReports: path(BASE_URL, "/incident-report/list-incident-reports"),
    createIncidentReport: path(BASE_URL, "/incident-report/create-incident-report"),
+   addIncidentReport: path(BASE_URL, "/incident-report/add-incident-report"),
+   updateIncidentReport: path(BASE_URL, "/incident-report/update-incident-report"),
+   deleteIncidentReport: path(BASE_URL, "/incident-report/delete-incident-report"),
    addSiteIncidentReportResponse: path(BASE_URL, "/incident-report/add-site-incident-response"),
    addCompanyIncidentReportResponse: path(BASE_URL, "/incident-report/add-company-incident-response"),
    updateSiteIncidentReportResponse: path(BASE_URL, "/incident-report/update-site-incident-response"),

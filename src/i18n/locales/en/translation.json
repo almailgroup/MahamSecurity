@@ -1949,6 +1949,23 @@
     "update_response": "Update Response",
     "response_updated_success": "Response updated successfully",
     "processing_files": "Processing files...",
-    "closed_by_company_no_response": "This ticket has been closed by the company. You cannot add or edit responses."
+    "closed_by_company_no_response": "This ticket has been closed by the company. You cannot add or edit responses.",
+    "add_report": "Add Report",
+    "edit_report": "Edit Report",
+    "add_success": "Incident report added successfully",
+    "update_success": "Incident report updated successfully",
+    "delete_success": "Incident report deleted successfully",
+    "delete_confirm_title": "Delete incident report?",
+    "delete_confirm_text": "This action cannot be undone.",
+    "company_name": "Company Name",
+    "company_id": "Company ID",
+    "guard_name": "Guard Name",
+    "guard_id": "Guard ID",
+    "subject_required": "Subject is required",
+    "subject_min": "Subject must be at least 2 characters",
+    "subject_max": "Subject must not exceed 200 characters",
+    "description_required": "Description is required",
+    "description_min": "Description must be at least 5 characters",
+    "description_max": "Description must not exceed 2000 characters"
   }
 }

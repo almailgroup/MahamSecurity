@@ -1,0 +1,349 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useFormik, FormikProvider, ErrorMessage } from "formik";
+import { useMutation } from "react-query";
+import { Loader } from "lucide-react";
+import { toast } from "react-toastify";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import FileUploader from "@/components/ui/FileUploader";
+import { cn } from "@/lib/utils";
+import IncidentReportFormDocuments from "./IncidentReportFormDocuments";
+import {
+    addIncidentReportApi,
+    updateIncidentReportApi,
+} from "@/actions/incidentReportAction";
+import type {
+    AddIncidentReportPayload,
+    IncidentReportPayload,
+    UpdateIncidentReportPayload,
+} from "@/actions/incidentReportTypes";
+import { createZodValidator, handleApiError } from "@/lib/validation";
+import { IncidentReportValidationSchema } from "@/validation/validations";
+import { uploadS3File } from "@/helpers/uploadImageHelper";
+
+const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
+
+interface IncidentReportFormProps {
+    editData?: IncidentReportPayload | null;
+    siteId: string;
+    companyId: string;
+    t: (key: string) => string;
+    onSuccess: () => void;
+}
+
+const IncidentReportForm = ({
+    editData,
+    siteId,
+    companyId,
+    t,
+    onSuccess,
+}: IncidentReportFormProps) => {
+    const [btnLoading, setBtnLoading] = useState(false);
+    const isEditing = Boolean(editData?._id);
+
+    const { mutateAsync: submitAddReportApi } = useMutation(
+        async (data: AddIncidentReportPayload) => addIncidentReportApi(data)
+    );
+
+    const { mutateAsync: submitUpdateReportApi } = useMutation(
+        async (data: UpdateIncidentReportPayload) => updateIncidentReportApi(data)
+    );
+
+    const formik = useFormik({
+        enableReinitialize: true,
+        initialValues: {
+            subject: editData?.subject || editData?.title || "",
+            description: editData?.description || "",
+            address: editData?.address || "",
+            latitude: editData?.latitude != null ? String(editData.latitude) : "",
+            longitude: editData?.longitude != null ? String(editData.longitude) : "",
+            document: [] as any[],
+            removeDocument: [] as string[],
+        },
+        validateOnBlur: false,
+        validate: createZodValidator(IncidentReportValidationSchema(t)),
+        onSubmit: async (values) => {
+            setBtnLoading(true);
+
+            try {
+                let uploadedFileObjects: any[] = [];
+                const newFiles = values.document.filter((item: any) => item.file && item.file instanceof File);
+                const existingFiles = values.document.filter(
+                    (item: any) => (!item.file || !(item.file instanceof File)) && item._id
+                );
+                const filesToUpload = newFiles.map((item: any) => item.file);
+
+                if (filesToUpload.length > 0) {
+                    try {
+                        const uploadedFiles = await uploadS3File(filesToUpload, "document");
+
+                        uploadedFileObjects = uploadedFiles.map((uploaded: any, index: number) => ({
+                            name: filesToUpload[index].name,
+                            size: filesToUpload[index].size,
+                            type: filesToUpload[index].type,
+                            url: uploaded.path,
+                        }));
+                    } catch (uploadError: any) {
+                        toast.error(uploadError.message || t("common.failed_to_upload"));
+                        setBtnLoading(false);
+                        return;
+                    }
+                }
+
+                const formattedExistingFiles = existingFiles.map((file: any) => ({
+                    name: file.name,
+                    size: file.size,
+                    type: file.type,
+                    url: file.url || file.fileUrl || file.path?.replace(`${BASE_URL}/`, ""),
+                    _id: file._id,
+                }));
+
+                const latitude = values.latitude.trim();
+                const longitude = values.longitude.trim();
+                const combinedDocuments = [...formattedExistingFiles, ...uploadedFileObjects];
+
+                if (isEditing && editData?._id) {
+                    const payload: UpdateIncidentReportPayload = {
+                        incidentReportId: editData._id,
+                        subject: values.subject.trim(),
+                        description: values.description.trim(),
+                        address: values.address.trim(),
+                        latitude: latitude || undefined,
+                        longitude: longitude || undefined,
+                        document: combinedDocuments,
+                        removeDocument: values.removeDocument,
+                    };
+
+                    const data = await submitUpdateReportApi(payload);
+
+                    if (data?.status === 2) {
+                        handleApiError(data?.error, setFieldError);
+                        setBtnLoading(false);
+                        return;
+                    }
+
+                    toast.success(data?.message || t("incident_report.update_success"));
+                } else {
+                    const payload: AddIncidentReportPayload = {
+                        subject: values.subject.trim(),
+                        description: values.description.trim(),
+                        address: values.address.trim(),
+                        latitude: latitude || undefined,
+                        longitude: longitude || undefined,
+                        siteId,
+                        companyId,
+                        document: combinedDocuments,
+                    };
+
+                    const data = await submitAddReportApi(payload);
+
+                    if (data?.status === 2) {
+                        handleApiError(data?.error, setFieldError);
+                        setBtnLoading(false);
+                        return;
+                    }
+
+                    toast.success(data?.message || t("incident_report.add_success"));
+                }
+
+                onSuccess();
+            } catch (error) {
+                console.error("Error submitting incident report", error);
+            } finally {
+                setBtnLoading(false);
+            }
+        },
+    });
+
+    useEffect(() => {
+        if (editData?.document && editData.document.length > 0) {
+            const formattedImages = editData.document.map((doc: any) => {
+                if (typeof doc === "string") {
+                    return {
+                        path: `${BASE_URL}/${doc}`,
+                        name: doc.split("/").pop() || doc,
+                        url: doc,
+                    };
+                }
+
+                const fileKey = doc.url || doc.fileUrl || doc.path;
+                return {
+                    path: fileKey?.startsWith("http") ? fileKey : `${BASE_URL}/${fileKey}`,
+                    name: doc.name,
+                    _id: doc._id,
+                    url: fileKey,
+                    type: doc.type || doc.fileType,
+                };
+            });
+
+            formik.setFieldValue("document", formattedImages);
+        }
+    }, [editData]);
+
+    const handleFileChange = async (files: File[]) => {
+        if (files.length === 0) return;
+
+        const selectedFiles = formik.values.document || [];
+        const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp", "application/pdf"];
+
+        if (files.length + selectedFiles.length > 5) {
+            toast.error(t("leave.max_file_limit"));
+            return;
+        }
+
+        const hasInvalidType = files.some((file) => !allowedTypes.includes(file.type));
+        if (hasInvalidType) {
+            toast.error(t("guard_module.invalid_file_type"));
+            return;
+        }
+
+        const maxFileSize = 5 * 1024 * 1024;
+        const hasOversizedFile = files.some((file) => file.size > maxFileSize);
+        if (hasOversizedFile) {
+            toast.error(t("common.file_too_large"));
+            return;
+        }
+
+        const uploadedDocs = files.map((file: File) => ({
+            file,
+            name: file.name,
+            size: file.size,
+            type: file.type,
+            path: URL.createObjectURL(file),
+            thumbnail: null,
+        }));
+
+        formik.setFieldValue("document", [...(formik.values.document || []), ...uploadedDocs]);
+    };
+
+    const handleRemoveImage = (removeIndex: number) => {
+        const removedItem = formik.values.document[removeIndex];
+
+        if (removedItem?._id) {
+            formik.setFieldValue("removeDocument", [
+                ...(formik.values.removeDocument || []),
+                removedItem._id,
+            ]);
+        }
+
+        const updatedDocs = formik.values.document.filter((_: any, index: number) => index !== removeIndex);
+        formik.setFieldValue("document", updatedDocs);
+    };
+
+    const { handleSubmit, getFieldProps, setFieldError, values } = formik;
+
+    return (
+        <FormikProvider value={formik}>
+            <form onSubmit={handleSubmit} className="space-y-5">
+                <div>
+                    <label htmlFor="subject" className="block text-sm font-medium mb-1">
+                        {t("ticket.subject")}
+                        <span className="text-red-600">*</span>
+                    </label>
+                    <Input
+                        id="subject"
+                        placeholder={t("ticket.subject")}
+                        {...getFieldProps("subject")}
+                    />
+                    <ErrorMessage name="subject" component="span" className="pt-1 text-red-600 text-sm" />
+                </div>
+
+                <div>
+                    <label htmlFor="description" className="block text-sm font-medium mb-1">
+                        {t("shifting.description")}
+                        <span className="text-red-600">*</span>
+                    </label>
+                    <Textarea
+                        id="description"
+                        placeholder={t("shifting.description")}
+                        rows={4}
+                        {...getFieldProps("description")}
+                    />
+                    <ErrorMessage name="description" component="span" className="pt-1 text-red-600 text-sm" />
+                </div>
+
+                <div>
+                    <label className="block text-sm font-medium mb-2">
+                        {t("incident_report.documents_attachments")}
+                    </label>
+                    <div className={cn(formik.values.document.length > 0 && "border rounded-md")}>
+                        <FileUploader
+                            onChange={handleFileChange}
+                            multiple
+                            maxFiles={5}
+                            accept="image/*,.pdf"
+                            className={cn("my-custom", formik.values.document.length > 0 && "border-none")}
+                            selectedFiles={values.document}
+                            selectFileText={t("common.select_image")}
+                            selectedFilesText={t("common.image_selected")}
+                            fileTypeText={t("common.supported_guard_file_types")}
+                        />
+
+                        <IncidentReportFormDocuments
+                            documents={formik.values.document}
+                            onRemove={handleRemoveImage}
+                            t={t}
+                        />
+                    </div>
+                </div>
+
+                <div>
+                    <label htmlFor="address" className="block text-sm font-medium mb-1">
+                        {t("site.full_address")}
+                        <span className="text-red-600">*</span>
+                    </label>
+                    <Textarea
+                        id="address"
+                        placeholder={t("site.enter_full_address")}
+                        rows={2}
+                        {...getFieldProps("address")}
+                    />
+                    <ErrorMessage name="address" component="span" className="pt-1 text-red-600 text-sm" />
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                        <label htmlFor="latitude" className="block text-sm font-medium mb-1">
+                            {t("site.latitude")}
+                        </label>
+                        <Input
+                            id="latitude"
+                            placeholder={t("site.enter_latitude")}
+                            {...getFieldProps("latitude")}
+                        />
+                        <ErrorMessage name="latitude" component="span" className="pt-1 text-red-600 text-sm" />
+                    </div>
+                    <div>
+                        <label htmlFor="longitude" className="block text-sm font-medium mb-1">
+                            {t("site.longitude")}
+                        </label>
+                        <Input
+                            id="longitude"
+                            placeholder={t("site.enter_longitude")}
+                            {...getFieldProps("longitude")}
+                        />
+                        <ErrorMessage name="longitude" component="span" className="pt-1 text-red-600 text-sm" />
+                    </div>
+                </div>
+
+                <Button type="submit" disabled={btnLoading} className="w-full">
+                    {btnLoading ? (
+                        <>
+                            <Loader className="w-4 h-4 animate-spin mr-2" />
+                            {isEditing ? t("common.update") : t("common.submit")}
+                        </>
+                    ) : isEditing ? (
+                        t("common.update")
+                    ) : (
+                        t("common.submit")
+                    )}
+                </Button>
+            </form>
+        </FormikProvider>
+    );
+};
+
+export default IncidentReportForm;

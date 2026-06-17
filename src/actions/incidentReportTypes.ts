@@ -36,12 +36,22 @@ export interface IncidentReportPayload {
     title?: string;
     subject?: string;
     description?: string;
+    address?: string;
+    latitude?: string | number;
+    longitude?: string | number;
     status?: IncidentReportStatus | string;
     createdAt?: string;
     document?: IncidentReportDocument[] | string[];
+    companyId?: string;
+    guardId?: string;
     site?: {
         _id?: string;
         name?: string;
+    };
+    company?: {
+        _id?: string;
+        name?: string;
+        companyId?: string;
     };
     guard?: {
         _id?: string;
@@ -72,6 +82,33 @@ export interface CreateIncidentReportPayload {
     guardId?: string;
     status?: IncidentReportStatus;
     document?: IncidentReportDocument[];
+}
+
+export interface AddIncidentReportPayload {
+    subject: string;
+    description: string;
+    address: string;
+    latitude?: string;
+    longitude?: string;
+    companyId: string;
+    siteId: string;
+    guardId?: string;
+    document?: IncidentReportDocument[];
+}
+
+export interface UpdateIncidentReportPayload {
+    incidentReportId: string;
+    subject: string;
+    description: string;
+    address: string;
+    latitude?: string;
+    longitude?: string;
+    document?: IncidentReportDocument[];
+    removeDocument?: string[];
+}
+
+export interface DeleteIncidentReportPayload {
+    incidentReportId: string;
 }
 
 export function withDefaultIncidentReportStatus(

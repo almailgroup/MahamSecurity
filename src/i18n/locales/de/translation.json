@@ -1873,6 +1873,23 @@
     "update_response": "Antwort aktualisieren",
     "response_updated_success": "Antwort erfolgreich aktualisiert",
     "processing_files": "Dateien werden verarbeitet...",
-    "closed_by_company_no_response": "Dieses Ticket wurde von der Firma geschlossen. Sie können keine Antworten hinzufügen oder bearbeiten."
+    "closed_by_company_no_response": "Dieses Ticket wurde von der Firma geschlossen. Sie können keine Antworten hinzufügen oder bearbeiten.",
+    "add_report": "Bericht hinzufügen",
+    "edit_report": "Bericht bearbeiten",
+    "add_success": "Vorfallbericht erfolgreich hinzugefügt",
+    "update_success": "Vorfallbericht erfolgreich aktualisiert",
+    "delete_success": "Vorfallbericht erfolgreich gelöscht",
+    "delete_confirm_title": "Vorfallbericht löschen?",
+    "delete_confirm_text": "Diese Aktion kann nicht rückgängig gemacht werden.",
+    "company_name": "Firmenname",
+    "company_id": "Firmen-ID",
+    "guard_name": "Wächtername",
+    "guard_id": "Wächter-ID",
+    "subject_required": "Betreff ist erforderlich",
+    "subject_min": "Betreff muss mindestens 2 Zeichen lang sein",
+    "subject_max": "Betreff darf maximal 200 Zeichen lang sein",
+    "description_required": "Beschreibung ist erforderlich",
+    "description_min": "Beschreibung muss mindestens 5 Zeichen lang sein",
+    "description_max": "Beschreibung darf maximal 2000 Zeichen lang sein"
   }
 }
