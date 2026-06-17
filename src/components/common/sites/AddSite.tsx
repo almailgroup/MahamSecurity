@@ -108,7 +108,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
         },
         validateOnMount: false,
         validateOnBlur: true,
-        validateOnChange: submitAttempted,
+        validateOnChange: true,
         validate: createZodValidator(schema),
         onSubmit: async (values) => {
             setBtnLoading(true);
@@ -379,7 +379,6 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
         validateField,
         values,
         errors,
-        touched,
     } = formik;
 
     const onSiteFormSubmit = useMemo(
@@ -501,10 +500,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                                     errors,
                                                     backendErrors: backendErrorsRef.current,
                                                     setFieldTouched,
-                                                    validateField:
-                                                        submitAttempted || touched.mobile
-                                                            ? validateField
-                                                            : undefined,
+                                                    validateField,
                                                 }),
                                             onBlur: () => setFieldTouched("mobile", true),
                                         }}
