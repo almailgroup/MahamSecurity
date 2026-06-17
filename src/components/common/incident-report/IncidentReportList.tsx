@@ -3,15 +3,14 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Edit, EyeIcon, MessageSquareText, Plus, Trash2 } from "lucide-react";
-import Swal from "sweetalert2";
+import { EyeIcon, MessageSquareText, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { DataTable } from "../tables/DataTable";
 import Loading from "../loader";
 import { GuardSearchSelect } from "@/components/common/guard/GuardSearchSelect";
-import { deleteIncidentReportApi, listIncidentReportsApi } from "@/actions/incidentReportAction";
+import { listIncidentReportsApi } from "@/actions/incidentReportAction";
 import type { IncidentReportListPayload, IncidentReportPayload } from "@/actions/incidentReportTypes";
 import { getGuardList, getProfile } from "@/actions/authAction";
 import { getOneSite } from "@/actions/siteAction";
@@ -30,7 +29,7 @@ import {
     hasIncidentReportResponse,
     isIncidentReportClosedByCompany,
 } from "./incidentReportStatus";
-import { resolveIncidentReportAddressText, resolveSiteCompanyId, resolveSiteCompanyName } from "./incidentReportAddress";
+import { resolveSiteCompanyId, resolveSiteCompanyName } from "./incidentReportAddress";
 
 interface IncidentReportListProps {
     t: (key: string) => string;
@@ -269,334 +268,125 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
         setOpenReportModal(true);
     };
 
-    const handleEditReport = (report: IncidentReportPayload) => {
-        setEditReport(report);
-        setOpenReportModal(true);
-    };
-
     const handleCloseReportModal = () => {
         setOpenReportModal(false);
         setEditReport(null);
     };
 
-    const handleDeleteReport = async (report: IncidentReportPayload) => {
-        const confirmed = await Swal.fire({
-            title: t("incident_report.delete_confirm_title"),
-            text: t("incident_report.delete_confirm_text"),
-            icon: "warning",
-            showCancelButton: true,
-            confirmButtonColor: "#3085d6",
-            cancelButtonColor: "#d33",
-            confirmButtonText: t("common.yes"),
-            cancelButtonText: t("common.cancel"),
-            showLoaderOnConfirm: true,
-            preConfirm: async () => {
-                try {
-                    const response = await deleteIncidentReportApi({
-                        incidentReportId: report._id,
-                    });
-                    if (response.status === 2) {
-                        Swal.fire(
-                            t("common.error"),
-                            response.error?.error || t("common.failedToDelete"),
-                            "error"
-                        );
-                        return false;
-                    }
-
-                    Swal.fire(t("common.success"), t("incident_report.delete_success"), "success");
-                    return true;
-                } catch (error: any) {
-                    Swal.fire(t("common.error"), error.message || t("common.failedToDelete"), "error");
-                    return false;
-                }
+    const columns: ColumnDef<IncidentReportPayload>[] = [
+        {
+            accessorKey: "id",
+            header: t("general_module.id"),
+            cell: ({ row }) => (
+                <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
+            ),
+        },
+        ...(!isSiteUser
+            ? [
+                  {
+                      accessorKey: "site.name",
+                      header: t("site.site_name"),
+                      cell: ({ row }: { row: { original: IncidentReportPayload } }) => (
+                          <div>{row.original.site?.name || "-"}</div>
+                      ),
+                  } as ColumnDef<IncidentReportPayload>,
+              ]
+            : []),
+        {
+            accessorKey: "guard.name",
+            header: t("guard_module.guard_name"),
+            cell: ({ row }) => <div>{row.original.guard?.name || row.original.user?.name || "-"}</div>,
+        },
+        {
+            accessorKey: "title",
+            header: t("incident_report.title"),
+            cell: ({ row }) => {
+                const value = row.original.title || row.original.subject || "-";
+                const truncated = value.length > 30 ? `${value.slice(0, 30)}...` : value;
+                return <div title={value}>{truncated}</div>;
             },
-            allowOutsideClick: () => !Swal.isLoading(),
-        });
+        },
+        {
+            accessorKey: "description",
+            header: t("shifting.description"),
+            cell: ({ row }) => {
+                const value = row.original.description || "-";
+                const truncated = value.length > 30 ? `${value.slice(0, 30)}...` : value;
+                return <div title={value}>{truncated}</div>;
+            },
+        },
+        {
+            accessorKey: "createdAt",
+            header: t("ticket.created_at"),
+            cell: ({ row }) => {
+                const value = row.original.createdAt;
+                return value ? formatDateInTimezone(value, companyTimezone, "DD MMM YYYY, hh:mm A") : "-";
+            },
+        },
+        {
+            accessorKey: "status",
+            header: t("general_module.status"),
+            cell: ({ row }) => {
+                const statusInfo = getIncidentReportStatusInfo(row.original.status, t);
+                return <Badge variant={statusInfo.variants as any}>{statusInfo.label}</Badge>;
+            },
+        },
+        {
+            id: "actions",
+            header: t("general_module.action"),
+            cell: ({ row }) => {
+                const responseData = isSiteContext
+                    ? row.original.siteResponse
+                    : row.original.companyResponse;
+                const hasResponse = hasIncidentReportResponse(responseData);
+                const isClosedByCompany = isIncidentReportClosedByCompany(row.original);
 
-        if (confirmed.isConfirmed) {
-            refetch();
-        }
-    };
-
-    const columns: ColumnDef<IncidentReportPayload>[] = isSiteUser
-        ? [
-              {
-                  accessorKey: "id",
-                  header: t("general_module.id"),
-                  cell: ({ row }) => (
-                      <div>
-                          {convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}
-                      </div>
-                  ),
-              },
-              {
-                  accessorKey: "company",
-                  header: t("incident_report.company_information"),
-                  cell: ({ row }) => {
-                      const name =
-                          row.original.company?.companyDetails?.companyName ||
-                          row.original.company?.companyName ||
-                          row.original.company?.name ||
-                          companyName ||
-                          "-";
-                      return <div>{name}</div>;
-                  },
-              },
-              {
-                  accessorKey: "guard",
-                  header: t("incident_report.guard_information"),
-                  cell: ({ row }) => {
-                      const name = row.original.guard?.name || row.original.user?.name || "-";
-                      const id =
-                          row.original.guard?._id || row.original.guardId || row.original.user?._id || "-";
-                      return (
-                          <div>
-                              <div>{name}</div>
-                              <div className="text-xs text-muted-foreground">{id}</div>
-                          </div>
-                      );
-                  },
-              },
-              {
-                  accessorKey: "subject",
-                  header: t("ticket.subject"),
-                  cell: ({ row }) => {
-                      const value = row.original.subject || row.original.title || "-";
-                      const truncated = value.length > 30 ? `${value.slice(0, 30)}...` : value;
-                      return <div title={value}>{truncated}</div>;
-                  },
-              },
-              {
-                  accessorKey: "description",
-                  header: t("shifting.description"),
-                  cell: ({ row }) => {
-                      const value = row.original.description || "-";
-                      const truncated = value.length > 30 ? `${value.slice(0, 30)}...` : value;
-                      return <div title={value}>{truncated}</div>;
-                  },
-              },
-              {
-                  accessorKey: "address",
-                  header: t("site.full_address"),
-                  cell: ({ row }) => {
-                      const value = resolveIncidentReportAddressText(row.original.address, "-");
-                      const truncated = value.length > 30 ? `${value.slice(0, 30)}...` : value;
-                      return <div title={value}>{truncated}</div>;
-                  },
-              },
-              {
-                  accessorKey: "createdAt",
-                  header: t("ticket.created_at"),
-                  cell: ({ row }) => {
-                      const value = row.original.createdAt;
-                      return value
-                          ? formatDateInTimezone(value, companyTimezone, "DD MMM YYYY, hh:mm A")
-                          : "-";
-                  },
-              },
-              {
-                  accessorKey: "status",
-                  header: t("general_module.status"),
-                  cell: ({ row }) => {
-                      const statusInfo = getIncidentReportStatusInfo(row.original.status, t);
-                      return <Badge variant={statusInfo.variants as any}>{statusInfo.label}</Badge>;
-                  },
-              },
-              {
-                  id: "actions",
-                  header: t("general_module.action"),
-                  cell: ({ row }) => {
-                      const responseData = row.original.siteResponse;
-                      const hasResponse = hasIncidentReportResponse(responseData);
-                      const isClosedByCompany = isIncidentReportClosedByCompany(row.original);
-
-                      return (
-                          <TooltipProvider>
-                              <div className="flex items-center gap-2">
-                                  <Tooltip>
-                                      <TooltipTrigger asChild>
-                                          <Button
-                                              size="icon-sm"
-                                              variant="lightSecondary"
-                                              onClick={() => handleOpenViewResponse(row.original)}
-                                          >
-                                              <EyeIcon size={20} />
-                                          </Button>
-                                      </TooltipTrigger>
-                                      <TooltipContent>
-                                          <p>{t("general_module.view")}</p>
-                                      </TooltipContent>
-                                  </Tooltip>
-                                  <Tooltip>
-                                      <TooltipTrigger asChild>
-                                          <Button
-                                              size="icon-sm"
-                                              variant="lightPrimary"
-                                              onClick={() => handleEditReport(row.original)}
-                                          >
-                                              <Edit size={20} />
-                                          </Button>
-                                      </TooltipTrigger>
-                                      <TooltipContent>
-                                          <p>{t("incident_report.edit_report")}</p>
-                                      </TooltipContent>
-                                  </Tooltip>
-                                  <Tooltip>
-                                      <TooltipTrigger asChild>
-                                          <Button
-                                              size="icon-sm"
-                                              variant="lightDanger"
-                                              onClick={() => handleDeleteReport(row.original)}
-                                          >
-                                              <Trash2 size={20} />
-                                          </Button>
-                                      </TooltipTrigger>
-                                      <TooltipContent>
-                                          <p>{t("general_module.delete")}</p>
-                                      </TooltipContent>
-                                  </Tooltip>
-                                  {!isClosedByCompany && (
-                                      <Tooltip>
-                                          <TooltipTrigger asChild>
-                                              <Button
-                                                  size="sm"
-                                                  variant="lightPrimary"
-                                                  onClick={() => handleOpenResponse(row.original)}
-                                              >
-                                                  <MessageSquareText className="w-4 h-4" />
-                                                  <span className="ml-1 hidden sm:inline">
-                                                      {hasResponse
-                                                          ? t("incident_report.edit_response")
-                                                          : t("incident_report.add_response")}
-                                                  </span>
-                                              </Button>
-                                          </TooltipTrigger>
-                                          <TooltipContent>
-                                              {hasResponse
-                                                  ? t("incident_report.edit_response")
-                                                  : t("incident_report.add_response")}
-                                          </TooltipContent>
-                                      </Tooltip>
-                                  )}
-                              </div>
-                          </TooltipProvider>
-                      );
-                  },
-              },
-          ]
-        : [
-              {
-                  accessorKey: "id",
-                  header: t("general_module.id"),
-                  cell: ({ row }) => (
-                      <div>
-                          {convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}
-                      </div>
-                  ),
-              },
-              {
-                  accessorKey: "site.name",
-                  header: t("site.site_name"),
-                  cell: ({ row }) => <div>{row.original.site?.name || "-"}</div>,
-              },
-              {
-                  accessorKey: "guard.name",
-                  header: t("guard_module.guard_name"),
-                  cell: ({ row }) => (
-                      <div>{row.original.guard?.name || row.original.user?.name || "-"}</div>
-                  ),
-              },
-              {
-                  accessorKey: "title",
-                  header: t("incident_report.title"),
-                  cell: ({ row }) => {
-                      const value = row.original.title || row.original.subject || "-";
-                      const truncated = value.length > 30 ? `${value.slice(0, 30)}...` : value;
-                      return <div title={value}>{truncated}</div>;
-                  },
-              },
-              {
-                  accessorKey: "description",
-                  header: t("shifting.description"),
-                  cell: ({ row }) => {
-                      const value = row.original.description || "-";
-                      const truncated = value.length > 30 ? `${value.slice(0, 30)}...` : value;
-                      return <div title={value}>{truncated}</div>;
-                  },
-              },
-              {
-                  accessorKey: "createdAt",
-                  header: t("ticket.created_at"),
-                  cell: ({ row }) => {
-                      const value = row.original.createdAt;
-                      return value
-                          ? formatDateInTimezone(value, companyTimezone, "DD MMM YYYY, hh:mm A")
-                          : "-";
-                  },
-              },
-              {
-                  accessorKey: "status",
-                  header: t("general_module.status"),
-                  cell: ({ row }) => {
-                      const statusInfo = getIncidentReportStatusInfo(row.original.status, t);
-                      return <Badge variant={statusInfo.variants as any}>{statusInfo.label}</Badge>;
-                  },
-              },
-              {
-                  id: "actions",
-                  header: t("general_module.action"),
-                  cell: ({ row }) => {
-                      const responseData = row.original.companyResponse;
-                      const hasResponse = hasIncidentReportResponse(responseData);
-                      const isClosedByCompany = isIncidentReportClosedByCompany(row.original);
-
-                      return (
-                          <TooltipProvider>
-                              <div className="flex items-center gap-2">
-                                  <Tooltip>
-                                      <TooltipTrigger asChild>
-                                          <Button
-                                              size="icon-sm"
-                                              variant="lightSecondary"
-                                              onClick={() => handleOpenViewResponse(row.original)}
-                                          >
-                                              <EyeIcon size={20} />
-                                          </Button>
-                                      </TooltipTrigger>
-                                      <TooltipContent>
-                                          <p>{t("general_module.view")}</p>
-                                      </TooltipContent>
-                                  </Tooltip>
-                                  {!isClosedByCompany && (
-                                      <Tooltip>
-                                          <TooltipTrigger asChild>
-                                              <Button
-                                                  size="sm"
-                                                  variant="lightPrimary"
-                                                  onClick={() => handleOpenResponse(row.original)}
-                                              >
-                                                  <MessageSquareText className="w-4 h-4" />
-                                                  <span className="ml-1 hidden sm:inline">
-                                                      {hasResponse
-                                                          ? t("incident_report.edit_response")
-                                                          : t("incident_report.add_response")}
-                                                  </span>
-                                              </Button>
-                                          </TooltipTrigger>
-                                          <TooltipContent>
-                                              {hasResponse
-                                                  ? t("incident_report.edit_response")
-                                                  : t("incident_report.add_response")}
-                                          </TooltipContent>
-                                      </Tooltip>
-                                  )}
-                              </div>
-                          </TooltipProvider>
-                      );
-                  },
-              },
-          ];
+                return (
+                    <TooltipProvider>
+                        <div className="flex items-center gap-2">
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button
+                                        size="icon-sm"
+                                        variant="lightSecondary"
+                                        onClick={() => handleOpenViewResponse(row.original)}
+                                    >
+                                        <EyeIcon size={20} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("general_module.view")}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                            {!isClosedByCompany && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button
+                                            size="sm"
+                                            variant="lightPrimary"
+                                            onClick={() => handleOpenResponse(row.original)}
+                                        >
+                                            <MessageSquareText className="w-4 h-4" />
+                                            <span className="ml-1 hidden sm:inline">
+                                                {hasResponse
+                                                    ? t("incident_report.edit_response")
+                                                    : t("incident_report.add_response")}
+                                            </span>
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        {hasResponse
+                                            ? t("incident_report.edit_response")
+                                            : t("incident_report.add_response")}
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
+                        </div>
+                    </TooltipProvider>
+                );
+            },
+        },
+    ];
 
     const showGuardFilter =
         adminData?.userType !== UserType.SUPERVISOR || permissions.includes("guard_list");
