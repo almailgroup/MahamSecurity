@@ -24,6 +24,7 @@ import type {
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { IncidentReportValidationSchema } from "@/validation/validations";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
+import { resolveIncidentReportAddressText } from "./incidentReportAddress";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
@@ -66,7 +67,7 @@ const IncidentReportForm = ({
             guardId: resolveEditGuardId(editData),
             subject: editData?.subject || editData?.title || "",
             description: editData?.description || "",
-            address: editData?.address || "",
+            address: resolveIncidentReportAddressText(editData?.address),
             latitude: editData?.latitude != null ? String(editData.latitude) : "",
             longitude: editData?.longitude != null ? String(editData.longitude) : "",
             document: [] as any[],

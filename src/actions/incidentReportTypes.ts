@@ -31,12 +31,17 @@ export enum IncidentReportStatus {
 
 export const DEFAULT_INCIDENT_REPORT_STATUS = IncidentReportStatus.OPEN;
 
+export interface IncidentReportAddress {
+    fullAddress?: string;
+    country?: string;
+}
+
 export interface IncidentReportPayload {
     _id: string;
     title?: string;
     subject?: string;
     description?: string;
-    address?: string;
+    address?: string | IncidentReportAddress;
     latitude?: string | number;
     longitude?: string | number;
     status?: IncidentReportStatus | string;

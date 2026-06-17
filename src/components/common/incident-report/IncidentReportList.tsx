@@ -28,6 +28,7 @@ import {
     hasIncidentReportResponse,
     isIncidentReportClosedByCompany,
 } from "./incidentReportStatus";
+import { resolveIncidentReportAddressText } from "./incidentReportAddress";
 
 interface IncidentReportListProps {
     t: (key: string) => string;
@@ -343,7 +344,7 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
                   accessorKey: "address",
                   header: t("site.full_address"),
                   cell: ({ row }) => {
-                      const value = row.original.address || "-";
+                      const value = resolveIncidentReportAddressText(row.original.address, "-");
                       const truncated = value.length > 30 ? `${value.slice(0, 30)}...` : value;
                       return <div title={value}>{truncated}</div>;
                   },
