@@ -849,6 +849,11 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
             e.preventDefault();
         }
     };
+
+    const guardJoinDateMax = useMemo(() => getGuardJoinDateMax(), []);
+    const guardJoinDateValue = useMemo(() => parseGuardDate(values.joinDate), [values.joinDate]);
+    const adultMaxBirthDate = useMemo(() => getAdultMaxBirthDate(), []);
+
     const today = new Date();
 
     return (
@@ -989,57 +994,19 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                             className="pt-1 text-red-500 text-sm"
                                         />
                                     </div>
-                                    <div data-guard-field="guardType">
-                                        <label htmlFor="package" className="block text-md mb-1.5">
-                                            {t("guard_module.select_guard_type")}
+                                    <div data-guard-field="password">
+                                        <label htmlFor="password" className="block text-md mb-1.5">
+                                            {t("guard_module.password")}
                                             <span className="text-red-600">*</span>
                                         </label>
-                                        <Select
-                                            value={values.guardType}
-                                            onValueChange={(value) => {
-                                                handleGuardFieldValueChange({
-                                                    field: "guardType",
-                                                    value,
-                                                    setFieldValue,
-                                                    setFieldError,
-                                                    setErrors,
-                                                    errors,
-                                                    backendErrors: backendErrorsRef.current,
-                                                });
-                                            }}
-                                        >
-                                            <SelectTrigger className="input-class text-muted">
-                                                <SelectValue placeholder={t("guard_module.select_guard_type")} />
-                                            </SelectTrigger>
-                                            <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_guard_type") || "Search employee type..."}>
-                                                <SelectGroup>
-                                                    {isLoading && <SelectItem value="loading">Loading...</SelectItem>}
-                                                    {guardTypeData?.data && guardTypeData?.data.length > 0 ? (
-                                                        (() => {
-                                                            const activeGuardTypes = guardTypeData.data.filter(
-                                                                (pkg: any) => pkg.isActive == 1
-                                                            );
-                                                            return activeGuardTypes.length > 0 ? (
-                                                                activeGuardTypes.map((pkg: any) => (
-                                                                    <SelectItem key={pkg._id} value={pkg._id}>
-                                                                        {pkg.title}
-                                                                    </SelectItem>
-                                                                ))
-                                                            ) : (
-                                                                <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                                    {t("general_module.no_data_found")}
-                                                                </div>
-                                                            );
-                                                        })()
-                                                    ) : (
-                                                        <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                            {t("general_module.no_guards_found")}
-                                                        </div>
-                                                    )}
-                                                </SelectGroup>
-                                            </SelectContent>
-                                        </Select>
-                                        <ErrorMessage name="guardType" component="span" className="text-red-600 text-sm" />
+                                        <InputPassWord
+                                            id="password"
+                                            type="password"
+                                            placeholder={t("guard_module.enter_password")}
+                                            {...getGuardTextFieldProps("password", { blockSpaces: true })}
+                                            autoComplete="new-password"
+                                        />
+                                        <ErrorMessage name="password" component="span" className="pt-1 text-red-500 text-sm" />
                                     </div>
                                 </div>
 
@@ -1066,20 +1033,57 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                     <ErrorMessage name="mobile" component="span" className="pt-1 text-red-600 text-sm" />
                                 </div>
 
-                                {/* Password */}
-                                <div data-guard-field="password">
-                                    <label htmlFor="password" className="block text-md mb-1.5">
-                                        {t("guard_module.password")}
+                                <div data-guard-field="guardType">
+                                    <label htmlFor="package" className="block text-md mb-1.5">
+                                        {t("guard_module.select_guard_type")}
                                         <span className="text-red-600">*</span>
                                     </label>
-                                    <InputPassWord
-                                        id="password"
-                                        type="password"
-                                        placeholder={t("guard_module.enter_password")}
-                                        {...getGuardTextFieldProps("password", { blockSpaces: true })}
-                                        autoComplete="new-password"
-                                    />
-                                    <ErrorMessage name="password" component="span" className="pt-1 text-red-500 text-sm" />
+                                    <Select
+                                        value={values.guardType}
+                                        onValueChange={(value) => {
+                                            handleGuardFieldValueChange({
+                                                field: "guardType",
+                                                value,
+                                                setFieldValue,
+                                                setFieldError,
+                                                setErrors,
+                                                errors,
+                                                backendErrors: backendErrorsRef.current,
+                                            });
+                                        }}
+                                    >
+                                        <SelectTrigger className="input-class text-muted">
+                                            <SelectValue placeholder={t("guard_module.select_guard_type")} />
+                                        </SelectTrigger>
+                                        <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_guard_type") || "Search employee type..."}>
+                                            <SelectGroup>
+                                                {isLoading && <SelectItem value="loading">Loading...</SelectItem>}
+                                                {guardTypeData?.data && guardTypeData?.data.length > 0 ? (
+                                                    (() => {
+                                                        const activeGuardTypes = guardTypeData.data.filter(
+                                                            (pkg: any) => pkg.isActive == 1
+                                                        );
+                                                        return activeGuardTypes.length > 0 ? (
+                                                            activeGuardTypes.map((pkg: any) => (
+                                                                <SelectItem key={pkg._id} value={pkg._id}>
+                                                                    {pkg.title}
+                                                                </SelectItem>
+                                                            ))
+                                                        ) : (
+                                                            <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                                {t("general_module.no_data_found")}
+                                                            </div>
+                                                        );
+                                                    })()
+                                                ) : (
+                                                    <div className="px-3 py-2 text-sm text-muted-foreground">
+                                                        {t("general_module.no_guards_found")}
+                                                    </div>
+                                                )}
+                                            </SelectGroup>
+                                        </SelectContent>
+                                    </Select>
+                                    <ErrorMessage name="guardType" component="span" className="text-red-600 text-sm" />
                                 </div>
 
                                 <div data-guard-field="gender">
@@ -1145,7 +1149,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         date={values.dateOfBirth || undefined}
                                         onDateChange={handleFromDateChange}
                                         placeholder={t("date_time_picker.placeholder")}
-                                        maxDate={getAdultMaxBirthDate()}
+                                        maxDate={adultMaxBirthDate}
                                         today={todayInCompanyTz}
                                     />
                                     <ErrorMessage name="dateOfBirth" component="div" className="text-red-500 text-sm mt-1" />
@@ -1204,11 +1208,11 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                 <div className={GUARD_PAIRED_ROW_CLASS}>
                                     <GuardJoinDateField
                                         t={t}
-                                        date={parseGuardDate(values.joinDate)}
+                                        date={guardJoinDateValue}
                                         onDateChange={handleJoinDateChange}
                                         placeholder={t("date_time_picker.placeholder")}
                                         minDate={GUARD_JOIN_DATE_MIN}
-                                        maxDate={getGuardJoinDateMax()}
+                                        maxDate={guardJoinDateMax}
                                         today={todayInCompanyTz}
                                     />
                                     {showSiteSelect && (

@@ -38,7 +38,8 @@ export const mapEmployeeAvailabilityList = (
 
 export const filterEmployeeAvailabilityByDaysLeft = (
     rows: GuardAvailabilityRow[],
-    daysLeft: string
+    daysLeft: string,
+    exactMatch = false
 ): GuardAvailabilityRow[] => {
     if (!daysLeft) {
         return rows;
@@ -51,6 +52,10 @@ export const filterEmployeeAvailabilityByDaysLeft = (
     const exactDays = Number(daysLeft);
     if (!Number.isFinite(exactDays)) {
         return rows;
+    }
+
+    if (exactMatch) {
+        return rows.filter((row) => row.daysRemaining === exactDays);
     }
 
     return rows.filter(

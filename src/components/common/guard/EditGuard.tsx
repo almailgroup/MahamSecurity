@@ -46,7 +46,6 @@ import { GuardJoinWeekoffRow } from "@/components/common/guard/GuardJoinWeekoffR
 import { GuardJoinDateField } from "@/components/common/guard/GuardJoinDateField";
 import { GuardSelfieReminderField } from "@/components/common/guard/GuardSelfieReminderField";
 import {
-    GUARD_FULL_WIDTH_ROW_CLASS,
     GUARD_PAIRED_FIELD_LABEL_CLASS,
     GUARD_PAIRED_ROW_CLASS,
 } from "@/components/common/guard/guardFormFieldLayout";
@@ -607,6 +606,45 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         [errors, submitAttempted]
     );
 
+    const adultMaxBirthDate = useMemo(() => getAdultMaxBirthDate(), []);
+    const dobDateValue = useMemo(
+        () => toCompanyTimezoneDate(values.dateOfBirth) || undefined,
+        [values.dateOfBirth, companyTimezone]
+    );
+    const guardJoinDateMax = useMemo(() => getGuardJoinDateMax(), []);
+    const guardJoinDateValue = useMemo(
+        () => toCompanyTimezoneDate(values.joinDate) || parseGuardDate(values.joinDate),
+        [values.joinDate, companyTimezone]
+    );
+    const extendedFormValues = useMemo(
+        () => ({
+            civilId: values.civilId || "",
+            civilIdExpiryDate:
+                toCompanyTimezoneDate(values.civilIdExpiryDate) ?? values.civilIdExpiryDate ?? null,
+            passportNumber: values.passportNumber || "",
+            passportExpiryDate:
+                toCompanyTimezoneDate(values.passportExpiryDate) ?? values.passportExpiryDate ?? null,
+            drivingLicence: values.drivingLicence || "",
+            drivingLicenceExpiryDate:
+                toCompanyTimezoneDate(values.drivingLicenceExpiryDate) ??
+                values.drivingLicenceExpiryDate ??
+                null,
+            qualification: values.qualification || "",
+            experience: values.experience ?? "",
+        }),
+        [
+            values.civilId,
+            values.civilIdExpiryDate,
+            values.passportNumber,
+            values.passportExpiryDate,
+            values.drivingLicence,
+            values.drivingLicenceExpiryDate,
+            values.qualification,
+            values.experience,
+            companyTimezone,
+        ]
+    );
+
     const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
         setFieldValue("email", value, submitAttempted);
@@ -805,8 +843,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         if (!values.guardType) {
             if (guardData?.guardType?._id) {
                 setFieldValue("guardType", guardData.guardType._id);
-            } else if (guardTypeData?.data?.length > 0) {
-                setFieldValue("guardType", guardTypeData.data[0]._id);
             }
         }
     }, [guardData?.guardType?._id, guardTypeData?.data, values.guardType, setFieldValue]);
@@ -1199,37 +1235,53 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             <ErrorMessage name="email" component="span" className="pt-1 text-red-500 text-md" />
                                         </div>
 
+                                        <div data-guard-field="guardNumber">
+                                            <label htmlFor="guardNumber" className="block text-sm font-medium mb-1.5">
+                                                {t("guard_module.guard_number")}
+                                                <span className="text-red-600">*</span>
+                                            </label>
+                                            <Input
+                                                id="guardNumber"
+                                                type="text"
+                                                placeholder={t("guard_module.guard_number_placeholder")}
+                                                maxLength={50}
+                                                {...getGuardTextFieldProps("guardNumber")}
+                                                onChange={(e) => {
+                                                    handleGuardFieldValueChange({
+                                                        field: "guardNumber",
+                                                        value: e.target.value,
+                                                        setFieldValue,
+                                                        setFieldError,
+                                                        setErrors,
+                                                        errors,
+                                                        backendErrors: backendErrorsRef.current,
+                                                    });
+                                                }}
+                                            />
+                                            <ErrorMessage
+                                                name="guardNumber"
+                                                component="span"
+                                                className="pt-1 text-red-500 text-md"
+                                            />
+                                        </div>
+
                                         <div className={GUARD_PAIRED_ROW_CLASS}>
-                                            <div data-guard-field="guardNumber">
-                                                <label htmlFor="guardNumber" className="block text-sm font-medium mb-1.5">
-                                                    {t("guard_module.guard_number")}
+                                            <div data-guard-field="mobile">
+                                                <label htmlFor="number" className="block text-sm font-medium mb-1.5">
+                                                    {t("guard_module.mobile")}
                                                     <span className="text-red-600">*</span>
                                                 </label>
-                                                <Input
-                                                    id="guardNumber"
-                                                    type="text"
-                                                    placeholder={t("guard_module.guard_number_placeholder")}
-                                                    maxLength={50}
-                                                    {...getGuardTextFieldProps("guardNumber")}
-                                                    onChange={(e) => {
-                                                        handleGuardFieldValueChange({
-                                                            field: "guardNumber",
-                                                            value: e.target.value,
-                                                            setFieldValue,
-                                                            setFieldError,
-                                                            setErrors,
-                                                            errors,
-                                                            backendErrors: backendErrorsRef.current,
-                                                        });
+                                                <PhoneInput
+                                                    field={{
+                                                        name: "mobile",
+                                                        value: values.mobile || guardData?.mobile || "",
+                                                        onChange: (value: string) => setFieldValue("mobile", value),
+                                                        onBlur: () => setFieldTouched("mobile", true),
                                                     }}
                                                 />
-                                                <ErrorMessage
-                                                    name="guardNumber"
-                                                    component="span"
-                                                    className="pt-1 text-red-500 text-md"
-                                                />
+                                                <ErrorMessage name="mobile" component="span" className="pt-1 text-red-600 text-sm" />
                                             </div>
-                                            <div className={GUARD_FULL_WIDTH_ROW_CLASS} data-guard-field="guardType">
+                                            <div data-guard-field="guardType">
                                                 <label htmlFor="guardType" className="block text-sm font-medium mb-1.5">
                                                     {t("guard_module.select_guard_type")}
                                                     <span className="text-red-600">*</span>
@@ -1269,30 +1321,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                     </SelectContent>
                                                 </Select>
                                             </div>
-                                        </div>
-
-                                        {/* Mobile */}
-                                        <div data-guard-field="mobile">
-                                            <label htmlFor="number" className="block text-sm font-medium mb-1.5">
-                                                {t("guard_module.mobile")}
-                                                <span className="text-red-600">*</span>
-                                            </label>
-                                            <PhoneInput
-                                                field={{
-                                                    name: "mobile",
-                                                    value: values.mobile || guardData?.mobile || "",
-                                                    onChange: (value: string) => setFieldValue("mobile", value),
-                                                    onBlur: () => setFieldTouched("mobile", true),
-                                                }}
-                                            />
-                                            <ErrorMessage name="mobile" component="span" className="pt-1 text-red-600 text-sm" />
-                                        </div>
-
-                                        <div aria-hidden="true" className="pointer-events-none invisible">
-                                            <label className="block text-sm font-medium mb-1.5">
-                                                {t("guard_module.password")}
-                                            </label>
-                                            <div className="h-10" />
                                         </div>
 
                                         <div data-guard-field="gender">
@@ -1338,10 +1366,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 <span className="text-red-600">*</span>
                                             </label>
                                             <AdvanceDatePicker
-                                                date={toCompanyTimezoneDate(values.dateOfBirth) || undefined}
+                                                date={dobDateValue}
                                                 onDateChange={handleFromDateChange}
                                                 placeholder={t("date_time_picker.placeholder")}
-                                                maxDate={getAdultMaxBirthDate()}
+                                                maxDate={adultMaxBirthDate}
                                                 today={todayInCompanyTz}
                                             />
                                             <ErrorMessage
@@ -1393,11 +1421,11 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             <GuardJoinDateField
                                                 t={t}
                                                 required={false}
-                                                date={toCompanyTimezoneDate(values.joinDate) || parseGuardDate(values.joinDate)}
+                                                date={guardJoinDateValue}
                                                 onDateChange={handleJoinDateChange}
                                                 placeholder={t("date_time_picker.placeholder")}
                                                 minDate={GUARD_JOIN_DATE_MIN}
-                                                maxDate={getGuardJoinDateMax()}
+                                                maxDate={guardJoinDateMax}
                                                 today={todayInCompanyTz}
                                                 disabled
                                             />
@@ -1501,22 +1529,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                         <GuardExtendedFormFields
                                             t={t}
-                                            values={{
-                                                civilId: values.civilId || "",
-                                                civilIdExpiryDate:
-                                                    toCompanyTimezoneDate(values.civilIdExpiryDate) ??
-                                                    values.civilIdExpiryDate ?? null,
-                                                passportNumber: values.passportNumber || "",
-                                                passportExpiryDate:
-                                                    toCompanyTimezoneDate(values.passportExpiryDate) ??
-                                                    values.passportExpiryDate ?? null,
-                                                drivingLicence: values.drivingLicence || "",
-                                                drivingLicenceExpiryDate:
-                                                    toCompanyTimezoneDate(values.drivingLicenceExpiryDate) ??
-                                                    values.drivingLicenceExpiryDate ?? null,
-                                                qualification: values.qualification || "",
-                                                experience: values.experience ?? "",
-                                            }}
+                                            values={extendedFormValues}
                                             setFieldValue={setFieldValue}
                                             setFieldTouched={setFieldTouched}
                                             setFieldError={setFieldError}

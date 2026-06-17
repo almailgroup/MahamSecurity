@@ -244,7 +244,7 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                                         <FormField
                                                             icon={Globe}
                                                             label={t("guard_module.nationality")}
-                                                            value={guardData?.guard?.nationality}
+                                                            value={guardData?.guard?.nationalityDisplay}
                                                         />
                                                         <FormField
                                                             icon={FileText}
