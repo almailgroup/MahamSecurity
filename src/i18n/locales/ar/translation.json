@@ -1912,6 +1912,8 @@
     "documents_attachments": "المستندات/المرفقات",
     "site_response": "رد الموقع",
     "company_response": "رد الشركة",
+    "site_status": "حالة الموقع",
+    "company_status": "حالة الشركة",
     "response_details": "تفاصيل الرد",
     "report_details": "تفاصيل تقرير الحادث",
     "view_response": "عرض تفاصيل الرد",

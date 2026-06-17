@@ -77,6 +77,31 @@ export const getIncidentActionOptions = (t: (key: string) => string) =>
         label: getIncidentReportActionLabel(value, t),
     }));
 
+export const getIncidentReportResponseStatusInfo = (
+    response: IncidentReportResponse | undefined,
+    t: (key: string) => string
+): { label: string; variants: StatusVariant } => {
+    const action = response?.action;
+
+    if (action === undefined || action === null || action === "") {
+        return getIncidentReportStatusInfo(IncidentReportStatus.PENDING, t);
+    }
+
+    return getIncidentReportStatusInfo(action, t);
+};
+
+export const resolveIncidentReportResponseStatusValue = (
+    response?: IncidentReportResponse
+): string => {
+    const action = response?.action;
+
+    if (action === undefined || action === null || action === "") {
+        return IncidentReportStatus.PENDING;
+    }
+
+    return String(action);
+};
+
 export const hasIncidentReportResponse = (responseData?: IncidentReportResponse) =>
     Boolean(
         responseData?.response?.trim() ||

@@ -1841,6 +1841,8 @@
     "documents_attachments": "Dokumente/Anhänge",
     "site_response": "Standortantwort",
     "company_response": "Unternehmensantwort",
+    "site_status": "Standortstatus",
+    "company_status": "Unternehmensstatus",
     "response_details": "Antwortdetails",
     "report_details": "Vorfallbericht-Details",
     "view_response": "Antwortdetails anzeigen",

@@ -1911,6 +1911,8 @@
     "documents_attachments": "دستاویزات/منسلکات",
     "site_response": "سائٹ کا جواب",
     "company_response": "کمپنی کا جواب",
+    "site_status": "سائٹ کی حیثیت",
+    "company_status": "کمپنی کی حیثیت",
     "response_details": "جواب کی تفصیلات",
     "report_details": "واقعے کی رپورٹ کی تفصیلات",
     "view_response": "جواب کی تفصیلات دیکھیں",

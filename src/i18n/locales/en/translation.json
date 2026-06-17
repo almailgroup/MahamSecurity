@@ -1917,6 +1917,8 @@
     "documents_attachments": "Documents/Attachments",
     "site_response": "Site Response",
     "company_response": "Company Response",
+    "site_status": "Site Status",
+    "company_status": "Company Status",
     "response_details": "Response Details",
     "report_details": "Incident Report Details",
     "view_response": "View response details",

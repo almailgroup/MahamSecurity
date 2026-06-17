@@ -5,7 +5,6 @@ import { useQuery } from "react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { EyeIcon, MessageSquareText, Plus, Edit, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { DataTable } from "../tables/DataTable";
 import Loading from "../loader";
@@ -25,12 +24,13 @@ import Swal from "sweetalert2";
 import IncidentReportModal from "./IncidentReportModal";
 import IncidentReportResponseModal from "./IncidentReportResponseModal";
 import IncidentReportViewResponseModal from "./IncidentReportViewResponseModal";
+import IncidentReportStatusBadge from "./IncidentReportStatusBadge";
 import {
     canDeleteSiteIncidentReport,
     canEditSiteIncidentReport,
-    getIncidentReportStatusInfo,
     hasIncidentReportResponse,
     isIncidentReportClosedByCompany,
+    resolveIncidentReportResponseStatusValue,
 } from "./incidentReportStatus";
 import { resolveSiteCompanyId, resolveSiteCompanyName } from "./incidentReportAddress";
 
@@ -377,12 +377,18 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
             },
         },
         {
-            accessorKey: "status",
-            header: t("general_module.status"),
-            cell: ({ row }) => {
-                const statusInfo = getIncidentReportStatusInfo(row.original.status, t);
-                return <Badge variant={statusInfo.variants as any}>{statusInfo.label}</Badge>;
-            },
+            id: "siteStatus",
+            accessorFn: (row) => resolveIncidentReportResponseStatusValue(row.siteResponse),
+            header: t("incident_report.site_status"),
+            enableSorting: true,
+            cell: ({ row }) => <IncidentReportStatusBadge response={row.original.siteResponse} t={t} />,
+        },
+        {
+            id: "companyStatus",
+            accessorFn: (row) => resolveIncidentReportResponseStatusValue(row.companyResponse),
+            header: t("incident_report.company_status"),
+            enableSorting: true,
+            cell: ({ row }) => <IncidentReportStatusBadge response={row.original.companyResponse} t={t} />,
         },
         {
             id: "actions",

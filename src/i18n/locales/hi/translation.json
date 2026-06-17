@@ -1913,6 +1913,8 @@
     "documents_attachments": "दस्तावेज़/संलग्नक",
     "site_response": "साइट प्रतिक्रिया",
     "company_response": "कंपनी प्रतिक्रिया",
+    "site_status": "साइट स्थिति",
+    "company_status": "कंपनी स्थिति",
     "response_details": "प्रतिक्रिया विवरण",
     "report_details": "घटना रिपोर्ट विवरण",
     "view_response": "प्रतिक्रिया विवरण देखें",
