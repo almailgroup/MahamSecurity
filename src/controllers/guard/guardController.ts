@@ -1361,11 +1361,8 @@ function normalizePresentAddressFields(
 function resolvePresentAddress(
   body: Record<string, unknown>
 ): GuardPresentAddressPayload | null | undefined {
-  const hasPresentAddress = Object.prototype.hasOwnProperty.call(body, "presentAddress");
-
-  if (!hasPresentAddress) {
-    return undefined;
-  }
+  
+  if (body.presentAddress === undefined) return undefined;
 
   const nested = body.presentAddress;
   if (nested && typeof nested === "object" && !Array.isArray(nested)) {
