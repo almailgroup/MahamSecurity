@@ -893,6 +893,7 @@
     "days_per_year_min": "Must be at least 0.5",
     "number_of_days_per_year_min": "Must be at least 1",
     "leave_days_min": "Must be at least 0.5",
+    "apply_before_days_min": "Apply before must be at least 1",
     "notice_rules_required": "Add at least one notice rule",
     "at_least_one_leave_type": "Add at least one leave type before saving",
     "activate_confirm_title": "Confirm status change",
