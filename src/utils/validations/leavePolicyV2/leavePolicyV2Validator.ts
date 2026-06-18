@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { Request } from "express";
 import { objectIdValidator } from "../common/commonValidator";
+import { LeaveTypeV2LeaveType } from "../../enum";
 
 const preprocessTrimmedString = (val: unknown) =>
     typeof val === "string" ? val.trim() : val;
@@ -13,6 +14,15 @@ const normalizeLeaveTypePayload = (val: unknown) => {
     }
     if (data.numberOfDaysPerYear === undefined && data.daysPerYear !== undefined) {
         data.numberOfDaysPerYear = data.daysPerYear;
+    }
+    if (data.leaveType === undefined && data.paidType !== undefined) {
+        if (data.paidType === "paid") {
+            data.leaveType = LeaveTypeV2LeaveType.PAID;
+        } else if (data.paidType === "unpaid") {
+            data.leaveType = LeaveTypeV2LeaveType.UNPAID;
+        } else {
+            data.leaveType = data.paidType;
+        }
     }
     return data;
 };
@@ -80,10 +90,17 @@ export const leaveTypeV2Validator = (req: Request) =>
                         .max(10, req.t("leavePolicy1.leave_code_invalid"))
                         .regex(/^[A-Z]+$/, req.t("leavePolicy1.leave_code_invalid"))
                 ),
-                paidType: z.enum(["paid", "unpaid"], {
-                    required_error: req.t("leavePolicy1.paid_type_required"),
-                    invalid_type_error: req.t("leavePolicy1.paid_type_required"),
-                }),
+                leaveType: z.coerce
+                    .number({
+                        required_error: req.t("leavePolicy1.paid_type_required"),
+                        invalid_type_error: req.t("leavePolicy1.paid_type_required"),
+                    })
+                    .refine(
+                        (value) =>
+                            value === LeaveTypeV2LeaveType.PAID ||
+                            value === LeaveTypeV2LeaveType.UNPAID,
+                        req.t("leavePolicy1.paid_type_required")
+                    ),
                 eligibleAfterDays: z.coerce
                     .number({
                         required_error: req.t("leavePolicy1.eligible_after_days"),

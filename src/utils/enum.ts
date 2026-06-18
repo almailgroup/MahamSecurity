@@ -170,3 +170,13 @@ export enum IsSiteTransfer {
   NO = 0,
   YES = 1,
 }
+
+export enum LeaveTypeV2Status {
+  DEACTIVE = 0,
+  ACTIVE = 1,
+}
+
+export enum LeaveTypeV2LeaveType {
+  UNPAID = 0,
+  PAID = 1,
+}
