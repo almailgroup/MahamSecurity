@@ -45,6 +45,14 @@ import {
     TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
+import {
+    LeaveTypeV2LeaveType,
+    LeaveTypeV2Status,
+    isLeaveTypeV2Active,
+    isLeaveTypeV2Paid,
+    parseLeaveTypeV2LeaveTypeFilter,
+    parseLeaveTypeV2StatusFilter,
+} from "@/components/common/leave1/leavePolicyV2Enums";
 
 type AdvanceNoticeDay = {
     leaveDays: number;
@@ -55,8 +63,8 @@ type LeaveTypeRecord = {
     _id: string;
     leaveName: string;
     leaveCode: string;
-    status: "active" | "inactive";
-    paidType: "paid" | "unpaid";
+    status: LeaveTypeV2Status;
+    leaveType: LeaveTypeV2LeaveType;
     eligibleAfterDays: number;
     numberOfDaysPerYear: number;
     carryForwardDays: number;
@@ -113,7 +121,7 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
     const [searchText, setSearchText] = useState("");
     const [searchInputValue, setSearchInputValue] = useState("");
     const [statusFilter, setStatusFilter] = useState("");
-    const [paidTypeFilter, setPaidTypeFilter] = useState("");
+    const [leaveTypeFilter, setLeaveTypeFilter] = useState("");
     const [noticeRulesModalOpen, setNoticeRulesModalOpen] = useState(false);
     const [selectedNoticeLeaveType, setSelectedNoticeLeaveType] = useState<LeaveTypeRecord | null>(null);
 
@@ -152,12 +160,14 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
                 !searchText.trim() ||
                 item.leaveName.toLowerCase().includes(searchText.toLowerCase());
             const matchesStatus =
-                !statusFilter.trim() || item.status === statusFilter.trim();
-            const matchesPaid =
-                !paidTypeFilter.trim() || item.paidType === paidTypeFilter.trim();
-            return matchesSearch && matchesStatus && matchesPaid;
+                !statusFilter.trim() ||
+                parseLeaveTypeV2StatusFilter(statusFilter.trim()) === Number(item.status);
+            const matchesLeaveType =
+                !leaveTypeFilter.trim() ||
+                parseLeaveTypeV2LeaveTypeFilter(leaveTypeFilter.trim()) === Number(item.leaveType);
+            return matchesSearch && matchesStatus && matchesLeaveType;
         });
-    }, [policyData?.leaveTypes, searchText, statusFilter, paidTypeFilter]);
+    }, [policyData?.leaveTypes, searchText, statusFilter, leaveTypeFilter]);
 
     const handleSearch = (value: string) => {
         setSearchText(value);
@@ -257,19 +267,19 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
             accessorKey: "status",
             header: t("leavePolicy1.status"),
             cell: ({ row }) => (
-                <Badge variant={row.original.status === "active" ? "lightSuccess" : "lightDanger"}>
-                    {row.original.status === "active"
+                <Badge variant={isLeaveTypeV2Active(row.original.status) ? "lightSuccess" : "lightDanger"}>
+                    {isLeaveTypeV2Active(row.original.status)
                         ? t("leavePolicy1.active")
                         : t("leavePolicy1.inactive")}
                 </Badge>
             ),
         },
         {
-            accessorKey: "paidType",
+            accessorKey: "leaveType",
             header: t("leavePolicy1.paid_type_label"),
             cell: ({ row }) => (
                 <div>
-                    {row.original.paidType === "paid"
+                    {isLeaveTypeV2Paid(row.original.leaveType)
                         ? t("leavePolicy1.paid")
                         : t("leavePolicy1.unpaid")}
                 </div>
@@ -319,7 +329,7 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
             header: t("leavePolicy1.actions"),
             cell: ({ row }) => {
                 const data = row.original;
-                const isActive = data.status === "active";
+                const isActive = isLeaveTypeV2Active(data.status);
                 return (
                     <div className="flex items-center gap-1">
                         {data.advanceNoticeRequired && (
@@ -498,14 +508,14 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
                                             <SelectContent className="z-50">
                                                 <SelectGroup>
                                                     <SelectItem value=" ">{t("common.all")}</SelectItem>
-                                                    <SelectItem value="active">{t("leavePolicy1.active")}</SelectItem>
-                                                    <SelectItem value="inactive">{t("leavePolicy1.inactive")}</SelectItem>
+                                                    <SelectItem value="1">{t("leavePolicy1.active")}</SelectItem>
+                                                    <SelectItem value="0">{t("leavePolicy1.inactive")}</SelectItem>
                                                 </SelectGroup>
                                             </SelectContent>
                                         </Select>
                                         <Select
-                                            value={paidTypeFilter}
-                                            onValueChange={(value) => setPaidTypeFilter(value.trim())}
+                                            value={leaveTypeFilter}
+                                            onValueChange={(value) => setLeaveTypeFilter(value.trim())}
                                         >
                                             <SelectTrigger className="input-class text-muted h-10 w-[180px]">
                                                 <SelectValue placeholder={t("leavePolicy1.paid_type_label")} />
@@ -513,8 +523,8 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
                                             <SelectContent className="z-50">
                                                 <SelectGroup>
                                                     <SelectItem value=" ">{t("common.all")}</SelectItem>
-                                                    <SelectItem value="paid">{t("leavePolicy1.paid")}</SelectItem>
-                                                    <SelectItem value="unpaid">{t("leavePolicy1.unpaid")}</SelectItem>
+                                                    <SelectItem value="1">{t("leavePolicy1.paid")}</SelectItem>
+                                                    <SelectItem value="0">{t("leavePolicy1.unpaid")}</SelectItem>
                                                 </SelectGroup>
                                             </SelectContent>
                                         </Select>

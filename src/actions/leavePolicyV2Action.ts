@@ -2,6 +2,7 @@
 
 import { ADMIN_API_URL } from "@/security/axios";
 import { createAxiosPrivate } from "@/security/useAxios";
+import { LeaveTypeV2LeaveType } from "@/components/common/leave1/leavePolicyV2Enums";
 
 export interface DataResponse {
     data?: any;
@@ -26,7 +27,7 @@ export interface CreateLeaveTypePayload {
     policyId: string;
     leaveName: string;
     leaveCode: string;
-    paidType: "paid" | "unpaid";
+    leaveType: LeaveTypeV2LeaveType;
     eligibleAfterDays: number;
     numberOfDaysPerYear: number;
     carryForwardDays: number;
@@ -48,6 +49,7 @@ export interface LeaveTypeListParams {
     search?: string;
     policyId?: string;
     status?: string;
+    leaveType?: string;
     paidType?: string;
 }
 

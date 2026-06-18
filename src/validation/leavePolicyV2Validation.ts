@@ -1,7 +1,7 @@
 import { z, ZodSchema } from "zod";
+import { LeaveTypeV2LeaveType } from "@/components/common/leave1/leavePolicyV2Enums";
 
 const leaveYearTypes = ["calendar", "financial", "anniversary"] as const;
-const paidTypes = ["paid", "unpaid"] as const;
 
 const zodIssuesToFieldErrors = (error: unknown): Record<string, string> => {
     const issues = (error as { issues?: { path: (string | number)[]; message: string }[] })?.issues ?? [];
@@ -71,12 +71,19 @@ export const leaveTypeValidationSchema = (t: (key: string) => string) =>
                     .max(10, { message: t("leavePolicy1.leave_code_invalid") })
                     .regex(/^[A-Z]+$/, { message: t("leavePolicy1.leave_code_invalid") })
             ),
-            paidType: z.preprocess(
-                (val) => (val === "" ? undefined : val),
-                z.enum(paidTypes, {
-                    required_error: t("leavePolicy1.paid_type_required"),
-                    invalid_type_error: t("leavePolicy1.paid_type_required"),
-                })
+            leaveType: z.preprocess(
+                (val) => (val === "" || val === undefined || val === null ? undefined : Number(val)),
+                z
+                    .number({
+                        required_error: t("leavePolicy1.paid_type_required"),
+                        invalid_type_error: t("leavePolicy1.paid_type_required"),
+                    })
+                    .refine(
+                        (value) =>
+                            value === LeaveTypeV2LeaveType.PAID ||
+                            value === LeaveTypeV2LeaveType.UNPAID,
+                        { message: t("leavePolicy1.paid_type_required") }
+                    )
             ),
             eligibleAfterDays: z.preprocess(
                 (val) => (val === "" || val === undefined || val === null ? undefined : val),

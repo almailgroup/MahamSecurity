@@ -44,6 +44,11 @@ import Swal from "sweetalert2";
 import { Label } from "@/components/ui/label";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
+import {
+    LeaveTypeV2LeaveType,
+    LeaveTypeV2Status,
+    isLeaveTypeV2Paid,
+} from "@/components/common/leave1/leavePolicyV2Enums";
 
 type AdvanceNoticeDay = {
     leaveDays: number;
@@ -53,14 +58,14 @@ type AdvanceNoticeDay = {
 type LeaveTypeItem = {
     leaveName: string;
     leaveCode: string;
-    paidType: "paid" | "unpaid";
+    leaveType: LeaveTypeV2LeaveType;
     eligibleAfterDays: number;
     numberOfDaysPerYear: number;
     carryForwardDays: number;
     medicalDocumentRequired: boolean;
     advanceNoticeRequired: boolean;
     advanceNoticeDays: AdvanceNoticeDay[];
-    status: "active" | "inactive";
+    status: LeaveTypeV2Status;
 };
 
 type PolicyFormValues = {
@@ -72,7 +77,7 @@ type PolicyFormValues = {
 type LeaveTypeFormValues = {
     leaveName: string;
     leaveCode: string;
-    paidType: "" | "paid" | "unpaid";
+    leaveType: "" | LeaveTypeV2LeaveType;
     eligibleAfterDays: number | string;
     numberOfDaysPerYear: number | string;
     carryForwardDays: number | string;
@@ -105,7 +110,7 @@ const formatDateAsYmd = (date: Date): string => {
 const emptyLeaveTypeForm = (): LeaveTypeFormValues => ({
     leaveName: "",
     leaveCode: "",
-    paidType: "",
+    leaveType: "",
     eligibleAfterDays: "",
     numberOfDaysPerYear: "",
     carryForwardDays: 0,
@@ -327,7 +332,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
             values: {
                 leaveName: item.leaveName,
                 leaveCode: item.leaveCode,
-                paidType: item.paidType,
+                leaveType: item.leaveType,
                 eligibleAfterDays: item.eligibleAfterDays,
                 numberOfDaysPerYear: item.numberOfDaysPerYear,
                 carryForwardDays: item.carryForwardDays,
@@ -423,14 +428,14 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
     const buildLeaveTypeItem = (values: LeaveTypeFormValues): LeaveTypeItem => ({
         leaveName: values.leaveName.trim(),
         leaveCode: values.leaveCode.trim().toUpperCase(),
-        paidType: values.paidType as "paid" | "unpaid",
+        leaveType: Number(values.leaveType) as LeaveTypeV2LeaveType,
         eligibleAfterDays: Number(values.eligibleAfterDays),
         numberOfDaysPerYear: Number(values.numberOfDaysPerYear),
         carryForwardDays: Number(values.carryForwardDays),
         medicalDocumentRequired: values.medicalDocumentRequired === true,
         advanceNoticeRequired: values.advanceNoticeRequired === true,
         advanceNoticeDays: values.advanceNoticeRequired === true ? values.advanceNoticeDays : [],
-        status: "active",
+        status: LeaveTypeV2Status.ACTIVE,
     });
 
     const handleAddNoticeRule = () => {
@@ -557,11 +562,6 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                 false
             );
             leaveTypeFormik.setErrors(mergedErrors);
-
-            const duplicateMessage = duplicateErrors.leaveName || duplicateErrors.leaveCode;
-            if (duplicateMessage) {
-                toast.error(duplicateMessage);
-            }
             return;
         }
 
@@ -645,7 +645,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                     policyId,
                     leaveName: leaveType.leaveName,
                     leaveCode: leaveType.leaveCode,
-                    paidType: leaveType.paidType,
+                    leaveType: leaveType.leaveType,
                     eligibleAfterDays: leaveType.eligibleAfterDays,
                     numberOfDaysPerYear: leaveType.numberOfDaysPerYear,
                     carryForwardDays: leaveType.carryForwardDays,
@@ -801,10 +801,12 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                             </Badge>
                                             <Badge
                                                 variant={
-                                                    item.paidType === "paid" ? "lightSuccess" : "lightDanger"
+                                                    isLeaveTypeV2Paid(item.leaveType)
+                                                        ? "lightSuccess"
+                                                        : "lightDanger"
                                                 }
                                             >
-                                                {item.paidType === "paid"
+                                                {isLeaveTypeV2Paid(item.leaveType)
                                                     ? t("leavePolicy1.paid")
                                                     : t("leavePolicy1.unpaid")}
                                             </Badge>
@@ -973,9 +975,16 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                     <div>
                                         <RequiredLabel>{t("leavePolicy1.paid_type_label")}</RequiredLabel>
                                         <Select
-                                            value={leaveTypeFormik.values.paidType}
+                                            value={
+                                                leaveTypeFormik.values.leaveType === ""
+                                                    ? ""
+                                                    : String(leaveTypeFormik.values.leaveType)
+                                            }
                                             onValueChange={(value) => {
-                                                handleSelectFieldChange("paidType", value);
+                                                handleSelectFieldChange(
+                                                    "leaveType",
+                                                    Number(value) as LeaveTypeV2LeaveType
+                                                );
                                             }}
                                         >
                                             <SelectTrigger className="input-class">
@@ -983,12 +992,16 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                             </SelectTrigger>
                                             <SelectContent>
                                                 <SelectGroup>
-                                                    <SelectItem value="paid">{t("leavePolicy1.paid")}</SelectItem>
-                                                    <SelectItem value="unpaid">{t("leavePolicy1.unpaid")}</SelectItem>
+                                                    <SelectItem value={String(LeaveTypeV2LeaveType.PAID)}>
+                                                        {t("leavePolicy1.paid")}
+                                                    </SelectItem>
+                                                    <SelectItem value={String(LeaveTypeV2LeaveType.UNPAID)}>
+                                                        {t("leavePolicy1.unpaid")}
+                                                    </SelectItem>
                                                 </SelectGroup>
                                             </SelectContent>
                                         </Select>
-                                        <ErrorMessage name="paidType" component="div" className="text-red-500 text-sm mt-1" />
+                                        <ErrorMessage name="leaveType" component="div" className="text-red-500 text-sm mt-1" />
                                     </div>
                                     <div>
                                         <RequiredLabel>{t("leavePolicy1.eligible_after_days")}</RequiredLabel>
