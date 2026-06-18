@@ -162,8 +162,27 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
         }
     );
 
-    const companyId = resolveSiteCompanyId(adminData, siteDetails, editReport, profileData);
-    const companyName = resolveSiteCompanyName(adminData, siteDetails, profileData, editReport);
+    const editReportContext = editReport
+        ? {
+              companyId:
+                  typeof editReport.companyId === "string"
+                      ? editReport.companyId
+                      : editReport.companyId?._id,
+              company:
+                  editReport.company ??
+                  (editReport.companyId && typeof editReport.companyId === "object"
+                      ? {
+                            _id: editReport.companyId._id,
+                            name: editReport.companyId.name,
+                            companyId: editReport.companyId._id,
+                            companyName: editReport.companyId.name,
+                        }
+                      : undefined),
+          }
+        : null;
+
+    const companyId = resolveSiteCompanyId(adminData, siteDetails, editReportContext, profileData);
+    const companyName = resolveSiteCompanyName(adminData, siteDetails, profileData, editReportContext);
     const userId = adminData?._id || adminData?.id || "";
     const isCompanyContextLoading = isSiteUser && (isSiteDetailsFetching || isProfileFetching) && !companyId;
 
