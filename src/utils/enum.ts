@@ -73,6 +73,31 @@ export enum SupportTicketStatus {
   RESPONSE = 2,
 }
 
+export enum SupportTicketReviewStatus {
+  NONE = 0,
+  PENDING_REVIEW = 1,
+  APPROVED = 2,
+  REJECTED = 3,
+  ESCALATED = 4,
+}
+
+export enum SupportTicketAssignType {
+  ROLE = 1,
+  SITE = 2,
+}
+
+export enum SupportTicketHistoryAction {
+  TICKET_CREATED = "TICKET_CREATED",
+  APPROVED = "APPROVED",
+  REJECTED = "REJECTED",
+  ASSIGNED = "ASSIGNED",
+  REASSIGNED = "REASSIGNED",
+  ESCALATED = "ESCALATED",
+  SLA_REMINDER = "SLA_REMINDER",
+  CLOSED = "CLOSED",
+  RESOLVED = "RESOLVED",
+}
+
 export enum NotificationType {
   SOS_NOTIFICATION = 1,
   TASK_SCHEDULED = 2,
@@ -96,6 +121,12 @@ export enum NotificationType {
   PROFILE_UPDATE_APPROVED = 20,
   PROFILE_UPDATE_REJECTED = 21,
   PROFILE_UPDATE_ESCALATED = 22,
+  SUPPORT_TICKET_APPROVED = 23,
+  SUPPORT_TICKET_ASSIGNED = 24,
+  SUPPORT_TICKET_ESCALATED = 25,
+  SUPPORT_TICKET_SLA_REMINDER = 26,
+  SUPPORT_TICKET_REJECTED = 27,
+  SUPPORT_TICKET_RESOLVED = 28,
 }
 
 export enum TaskType {

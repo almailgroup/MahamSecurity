@@ -70,6 +70,85 @@ const supportTicketRoutesArray: RouteProps[] = [
             }),
         ],
     },
+    {
+        method: "get",
+        path: "/roles-list",
+        handler: supportChatController.listCompanyRoles,
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES]),
+        ],
+    },
+    {
+        method: "get",
+        path: "/assignment-sites",
+        handler: supportChatController.listAssignmentSites,
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({
+                [UserType.SUPERVISOR]: ["supervisor_support_ticket_list"],
+            }),
+        ],
+    },
+    {
+        method: "get",
+        path: "/guard-default-site",
+        handler: supportChatController.getGuardDefaultSite,
+        middleware: [JwtAuth([UserType.COMPANY])],
+    },
+    {
+        method: "post",
+        path: "/approve-ticket",
+        handler: supportChatController.approveTicket,
+        validation: validation("approveTicketValidator"),
+        middleware: [JwtAuth([UserType.COMPANY])],
+    },
+    {
+        method: "post",
+        path: "/reject-ticket",
+        handler: supportChatController.rejectTicket,
+        validation: validation("rejectTicketValidator"),
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({
+                [UserType.SUPERVISOR]: ["supervisor_support_ticket_list"],
+            }),
+        ],
+    },
+    {
+        method: "post",
+        path: "/assign-ticket",
+        handler: supportChatController.assignTicket,
+        validation: validation("assignTicketValidator"),
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({
+                [UserType.SUPERVISOR]: ["supervisor_support_ticket_list"],
+            }),
+        ],
+    },
+    {
+        method: "get",
+        path: "/escalation-history",
+        handler: supportChatController.getEscalationHistory,
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES]),
+            checkUserPermissionMiddleware({
+                [UserType.SUPERVISOR]: ["supervisor_support_ticket_list"],
+            }),
+        ],
+    },
+    {
+        method: "post",
+        path: "/resolve-ticket",
+        handler: supportChatController.resolveTicket,
+        validation: validation("resolveTicketValidator"),
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({
+                [UserType.SUPERVISOR]: ["supervisor_support_ticket_list"],
+            }),
+        ],
+    },
 ];
 
 const router = Router();
