@@ -717,6 +717,7 @@
     "eligible_after_days_max": "يجب ألا يتجاوز مؤهل بعد (أيام) 732",
     "number_of_days_per_year_required": "عدد الأيام في السنة مطلوب",
     "number_of_days_per_year_min": "يجب أن يكون 1 على الأقل",
+    "number_of_days_per_year_max": "يجب ألا يتجاوز عدد الأيام في السنة 100",
     "leave_days_min": "يجب أن يكون 0.5 على الأقل",
     "leave_days_field_min": "يجب أن تكون أيام الإجازة 0.5 على الأقل",
     "leave_days_field_max": "يجب ألا تتجاوز أيام الإجازة 366",

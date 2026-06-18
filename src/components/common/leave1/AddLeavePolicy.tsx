@@ -1001,6 +1001,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                             name="numberOfDaysPerYear"
                                             type="number"
                                             min={1}
+                                            max={100}
                                             step={1}
                                             value={leaveTypeFormik.values.numberOfDaysPerYear}
                                             onChange={(e) => handleFieldChange("numberOfDaysPerYear", e.target.value)}

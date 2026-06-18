@@ -718,6 +718,7 @@
     "eligible_after_days_max": "पात्रता के बाद (दिन) अधिकतम 732 होना चाहिए",
     "number_of_days_per_year_required": "प्रति वर्ष दिनों की संख्या आवश्यक है",
     "number_of_days_per_year_min": "कम से कम 1 होना चाहिए",
+    "number_of_days_per_year_max": "प्रति वर्ष दिनों की संख्या अधिकतम 100 होनी चाहिए",
     "leave_days_min": "कम से कम 0.5 होना चाहिए",
     "leave_days_field_min": "छुट्टी के दिन कम से कम 0.5 होने चाहिए",
     "leave_days_field_max": "छुट्टी के दिन अधिकतम 366 होने चाहिए",

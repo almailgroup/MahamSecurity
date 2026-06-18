@@ -722,6 +722,7 @@
     "eligible_after_days_max": "Eligible after (days) must be at most 732",
     "number_of_days_per_year_required": "Number of days per year is required",
     "number_of_days_per_year_min": "Must be at least 1",
+    "number_of_days_per_year_max": "Number of days per year must be at most 100",
     "leave_days_min": "Must be at least 0.5",
     "leave_days_field_min": "Leave days must be at least 0.5",
     "leave_days_field_max": "Leave days must be at most 366",

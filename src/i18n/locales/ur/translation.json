@@ -716,6 +716,7 @@
     "eligible_after_days_max": "اہل ہونے کے بعد (دن) زیادہ سے زیادہ 732 ہونے چاہئیں",
     "number_of_days_per_year_required": "سال میں دنوں کی تعداد درکار ہے",
     "number_of_days_per_year_min": "کم از کم 1 ہونا چاہیے",
+    "number_of_days_per_year_max": "فی سال دنوں کی تعداد زیادہ سے زیادہ 100 ہونی چاہیے",
     "leave_days_min": "کم از کم 0.5 ہونا چاہیے",
     "leave_days_field_min": "چھٹی کے دن کم از کم 0.5 ہونے چاہئیں",
     "leave_days_field_max": "چھٹی کے دن زیادہ سے زیادہ 366 ہونے چاہئیں",
