@@ -186,6 +186,22 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         !yearTypeExists &&
         policyFormik.values.leaveYearType === "financial";
 
+    const canAddLeaveType = useMemo(() => {
+        const leaveYearType = policyFormik.values.leaveYearType;
+        if (!leaveYearType) return false;
+        if (yearTypeCheckLoading) return false;
+        if (!yearTypeChecked) return false;
+        if (yearTypeExists) return false;
+        if (policyFormik.errors.leaveYearType) return false;
+        return true;
+    }, [
+        policyFormik.values.leaveYearType,
+        policyFormik.errors.leaveYearType,
+        yearTypeCheckLoading,
+        yearTypeChecked,
+        yearTypeExists,
+    ]);
+
     const checkLeaveYearType = useCallback(async (leaveYearType: string) => {
         setYearTypeCheckLoading(true);
         setYearTypeChecked(false);
@@ -238,6 +254,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
     };
 
     const handleOpenAddModal = () => {
+        if (!canAddLeaveType) return;
         resetLeaveTypeForm();
         setLeaveTypeModalOpen(true);
     };
@@ -632,7 +649,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
 
                     <div className="flex items-center justify-between mb-4">
                         <h3 className="text-lg font-semibold">{t("leavePolicy1.leave_types")}</h3>
-                        <Button type="button" onClick={handleOpenAddModal}>
+                        <Button type="button" onClick={handleOpenAddModal} disabled={!canAddLeaveType}>
                             <Plus className="h-4 w-4 mr-1" />
                             {t("leavePolicy1.add_leave_type")}
                         </Button>
@@ -698,7 +715,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                             </TooltipProvider>
                                         </div>
                                     </div>
-                                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
+                                    <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 text-sm">
                                         <div>
                                             <span className="text-muted-foreground block">
                                                 {t("leavePolicy1.number_of_days_per_year")}
@@ -723,6 +740,16 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                             </span>
                                             <span className="font-medium">
                                                 {item.medicalDocumentRequired
+                                                    ? t("common.yes")
+                                                    : t("common.no")}
+                                            </span>
+                                        </div>
+                                        <div>
+                                            <span className="text-muted-foreground block">
+                                                {t("leavePolicy1.advance_notice")}
+                                            </span>
+                                            <span className="font-medium">
+                                                {item.advanceNoticeRequired
                                                     ? t("common.yes")
                                                     : t("common.no")}
                                             </span>
