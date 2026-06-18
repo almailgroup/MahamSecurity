@@ -726,7 +726,7 @@
     "apply_before_days_min": "Must be at least 1",
     "apply_before_field_min": "Apply before must be at least 1",
     "notice_rules_label": "Notice rules:",
-    "notice_rule_pill": "{{leaveDays}} days leave → {{applyBeforeDays}} days notice",
+    "notice_rule_pill": "{{leaveDays}}d leave → {{applyBeforeDays}}d notice",
     "invalid_policy_id": "Invalid policy ID",
     "notice_rules_required": "Add at least one notice rule",
     "notice_rules_min_one": "At least one notice rule is required when advance notice is enabled",

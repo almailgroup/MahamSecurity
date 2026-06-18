@@ -722,7 +722,7 @@
     "apply_before_days_min": "कम से कम 1 होना चाहिए",
     "apply_before_field_min": "पहले आवेदन कम से कम 1 दिन पहले होना चाहिए",
     "notice_rules_label": "सूचना नियम:",
-    "notice_rule_pill": "{{leaveDays}} दिन की छुट्टी → {{applyBeforeDays}} दिन की सूचना",
+    "notice_rule_pill": "{{leaveDays}}d छुट्टी → {{applyBeforeDays}}d सूचना",
     "invalid_policy_id": "अमान्य नीति ID",
     "notice_rules_required": "कम से कम एक सूचना नियम जोड़ें",
     "notice_rules_min_one": "पूर्व सूचना सक्षम होने पर कम से कम एक सूचना नियम आवश्यक है",

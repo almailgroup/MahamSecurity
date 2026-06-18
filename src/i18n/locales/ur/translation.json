@@ -720,7 +720,7 @@
     "apply_before_days_min": "کم از کم 1 ہونا چاہیے",
     "apply_before_field_min": "پہلے درخواست کم از کم 1 دن پہلے ہونی چاہیے",
     "notice_rules_label": "اطلاع کے اصول:",
-    "notice_rule_pill": "{{leaveDays}} دن کی چھٹی → {{applyBeforeDays}} دن کی اطلاع",
+    "notice_rule_pill": "{{leaveDays}}d چھٹی → {{applyBeforeDays}}d اطلاع",
     "invalid_policy_id": "غلط پالیسی ID",
     "notice_rules_required": "کم از کم ایک اطلاع کا اصول شامل کریں",
     "notice_rules_min_one": "پیشگی اطلاع فعال ہونے پر کم از کم ایک اطلاع کا اصول درکار ہے",

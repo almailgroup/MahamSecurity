@@ -721,7 +721,7 @@
     "apply_before_days_min": "يجب أن يكون 1 على الأقل",
     "apply_before_field_min": "يجب أن يكون التقديم قبل يوم واحد على الأقل",
     "notice_rules_label": "قواعد الإشعار:",
-    "notice_rule_pill": "{{leaveDays}} أيام إجازة ← {{applyBeforeDays}} أيام إشعار",
+    "notice_rule_pill": "{{leaveDays}}d إجازة → {{applyBeforeDays}}d إشعار",
     "invalid_policy_id": "معرف السياسة غير صالح",
     "notice_rules_required": "أضف قاعدة إشعار واحدة على الأقل",
     "notice_rules_min_one": "مطلوب قاعدة إشعار واحدة على الأقل عند تفعيل الإشعار المسبق",

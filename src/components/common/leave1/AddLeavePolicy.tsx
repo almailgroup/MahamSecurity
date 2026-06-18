@@ -719,18 +719,34 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                         </div>
                                     </div>
                                     {item.advanceNoticeRequired && item.advanceNoticeDays.length > 0 && (
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <span className="text-sm text-muted-foreground">
+                                        <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                                            <span
+                                                className="text-sm"
+                                                style={{ color: "var(--color-text-secondary)" }}
+                                            >
                                                 {t("leavePolicy1.notice_rules_label")}
                                             </span>
-                                            {item.advanceNoticeDays.map((rule, ruleIndex) => (
-                                                <Badge key={ruleIndex} variant="outline">
-                                                    {t("leavePolicy1.notice_rule_pill", {
-                                                        leaveDays: rule.leaveDays,
-                                                        applyBeforeDays: rule.applyBeforeDays,
-                                                    })}
-                                                </Badge>
-                                            ))}
+                                            <div className="inline-flex flex-wrap gap-1.5">
+                                                {item.advanceNoticeDays.map((rule, ruleIndex) => (
+                                                    <span
+                                                        key={ruleIndex}
+                                                        className="inline-flex items-center"
+                                                        style={{
+                                                            background: "var(--color-background-secondary)",
+                                                            border: "0.5px solid var(--color-border-tertiary)",
+                                                            color: "var(--color-text-secondary)",
+                                                            fontSize: "11px",
+                                                            padding: "4px 10px",
+                                                            borderRadius: "20px",
+                                                        }}
+                                                    >
+                                                        {t("leavePolicy1.notice_rule_pill", {
+                                                            leaveDays: rule.leaveDays,
+                                                            applyBeforeDays: rule.applyBeforeDays,
+                                                        })}
+                                                    </span>
+                                                ))}
+                                            </div>
                                         </div>
                                     )}
                                 </div>
@@ -865,7 +881,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                         />
                                     </div>
                                     <div>
-                                        <Label>{t("leavePolicy1.medical_doc_required")}</Label>
+                                        <RequiredLabel>{t("leavePolicy1.medical_doc_required")}</RequiredLabel>
                                         <Select
                                             value={
                                                 typeof leaveTypeFormik.values.medicalDocumentRequired === "boolean"
@@ -890,7 +906,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                         </Select>
                                     </div>
                                     <div>
-                                        <Label>{t("leavePolicy1.advance_notice_required")}</Label>
+                                        <RequiredLabel>{t("leavePolicy1.advance_notice_required")}</RequiredLabel>
                                         <Select
                                             value={
                                                 typeof leaveTypeFormik.values.advanceNoticeRequired === "boolean"
