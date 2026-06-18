@@ -198,6 +198,14 @@ const ADMIN_API_URL = {
    supportTicketList: path(BASE_URL, "/support/list-ticket"),
    supportChatList: path(BASE_URL, "/support/chat-list"),
    closeTicket: path(BASE_URL, "/support/close-ticket"),
+   supportTicketRolesList: path(BASE_URL, "/support/roles-list"),
+   supportTicketAssignmentSites: path(BASE_URL, "/support/assignment-sites"),
+   guardDefaultSite: path(BASE_URL, "/support/guard-default-site"),
+   approveSupportTicket: path(BASE_URL, "/support/approve-ticket"),
+   rejectSupportTicket: path(BASE_URL, "/support/reject-ticket"),
+   assignSupportTicket: path(BASE_URL, "/support/assign-ticket"),
+   supportTicketEscalationHistory: path(BASE_URL, "/support/escalation-history"),
+   resolveSupportTicket: path(BASE_URL, "/support/resolve-ticket"),
 
    // notification
    notificationPushToken: path(BASE_URL, "/notification/push-token"),

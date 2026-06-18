@@ -1,6 +1,6 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { MessagesSquare } from "lucide-react";
+import { CheckCircle2, MessagesSquare } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import Loading from "../../loader";
@@ -18,14 +18,23 @@ import permissionProvider from "@/context/PermissionProvider";
 import { UserType } from "@/actions/clientCommon";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
+import ApproveTicketModal from "@/modals/ApproveTicketModal";
+import { getTicketAssignedToLabel, getTicketAssignmentNotesLabel } from "@/helpers/supportTicketHelper";
+
+const REVIEW_STATUS_LABELS: Record<number, string> = {
+    1: "pending_review",
+    2: "approved",
+    3: "rejected",
+    4: "escalated",
+};
 
 const SiteSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const [searchText, setSearchText] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [total, setTotal] = useState(0);
-    const [openModal, setOpenModal] = useState(false);
     const [filterOption, setFilterOption] = useState("");
+    const [approveTicket, setApproveTicket] = useState<TicketDetailsPayload | null>(null);
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const companyTimezone = adminData?.attendanceTimezone;
@@ -110,6 +119,31 @@ const SiteSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string
         },
 
         {
+            accessorKey: "assignedTo",
+            header: t("ticket.assigned_to"),
+            cell: ({ row }) => getTicketAssignedToLabel(row.original, t("ticket.pending_approval")),
+        },
+        {
+            accessorKey: "assignmentNotes",
+            header: t("ticket.assignment_notes"),
+            cell: ({ row }) => {
+                const value = getTicketAssignmentNotesLabel(row.original);
+                if (value === "-") return value;
+                const truncated = value.length > 30 ? value.slice(0, 30) + "..." : value;
+                return <div title={value}>{truncated}</div>;
+            },
+        },
+        {
+            accessorKey: "reviewStatus",
+            header: t("ticket.review_status"),
+            cell: ({ row }) => {
+                const reviewStatus = row.original.reviewStatus;
+                if (!reviewStatus) return "-";
+                const labelKey = REVIEW_STATUS_LABELS[reviewStatus];
+                return labelKey ? t(`ticket.review_${labelKey}`) : "-";
+            },
+        },
+        {
             accessorKey: "status",
             header: t("general_module.status"),
             cell: ({ row }) => {
@@ -143,9 +177,26 @@ const SiteSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string
                 id: "actions",
                 header: t("general_module.action"),
                 cell: ({ row }) => {
+                    const data = row.original;
                     return (
                         <TooltipProvider>
                             <div className="flex items-center gap-2">
+                                {data.canApprove && isCompany && (
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button
+                                                size="icon-sm"
+                                                variant="lightSuccess"
+                                                onClick={() => setApproveTicket(data)}
+                                            >
+                                                <CheckCircle2 size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("ticket.approve_ticket")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                )}
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <Button
@@ -169,6 +220,13 @@ const SiteSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string
 
     return (
         <>
+            <ApproveTicketModal
+                open={!!approveTicket}
+                close={() => setApproveTicket(null)}
+                ticket={approveTicket}
+                t={t}
+                listQueryKey="site-ticket-list"
+            />
             <DataTable
                 columns={columns}
                 data={listData || []}

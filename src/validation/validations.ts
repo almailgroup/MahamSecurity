@@ -2300,7 +2300,7 @@ export const roleValidationSchema = (t: any) =>
          .nonempty({ message: t("role.permissions.required") }),
    });
 
-export const CreateTicketValidationSchema = (t: any) =>
+export const CreateTicketValidationSchema = (t: any, requireAssignTo = false) =>
    z.object({
       subject: z
          .string()
@@ -2322,7 +2322,9 @@ export const CreateTicketValidationSchema = (t: any) =>
          .refine((value) => value.trim().length > 0, {
             message: t("ticket.msg_required"),
          }),
-      // mediaMessage: z.array(z.string()).optional(),
+      assignToRoleId: requireAssignTo
+         ? z.string().min(1, { message: t("ticket.assign_role_required") })
+         : z.string().optional(),
    });
 
 export const subadminAddValidationSchema = (t: any) =>

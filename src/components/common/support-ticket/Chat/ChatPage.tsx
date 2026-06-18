@@ -32,6 +32,7 @@ import Loading2 from "../../loader2";
 import { useTranslation } from "@/i18n/client";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { getTicketAssignedToLabel } from "@/helpers/supportTicketHelper";
 
 const BASE_PATH = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 interface SendMessagePayload {
@@ -703,6 +704,15 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                 <p className="text-primary text-sm">
                                     {t("ticket.subject")} : {userData?.subject ?? "-"}
                                 </p>
+                                <p className="text-muted-foreground text-sm">
+                                    {t("ticket.assigned_to")} :{" "}
+                                    {getTicketAssignedToLabel(userData as TicketDetailsPayload, t("ticket.pending_approval"))}
+                                </p>
+                                {userData?.assignmentNotes?.trim() && (
+                                    <p className="text-muted-foreground text-sm">
+                                        {t("ticket.assignment_notes")} : {userData.assignmentNotes}
+                                    </p>
+                                )}
                             </div>
                         </div>
 

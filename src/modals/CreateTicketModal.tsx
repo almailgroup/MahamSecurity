@@ -13,7 +13,9 @@ import { createZodValidator, handleApiError } from "@/lib/validation";
 import "react-time-picker/dist/TimePicker.css";
 import { Textarea } from "@/components/ui/textarea";
 import { CreateTicketValidationSchema } from "@/validation/validations";
-import { createSupportTicket, type CreateTicketPayload } from "@/actions/supportTicketAction";
+import { createSupportTicket, fetchSupportTicketRoles, type CreateTicketPayload } from "@/actions/supportTicketAction";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useQuery } from "react-query";
 import Image from "next/image";
 import IconPdf from "@/components/icons/IconPdf";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
@@ -23,12 +25,26 @@ interface Props {
    open: boolean;
    close: () => void;
    t: (key: string) => string;
+   requireAssignTo?: boolean;
 }
 
-const CreateTicketModal: FC<Props> = ({ open, close, t }) => {
+const CreateTicketModal: FC<Props> = ({ open, close, t, requireAssignTo = false }) => {
    const queryClient = useQueryClient();
    const [btnLoading, setBtnLoading] = useState(false);
-   const schema = CreateTicketValidationSchema(t);
+   const schema = CreateTicketValidationSchema(t, requireAssignTo);
+
+   const { data: rolesResponse } = useQuery(
+      ["support-ticket-create-roles"],
+      async () => {
+         const response = await fetchSupportTicketRoles();
+         if (response?.status === 2) {
+            handleApiError(response);
+            return [];
+         }
+         return response.data ?? [];
+      },
+      { enabled: open && requireAssignTo, refetchOnWindowFocus: false }
+   );
 
    const isImage = (filename: string) =>
       [".jpeg", ".jpg", ".png", ".gif", ".webp"].some((ext) => filename?.toLowerCase().endsWith(ext));
@@ -44,6 +60,7 @@ const CreateTicketModal: FC<Props> = ({ open, close, t }) => {
          msgType: 1,
          message: "",
          mediaMessage: [],
+         assignToRoleId: "",
       },
       validateOnBlur: false,
       validate: createZodValidator(schema),
@@ -84,7 +101,10 @@ const CreateTicketModal: FC<Props> = ({ open, close, t }) => {
                subject: values.subject,
                msgType: msgType,
                message: values.message,
-               mediaMessage: uploadedFilePaths, // Send as array of strings
+               mediaMessage: uploadedFilePaths,
+               ...(requireAssignTo && values.assignToRoleId
+                  ? { assignToRoleId: values.assignToRoleId }
+                  : {}),
             };
 
             await createTicketApi(payload);
@@ -230,6 +250,32 @@ const CreateTicketModal: FC<Props> = ({ open, close, t }) => {
                                  />
                                  <ErrorMessage name="message" component="span" className="pt-1 text-red-600 text-sm" />
                               </div>
+                              {requireAssignTo && (
+                                 <div>
+                                    <label htmlFor="assignToRoleId" className="block text-sm font-medium mb-2">
+                                       {t("ticket.assign_to")}
+                                       <span className="text-red-600">*</span>
+                                    </label>
+                                    <Select
+                                       value={values.assignToRoleId}
+                                       onValueChange={(value) => formik.setFieldValue("assignToRoleId", value)}
+                                    >
+                                       <SelectTrigger id="assignToRoleId">
+                                          <SelectValue placeholder={t("ticket.select_role")} />
+                                       </SelectTrigger>
+                                       <SelectContent>
+                                          <SelectGroup>
+                                             {(rolesResponse ?? []).map((role: { _id: string; roleName: string }) => (
+                                                <SelectItem key={role._id} value={role._id}>
+                                                   {role.roleName}
+                                                </SelectItem>
+                                             ))}
+                                          </SelectGroup>
+                                       </SelectContent>
+                                    </Select>
+                                    <ErrorMessage name="assignToRoleId" component="span" className="pt-1 text-red-600 text-sm" />
+                                 </div>
+                              )}
                               <div className="mt-4">
                                  <label className="block text-sm font-medium mb-2">{t("leave.upload_file")}</label>
                                  {/* <input type="file" accept="image/*,.pdf" multiple onChange={handleFileChange} /> */}
