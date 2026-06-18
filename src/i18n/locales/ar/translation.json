@@ -694,9 +694,9 @@
     "number_of_days_per_year": "عدد الأيام في السنة",
     "total_leaves": "إجمالي الإجازات",
     "carry_forward_days": "ترحيل (أيام)",
-    "medical_doc_required": "مستند طبي مطلوب",
+    "medical_doc_required": "مستند طبي",
     "medical_doc": "مستند طبي",
-    "advance_notice_required": "إشعار مسبق مطلوب",
+    "advance_notice_required": "إشعار مسبق",
     "advance_notice": "إشعار مسبق",
     "notice_days_heading": "اختر أيام الإشعار",
     "leave_days_label": "أيام الإجازة",
@@ -744,7 +744,7 @@
     "select_year_type": "اختر نوع السنة",
     "select_yes_or_no": "اختر نعم أو لا",
     "notice_rule_duplicate": "قاعدة الإشعار هذه موجودة بالفعل",
-    "advance_notice_required_field": "الإشعار المسبق مطلوب"
+    "advance_notice_required_field": "إشعار مسبق"
   },
   "leaveSettings": {
     "annualPaidLeave": "عدد أيام الإجازة السنوية المدفوعة",

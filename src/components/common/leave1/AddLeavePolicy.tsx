@@ -121,6 +121,15 @@ const RequiredLabel = ({ children }: { children: ReactNode }) => (
     </label>
 );
 
+const formatNoticeRulePillLabel = (
+    labelTemplate: string,
+    leaveDays: number,
+    applyBeforeDays: number
+) =>
+    labelTemplate
+        .replace("{{leaveDays}}", String(leaveDays))
+        .replace("{{applyBeforeDays}}", String(applyBeforeDays));
+
 const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
     const { navigateTo } = useAppNavigation();
     const [btnLoading, setBtnLoading] = useState(false);
@@ -709,7 +718,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                         </div>
                                         <div>
                                             <span className="text-muted-foreground block">
-                                                {t("leavePolicy1.medical_doc_required")}
+                                                {t("leavePolicy1.medical_doc")}
                                             </span>
                                             <span className="font-medium">
                                                 {item.medicalDocumentRequired
@@ -740,10 +749,11 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                                             borderRadius: "20px",
                                                         }}
                                                     >
-                                                        {t("leavePolicy1.notice_rule_pill", {
-                                                            leaveDays: rule.leaveDays,
-                                                            applyBeforeDays: rule.applyBeforeDays,
-                                                        })}
+                                                        {formatNoticeRulePillLabel(
+                                                            t("leavePolicy1.notice_rule_pill"),
+                                                            rule.leaveDays,
+                                                            rule.applyBeforeDays
+                                                        )}
                                                     </span>
                                                 ))}
                                             </div>
@@ -881,7 +891,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                         />
                                     </div>
                                     <div>
-                                        <RequiredLabel>{t("leavePolicy1.medical_doc_required")}</RequiredLabel>
+                                        <RequiredLabel>{t("leavePolicy1.medical_doc")}</RequiredLabel>
                                         <Select
                                             value={
                                                 typeof leaveTypeFormik.values.medicalDocumentRequired === "boolean"
@@ -906,7 +916,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                         </Select>
                                     </div>
                                     <div>
-                                        <RequiredLabel>{t("leavePolicy1.advance_notice_required")}</RequiredLabel>
+                                        <RequiredLabel>{t("leavePolicy1.advance_notice")}</RequiredLabel>
                                         <Select
                                             value={
                                                 typeof leaveTypeFormik.values.advanceNoticeRequired === "boolean"

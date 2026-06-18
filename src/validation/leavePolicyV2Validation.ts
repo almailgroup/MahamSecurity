@@ -59,12 +59,18 @@ export const leaveTypeValidationSchema = (t: (key: string) => string) =>
                 .string({ required_error: t("leavePolicy1.leave_name_required") })
                 .trim()
                 .min(1, { message: t("leavePolicy1.leave_name_required") }),
-            leaveCode: z
-                .string({ required_error: t("leavePolicy1.leave_code_required") })
-                .trim()
-                .min(1, { message: t("leavePolicy1.leave_code_required") })
-                .max(10, { message: t("leavePolicy1.leave_code_invalid") })
-                .regex(/^[A-Z]+$/, { message: t("leavePolicy1.leave_code_invalid") }),
+            leaveCode: z.preprocess(
+                (val) => {
+                    if (val === "" || val === undefined || val === null) return undefined;
+                    const trimmed = String(val).trim();
+                    return trimmed === "" ? undefined : trimmed;
+                },
+                z
+                    .string({ required_error: t("leavePolicy1.leave_code_required") })
+                    .min(1, { message: t("leavePolicy1.leave_code_required") })
+                    .max(10, { message: t("leavePolicy1.leave_code_invalid") })
+                    .regex(/^[A-Z]+$/, { message: t("leavePolicy1.leave_code_invalid") })
+            ),
             paidType: z.preprocess(
                 (val) => (val === "" ? undefined : val),
                 z.enum(paidTypes, {

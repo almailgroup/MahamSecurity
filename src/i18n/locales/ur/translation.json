@@ -693,9 +693,9 @@
     "number_of_days_per_year": "فی سال دنوں کی تعداد",
     "total_leaves": "کل چھٹیاں",
     "carry_forward_days": "آگے منتقل (دن)",
-    "medical_doc_required": "طبی دستاویز درکار",
+    "medical_doc_required": "طبی دستاویز",
     "medical_doc": "طبی دستاویز",
-    "advance_notice_required": "پیشگی اطلاع درکار",
+    "advance_notice_required": "پیشگی اطلاع",
     "advance_notice": "پیشگی اطلاع",
     "notice_days_heading": "اطلاع کے دن منتخب کریں",
     "leave_days_label": "چھٹی کے دن",
@@ -743,7 +743,7 @@
     "select_year_type": "سال کی قسم منتخب کریں",
     "select_yes_or_no": "ہاں یا نہیں منتخب کریں",
     "notice_rule_duplicate": "یہ اطلاع کا اصول پہلے سے موجود ہے",
-    "advance_notice_required_field": "پیشگی اطلاع درکار"
+    "advance_notice_required_field": "پیشگی اطلاع"
   },
   "leaveSettings": {
     "annualPaidLeave": "سالانہ ادا شدہ چھٹی کے دن",

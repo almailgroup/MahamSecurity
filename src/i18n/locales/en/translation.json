@@ -699,9 +699,9 @@
     "number_of_days_per_year": "Number of days per year",
     "total_leaves": "Total leaves",
     "carry_forward_days": "Carry forward (days)",
-    "medical_doc_required": "Medical document required",
-    "medical_doc": "Medical doc",
-    "advance_notice_required": "Advance notice required",
+    "medical_doc_required": "Medical document",
+    "medical_doc": "Medical document",
+    "advance_notice_required": "Advance notice",
     "advance_notice": "Advance notice",
     "notice_days_heading": "Select notice days",
     "leave_days_label": "Leave days",
@@ -749,7 +749,7 @@
     "select_year_type": "Select year type",
     "select_yes_or_no": "Select yes or no",
     "notice_rule_duplicate": "This notice rule already exists",
-    "advance_notice_required_field": "Advance notice required"
+    "advance_notice_required_field": "Advance notice"
   },
   "leaveSettings": {
     "annualPaidLeave": "Annual Paid Leave Days",

@@ -267,7 +267,7 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
         },
         {
             accessorKey: "advanceNoticeRequired",
-            header: t("leavePolicy1.advance_notice_required_field"),
+            header: t("leavePolicy1.advance_notice"),
             cell: ({ row }) => (
                 <div>
                     {row.original.advanceNoticeRequired ? t("common.yes") : t("common.no")}
