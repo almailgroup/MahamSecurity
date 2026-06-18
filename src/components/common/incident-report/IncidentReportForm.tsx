@@ -421,7 +421,7 @@ const IncidentReportForm = ({
                     <ErrorMessage name="address" component="p" className={INCIDENT_REPORT_FIELD_ERROR_CLASS} />
                 </div> */}
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {/* <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                         <label htmlFor="latitude" className="block text-sm font-medium mb-1">
                             {t("site.latitude")}
@@ -444,7 +444,7 @@ const IncidentReportForm = ({
                         />
                         <ErrorMessage name="longitude" component="p" className={INCIDENT_REPORT_FIELD_ERROR_CLASS} />
                     </div>
-                </div>
+                </div> */}
 
                 {!hideSubmitButton && (
                     <Button
