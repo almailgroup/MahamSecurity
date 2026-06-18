@@ -872,6 +872,7 @@
     "status_updated": "تم تحديث حالة نوع الإجازة بنجاح",
     "policy_name_duplicate": "توجد سياسة بهذا الاسم بالفعل",
     "leave_code_duplicate": "رمز الإجازة موجود بالفعل لهذه السياسة",
+    "leave_name_duplicate": "اسم الإجازة موجود بالفعل لهذه السياسة",
     "policy_not_found": "سياسة الإجازات غير موجودة",
     "policy_id_invalid": "معرّف السياسة غير صالح",
     "policy_id_required": "معرّف السياسة مطلوب",

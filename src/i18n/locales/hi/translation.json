@@ -874,6 +874,7 @@
     "status_updated": "अवकाश प्रकार की स्थिति सफलतापूर्वक अपडेट हुई",
     "policy_name_duplicate": "इस नाम की नीति पहले से मौजूद है",
     "leave_code_duplicate": "यह अवकाश कोड इस नीति के लिए पहले से मौजूद है",
+    "leave_name_duplicate": "यह अवकाश नाम इस नीति के लिए पहले से मौजूद है",
     "policy_not_found": "अवकाश नीति नहीं मिली",
     "policy_id_invalid": "अमान्य नीति आईडी",
     "policy_id_required": "नीति आईडी आवश्यक है",

@@ -901,6 +901,7 @@
     "status_updated": "Leave type status updated successfully",
     "policy_name_duplicate": "A policy with this name already exists",
     "leave_code_duplicate": "This leave code already exists for the policy",
+    "leave_name_duplicate": "This leave name already exists for the policy",
     "policy_not_found": "Leave policy not found",
     "policy_id_invalid": "Invalid policy ID",
     "policy_id_required": "Policy ID is required",

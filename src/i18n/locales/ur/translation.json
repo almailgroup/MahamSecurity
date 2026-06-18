@@ -871,6 +871,7 @@
     "status_updated": "چھٹی کی قسم کی حالت کامیابی سے اپ ڈیٹ ہو گئی",
     "policy_name_duplicate": "اس نام کی پالیسی پہلے سے موجود ہے",
     "leave_code_duplicate": "یہ چھٹی کوڈ اس پالیسی کے لیے پہلے سے موجود ہے",
+    "leave_name_duplicate": "یہ چھٹی کا نام اس پالیسی کے لیے پہلے سے موجود ہے",
     "policy_not_found": "چھٹی کی پالیسی نہیں ملی",
     "policy_id_invalid": "غلط پالیسی آئی ڈی",
     "policy_id_required": "پالیسی آئی ڈی درکار ہے",

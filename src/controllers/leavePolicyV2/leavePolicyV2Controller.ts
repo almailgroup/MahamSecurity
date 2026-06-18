@@ -128,13 +128,28 @@ async function createLeaveType(req: Request, res: Response) {
         }
 
         const normalizedLeaveCode = String(leaveCode).trim().toUpperCase();
+        const normalizedLeaveName = String(leaveName).trim();
         const isAdvanceNoticeRequired =
             advanceNoticeRequired === true || advanceNoticeRequired === "true";
         const normalizedAdvanceNoticeDays = isAdvanceNoticeRequired
             ? (advanceNoticeDays as unknown[]) || []
             : [];
 
+        const existingLeaveName = await LeaveTypeV2.findOne({
+            company: companyObjectId,
+            policy: policyObjectId,
+            leaveName: { $regex: `^${normalizedLeaveName}$`, $options: "i" },
+        });
+
+        if (existingLeaveName) {
+            return throwError(
+                "leavePolicy1.leave_name_duplicate",
+                StatusCodes.CONFLICT
+            );
+        }
+
         const existingLeaveType = await LeaveTypeV2.findOne({
+            company: companyObjectId,
             policy: policyObjectId,
             leaveCode: normalizedLeaveCode,
         });
@@ -149,7 +164,7 @@ async function createLeaveType(req: Request, res: Response) {
         const leaveType = await LeaveTypeV2.create({
             company: companyObjectId,
             policy: policyObjectId,
-            leaveName,
+            leaveName: normalizedLeaveName,
             leaveCode: normalizedLeaveCode,
             paidType,
             eligibleAfterDays: Number(eligibleAfterDays),
