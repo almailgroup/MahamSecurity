@@ -19,7 +19,7 @@ const calculateFinancialYearEnd = (startDate: Date): Date =>
 
 const parseLeaveTypeV2StatusFilter = (status: string): LeaveTypeV2Status | undefined => {
     if (status === "active" || status === "1") return LeaveTypeV2Status.ACTIVE;
-    if (status === "inactive" || status === "0") return LeaveTypeV2Status.DEACTIVE;
+    if (status === "inactive" || status === "0") return LeaveTypeV2Status.INACTIVE;
     return undefined;
 };
 
@@ -491,7 +491,7 @@ async function updateLeaveTypeStatus(req: Request, res: Response) {
 
         leaveType.status =
             leaveType.status === LeaveTypeV2Status.ACTIVE
-                ? LeaveTypeV2Status.DEACTIVE
+                ? LeaveTypeV2Status.INACTIVE
                 : LeaveTypeV2Status.ACTIVE;
         await leaveType.save();
 

@@ -172,7 +172,7 @@ export enum IsSiteTransfer {
 }
 
 export enum LeaveTypeV2Status {
-  DEACTIVE = 0,
+  INACTIVE = 0,
   ACTIVE = 1,
 }
 
