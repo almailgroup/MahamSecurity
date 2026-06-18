@@ -1,5 +1,5 @@
 export enum LeaveTypeV2Status {
-    DEACTIVE = 0,
+    INACTIVE = 0,
     ACTIVE = 1,
 }
 
@@ -16,7 +16,7 @@ export const isLeaveTypeV2Paid = (leaveType: number | string | undefined | null)
 
 export const parseLeaveTypeV2StatusFilter = (value: string): number | null => {
     if (value === "1" || value === "active") return LeaveTypeV2Status.ACTIVE;
-    if (value === "0" || value === "inactive") return LeaveTypeV2Status.DEACTIVE;
+    if (value === "0" || value === "inactive") return LeaveTypeV2Status.INACTIVE;
     return null;
 };
 
