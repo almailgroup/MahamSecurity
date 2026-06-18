@@ -545,10 +545,23 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         const mergedErrors = { ...errors, ...duplicateErrors };
         const noticeRowsValid = validateAllSavedNoticeRows();
         if (Object.keys(mergedErrors).length > 0 || !noticeRowsValid) {
-            leaveTypeFormik.setErrors(mergedErrors);
-            leaveTypeFormik.setTouched(
-                Object.keys(mergedErrors).reduce((acc, key) => ({ ...acc, [key]: true }), {})
+            const touchedFields = Object.keys(mergedErrors).reduce<Record<string, boolean>>(
+                (acc, key) => {
+                    acc[key] = true;
+                    return acc;
+                },
+                {}
             );
+            leaveTypeFormik.setTouched(
+                { ...leaveTypeFormik.touched, ...touchedFields },
+                false
+            );
+            leaveTypeFormik.setErrors(mergedErrors);
+
+            const duplicateMessage = duplicateErrors.leaveName || duplicateErrors.leaveCode;
+            if (duplicateMessage) {
+                toast.error(duplicateMessage);
+            }
             return;
         }
 
