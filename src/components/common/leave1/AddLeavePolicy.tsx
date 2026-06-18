@@ -244,16 +244,9 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         leaveTypeFormik.setFieldTouched(fieldName, true);
         leaveTypeFormik.validateField(fieldName);
         if (fieldName === "leaveName" || fieldName === "leaveCode") {
-            const duplicateErrors = getLocalLeaveTypeDuplicateErrors(
-                leaveTypeFormik.values,
-                editingLeaveTypeIndex
-            );
-            if (duplicateErrors[fieldName as "leaveName" | "leaveCode"]) {
-                leaveTypeFormik.setFieldError(
-                    fieldName,
-                    duplicateErrors[fieldName as "leaveName" | "leaveCode"]
-                );
-            }
+            applyLeaveTypeDuplicateFieldErrors(leaveTypeFormik.values, [
+                fieldName as "leaveName" | "leaveCode",
+            ]);
         }
         if (fieldName === "numberOfDaysPerYear" || fieldName === "carryForwardDays") {
             const relatedField =
@@ -264,7 +257,16 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
 
     const handleFieldChange = (fieldName: string, value: unknown) => {
         leaveTypeFormik.setFieldValue(fieldName, value);
-        if (fieldName === "numberOfDaysPerYear" || fieldName === "carryForwardDays") {
+        const updatedValues = { ...leaveTypeFormik.values, [fieldName]: value } as LeaveTypeFormValues;
+        if (fieldName === "leaveName" || fieldName === "leaveCode") {
+            if (modalSubmitAttempted) {
+                leaveTypeFormik.setFieldTouched(fieldName, true);
+                leaveTypeFormik.validateField(fieldName);
+                applyLeaveTypeDuplicateFieldErrors(updatedValues, [
+                    fieldName as "leaveName" | "leaveCode",
+                ]);
+            }
+        } else if (fieldName === "numberOfDaysPerYear" || fieldName === "carryForwardDays") {
             if (modalSubmitAttempted) {
                 leaveTypeFormik.setFieldTouched(fieldName, true);
             }
@@ -389,6 +391,16 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         });
 
         return errors;
+    };
+
+    const applyLeaveTypeDuplicateFieldErrors = (
+        values: LeaveTypeFormValues,
+        fields: Array<"leaveName" | "leaveCode"> = ["leaveName", "leaveCode"]
+    ) => {
+        const duplicateErrors = getLocalLeaveTypeDuplicateErrors(values, editingLeaveTypeIndex);
+        fields.forEach((field) => {
+            leaveTypeFormik.setFieldError(field, duplicateErrors[field] ?? undefined);
+        });
     };
 
     const buildLeaveTypeItem = (values: LeaveTypeFormValues): LeaveTypeItem => ({
