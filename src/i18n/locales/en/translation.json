@@ -857,7 +857,7 @@
     "anniversary": "Anniversary",
     "financial_year_start": "Start date",
     "financial_year_end": "End date (auto)",
-    "cannot_edit_delete_warning": "Once created, a policy cannot be edited or deleted. Review carefully before saving.",
+    "cannot_edit_delete_warning": "Note: Once created, a policy cannot be edited or deleted. Review carefully before saving.",
     "confirm_create_title": "Confirm policy creation",
     "confirm_create_message": "This policy cannot be changed later. Are you sure you want to create it?",
     "leave_types": "Leave types",
