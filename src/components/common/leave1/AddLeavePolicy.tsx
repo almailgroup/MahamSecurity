@@ -271,6 +271,30 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         leaveTypeFormik.setFieldTouched(fieldName, true, false);
     };
 
+    const handleAdvanceNoticeSelectChange = (value: string) => {
+        const isRequired = value === "yes";
+        if (!isRequired) {
+            setNoticeInputErrors({});
+            setSavedNoticeRowErrors({});
+        }
+        void leaveTypeFormik
+            .setValues(
+                {
+                    ...leaveTypeFormik.values,
+                    advanceNoticeRequired: isRequired,
+                    advanceNoticeDays: isRequired ? leaveTypeFormik.values.advanceNoticeDays : [],
+                },
+                true
+            )
+            .then(() => {
+                leaveTypeFormik.setFieldTouched("advanceNoticeRequired", true, false);
+                leaveTypeFormik.setFieldError("advanceNoticeRequired", undefined);
+                if (!isRequired) {
+                    leaveTypeFormik.setFieldError("advanceNoticeDays", undefined);
+                }
+            });
+    };
+
     const handleOpenAddModal = () => {
         if (!canAddLeaveType) return;
         resetLeaveTypeForm();
@@ -791,24 +815,17 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                             </span>
                                             <div className="inline-flex flex-wrap gap-1.5">
                                                 {item.advanceNoticeDays.map((rule, ruleIndex) => (
-                                                    <span
+                                                    <Badge
                                                         key={ruleIndex}
-                                                        className="inline-flex items-center"
-                                                        style={{
-                                                            background: "var(--color-background-secondary)",
-                                                            border: "0.5px solid var(--color-border-tertiary)",
-                                                            color: "var(--color-text-secondary)",
-                                                            fontSize: "11px",
-                                                            padding: "4px 10px",
-                                                            borderRadius: "20px",
-                                                        }}
+                                                        variant="lightWarning"
+                                                        className="text-xs border-yellow-500/30 bg-yellow-500/20 text-yellow-700"
                                                     >
                                                         {formatNoticeRulePillLabel(
                                                             t("leavePolicy1.notice_rule_pill"),
                                                             rule.leaveDays,
                                                             rule.applyBeforeDays
                                                         )}
-                                                    </span>
+                                                    </Badge>
                                                 ))}
                                             </div>
                                         </div>
@@ -984,15 +1001,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                                         : "no"
                                                     : ""
                                             }
-                                            onValueChange={(value) => {
-                                                const isRequired = value === "yes";
-                                                handleSelectFieldChange("advanceNoticeRequired", isRequired);
-                                                if (!isRequired) {
-                                                    handleSelectFieldChange("advanceNoticeDays", []);
-                                                    setNoticeInputErrors({});
-                                                    setSavedNoticeRowErrors({});
-                                                }
-                                            }}
+                                            onValueChange={handleAdvanceNoticeSelectChange}
                                         >
                                             <SelectTrigger className="input-class">
                                                 <SelectValue placeholder={t("leavePolicy1.select_yes_or_no")} />
