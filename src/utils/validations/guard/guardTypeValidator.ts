@@ -12,7 +12,6 @@ import {
   findActiveUserByCompany,
   getCompanyId,
   getUserContactInfo,
-  guardNumberExistsForOtherGuard,
   guardNumberExistsInCompany,
   mobileExistsForOtherUser,
   someCheckTitleExists,
@@ -871,10 +870,10 @@ const guardupdateValidator = (req: Request) =>
 
       if (data.guardNumber?.trim() && data.guardId) {
         const companyIdFromUser = await getCompanyId(req);
-        const duplicateNumber = await guardNumberExistsForOtherGuard(
+        const duplicateNumber = await guardNumberExistsInCompany(
+          companyIdFromUser as Types.ObjectId | string,
           data.guardNumber,
-          data.guardId,
-          companyIdFromUser as Types.ObjectId | string
+          data.guardId
         );
         if (duplicateNumber) {
           ctx.addIssue({
