@@ -27,7 +27,7 @@ const incidentReportRoutesArray: RouteProps[] = [
     },
     {
         method: "delete",
-        path: " ",
+        path: "/delete-incident-report",
         handler: incidentReportController.deleteIncidentReport,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.GUARD])
