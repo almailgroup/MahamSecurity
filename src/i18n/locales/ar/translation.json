@@ -863,6 +863,7 @@
     "paid_type_required": "اختر مدفوعة أو غير مدفوعة",
     "days_per_year_min": "يجب أن يكون 0.5 على الأقل",
     "number_of_days_per_year_min": "يجب أن يكون 1 على الأقل",
+    "number_of_days_per_year_max": "يجب ألا يتجاوز عدد الأيام في السنة 100",
     "leave_days_min": "يجب أن يكون 0.5 على الأقل",
     "apply_before_days_min": "يجب أن يكون التقديم قبل يوم واحد على الأقل",
     "notice_rules_required": "أضف قاعدة إشعار واحدة على الأقل",

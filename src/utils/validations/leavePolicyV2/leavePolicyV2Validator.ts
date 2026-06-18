@@ -95,7 +95,9 @@ export const leaveTypeV2Validator = (req: Request) =>
                         required_error: req.t("leavePolicy1.number_of_days_per_year_min"),
                         invalid_type_error: req.t("leavePolicy1.number_of_days_per_year_min"),
                     })
-                    .min(1, req.t("leavePolicy1.number_of_days_per_year_min")),
+                    .min(1, req.t("leavePolicy1.number_of_days_per_year_min"))
+                    .max(100, req.t("leavePolicy1.number_of_days_per_year_max"))
+                    .int(req.t("leavePolicy1.number_of_days_per_year_min")),
                 carryForwardDays: z.coerce.number().min(0).optional().default(0),
                 medicalDocumentRequired: z.coerce.boolean().optional().default(false),
                 advanceNoticeRequired: z.coerce.boolean().optional().default(false),

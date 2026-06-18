@@ -862,6 +862,7 @@
     "paid_type_required": "تنخواہ دار یا بغیر تنخواہ منتخب کریں",
     "days_per_year_min": "کم از کم 0.5 ہونا چاہیے",
     "number_of_days_per_year_min": "کم از کم 1 ہونا چاہیے",
+    "number_of_days_per_year_max": "فی سال دنوں کی تعداد زیادہ سے زیادہ 100 ہونی چاہیے",
     "leave_days_min": "کم از کم 0.5 ہونا چاہیے",
     "apply_before_days_min": "پہلے درخواست کم از کم 1 دن ہونی چاہیے",
     "notice_rules_required": "کم از کم ایک اطلاع کا اصول شامل کریں",

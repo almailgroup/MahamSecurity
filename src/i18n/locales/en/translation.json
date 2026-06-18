@@ -892,6 +892,7 @@
     "paid_type_required": "Select paid or unpaid",
     "days_per_year_min": "Must be at least 0.5",
     "number_of_days_per_year_min": "Must be at least 1",
+    "number_of_days_per_year_max": "Number of days per year must be at most 100",
     "leave_days_min": "Must be at least 0.5",
     "apply_before_days_min": "Apply before must be at least 1",
     "notice_rules_required": "Add at least one notice rule",
