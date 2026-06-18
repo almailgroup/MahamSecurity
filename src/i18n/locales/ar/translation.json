@@ -749,6 +749,8 @@
     "select_year_type": "اختر نوع السنة",
     "select_yes_or_no": "اختر نعم أو لا",
     "notice_rule_duplicate": "قاعدة الإشعار هذه موجودة بالفعل",
+    "leave_name_duplicate": "اسم الإجازة موجود بالفعل لهذه السياسة",
+    "leave_code_duplicate": "رمز الإجازة موجود بالفعل لهذه السياسة",
     "advance_notice_required_field": "إشعار مسبق"
   },
   "leaveSettings": {

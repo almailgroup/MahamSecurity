@@ -243,6 +243,18 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
     const handleFieldBlur = (fieldName: string) => {
         leaveTypeFormik.setFieldTouched(fieldName, true);
         leaveTypeFormik.validateField(fieldName);
+        if (fieldName === "leaveName" || fieldName === "leaveCode") {
+            const duplicateErrors = getLocalLeaveTypeDuplicateErrors(
+                leaveTypeFormik.values,
+                editingLeaveTypeIndex
+            );
+            if (duplicateErrors[fieldName as "leaveName" | "leaveCode"]) {
+                leaveTypeFormik.setFieldError(
+                    fieldName,
+                    duplicateErrors[fieldName as "leaveName" | "leaveCode"]
+                );
+            }
+        }
         if (fieldName === "numberOfDaysPerYear" || fieldName === "carryForwardDays") {
             const relatedField =
                 fieldName === "numberOfDaysPerYear" ? "carryForwardDays" : "numberOfDaysPerYear";
@@ -358,6 +370,40 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         return errors;
     };
 
+    const getLocalLeaveTypeDuplicateErrors = (
+        values: LeaveTypeFormValues,
+        editingIndex: number | null
+    ): { leaveName?: string; leaveCode?: string } => {
+        const errors: { leaveName?: string; leaveCode?: string } = {};
+        const normalizedName = values.leaveName.trim().toLowerCase();
+        const normalizedCode = values.leaveCode.trim().toUpperCase();
+
+        leaveTypes.forEach((item, index) => {
+            if (editingIndex !== null && index === editingIndex) return;
+            if (normalizedName && item.leaveName.trim().toLowerCase() === normalizedName) {
+                errors.leaveName = t("leavePolicy1.leave_name_duplicate");
+            }
+            if (normalizedCode && item.leaveCode.trim().toUpperCase() === normalizedCode) {
+                errors.leaveCode = t("leavePolicy1.leave_code_duplicate");
+            }
+        });
+
+        return errors;
+    };
+
+    const buildLeaveTypeItem = (values: LeaveTypeFormValues): LeaveTypeItem => ({
+        leaveName: values.leaveName.trim(),
+        leaveCode: values.leaveCode.trim().toUpperCase(),
+        paidType: values.paidType as "paid" | "unpaid",
+        eligibleAfterDays: Number(values.eligibleAfterDays),
+        numberOfDaysPerYear: Number(values.numberOfDaysPerYear),
+        carryForwardDays: Number(values.carryForwardDays),
+        medicalDocumentRequired: values.medicalDocumentRequired === true,
+        advanceNoticeRequired: values.advanceNoticeRequired === true,
+        advanceNoticeDays: values.advanceNoticeRequired === true ? values.advanceNoticeDays : [],
+        status: "active",
+    });
+
     const handleAddNoticeRule = () => {
         const leaveDaysRaw = noticeLeaveDaysInput.trim();
         const applyBeforeRaw = noticeApplyBeforeInput.trim();
@@ -460,26 +506,19 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         return !hasError;
     };
 
-    const buildLeaveTypeItem = (values: LeaveTypeFormValues): LeaveTypeItem => ({
-        leaveName: values.leaveName.trim(),
-        leaveCode: values.leaveCode.trim().toUpperCase(),
-        paidType: values.paidType as "paid" | "unpaid",
-        eligibleAfterDays: Number(values.eligibleAfterDays),
-        numberOfDaysPerYear: Number(values.numberOfDaysPerYear),
-        carryForwardDays: Number(values.carryForwardDays),
-        medicalDocumentRequired: values.medicalDocumentRequired === true,
-        advanceNoticeRequired: values.advanceNoticeRequired === true,
-        advanceNoticeDays: values.advanceNoticeRequired === true ? values.advanceNoticeDays : [],
-        status: "active",
-    });
-
     const handleSaveLeaveType = async () => {
         setModalSubmitAttempted(true);
         const errors = await leaveTypeFormik.validateForm();
+        const duplicateErrors = getLocalLeaveTypeDuplicateErrors(
+            leaveTypeFormik.values,
+            editingLeaveTypeIndex
+        );
+        const mergedErrors = { ...errors, ...duplicateErrors };
         const noticeRowsValid = validateAllSavedNoticeRows();
-        if (Object.keys(errors).length > 0 || !noticeRowsValid) {
+        if (Object.keys(mergedErrors).length > 0 || !noticeRowsValid) {
+            leaveTypeFormik.setErrors(mergedErrors);
             leaveTypeFormik.setTouched(
-                Object.keys(errors).reduce((acc, key) => ({ ...acc, [key]: true }), {})
+                Object.keys(mergedErrors).reduce((acc, key) => ({ ...acc, [key]: true }), {})
             );
             return;
         }
