@@ -874,7 +874,15 @@
     "policy_id_invalid": "غلط پالیسی آئی ڈی",
     "policy_id_required": "پالیسی آئی ڈی درکار ہے",
     "leave_type_id_invalid": "غلط چھٹی کی قسم آئی ڈی",
-    "leave_type_not_found": "چھٹی کی قسم نہیں ملی"
+    "leave_type_not_found": "چھٹی کی قسم نہیں ملی",
+    "year_type_already_exists": "اس چھٹی کے سال کی قسم کی پالیسی پہلے سے موجود ہے",
+    "total_leaves": "کل چھٹیاں",
+    "edit_leave_type": "چھٹی کی قسم میں ترمیم کریں",
+    "delete_leave_type_confirm": "کیا آپ واقعی اس چھٹی کی قسم کو حذف کرنا چاہتے ہیں؟",
+    "notice_rules_min_one": "پیشگی اطلاع فعال ہونے پر کم از کم ایک اطلاع کا اصول درکار ہے",
+    "financial_year_dates": "مالی سال کی تاریخیں",
+    "start_date": "شروع کی تاریخ",
+    "end_date": "اختتام کی تاریخ"
   },
   "leaveSetting": {
     "Missing_required_fields": "چھٹی کی قسم درکار ہے۔",

@@ -104,7 +104,7 @@ export const leaveTypeV2Validator = (req: Request) =>
                 if (!data.advanceNoticeDays || data.advanceNoticeDays.length === 0) {
                     ctx.addIssue({
                         code: z.ZodIssueCode.custom,
-                        message: req.t("leavePolicy1.notice_rules_required"),
+                        message: req.t("leavePolicy1.notice_rules_min_one"),
                         path: ["advanceNoticeDays"],
                     });
                 }

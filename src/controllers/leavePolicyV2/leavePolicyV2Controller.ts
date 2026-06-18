@@ -52,6 +52,18 @@ async function createPolicy(req: Request, res: Response) {
             );
         }
 
+        const existingYearTypePolicy = await LeavePolicyV2.findOne({
+            company: companyId,
+            leaveYearType,
+        });
+
+        if (existingYearTypePolicy) {
+            return throwError(
+                "leavePolicy1.year_type_already_exists",
+                StatusCodes.CONFLICT
+            );
+        }
+
         const policy = await LeavePolicyV2.create({
             company: companyId,
             policyName,
@@ -163,6 +175,7 @@ async function getPolicies(req: Request, res: Response) {
         const limit = parseInt(req.query.limit as string);
         const skip = page && limit ? (page - 1) * limit : 0;
         const search = (req.query.search as string)?.trim();
+        const leaveYearType = (req.query.leaveYearType as string)?.trim();
 
         const matchQuery: Record<string, unknown> = {
             company: new Types.ObjectId(String(companyId)),
@@ -172,9 +185,24 @@ async function getPolicies(req: Request, res: Response) {
             matchQuery.policyName = { $regex: search, $options: "i" };
         }
 
+        if (
+            leaveYearType &&
+            leaveYearType !== "all" &&
+            ["calendar", "financial", "anniversary"].includes(leaveYearType)
+        ) {
+            matchQuery.leaveYearType = leaveYearType;
+        }
+
         const countQuery: Record<string, unknown> = { company: companyId };
         if (search) {
             countQuery.policyName = { $regex: search, $options: "i" };
+        }
+        if (
+            leaveYearType &&
+            leaveYearType !== "all" &&
+            ["calendar", "financial", "anniversary"].includes(leaveYearType)
+        ) {
+            countQuery.leaveYearType = leaveYearType;
         }
 
         const [total, policies] = await Promise.all([
@@ -194,7 +222,7 @@ async function getPolicies(req: Request, res: Response) {
                 },
                 {
                     $addFields: {
-                        totalNumberOfDaysPerYear: {
+                        totalLeaves: {
                             $sum: {
                                 $map: {
                                     input: "$leaveTypes",
@@ -341,6 +369,39 @@ async function getLeaveTypes(req: Request, res: Response) {
     }
 }
 
+async function checkLeaveYearType(req: Request, res: Response) {
+    try {
+        const companyId = await getCompanyId(req);
+        const leaveYearType = (req.query.leaveYearType as string)?.trim();
+
+        if (
+            !leaveYearType ||
+            !["calendar", "financial", "anniversary"].includes(leaveYearType)
+        ) {
+            return throwError(
+                "leavePolicy1.leave_year_type_required",
+                StatusCodes.BAD_REQUEST
+            );
+        }
+
+        const existingPolicy = await LeavePolicyV2.findOne({
+            company: companyId,
+            leaveYearType,
+        });
+
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, undefined, {
+            exists: Boolean(existingPolicy),
+        });
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+}
+
 async function updateLeaveTypeStatus(req: Request, res: Response) {
     try {
         const leaveTypeId = (req.query.leaveTypeId as string)?.trim();
@@ -386,5 +447,6 @@ export default {
     getPolicies,
     getPolicyById,
     getLeaveTypes,
+    checkLeaveYearType,
     updateLeaveTypeStatus,
 };

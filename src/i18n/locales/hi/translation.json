@@ -877,7 +877,15 @@
     "policy_id_invalid": "अमान्य नीति आईडी",
     "policy_id_required": "नीति आईडी आवश्यक है",
     "leave_type_id_invalid": "अमान्य अवकाश प्रकार आईडी",
-    "leave_type_not_found": "अवकाश प्रकार नहीं मिला"
+    "leave_type_not_found": "अवकाश प्रकार नहीं मिला",
+    "year_type_already_exists": "इस अवकाश वर्ष प्रकार की नीति पहले से मौजूद है",
+    "total_leaves": "कुल अवकाश",
+    "edit_leave_type": "अवकाश प्रकार संपादित करें",
+    "delete_leave_type_confirm": "क्या आप वाकई इस अवकाश प्रकार को हटाना चाहते हैं?",
+    "notice_rules_min_one": "पूर्व सूचना सक्षम होने पर कम से कम एक सूचना नियम आवश्यक है",
+    "financial_year_dates": "वित्तीय वर्ष की तिथियाँ",
+    "start_date": "प्रारंभ तिथि",
+    "end_date": "समाप्ति तिथि"
   },
   "leaveSetting": {
     "Missing_required_fields": "अवकाश का प्रकार आवश्यक है.",
