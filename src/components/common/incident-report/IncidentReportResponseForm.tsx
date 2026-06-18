@@ -77,6 +77,9 @@ const IncidentReportResponseForm = ({
             try {
                 let uploadedFileObjects: any[] = [];
                 const newFiles = values.document.filter((item: any) => item.file && item.file instanceof File);
+                const existingFiles = values.document.filter(
+                    (item: any) => (!item.file || !(item.file instanceof File)) && item._id
+                );
                 const filesToUpload = newFiles.map((item: any) => item.file);
 
                 if (filesToUpload.length > 0) {
@@ -96,11 +99,21 @@ const IncidentReportResponseForm = ({
                     }
                 }
 
+                const formattedExistingFiles = existingFiles.map((file: any) => ({
+                    name: file.name,
+                    size: file.size,
+                    type: file.type,
+                    url: file.url || file.fileUrl || file.path?.replace(`${BASE_URL}/`, ""),
+                    _id: file._id,
+                }));
+
+                const combinedDocuments = [...formattedExistingFiles, ...uploadedFileObjects];
+
                 const payload: AddIncidentReportResponsePayload = {
                     incidentReportId,
                     action: values.action as IncidentActionStatus,
                     response: values.response.trim(),
-                    document: uploadedFileObjects,
+                    document: combinedDocuments,
                     removeDocument: values.removeDocument,
                 };
 
