@@ -115,9 +115,35 @@ export async function getLeaveTypesApi(params: LeaveTypeListParams) {
     }
 }
 
-export async function getLeavePolicyByIdApi(id: string) {
+export function extractCreatedPolicyId(response: DataResponse): string | null {
+    const data = response?.data;
+    if (!data) return null;
+    if (typeof data === "string") return data;
+    return (
+        data._id ||
+        data.id ||
+        data.data?._id ||
+        data.data?.id ||
+        data.policy?._id ||
+        data.policy?.id ||
+        null
+    );
+}
+
+export function extractApiErrorMessage(response: DataResponse | any): string | null {
+    const err = response?.error;
+    if (typeof err === "string") return err;
+    if (typeof err?.error === "string") return err.error;
+    if (typeof err?.message === "string") return err.message;
+    if (typeof response?.message === "string" && response.status === 2) return response.message;
+    return null;
+}
+
+export async function getLeavePolicyByIdApi(policyId: string) {
     try {
-        const response = await createAxiosPrivate().get(`${ADMIN_API_URL.getLeavePolicyByIdV2}?id=${id}`);
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.getLeavePolicyByIdV2, {
+            params: { policyId },
+        });
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;
     } catch (error: any) {
@@ -149,7 +175,7 @@ export async function updateLeaveTypeStatusApi(leaveTypeId: string) {
     }
 }
 
-export async function checkLeaveYearTypeApi(leaveYearType: string) {
+export async function checkLeaveYearTypeDuplicateApi(leaveYearType: string) {
     try {
         const response = await createAxiosPrivate().get(
             `${ADMIN_API_URL.checkLeaveYearTypeV2}?leaveYearType=${leaveYearType}`

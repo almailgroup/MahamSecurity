@@ -27,7 +27,8 @@ type LeavePolicyRecord = {
     _id: string;
     policyName: string;
     leaveYearType: "calendar" | "financial" | "anniversary";
-    totalLeaves: number;
+    totalLeaves?: number;
+    totalDaysPerYear?: number;
 };
 
 const getLeaveYearTypeLabel = (
@@ -137,9 +138,13 @@ const LeaveList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
         {
             accessorKey: "totalLeaves",
             header: t("leavePolicy1.total_leaves"),
-            cell: ({ row }) => (
-                <div>{convertToArabicNumerals(String(row.original.totalLeaves ?? 0), lng)}</div>
-            ),
+            cell: ({ row }) => {
+                const total =
+                    row.original.totalLeaves ??
+                    row.original.totalDaysPerYear ??
+                    0;
+                return <div>{convertToArabicNumerals(String(total), lng)}</div>;
+            },
         },
         {
             id: "actions",

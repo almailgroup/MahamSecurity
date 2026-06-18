@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation } from "react-query";
 import { toast } from "react-toastify";
@@ -27,10 +27,12 @@ import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import {
-    checkLeaveYearTypeApi,
+    checkLeaveYearTypeDuplicateApi,
     createLeavePolicyApi,
     createLeaveTypeApi,
     CreateLeaveTypePayload,
+    extractApiErrorMessage,
+    extractCreatedPolicyId,
 } from "@/actions/leavePolicyV2Action";
 import {
     leavePolicyValidationSchema,
@@ -103,13 +105,20 @@ const emptyLeaveTypeForm = (): LeaveTypeFormValues => ({
     leaveName: "",
     leaveCode: "",
     paidType: "",
-    eligibleAfterDays: 0,
-    numberOfDaysPerYear: 1,
+    eligibleAfterDays: "",
+    numberOfDaysPerYear: "",
     carryForwardDays: 0,
     medicalDocumentRequired: false,
     advanceNoticeRequired: false,
     advanceNoticeDays: [],
 });
+
+const RequiredLabel = ({ children }: { children: ReactNode }) => (
+    <label className="block text-md mb-1.5">
+        {children}
+        <span className="text-red-600">*</span>
+    </label>
+);
 
 const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
     const { navigateTo } = useAppNavigation();
@@ -120,6 +129,13 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
     const [modalSubmitAttempted, setModalSubmitAttempted] = useState(false);
     const [noticeLeaveDaysInput, setNoticeLeaveDaysInput] = useState<string>("");
     const [noticeApplyBeforeInput, setNoticeApplyBeforeInput] = useState<string>("");
+    const [noticeInputErrors, setNoticeInputErrors] = useState<{
+        leaveDays?: string;
+        applyBeforeDays?: string;
+    }>({});
+    const [savedNoticeRowErrors, setSavedNoticeRowErrors] = useState<
+        Record<number, { leaveDays?: string; applyBeforeDays?: string }>
+    >({});
     const [yearTypeCheckLoading, setYearTypeCheckLoading] = useState(false);
     const [yearTypeChecked, setYearTypeChecked] = useState(false);
     const [yearTypeExists, setYearTypeExists] = useState(false);
@@ -165,7 +181,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         setYearTypeChecked(false);
         setYearTypeExists(false);
         try {
-            const response = await checkLeaveYearTypeApi(leaveYearType);
+            const response = await checkLeaveYearTypeDuplicateApi(leaveYearType);
             if (response?.status === 2) {
                 handleApiError(response);
                 return;
@@ -185,6 +201,8 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         leaveTypeFormik.resetForm({ values: emptyLeaveTypeForm() });
         setNoticeLeaveDaysInput("");
         setNoticeApplyBeforeInput("");
+        setNoticeInputErrors({});
+        setSavedNoticeRowErrors({});
         setModalSubmitAttempted(false);
         setEditingLeaveTypeIndex(null);
     }, [leaveTypeFormik]);
@@ -248,19 +266,35 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         }
     };
 
+    const validateNoticeRow = (
+        leaveDays: number,
+        applyBeforeDays: number
+    ): { leaveDays?: string; applyBeforeDays?: string } => {
+        const errors: { leaveDays?: string; applyBeforeDays?: string } = {};
+        if (isNaN(leaveDays) || leaveDays < 0.5) {
+            errors.leaveDays = t("leavePolicy1.leave_days_field_min");
+        }
+        if (
+            isNaN(applyBeforeDays) ||
+            applyBeforeDays < 1 ||
+            !Number.isInteger(applyBeforeDays)
+        ) {
+            errors.applyBeforeDays = t("leavePolicy1.apply_before_field_min");
+        }
+        return errors;
+    };
+
     const handleAddNoticeRule = () => {
         const leaveDays = parseFloat(noticeLeaveDaysInput);
         const applyBeforeDays = parseInt(noticeApplyBeforeInput, 10);
+        const errors = validateNoticeRow(leaveDays, applyBeforeDays);
 
-        if (isNaN(leaveDays) || leaveDays < 0.5) {
-            toast.error(t("leavePolicy1.leave_days_min"));
-            return;
-        }
-        if (isNaN(applyBeforeDays) || applyBeforeDays < 1 || !Number.isInteger(applyBeforeDays)) {
-            toast.error(t("leavePolicy1.apply_before_days_min"));
+        if (errors.leaveDays || errors.applyBeforeDays) {
+            setNoticeInputErrors(errors);
             return;
         }
 
+        setNoticeInputErrors({});
         const updated = [
             ...leaveTypeFormik.values.advanceNoticeDays,
             { leaveDays, applyBeforeDays },
@@ -296,6 +330,32 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
             leaveTypeFormik.setFieldTouched("advanceNoticeDays", true);
             leaveTypeFormik.validateField("advanceNoticeDays");
         }
+        const rowErrors = validateNoticeRow(
+            updated[index].leaveDays,
+            updated[index].applyBeforeDays
+        );
+        setSavedNoticeRowErrors((prev) => ({
+            ...prev,
+            [index]: rowErrors,
+        }));
+    };
+
+    const validateAllSavedNoticeRows = (): boolean => {
+        if (!leaveTypeFormik.values.advanceNoticeRequired) {
+            setSavedNoticeRowErrors({});
+            return true;
+        }
+        const rowErrors: Record<number, { leaveDays?: string; applyBeforeDays?: string }> = {};
+        let hasError = false;
+        leaveTypeFormik.values.advanceNoticeDays.forEach((rule, index) => {
+            const errors = validateNoticeRow(rule.leaveDays, rule.applyBeforeDays);
+            if (errors.leaveDays || errors.applyBeforeDays) {
+                rowErrors[index] = errors;
+                hasError = true;
+            }
+        });
+        setSavedNoticeRowErrors(rowErrors);
+        return !hasError;
     };
 
     const buildLeaveTypeItem = (values: LeaveTypeFormValues): LeaveTypeItem => ({
@@ -314,7 +374,8 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
     const handleSaveLeaveType = async () => {
         setModalSubmitAttempted(true);
         const errors = await leaveTypeFormik.validateForm();
-        if (Object.keys(errors).length > 0) {
+        const noticeRowsValid = validateAllSavedNoticeRows();
+        if (Object.keys(errors).length > 0 || !noticeRowsValid) {
             leaveTypeFormik.setTouched(
                 Object.keys(errors).reduce((acc, key) => ({ ...acc, [key]: true }), {})
             );
@@ -384,11 +445,13 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
 
             const policyResponse = await createPolicyMutation.mutateAsync(policyPayload);
             if (policyResponse.status === 2) {
-                handleApiError(policyResponse);
+                const message =
+                    extractApiErrorMessage(policyResponse) || t("leavePolicy1.something_went_wrong");
+                toast.error(message);
                 return;
             }
 
-            const policyId = policyResponse.data?._id || policyResponse.data?.id;
+            const policyId = extractCreatedPolicyId(policyResponse);
             if (!policyId) {
                 toast.error(t("leavePolicy1.something_went_wrong"));
                 return;
@@ -410,7 +473,9 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
 
                 const typeResponse = await createLeaveTypeMutation.mutateAsync(typePayload);
                 if (typeResponse.status === 2) {
-                    handleApiError(typeResponse);
+                    const message =
+                        extractApiErrorMessage(typeResponse) || t("leavePolicy1.something_went_wrong");
+                    toast.error(message);
                     return;
                 }
             }
@@ -418,7 +483,11 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
             toast.success(t("leavePolicy1.policy_created"));
             navigateTo("leave1/list");
         } catch (error: any) {
-            toast.error(error?.message || t("leavePolicy1.something_went_wrong"));
+            const message =
+                extractApiErrorMessage(error) ||
+                error?.message ||
+                t("leavePolicy1.something_went_wrong");
+            toast.error(message);
         } finally {
             setBtnLoading(false);
         }
@@ -539,9 +608,15 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                 >
                                     <div className="flex items-start justify-between gap-2">
                                         <div className="flex flex-wrap items-center gap-2">
-                                            <Badge variant="outline">{item.leaveCode}</Badge>
-                                            <span className="font-medium">{item.leaveName}</span>
-                                            <Badge variant={item.paidType === "paid" ? "success" : "secondary"}>
+                                            <span className="font-semibold">{item.leaveName}</span>
+                                            <span className="font-mono text-sm text-muted-foreground">
+                                                {item.leaveCode}
+                                            </span>
+                                            <Badge
+                                                variant={
+                                                    item.paidType === "paid" ? "lightSuccess" : "lightDanger"
+                                                }
+                                            >
                                                 {item.paidType === "paid"
                                                     ? t("leavePolicy1.paid")
                                                     : t("leavePolicy1.unpaid")}
@@ -584,33 +659,47 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                             </TooltipProvider>
                                         </div>
                                     </div>
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-sm">
+                                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
                                         <div>
-                                            <span className="text-muted-foreground">{t("leavePolicy1.eligible_after_days")}: </span>
-                                            {item.eligibleAfterDays}
+                                            <span className="text-muted-foreground block">
+                                                {t("leavePolicy1.number_of_days_per_year")}
+                                            </span>
+                                            <span className="font-medium">{item.numberOfDaysPerYear}</span>
                                         </div>
                                         <div>
-                                            <span className="text-muted-foreground">{t("leavePolicy1.number_of_days_per_year")}: </span>
-                                            {item.numberOfDaysPerYear}
+                                            <span className="text-muted-foreground block">
+                                                {t("leavePolicy1.eligible_after_days")}
+                                            </span>
+                                            <span className="font-medium">{item.eligibleAfterDays}</span>
                                         </div>
                                         <div>
-                                            <span className="text-muted-foreground">{t("leavePolicy1.carry_forward_days")}: </span>
-                                            {item.carryForwardDays}
+                                            <span className="text-muted-foreground block">
+                                                {t("leavePolicy1.carry_forward_days")}
+                                            </span>
+                                            <span className="font-medium">{item.carryForwardDays}</span>
                                         </div>
                                         <div>
-                                            <span className="text-muted-foreground">{t("leavePolicy1.medical_doc_required")}: </span>
-                                            {item.medicalDocumentRequired ? t("common.yes") : t("common.no")}
-                                        </div>
-                                        <div>
-                                            <span className="text-muted-foreground">{t("leavePolicy1.advance_notice_required")}: </span>
-                                            {item.advanceNoticeRequired ? t("common.yes") : t("common.no")}
+                                            <span className="text-muted-foreground block">
+                                                {t("leavePolicy1.medical_doc_required")}
+                                            </span>
+                                            <span className="font-medium">
+                                                {item.medicalDocumentRequired
+                                                    ? t("common.yes")
+                                                    : t("common.no")}
+                                            </span>
                                         </div>
                                     </div>
                                     {item.advanceNoticeRequired && item.advanceNoticeDays.length > 0 && (
-                                        <div className="flex flex-wrap gap-2">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <span className="text-sm text-muted-foreground">
+                                                {t("leavePolicy1.notice_rules_label")}
+                                            </span>
                                             {item.advanceNoticeDays.map((rule, ruleIndex) => (
                                                 <Badge key={ruleIndex} variant="outline">
-                                                    {t("leavePolicy1.leave_days_label")}: {rule.leaveDays} | {t("leavePolicy1.apply_before_days_label")}: {rule.applyBeforeDays}
+                                                    {t("leavePolicy1.notice_rule_pill", {
+                                                        leaveDays: rule.leaveDays,
+                                                        applyBeforeDays: rule.applyBeforeDays,
+                                                    })}
                                                 </Badge>
                                             ))}
                                         </div>
@@ -649,7 +738,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                             <div className="px-6 pt-5 pb-4 space-y-4">
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
-                                        <Label>{t("leavePolicy1.leave_name")}</Label>
+                                        <RequiredLabel>{t("leavePolicy1.leave_name")}</RequiredLabel>
                                         <Input
                                             name="leaveName"
                                             value={leaveTypeFormik.values.leaveName}
@@ -659,7 +748,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                         <ErrorMessage name="leaveName" component="div" className="text-red-500 text-sm mt-1" />
                                     </div>
                                     <div>
-                                        <Label>{t("leavePolicy1.leave_code")}</Label>
+                                        <RequiredLabel>{t("leavePolicy1.leave_code")}</RequiredLabel>
                                         <Input
                                             name="leaveCode"
                                             maxLength={10}
@@ -675,7 +764,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                         <ErrorMessage name="leaveCode" component="div" className="text-red-500 text-sm mt-1" />
                                     </div>
                                     <div>
-                                        <Label>{t("leavePolicy1.paid_type_label")}</Label>
+                                        <RequiredLabel>{t("leavePolicy1.paid_type_label")}</RequiredLabel>
                                         <Select
                                             value={leaveTypeFormik.values.paidType}
                                             onValueChange={(value) => {
@@ -696,7 +785,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                         <ErrorMessage name="paidType" component="div" className="text-red-500 text-sm mt-1" />
                                     </div>
                                     <div>
-                                        <Label>{t("leavePolicy1.eligible_after_days")}</Label>
+                                        <RequiredLabel>{t("leavePolicy1.eligible_after_days")}</RequiredLabel>
                                         <Input
                                             name="eligibleAfterDays"
                                             type="number"
@@ -713,7 +802,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                         />
                                     </div>
                                     <div>
-                                        <Label>{t("leavePolicy1.number_of_days_per_year")}</Label>
+                                        <RequiredLabel>{t("leavePolicy1.number_of_days_per_year")}</RequiredLabel>
                                         <Input
                                             name="numberOfDaysPerYear"
                                             type="number"
@@ -794,57 +883,112 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                     <div className="space-y-3">
                                         <Label>{t("leavePolicy1.notice_days_heading")}</Label>
                                         {leaveTypeFormik.values.advanceNoticeDays.map((rule, index) => (
-                                            <div key={index} className="flex flex-wrap items-center gap-2">
-                                                <Input
-                                                    type="number"
-                                                    min={0.5}
-                                                    step={0.5}
-                                                    className="w-28"
-                                                    value={rule.leaveDays}
-                                                    onChange={(e) =>
-                                                        handleUpdateNoticeRule(index, "leaveDays", e.target.value)
-                                                    }
-                                                />
-                                                <Input
-                                                    type="number"
-                                                    min={1}
-                                                    step={1}
-                                                    className="w-28"
-                                                    value={rule.applyBeforeDays}
-                                                    onChange={(e) =>
-                                                        handleUpdateNoticeRule(index, "applyBeforeDays", e.target.value)
-                                                    }
-                                                />
+                                            <div key={index} className="flex flex-wrap items-start gap-2">
+                                                <div>
+                                                    <Input
+                                                        type="number"
+                                                        min={0.5}
+                                                        step={0.5}
+                                                        className="w-32"
+                                                        value={rule.leaveDays}
+                                                        onChange={(e) =>
+                                                            handleUpdateNoticeRule(index, "leaveDays", e.target.value)
+                                                        }
+                                                    />
+                                                    {savedNoticeRowErrors[index]?.leaveDays && (
+                                                        <p className="text-red-500 text-sm mt-1">
+                                                            {savedNoticeRowErrors[index].leaveDays}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                                <div>
+                                                    <Input
+                                                        type="number"
+                                                        min={1}
+                                                        step={1}
+                                                        className="min-w-[160px] w-40"
+                                                        value={rule.applyBeforeDays}
+                                                        onChange={(e) =>
+                                                            handleUpdateNoticeRule(
+                                                                index,
+                                                                "applyBeforeDays",
+                                                                e.target.value
+                                                            )
+                                                        }
+                                                    />
+                                                    {savedNoticeRowErrors[index]?.applyBeforeDays && (
+                                                        <p className="text-red-500 text-sm mt-1">
+                                                            {savedNoticeRowErrors[index].applyBeforeDays}
+                                                        </p>
+                                                    )}
+                                                </div>
                                                 <Button
                                                     type="button"
                                                     variant="lightDanger"
                                                     size="sm"
+                                                    className="mt-0.5"
                                                     onClick={() => handleRemoveNoticeRule(index)}
                                                 >
                                                     <X className="h-4 w-4" />
                                                 </Button>
                                             </div>
                                         ))}
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <Input
-                                                type="number"
-                                                min={0.5}
-                                                step={0.5}
-                                                className="w-28"
-                                                placeholder={t("leavePolicy1.leave_days_label")}
-                                                value={noticeLeaveDaysInput}
-                                                onChange={(e) => setNoticeLeaveDaysInput(e.target.value)}
-                                            />
-                                            <Input
-                                                type="number"
-                                                min={1}
-                                                step={1}
-                                                className="w-28"
-                                                placeholder={t("leavePolicy1.apply_before_days_label")}
-                                                value={noticeApplyBeforeInput}
-                                                onChange={(e) => setNoticeApplyBeforeInput(e.target.value)}
-                                            />
-                                            <Button type="button" variant="outline" size="sm" onClick={handleAddNoticeRule}>
+                                        <div className="flex flex-wrap items-start gap-2">
+                                            <div>
+                                                <Input
+                                                    type="number"
+                                                    min={0.5}
+                                                    step={0.5}
+                                                    className="w-32"
+                                                    placeholder={t("leavePolicy1.leave_days_label")}
+                                                    value={noticeLeaveDaysInput}
+                                                    onChange={(e) => {
+                                                        setNoticeLeaveDaysInput(e.target.value);
+                                                        if (noticeInputErrors.leaveDays) {
+                                                            setNoticeInputErrors((prev) => ({
+                                                                ...prev,
+                                                                leaveDays: undefined,
+                                                            }));
+                                                        }
+                                                    }}
+                                                />
+                                                {noticeInputErrors.leaveDays && (
+                                                    <p className="text-red-500 text-sm mt-1">
+                                                        {noticeInputErrors.leaveDays}
+                                                    </p>
+                                                )}
+                                            </div>
+                                            <div>
+                                                <Input
+                                                    type="number"
+                                                    min={1}
+                                                    step={1}
+                                                    className="min-w-[160px] w-40"
+                                                    placeholder={t("leavePolicy1.apply_before_days_label")}
+                                                    value={noticeApplyBeforeInput}
+                                                    onChange={(e) => {
+                                                        setNoticeApplyBeforeInput(e.target.value);
+                                                        if (noticeInputErrors.applyBeforeDays) {
+                                                            setNoticeInputErrors((prev) => ({
+                                                                ...prev,
+                                                                applyBeforeDays: undefined,
+                                                            }));
+                                                        }
+                                                    }}
+                                                />
+                                                {noticeInputErrors.applyBeforeDays && (
+                                                    <p className="text-red-500 text-sm mt-1">
+                                                        {noticeInputErrors.applyBeforeDays}
+                                                    </p>
+                                                )}
+                                            </div>
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                className="mt-0.5"
+                                                onClick={handleAddNoticeRule}
+                                            >
                                                 <Plus className="h-4 w-4" />
                                             </Button>
                                         </div>

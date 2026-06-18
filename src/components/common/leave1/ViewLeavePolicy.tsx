@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/search-input";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useQuery, useQueryClient } from "react-query";
 import { ArrowLeft, Calendar, FileText } from "lucide-react";
 import { useSearchParams } from "next/navigation";
@@ -68,6 +68,9 @@ const getLeaveYearTypeLabel = (
     }
 };
 
+const isValidObjectId = (id: string | null): boolean =>
+    !!id && /^[a-f\d]{24}$/i.test(id);
+
 const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const { navigateTo } = useAppNavigation();
     const queryClient = useQueryClient();
@@ -75,6 +78,14 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
     const { adminData } = useStore();
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const policyId = searchParams.get("id");
+    const isPolicyIdValid = isValidObjectId(policyId);
+
+    useEffect(() => {
+        if (!policyId || !isPolicyIdValid) {
+            toast.error(t("leavePolicy1.invalid_policy_id"));
+            navigateTo("leave1/list");
+        }
+    }, [policyId, isPolicyIdValid, navigateTo, t]);
 
     const [searchText, setSearchText] = useState("");
     const [searchInputValue, setSearchInputValue] = useState("");
@@ -92,7 +103,7 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
             return response?.data as PolicyDetails;
         },
         {
-            enabled: !!policyId,
+            enabled: isPolicyIdValid,
             refetchOnWindowFocus: false,
         }
     );
@@ -282,13 +293,18 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
         },
     ];
 
+    if (!isPolicyIdValid) {
+        return null;
+    }
+
     if (isLoading) {
         return <Loading />;
     }
 
     return (
         <Card className="mb-6">
-            <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
+            <CardHeader className="flex flex-row items-center justify-between border-b pb-4">
+                <h2 className="text-lg font-semibold">{t("leavePolicy1.leave_policy_details")}</h2>
                 <Button
                     type="button"
                     variant="outline"
@@ -305,7 +321,7 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
                         <div className="bg-muted/30 border-b border-border px-6 py-4">
                             <h2 className="text-xl font-semibold text-foreground flex items-center gap-2">
                                 <FileText className="w-5 h-5" />
-                                {t("leavePolicy1.leave_policy_details")}
+                                {policyData?.policyName || t("leavePolicy1.leave_policy_details")}
                             </h2>
                         </div>
                         <div className="p-6">
@@ -387,7 +403,7 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
                             isLoading={false}
                             loadingComponent={<Loading />}
                             headerDatePicker={
-                                <div className="flex flex-wrap items-center gap-2">
+                                <div className="flex flex-col gap-3 w-fit">
                                     <SearchInput
                                         placeholder={t("common.search")}
                                         value={searchInputValue}
@@ -396,36 +412,38 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
                                         onClear={handleClearSearch}
                                         className="w-[260px]"
                                     />
-                                    <Select
-                                        value={statusFilter}
-                                        onValueChange={(value) => setStatusFilter(value.trim())}
-                                    >
-                                        <SelectTrigger className="input-class text-muted h-10 w-[180px]">
-                                            <SelectValue placeholder={t("common.select_status")} />
-                                        </SelectTrigger>
-                                        <SelectContent className="z-50">
-                                            <SelectGroup>
-                                                <SelectItem value=" ">{t("common.all")}</SelectItem>
-                                                <SelectItem value="active">{t("leavePolicy1.active")}</SelectItem>
-                                                <SelectItem value="inactive">{t("leavePolicy1.inactive")}</SelectItem>
-                                            </SelectGroup>
-                                        </SelectContent>
-                                    </Select>
-                                    <Select
-                                        value={paidTypeFilter}
-                                        onValueChange={(value) => setPaidTypeFilter(value.trim())}
-                                    >
-                                        <SelectTrigger className="input-class text-muted h-10 w-[180px]">
-                                            <SelectValue placeholder={t("leavePolicy1.paid_type_label")} />
-                                        </SelectTrigger>
-                                        <SelectContent className="z-50">
-                                            <SelectGroup>
-                                                <SelectItem value=" ">{t("common.all")}</SelectItem>
-                                                <SelectItem value="paid">{t("leavePolicy1.paid")}</SelectItem>
-                                                <SelectItem value="unpaid">{t("leavePolicy1.unpaid")}</SelectItem>
-                                            </SelectGroup>
-                                        </SelectContent>
-                                    </Select>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <Select
+                                            value={statusFilter}
+                                            onValueChange={(value) => setStatusFilter(value.trim())}
+                                        >
+                                            <SelectTrigger className="input-class text-muted h-10 w-[180px]">
+                                                <SelectValue placeholder={t("common.select_status")} />
+                                            </SelectTrigger>
+                                            <SelectContent className="z-50">
+                                                <SelectGroup>
+                                                    <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                                    <SelectItem value="active">{t("leavePolicy1.active")}</SelectItem>
+                                                    <SelectItem value="inactive">{t("leavePolicy1.inactive")}</SelectItem>
+                                                </SelectGroup>
+                                            </SelectContent>
+                                        </Select>
+                                        <Select
+                                            value={paidTypeFilter}
+                                            onValueChange={(value) => setPaidTypeFilter(value.trim())}
+                                        >
+                                            <SelectTrigger className="input-class text-muted h-10 w-[180px]">
+                                                <SelectValue placeholder={t("leavePolicy1.paid_type_label")} />
+                                            </SelectTrigger>
+                                            <SelectContent className="z-50">
+                                                <SelectGroup>
+                                                    <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                                    <SelectItem value="paid">{t("leavePolicy1.paid")}</SelectItem>
+                                                    <SelectItem value="unpaid">{t("leavePolicy1.unpaid")}</SelectItem>
+                                                </SelectGroup>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
                                 </div>
                             }
                         />
