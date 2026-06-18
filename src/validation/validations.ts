@@ -2647,3 +2647,32 @@ export const adminSettingValidationSchema = (t: any) =>
          .min(30, { message: t("common_setting.profileUpdateThreshold_min") })
          .max(10080, { message: t("common_setting.profileUpdateThreshold_max") }),
    });
+
+export const profileUpdateRequestValidationSchema = (t: any) =>
+   z.object({
+      action: z.number(),
+      rejectionReason: z.string().trim().optional(),
+   }).superRefine((data, ctx) => {
+      if (data.action === 2) {
+         const reason = data.rejectionReason?.trim();
+         if (!reason) {
+            ctx.addIssue({
+               code: z.ZodIssueCode.custom,
+               message: t("profile_request.rejection_reason_required"),
+               path: ["rejectionReason"],
+            });
+         } else if (reason.length < 10) {
+            ctx.addIssue({
+               code: z.ZodIssueCode.custom,
+               message: t("profile_request.rejectionReason_too_short"),
+               path: ["rejectionReason"],
+            });
+         } else if (reason.length > 250) {
+            ctx.addIssue({
+               code: z.ZodIssueCode.custom,
+               message: t("profile_request.rejectionReason_too_long"),
+               path: ["rejectionReason"],
+            });
+         }
+      }
+   });
