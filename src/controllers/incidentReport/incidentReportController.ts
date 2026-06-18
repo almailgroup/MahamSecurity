@@ -528,7 +528,7 @@ export const updateIncidentReport = async (req: Request, res: Response) => {
                 StatusCodes.BAD_REQUEST
             );
         }
-        
+
         if (!mongoose.Types.ObjectId.isValid(incidentReportId)) {
             return await prepareErrorResponse(
                 req,
@@ -537,11 +537,11 @@ export const updateIncidentReport = async (req: Request, res: Response) => {
                 StatusCodes.BAD_REQUEST
             );
         }
-        
+
         const incident = await IncidentReport.findOne({
             _id: incidentReportId,
             isDeleted: 0,
-            createdBy: userId,
+            createdById: userId,
         });
 
         if (!incident) {
@@ -611,7 +611,7 @@ export const deleteIncidentReport = async (req: Request, res: Response) => {
                 StatusCodes.BAD_REQUEST
             );
         }
-        
+
         if (!mongoose.Types.ObjectId.isValid(incidentReportId)) {
             return await prepareErrorResponse(
                 req,
@@ -626,7 +626,7 @@ export const deleteIncidentReport = async (req: Request, res: Response) => {
         const incident = await IncidentReport.findOne({
             _id: incidentReportId,
             isDeleted: 0,
-            createdBy: userId,
+            createdById: userId,
         });
 
         if (!incident) {
@@ -726,7 +726,7 @@ export const listIncidentReports = async (req: Request, res: Response) => {
                 .skip(skip)
                 .limit(limit)
                 .lean(),
-        
+
             IncidentReport.countDocuments(matchCondition),
         ]);
 
