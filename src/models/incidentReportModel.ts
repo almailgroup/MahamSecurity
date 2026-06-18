@@ -20,6 +20,11 @@ export interface incidentReportModelDoc {
     document?: IncidentDocument[] | null;
     address: {
         fullAddress: string;
+        displayAddress: string;
+        street: string;
+        city: string;
+        zipCode: string;
+        state: string;
         country: string;
     };
     location: {
@@ -90,7 +95,13 @@ const incidentReportSchema = new Schema<incidentReportModelDoc>(
         },
         address: {
             fullAddress: { type: String, trim: true,default: "" },
+            displayAddress: { type: String, trim: true, default: "" },
+            street: { type: String, trim: true, default: "" },
+            city: { type: String, trim: true, default: "" },
+            zipCode: { type: String, trim: true, default: "" },
+            state: { type: String, trim: true, default: "" },
             country: { type: String, trim: true, default: "" },
+
         },
         location: {
             type: { default: "Point", type: String, },
