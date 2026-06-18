@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { EyeIcon, MessageSquareText, Plus, Edit, Trash2 } from "lucide-react";
@@ -123,6 +123,23 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
     const [selectedReport, setSelectedReport] = useState<IncidentReportPayload | null>(null);
     const [viewReport, setViewReport] = useState<IncidentReportPayload | null>(null);
     const [editReport, setEditReport] = useState<IncidentReportPayload | null>(null);
+
+    useEffect(() => {
+        const layoutFooter = document.querySelector(".main-layout-wrapper > footer");
+        if (!layoutFooter) {
+            return;
+        }
+
+        if (openReportModal) {
+            layoutFooter.classList.add("hidden");
+        } else {
+            layoutFooter.classList.remove("hidden");
+        }
+
+        return () => {
+            layoutFooter.classList.remove("hidden");
+        };
+    }, [openReportModal]);
 
     const useStore = useAuthStore();
     const { adminData } = useStore();

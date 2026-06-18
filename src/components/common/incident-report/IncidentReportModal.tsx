@@ -3,6 +3,7 @@
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft } from "lucide-react";
+import Footer from "@/components/layout/Footer";
 import type { IncidentReportPayload } from "@/actions/incidentReportTypes";
 import type { GuardOption } from "@/components/common/guard/GuardSearchSelect";
 import IncidentReportForm from "./IncidentReportForm";
@@ -69,6 +70,16 @@ const IncidentReportModal = ({
                         onSuccess={handleSuccess}
                     />
                 </div>
+
+                {/*
+                Guard frontend page-specific footer (plain copyright bar):
+                <footer className="border-t px-4 py-3 text-center text-xs text-muted-foreground shrink-0 bg-white dark:bg-background">
+                    <p>
+                        Copyright {new Date().getFullYear()} © Elaunch Solution Pvt. Ltd
+                    </p>
+                </footer>
+                */}
+                <Footer className="lg:ms-0 shrink-0" />
             </DialogContent>
         </Dialog>
     );
