@@ -325,26 +325,36 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
                                     }
                                 />
                                 {policyData?.leaveYearType === "financial" && (
-                                    <>
-                                        <FormField
-                                            icon={Calendar}
-                                            label={t("leavePolicy1.financial_year_start")}
-                                            value={formatDateInTimezone(
-                                                policyData?.financialYearStart,
-                                                adminData?.attendanceTimezone,
-                                                "DD/MM/YYYY"
-                                            )}
-                                        />
-                                        <FormField
-                                            icon={Calendar}
-                                            label={t("leavePolicy1.financial_year_end")}
-                                            value={formatDateInTimezone(
-                                                policyData?.financialYearEnd,
-                                                adminData?.attendanceTimezone,
-                                                "DD/MM/YYYY"
-                                            )}
-                                        />
-                                    </>
+                                    <div className="bg-card rounded-xl p-6 shadow-sm border border-border hover:shadow-md transition-all duration-200">
+                                        <div className="flex items-center gap-3 mb-3">
+                                            <Calendar className="w-5 h-5 text-blue-600" />
+                                            <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide">
+                                                {t("leavePolicy1.financial_year_dates")}
+                                            </label>
+                                        </div>
+                                        <div className="space-y-2 text-lg font-medium">
+                                            <p>
+                                                <span className="text-muted-foreground text-sm font-semibold uppercase tracking-wide mr-2">
+                                                    {t("leavePolicy1.start_date")}:
+                                                </span>
+                                                {formatDateInTimezone(
+                                                    policyData?.financialYearStart,
+                                                    adminData?.attendanceTimezone,
+                                                    "DD/MM/YYYY"
+                                                ) || "-"}
+                                            </p>
+                                            <p>
+                                                <span className="text-muted-foreground text-sm font-semibold uppercase tracking-wide mr-2">
+                                                    {t("leavePolicy1.end_date")}:
+                                                </span>
+                                                {formatDateInTimezone(
+                                                    policyData?.financialYearEnd,
+                                                    adminData?.attendanceTimezone,
+                                                    "DD/MM/YYYY"
+                                                ) || "-"}
+                                            </p>
+                                        </div>
+                                    </div>
                                 )}
                                 <FormField
                                     icon={Calendar}

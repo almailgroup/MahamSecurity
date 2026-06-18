@@ -77,7 +77,7 @@ export const leaveTypeValidationSchema = (t: (key: string) => string) =>
                 ctx.addIssue({
                     code: z.ZodIssueCode.custom,
                     path: ["advanceNoticeDays"],
-                    message: t("leavePolicy1.notice_rules_required"),
+                    message: t("leavePolicy1.notice_rules_min_one"),
                 });
             }
         });

@@ -2,6 +2,14 @@
 
 import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/search-input";
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
 import { EyeIcon, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
@@ -19,7 +27,7 @@ type LeavePolicyRecord = {
     _id: string;
     policyName: string;
     leaveYearType: "calendar" | "financial" | "anniversary";
-    numberOfDaysPerYear: number;
+    totalLeaves: number;
 };
 
 const getLeaveYearTypeLabel = (
@@ -42,6 +50,7 @@ const LeaveList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const { navigateTo } = useAppNavigation();
     const [searchText, setSearchText] = useState("");
     const [searchInputValue, setSearchInputValue] = useState("");
+    const [leaveYearTypeFilter, setLeaveYearTypeFilter] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [total, setTotal] = useState(0);
@@ -51,15 +60,19 @@ const LeaveList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
 
     const { data: policyData, isLoading } = useQuery(
         useMemo(
-            () => ["leavePoliciesV2List", currentPage, limit, searchText],
-            [currentPage, limit, searchText]
+            () => ["leavePoliciesV2List", currentPage, limit, searchText, leaveYearTypeFilter],
+            [currentPage, limit, searchText, leaveYearTypeFilter]
         ),
         async () => {
-            const params = {
+            const params: Record<string, string | number> = {
                 page: currentPage,
                 limit,
                 search: searchText,
             };
+            const trimmedFilter = leaveYearTypeFilter.trim();
+            if (trimmedFilter) {
+                params.leaveYearType = trimmedFilter;
+            }
             const response = await getLeavePoliciesApi(params);
             if (response?.status === 2) {
                 handleApiError(response);
@@ -122,32 +135,34 @@ const LeaveList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
             cell: ({ row }) => <div>{getLeaveYearTypeLabel(row.original.leaveYearType, t)}</div>,
         },
         {
-            accessorKey: "numberOfDaysPerYear",
-            header: t("leavePolicy1.number_of_days_per_year"),
+            accessorKey: "totalLeaves",
+            header: t("leavePolicy1.total_leaves"),
             cell: ({ row }) => (
-                <div>{convertToArabicNumerals(String(row.original.numberOfDaysPerYear ?? 0), lng)}</div>
+                <div>{convertToArabicNumerals(String(row.original.totalLeaves ?? 0), lng)}</div>
             ),
         },
         {
             id: "actions",
-            header: t("leavePolicy1.actions"),
+            header: () => <div className="text-center w-full">{t("leavePolicy1.actions")}</div>,
             cell: ({ row }) => (
-                <TooltipProvider>
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <Button
-                                size="icon-sm"
-                                variant="lightSecondary"
-                                onClick={() => handleViewPolicy(row.original._id)}
-                            >
-                                <EyeIcon size={20} />
-                            </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                            <p>{t("guard_module.view")}</p>
-                        </TooltipContent>
-                    </Tooltip>
-                </TooltipProvider>
+                <div className="flex items-center justify-center">
+                    <TooltipProvider>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Button
+                                    size="icon-sm"
+                                    variant="lightSecondary"
+                                    onClick={() => handleViewPolicy(row.original._id)}
+                                >
+                                    <EyeIcon size={20} />
+                                </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                <p>{t("guard_module.view")}</p>
+                            </TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
+                </div>
             ),
         },
     ];
@@ -167,14 +182,37 @@ const LeaveList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
             isLoading={isLoading}
             loadingComponent={<Loading />}
             headerDatePicker={
-                <SearchInput
-                    placeholder={t("common.search")}
-                    value={searchInputValue}
-                    onChange={setSearchInputValue}
-                    onSearch={submitSearch}
-                    onClear={handleClearSearch}
-                    className="w-[260px]"
-                />
+                <div className="flex flex-col gap-3 w-fit">
+                    <SearchInput
+                        placeholder={t("common.search")}
+                        value={searchInputValue}
+                        onChange={setSearchInputValue}
+                        onSearch={submitSearch}
+                        onClear={handleClearSearch}
+                        className="w-[260px]"
+                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Select
+                            value={leaveYearTypeFilter}
+                            onValueChange={(value) => {
+                                setLeaveYearTypeFilter(value.trim());
+                                setCurrentPage(1);
+                            }}
+                        >
+                            <SelectTrigger className="input-class text-muted h-10 w-[200px]">
+                                <SelectValue placeholder={t("leavePolicy1.leave_year_type")} />
+                            </SelectTrigger>
+                            <SelectContent className="z-50">
+                                <SelectGroup>
+                                    <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                    <SelectItem value="calendar">{t("leavePolicy1.calendar_year")}</SelectItem>
+                                    <SelectItem value="financial">{t("leavePolicy1.financial_year")}</SelectItem>
+                                    <SelectItem value="anniversary">{t("leavePolicy1.anniversary")}</SelectItem>
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                </div>
             }
             headerActions={
                 <Button type="button" onClick={() => navigateTo("leave1/add")} className="shrink-0">
