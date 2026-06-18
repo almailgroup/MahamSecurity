@@ -24,13 +24,13 @@ import Swal from "sweetalert2";
 import IncidentReportModal from "./IncidentReportModal";
 import IncidentReportResponseModal from "./IncidentReportResponseModal";
 import IncidentReportViewResponseModal from "./IncidentReportViewResponseModal";
-import IncidentReportStatusBadge from "./IncidentReportStatusBadge";
+import { Badge } from "@/components/ui/badge";
 import {
     canDeleteSiteIncidentReport,
     canEditSiteIncidentReport,
+    getIncidentReportStatusInfo,
     hasIncidentReportResponse,
     isIncidentReportClosedByCompany,
-    resolveIncidentReportResponseStatusValue,
 } from "./incidentReportStatus";
 import { resolveSiteCompanyId, resolveSiteCompanyName } from "./incidentReportAddress";
 import { resolveIncidentReportMutationErrorMessage } from "./incidentReportMutationErrors";
@@ -342,7 +342,7 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
                       accessorKey: "site.name",
                       header: t("site.site_name"),
                       cell: ({ row }: { row: { original: IncidentReportPayload } }) => (
-                          <div>{row.original.site?.name || "-"}</div>
+                          <div>{row.original.site?.name || row.original.siteId?.name || "-"}</div>
                       ),
                   } as ColumnDef<IncidentReportPayload>,
               ]
@@ -350,7 +350,14 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
         {
             accessorKey: "guard.name",
             header: t("guard_module.guard_name"),
-            cell: ({ row }) => <div>{row.original.guard?.name || row.original.user?.name || "-"}</div>,
+            cell: ({ row }) => (
+                <div>
+                    {row.original.guard?.name ||
+                        row.original.guardId?.name ||
+                        row.original.user?.name ||
+                        "-"}
+                </div>
+            ),
         },
         {
             accessorKey: "title",
@@ -380,17 +387,23 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
         },
         {
             id: "siteStatus",
-            accessorFn: (row) => resolveIncidentReportResponseStatusValue(row.siteResponse),
+            accessorFn: (row) => row.siteResponse?.action ?? "",
             header: t("incident_report.site_status"),
             enableSorting: true,
-            cell: ({ row }) => <IncidentReportStatusBadge response={row.original.siteResponse} t={t} />,
+            cell: ({ row }) => {
+                const statusInfo = getIncidentReportStatusInfo(row.original.siteResponse?.action, t);
+                return <Badge variant={statusInfo.variants as any}>{statusInfo.label}</Badge>;
+            },
         },
         {
             id: "companyStatus",
-            accessorFn: (row) => resolveIncidentReportResponseStatusValue(row.companyResponse),
+            accessorFn: (row) => row.companyResponse?.action ?? "",
             header: t("incident_report.company_status"),
             enableSorting: true,
-            cell: ({ row }) => <IncidentReportStatusBadge response={row.original.companyResponse} t={t} />,
+            cell: ({ row }) => {
+                const statusInfo = getIncidentReportStatusInfo(row.original.companyResponse?.action, t);
+                return <Badge variant={statusInfo.variants as any}>{statusInfo.label}</Badge>;
+            },
         },
         {
             id: "actions",
@@ -427,7 +440,7 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
                                     <p>{t("general_module.view")}</p>
                                 </TooltipContent>
                             </Tooltip>
-                            {!isClosedByCompany && (
+                            {(hasResponse || !isClosedByCompany) && (
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <Button
@@ -578,9 +591,11 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
                     open={openReportModal}
                     close={handleCloseReportModal}
                     editData={editReport}
-                    siteId={editReport?.site?._id || siteId}
+                    siteId={editReport?.site?._id || editReport?.siteId?._id || siteId}
                     companyId={
-                        editReport?.companyId ||
+                        (typeof editReport?.companyId === "string"
+                            ? editReport.companyId
+                            : editReport?.companyId?._id) ||
                         editReport?.company?._id ||
                         editReport?.company?.companyId ||
                         companyId

@@ -107,11 +107,16 @@ export const resolveIncidentReportResponseStatusValue = (
     return String(action);
 };
 
-export const hasIncidentReportResponse = (responseData?: IncidentReportResponse) =>
-    Boolean(
-        responseData?.response?.trim() ||
+export const hasIncidentReportResponse = (responseData?: IncidentReportResponse) => {
+    const action = normalizeStatusKey(responseData?.action);
+    const hasAction = Boolean(action && action !== IncidentReportStatus.PENDING.toLowerCase());
+
+    return Boolean(
+        hasAction ||
+            responseData?.response?.trim() ||
             (Array.isArray(responseData?.document) && responseData.document.length > 0)
     );
+};
 
 export const isIncidentReportClosedByCompany = (report: IncidentReportPayload): boolean => {
     const companyAction = normalizeStatusKey(report.companyResponse?.action);

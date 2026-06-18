@@ -52,8 +52,24 @@ export interface IncidentReportPayload {
     createdByType?: number;
     createdById?: string;
     document?: IncidentReportDocument[] | string[];
-    companyId?: string;
-    guardId?: string;
+    companyId?: string | {
+        _id?: string;
+        name?: string;
+        email?: string;
+        userType?: number;
+    };
+    guardId?: string | {
+        _id?: string;
+        name?: string;
+        email?: string;
+        userType?: number;
+    };
+    siteId?: {
+        _id?: string;
+        name?: string;
+        email?: string;
+        userType?: number;
+    };
     site?: {
         _id?: string;
         name?: string;

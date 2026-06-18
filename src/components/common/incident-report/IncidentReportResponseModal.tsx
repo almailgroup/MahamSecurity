@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ChevronLeft } from "lucide-react";
 import type { IncidentReportPayload } from "@/actions/incidentReportTypes";
 import IncidentReportResponseForm from "./IncidentReportResponseForm";
-import { isIncidentReportClosedByCompany } from "./incidentReportStatus";
+import { hasIncidentReportResponse, isIncidentReportClosedByCompany } from "./incidentReportStatus";
 
 interface IncidentReportResponseModalProps {
     open: boolean;
@@ -31,6 +31,7 @@ const IncidentReportResponseModal = ({
         ? t("incident_report.site_response")
         : t("incident_report.company_response");
     const isClosedByCompany = isIncidentReportClosedByCompany(report);
+    const hasResponse = hasIncidentReportResponse(responseData);
 
     const handleSuccess = () => {
         onSuccess();
@@ -52,7 +53,7 @@ const IncidentReportResponseModal = ({
                     <h4 className="text-xs font-semibold text-muted-foreground tracking-wider uppercase mb-4">
                         {responseTitle}
                     </h4>
-                    {isClosedByCompany ? (
+                    {isClosedByCompany && !hasResponse ? (
                         <p className="text-sm text-muted-foreground">
                             {t("incident_report.closed_by_company_no_response")}
                         </p>

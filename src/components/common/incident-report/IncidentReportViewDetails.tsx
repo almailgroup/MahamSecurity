@@ -23,13 +23,13 @@ const IncidentReportViewDetails = ({
 }: IncidentReportViewDetailsProps) => {
     const statusInfo = getIncidentReportStatusInfo(report.status, t);
     const title = report.title || report.subject || "-";
-    const employeeName = report.guard?.name || report.user?.name || "-";
+    const employeeName = report.guard?.name || report.guardId?.name || report.user?.name || "-";
 
     return (
         <div className="space-y-1">
             {showSiteName && (
                 <IncidentReportDetailRow label={t("site.site_name")}>
-                    {report.site?.name || "-"}
+                    {report.site?.name || report.siteId?.name || "-"}
                 </IncidentReportDetailRow>
             )}
 
