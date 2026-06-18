@@ -71,7 +71,6 @@ export const getIncidentReportActionLabel = (
 
 export const INCIDENT_ACTION_OPTIONS = [
     IncidentActionStatus.PENDING,
-    IncidentActionStatus.OPEN,
     IncidentActionStatus.UNDER_INVESTIGATION,
     IncidentActionStatus.CLOSE,
 ] as const;
