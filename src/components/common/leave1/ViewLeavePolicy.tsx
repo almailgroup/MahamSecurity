@@ -2,9 +2,9 @@
 
 import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/search-input";
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, type ComponentType } from "react";
 import { useQuery, useQueryClient } from "react-query";
-import { ArrowLeft, Calendar, FileText } from "lucide-react";
+import { ArrowLeft, Calendar, FileText, List } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
@@ -27,7 +27,24 @@ import { Badge } from "@/components/ui/badge";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
 import Swal from "sweetalert2";
 import { toast } from "react-toastify";
-import React from "react";
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/dialog";
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
+
+type AdvanceNoticeDay = {
+    leaveDays: number;
+    applyBeforeDays: number;
+};
 
 type LeaveTypeRecord = {
     _id: string;
@@ -40,6 +57,7 @@ type LeaveTypeRecord = {
     carryForwardDays: number;
     medicalDocumentRequired: boolean;
     advanceNoticeRequired: boolean;
+    advanceNoticeDays?: AdvanceNoticeDay[];
 };
 
 type PolicyDetails = {
@@ -91,6 +109,20 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
     const [searchInputValue, setSearchInputValue] = useState("");
     const [statusFilter, setStatusFilter] = useState("");
     const [paidTypeFilter, setPaidTypeFilter] = useState("");
+    const [noticeRulesModalOpen, setNoticeRulesModalOpen] = useState(false);
+    const [selectedNoticeLeaveType, setSelectedNoticeLeaveType] = useState<LeaveTypeRecord | null>(null);
+
+    const handleCloseNoticeRulesModal = () => {
+        setNoticeRulesModalOpen(false);
+        setSelectedNoticeLeaveType(null);
+    };
+
+    useHeadlessDialogEscapeClose(noticeRulesModalOpen, handleCloseNoticeRulesModal);
+
+    const handleOpenNoticeRulesModal = (leaveType: LeaveTypeRecord) => {
+        setSelectedNoticeLeaveType(leaveType);
+        setNoticeRulesModalOpen(true);
+    };
 
     const { data: policyData, isLoading, refetch } = useQuery(
         useMemo(() => ["leavePolicyV2Details", policyId], [policyId]),
@@ -178,7 +210,7 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
         label,
         value,
     }: {
-        icon?: React.ComponentType<{ className?: string }>;
+        icon?: ComponentType<{ className?: string }>;
         label: string;
         value: string | undefined;
     }) => (
@@ -285,9 +317,30 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
                     </Badge>
                 );
                 return (
-                    <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
-                        {badgeElement}
-                    </button>
+                    <div className="flex items-center gap-1">
+                        {data.advanceNoticeRequired && (
+                            <TooltipProvider>
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button
+                                            type="button"
+                                            size="icon-sm"
+                                            variant="lightSecondary"
+                                            onClick={() => handleOpenNoticeRulesModal(data)}
+                                        >
+                                            <List size={18} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("leavePolicy1.view_notice_rules")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            </TooltipProvider>
+                        )}
+                        <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
+                            {badgeElement}
+                        </button>
+                    </div>
                 );
             },
         },
@@ -450,6 +503,47 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
                     </div>
                 </div>
             </CardContent>
+
+            {selectedNoticeLeaveType && (
+                <Dialog
+                    open={noticeRulesModalOpen}
+                    onOpenChange={(open) => !open && handleCloseNoticeRulesModal()}
+                >
+                    <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+                        <DialogHeader>
+                            <DialogTitle>
+                                {t("leavePolicy1.view_notice_rules")} — {selectedNoticeLeaveType.leaveName}
+                            </DialogTitle>
+                        </DialogHeader>
+                        <div className="px-6 pb-6">
+                            {(selectedNoticeLeaveType.advanceNoticeDays ?? []).length > 0 ? (
+                                <div className="border border-border rounded-lg overflow-hidden">
+                                    <div className="grid grid-cols-2 gap-4 bg-muted/40 px-4 py-3 text-sm font-semibold text-muted-foreground">
+                                        <div>{t("leavePolicy1.leave_days_label")}</div>
+                                        <div>{t("leavePolicy1.apply_before_days_label")}</div>
+                                    </div>
+                                    <div className="divide-y divide-border">
+                                        {(selectedNoticeLeaveType.advanceNoticeDays ?? []).map((rule, index) => (
+                                            <div key={index} className="grid grid-cols-2 gap-4 px-4 py-3 text-sm">
+                                                <div>
+                                                    {convertToArabicNumerals(String(rule.leaveDays), lng)}
+                                                </div>
+                                                <div>
+                                                    {convertToArabicNumerals(String(rule.applyBeforeDays), lng)}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            ) : (
+                                <p className="text-sm text-muted-foreground">
+                                    {t("leavePolicy1.notice_rules_required")}
+                                </p>
+                            )}
+                        </div>
+                    </DialogContent>
+                </Dialog>
+            )}
         </Card>
     );
 };
