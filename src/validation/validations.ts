@@ -2560,12 +2560,7 @@ export const IncidentReportValidationSchema = (t: any) =>
             .max(2000, { message: t("incident_report.description_max") })
             .refine((val) => val !== "", { message: t("incident_report.description_required") })
             .refine((val) => val.length >= 5, { message: t("incident_report.description_min") }),
-         address: z
-            .string()
-            .trim()
-            .max(255, { message: t("site.address_max_length") })
-            .refine((val) => val !== "", { message: t("incident_report.full_address_required") })
-            .refine((val) => val.length >= 2, { message: t("site.address_min") }),
+         address: z.string().trim().optional(),
          latitude: z.string().optional(),
          longitude: z.string().optional(),
       })
