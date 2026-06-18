@@ -1841,6 +1841,8 @@
     "requested_value": "अनुरोधित मान",
     "rejection_reason": "अस्वीकृति का कारण",
     "rejection_reason_required": "कृपया अस्वीकृति का कारण प्रदान करें।",
+    "rejectionReason_too_short": "अस्वीकृति का कारण कम से कम 10 अक्षर का होना चाहिए।",
+    "rejectionReason_too_long": "अस्वीकृति का कारण 250 अक्षरों से अधिक नहीं हो सकता।",
     "approve_success": "प्रोफ़ाइल अपडेट अनुरोध सफलतापूर्वक स्वीकृत किया गया",
     "reject_success": "प्रोफ़ाइल अपडेट अनुरोध सफलतापूर्वक अस्वीकृत किया गया",
     "approve_confirm_title": "क्या आप सुनिश्चित हैं?",

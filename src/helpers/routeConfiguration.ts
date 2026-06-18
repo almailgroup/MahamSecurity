@@ -152,7 +152,7 @@ export const routeArray = [
    },
    {
       routeName: "/scheduling/employee-availability",
-      permissionName: [{ company: ["scheduling_list"] }],
+      permissionName: [{ company: ["employee_availability_list"] }],
       userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
    },
    {

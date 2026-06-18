@@ -1839,6 +1839,8 @@
     "requested_value": "درخواست کردہ قدر",
     "rejection_reason": "مسترد کرنے کی وجہ",
     "rejection_reason_required": "برائے مہربانی مسترد کرنے کی وجہ فراہم کریں۔",
+    "rejectionReason_too_short": "مسترد ہونے کی وجہ کم از کم 10 حروف کی ہونی چاہیے۔",
+    "rejectionReason_too_long": "مسترد کرنے کی وجہ 250 حروف سے زیادہ نہیں ہو سکتی۔",
     "approve_success": "پروفائل اپ ڈیٹ کی درخواست کامیابی کے ساتھ منظور کر لی گئی",
     "reject_success": "پروفائل اپ ڈیٹ کی درخواست کامیابی کے ساتھ مسترد کر دی گئی",
     "approve_confirm_title": "کیا آپ کو یقین ہے؟",

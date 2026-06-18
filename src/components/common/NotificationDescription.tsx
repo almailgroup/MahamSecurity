@@ -197,10 +197,14 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({ notificatio
         return translatedText !== "notification.sosResponse" ? translatedText : defaultText;
       }
 
-      case NotificationType.PROFILE_UPDATE_REQUESTED:
-      case NotificationType.PROFILE_UPDATE_APPROVED:
-      case NotificationType.PROFILE_UPDATE_REJECTED:
-      case NotificationType.PROFILE_UPDATE_ESCALATED: {
+      case NotificationType.PROFILE_UPDATE_REQUESTED: {
+        const senderName = notification?.sender?.name || "Someone";
+        if (notification?.senderType === UserType.GUARD) {
+          return t("notification.profileUpdateRequestedGuard", { guard: senderName });
+        } else if (notification?.senderType === UserType.SITES) {
+          const guard = notification?.guardDetails?.name || "Guard";
+          return t("notification.profileUpdateRequestedSite", { guard });
+        }
         return notification?.message || "";
       }
 
@@ -235,6 +239,11 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({ notificatio
           sender: senderName,
           title: report?.title || report?.subject || "",
         });
+      }
+      
+      case NotificationType.PROFILE_UPDATE_ESCALATED: {
+        const guard = notification?.guardDetails?.name || "Guard";
+        return t("notification.profileUpdateEscalated", { guard });
       }
 
       default:

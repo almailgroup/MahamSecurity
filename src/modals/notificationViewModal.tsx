@@ -18,7 +18,7 @@ interface Props {
    open: boolean;
    close: () => void;
    notificationData: any | null;
-   t: (key: string) => string;
+   t: (key: string, options?: any) => string;
 }
 
 const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) => {
@@ -463,12 +463,37 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
       );
    };
 
+   const getProfileUpdateMessage = () => {
+      if (!notificationData) return "";
+      const senderName = notificationData?.sender?.name || "Someone";
+
+      switch (notificationData.notificationType) {
+         case NotificationType.PROFILE_UPDATE_REQUESTED: {
+            if (notificationData?.senderType === UserType.GUARD) {
+               return t("notification.profileUpdateRequestedGuard", { guard: senderName });
+            } else if (notificationData?.senderType === UserType.SITES) {
+               const guard = notificationData?.guardDetails?.name || "Guard";
+               return t("notification.profileUpdateRequestedSite", { guard });
+            }
+            return notificationData?.message || "";
+         }
+
+          case NotificationType.PROFILE_UPDATE_ESCALATED: {
+             const guard = notificationData?.guardDetails?.name || "Guard";
+             return t("notification.profileUpdateEscalated", { guard });
+          }
+
+         default:
+            return notificationData?.message || "";
+      }
+   };
+
    const renderProfileUpdateContent = () => {
       return (
          <>
             <div className="flex">
                <div className="text-sm font-medium w-1/2 text-muted">{t("notification.message")}</div>
-               <div className="w-1/2">{notificationData?.message ?? "-"}</div>
+               <div className="w-1/2">{getProfileUpdateMessage() || "-"}</div>
             </div>
             {notificationData?.sender?.name && (
                <div className="flex">
