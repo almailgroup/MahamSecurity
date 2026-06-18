@@ -86,6 +86,7 @@ export const leaveTypeValidationSchema = (t: (key: string) => string) =>
                         invalid_type_error: t("leavePolicy1.eligible_after_days_required"),
                     })
                     .min(0, { message: t("leavePolicy1.eligible_after_days_required") })
+                    .max(732, { message: t("leavePolicy1.eligible_after_days_max") })
                     .int({ message: t("leavePolicy1.eligible_after_days_required") })
             ),
             numberOfDaysPerYear: z.preprocess(
@@ -118,15 +119,30 @@ export const leaveTypeValidationSchema = (t: (key: string) => string) =>
                 z.object({
                     leaveDays: z.coerce
                         .number()
-                        .min(0.5, { message: t("leavePolicy1.leave_days_field_min") }),
+                        .min(0.5, { message: t("leavePolicy1.leave_days_field_min") })
+                        .max(366, { message: t("leavePolicy1.leave_days_field_max") }),
                     applyBeforeDays: z.coerce
                         .number()
                         .min(1, { message: t("leavePolicy1.apply_before_field_min") })
+                        .max(366, { message: t("leavePolicy1.apply_before_field_max") })
                         .int({ message: t("leavePolicy1.apply_before_field_min") }),
                 })
             ),
         })
         .superRefine((data, ctx) => {
+            const daysPerYear = Number(data.numberOfDaysPerYear);
+            const carryForwardDays = Number(data.carryForwardDays);
+            if (
+                !Number.isNaN(daysPerYear) &&
+                !Number.isNaN(carryForwardDays) &&
+                carryForwardDays > daysPerYear
+            ) {
+                ctx.addIssue({
+                    code: z.ZodIssueCode.custom,
+                    path: ["carryForwardDays"],
+                    message: t("leavePolicy1.carry_forward_exceeds_days_per_year"),
+                });
+            }
             if (data.advanceNoticeRequired === true && data.advanceNoticeDays.length === 0) {
                 ctx.addIssue({
                     code: z.ZodIssueCode.custom,
