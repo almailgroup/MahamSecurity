@@ -5,8 +5,7 @@
   "main": "index.ts",
   "scripts": {
     "start": "cross-env tsx watch src/server.ts",
-    "start:prod": "cross-env tsx src/server.ts",
-    "cleanup:permissions": "tsx src/scripts/deleteSubAdminGuardSitePermissions.ts"
+    "start:prod": "cross-env tsx src/server.ts"
   },
   "keywords": [],
   "author": "",

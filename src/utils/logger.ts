@@ -1,12 +1,8 @@
 import winston from "winston";
 import DailyRotateFile from "winston-daily-rotate-file";
 import path from "path";
-import fs from "fs";
 import { createDirectoryIfNotExists } from "./common";
-
-// Ensure logs directory exists
-const logDirectory = path.join(process.cwd(), "logs");
-createDirectoryIfNotExists(logDirectory);
+import { ENV } from "./config/envConfig";
 
 const logFormat = winston.format.combine(
   winston.format.timestamp({ format: "YYYY-MM-DD HH:mm:ss" }),
@@ -19,10 +15,19 @@ const logFormat = winston.format.combine(
   })
 );
 
-export const logger = winston.createLogger({
-  level: "info",
-  format: logFormat,
-  transports: [
+const isProductionOrStaging = ENV.NODE_ENV === "production" || ENV.NODE_ENV === "staging";
+
+const transports: winston.transport[] = [
+  new winston.transports.Console({
+    format: winston.format.combine(winston.format.colorize(), logFormat),
+  }),
+];
+
+if (isProductionOrStaging) {
+  const logDirectory = path.join(process.cwd(), "logs");
+  createDirectoryIfNotExists(logDirectory);
+
+  transports.push(
     new DailyRotateFile({
       dirname: logDirectory,
       filename: "application-%DATE%.log",
@@ -30,10 +35,12 @@ export const logger = winston.createLogger({
       zippedArchive: true,
       maxSize: "20m",
       maxFiles: "14d", // keep logs for 14 days
-    }),
-    // We can also log to console in dev mode
-    new winston.transports.Console({
-      format: winston.format.combine(winston.format.colorize(), logFormat),
-    }),
-  ],
+    })
+  );
+}
+
+export const logger = winston.createLogger({
+  level: "info",
+  format: logFormat,
+  transports,
 });

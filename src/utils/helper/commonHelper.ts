@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import phone from "phone";
-import { Guard } from "../../models/guardModel";
+import { Types } from "mongoose";
+import { guardNumberExistsInCompany } from "./userHelper";
 
 const GUARD_NUMBER_PREFIX = "EMP";
 const GUARD_NUMBER_DIGIT_LENGTH = 6;
@@ -71,11 +72,13 @@ const formatRandomGuardNumber = (): string => {
   return `${GUARD_NUMBER_PREFIX}${String(randomDigits).padStart(GUARD_NUMBER_DIGIT_LENGTH, "0")}`;
 };
 
-/** Globally unique guard number: EMP + 6 random digits (not scoped to company). */
-export const generateUniqueNumber = async (): Promise<string> => {
+/** Company-scoped unique guard number: EMP + 6 random digits (checked via User.companyId). */
+export const generateUniqueNumber = async (
+  companyId: string | Types.ObjectId
+): Promise<string> => {
   for (let attempt = 0; attempt < GUARD_NUMBER_GENERATION_MAX_ATTEMPTS; attempt += 1) {
     const candidate = formatRandomGuardNumber();
-    const exists = await Guard.exists({ guardNumber: candidate });
+    const exists = await guardNumberExistsInCompany(companyId, candidate);
     if (!exists) {
       return candidate;
     }

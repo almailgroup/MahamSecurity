@@ -34,6 +34,7 @@ import { User } from "../../models/userModel";
 import {
   buildEmployeeAvailabilityRows,
   filterEmployeeAvailabilityRows,
+  sortEmployeeAvailabilityRowsByDaysLeft,
 } from "../../utils/helper/employeeAvailabilityHelper";
 
 const toUtcStartOfLocalDay = (dateValue: string | Date, timezone: string) =>
@@ -1210,8 +1211,26 @@ async function getEmployeeAvailability(req: Request, res: Response) {
     const companyTimezone = await getCompanyAttendanceTimezone(companyId);
     const search = (req.query.search as string)?.trim();
     const daysLeftParam = (req.query.daysLeft as string)?.trim();
+    const exactDaysLeftParam = (req.query.exactDaysLeft as string)?.trim();
     const page = parseInt(req.query.page as string);
     const limit = parseInt(req.query.limit as string);
+
+    const parsedExactDaysLeft = exactDaysLeftParam
+      ? parseInt(exactDaysLeftParam, 10)
+      : NaN;
+    const hasExactDaysLeft =
+      exactDaysLeftParam !== undefined &&
+      exactDaysLeftParam !== "" &&
+      !isNaN(parsedExactDaysLeft);
+
+    // daysLeft and exactDaysLeft both filter expiring/gap rows by days remaining (<= N).
+    // exactDaysLeft is kept for portal compatibility; exact-day matching is applied client-side.
+    const effectiveDaysLeftFilter = daysLeftParam
+      ? daysLeftParam
+      : hasExactDaysLeft
+        ? String(parsedExactDaysLeft)
+        : undefined;
+    const useExactDaysMatch = false;
 
     const guards = await User.find({
       companyId,
@@ -1295,13 +1314,33 @@ async function getEmployeeAvailability(req: Request, res: Response) {
       leavesByGuard,
       weekOffDaysByGuard
     );
-    rows = filterEmployeeAvailabilityRows(rows, search, daysLeftParam);
-    rows = rows.filter(
-      (g) =>
-        g.status === "free" ||
-        g.status === "gap" ||
-        (g.daysLeft !== null && g.daysLeft >= 1 && g.daysLeft <= 7)
+    rows = filterEmployeeAvailabilityRows(
+      rows,
+      search,
+      effectiveDaysLeftFilter,
+      useExactDaysMatch
     );
+
+    if (effectiveDaysLeftFilter === "free") {
+      rows = rows.filter((row) => row.status === "free");
+    } else if (effectiveDaysLeftFilter) {
+      rows = rows.filter(
+        (row) =>
+          (row.status === "expiring" || row.status === "gap" || row.status === "upcoming") &&
+          row.daysLeft !== null &&
+          row.daysLeft >= 1 &&
+          row.daysLeft <= 7
+      );
+      rows = sortEmployeeAvailabilityRowsByDaysLeft(rows);
+    } else {
+      rows = rows.filter(
+        (g) =>
+          g.status === "free" ||
+          g.status === "expiring" ||
+          g.status === "gap" ||
+          (g.daysLeft !== null && g.daysLeft >= 1 && g.daysLeft <= 7)
+      );
+    }
 
     const total = rows.length;
     const hasPagination = !isNaN(page) && !isNaN(limit) && page > 0 && limit > 0;
