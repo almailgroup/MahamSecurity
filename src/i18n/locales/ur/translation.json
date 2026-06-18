@@ -739,7 +739,11 @@
     "activate_confirm_message": "کیا آپ واقعی اس چھٹی کی قسم کی حیثیت تبدیل کرنا چاہتے ہیں؟",
     "status_updated": "چھٹی کی قسم کی حیثیت کامیابی سے اپ ڈیٹ ہو گئی",
     "at_least_one_leave_type": "محفوظ کرنے سے پہلے کم از کم ایک چھٹی کی قسم شامل کریں",
-    "something_went_wrong": "کچھ غلط ہو گیا! براہ کرم دوبارہ کوشش کریں۔"
+    "something_went_wrong": "کچھ غلط ہو گیا! براہ کرم دوبارہ کوشش کریں۔",
+    "select_year_type": "سال کی قسم منتخب کریں",
+    "select_yes_or_no": "ہاں یا نہیں منتخب کریں",
+    "notice_rule_duplicate": "یہ اطلاع کا اصول پہلے سے موجود ہے",
+    "advance_notice_required_field": "پیشگی اطلاع درکار"
   },
   "leaveSettings": {
     "annualPaidLeave": "سالانہ ادا شدہ چھٹی کے دن",

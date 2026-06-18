@@ -740,7 +740,11 @@
     "activate_confirm_message": "هل أنت متأكد من تغيير حالة نوع الإجازة هذا؟",
     "status_updated": "تم تحديث حالة نوع الإجازة بنجاح",
     "at_least_one_leave_type": "أضف نوع إجازة واحد على الأقل قبل الحفظ",
-    "something_went_wrong": "حدث خطأ! يرجى المحاولة مرة أخرى."
+    "something_went_wrong": "حدث خطأ! يرجى المحاولة مرة أخرى.",
+    "select_year_type": "اختر نوع السنة",
+    "select_yes_or_no": "اختر نعم أو لا",
+    "notice_rule_duplicate": "قاعدة الإشعار هذه موجودة بالفعل",
+    "advance_notice_required_field": "الإشعار المسبق مطلوب"
   },
   "leaveSettings": {
     "annualPaidLeave": "عدد أيام الإجازة السنوية المدفوعة",

@@ -120,6 +120,7 @@ export async function extractCreatedPolicyId(response: DataResponse): Promise<st
     if (!data) return null;
     if (typeof data === "string") return data;
     return (
+        data.policyId ||
         data._id ||
         data.id ||
         data.data?._id ||
@@ -137,6 +138,20 @@ export async function extractApiErrorMessage(response: DataResponse | any): Prom
     if (typeof err?.message === "string") return err.message;
     if (typeof response?.message === "string" && response.status === 2) return response.message;
     return null;
+}
+
+export function normalizePolicyDetailsResponse(data: any) {
+    if (!data) return null;
+    const policy = data.policy ?? data;
+    return {
+        _id: policy._id ?? data._id,
+        policyName: data.policyName ?? policy.policyName,
+        leaveYearType: data.leaveYearType ?? policy.leaveYearType,
+        financialYearStart: data.financialYearStart ?? policy.financialYearStart,
+        financialYearEnd: data.financialYearEnd ?? policy.financialYearEnd,
+        createdAt: data.createdAt ?? policy.createdAt,
+        leaveTypes: Array.isArray(data.leaveTypes) ? data.leaveTypes : [],
+    };
 }
 
 export async function getLeavePolicyByIdApi(policyId: string) {

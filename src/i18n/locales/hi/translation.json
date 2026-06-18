@@ -741,7 +741,11 @@
     "activate_confirm_message": "क्या आप वाकई इस छुट्टी प्रकार की स्थिति बदलना चाहते हैं?",
     "status_updated": "छुट्टी प्रकार की स्थिति सफलतापूर्वक अपडेट की गई",
     "at_least_one_leave_type": "सहेजने से पहले कम से कम एक छुट्टी प्रकार जोड़ें",
-    "something_went_wrong": "कुछ गलत हो गया! कृपया पुनः प्रयास करें।"
+    "something_went_wrong": "कुछ गलत हो गया! कृपया पुनः प्रयास करें।",
+    "select_year_type": "वर्ष प्रकार चुनें",
+    "select_yes_or_no": "हाँ या नहीं चुनें",
+    "notice_rule_duplicate": "यह सूचना नियम पहले से मौजूद है",
+    "advance_notice_required_field": "पूर्व सूचना आवश्यक"
   },
   "leaveSettings": {
     "annualPaidLeave": "वार्षिक भुगतान छुट्टी के दिन",

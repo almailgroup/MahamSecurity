@@ -72,8 +72,20 @@ export const leaveTypeValidationSchema = (t: (key: string) => string) =>
             carryForwardDays: z.coerce
                 .number({ invalid_type_error: t("leavePolicy1.carry_forward_days") })
                 .min(0, { message: t("leavePolicy1.carry_forward_days") }),
-            medicalDocumentRequired: z.boolean(),
-            advanceNoticeRequired: z.boolean(),
+    medicalDocumentRequired: z.preprocess(
+        (val) => (val === undefined || val === null || val === "" ? undefined : val),
+        z.boolean({
+            required_error: t("leavePolicy1.medical_doc_required"),
+            invalid_type_error: t("leavePolicy1.medical_doc_required"),
+        })
+    ),
+    advanceNoticeRequired: z.preprocess(
+        (val) => (val === undefined || val === null || val === "" ? undefined : val),
+        z.boolean({
+            required_error: t("leavePolicy1.advance_notice_required"),
+            invalid_type_error: t("leavePolicy1.advance_notice_required"),
+        })
+    ),
             advanceNoticeDays: z.array(
                 z.object({
                     leaveDays: z.coerce
@@ -94,4 +106,16 @@ export const leaveTypeValidationSchema = (t: (key: string) => string) =>
                     message: t("leavePolicy1.notice_rules_min_one"),
                 });
             }
+            const seen = new Set<string>();
+            data.advanceNoticeDays.forEach((rule, index) => {
+                const key = `${rule.leaveDays}-${rule.applyBeforeDays}`;
+                if (seen.has(key)) {
+                    ctx.addIssue({
+                        code: z.ZodIssueCode.custom,
+                        path: ["advanceNoticeDays", index],
+                        message: t("leavePolicy1.notice_rule_duplicate"),
+                    });
+                }
+                seen.add(key);
+            });
         });

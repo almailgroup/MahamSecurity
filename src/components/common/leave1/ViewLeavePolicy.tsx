@@ -15,7 +15,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import { getLeavePolicyByIdApi, updateLeaveTypeStatusApi } from "@/actions/leavePolicyV2Action";
+import { getLeavePolicyByIdApi, normalizePolicyDetailsResponse, updateLeaveTypeStatusApi } from "@/actions/leavePolicyV2Action";
 import Loading from "../loader";
 import { handleApiError } from "@/lib/validation";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
@@ -100,7 +100,7 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
                 handleApiError(response);
                 return null;
             }
-            return response?.data as PolicyDetails;
+            return normalizePolicyDetailsResponse(response?.data);
         },
         {
             enabled: isPolicyIdValid,
@@ -267,7 +267,7 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
         },
         {
             accessorKey: "advanceNoticeRequired",
-            header: t("leavePolicy1.advance_notice"),
+            header: t("leavePolicy1.advance_notice_required_field"),
             cell: ({ row }) => (
                 <div>
                     {row.original.advanceNoticeRequired ? t("common.yes") : t("common.no")}

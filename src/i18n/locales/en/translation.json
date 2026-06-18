@@ -745,7 +745,11 @@
     "activate_confirm_message": "Are you sure you want to change the status of this leave type?",
     "status_updated": "Leave type status updated successfully",
     "at_least_one_leave_type": "Add at least one leave type before saving",
-    "something_went_wrong": "Something went wrong! Please try again."
+    "something_went_wrong": "Something went wrong! Please try again.",
+    "select_year_type": "Select year type",
+    "select_yes_or_no": "Select yes or no",
+    "notice_rule_duplicate": "This notice rule already exists",
+    "advance_notice_required_field": "Advance notice required"
   },
   "leaveSettings": {
     "annualPaidLeave": "Annual Paid Leave Days",
