@@ -116,6 +116,19 @@ const getAdultMaxBirthDate = () => {
     return date;
 };
 
+const GUARD_PASSWORD_FORMAT_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$/;
+
+const getGuardPasswordDisplayError = (value: string, t: (key: string) => string): string | undefined => {
+    const password = (value ?? "").trim();
+    if (!password) {
+        return t("guard_module.password_required");
+    }
+    if (!GUARD_PASSWORD_FORMAT_REGEX.test(password)) {
+        return t("change_password.password_format");
+    }
+    return undefined;
+};
+
 const AddGuard = ({ t }: { t: (key: string) => string }) => {
     const useStore = useAuthStore();
     const { adminData } = useStore();
@@ -1010,7 +1023,11 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                             {...getGuardTextFieldProps("password", { blockSpaces: true })}
                                             autoComplete="new-password"
                                         />
-                                        <ErrorMessage name="password" component="span" className="pt-1 text-red-500 text-sm" />
+                                        {errors.password && (
+                                            <span className="pt-1 text-red-500 text-sm">
+                                                {getGuardPasswordDisplayError(values.password, t)}
+                                            </span>
+                                        )}
                                     </div>
                                 </div>
 

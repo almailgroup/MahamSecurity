@@ -29,6 +29,19 @@ const isDialCodeOnlyMobileValue = (value: string) => {
     return subscriberDigits.length === 0;
 };
 
+const SITE_PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$/;
+
+const getSitePasswordDisplayError = (value: string, t: (key: string) => string): string | undefined => {
+    const password = (value ?? "").trim();
+    if (!password) {
+        return t("guard_module.password_required");
+    }
+    if (!SITE_PASSWORD_REGEX.test(password)) {
+        return t("change_password.password_format");
+    }
+    return undefined;
+};
+
 const SiteLocationPicker = dynamic(() => import("./SiteLocationPicker"), {
     ssr: false,
     loading: () => <div className="h-[400px] w-full animate-pulse rounded-md border border-border bg-muted" />,
@@ -576,7 +589,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                     <ErrorMessage name="mobile" component="p" className="text-red-600 text-md mt-1" />
                                 </div>
 
-                                {/* Password */}
+                              {/* Password */}
                                 <div data-guard-field="password">
                                     <label htmlFor="password" className="block text-md font-medium mb-2">
                                         {t("site.password")}
@@ -588,8 +601,27 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                         {...getSiteTextFieldProps("password", { blockSpaces: true })}
                                         autoComplete="new-password"
                                     />
-                                    <ErrorMessage name="password" component="p" className="text-red-600 text-md mt-1" />
+                                    {formik.errors.password && (
+                                        <p className="text-red-600 text-md mt-1">
+                                            {getSitePasswordDisplayError(values.password, t)}
+                                        </p>
+                                    )}
                                 </div>
+
+                                {/* <div>
+                                        <label className="block text-md font-medium mb-2">
+                                            {t("site.password")}
+                                            <span className="text-red-600">*</span>
+                                        </label>
+                                        <InputPassWord
+                                            type="text"
+                                            placeholder={t("site.enter_password")}
+                                            {...getFieldProps("password")}
+                                            autoComplete="new-password"
+                                            id="password"
+                                        />
+                                        <ErrorMessage name="password" component="p" className="text-red-600 text-md mt-1" />
+                                    </div> */}
 
                                 {/* Location */}
                                 <div data-guard-field="address">
@@ -606,11 +638,11 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                         // disabled={locationFiledDisable}
                                         />
                                         {/* <span className="absolute top-1/2 right-4 -translate-y-1/2">
-                                            <LocateFixed
-                                                className="w-6 h-6 text-primary cursor-pointer"
-                                                onClick={handleFindLocation}
-                                            />
-                                        </span> */}
+                                                <LocateFixed
+                                                    className="w-6 h-6 text-primary cursor-pointer"
+                                                    onClick={handleFindLocation}
+                                                />
+                                            </span> */}
                                     </div>
                                     <ErrorMessage name="address" component="p" className="text-red-600 text-md mt-1" />
                                 </div>
@@ -846,12 +878,12 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
 
                 {/* Google Map Modal */}
                 {/* <GoogleMapModal
-                    open={isModalOpen}
-                    close={() => setIsModalOpen(false)}
-                    handleClickLocationData={handleClickLocationData}
-                    locationData={allLocationData}
-                    isDisable={false}
-                /> */}
+                        open={isModalOpen}
+                        close={() => setIsModalOpen(false)}
+                        handleClickLocationData={handleClickLocationData}
+                        locationData={allLocationData}
+                        isDisable={false}
+                    /> */}
             </CardContent>
         </Card>
     );
