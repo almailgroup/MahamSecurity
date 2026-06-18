@@ -115,7 +115,7 @@ export async function getLeaveTypesApi(params: LeaveTypeListParams) {
     }
 }
 
-export function extractCreatedPolicyId(response: DataResponse): string | null {
+export async function extractCreatedPolicyId(response: DataResponse): Promise<string | null> {
     const data = response?.data;
     if (!data) return null;
     if (typeof data === "string") return data;
@@ -130,7 +130,7 @@ export function extractCreatedPolicyId(response: DataResponse): string | null {
     );
 }
 
-export function extractApiErrorMessage(response: DataResponse | any): string | null {
+export async function extractApiErrorMessage(response: DataResponse | any): Promise<string | null> {
     const err = response?.error;
     if (typeof err === "string") return err;
     if (typeof err?.error === "string") return err.error;

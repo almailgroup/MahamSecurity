@@ -446,12 +446,12 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
             const policyResponse = await createPolicyMutation.mutateAsync(policyPayload);
             if (policyResponse.status === 2) {
                 const message =
-                    extractApiErrorMessage(policyResponse) || t("leavePolicy1.something_went_wrong");
+                    await extractApiErrorMessage(policyResponse) || t("leavePolicy1.something_went_wrong");
                 toast.error(message);
                 return;
             }
 
-            const policyId = extractCreatedPolicyId(policyResponse);
+            const policyId = await extractCreatedPolicyId(policyResponse);
             if (!policyId) {
                 toast.error(t("leavePolicy1.something_went_wrong"));
                 return;
@@ -474,7 +474,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                 const typeResponse = await createLeaveTypeMutation.mutateAsync(typePayload);
                 if (typeResponse.status === 2) {
                     const message =
-                        extractApiErrorMessage(typeResponse) || t("leavePolicy1.something_went_wrong");
+                        await extractApiErrorMessage(typeResponse) || t("leavePolicy1.something_went_wrong");
                     toast.error(message);
                     return;
                 }
@@ -484,7 +484,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
             navigateTo("leave1/list");
         } catch (error: any) {
             const message =
-                extractApiErrorMessage(error) ||
+                await extractApiErrorMessage(error) ||
                 error?.message ||
                 t("leavePolicy1.something_went_wrong");
             toast.error(message);
