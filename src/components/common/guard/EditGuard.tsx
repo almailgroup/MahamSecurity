@@ -309,34 +309,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         }
     );
 
-    const handleFromDateChange = (date: Date | undefined) => {
-        const maxBirthDate = getAdultMaxBirthDate();
-        if (date) {
-            if (date > maxBirthDate) {
-                setFieldValue("dateOfBirth", null);
-                setFieldTouched("dateOfBirth", true, false);
-                setFieldError("dateOfBirth", t("guard_module.dateOfBirth_must_be_18"));
-                return;
-            }
-            setFieldValue("dateOfBirth", date); // Store as Date object for validation
-        } else {
-            setFieldValue("dateOfBirth", null); // Store as null for validation
-        }
-        markGuardFieldTouched(setFieldTouched, "dateOfBirth");
-        setFieldError("dateOfBirth", ""); // Clear error when date is selected or cleared
-    };
-
-    const handleJoinDateChange = (date: Date | undefined) => {
-        // Fix: Handle undefined/cleared dates properly
-        if (date) {
-            setFieldValue("joinDate", date); // Store as Date object for validation
-        } else {
-            setFieldValue("joinDate", null); // Store as null for validation
-        }
-        markGuardFieldTouched(setFieldTouched, "joinDate");
-        setFieldError("joinDate", ""); // Clear error when date is selected or cleared
-    };
-
     const [submitAttempted, setSubmitAttempted] = useState(false);
 
     useEffect(() => {
@@ -425,7 +397,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         },
         validateOnMount: false,
         validateOnBlur: true,
-        validateOnChange: submitAttempted,
+        validateOnChange: true,
         validate: async (values) => {
             const schemaErrors = await createGuardFormValidator(updateGuardSchema, t)(values);
             // Merge persisted backend errors; schema errors take priority for the same field
@@ -568,6 +540,31 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         errors,
     } = formik;
 
+    const handleFromDateChange = (date: Date | undefined) => {
+        const maxBirthDate = getAdultMaxBirthDate();
+        if (date) {
+            if (date > maxBirthDate) {
+                setFieldValue("dateOfBirth", null);
+                setFieldTouched("dateOfBirth", true, false);
+                setFieldError("dateOfBirth", t("guard_module.dateOfBirth_must_be_18"));
+                return;
+            }
+            setFieldValue("dateOfBirth", date, true);
+        } else {
+            setFieldValue("dateOfBirth", null, true);
+        }
+        setFieldTouched("dateOfBirth", true, false);
+    };
+
+    const handleJoinDateChange = (date: Date | undefined) => {
+        if (date) {
+            setFieldValue("joinDate", date, true);
+        } else {
+            setFieldValue("joinDate", null, true);
+        }
+        setFieldTouched("joinDate", true, false);
+    };
+
     const formRef = useRef<HTMLFormElement>(null);
 
     const onGuardFormSubmit = useMemo(() => {
@@ -647,7 +644,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
     const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
-        setFieldValue("email", value, submitAttempted);
+        setFieldValue("email", value, true);
         setFieldTouched("email", true, false);
     };
 
@@ -1027,22 +1024,20 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     }, [guardData, guardId, setFieldValue, setFieldError, setFieldTouched, setErrors]);
 
     useEffect(() => {
-        if (!submitAttempted || !values.email) return;
-        if (values.email.length > 100) {
-            setFieldTouched("email", true, false);
-            validateField("email");
-        }
-    }, [submitAttempted, values.email, setFieldTouched, validateField]);
+        if (!values.email || values.email.length <= 100) return;
+        setFieldTouched("email", true, false);
+        void validateField("email");
+    }, [values.email, setFieldTouched, validateField]);
 
     useEffect(() => {
-        if (!submitAttempted || !values.dateOfBirth) return;
+        if (!values.dateOfBirth) return;
         const maxBirthDate = getAdultMaxBirthDate();
         const dob = values.dateOfBirth instanceof Date ? values.dateOfBirth : new Date(values.dateOfBirth);
         if (!Number.isNaN(dob.getTime()) && dob > maxBirthDate) {
             setFieldTouched("dateOfBirth", true, false);
             setFieldError("dateOfBirth", t("guard_module.dateOfBirth_must_be_18"));
         }
-    }, [submitAttempted, values.dateOfBirth, setFieldError, setFieldTouched, t]);
+    }, [values.dateOfBirth, setFieldError, setFieldTouched, t]);
 
     const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -1255,6 +1250,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                         setErrors,
                                                         errors,
                                                         backendErrors: backendErrorsRef.current,
+                                                        setFieldTouched,
+                                                        validateField,
                                                     });
                                                 }}
                                             />
@@ -1271,14 +1268,25 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                     {t("guard_module.mobile")}
                                                     <span className="text-red-600">*</span>
                                                 </label>
-                                                <PhoneInput
-                                                    field={{
-                                                        name: "mobile",
-                                                        value: values.mobile || guardData?.mobile || "",
-                                                        onChange: (value: string) => setFieldValue("mobile", value),
-                                                        onBlur: () => setFieldTouched("mobile", true),
-                                                    }}
-                                                />
+                                                    <PhoneInput
+                                                        field={{
+                                                            name: "mobile",
+                                                            value: values.mobile || guardData?.mobile || "",
+                                                            onChange: (value: string) =>
+                                                                handleGuardFieldValueChange({
+                                                                    field: "mobile",
+                                                                    value,
+                                                                    setFieldValue,
+                                                                    setFieldError,
+                                                                    setErrors,
+                                                                    errors,
+                                                                    backendErrors: backendErrorsRef.current,
+                                                                    setFieldTouched,
+                                                                    validateField,
+                                                                }),
+                                                            onBlur: () => setFieldTouched("mobile", true),
+                                                        }}
+                                                    />
                                                 <ErrorMessage name="mobile" component="span" className="pt-1 text-red-600 text-sm" />
                                             </div>
                                             <div data-guard-field="guardType">
@@ -1289,8 +1297,17 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 <Select
                                                     value={values.guardType || ""}
                                                     onValueChange={(value) => {
-                                                        setFieldValue("guardType", value);
-                                                        markGuardFieldTouched(setFieldTouched, "guardType");
+                                                        handleGuardFieldValueChange({
+                                                            field: "guardType",
+                                                            value,
+                                                            setFieldValue,
+                                                            setFieldError,
+                                                            setErrors,
+                                                            errors,
+                                                            backendErrors: backendErrorsRef.current,
+                                                            setFieldTouched,
+                                                            validateField,
+                                                        });
                                                     }}
                                                     disabled={isGuardTypeLoading}
                                                 >
@@ -1339,6 +1356,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                         setErrors,
                                                         errors,
                                                         backendErrors: backendErrorsRef.current,
+                                                        setFieldTouched,
+                                                        validateField,
                                                     });
                                                 }}
                                             >
@@ -1445,8 +1464,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                                 setFieldError,
                                                                 setErrors,
                                                                 errors,
+                                                                backendErrors: backendErrorsRef.current,
+                                                                setFieldTouched,
+                                                                validateField,
                                                             });
-                                                            markGuardFieldTouched(setFieldTouched, "siteId");
                                                         }}
                                                         disabled={isSiteLoading}
                                                     >
@@ -1512,8 +1533,9 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                         setErrors,
                                                         errors,
                                                         backendErrors: backendErrorsRef.current,
+                                                        setFieldTouched,
+                                                        validateField,
                                                     });
-                                                    markGuardFieldTouched(setFieldTouched, "nationality");
                                                 }}
                                             />
                                             <GuardSelfieReminderField

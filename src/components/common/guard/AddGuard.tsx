@@ -116,6 +116,19 @@ const getAdultMaxBirthDate = () => {
     return date;
 };
 
+const GUARD_PASSWORD_FORMAT_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$/;
+
+const getGuardPasswordDisplayError = (value: string, t: (key: string) => string): string | undefined => {
+    const password = (value ?? "").trim();
+    if (!password) {
+        return t("guard_module.password_required");
+    }
+    if (!GUARD_PASSWORD_FORMAT_REGEX.test(password)) {
+        return t("change_password.password_format");
+    }
+    return undefined;
+};
+
 const AddGuard = ({ t }: { t: (key: string) => string }) => {
     const useStore = useAuthStore();
     const { adminData } = useStore();
@@ -323,7 +336,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
         validateOnMount: false,
         validateOnBlur: true,
-        validateOnChange: submitAttempted,
+        validateOnChange: true,
         validate: async (values) => {
             const schemaErrors = await createGuardFormValidator(addGuardSchema, t)(values);
             // Merge persisted backend errors; schema errors take priority for the same field
@@ -474,9 +487,11 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                 setErrors,
                 errors,
                 backendErrors: backendErrorsRef.current,
+                setFieldTouched,
+                validateField,
             });
         },
-        [setFieldValue, setFieldError, setErrors, errors]
+        [setFieldValue, setFieldError, setErrors, errors, setFieldTouched, validateField]
     );
 
     const onGuardFormSubmit = useMemo(() => {
@@ -517,7 +532,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
     const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
-        setFieldValue("email", value, submitAttempted);
+        setFieldValue("email", value, true);
         setFieldTouched("email", true, false);
     };
 
@@ -743,23 +758,23 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
             if (date > maxBirthDate) {
                 setFieldValue("dateOfBirth", null);
                 setFieldError("dateOfBirth", t("guard_module.dateOfBirth_must_be_18"));
+                setFieldTouched("dateOfBirth", true, false);
                 return;
             }
-            setFieldValue("dateOfBirth", date); // Store as Date object for validation
+            setFieldValue("dateOfBirth", date, true);
         } else {
-            setFieldValue("dateOfBirth", null); // Store as null for validation
+            setFieldValue("dateOfBirth", null, true);
         }
-        setFieldError("dateOfBirth", ""); // Clear error when date is selected or cleared
+        setFieldTouched("dateOfBirth", true, false);
     };
 
     const handleJoinDateChange = (date: Date | undefined) => {
-        // Fix: Handle undefined/cleared dates properly
         if (date) {
-            setFieldValue("joinDate", date); // Store as Date object for validation
+            setFieldValue("joinDate", date, true);
         } else {
-            setFieldValue("joinDate", null); // Store as null for validation
+            setFieldValue("joinDate", null, true);
         }
-        setFieldError("joinDate", ""); // Clear error when date is selected or cleared
+        setFieldTouched("joinDate", true, false);
     };
 
     const handleProfileImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -985,6 +1000,8 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                                     setErrors,
                                                     errors,
                                                     backendErrors: backendErrorsRef.current,
+                                                    setFieldTouched,
+                                                    validateField,
                                                 });
                                             }}
                                         />
@@ -1006,7 +1023,11 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                             {...getGuardTextFieldProps("password", { blockSpaces: true })}
                                             autoComplete="new-password"
                                         />
-                                        <ErrorMessage name="password" component="span" className="pt-1 text-red-500 text-sm" />
+                                        {errors.password && (
+                                            <span className="pt-1 text-red-500 text-sm">
+                                                {getGuardPasswordDisplayError(values.password, t)}
+                                            </span>
+                                        )}
                                     </div>
                                 </div>
 
@@ -1026,7 +1047,18 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         field={{
                                             name: "mobile",
                                             value: formik.values.mobile,
-                                            onChange: (value: string) => setFieldValue("mobile", value),
+                                            onChange: (value: string) =>
+                                                handleGuardFieldValueChange({
+                                                    field: "mobile",
+                                                    value,
+                                                    setFieldValue,
+                                                    setFieldError,
+                                                    setErrors,
+                                                    errors,
+                                                    backendErrors: backendErrorsRef.current,
+                                                    setFieldTouched,
+                                                    validateField,
+                                                }),
                                             onBlur: () => setFieldTouched("mobile", true),
                                         }}
                                     />
@@ -1049,6 +1081,8 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                                 setErrors,
                                                 errors,
                                                 backendErrors: backendErrorsRef.current,
+                                                setFieldTouched,
+                                                validateField,
                                             });
                                         }}
                                     >
@@ -1103,6 +1137,8 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                                 setErrors,
                                                 errors,
                                                 backendErrors: backendErrorsRef.current,
+                                                setFieldTouched,
+                                                validateField,
                                             });
                                         }}
                                     >
@@ -1231,8 +1267,10 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                                         setFieldError,
                                                         setErrors,
                                                         errors,
+                                                        backendErrors: backendErrorsRef.current,
+                                                        setFieldTouched,
+                                                        validateField,
                                                     });
-                                                    markGuardFieldTouched(setFieldTouched, "siteId");
                                                 }}
                                                 disabled={isSiteLoading}
                                             >

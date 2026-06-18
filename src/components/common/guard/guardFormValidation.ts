@@ -51,13 +51,23 @@ export const createGuardTextFieldProps = <T extends Record<string, unknown>>(
         originalOnBlur: props.onBlur as FocusEventHandler<HTMLInputElement | HTMLTextAreaElement> | undefined,
     });
 
+    const changeHandler = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        (
+            props.onChange as
+                | ((event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void)
+                | undefined
+        )?.(event);
+        handlers.setFieldTouched(fieldName, true, false);
+    };
+
     if (!options?.blockSpaces) {
-        return { ...props, onBlur: blurHandler };
+        return { ...props, onBlur: blurHandler, onChange: changeHandler };
     }
 
     return {
         ...props,
         onBlur: blurHandler,
+        onChange: changeHandler,
         onKeyDown: (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
             blockSpaceKeyDown(event);
             (props.onKeyDown as ((event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => void) | undefined)?.(
@@ -106,10 +116,13 @@ export const handleGuardFieldValueChange = (options: {
     setErrors?: (errors: Record<string, string>) => void;
     errors?: Record<string, unknown>;
     backendErrors?: Record<string, string>;
+    setFieldTouched?: (field: string, touched?: boolean, shouldValidate?: boolean) => void;
+    validateField?: (field: string) => Promise<unknown> | void;
 }) => {
     const isBackendError = options.backendErrors && options.field in options.backendErrors;
     
-    options.setFieldValue(options.field, options.value, isBackendError);
+    options.setFieldValue(options.field, options.value, !isBackendError);
+    options.setFieldTouched?.(options.field, true, false);
     
     if (isBackendError && options.backendErrors) {
         options.setFieldError(options.field, options.backendErrors[options.field]);
