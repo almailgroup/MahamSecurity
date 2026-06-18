@@ -1230,6 +1230,8 @@
     "Site_response_added_successfully": "تمت إضافة رد الموقع بنجاح.",
     "Site_response_updated_successfully": "تم تحديث رد الموقع بنجاح.",
     "Incident_create_in_progress": "إنشاء بلاغ الحادث قيد التنفيذ بالفعل. يرجى المحاولة مرة أخرى.",
-    "Incident_closed_by_company": "تم إغلاق تقرير الحادث من قبل الشركة. لا يمكن إضافة أو تعديل أي رد آخر."
+    "Incident_closed_by_company": "تم إغلاق تقرير الحادث من قبل الشركة. لا يمكن إضافة أو تعديل أي رد آخر.",
+    "Invalid_incident_report_id":"معرّف تقرير الحادثة غير صالح"
+
   }
 }

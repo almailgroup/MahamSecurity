@@ -1233,6 +1233,7 @@
     "Site_response_added_successfully": "Standortantwort erfolgreich hinzugefügt.",
     "Site_response_updated_successfully": "Standortantwort erfolgreich aktualisiert.",
     "Incident_create_in_progress": "Die Erstellung des Vorfallberichts laeuft bereits. Bitte versuchen Sie es erneut.",
-    "Incident_closed_by_company": "Dieser Vorfallbericht wurde von der Firma geschlossen. Es koennen keine weiteren Antworten hinzugefuegt oder bearbeitet werden."
+    "Incident_closed_by_company": "Dieser Vorfallbericht wurde von der Firma geschlossen. Es koennen keine weiteren Antworten hinzugefuegt oder bearbeitet werden.",
+    "Invalid_incident_report_id":"Ungültige ID des Vorfallberichts"
   }
 }

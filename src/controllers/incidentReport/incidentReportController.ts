@@ -493,7 +493,6 @@ export const createIncidentReport = async (req: Request, res: Response) => {
             req,
             res,
             "incident.Incident_created_successfully",
-            incidentData
         );
     } catch (error: any) {
         return await prepareErrorResponse(
@@ -509,6 +508,7 @@ export const createIncidentReport = async (req: Request, res: Response) => {
 
 export const updateIncidentReport = async (req: Request, res: Response) => {
     try {
+        const { _id: userId } = req.user as UserPayload;
         const {
             incidentReportId,
             // siteId,
@@ -520,9 +520,28 @@ export const updateIncidentReport = async (req: Request, res: Response) => {
             address,
         } = req.body;
 
+        if (!incidentReportId) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "error.Missing_required_parameters",
+                StatusCodes.BAD_REQUEST
+            );
+        }
+        
+        if (!mongoose.Types.ObjectId.isValid(incidentReportId)) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "incident.Invalid_incident_report_id",
+                StatusCodes.BAD_REQUEST
+            );
+        }
+        
         const incident = await IncidentReport.findOne({
             _id: incidentReportId,
             isDeleted: 0,
+            createdBy: userId,
         });
 
         if (!incident) {
@@ -584,7 +603,6 @@ export const deleteIncidentReport = async (req: Request, res: Response) => {
         const incidentReportId = (req.query.incidentReportId as string) || req.body.incidentReportId;
         console.log(incidentReportId, 'incidentReportId');
 
-
         if (!incidentReportId) {
             return await prepareErrorResponse(
                 req,
@@ -593,10 +611,22 @@ export const deleteIncidentReport = async (req: Request, res: Response) => {
                 StatusCodes.BAD_REQUEST
             );
         }
+        
+        if (!mongoose.Types.ObjectId.isValid(incidentReportId)) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "incident.Invalid_incident_report_id",
+                StatusCodes.BAD_REQUEST
+            );
+        }
+
+        const { _id: userId } = req.user as UserPayload;
 
         const incident = await IncidentReport.findOne({
             _id: incidentReportId,
             isDeleted: 0,
+            createdBy: userId,
         });
 
         if (!incident) {
@@ -607,6 +637,24 @@ export const deleteIncidentReport = async (req: Request, res: Response) => {
                 StatusCodes.NOT_FOUND
             );
         }
+        // Delete only when no action has been taken
+        const isCompanyPending =
+            !incident.companyResponse?.action ||
+            incident.companyResponse.action === IncidentActionStatus.PENDING;
+
+        const isSitePending =
+            !incident.siteResponse?.action ||
+            incident.siteResponse.action === IncidentActionStatus.PENDING;
+
+        if (!isCompanyPending || !isSitePending) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "incident.Incident_cannot_be_deleted_after_action_taken",
+                StatusCodes.BAD_REQUEST
+            );
+        }
+
 
         await IncidentReport.findByIdAndUpdate(incidentReportId, {
             $set: { isDeleted: 1 },
@@ -630,20 +678,29 @@ export const deleteIncidentReport = async (req: Request, res: Response) => {
 
 export const listIncidentReports = async (req: Request, res: Response) => {
     try {
-        const siteId = req.query.siteId as string | undefined;
-        const companyId = req.query.companyId as string | undefined;
-        const guardId = req.query.guardId as string | undefined;
-        const search = (req.query.search as string)?.trim();
-        console.log(siteId, 'site', companyId, 'company', guardId, 'guard');
+        const { _id: userId, userType } = req.user as UserPayload;
 
+        const search = (req.query.search as string)?.trim();
         const page = parseInt(req.query.page as string) || 1;
         const limit = parseInt(req.query.limit as string) || 10;
         const skip = (page - 1) * limit;
 
-        const matchCondition: any = { isDeleted: 0 };
-        if (siteId) matchCondition.siteId = new mongoose.Types.ObjectId(siteId);
-        if (companyId) matchCondition.companyId = new mongoose.Types.ObjectId(companyId);
-        if (guardId) matchCondition.guardId = new mongoose.Types.ObjectId(guardId);
+        const matchCondition: any = {
+            isDeleted: 0,
+        };
+
+        if (userType === UserType.SITES) {
+            matchCondition.siteId = userId;
+        }
+
+        if (userType === UserType.COMPANY) {
+            matchCondition.companyId = userId;
+        }
+
+        if (userType === UserType.GUARD) {
+            matchCondition.guardId = userId;
+        }
+
         if (search) {
             matchCondition.$or = [
                 { subject: { $regex: search, $options: "i" } },
@@ -651,76 +708,47 @@ export const listIncidentReports = async (req: Request, res: Response) => {
             ];
         }
 
-        const result = await IncidentReport.aggregate([
-            { $match: matchCondition },
-
-            {
-                $lookup: {
-                    from: "users",
-                    localField: "siteId",
-                    foreignField: "_id",
-                    as: "site",
-                },
-            },
-            {
-                $unwind: {
-                    path: "$site",
-                    preserveNullAndEmptyArrays: true,
-                },
-            },
-
-            {
-                $lookup: {
-                    from: "users",
-                    localField: "guardId",
-                    foreignField: "_id",
-                    as: "guard",
-                },
-            },
-            {
-                $unwind: {
-                    path: "$guard",
-                    preserveNullAndEmptyArrays: true,
-                },
-            },
-
-            {
-                $addFields: {
-                    status: companyId
-                        ? { $ifNull: ["$companyResponse.action", "pending"] }
-                        : { $ifNull: ["$siteResponse.action", "pending"] },
-                },
-            },
-
-            { $sort: { createdAt: -1 } },
-
-            {
-                $facet: {
-                    data: [
-                        { $skip: skip },
-                        { $limit: limit },
-                    ],
-                    total: [
-                        { $count: "count" },
-                    ],
-                },
-            },
+        const [data, total] = await Promise.all([
+            IncidentReport.find(matchCondition)
+                .populate({
+                    path: "siteId",
+                    select: "name email companyName userType",
+                })
+                .populate({
+                    path: "companyId",
+                    select: "name email companyName userType",
+                })
+                .populate({
+                    path: "guardId",
+                    select: "name email companyName userType",
+                })
+                .sort({ createdAt: -1 })
+                .skip(skip)
+                .limit(limit)
+                .lean(),
+        
+            IncidentReport.countDocuments(matchCondition),
         ]);
 
-        const data = (result[0]?.data || []).map((item: any) => ({
+        const formattedData = data.map((item: any) => ({
             ...item,
-            status: companyId
-                ? item.companyResponse?.action || "pending"
-                : item.siteResponse?.action || "pending",
+            status:
+                userType === UserType.COMPANY
+                    ? item.companyResponse?.action || "pending"
+                    : item.siteResponse?.action || "pending",
         }));
 
-        const total = result[0]?.total[0]?.count || 0;
-
-        return await preparePaginationResponse(StatusCodes.OK, req, res, data, {
-            total,
-            page,
-            limit,
-        });
+        return await preparePaginationResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            formattedData,
+            {
+                total,
+                page,
+                limit,
+            }
+        );
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -730,7 +758,6 @@ export const listIncidentReports = async (req: Request, res: Response) => {
         );
     }
 };
-
 export default {
     createIncidentReport,
     updateIncidentReport,
