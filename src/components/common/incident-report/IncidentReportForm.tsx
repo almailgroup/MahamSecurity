@@ -334,7 +334,7 @@ const IncidentReportForm = ({
     return (
         <FormikProvider value={formik}>
             <form id={formId} onSubmit={handleFormSubmit} className="space-y-5">
-                <div>
+                {/* <div>
                     <label htmlFor="guardId" className="block text-sm font-medium mb-1">
                         {t("guard_module.guard_name")}
                         <span className="text-muted-foreground font-normal">
@@ -353,7 +353,7 @@ const IncidentReportForm = ({
                         triggerClassName="input-class h-10 text-sm"
                     />
                     <ErrorMessage name="guardId" component="p" className={INCIDENT_REPORT_FIELD_ERROR_CLASS} />
-                </div>
+                </div> */}
 
                 <div>
                     <label htmlFor="subject" className="block text-sm font-medium mb-1">
