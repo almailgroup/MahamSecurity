@@ -226,6 +226,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
 
     const handleFieldBlur = (fieldName: string) => {
         leaveTypeFormik.setFieldTouched(fieldName, true);
+        leaveTypeFormik.validateField(fieldName);
     };
 
     const handleFieldChange = (fieldName: string, value: unknown) => {
