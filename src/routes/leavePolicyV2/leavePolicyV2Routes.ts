@@ -45,12 +45,34 @@ const leavePolicyV2RoutesArray: RouteProps[] = [
     },
     {
         method: "get",
+        path: "/get-leave-policy-by-id-v2",
+        handler: leavePolicyV2Controller.getPolicyById,
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD]),
+            checkUserPermissionMiddleware({
+                [UserType.SUPERVISOR]: ["leave_policy_list"],
+            }),
+        ],
+    },
+    {
+        method: "get",
         path: "/get-leave-types-v2",
         handler: leavePolicyV2Controller.getLeaveTypes,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD]),
             checkUserPermissionMiddleware({
                 [UserType.SUPERVISOR]: ["leave_policy_list"],
+            }),
+        ],
+    },
+    {
+        method: "patch",
+        path: "/update-leave-type-status-v2",
+        handler: leavePolicyV2Controller.updateLeaveTypeStatus,
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({
+                [UserType.SUPERVISOR]: ["leave_policy_list", "leave_policy_upsert"],
             }),
         ],
     },

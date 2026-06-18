@@ -13,8 +13,8 @@ export interface LeaveTypeV2Doc {
     leaveCode: string;
     status: "active" | "inactive";
     paidType: "paid" | "unpaid";
-    eligibleAfterMonths: number;
-    daysPerYear: number;
+    eligibleAfterDays: number;
+    numberOfDaysPerYear: number;
     carryForwardDays: number;
     medicalDocumentRequired: boolean;
     advanceNoticeRequired: boolean;
@@ -74,15 +74,15 @@ const leaveTypeV2Schema = new Schema<LeaveTypeV2Doc>(
             enum: ["paid", "unpaid"],
             required: true,
         },
-        eligibleAfterMonths: {
+        eligibleAfterDays: {
             type: Number,
             required: true,
             min: 0,
         },
-        daysPerYear: {
+        numberOfDaysPerYear: {
             type: Number,
             required: true,
-            min: 0.5,
+            min: 1,
         },
         carryForwardDays: {
             type: Number,

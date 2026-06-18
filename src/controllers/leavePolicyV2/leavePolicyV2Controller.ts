@@ -89,8 +89,8 @@ async function createLeaveType(req: Request, res: Response) {
             leaveName,
             leaveCode,
             paidType,
-            eligibleAfterMonths,
-            daysPerYear,
+            eligibleAfterDays,
+            numberOfDaysPerYear,
             carryForwardDays,
             medicalDocumentRequired,
             advanceNoticeRequired,
@@ -130,8 +130,8 @@ async function createLeaveType(req: Request, res: Response) {
             leaveName,
             leaveCode: normalizedLeaveCode,
             paidType,
-            eligibleAfterMonths,
-            daysPerYear,
+            eligibleAfterDays,
+            numberOfDaysPerYear,
             carryForwardDays: carryForwardDays ?? 0,
             medicalDocumentRequired: medicalDocumentRequired ?? false,
             advanceNoticeRequired:
@@ -164,18 +164,58 @@ async function getPolicies(req: Request, res: Response) {
         const skip = page && limit ? (page - 1) * limit : 0;
         const search = (req.query.search as string)?.trim();
 
-        const query: Record<string, unknown> = { company: companyId };
+        const matchQuery: Record<string, unknown> = {
+            company: new Types.ObjectId(String(companyId)),
+        };
 
         if (search) {
-            query.policyName = { $regex: search, $options: "i" };
+            matchQuery.policyName = { $regex: search, $options: "i" };
         }
 
-        const [policies, total] = await Promise.all([
-            LeavePolicyV2.find(query)
-                .sort({ createdAt: -1 })
-                .skip(skip)
-                .limit(limit || 0),
-            LeavePolicyV2.countDocuments(query),
+        const countQuery: Record<string, unknown> = { company: companyId };
+        if (search) {
+            countQuery.policyName = { $regex: search, $options: "i" };
+        }
+
+        const [total, policies] = await Promise.all([
+            LeavePolicyV2.countDocuments(countQuery),
+            LeavePolicyV2.aggregate([
+                { $match: matchQuery },
+                { $sort: { createdAt: -1 } },
+                ...(skip ? [{ $skip: skip }] : []),
+                ...(limit ? [{ $limit: limit }] : []),
+                {
+                    $lookup: {
+                        from: LeaveTypeV2.collection.name,
+                        localField: "_id",
+                        foreignField: "policy",
+                        as: "leaveTypes",
+                    },
+                },
+                {
+                    $addFields: {
+                        totalNumberOfDaysPerYear: {
+                            $sum: {
+                                $map: {
+                                    input: "$leaveTypes",
+                                    as: "leaveType",
+                                    in: {
+                                        $ifNull: [
+                                            "$$leaveType.numberOfDaysPerYear",
+                                            "$$leaveType.daysPerYear",
+                                        ],
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+                {
+                    $project: {
+                        leaveTypes: 0,
+                    },
+                },
+            ]),
         ]);
 
         return await preparePaginationResponse(StatusCodes.OK, req, res, policies, {
@@ -183,6 +223,46 @@ async function getPolicies(req: Request, res: Response) {
             page: page || 1,
             limit: limit || total,
         });
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+}
+
+async function getPolicyById(req: Request, res: Response) {
+    try {
+        const companyId = await getCompanyId(req);
+        const policyId = (req.query.policyId as string)?.trim();
+
+        if (!policyId || !mongoose.Types.ObjectId.isValid(policyId)) {
+            return throwError("leavePolicy1.policy_id_invalid", StatusCodes.BAD_REQUEST);
+        }
+
+        const policy = await LeavePolicyV2.findOne({
+            _id: new Types.ObjectId(policyId),
+            company: companyId,
+        });
+
+        if (!policy) {
+            return throwError("leavePolicy1.policy_not_found", StatusCodes.NOT_FOUND);
+        }
+
+        const leaveTypes = await LeaveTypeV2.find({
+            policy: policyId,
+            company: companyId,
+        }).sort({ createdAt: -1 });
+
+        return await prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            "leavePolicy1.leave_policy_details",
+            { policy, leaveTypes }
+        );
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -201,6 +281,8 @@ async function getLeaveTypes(req: Request, res: Response) {
         const limit = parseInt(req.query.limit as string);
         const skip = page && limit ? (page - 1) * limit : 0;
         const search = (req.query.search as string)?.trim();
+        const status = (req.query.status as string)?.trim();
+        const paidType = (req.query.paidType as string)?.trim();
 
         const query: Record<string, unknown> = { company: companyId };
 
@@ -219,6 +301,14 @@ async function getLeaveTypes(req: Request, res: Response) {
             }
 
             query.policy = policyId;
+        }
+
+        if (status === "active" || status === "inactive") {
+            query.status = status;
+        }
+
+        if (paidType === "paid" || paidType === "unpaid") {
+            query.paidType = paidType;
         }
 
         if (search) {
@@ -251,9 +341,50 @@ async function getLeaveTypes(req: Request, res: Response) {
     }
 }
 
+async function updateLeaveTypeStatus(req: Request, res: Response) {
+    try {
+        const leaveTypeId = (req.query.leaveTypeId as string)?.trim();
+
+        if (!leaveTypeId || !mongoose.Types.ObjectId.isValid(leaveTypeId)) {
+            return throwError("leavePolicy1.leave_type_id_invalid", StatusCodes.BAD_REQUEST);
+        }
+
+        const companyId = await getCompanyId(req);
+
+        const leaveType = await LeaveTypeV2.findOne({
+            _id: new Types.ObjectId(leaveTypeId),
+            company: companyId,
+        });
+
+        if (!leaveType) {
+            return throwError("leavePolicy1.leave_type_not_found", StatusCodes.NOT_FOUND);
+        }
+
+        leaveType.status = leaveType.status === "active" ? "inactive" : "active";
+        await leaveType.save();
+
+        return await prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            "leavePolicy1.status_updated",
+            { leaveType }
+        );
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+}
+
 export default {
     createPolicy,
     createLeaveType,
     getPolicies,
+    getPolicyById,
     getLeaveTypes,
+    updateLeaveTypeStatus,
 };

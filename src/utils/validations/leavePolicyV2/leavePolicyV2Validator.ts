@@ -69,18 +69,18 @@ export const leaveTypeV2Validator = (req: Request) =>
                 required_error: req.t("leavePolicy1.paid_type_required"),
                 invalid_type_error: req.t("leavePolicy1.paid_type_required"),
             }),
-            eligibleAfterMonths: z.coerce
+            eligibleAfterDays: z.coerce
                 .number({
-                    required_error: req.t("leavePolicy1.eligible_after_months"),
-                    invalid_type_error: req.t("leavePolicy1.eligible_after_months"),
+                    required_error: req.t("leavePolicy1.eligible_after_days"),
+                    invalid_type_error: req.t("leavePolicy1.eligible_after_days"),
                 })
-                .min(0, req.t("leavePolicy1.eligible_after_months")),
-            daysPerYear: z.coerce
+                .min(0, req.t("leavePolicy1.eligible_after_days")),
+            numberOfDaysPerYear: z.coerce
                 .number({
-                    required_error: req.t("leavePolicy1.days_per_year_min"),
-                    invalid_type_error: req.t("leavePolicy1.days_per_year_min"),
+                    required_error: req.t("leavePolicy1.number_of_days_per_year_min"),
+                    invalid_type_error: req.t("leavePolicy1.number_of_days_per_year_min"),
                 })
-                .min(0.5, req.t("leavePolicy1.days_per_year_min")),
+                .min(1, req.t("leavePolicy1.number_of_days_per_year_min")),
             carryForwardDays: z.coerce.number().min(0).optional().default(0),
             medicalDocumentRequired: z.coerce.boolean().optional().default(false),
             advanceNoticeRequired: z.coerce.boolean().optional().default(false),
@@ -89,7 +89,7 @@ export const leaveTypeV2Validator = (req: Request) =>
                     z.object({
                         leaveDays: z.coerce
                             .number()
-                            .min(0.5, req.t("leavePolicy1.days_per_year_min")),
+                            .min(0.5, req.t("leavePolicy1.leave_days_min")),
                         applyBeforeDays: z.coerce
                             .number()
                             .int(req.t("leavePolicy1.apply_before_days_label"))
