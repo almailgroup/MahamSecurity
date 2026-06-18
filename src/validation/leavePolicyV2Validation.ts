@@ -100,8 +100,20 @@ export const leaveTypeValidationSchema = (t: (key: string) => string) =>
             carryForwardDays: z.coerce
                 .number({ invalid_type_error: t("leavePolicy1.carry_forward_days") })
                 .min(0, { message: t("leavePolicy1.carry_forward_days") }),
-            medicalDocumentRequired: z.boolean().optional().default(false),
-            advanceNoticeRequired: z.boolean().optional().default(false),
+            medicalDocumentRequired: z.preprocess(
+                (val) => (typeof val === "boolean" ? val : undefined),
+                z.boolean({
+                    required_error: t("leavePolicy1.select_yes_or_no"),
+                    invalid_type_error: t("leavePolicy1.select_yes_or_no"),
+                })
+            ),
+            advanceNoticeRequired: z.preprocess(
+                (val) => (typeof val === "boolean" ? val : undefined),
+                z.boolean({
+                    required_error: t("leavePolicy1.select_yes_or_no"),
+                    invalid_type_error: t("leavePolicy1.select_yes_or_no"),
+                })
+            ),
             advanceNoticeDays: z.array(
                 z.object({
                     leaveDays: z.coerce
@@ -115,7 +127,7 @@ export const leaveTypeValidationSchema = (t: (key: string) => string) =>
             ),
         })
         .superRefine((data, ctx) => {
-            if (data.advanceNoticeRequired && data.advanceNoticeDays.length === 0) {
+            if (data.advanceNoticeRequired === true && data.advanceNoticeDays.length === 0) {
                 ctx.addIssue({
                     code: z.ZodIssueCode.custom,
                     path: ["advanceNoticeDays"],

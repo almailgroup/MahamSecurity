@@ -902,9 +902,13 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                             }
                                             onValueChange={(value) => {
                                                 handleFieldChange("medicalDocumentRequired", value === "yes");
+                                                handleFieldBlur("medicalDocumentRequired");
                                             }}
                                         >
-                                            <SelectTrigger className="input-class">
+                                            <SelectTrigger
+                                                className="input-class"
+                                                onBlur={() => handleFieldBlur("medicalDocumentRequired")}
+                                            >
                                                 <SelectValue placeholder={t("leavePolicy1.select_yes_or_no")} />
                                             </SelectTrigger>
                                             <SelectContent>
@@ -914,6 +918,11 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                                 </SelectGroup>
                                             </SelectContent>
                                         </Select>
+                                        <ErrorMessage
+                                            name="medicalDocumentRequired"
+                                            component="div"
+                                            className="text-red-500 text-sm mt-1"
+                                        />
                                     </div>
                                     <div>
                                         <RequiredLabel>{t("leavePolicy1.advance_notice")}</RequiredLabel>
@@ -928,6 +937,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                             onValueChange={(value) => {
                                                 const isRequired = value === "yes";
                                                 handleFieldChange("advanceNoticeRequired", isRequired);
+                                                handleFieldBlur("advanceNoticeRequired");
                                                 if (!isRequired) {
                                                     handleFieldChange("advanceNoticeDays", []);
                                                     setNoticeInputErrors({});
@@ -935,7 +945,10 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                                 }
                                             }}
                                         >
-                                            <SelectTrigger className="input-class">
+                                            <SelectTrigger
+                                                className="input-class"
+                                                onBlur={() => handleFieldBlur("advanceNoticeRequired")}
+                                            >
                                                 <SelectValue placeholder={t("leavePolicy1.select_yes_or_no")} />
                                             </SelectTrigger>
                                             <SelectContent>
@@ -945,6 +958,11 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                                 </SelectGroup>
                                             </SelectContent>
                                         </Select>
+                                        <ErrorMessage
+                                            name="advanceNoticeRequired"
+                                            component="div"
+                                            className="text-red-500 text-sm mt-1"
+                                        />
                                     </div>
                                 </div>
 
