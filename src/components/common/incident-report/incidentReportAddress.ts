@@ -136,7 +136,7 @@ export const resolveSiteCompanyId = (
         (profileData?.createdBy as string | undefined) ||
         adminData?.companyId ||
         fromCompanyField(adminData?.company) ||
-        fromCompanyField(editData?.companyId) ||
+        editData?.companyId ||
         editData?.company?._id ||
         editData?.company?.companyId ||
         ""

@@ -369,7 +369,7 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
         {
             accessorKey: "guard.name",
             header: t("guard_module.guard_name"),
-            cell: ({ row }) => (
+            cell: ( row : any ) => (
                 <div>
                     {row.original?.guard?.name ||
                         row.original?.guardId?.name ||

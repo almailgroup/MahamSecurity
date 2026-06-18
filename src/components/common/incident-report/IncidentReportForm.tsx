@@ -117,7 +117,7 @@ const IncidentReportForm = ({
         validateOnBlur: true,
         validateOnChange: submitAttempted,
         validate: createZodValidator(IncidentReportValidationSchema(t)),
-        onSubmit: async (values) => {
+        onSubmit: async (values :any) => {
             if (!companyId) {
                 toast.error(t("incident_report.missing_context"));
                 return;
