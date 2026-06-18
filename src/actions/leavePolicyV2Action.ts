@@ -27,8 +27,8 @@ export interface CreateLeaveTypePayload {
     leaveName: string;
     leaveCode: string;
     paidType: "paid" | "unpaid";
-    eligibleAfterMonths: number;
-    daysPerYear: number;
+    eligibleAfterDays: number;
+    numberOfDaysPerYear: number;
     carryForwardDays: number;
     medicalDocumentRequired: boolean;
     advanceNoticeRequired: boolean;
@@ -46,6 +46,8 @@ export interface LeaveTypeListParams {
     limit?: number;
     search?: string;
     policyId?: string;
+    status?: string;
+    paidType?: string;
 }
 
 export async function createLeavePolicyApi(payload: CreateLeavePolicyPayload) {
@@ -99,6 +101,40 @@ export async function getLeavePoliciesApi(params: LeavePolicyListParams) {
 export async function getLeaveTypesApi(params: LeaveTypeListParams) {
     try {
         const response = await createAxiosPrivate().get(ADMIN_API_URL.getLeaveTypesV2, { params });
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+
+export async function getLeavePolicyByIdApi(id: string) {
+    try {
+        const response = await createAxiosPrivate().get(`${ADMIN_API_URL.getLeavePolicyByIdV2}?id=${id}`);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+
+export async function updateLeaveTypeStatusApi(leaveTypeId: string) {
+    try {
+        const response = await createAxiosPrivate().patch(
+            `${ADMIN_API_URL.updateLeaveTypeStatusV2}?leaveTypeId=${leaveTypeId}`
+        );
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;
     } catch (error: any) {

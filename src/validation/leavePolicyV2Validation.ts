@@ -50,13 +50,13 @@ export const leaveTypeValidationSchema = (t: (key: string) => string) =>
                     invalid_type_error: t("leavePolicy1.paid_type_required"),
                 })
             ),
-            eligibleAfterMonths: z.coerce
-                .number({ invalid_type_error: t("leavePolicy1.eligible_after_months") })
-                .min(0, { message: t("leavePolicy1.eligible_after_months") })
-                .int({ message: t("leavePolicy1.eligible_after_months") }),
-            daysPerYear: z.coerce
-                .number({ invalid_type_error: t("leavePolicy1.days_per_year_min") })
-                .min(0.5, { message: t("leavePolicy1.days_per_year_min") }),
+            eligibleAfterDays: z.coerce
+                .number({ invalid_type_error: t("leavePolicy1.eligible_after_days") })
+                .min(0, { message: t("leavePolicy1.eligible_after_days") })
+                .int({ message: t("leavePolicy1.eligible_after_days") }),
+            numberOfDaysPerYear: z.coerce
+                .number({ invalid_type_error: t("leavePolicy1.number_of_days_per_year_min") })
+                .min(1, { message: t("leavePolicy1.number_of_days_per_year_min") }),
             carryForwardDays: z.coerce
                 .number({ invalid_type_error: t("leavePolicy1.carry_forward_days") })
                 .min(0, { message: t("leavePolicy1.carry_forward_days") }),
@@ -64,11 +64,11 @@ export const leaveTypeValidationSchema = (t: (key: string) => string) =>
             advanceNoticeRequired: z.boolean(),
             advanceNoticeDays: z.array(
                 z.object({
-                    leaveDays: z.coerce.number().min(0.5, { message: t("leavePolicy1.days_per_year_min") }),
+                    leaveDays: z.coerce.number().min(0.5, { message: t("leavePolicy1.leave_days_min") }),
                     applyBeforeDays: z.coerce
                         .number()
-                        .min(1, { message: t("leavePolicy1.apply_before_days_label") })
-                        .int({ message: t("leavePolicy1.apply_before_days_label") }),
+                        .min(1, { message: t("leavePolicy1.apply_before_days_min") })
+                        .int({ message: t("leavePolicy1.apply_before_days_min") }),
                 })
             ),
         })

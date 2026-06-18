@@ -2,28 +2,40 @@
 
 import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/search-input";
-import { Plus } from "lucide-react";
+import { EyeIcon, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
-import { getLeaveTypesApi } from "@/actions/leavePolicyV2Action";
+import { getLeavePoliciesApi } from "@/actions/leavePolicyV2Action";
 import Loading from "../loader";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
-import { Badge } from "@/components/ui/badge";
 import { handleApiError } from "@/lib/validation";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
+import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 
-type LeaveTypeRecord = {
+type LeavePolicyRecord = {
     _id: string;
-    leaveName: string;
-    leaveCode: string;
-    status: "active" | "inactive";
-    paidType: "paid" | "unpaid";
-    eligibleAfterMonths: number;
-    daysPerYear: number;
-    carryForwardDays: number;
+    policyName: string;
+    leaveYearType: "calendar" | "financial" | "anniversary";
+    numberOfDaysPerYear: number;
+};
+
+const getLeaveYearTypeLabel = (
+    type: LeavePolicyRecord["leaveYearType"],
+    t: (key: string) => string
+) => {
+    switch (type) {
+        case "calendar":
+            return t("leavePolicy1.calendar_year");
+        case "financial":
+            return t("leavePolicy1.financial_year");
+        case "anniversary":
+            return t("leavePolicy1.anniversary");
+        default:
+            return type;
+    }
 };
 
 const LeaveList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
@@ -37,12 +49,9 @@ const LeaveList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const { adminData } = useStore();
     const isAuthReady = Boolean(adminData && typeof adminData === "object");
 
-    const {
-        data: leaveTypeData,
-        isLoading,
-    } = useQuery(
+    const { data: policyData, isLoading } = useQuery(
         useMemo(
-            () => ["leaveTypesV2List", currentPage, limit, searchText],
+            () => ["leavePoliciesV2List", currentPage, limit, searchText],
             [currentPage, limit, searchText]
         ),
         async () => {
@@ -51,7 +60,7 @@ const LeaveList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 limit,
                 search: searchText,
             };
-            const response = await getLeaveTypesApi(params);
+            const response = await getLeavePoliciesApi(params);
             if (response?.status === 2) {
                 handleApiError(response);
                 setTotal(0);
@@ -90,7 +99,11 @@ const LeaveList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
         setCurrentPage(1);
     };
 
-    const columns: ColumnDef<LeaveTypeRecord>[] = [
+    const handleViewPolicy = (policyId: string) => {
+        navigateTo(`leave1/view?id=${policyId}`);
+    };
+
+    const columns: ColumnDef<LeavePolicyRecord>[] = [
         {
             accessorKey: "id",
             header: "#",
@@ -99,56 +112,42 @@ const LeaveList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
             ),
         },
         {
-            accessorKey: "leaveName",
-            header: t("leavePolicy1.leave_name"),
-            cell: ({ row }) => <div>{row.original.leaveName}</div>,
+            accessorKey: "policyName",
+            header: t("leavePolicy1.policy_name"),
+            cell: ({ row }) => <div>{row.original.policyName}</div>,
         },
         {
-            accessorKey: "leaveCode",
-            header: t("leavePolicy1.leave_code"),
-            cell: ({ row }) => <div>{row.original.leaveCode}</div>,
+            accessorKey: "leaveYearType",
+            header: t("leavePolicy1.leave_year_type"),
+            cell: ({ row }) => <div>{getLeaveYearTypeLabel(row.original.leaveYearType, t)}</div>,
         },
         {
-            accessorKey: "status",
-            header: t("leavePolicy1.status"),
+            accessorKey: "numberOfDaysPerYear",
+            header: t("leavePolicy1.number_of_days_per_year"),
             cell: ({ row }) => (
-                <Badge variant={row.original.status === "active" ? "success" : "secondary"}>
-                    {row.original.status === "active"
-                        ? t("leavePolicy1.active")
-                        : t("leavePolicy1.inactive")}
-                </Badge>
+                <div>{convertToArabicNumerals(String(row.original.numberOfDaysPerYear ?? 0), lng)}</div>
             ),
         },
         {
-            accessorKey: "paidType",
-            header: t("leavePolicy1.paid_type_label"),
+            id: "actions",
+            header: t("leavePolicy1.actions"),
             cell: ({ row }) => (
-                <div>
-                    {row.original.paidType === "paid"
-                        ? t("leavePolicy1.paid")
-                        : t("leavePolicy1.unpaid")}
-                </div>
-            ),
-        },
-        {
-            accessorKey: "eligibleAfterMonths",
-            header: t("leavePolicy1.eligible_after_months"),
-            cell: ({ row }) => (
-                <div>{convertToArabicNumerals(String(row.original.eligibleAfterMonths), lng)}</div>
-            ),
-        },
-        {
-            accessorKey: "daysPerYear",
-            header: t("leavePolicy1.days_per_year"),
-            cell: ({ row }) => (
-                <div>{convertToArabicNumerals(String(row.original.daysPerYear), lng)}</div>
-            ),
-        },
-        {
-            accessorKey: "carryForwardDays",
-            header: t("leavePolicy1.carry_forward_days"),
-            cell: ({ row }) => (
-                <div>{convertToArabicNumerals(String(row.original.carryForwardDays), lng)}</div>
+                <TooltipProvider>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <Button
+                                size="icon-sm"
+                                variant="lightSecondary"
+                                onClick={() => handleViewPolicy(row.original._id)}
+                            >
+                                <EyeIcon size={20} />
+                            </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            <p>{t("guard_module.view")}</p>
+                        </TooltipContent>
+                    </Tooltip>
+                </TooltipProvider>
             ),
         },
     ];
@@ -156,7 +155,7 @@ const LeaveList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     return (
         <DataTable
             columns={columns}
-            data={leaveTypeData || []}
+            data={policyData || []}
             totalCount={total}
             currentPage={currentPage}
             limit={limit}

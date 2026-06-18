@@ -1,0 +1,429 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+import { SearchInput } from "@/components/ui/search-input";
+import { useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "react-query";
+import { ArrowLeft, Calendar, FileText } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+import { getLeavePolicyByIdApi, updateLeaveTypeStatusApi } from "@/actions/leavePolicyV2Action";
+import Loading from "../loader";
+import { handleApiError } from "@/lib/validation";
+import { useAppNavigation } from "@/hooks/useAppNavigation";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "../tables/DataTable";
+import { Badge } from "@/components/ui/badge";
+import { convertToArabicNumerals } from "@/utils/numeralUtils";
+import Swal from "sweetalert2";
+import { toast } from "react-toastify";
+import React from "react";
+
+type LeaveTypeRecord = {
+    _id: string;
+    leaveName: string;
+    leaveCode: string;
+    status: "active" | "inactive";
+    paidType: "paid" | "unpaid";
+    eligibleAfterDays: number;
+    numberOfDaysPerYear: number;
+    carryForwardDays: number;
+    medicalDocumentRequired: boolean;
+    advanceNoticeRequired: boolean;
+};
+
+type PolicyDetails = {
+    _id: string;
+    policyName: string;
+    leaveYearType: "calendar" | "financial" | "anniversary";
+    financialYearStart?: string;
+    financialYearEnd?: string;
+    createdAt?: string;
+    leaveTypes?: LeaveTypeRecord[];
+};
+
+const getLeaveYearTypeLabel = (
+    type: PolicyDetails["leaveYearType"],
+    t: (key: string) => string
+) => {
+    switch (type) {
+        case "calendar":
+            return t("leavePolicy1.calendar_year");
+        case "financial":
+            return t("leavePolicy1.financial_year");
+        case "anniversary":
+            return t("leavePolicy1.anniversary");
+        default:
+            return type;
+    }
+};
+
+const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
+    const { navigateTo } = useAppNavigation();
+    const queryClient = useQueryClient();
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    const searchParams = useSearchParams() as { get: (key: string) => string | null };
+    const policyId = searchParams.get("id");
+
+    const [searchText, setSearchText] = useState("");
+    const [searchInputValue, setSearchInputValue] = useState("");
+    const [statusFilter, setStatusFilter] = useState("");
+    const [paidTypeFilter, setPaidTypeFilter] = useState("");
+
+    const { data: policyData, isLoading, refetch } = useQuery(
+        useMemo(() => ["leavePolicyV2Details", policyId], [policyId]),
+        async () => {
+            const response = await getLeavePolicyByIdApi(policyId as string);
+            if (response?.status === 2) {
+                handleApiError(response);
+                return null;
+            }
+            return response?.data as PolicyDetails;
+        },
+        {
+            enabled: !!policyId,
+            refetchOnWindowFocus: false,
+        }
+    );
+
+    const filteredLeaveTypes = useMemo(() => {
+        const types = policyData?.leaveTypes ?? [];
+        return types.filter((item) => {
+            const matchesSearch =
+                !searchText.trim() ||
+                item.leaveName.toLowerCase().includes(searchText.toLowerCase());
+            const matchesStatus =
+                !statusFilter.trim() || item.status === statusFilter.trim();
+            const matchesPaid =
+                !paidTypeFilter.trim() || item.paidType === paidTypeFilter.trim();
+            return matchesSearch && matchesStatus && matchesPaid;
+        });
+    }, [policyData?.leaveTypes, searchText, statusFilter, paidTypeFilter]);
+
+    const handleSearch = (value: string) => {
+        setSearchText(value);
+    };
+
+    const submitSearch = () => {
+        handleSearch(searchInputValue);
+    };
+
+    const handleClearSearch = () => {
+        setSearchInputValue("");
+        handleSearch("");
+    };
+
+    const handleChangeStatus = async (data: LeaveTypeRecord) => {
+        const confirmed = await Swal.fire({
+            title: t("leavePolicy1.activate_confirm_title"),
+            text: t("leavePolicy1.activate_confirm_message"),
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: t("common.yes"),
+            cancelButtonText: t("common.cancel"),
+            showLoaderOnConfirm: true,
+            preConfirm: async () => {
+                try {
+                    const response = await updateLeaveTypeStatusApi(data._id);
+                    if (response.status === 2) {
+                        Swal.fire(
+                            t("common.error"),
+                            `${response.error?.error}` || t("common.failedToUpdate"),
+                            "error"
+                        );
+                        return false;
+                    }
+                    return true;
+                } catch (error: any) {
+                    Swal.fire(t("common.error"), error.message || t("common.failedToUpdate"), "error");
+                    return false;
+                }
+            },
+            allowOutsideClick: () => !Swal.isLoading(),
+        });
+
+        if (confirmed.isConfirmed) {
+            toast.success(t("leavePolicy1.status_updated"));
+            refetch();
+            queryClient.invalidateQueries(["leavePoliciesV2List"]);
+        }
+    };
+
+    const FormField = ({
+        icon: Icon,
+        label,
+        value,
+    }: {
+        icon?: React.ComponentType<{ className?: string }>;
+        label: string;
+        value: string | undefined;
+    }) => (
+        <div className="bg-card rounded-xl p-6 shadow-sm border border-border hover:shadow-md transition-all duration-200">
+            <div className="flex items-center gap-3 mb-3">
+                {Icon && <Icon className="w-5 h-5 text-blue-600" />}
+                <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide">
+                    {label}
+                </label>
+            </div>
+            <p className="font-medium text-lg leading-relaxed capitalize">
+                {value || <span className="text-gray-400 italic normal-case">-</span>}
+            </p>
+        </div>
+    );
+
+    const columns: ColumnDef<LeaveTypeRecord>[] = [
+        {
+            accessorKey: "id",
+            header: "#",
+            cell: ({ row }) => (
+                <div>{convertToArabicNumerals(String(row.index + 1), lng)}</div>
+            ),
+        },
+        {
+            accessorKey: "leaveName",
+            header: t("leavePolicy1.leave_name"),
+            cell: ({ row }) => <div>{row.original.leaveName}</div>,
+        },
+        {
+            accessorKey: "leaveCode",
+            header: t("leavePolicy1.leave_code"),
+            cell: ({ row }) => <div>{row.original.leaveCode}</div>,
+        },
+        {
+            accessorKey: "status",
+            header: t("leavePolicy1.status"),
+            cell: ({ row }) => (
+                <Badge variant={row.original.status === "active" ? "lightSuccess" : "lightDanger"}>
+                    {row.original.status === "active"
+                        ? t("leavePolicy1.active")
+                        : t("leavePolicy1.inactive")}
+                </Badge>
+            ),
+        },
+        {
+            accessorKey: "paidType",
+            header: t("leavePolicy1.paid_type_label"),
+            cell: ({ row }) => (
+                <div>
+                    {row.original.paidType === "paid"
+                        ? t("leavePolicy1.paid")
+                        : t("leavePolicy1.unpaid")}
+                </div>
+            ),
+        },
+        {
+            accessorKey: "eligibleAfterDays",
+            header: t("leavePolicy1.eligible_after_days"),
+            cell: ({ row }) => (
+                <div>{convertToArabicNumerals(String(row.original.eligibleAfterDays), lng)}</div>
+            ),
+        },
+        {
+            accessorKey: "numberOfDaysPerYear",
+            header: t("leavePolicy1.number_of_days_per_year"),
+            cell: ({ row }) => (
+                <div>{convertToArabicNumerals(String(row.original.numberOfDaysPerYear), lng)}</div>
+            ),
+        },
+        {
+            accessorKey: "carryForwardDays",
+            header: t("leavePolicy1.carry_forward_days"),
+            cell: ({ row }) => (
+                <div>{convertToArabicNumerals(String(row.original.carryForwardDays), lng)}</div>
+            ),
+        },
+        {
+            accessorKey: "medicalDocumentRequired",
+            header: t("leavePolicy1.medical_doc"),
+            cell: ({ row }) => (
+                <div>
+                    {row.original.medicalDocumentRequired ? t("common.yes") : t("common.no")}
+                </div>
+            ),
+        },
+        {
+            accessorKey: "advanceNoticeRequired",
+            header: t("leavePolicy1.advance_notice"),
+            cell: ({ row }) => (
+                <div>
+                    {row.original.advanceNoticeRequired ? t("common.yes") : t("common.no")}
+                </div>
+            ),
+        },
+        {
+            id: "actions",
+            header: t("leavePolicy1.actions"),
+            cell: ({ row }) => {
+                const data = row.original;
+                const badgeElement = (
+                    <Badge variant={data.status === "active" ? "lightSuccess" : "lightDanger"}>
+                        {data.status === "active" ? t("leavePolicy1.active") : t("leavePolicy1.inactive")}
+                    </Badge>
+                );
+                return (
+                    <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
+                        {badgeElement}
+                    </button>
+                );
+            },
+        },
+    ];
+
+    if (isLoading) {
+        return <Loading />;
+    }
+
+    return (
+        <Card className="mb-6">
+            <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => navigateTo("leave1/list")}
+                >
+                    <ArrowLeft className="h-4 w-4 mr-1" />
+                    {t("general_module.back")}
+                </Button>
+            </CardHeader>
+            <CardContent>
+                <div className="grid gap-6">
+                    <div className="bg-card rounded-2xl shadow-lg border border-border overflow-hidden">
+                        <div className="bg-muted/30 border-b border-border px-6 py-4">
+                            <h2 className="text-xl font-semibold text-foreground flex items-center gap-2">
+                                <FileText className="w-5 h-5" />
+                                {t("leavePolicy1.leave_policy_details")}
+                            </h2>
+                        </div>
+                        <div className="p-6">
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                <FormField
+                                    icon={FileText}
+                                    label={t("leavePolicy1.policy_name")}
+                                    value={policyData?.policyName}
+                                />
+                                <FormField
+                                    icon={Calendar}
+                                    label={t("leavePolicy1.leave_year_type")}
+                                    value={
+                                        policyData?.leaveYearType
+                                            ? getLeaveYearTypeLabel(policyData.leaveYearType, t)
+                                            : undefined
+                                    }
+                                />
+                                {policyData?.leaveYearType === "financial" && (
+                                    <>
+                                        <FormField
+                                            icon={Calendar}
+                                            label={t("leavePolicy1.financial_year_start")}
+                                            value={formatDateInTimezone(
+                                                policyData?.financialYearStart,
+                                                adminData?.attendanceTimezone,
+                                                "DD/MM/YYYY"
+                                            )}
+                                        />
+                                        <FormField
+                                            icon={Calendar}
+                                            label={t("leavePolicy1.financial_year_end")}
+                                            value={formatDateInTimezone(
+                                                policyData?.financialYearEnd,
+                                                adminData?.attendanceTimezone,
+                                                "DD/MM/YYYY"
+                                            )}
+                                        />
+                                    </>
+                                )}
+                                <FormField
+                                    icon={Calendar}
+                                    label={t("leavePolicy1.created_at")}
+                                    value={formatDateInTimezone(
+                                        policyData?.createdAt,
+                                        adminData?.attendanceTimezone,
+                                        "DD/MM/YYYY"
+                                    )}
+                                />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3 className="text-lg font-semibold mb-4">
+                            {t("leavePolicy1.leave_types_in_policy")}
+                        </h3>
+                        <DataTable
+                            columns={columns}
+                            data={filteredLeaveTypes}
+                            totalCount={filteredLeaveTypes.length}
+                            currentPage={1}
+                            limit={filteredLeaveTypes.length || 10}
+                            totalPages={1}
+                            onPageChange={() => {}}
+                            handleLimitChange={() => {}}
+                            showCheckbox={false}
+                            showPagination={false}
+                            isLoading={false}
+                            loadingComponent={<Loading />}
+                            headerDatePicker={
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <SearchInput
+                                        placeholder={t("common.search")}
+                                        value={searchInputValue}
+                                        onChange={setSearchInputValue}
+                                        onSearch={submitSearch}
+                                        onClear={handleClearSearch}
+                                        className="w-[260px]"
+                                    />
+                                    <Select
+                                        value={statusFilter}
+                                        onValueChange={(value) => setStatusFilter(value.trim())}
+                                    >
+                                        <SelectTrigger className="input-class text-muted h-10 w-[180px]">
+                                            <SelectValue placeholder={t("common.select_status")} />
+                                        </SelectTrigger>
+                                        <SelectContent className="z-50">
+                                            <SelectGroup>
+                                                <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                                <SelectItem value="active">{t("leavePolicy1.active")}</SelectItem>
+                                                <SelectItem value="inactive">{t("leavePolicy1.inactive")}</SelectItem>
+                                            </SelectGroup>
+                                        </SelectContent>
+                                    </Select>
+                                    <Select
+                                        value={paidTypeFilter}
+                                        onValueChange={(value) => setPaidTypeFilter(value.trim())}
+                                    >
+                                        <SelectTrigger className="input-class text-muted h-10 w-[180px]">
+                                            <SelectValue placeholder={t("leavePolicy1.paid_type_label")} />
+                                        </SelectTrigger>
+                                        <SelectContent className="z-50">
+                                            <SelectGroup>
+                                                <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                                <SelectItem value="paid">{t("leavePolicy1.paid")}</SelectItem>
+                                                <SelectItem value="unpaid">{t("leavePolicy1.unpaid")}</SelectItem>
+                                            </SelectGroup>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                            }
+                        />
+                    </div>
+                </div>
+            </CardContent>
+        </Card>
+    );
+};
+
+export default ViewLeavePolicy;

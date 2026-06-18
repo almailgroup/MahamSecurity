@@ -121,6 +121,8 @@ const ADMIN_API_URL = {
    addLeaveTypeV2: path(BASE_URL, "/leave-policy-v2/add-leave-type-v2"),
    getLeavePoliciesV2: path(BASE_URL, "/leave-policy-v2/get-leave-policies-v2"),
    getLeaveTypesV2: path(BASE_URL, "/leave-policy-v2/get-leave-types-v2"),
+   getLeavePolicyByIdV2: path(BASE_URL, "/leave-policy-v2/get-leave-policy-v2"),
+   updateLeaveTypeStatusV2: path(BASE_URL, "/leave-policy-v2/update-leave-type-status"),
 
    // holiday setting
    holidaySetting: path(BASE_URL, "/holiday-setting/add-holiday-setting"),
