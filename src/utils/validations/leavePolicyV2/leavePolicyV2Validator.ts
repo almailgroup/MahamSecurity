@@ -122,6 +122,19 @@ export const leaveTypeV2Validator = (req: Request) =>
                             message: req.t("leavePolicy1.notice_rules_min_one"),
                             path: ["advanceNoticeDays"],
                         });
+                    } else {
+                        const seen = new Set<string>();
+                        data.advanceNoticeDays.forEach((rule, index) => {
+                            const key = `${rule.leaveDays}-${rule.applyBeforeDays}`;
+                            if (seen.has(key)) {
+                                ctx.addIssue({
+                                    code: z.ZodIssueCode.custom,
+                                    message: req.t("leavePolicy1.notice_rule_duplicate"),
+                                    path: ["advanceNoticeDays", index],
+                                });
+                            }
+                            seen.add(key);
+                        });
                     }
                 }
             })

@@ -886,7 +886,10 @@
     "notice_rules_min_one": "पूर्व सूचना सक्षम होने पर कम से कम एक सूचना नियम आवश्यक है",
     "financial_year_dates": "वित्तीय वर्ष की तिथियाँ",
     "start_date": "प्रारंभ तिथि",
-    "end_date": "समाप्ति तिथि"
+    "end_date": "समाप्ति तिथि",
+    "select_year_type": "वर्ष प्रकार चुनें",
+    "notice_rule_duplicate": "यह सूचना नियम पहले से मौजूद है",
+    "advance_notice_required_field": "पूर्व सूचना आवश्यक"
   },
   "leaveSetting": {
     "Missing_required_fields": "अवकाश का प्रकार आवश्यक है.",

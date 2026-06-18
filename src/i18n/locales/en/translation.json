@@ -913,7 +913,10 @@
     "notice_rules_min_one": "At least one notice rule is required when advance notice is enabled",
     "financial_year_dates": "Financial year dates",
     "start_date": "Start date",
-    "end_date": "End date"
+    "end_date": "End date",
+    "select_year_type": "Select year type",
+    "notice_rule_duplicate": "This notice rule already exists",
+    "advance_notice_required_field": "Advance notice required"
   },
   "leaveSetting": {
     "Missing_required_fields": "Leave type is required.",

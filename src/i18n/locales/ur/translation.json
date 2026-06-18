@@ -883,7 +883,10 @@
     "notice_rules_min_one": "پیشگی اطلاع فعال ہونے پر کم از کم ایک اطلاع کا اصول درکار ہے",
     "financial_year_dates": "مالی سال کی تاریخیں",
     "start_date": "شروع کی تاریخ",
-    "end_date": "اختتام کی تاریخ"
+    "end_date": "اختتام کی تاریخ",
+    "select_year_type": "سال کی قسم منتخب کریں",
+    "notice_rule_duplicate": "یہ اطلاع کا اصول پہلے سے موجود ہے",
+    "advance_notice_required_field": "پیشگی اطلاع درکار"
   },
   "leaveSetting": {
     "Missing_required_fields": "چھٹی کی قسم درکار ہے۔",

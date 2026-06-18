@@ -290,7 +290,7 @@ async function getPolicyById(req: Request, res: Response) {
         const policy = await LeavePolicyV2.findOne({
             _id: new Types.ObjectId(policyId),
             company: companyId,
-        });
+        }).lean();
 
         if (!policy) {
             return throwError("leavePolicy1.policy_not_found", StatusCodes.NOT_FOUND);
@@ -299,14 +299,29 @@ async function getPolicyById(req: Request, res: Response) {
         const leaveTypes = await LeaveTypeV2.find({
             policy: new Types.ObjectId(policyId),
             company: companyId,
-        }).sort({ createdAt: -1 });
+        })
+            .sort({ createdAt: -1 })
+            .lean();
+
+        const policyRecord = policy as typeof policy & {
+            createdAt?: Date;
+            updatedAt?: Date;
+        };
 
         return await prepareSuccessResponse(
             StatusCodes.OK,
             req,
             res,
             "leavePolicy1.leave_policy_details",
-            { policy, leaveTypes }
+            {
+                policy: policyRecord,
+                leaveTypes,
+                policyName: policyRecord.policyName,
+                leaveYearType: policyRecord.leaveYearType,
+                createdAt: policyRecord.createdAt ?? null,
+                financialYearStart: policyRecord.financialYearStart ?? null,
+                financialYearEnd: policyRecord.financialYearEnd ?? null,
+            }
         );
     } catch (error: any) {
         return await prepareErrorResponse(
