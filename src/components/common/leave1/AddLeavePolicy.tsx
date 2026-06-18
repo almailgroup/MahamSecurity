@@ -119,6 +119,18 @@ const emptyLeaveTypeForm = (): LeaveTypeFormValues => ({
     advanceNoticeDays: [],
 });
 
+const mapLeaveTypeItemToFormValues = (item: LeaveTypeItem): LeaveTypeFormValues => ({
+    leaveName: item.leaveName,
+    leaveCode: item.leaveCode,
+    leaveType: item.leaveType,
+    eligibleAfterDays: item.eligibleAfterDays,
+    numberOfDaysPerYear: item.numberOfDaysPerYear,
+    carryForwardDays: item.carryForwardDays,
+    medicalDocumentRequired: item.medicalDocumentRequired,
+    advanceNoticeRequired: item.advanceNoticeRequired,
+    advanceNoticeDays: item.advanceNoticeDays.map((rule) => ({ ...rule })),
+});
+
 const RequiredLabel = ({ children }: { children: ReactNode }) => (
     <label className="block text-md mb-1.5">
         {children}
@@ -157,6 +169,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
 
     const policySchema = useMemo(() => leavePolicyValidationSchema(t), [t]);
     const leaveTypeSchema = useMemo(() => leaveTypeValidationSchema(t), [t]);
+    const defaultLeaveTypeFormValues = useMemo(() => emptyLeaveTypeForm(), []);
 
     const policyFormik = useFormik<PolicyFormValues>({
         initialValues: {
@@ -169,8 +182,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
     });
 
     const leaveTypeFormik = useFormik<LeaveTypeFormValues>({
-        initialValues: emptyLeaveTypeForm(),
-        enableReinitialize: true,
+        initialValues: defaultLeaveTypeFormValues,
         validateOnMount: false,
         validateOnBlur: true,
         validateOnChange: modalSubmitAttempted,
@@ -229,7 +241,12 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
     }, [policyFormik]);
 
     const resetLeaveTypeForm = useCallback(() => {
-        leaveTypeFormik.resetForm({ values: emptyLeaveTypeForm() });
+        const empty = emptyLeaveTypeForm();
+        leaveTypeFormik.resetForm({
+            values: empty,
+            touched: {},
+            errors: {},
+        });
         setNoticeLeaveDaysInput("");
         setNoticeApplyBeforeInput("");
         setNoticeInputErrors({});
@@ -326,20 +343,19 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
 
     const handleOpenEditModal = (index: number) => {
         const item = leaveTypes[index];
+        if (!item) return;
+
+        const values = mapLeaveTypeItemToFormValues(item);
         setEditingLeaveTypeIndex(index);
         setModalSubmitAttempted(false);
+        setNoticeLeaveDaysInput("");
+        setNoticeApplyBeforeInput("");
+        setNoticeInputErrors({});
+        setSavedNoticeRowErrors({});
         leaveTypeFormik.resetForm({
-            values: {
-                leaveName: item.leaveName,
-                leaveCode: item.leaveCode,
-                leaveType: item.leaveType,
-                eligibleAfterDays: item.eligibleAfterDays,
-                numberOfDaysPerYear: item.numberOfDaysPerYear,
-                carryForwardDays: item.carryForwardDays,
-                medicalDocumentRequired: item.medicalDocumentRequired,
-                advanceNoticeRequired: item.advanceNoticeRequired,
-                advanceNoticeDays: item.advanceNoticeDays,
-            },
+            values,
+            touched: {},
+            errors: {},
         });
         setLeaveTypeModalOpen(true);
     };
@@ -568,7 +584,11 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         const newItem = buildLeaveTypeItem(leaveTypeFormik.values);
         if (editingLeaveTypeIndex !== null) {
             setLeaveTypes((prev) =>
-                prev.map((item, index) => (index === editingLeaveTypeIndex ? newItem : item))
+                prev.map((item, index) =>
+                    index === editingLeaveTypeIndex
+                        ? { ...newItem, status: item.status }
+                        : item
+                )
             );
         } else {
             setLeaveTypes((prev) => [...prev, newItem]);
