@@ -188,15 +188,15 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
 
     const canAddLeaveType = useMemo(() => {
         const leaveYearType = policyFormik.values.leaveYearType;
-        if (!leaveYearType) return false;
+        if (!leaveYearType || !["calendar", "financial", "anniversary"].includes(leaveYearType)) {
+            return false;
+        }
         if (yearTypeCheckLoading) return false;
         if (!yearTypeChecked) return false;
         if (yearTypeExists) return false;
-        if (policyFormik.errors.leaveYearType) return false;
         return true;
     }, [
         policyFormik.values.leaveYearType,
-        policyFormik.errors.leaveYearType,
         yearTypeCheckLoading,
         yearTypeChecked,
         yearTypeExists,
@@ -610,8 +610,9 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                 value={policyFormik.values.leaveYearType}
                                 disabled={yearTypeCheckLoading}
                                 onValueChange={async (value) => {
-                                    policyFormik.setFieldValue("leaveYearType", value);
+                                    await policyFormik.setFieldValue("leaveYearType", value, true);
                                     policyFormik.setFieldValue("financialYearStart", undefined);
+                                    policyFormik.setFieldTouched("leaveYearType", true, false);
                                     setYearTypeChecked(false);
                                     setYearTypeExists(false);
                                     await checkLeaveYearType(value);
@@ -687,7 +688,10 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                     <div className="flex items-start justify-between gap-2">
                                         <div className="flex flex-wrap items-center gap-2">
                                             <span className="font-semibold">{item.leaveName}</span>
-                                            <Badge variant="lightWarning" className="font-mono">
+                                            <Badge
+                                                variant="lightWarning"
+                                                className="font-mono text-xs border-yellow-500/30 bg-yellow-500/20 text-yellow-700"
+                                            >
                                                 {item.leaveCode}
                                             </Badge>
                                             <Badge
