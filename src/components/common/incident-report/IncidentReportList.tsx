@@ -352,9 +352,9 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
             header: t("guard_module.guard_name"),
             cell: ({ row }) => (
                 <div>
-                    {row.original.guard?.name ||
-                        row.original.guardId?.name ||
-                        row.original.user?.name ||
+                    {row.original?.guard?.name ||
+                        row.original?.guardId?.name ||
+                        row.original?.user?.name ||
                         "-"}
                 </div>
             ),
