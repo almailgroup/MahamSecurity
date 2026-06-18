@@ -28,7 +28,7 @@ const addIncidentReportValidator = (req: Request) =>
     address: z.object({
       fullAddress: z.string({
         required_error: "Full address is required",
-      }),
+      }).optional(),
       country: z.string({
         required_error: "Country is required",
       }).optional(),
@@ -56,10 +56,12 @@ const updateIncidentReportValidator = (req: Request) =>
       .optional(),
     document: z.array(incidentDocumentValidator).optional().nullable(),
     address: z.object({
-      fullAddress: z.string().optional(),
-      country: z.string().optional(),
-      latitude: z.string().optional(),
-      longitude: z.string().optional(),
+      fullAddress: z.string({
+        required_error: "Full address is required",
+      }).optional(),
+      country: z.string({
+        required_error: "Country is required",
+      }).optional(),
     }).optional(),
   });
 

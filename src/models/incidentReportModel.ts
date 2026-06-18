@@ -89,7 +89,7 @@ const incidentReportSchema = new Schema<incidentReportModelDoc>(
             default: [],
         },
         address: {
-            fullAddress: { type: String, required: true, trim: true, },
+            fullAddress: { type: String, trim: true,default: "" },
             country: { type: String, trim: true, default: "" },
         },
         location: {
