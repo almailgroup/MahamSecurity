@@ -39,6 +39,7 @@ export interface LeavePolicyListParams {
     page?: number;
     limit?: number;
     search?: string;
+    leaveYearType?: string;
 }
 
 export interface LeaveTypeListParams {
@@ -134,6 +135,24 @@ export async function updateLeaveTypeStatusApi(leaveTypeId: string) {
     try {
         const response = await createAxiosPrivate().patch(
             `${ADMIN_API_URL.updateLeaveTypeStatusV2}?leaveTypeId=${leaveTypeId}`
+        );
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+
+export async function checkLeaveYearTypeApi(leaveYearType: string) {
+    try {
+        const response = await createAxiosPrivate().get(
+            `${ADMIN_API_URL.checkLeaveYearTypeV2}?leaveYearType=${leaveYearType}`
         );
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;
