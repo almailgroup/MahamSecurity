@@ -33,6 +33,7 @@ import {
 } from "./incidentReportAddress";
 import { canSiteUserMutateIncidentReport } from "@/actions/incidentReportPermissions";
 import { resolveIncidentReportMutationErrorMessage } from "./incidentReportMutationErrors";
+import { INCIDENT_REPORT_FORM_ID } from "./IncidentReportModalFooter";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
@@ -46,6 +47,13 @@ interface IncidentReportFormProps {
     guardsLoading?: boolean;
     t: (key: string) => string;
     onSuccess: () => void;
+    formId?: string;
+    hideSubmitButton?: boolean;
+    onSubmitStateChange?: (state: {
+        btnLoading: boolean;
+        isSubmitDisabled: boolean;
+        isEditing: boolean;
+    }) => void;
 }
 
 const resolveEditGuardId = (editData?: IncidentReportPayload | null) =>
@@ -63,10 +71,23 @@ const IncidentReportForm = ({
     guardsLoading = false,
     t,
     onSuccess,
+    formId = INCIDENT_REPORT_FORM_ID,
+    hideSubmitButton = false,
+    onSubmitStateChange,
 }: IncidentReportFormProps) => {
     const [btnLoading, setBtnLoading] = useState(false);
     const [submitAttempted, setSubmitAttempted] = useState(false);
     const isEditing = Boolean(editData?._id);
+    const isSubmitDisabled = btnLoading || guardsLoading || !companyId;
+
+    useEffect(() => {
+        onSubmitStateChange?.({
+            btnLoading,
+            isSubmitDisabled,
+            isEditing,
+        });
+    }, [btnLoading, guardsLoading, companyId, isEditing, isSubmitDisabled, onSubmitStateChange]);
+
     const editCoordinates = resolveIncidentReportAddressCoordinates(
         editData?.address,
         editData?.latitude,
@@ -312,7 +333,7 @@ const IncidentReportForm = ({
 
     return (
         <FormikProvider value={formik}>
-            <form onSubmit={handleFormSubmit} className="space-y-5">
+            <form id={formId} onSubmit={handleFormSubmit} className="space-y-5">
                 <div>
                     <label htmlFor="guardId" className="block text-sm font-medium mb-1">
                         {t("guard_module.guard_name")}
@@ -425,22 +446,24 @@ const IncidentReportForm = ({
                     </div>
                 </div>
 
-                <Button
-                    type="submit"
-                    disabled={btnLoading || guardsLoading || !companyId}
-                    className="w-full"
-                >
-                    {btnLoading ? (
-                        <>
-                            <Loader className="w-4 h-4 animate-spin mr-2" />
-                            {isEditing ? t("common.update") : t("common.submit")}
-                        </>
-                    ) : isEditing ? (
-                        t("common.update")
-                    ) : (
-                        t("common.submit")
-                    )}
-                </Button>
+                {!hideSubmitButton && (
+                    <Button
+                        type="submit"
+                        disabled={isSubmitDisabled}
+                        className="w-full"
+                    >
+                        {btnLoading ? (
+                            <>
+                                <Loader className="w-4 h-4 animate-spin mr-2" />
+                                {isEditing ? t("common.update") : t("common.submit")}
+                            </>
+                        ) : isEditing ? (
+                            t("common.update")
+                        ) : (
+                            t("common.submit")
+                        )}
+                    </Button>
+                )}
             </form>
         </FormikProvider>
     );

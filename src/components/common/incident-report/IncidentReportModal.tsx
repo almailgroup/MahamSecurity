@@ -1,12 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft } from "lucide-react";
-import Footer from "@/components/layout/Footer";
 import type { IncidentReportPayload } from "@/actions/incidentReportTypes";
 import type { GuardOption } from "@/components/common/guard/GuardSearchSelect";
 import IncidentReportForm from "./IncidentReportForm";
+import IncidentReportModalFooter from "./IncidentReportModalFooter";
 
 interface IncidentReportModalProps {
     open: boolean;
@@ -35,6 +36,12 @@ const IncidentReportModal = ({
     t,
     onSuccess,
 }: IncidentReportModalProps) => {
+    const [submitState, setSubmitState] = useState({
+        btnLoading: false,
+        isSubmitDisabled: true,
+        isEditing: Boolean(editData?._id),
+    });
+
     if (!open) return null;
 
     const isEditing = Boolean(editData?._id);
@@ -68,18 +75,17 @@ const IncidentReportModal = ({
                         guardsLoading={guardsLoading}
                         t={t}
                         onSuccess={handleSuccess}
+                        hideSubmitButton
+                        onSubmitStateChange={setSubmitState}
                     />
                 </div>
 
-                {/*
-                Guard frontend page-specific footer (plain copyright bar):
-                <footer className="border-t px-4 py-3 text-center text-xs text-muted-foreground shrink-0 bg-white dark:bg-background">
-                    <p>
-                        Copyright {new Date().getFullYear()} © Elaunch Solution Pvt. Ltd
-                    </p>
-                </footer>
-                */}
-                <Footer className="lg:ms-0 shrink-0" />
+                <IncidentReportModalFooter
+                    isEditing={submitState.isEditing}
+                    isLoading={submitState.btnLoading}
+                    disabled={submitState.isSubmitDisabled}
+                    t={t}
+                />
             </DialogContent>
         </Dialog>
     );
