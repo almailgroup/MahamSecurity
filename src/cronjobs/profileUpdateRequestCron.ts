@@ -122,6 +122,7 @@ const processProfileUpdateRequestEscalation = async () => {
             recipientId: String(request.companyId),
             notificationType: NotificationType.PROFILE_UPDATE_ESCALATED,
             profileRequestId: String(request._id),
+            guardId: String(request.guardId),
             message: `A profile update request for guard ${guardUser?.name || "Guard"} has been escalated to the company.`,
           });
         } catch (notificationError) {
