@@ -140,7 +140,7 @@ export async function extractApiErrorMessage(response: DataResponse | any): Prom
     return null;
 }
 
-export function normalizePolicyDetailsResponse(data: any) {
+export async function normalizePolicyDetailsResponse(data: any) {
     if (!data) return null;
     const policy = data.policy ?? data;
     return {

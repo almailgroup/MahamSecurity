@@ -100,7 +100,7 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
                 handleApiError(response);
                 return null;
             }
-            return normalizePolicyDetailsResponse(response?.data);
+            return await normalizePolicyDetailsResponse(response?.data);
         },
         {
             enabled: isPolicyIdValid,
@@ -110,7 +110,7 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
 
     const filteredLeaveTypes = useMemo(() => {
         const types = policyData?.leaveTypes ?? [];
-        return types.filter((item) => {
+        return types.filter((item :any) => {
             const matchesSearch =
                 !searchText.trim() ||
                 item.leaveName.toLowerCase().includes(searchText.toLowerCase());
