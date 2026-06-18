@@ -1,11 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft } from "lucide-react";
 import type { IncidentReportPayload } from "@/actions/incidentReportTypes";
 import type { GuardOption } from "@/components/common/guard/GuardSearchSelect";
 import IncidentReportForm from "./IncidentReportForm";
+import IncidentReportModalFooter from "./IncidentReportModalFooter";
 
 interface IncidentReportModalProps {
     open: boolean;
@@ -34,6 +36,12 @@ const IncidentReportModal = ({
     t,
     onSuccess,
 }: IncidentReportModalProps) => {
+    const [submitState, setSubmitState] = useState({
+        btnLoading: false,
+        isSubmitDisabled: true,
+        isEditing: Boolean(editData?._id),
+    });
+
     if (!open) return null;
 
     const isEditing = Boolean(editData?._id);
@@ -67,8 +75,17 @@ const IncidentReportModal = ({
                         guardsLoading={guardsLoading}
                         t={t}
                         onSuccess={handleSuccess}
+                        hideSubmitButton
+                        onSubmitStateChange={setSubmitState}
                     />
                 </div>
+
+                <IncidentReportModalFooter
+                    isEditing={submitState.isEditing}
+                    isLoading={submitState.btnLoading}
+                    disabled={submitState.isSubmitDisabled}
+                    t={t}
+                />
             </DialogContent>
         </Dialog>
     );
