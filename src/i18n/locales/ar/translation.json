@@ -743,6 +743,8 @@
     "created_at": "تاريخ الإنشاء",
     "activate_confirm_title": "تغيير حالة نوع الإجازة؟",
     "activate_confirm_message": "هل أنت متأكد من تغيير حالة نوع الإجازة هذا؟",
+    "activate_leave_type": "تفعيل نوع الإجازة",
+    "deactivate_leave_type": "إلغاء تفعيل نوع الإجازة",
     "status_updated": "تم تحديث حالة نوع الإجازة بنجاح",
     "at_least_one_leave_type": "أضف نوع إجازة واحد على الأقل قبل الحفظ",
     "something_went_wrong": "حدث خطأ! يرجى المحاولة مرة أخرى.",

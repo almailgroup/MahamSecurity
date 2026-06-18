@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/search-input";
 import { useMemo, useState, useEffect, type ComponentType } from "react";
 import { useQuery, useQueryClient } from "react-query";
-import { ArrowLeft, Calendar, FileText, List } from "lucide-react";
+import { ArrowLeft, Calendar, CircleCheck, CircleX, FileText, List } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
@@ -15,7 +15,12 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import { getLeavePolicyByIdApi, normalizePolicyDetailsResponse, updateLeaveTypeStatusApi } from "@/actions/leavePolicyV2Action";
+import {
+    extractApiErrorMessage,
+    getLeavePolicyByIdApi,
+    normalizePolicyDetailsResponse,
+    updateLeaveTypeStatusApi,
+} from "@/actions/leavePolicyV2Action";
 import Loading from "../loader";
 import { handleApiError } from "@/lib/validation";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
@@ -168,6 +173,12 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
     };
 
     const handleChangeStatus = async (data: LeaveTypeRecord) => {
+        const leaveTypeId = data._id;
+        if (!isValidObjectId(leaveTypeId)) {
+            toast.error(t("leavePolicy1.something_went_wrong"));
+            return;
+        }
+
         const confirmed = await Swal.fire({
             title: t("leavePolicy1.activate_confirm_title"),
             text: t("leavePolicy1.activate_confirm_message"),
@@ -180,18 +191,15 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
-                    const response = await updateLeaveTypeStatusApi(data._id);
+                    const response = await updateLeaveTypeStatusApi(leaveTypeId);
                     if (response.status === 2) {
-                        Swal.fire(
-                            t("common.error"),
-                            `${response.error?.error}` || t("common.failedToUpdate"),
-                            "error"
-                        );
+                        const errorMessage = await extractApiErrorMessage(response);
+                        Swal.showValidationMessage(errorMessage || t("common.failedToUpdate"));
                         return false;
                     }
                     return true;
                 } catch (error: any) {
-                    Swal.fire(t("common.error"), error.message || t("common.failedToUpdate"), "error");
+                    Swal.showValidationMessage(error.message || t("common.failedToUpdate"));
                     return false;
                 }
             },
@@ -311,11 +319,7 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
             header: t("leavePolicy1.actions"),
             cell: ({ row }) => {
                 const data = row.original;
-                const badgeElement = (
-                    <Badge variant={data.status === "active" ? "lightSuccess" : "lightDanger"}>
-                        {data.status === "active" ? t("leavePolicy1.active") : t("leavePolicy1.inactive")}
-                    </Badge>
-                );
+                const isActive = data.status === "active";
                 return (
                     <div className="flex items-center gap-1">
                         {data.advanceNoticeRequired && (
@@ -337,9 +341,27 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
                                 </Tooltip>
                             </TooltipProvider>
                         )}
-                        <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
-                            {badgeElement}
-                        </button>
+                        <TooltipProvider>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button
+                                        type="button"
+                                        size="icon-sm"
+                                        variant="lightSecondary"
+                                        onClick={() => handleChangeStatus(data)}
+                                    >
+                                        {isActive ? <CircleX size={18} /> : <CircleCheck size={18} />}
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>
+                                        {isActive
+                                            ? t("leavePolicy1.deactivate_leave_type")
+                                            : t("leavePolicy1.activate_leave_type")}
+                                    </p>
+                                </TooltipContent>
+                            </Tooltip>
+                        </TooltipProvider>
                     </div>
                 );
             },

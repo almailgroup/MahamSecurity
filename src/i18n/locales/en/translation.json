@@ -748,6 +748,8 @@
     "created_at": "Created at",
     "activate_confirm_title": "Change leave type status?",
     "activate_confirm_message": "Are you sure you want to change the status of this leave type?",
+    "activate_leave_type": "Activate leave type",
+    "deactivate_leave_type": "Deactivate leave type",
     "status_updated": "Leave type status updated successfully",
     "at_least_one_leave_type": "Add at least one leave type before saving",
     "something_went_wrong": "Something went wrong! Please try again.",
