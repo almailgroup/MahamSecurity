@@ -136,6 +136,7 @@ export async function updateIncidentReportApi(payload: UpdateIncidentReportPaylo
 }
 
 export async function deleteIncidentReportApi(payload: DeleteIncidentReportPayload) {
+    console.log(payload);
     try {
         const guardResponse = await enforceSiteIncidentReportMutationGuard(payload.incidentReportId);
         if (guardResponse) {
@@ -143,7 +144,12 @@ export async function deleteIncidentReportApi(payload: DeleteIncidentReportPaylo
         }
 
         const response = await createAxiosPrivate().delete(
-            `${ADMIN_API_URL.deleteIncidentReport}?incidentReportId=${payload.incidentReportId}`
+            ADMIN_API_URL.deleteIncidentReport,
+            {
+                data: {
+                    incidentReportId: payload.incidentReportId,
+                },
+            }
         );
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;

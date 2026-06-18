@@ -284,6 +284,7 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
     };
 
     const handleDeleteReport = async (report: IncidentReportPayload) => {
+        console.log(report);
         const confirmed = await Swal.fire({
             title: t("incident_report.delete_confirm_title"),
             text: t("incident_report.delete_confirm_text"),
@@ -297,7 +298,7 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
             preConfirm: async () => {
                 try {
                     const response = await deleteIncidentReportApi({
-                        incidentReportId: report._id,
+                        incidentReportId: report?._id as string,
                     });
 
                     if (response?.status === 2) {
