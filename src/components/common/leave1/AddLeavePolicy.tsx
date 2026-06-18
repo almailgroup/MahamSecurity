@@ -25,7 +25,12 @@ import {
 } from "@/components/ui/select";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
-import { createZodValidator, handleApiError } from "@/lib/validation";
+import {
+    createLeavePolicyZodValidator,
+    leavePolicyValidationSchema,
+    leaveTypeValidationSchema,
+} from "@/validation/leavePolicyV2Validation";
+import { handleApiError } from "@/lib/validation";
 import {
     checkLeaveYearTypeDuplicateApi,
     createLeavePolicyApi,
@@ -34,10 +39,6 @@ import {
     extractApiErrorMessage,
     extractCreatedPolicyId,
 } from "@/actions/leavePolicyV2Action";
-import {
-    leavePolicyValidationSchema,
-    leaveTypeValidationSchema,
-} from "@/validation/leavePolicyV2Validation";
 import { Badge } from "@/components/ui/badge";
 import Swal from "sweetalert2";
 import { Label } from "@/components/ui/label";
@@ -149,7 +150,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
             leaveYearType: "",
             financialYearStart: undefined,
         },
-        validate: createZodValidator(policySchema),
+        validate: createLeavePolicyZodValidator(policySchema),
         onSubmit: () => {},
     });
 
@@ -159,15 +160,15 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         validateOnMount: false,
         validateOnBlur: true,
         validateOnChange: modalSubmitAttempted,
-        validate: createZodValidator(leaveTypeSchema),
+        validate: createLeavePolicyZodValidator(leaveTypeSchema),
         onSubmit: () => {},
     });
 
-    const financialYearEndDate = useMemo(() => {
+    const financialYearEnd = useMemo(() => {
         if (policyFormik.values.leaveYearType !== "financial" || !policyFormik.values.financialYearStart) {
-            return undefined;
+            return "";
         }
-        return calculateFinancialYearEnd(policyFormik.values.financialYearStart);
+        return formatDateDDMMYYYY(calculateFinancialYearEnd(policyFormik.values.financialYearStart));
     }, [policyFormik.values.leaveYearType, policyFormik.values.financialYearStart]);
 
     const showFinancialDatePickers =
@@ -611,11 +612,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                 </div>
                                 <div>
                                     <Label>{t("leavePolicy1.financial_year_end")}</Label>
-                                    <AdvanceDatePicker
-                                        date={financialYearEndDate}
-                                        onDateChange={() => {}}
-                                        disabled
-                                    />
+                                    <Input value={financialYearEnd} disabled readOnly />
                                 </div>
                             </>
                         )}
@@ -723,23 +720,16 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                     </div>
                                     {item.advanceNoticeRequired && item.advanceNoticeDays.length > 0 && (
                                         <div className="flex flex-wrap items-center gap-2">
-                                            <span
-                                                className="text-sm"
-                                                style={{ color: "var(--color-text-secondary)" }}
-                                            >
+                                            <span className="text-sm text-muted-foreground">
                                                 {t("leavePolicy1.notice_rules_label")}
                                             </span>
                                             {item.advanceNoticeDays.map((rule, ruleIndex) => (
-                                                <span
-                                                    key={ruleIndex}
-                                                    className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px]"
-                                                    style={{
-                                                        backgroundColor: "var(--color-background-secondary)",
-                                                        color: "var(--color-text-secondary)",
-                                                    }}
-                                                >
-                                                    {`${rule.leaveDays}d leave → ${rule.applyBeforeDays}d notice`}
-                                                </span>
+                                                <Badge key={ruleIndex} variant="outline">
+                                                    {t("leavePolicy1.notice_rule_pill", {
+                                                        leaveDays: rule.leaveDays,
+                                                        applyBeforeDays: rule.applyBeforeDays,
+                                                    })}
+                                                </Badge>
                                             ))}
                                         </div>
                                     )}
@@ -749,7 +739,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                     )}
 
                     <div className="mt-6">
-                        <Button type="button" onClick={handleSavePolicy} disabled={btnLoading || yearTypeExists}>
+                        <Button type="button" onClick={handleSavePolicy} disabled={btnLoading || yearTypeExists || yearTypeCheckLoading}>
                             {btnLoading ? (
                                 <>
                                     <Loader className="h-4 w-4 mr-2 animate-spin" />
@@ -875,7 +865,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                         />
                                     </div>
                                     <div>
-                                        <RequiredLabel>{t("leavePolicy1.medical_doc_required")}</RequiredLabel>
+                                        <Label>{t("leavePolicy1.medical_doc_required")}</Label>
                                         <Select
                                             value={
                                                 typeof leaveTypeFormik.values.medicalDocumentRequired === "boolean"
@@ -886,7 +876,6 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                             }
                                             onValueChange={(value) => {
                                                 handleFieldChange("medicalDocumentRequired", value === "yes");
-                                                handleFieldBlur("medicalDocumentRequired");
                                             }}
                                         >
                                             <SelectTrigger className="input-class">
@@ -899,14 +888,9 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                                 </SelectGroup>
                                             </SelectContent>
                                         </Select>
-                                        <ErrorMessage
-                                            name="medicalDocumentRequired"
-                                            component="div"
-                                            className="text-red-500 text-sm mt-1"
-                                        />
                                     </div>
                                     <div>
-                                        <RequiredLabel>{t("leavePolicy1.advance_notice_required")}</RequiredLabel>
+                                        <Label>{t("leavePolicy1.advance_notice_required")}</Label>
                                         <Select
                                             value={
                                                 typeof leaveTypeFormik.values.advanceNoticeRequired === "boolean"
@@ -918,10 +902,10 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                             onValueChange={(value) => {
                                                 const isRequired = value === "yes";
                                                 handleFieldChange("advanceNoticeRequired", isRequired);
-                                                handleFieldBlur("advanceNoticeRequired");
                                                 if (!isRequired) {
                                                     handleFieldChange("advanceNoticeDays", []);
                                                     setNoticeInputErrors({});
+                                                    setSavedNoticeRowErrors({});
                                                 }
                                             }}
                                         >
@@ -935,11 +919,6 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                                 </SelectGroup>
                                             </SelectContent>
                                         </Select>
-                                        <ErrorMessage
-                                            name="advanceNoticeRequired"
-                                            component="div"
-                                            className="text-red-500 text-sm mt-1"
-                                        />
                                     </div>
                                 </div>
 

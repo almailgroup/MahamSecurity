@@ -1,7 +1,29 @@
-import { z } from "zod";
+import { z, ZodSchema } from "zod";
 
 const leaveYearTypes = ["calendar", "financial", "anniversary"] as const;
 const paidTypes = ["paid", "unpaid"] as const;
+
+const zodIssuesToFieldErrors = (error: unknown): Record<string, string> => {
+    const issues = (error as { issues?: { path: (string | number)[]; message: string }[] })?.issues ?? [];
+    return issues.reduce<Record<string, string>>((acc, issue) => {
+        const field = issue.path?.[0];
+        if (field !== undefined && field !== null) {
+            acc[String(field)] = issue.message;
+        }
+        return acc;
+    }, {});
+};
+
+export const createLeavePolicyZodValidator = (schema: ZodSchema) => {
+    return async (values: Record<string, unknown>) => {
+        try {
+            schema.parse(values);
+            return {};
+        } catch (error: unknown) {
+            return zodIssuesToFieldErrors(error);
+        }
+    };
+};
 
 export const leavePolicyValidationSchema = (t: (key: string) => string) =>
     z
@@ -72,20 +94,8 @@ export const leaveTypeValidationSchema = (t: (key: string) => string) =>
             carryForwardDays: z.coerce
                 .number({ invalid_type_error: t("leavePolicy1.carry_forward_days") })
                 .min(0, { message: t("leavePolicy1.carry_forward_days") }),
-    medicalDocumentRequired: z.preprocess(
-        (val) => (val === undefined || val === null || val === "" ? undefined : val),
-        z.boolean({
-            required_error: t("leavePolicy1.medical_doc_required"),
-            invalid_type_error: t("leavePolicy1.medical_doc_required"),
-        })
-    ),
-    advanceNoticeRequired: z.preprocess(
-        (val) => (val === undefined || val === null || val === "" ? undefined : val),
-        z.boolean({
-            required_error: t("leavePolicy1.advance_notice_required"),
-            invalid_type_error: t("leavePolicy1.advance_notice_required"),
-        })
-    ),
+            medicalDocumentRequired: z.boolean().optional().default(false),
+            advanceNoticeRequired: z.boolean().optional().default(false),
             advanceNoticeDays: z.array(
                 z.object({
                     leaveDays: z.coerce
