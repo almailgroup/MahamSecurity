@@ -7,6 +7,8 @@ import { sendNotification } from "../notification/notificationController";
 import { prepareErrorResponse, prepareSuccessResponse, preparePaginationResponse } from "../../utils/handler/responseHandler";
 import { getCompanyId } from "../../utils/helper/userHelper";
 import { acquireLock, releaseLock } from "../../utils/redisLock";
+import { Guard } from "../../models/guardModel";
+import { User } from "../../models/userModel";
 import mongoose from "mongoose";
 function parseGeoPoint(latitude: unknown, longitude: unknown): { type: "Point"; coordinates: [number, number] } | null {
     if (latitude === undefined || longitude === undefined || latitude === null || longitude === null) {
@@ -346,7 +348,8 @@ export const updateSiteIncidentResponse = async (req: Request, res: Response) =>
 };
 
 export const createIncidentReport = async (req: Request, res: Response) => {
-    const { _id: userId, userType } = req.user as UserPayload;    
+    const { _id: userId, userType } = req.user as UserPayload;
+    console.log(userId, 'userId');
     const lockKey = `lock:incident-report:create:${userId}`;
     const lock = await acquireLock(lockKey);
     if (!lock) {
@@ -360,15 +363,50 @@ export const createIncidentReport = async (req: Request, res: Response) => {
 
     try {
         const {
-            siteId,
-            companyId,
-            guardId,
             subject,
             description,
             document,
             address,
         } = req.body;
 
+        let siteId = null;
+        let companyId = null;
+        let guardId = null;
+
+        if (userType === UserType.GUARD) {
+            const guardData: any = await Guard.findOne({
+                user: new mongoose.Types.ObjectId(userId),
+            }).select("_id user siteId companyId");
+
+            if (!guardData) {
+                return await prepareErrorResponse(
+                    req,
+                    res,
+                    "guard.Guard_not_found",
+                    StatusCodes.NOT_FOUND
+                );
+            }
+
+            siteId = guardData.siteId;
+            companyId = guardData.companyId;
+            guardId = guardData.user;
+        } else if (userType === UserType.SITES) {
+            const siteUser: any = await User.findById(userId)
+                .select("_id companyId");
+
+            if (!siteUser) {
+                return await prepareErrorResponse(
+                    req,
+                    res,
+                    "user.User_not_found",
+                    StatusCodes.NOT_FOUND
+                );
+            }
+
+            siteId = userId;
+            companyId = siteUser.companyId;
+        }
+        console.log(siteId, 'siteId', companyId, 'companyId', guardId, 'guardId');
         const lat = req.body.latitude ?? address?.latitude;
         const lng = req.body.longitude ?? address?.longitude;
         const geo = parseGeoPoint(lat, lng);
@@ -385,14 +423,14 @@ export const createIncidentReport = async (req: Request, res: Response) => {
             // Site create kare ane guard select kare to guardId avse
             // Site guard select na kare to null rehse
             guardId: guardId || null,
-        
+
             createdByType:
                 userType === UserType.SITES
                     ? UserType.SITES
                     : UserType.GUARD,
-        
+
             createdById: userId,
-        
+
             subject: subject?.trim(),
             description: description?.trim(),
             document,
@@ -400,51 +438,52 @@ export const createIncidentReport = async (req: Request, res: Response) => {
             location: finalLocation,
             isDeleted: 0,
         });
+        console.log(incidentData, 'incidentData');
         if (userType === UserType.GUARD) {
 
             // Existing flow - no changes
-        
+
             await sendNotification({
-                senderId: userId.toString(),
+                senderId: userId,
                 recipientId: siteId,
                 notificationType: NotificationType.INCIDENT_REPORT_CREATED,
                 message: subject,
-                incidentReportId: incidentData._id.toString(),
+                incidentReportId: incidentData._id,
                 siteId,
             });
-        
+
             await sendNotification({
-                senderId: userId.toString(),
+                senderId: userId,
                 recipientId: companyId,
                 notificationType: NotificationType.INCIDENT_REPORT_CREATED,
                 message: subject,
-                incidentReportId: incidentData._id.toString(),
+                incidentReportId: incidentData._id,
                 siteId,
             });
-        
+
         } else if (userType === UserType.SITES) {
-        
+
             // If guard selected then notify guard
-        
+
             if (guardId) {
                 await sendNotification({
-                    senderId: userId.toString(),
+                    senderId: userId,
                     recipientId: guardId,
                     notificationType: NotificationType.INCIDENT_REPORT_CREATED,
                     message: subject,
-                    incidentReportId: incidentData._id.toString(),
+                    incidentReportId: incidentData._id,
                     siteId,
                 });
             }
-        
+
             // Always notify company
-        
+
             await sendNotification({
-                senderId: userId.toString(),
+                senderId: userId,
                 recipientId: companyId,
                 notificationType: NotificationType.INCIDENT_REPORT_CREATED,
                 message: subject,
-                incidentReportId: incidentData._id.toString(),
+                incidentReportId: incidentData._id,
                 siteId,
             });
         }
@@ -472,9 +511,9 @@ export const updateIncidentReport = async (req: Request, res: Response) => {
     try {
         const {
             incidentReportId,
-            siteId,
-            companyId,
-            guardId,
+            // siteId,
+            // companyId,
+            // guardId,
             subject,
             description,
             document,
@@ -496,9 +535,9 @@ export const updateIncidentReport = async (req: Request, res: Response) => {
         }
 
         const updateData: any = {};
-        if (siteId !== undefined) updateData.siteId = siteId;
-        if (companyId !== undefined) updateData.companyId = companyId;
-        if (guardId !== undefined) updateData.guardId = guardId || null;
+        // if (siteId !== undefined) updateData.siteId = siteId;
+        // if (companyId !== undefined) updateData.companyId = companyId;
+        // if (guardId !== undefined) updateData.guardId = guardId || null;
         if (subject !== undefined) updateData.subject = subject.trim();
         if (description !== undefined) updateData.description = description.trim();
         if (document !== undefined) updateData.document = document;
@@ -543,6 +582,8 @@ export const updateIncidentReport = async (req: Request, res: Response) => {
 export const deleteIncidentReport = async (req: Request, res: Response) => {
     try {
         const incidentReportId = (req.query.incidentReportId as string) || req.body.incidentReportId;
+        console.log(incidentReportId, 'incidentReportId');
+
 
         if (!incidentReportId) {
             return await prepareErrorResponse(

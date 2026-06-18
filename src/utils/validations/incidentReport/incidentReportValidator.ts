@@ -11,13 +11,6 @@ const incidentDocumentValidator = z.object({
 
 const addIncidentReportValidator = (req: Request) =>
   z.object({
-    siteId: z.string({
-      required_error: req.t("validation.siteId_required") || "Site ID is required",
-    }).min(1),
-    companyId: z.string({
-      required_error: req.t("validation.companyId_required") || "Company ID is required",
-    }).min(1),
-    guardId: z.string().min(1).optional(),
     subject: z
       .string({
         required_error: req.t("validation.subject_required") || "Subject is required",

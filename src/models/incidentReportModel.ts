@@ -54,13 +54,11 @@ const incidentReportSchema = new Schema<incidentReportModelDoc>(
         siteId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
-            required: true,
             index: true,
         },
         companyId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
-            required: true,
             index: true,
         },
         guardId: {
