@@ -407,7 +407,7 @@ const IncidentReportForm = ({
                     </div>
                 </div>
 
-                <div>
+                {/* <div>
                     <label htmlFor="address" className="block text-sm font-medium mb-1">
                         {t("site.full_address")}
                         <span className="text-red-600">*</span>
@@ -419,7 +419,7 @@ const IncidentReportForm = ({
                         {...getFieldProps("address")}
                     />
                     <ErrorMessage name="address" component="p" className={INCIDENT_REPORT_FIELD_ERROR_CLASS} />
-                </div>
+                </div> */}
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
