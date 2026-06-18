@@ -240,18 +240,18 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
 
     useHeadlessDialogEscapeClose(leaveTypeModalOpen, handleCloseModal);
 
-    const handleFieldBlur = (fieldName: string) => {
+    const handleFieldBlur = async (fieldName: string) => {
         leaveTypeFormik.setFieldTouched(fieldName, true);
-        leaveTypeFormik.validateField(fieldName);
+        await leaveTypeFormik.validateField(fieldName);
         if (fieldName === "leaveName" || fieldName === "leaveCode") {
-            applyLeaveTypeDuplicateFieldErrors(leaveTypeFormik.values, [
+            await applyLeaveTypeDuplicateFieldErrors(leaveTypeFormik.values, [
                 fieldName as "leaveName" | "leaveCode",
             ]);
         }
         if (fieldName === "numberOfDaysPerYear" || fieldName === "carryForwardDays") {
             const relatedField =
                 fieldName === "numberOfDaysPerYear" ? "carryForwardDays" : "numberOfDaysPerYear";
-            leaveTypeFormik.validateField(relatedField);
+            await leaveTypeFormik.validateField(relatedField);
         }
     };
 
@@ -259,12 +259,16 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         leaveTypeFormik.setFieldValue(fieldName, value);
         const updatedValues = { ...leaveTypeFormik.values, [fieldName]: value } as LeaveTypeFormValues;
         if (fieldName === "leaveName" || fieldName === "leaveCode") {
-            if (modalSubmitAttempted) {
+            const shouldCheckDuplicates =
+                modalSubmitAttempted ||
+                Boolean(leaveTypeFormik.touched[fieldName as keyof LeaveTypeFormValues]);
+            if (shouldCheckDuplicates) {
                 leaveTypeFormik.setFieldTouched(fieldName, true);
-                leaveTypeFormik.validateField(fieldName);
-                applyLeaveTypeDuplicateFieldErrors(updatedValues, [
-                    fieldName as "leaveName" | "leaveCode",
-                ]);
+                void leaveTypeFormik.validateField(fieldName).then(async () => {
+                    await applyLeaveTypeDuplicateFieldErrors(updatedValues, [
+                        fieldName as "leaveName" | "leaveCode",
+                    ]);
+                });
             }
         } else if (fieldName === "numberOfDaysPerYear" || fieldName === "carryForwardDays") {
             if (modalSubmitAttempted) {
@@ -393,14 +397,27 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         return errors;
     };
 
-    const applyLeaveTypeDuplicateFieldErrors = (
+    const applyLeaveTypeDuplicateFieldErrors = async (
         values: LeaveTypeFormValues,
         fields: Array<"leaveName" | "leaveCode"> = ["leaveName", "leaveCode"]
     ) => {
         const duplicateErrors = getLocalLeaveTypeDuplicateErrors(values, editingLeaveTypeIndex);
-        fields.forEach((field) => {
-            leaveTypeFormik.setFieldError(field, duplicateErrors[field] ?? undefined);
-        });
+        for (const field of fields) {
+            const duplicateMessage =
+                field === "leaveName"
+                    ? t("leavePolicy1.leave_name_duplicate")
+                    : t("leavePolicy1.leave_code_duplicate");
+
+            if (duplicateErrors[field]) {
+                leaveTypeFormik.setFieldError(field, duplicateErrors[field]);
+                continue;
+            }
+
+            if (leaveTypeFormik.errors[field] === duplicateMessage) {
+                leaveTypeFormik.setFieldError(field, undefined);
+                await leaveTypeFormik.validateField(field);
+            }
+        }
     };
 
     const buildLeaveTypeItem = (values: LeaveTypeFormValues): LeaveTypeItem => ({
@@ -764,8 +781,8 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                         <div className="flex flex-wrap items-center gap-2">
                                             <span className="font-semibold">{item.leaveName}</span>
                                             <Badge
-                                                variant="lightWarning"
-                                                className="font-mono text-xs border-yellow-500/30 bg-yellow-500/20 text-yellow-700"
+                                                variant="lightSecondary"
+                                                className="font-mono text-xs"
                                             >
                                                 {item.leaveCode}
                                             </Badge>
