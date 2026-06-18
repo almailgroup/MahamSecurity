@@ -875,7 +875,15 @@
     "policy_id_invalid": "معرّف السياسة غير صالح",
     "policy_id_required": "معرّف السياسة مطلوب",
     "leave_type_id_invalid": "معرّف نوع الإجازة غير صالح",
-    "leave_type_not_found": "نوع الإجازة غير موجود"
+    "leave_type_not_found": "نوع الإجازة غير موجود",
+    "year_type_already_exists": "توجد سياسة بهذا النوع من سنة الإجازة بالفعل",
+    "total_leaves": "إجمالي الإجازات",
+    "edit_leave_type": "تعديل نوع الإجازة",
+    "delete_leave_type_confirm": "هل أنت متأكد من حذف نوع الإجازة هذا؟",
+    "notice_rules_min_one": "مطلوب قاعدة إشعار واحدة على الأقل عند تفعيل الإشعار المسبق",
+    "financial_year_dates": "تواريخ السنة المالية",
+    "start_date": "تاريخ البداية",
+    "end_date": "تاريخ النهاية"
   },
   "leaveSetting": {
     "Missing_required_fields": "نوع الإجازة مطلوب",

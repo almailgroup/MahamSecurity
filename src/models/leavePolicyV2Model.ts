@@ -37,6 +37,7 @@ const leavePolicyV2Schema = new Schema<LeavePolicyV2Doc>(
 );
 
 leavePolicyV2Schema.index({ company: 1, policyName: 1 });
+leavePolicyV2Schema.index({ company: 1, leaveYearType: 1 });
 
 export const LeavePolicyV2 = model<LeavePolicyV2Doc>(
     AppStatic.modelConstants.LeavePolicyV2Model,
