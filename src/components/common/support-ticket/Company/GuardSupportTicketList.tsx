@@ -185,7 +185,7 @@ const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
                                             </Button>
                                         </TooltipTrigger>
                                         <TooltipContent>
-                                            <p>{t("ticket.approve_ticket")}</p>
+                                            <p>{data.reviewStatus === 2 ? t("ticket.assign_ticket") : t("ticket.approve_ticket")}</p>
                                         </TooltipContent>
                                     </Tooltip>
                                 )}

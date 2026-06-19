@@ -163,7 +163,7 @@ const SiteSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string
 
     const isCompany = [UserType.COMPANY].includes(adminData.userType);
     const isSupervisorWithPermissions =
-        [UserType.SUPERVISOR].includes(adminData.userType)
+        [UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("supervisor_support_ticket_view_chat");
     {
         (isCompany || isSupervisorWithPermissions) &&
             columns.push({
@@ -187,7 +187,7 @@ const SiteSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string
                                             </Button>
                                         </TooltipTrigger>
                                         <TooltipContent>
-                                            <p>{t("ticket.approve_ticket")}</p>
+                                            <p>{data.reviewStatus === 2 ? t("ticket.assign_ticket") : t("ticket.approve_ticket")}</p>
                                         </TooltipContent>
                                     </Tooltip>
                                 )}
