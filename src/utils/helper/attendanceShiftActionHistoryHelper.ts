@@ -101,12 +101,34 @@ function requestOrdinalNumber(index: number): number {
   return index + 1;
 }
 
+export type ShiftActionHistoryEntry = {
+  _id: string;
+  approvalRequestId: string | null;
+  performedAt: Date | string;
+  performedBy?: mongoose.Types.ObjectId | null;
+  performedByName: string;
+  remark?: string | null;
+  previousStatus?: number | null;
+  newStatus?: number | null;
+  previousRejectionActionType?: number | null;
+  newRejectionActionType?: number | null;
+  previousPenaltyAmount?: number | null;
+  newPenaltyAmount?: number | null;
+  previousActionLabel: string;
+  newActionLabel: string;
+  requestLabel: string;
+  requestType: number | null;
+  requestOrder: number;
+  linkedFromRequestNumber?: number | null;
+  linkedFromRequestLabel?: string | null;
+};
+
 export type ShiftActionHistoryGroup = {
   approvalRequestId: string;
   requestLabel: string;
   requestNumber: number;
   requestType: number;
-  entries: Array<Record<string, unknown>>;
+  entries: ShiftActionHistoryEntry[];
 };
 
 export async function recordShiftActionHistory(params: {
@@ -394,7 +416,7 @@ function enrichHistoryRow(
   },
   requestMetaById: Map<string, { requestLabel: string; requestType: number; requestOrder: number }>,
   performerMap: Map<string, string>
-) {
+): ShiftActionHistoryEntry {
   const requestId = row.approvalRequestId ? String(row.approvalRequestId) : null;
   const meta = requestId ? requestMetaById.get(requestId) : undefined;
   return {
@@ -483,11 +505,11 @@ function buildSyntheticSiteStepHistoryEntries(
   },
   requestMeta: { requestLabel: string; requestType: number; requestOrder: number },
   performerMap: Map<string, string>,
-  persistedEntries: Array<{ newStatus?: number | null }>
-) {
+  persistedEntries: Pick<ShiftActionHistoryEntry, "newStatus">[]
+): ShiftActionHistoryEntry[] {
   const meta = hydrateApprovalActorStatuses(approval);
   const approvalRequestId = String(approval._id);
-  const entries: Array<Record<string, unknown>> = [];
+  const entries: ShiftActionHistoryEntry[] = [];
   const hasPersistedApprove = persistedEntries.some(
     (entry) => entry.newStatus === AttendanceApprovalStatus.APPROVED
   );
@@ -555,10 +577,10 @@ function buildSyntheticSiteStepHistoryEntries(
   return entries;
 }
 
-function mergeHistoryEntries<T extends { _id: unknown; performedAt: Date | string; newStatus?: number | null; newRejectionActionType?: number | null }>(
-  persisted: T[],
-  synthetic: T[]
-): T[] {
+function mergeHistoryEntries(
+  persisted: ShiftActionHistoryEntry[],
+  synthetic: ShiftActionHistoryEntry[]
+): ShiftActionHistoryEntry[] {
   const merged = [...persisted];
 
   for (const entry of synthetic) {
