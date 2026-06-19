@@ -311,7 +311,27 @@ export const routeArray = [
       userType: [UserType.SITES],
    },
    {
+      routeName: "/incident-reports/site",
+      permissionName: [],
+      userType: [UserType.SITES],
+   },
+   {
+      routeName: "/incident-reports/guard",
+      permissionName: [],
+      userType: [UserType.SITES],
+   },
+   {
       routeName: "/incident-reports",
+      permissionName: [{ company: ["incident_report_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/incident-reports/site",
+      permissionName: [{ company: ["incident_report_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/incident-reports/guard",
       permissionName: [{ company: ["incident_report_list"] }],
       userType: [UserType.COMPANY, UserType.SUPERVISOR],
    }

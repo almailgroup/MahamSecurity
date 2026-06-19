@@ -2,6 +2,7 @@ import { UserType } from "@/actions/clientCommon";
 import {
     IncidentActionStatus,
     IncidentReportStatus,
+    IncidentReportType,
     type IncidentReportPayload,
     type IncidentReportResponse,
 } from "@/actions/incidentReportTypes";
@@ -172,6 +173,22 @@ export const hasIncidentReportResponse = (responseData?: IncidentReportResponse)
 
 export const isIncidentReportClosedByCompany = (report: IncidentReportPayload): boolean =>
     isIncidentReportClosed(report);
+
+export const resolveIncidentReportCreatedByType = (reportType: IncidentReportType): number =>
+    reportType === IncidentReportType.GUARD ? UserType.GUARD : UserType.SITES;
+
+export const matchesIncidentReportType = (
+    report: IncidentReportPayload,
+    reportType: IncidentReportType
+): boolean => {
+    const createdByType = Number(report.createdByType);
+
+    if (reportType === IncidentReportType.GUARD) {
+        return createdByType === UserType.GUARD;
+    }
+
+    return createdByType === UserType.SITES;
+};
 
 export {
     canManageIncidentReportResponse,

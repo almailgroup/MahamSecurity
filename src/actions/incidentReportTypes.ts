@@ -102,6 +102,12 @@ export interface IncidentReportListPayload {
     companyId?: string;
     siteId?: string;
     guardId?: string;
+    createdByType?: number;
+}
+
+export enum IncidentReportType {
+    SITE = "site",
+    GUARD = "guard",
 }
 
 export interface CreateIncidentReportPayload {

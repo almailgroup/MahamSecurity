@@ -1907,6 +1907,8 @@
   },
   "incident_report": {
     "incident_reports": "تقارير الحوادث",
+    "site_incident_reports": "تقارير حوادث المواقع",
+    "guard_incident_reports": "تقارير حوادث الحراس",
     "incident_report_list": "تقارير الحوادث",
     "title": "العنوان",
     "response": "الرد",

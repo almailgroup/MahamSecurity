@@ -1908,6 +1908,8 @@
   },
   "incident_report": {
     "incident_reports": "घटना रिपोर्ट",
+    "site_incident_reports": "साइट घटना रिपोर्ट",
+    "guard_incident_reports": "गार्ड घटना रिपोर्ट",
     "incident_report_list": "घटना रिपोर्ट",
     "title": "शीर्षक",
     "response": "प्रतिक्रिया",

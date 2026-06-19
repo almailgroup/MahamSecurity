@@ -1,11 +1,15 @@
 import { UserType } from "@/actions/clientCommon";
-import type {
-    IncidentReportListPayload,
-    IncidentReportPayload,
-    IncidentReportResponse,
+import {
+    IncidentReportType,
+    type IncidentReportListPayload,
+    type IncidentReportPayload,
+    type IncidentReportResponse,
 } from "@/actions/incidentReportTypes";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
+
+const resolveIncidentReportCreatedByType = (reportType: IncidentReportType): number =>
+    reportType === IncidentReportType.GUARD ? UserType.GUARD : UserType.SITES;
 
 export type IncidentReportResponseOwner = "site" | "company";
 
@@ -75,6 +79,7 @@ export const buildIncidentReportListRequestParams = ({
     limit,
     searchText,
     guardId,
+    reportType,
 }: {
     responseOwner: IncidentReportResponseOwner;
     contextId: string;
@@ -82,6 +87,7 @@ export const buildIncidentReportListRequestParams = ({
     limit: number;
     searchText: string;
     guardId: string;
+    reportType?: IncidentReportType;
 }): IncidentReportListPayload => {
     const params: IncidentReportListPayload = {
         page: currentPage,
@@ -91,6 +97,10 @@ export const buildIncidentReportListRequestParams = ({
 
     if (guardId) {
         params.guardId = guardId;
+    }
+
+    if (reportType) {
+        params.createdByType = resolveIncidentReportCreatedByType(reportType);
     }
 
     if (isSiteResponseOwner(responseOwner)) {

@@ -1836,6 +1836,8 @@
   },
   "incident_report": {
     "incident_reports": "Vorfallberichte",
+    "site_incident_reports": "Standort-Vorfallberichte",
+    "guard_incident_reports": "Wachpersonal-Vorfallberichte",
     "incident_report_list": "Vorfallberichte",
     "title": "Titel",
     "response": "Antwort",

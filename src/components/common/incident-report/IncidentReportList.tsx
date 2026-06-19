@@ -11,6 +11,7 @@ import Loading from "../loader";
 import { GuardSearchSelect } from "@/components/common/guard/GuardSearchSelect";
 import { listIncidentReportsApi, deleteIncidentReportApi } from "@/actions/incidentReportAction";
 import type { IncidentReportPayload } from "@/actions/incidentReportTypes";
+import { IncidentReportType } from "@/actions/incidentReportTypes";
 import { getGuardList, getProfile } from "@/actions/authAction";
 import { getOneSite } from "@/actions/siteAction";
 import { UserType } from "@/actions/clientCommon";
@@ -50,6 +51,7 @@ import {
 interface IncidentReportListProps {
     t: (key: string) => string;
     lng: string;
+    reportType?: IncidentReportType;
 }
 
 const IncidentReportViewDetails = ({
@@ -181,7 +183,7 @@ const handleIncidentReportListApiError = (response: any, t: (key: string) => str
     handleApiError(response);
 };
 
-const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
+const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: IncidentReportListProps) => {
     const [searchText, setSearchText] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
@@ -254,6 +256,7 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
     const companyName = resolveSiteCompanyName(adminData, siteDetails, profileData, editReportContext);
     const userId = adminData?._id || adminData?.id || "";
     const isCompanyContextLoading = isSiteUser && (isSiteDetailsFetching || isProfileFetching) && !companyId;
+    const isSiteReportList = reportType === IncidentReportType.SITE;
 
     const { data: guardData, isFetching: isGuardListFetching } = useQuery(
         useMemo(() => ["guard-list-for-incident-reports", responseOwner, contextId], [responseOwner, contextId]),
@@ -283,8 +286,9 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
                 limit,
                 searchText,
                 guardId,
+                reportType,
             }),
-        [responseOwner, contextId, currentPage, limit, searchText, guardId]
+        [responseOwner, contextId, currentPage, limit, searchText, guardId, reportType]
     );
 
     const {
@@ -302,8 +306,9 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
                 limit,
                 searchText,
                 guardId,
+                reportType,
             ],
-            [responseOwner, contextId, currentPage, limit, searchText, guardId]
+            [responseOwner, contextId, currentPage, limit, searchText, guardId, reportType]
         ),
         async () => {
             const response = await listIncidentReportsApi(listRequestParams);
@@ -649,7 +654,7 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
                         ) : undefined
                     }
                     headerActions={
-                        isSiteUser ? (
+                        isSiteUser && isSiteReportList ? (
                             <Button type="button" onClick={handleOpenReportModal}>
                                 <Plus className="mr-2 h-4 w-4" />
                                 {t("incident_report.add_report")}
@@ -677,7 +682,7 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
                 showSiteName={!isSiteUser}
             />
 
-            {(isSiteUser || editReport) && openReportModal && (
+            {(isSiteUser || editReport) && openReportModal && (isSiteReportList || editReport) && (
                 <IncidentReportFormModal
                     open={openReportModal}
                     close={handleCloseReportModal}

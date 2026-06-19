@@ -1912,6 +1912,8 @@
   },
   "incident_report": {
     "incident_reports": "Incident Reports",
+    "site_incident_reports": "Site Incident Reports",
+    "guard_incident_reports": "Guard Incident Reports",
     "incident_report_list": "Incident Reports",
     "title": "Title",
     "response": "Response",

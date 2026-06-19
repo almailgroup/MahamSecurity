@@ -1906,6 +1906,8 @@
   },
   "incident_report": {
     "incident_reports": "واقعات کی رپورٹس",
+    "site_incident_reports": "سائٹ واقعات کی رپورٹس",
+    "guard_incident_reports": "گارڈ واقعات کی رپورٹس",
     "incident_report_list": "واقعات کی رپورٹس",
     "title": "عنوان",
     "response": "جواب",

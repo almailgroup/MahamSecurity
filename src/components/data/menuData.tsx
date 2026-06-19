@@ -552,11 +552,24 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: `${webUser}/incident-reports`,
+              href: "",
               label: t("incident_report.incident_reports"),
-              active: pathname.includes("incident-reports"),
+              active:
+                pathname.includes("incident-reports/site") ||
+                pathname.includes("incident-reports/guard"),
               icon: <FileWarning className="size-5" />,
-              submenus: [],
+              submenus: [
+                {
+                  href: `/${lng}/${webUser}/incident-reports/site`,
+                  label: t("incident_report.site_incident_reports"),
+                  active: pathname.includes("incident-reports/site"),
+                },
+                {
+                  href: `/${lng}/${webUser}/incident-reports/guard`,
+                  label: t("incident_report.guard_incident_reports"),
+                  active: pathname.includes("incident-reports/guard"),
+                },
+              ],
             },
           ],
         },
@@ -961,11 +974,31 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: `${webUser}/incident-reports`,
+              href: "",
               label: t("incident_report.incident_reports"),
-              active: pathname.includes("incident-reports"),
+              active:
+                pathname.includes("incident-reports/site") ||
+                pathname.includes("incident-reports/guard") ||
+                (pathname.includes("incident-reports") &&
+                  !pathname.includes("incident-reports/site") &&
+                  !pathname.includes("incident-reports/guard")),
               icon: <FileWarning className="size-5" />,
-              submenus: [],
+              submenus: [
+                {
+                  href: `/${lng}/${webUser}/incident-reports/site`,
+                  label: t("incident_report.site_incident_reports"),
+                  active:
+                    pathname.includes("incident-reports/site") ||
+                    (pathname.includes("incident-reports") &&
+                      !pathname.includes("incident-reports/site") &&
+                      !pathname.includes("incident-reports/guard")),
+                },
+                {
+                  href: `/${lng}/${webUser}/incident-reports/guard`,
+                  label: t("incident_report.guard_incident_reports"),
+                  active: pathname.includes("incident-reports/guard"),
+                },
+              ],
             },
           ],
         },
