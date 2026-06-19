@@ -1,6 +1,6 @@
 import mongoose, { Schema, Document, model } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
-import { DailyAttendanceStatus, DailyAttendanceType, AttendanceRejectionActionType } from "../utils/enum";
+import { DailyAttendanceStatus, DailyAttendanceType, AttendanceRejectionActionType, ManualEntryActionType } from "../utils/enum";
 import moment from "moment";
 import { getAutoAttendanceStatus } from "../utils/helper/dailyAttendanceHelper";
 
@@ -25,6 +25,13 @@ export interface IDailyAttendance extends IDailyAttendanceDocument {
   hasApprovalRejection?: boolean;
   /** AttendanceRejectionActionType when hasApprovalRejection is true. */
   approvalRejectionActionType?: AttendanceRejectionActionType | null;
+  /** True when a manual entry action was applied for this day (takes priority over approval rejection). */
+  hasManualEntryAction?: boolean;
+  manualEntryActionType?: ManualEntryActionType | null;
+  manualEntryPenaltyAmount?: number | null;
+  manualEntryRequestId?: mongoose.Types.ObjectId | null;
+  manualEntryAppliedBy?: mongoose.Types.ObjectId | null;
+  manualEntryAppliedAt?: Date | null;
   grossMinutes: number;
   effectiveMinutes: number;
   isActive: number;
@@ -96,6 +103,33 @@ const dailyAttendanceSchema = new Schema<IDailyAttendance>(
     },
     approvalRejectionActionType: {
       type: Number,
+      default: null,
+    },
+    hasManualEntryAction: {
+      type: Boolean,
+      default: false,
+    },
+    manualEntryActionType: {
+      type: Number,
+      enum: ManualEntryActionType,
+      default: null,
+    },
+    manualEntryPenaltyAmount: {
+      type: Number,
+      default: null,
+    },
+    manualEntryRequestId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: AppStatic.modelConstants.ManualEntryRequestModel,
+      default: null,
+    },
+    manualEntryAppliedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: AppStatic.modelConstants.UserModel,
+      default: null,
+    },
+    manualEntryAppliedAt: {
+      type: Date,
       default: null,
     },
     grossMinutes: {
@@ -171,6 +205,22 @@ dailyAttendanceSchema.methods.calculateAndUpdateHours = async function (): Promi
       }
     }
 
+    if (
+      this.hasManualEntryAction &&
+      this.manualEntryActionType === ManualEntryActionType.ABSENT
+    ) {
+      return;
+    }
+
+    if (
+      this.hasManualEntryAction &&
+      this.manualEntryActionType === ManualEntryActionType.HALF_DAY &&
+      this.grossMinutes > 0
+    ) {
+      this.effectiveMinutes = Math.round(this.grossMinutes / 2);
+      return;
+    }
+
     // Calculate effective minutes from attendances
     if (this.attendanceIds && this.attendanceIds.length > 0) {
       const attendances = await mongoose.model(AppStatic.modelConstants.AttendanceModel).find({
@@ -193,7 +243,7 @@ dailyAttendanceSchema.methods.calculateAndUpdateHours = async function (): Promi
       }
 
       this.effectiveMinutes = Math.max(0, totalEffectiveMinutes);
-      if (this.effectiveMinutes == 0) {
+      if (this.effectiveMinutes == 0 && !this.hasManualEntryAction) {
         const { autoAttendanceStatus } = await getAutoAttendanceStatus(
           this.guardId,
           this.companyId,

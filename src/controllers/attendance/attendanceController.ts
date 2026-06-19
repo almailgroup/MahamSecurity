@@ -21,7 +21,6 @@ import {
   calculateDailyAttendanceHours,
   updateDailyAttendanceForCheckIn,
   updateDailyAttendanceForCheckOut,
-  updateDailyAttendanceMinutesOnDelete,
 } from "../../utils/helper/dailyAttendanceHelper";
 import { Country, countryModelDoc } from "../../models/countriesModel";
 import { State, stateModelDoc } from "../../models/statesModel";
@@ -48,17 +47,17 @@ import {
   loadManualShiftContext,
   parseManualDateTimeInZone,
   resolveManualCheckOutDateTime,
-  syncManualAttendanceApprovalRequests,
   validateManualCheckInAgainstShift,
 } from "../../utils/helper/manualAttendanceHelper";
+import { softDeleteAttendanceRecord } from "../../utils/helper/manualEntryActionHelper";
 import { isAttendanceSessionCountable } from "../../utils/helper/attendanceApprovalStatusHelper";
 import { acquireLock, releaseLock } from "../../utils/redisLock";
 import {
   buildAttendanceCheckInLockKey,
   buildAttendanceCheckOutLockKey,
-  buildManualAttendanceCreateLockKey,
   buildManualAttendanceUpdateLockKey,
 } from "../../utils/helper/attendanceRedisLockHelper";
+import manualEntryController from "./manualEntryController";
 
 /**
  * POST /attendance/check-in (Guard)
@@ -303,7 +302,6 @@ const checkIn = async (req: Request, res: Response) => {
         schedulingId: scheduling._id,
         type: AttendanceApprovalType.LATE_CHECK_IN,
         status: AttendanceApprovalStatus.PENDING,
-        isManualEntry: false,
         scheduledTime: shiftWindow.shiftStart,
         actualTime: checkInTime,
         graceMinutes: graceSettings.lateCheckInTime,
@@ -564,7 +562,6 @@ const checkOut = async (req: Request, res: Response) => {
         schedulingId: scheduling._id,
         type: AttendanceApprovalType.EARLY_CHECK_OUT,
         status: AttendanceApprovalStatus.PENDING,
-        isManualEntry: false,
         scheduledTime: shiftWindow.shiftEnd,
         actualTime: checkOutTime,
         graceMinutes: graceSettings.earlyCheckOutTime,
@@ -735,7 +732,6 @@ const manualAttendance = async (req: Request, res: Response) => {
     const companyId: any = await getCompanyId(req);
     const ipAddress = req.ip.split(":").pop();
     const userId: any = req.user._id.toString();
-    const actorUserType = (req.user as { userType: UserType }).userType;
 
     const attendance = await Attendance.findOne({
       _id: attendanceId,
@@ -888,31 +884,11 @@ const manualAttendance = async (req: Request, res: Response) => {
         }
       }
 
-      const approvalSync = await syncManualAttendanceApprovalRequests({
-        attendanceId: attendance._id,
-        guardId: String(attendance.userId),
-        companyId: String(companyId),
-        siteId: String(scheduling.siteId),
-        schedulingId: String(scheduling._id),
-        actorId: userId,
-        actorUserType,
-        checkInTime,
-        checkOutTime: attendance.checkOut,
-        shiftWindow,
-        graceSettings,
-        queueCheckIn: true,
-        queueCheckOut: false,
-      });
-
       attendance.checkIn = checkInTime;
       attendance.ipAddress = ipAddress || attendance.ipAddress;
       attendance.manualCheckIn = true;
       attendance.manualCheckInBy = userId;
       attendance.autoCheckedOut = false;
-      attendance.checkInApprovalStatus = approvalSync.checkInApprovalStatus;
-      if (approvalSync.checkOutApprovalStatus != null) {
-        attendance.checkOutApprovalStatus = approvalSync.checkOutApprovalStatus;
-      }
 
       await attendance.save();
 
@@ -929,28 +905,12 @@ const manualAttendance = async (req: Request, res: Response) => {
         await newPayrollController.updateSalaryForAttendance(attendance);
       }
 
-      const responseData = {
-        attendance,
-        approvalRequests: approvalSync.approvalRequests,
-        requiresApproval: approvalSync.requiresApproval,
-      };
-
-      if (approvalSync.requiresApproval) {
-        return prepareSuccessResponse(
-          StatusCodes.OK,
-          req,
-          res,
-          "attendance.Manual_attendance_pending_approval",
-          responseData
-        );
-      }
-
       return prepareSuccessResponse(
         StatusCodes.OK,
         req,
         res,
         "attendance.Manual_check_in_successful",
-        responseData
+        { attendance }
       );
     }
 
@@ -1011,30 +971,10 @@ const manualAttendance = async (req: Request, res: Response) => {
         }
       }
 
-      const approvalSync = await syncManualAttendanceApprovalRequests({
-        attendanceId: attendance._id,
-        guardId: String(attendance.userId),
-        companyId: String(companyId),
-        siteId: String(scheduling.siteId),
-        schedulingId: String(scheduling._id),
-        actorId: userId,
-        actorUserType,
-        checkInTime: attendance.checkIn,
-        checkOutTime,
-        shiftWindow,
-        graceSettings,
-        queueCheckIn: false,
-        queueCheckOut: true,
-      });
-
       attendance.checkOut = checkOutTime;
       attendance.ipAddress = ipAddress || attendance.ipAddress;
       attendance.manualCheckOut = true;
       attendance.manualCheckOutBy = userId;
-      if (approvalSync.checkInApprovalStatus != null) {
-        attendance.checkInApprovalStatus = approvalSync.checkInApprovalStatus;
-      }
-      attendance.checkOutApprovalStatus = approvalSync.checkOutApprovalStatus;
 
       await attendance.save();
 
@@ -1044,28 +984,12 @@ const manualAttendance = async (req: Request, res: Response) => {
         await newPayrollController.updateSalaryForAttendance(attendance);
       }
 
-      const responseData = {
-        attendance,
-        approvalRequests: approvalSync.approvalRequests,
-        requiresApproval: approvalSync.requiresApproval,
-      };
-
-      if (approvalSync.requiresApproval) {
-        return prepareSuccessResponse(
-          StatusCodes.OK,
-          req,
-          res,
-          "attendance.Manual_attendance_pending_approval",
-          responseData
-        );
-      }
-
       return prepareSuccessResponse(
         StatusCodes.OK,
         req,
         res,
         "attendance.Manual_check_out_successful",
-        responseData
+        { attendance }
       );
     }
 
@@ -1157,270 +1081,12 @@ const checkAttendanceTimeConflict = async (
   }
 };
 
-// Update createManualAttendance to use the new helper function
 const createManualAttendance = async (req: Request, res: Response) => {
-  const { guardId, schedulingId, date } = req.body;
-  const dateKey = date ? moment(date).format("YYYY-MM-DD") : "unknown";
-  const lock = await acquireLock(
-    buildManualAttendanceCreateLockKey(String(guardId ?? ""), String(schedulingId ?? ""), dateKey)
-  );
-  if (!lock) {
-    return prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
-  }
+  return manualEntryController.submitManualEntryCreate(req, res);
+};
 
-  try {
-    const { checkInTime, checkOutTime } = req.body;
-    const companyId: any = await getCompanyId(req);
-    const ipAddress = req.ip.split(":").pop();
-    const userId: any = req.user._id.toString();
-    const actorUserType = (req.user as { userType: UserType }).userType;
-
-    const guard = await User.findOne({
-      _id: guardId,
-      companyId,
-      userType: UserType.GUARD,
-      isDeleted: 0,
-    });
-
-    if (!guard) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "guard.Guard_not_found",
-        StatusCodes.NOT_FOUND
-      );
-    }
-
-    const now = moment.utc();
-    const companyTz = await getCompanyAttendanceTimezone(companyId.toString());
-    const zone = resolveAttendanceZone(companyTz);
-
-    if (moment(date).isAfter(now)) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "attendance.Scheduling_not_started",
-        StatusCodes.BAD_REQUEST
-      );
-    }
-
-    const baseDateStr = moment(date).format("YYYY-MM-DD");
-    const referenceMoment = moment.tz(baseDateStr, zone);
-    const startOfDay = referenceMoment.clone().startOf("day").toDate();
-    const endOfDay = referenceMoment.clone().endOf("day").toDate();
-
-    const scheduling = await Scheduling.findOne({
-      _id: schedulingId,
-      guardId,
-      fromDate: { $lte: endOfDay },
-      toDate: { $gte: startOfDay },
-    });
-
-    if (!scheduling) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "attendance.No_active_scheduling",
-        StatusCodes.BAD_REQUEST
-      );
-    }
-
-    const shiftContext = await loadManualShiftContext({
-      shiftId: String(scheduling.shiftId),
-      companyId: String(companyId),
-      companyTz,
-      referenceMoment,
-    });
-
-    if (shiftContext.ok === false) {
-      return prepareErrorResponse(
-        req,
-        res,
-        shiftContext.messageKey,
-        shiftContext.statusCode
-      );
-    }
-
-    const { shiftWindow, graceSettings } = shiftContext;
-
-    const hasCheckIn = Boolean(checkInTime?.trim());
-    const hasCheckOut = Boolean(checkOutTime?.trim());
-
-    let checkInDateTime: Date | null = null;
-    let checkOutDateTime: Date | null = null;
-
-    if (hasCheckIn) {
-      checkInDateTime = parseManualDateTimeInZone(baseDateStr, checkInTime.trim(), zone);
-
-      const checkInValidation = validateManualCheckInAgainstShift({
-        checkInTime: checkInDateTime,
-        shiftWindow,
-        graceSettings,
-      });
-      if (checkInValidation.ok === false) {
-        return prepareErrorResponse(
-          req,
-          res,
-          checkInValidation.messageKey,
-          StatusCodes.BAD_REQUEST
-        );
-      }
-    }
-
-    if (hasCheckOut) {
-      if (!checkInDateTime) {
-        return prepareErrorResponse(
-          req,
-          res,
-          "attendance.Check_in_required_for_check_out",
-          StatusCodes.BAD_REQUEST
-        );
-      }
-
-      checkOutDateTime = resolveManualCheckOutDateTime(
-        checkInDateTime,
-        baseDateStr,
-        checkOutTime.trim(),
-        zone
-      );
-
-      if (checkOutDateTime <= checkInDateTime) {
-        return prepareErrorResponse(
-          req,
-          res,
-          "attendance.Check_out_time_must_be_after_check_in",
-          StatusCodes.BAD_REQUEST
-        );
-      }
-    }
-
-    const dailyAttendance = await DailyAttendance.findOne({
-      guardId,
-      companyId,
-      date: { $gte: startOfDay, $lte: endOfDay },
-      isDeleted: 0,
-    });
-
-    if (dailyAttendance && checkInDateTime && checkOutDateTime) {
-      const data = await calculateDailyAttendanceHours(
-        dailyAttendance,
-        checkInDateTime,
-        checkOutDateTime,
-        null
-      );
-      if (!data) {
-        return prepareErrorResponse(
-          req,
-          res,
-          "attendance.Total_attendance_duration_cannot_exceed_24_hours",
-          StatusCodes.BAD_REQUEST
-        );
-      }
-    }
-
-    const { hasConflict } = await checkAttendanceTimeConflict(
-      guardId,
-      checkInDateTime!,
-      checkOutDateTime ?? undefined
-    );
-
-    if (hasConflict) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "attendance.Time_conflict_exists",
-        StatusCodes.BAD_REQUEST
-      );
-    }
-
-    const attendance = new Attendance({
-      userId: guardId,
-      schedulingId,
-      checkIn: checkInDateTime,
-      checkOut: checkOutDateTime,
-      ipAddress,
-      isDeleted: 0,
-      manualCheckIn: hasCheckIn,
-      manualCheckInBy: hasCheckIn ? userId : null,
-      manualCheckOut: hasCheckOut,
-      manualCheckOutBy: hasCheckOut ? userId : null,
-    });
-
-    await attendance.save();
-
-    const approvalSync = await syncManualAttendanceApprovalRequests({
-      attendanceId: attendance._id,
-      guardId: String(guardId),
-      companyId: String(companyId),
-      siteId: String(scheduling.siteId),
-      schedulingId: String(scheduling._id),
-      actorId: userId,
-      actorUserType,
-      checkInTime: checkInDateTime!,
-      checkOutTime: checkOutDateTime,
-      shiftWindow,
-      graceSettings,
-      queueCheckIn: hasCheckIn,
-      queueCheckOut: hasCheckOut,
-    });
-
-    attendance.checkInApprovalStatus = approvalSync.checkInApprovalStatus;
-    attendance.checkOutApprovalStatus = approvalSync.checkOutApprovalStatus;
-    await attendance.save();
-
-    if (hasCheckIn) {
-      await updateDailyAttendanceForCheckIn(
-        guardId,
-        schedulingId,
-        companyId,
-        attendance._id,
-        startOfDay,
-        endOfDay
-      );
-    }
-
-    if (hasCheckOut) {
-      await updateDailyAttendanceForCheckOut(attendance._id, startOfDay, endOfDay);
-    }
-
-    if (isAttendanceSessionCountable(attendance)) {
-      await newPayrollController.updateSalaryForAttendance(attendance);
-    }
-
-    const responseData = {
-      attendance,
-      approvalRequests: approvalSync.approvalRequests,
-      requiresApproval: approvalSync.requiresApproval,
-    };
-
-    if (approvalSync.requiresApproval) {
-      return prepareSuccessResponse(
-        StatusCodes.OK,
-        req,
-        res,
-        "attendance.Manual_attendance_pending_approval",
-        responseData
-      );
-    }
-
-    return prepareSuccessResponse(
-      StatusCodes.OK,
-      req,
-      res,
-      "attendance.Manual_attendance_created_successfully",
-      responseData
-    );
-  } catch (error: any) {
-    console.error("Create manual attendance error:", error);
-    return prepareErrorResponse(
-      req,
-      res,
-      error?.message || "error.internal_server_error",
-      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-    );
-  } finally {
-    await releaseLock(lock);
-  }
+const createManualAttendanceTimes = async (req: Request, res: Response) => {
+  return manualEntryController.submitManualAttendanceTimes(req, res);
 };
 
 // Get running attendance (active check-in without check-out)
@@ -2355,6 +2021,12 @@ const getAttendanceSummary = async (req: Request, res: Response) => {
 };
 
 export const deleteAttendance = async (req: Request, res: Response) => {
+  const userType = (req.user as { userType: UserType }).userType;
+
+  if (userType === UserType.SITES) {
+    return manualEntryController.submitManualEntryDelete(req, res);
+  }
+
   try {
     const _id = req.query._id as string;
     const companyId: any = await getCompanyId(req);
@@ -2368,10 +2040,9 @@ export const deleteAttendance = async (req: Request, res: Response) => {
       );
     }
 
-    // Find attendance and verify company access through scheduling
     const attendance = await Attendance.findOne({
       _id: _id,
-      isDeleted: 0, // Only fetch if not deleted yet
+      isDeleted: 0,
     }).populate({
       path: "schedulingId",
       select: "companyId",
@@ -2392,7 +2063,6 @@ export const deleteAttendance = async (req: Request, res: Response) => {
         deletedAttendance.isDeleted === 1 &&
         deletedAttendance.schedulingId
       ) {
-        // Attendance already deleted
         return await prepareSuccessResponse(
           StatusCodes.OK,
           req,
@@ -2401,7 +2071,6 @@ export const deleteAttendance = async (req: Request, res: Response) => {
         );
       }
 
-      // Otherwise return not found error
       return await prepareErrorResponse(
         req,
         res,
@@ -2410,17 +2079,8 @@ export const deleteAttendance = async (req: Request, res: Response) => {
       );
     }
 
-    // Soft delete the attendance
-    attendance.isDeleted = 1;
-    await attendance.save();
+    await softDeleteAttendanceRecord(attendance);
 
-    // Get the start of day for the attendance date
-    const startOfDay = moment(attendance.checkIn).startOf("day").utc().toDate();
-    const endOfDay = moment(attendance.checkIn).endOf("day").utc().toDate();
-
-    // Update daily attendance minutes after marking attendance as deleted
-    await updateDailyAttendanceMinutesOnDelete(attendance, startOfDay, endOfDay);
-    await newPayrollController.updateSalaryForAttendance(attendance)
     return await prepareSuccessResponse(
       StatusCodes.OK,
       req,
@@ -2444,6 +2104,7 @@ export default {
   uploadSelfieVerification,
   manualAttendance,
   createManualAttendance,
+  createManualAttendanceTimes,
   getRunningAttendance,
   deleteAttendance,
   // getAttendanceList,

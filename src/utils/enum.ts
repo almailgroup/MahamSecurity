@@ -98,6 +98,9 @@ export enum NotificationType {
   PROFILE_UPDATE_ESCALATED = 22,
   ATTENDANCE_APPROVAL_REQUEST = 23,
   ATTENDANCE_APPROVAL_GRANTED = 24,
+  MANUAL_ENTRY_REQUEST = 30,
+  MANUAL_ENTRY_APPROVED = 31,
+  MANUAL_ENTRY_REJECTED = 32,
 }
 
 export enum AttendanceApprovalType {
@@ -116,6 +119,27 @@ export enum AttendanceRejectionActionType {
   FULL_DAY_ABSENT = 1,
   HALF_DAY_LEAVE = 2,
   PENALTY_DEDUCTION = 3,
+}
+
+/** Manual entry day-level action (separate from attendance approval). */
+export enum ManualEntryActionType {
+  PENALTY_DEDUCTION = 1,
+  HALF_DAY = 2,
+  ABSENT = 3,
+  DELETE_ATTENDANCE = 4,
+}
+
+export enum ManualEntryRequestStatus {
+  PENDING = 1,
+  APPLIED = 2,
+  REJECTED = 3,
+  CANCELLED = 4,
+  SUPERSEDED = 5,
+}
+
+export enum ManualEntrySource {
+  SITE_REQUEST = 1,
+  COMPANY_DIRECT = 2,
 }
 
 /** Audit event types for shift / approval action history. */

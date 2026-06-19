@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { Request } from "express";
+import { ManualEntryActionType } from "../../enum";
 import { objectIdValidator, uploadRelativePathValidator } from "../common/commonValidator";
+import { PENALTY_AMOUNT_MAX } from "../../constants/penaltyAmountConstants";
 
 const attendanceCoordinatesField = (req: Request) => ({
   coordinates: z
@@ -152,56 +154,98 @@ export const manualAttendanceUpdateValidator = (req: Request) =>
       .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, req.t("validation.time_format")),
   });
 
-const optionalManualTimeField = (req: Request) =>
-  z
-    .union([z.string(), z.undefined(), z.null()])
-    .optional()
-    .transform((value) => {
-      const trimmed = typeof value === "string" ? value.trim() : "";
-      return trimmed.length > 0 ? trimmed : undefined;
-    })
-    .refine(
-      (value) => value === undefined || /^([01]\d|2[0-3]):([0-5]\d)$/.test(value),
-      req.t("validation.time_format")
-    );
+const isManualEntryActionType = (actionType: number) =>
+  [
+    ManualEntryActionType.PENALTY_DEDUCTION,
+    ManualEntryActionType.HALF_DAY,
+    ManualEntryActionType.ABSENT,
+  ].includes(actionType);
 
-// Validator for creating new manual attendance
+// Validator for manual entry create/apply via POST /attendance/manual/create
 export const manualAttendanceCreateValidator = (req: Request) =>
   z
     .object({
       guardId: objectIdValidator(req, "guardId"),
       schedulingId: objectIdValidator(req, "schedulingId"),
       date: z.string({ required_error: req.t("validation.date_required") }).date(),
-      checkInTime: optionalManualTimeField(req),
-      checkOutTime: optionalManualTimeField(req),
+      checkInTime: z.union([z.string(), z.undefined(), z.null()]).optional(),
+      checkOutTime: z.union([z.string(), z.undefined(), z.null()]).optional(),
+      actionType: z.coerce
+        .number({
+          required_error: req.t("attendance.Manual_entry_action_required"),
+          invalid_type_error: req.t("validation.rejectionActionType_invalid"),
+        })
+        .refine(
+          (value) => isManualEntryActionType(value),
+          req.t("validation.rejectionActionType_invalid")
+        ),
+      penaltyAmount: z.coerce.number().optional().nullable(),
+      reason: z.string().max(500).optional().nullable(),
     })
     .superRefine((data, ctx) => {
-      if (!data.checkInTime && !data.checkOutTime) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: req.t("attendance.At_least_one_time_required"),
-          path: ["checkInTime"],
-        });
-        return;
+      const actionType = data.actionType;
+
+      if (actionType !== ManualEntryActionType.ABSENT) {
+        const checkIn = String(data.checkInTime ?? "").trim();
+        const checkOut = String(data.checkOutTime ?? "").trim();
+        if (!checkIn) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: req.t("attendance.At_least_one_time_required"),
+            path: ["checkInTime"],
+          });
+        }
+        if (!checkOut) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: req.t("attendance.At_least_one_time_required"),
+            path: ["checkOutTime"],
+          });
+        }
       }
 
-      if (data.checkOutTime && !data.checkInTime) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: req.t("attendance.Check_in_required_for_check_out"),
-          path: ["checkInTime"],
-        });
-        return;
+      if (actionType === ManualEntryActionType.PENALTY_DEDUCTION) {
+        const penaltyAmount = Number(data.penaltyAmount ?? 0);
+        if (!penaltyAmount || penaltyAmount <= 0) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: req.t("attendance.penaltyAmount_required"),
+            path: ["penaltyAmount"],
+          });
+        } else if (penaltyAmount > PENALTY_AMOUNT_MAX) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: req.t("attendance.penaltyAmount_max"),
+            path: ["penaltyAmount"],
+          });
+        }
       }
 
-      if (data.checkInTime && data.checkOutTime && data.checkOutTime <= data.checkInTime) {
+      const reason = String(data.reason ?? "").trim();
+      if (!reason || reason.length < 2) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: req.t("validation.checkout_after_checkin"),
-          path: ["checkOutTime"],
+          message: req.t("attendance.manual_entry_reason_required"),
+          path: ["reason"],
         });
       }
     });
+
+// Validator for check-in/check-out only (no manual entry action)
+export const manualAttendanceTimesValidator = (req: Request) =>
+  z.object({
+    guardId: objectIdValidator(req, "guardId"),
+    schedulingId: objectIdValidator(req, "schedulingId"),
+    date: z.string({ required_error: req.t("validation.date_required") }).date(),
+    checkInTime: z
+      .string({ required_error: req.t("attendance.At_least_one_time_required") })
+      .trim()
+      .min(1, req.t("attendance.At_least_one_time_required")),
+    checkOutTime: z
+      .string({ required_error: req.t("attendance.At_least_one_time_required") })
+      .trim()
+      .min(1, req.t("attendance.At_least_one_time_required")),
+  });
 
     // Manual attendance validator
 // const manualAttendanceValidator = (req: Request) =>
@@ -278,4 +322,5 @@ export default {
   selfieVerificationValidator,
   manualAttendanceUpdateValidator,
   manualAttendanceCreateValidator,
+  manualAttendanceTimesValidator,
 };

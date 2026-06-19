@@ -48,6 +48,7 @@ const modelConstants = {
   CmsModel: "Cms",
   CompnaySetting: "CompnaySetting",
   ProfileUpdateRequestModel: "ProfileUpdateRequest",
+  ManualEntryRequestModel: "ManualEntryRequest",
 };
 
 export default { modelConstants };

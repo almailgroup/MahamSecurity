@@ -1,0 +1,991 @@
+import { Request, Response } from "express";
+import { StatusCodes } from "http-status-codes";
+import moment from "moment-timezone";
+import mongoose from "mongoose";
+import { ManualEntryRequest } from "../../models/manualEntryRequestModel";
+import { Scheduling } from "../../models/schedulingModel";
+import { Shifting } from "../../models/shiftingModel";
+import { User } from "../../models/userModel";
+import {
+  ManualEntryActionType,
+  ManualEntryRequestStatus,
+  ManualEntrySource,
+  UserType,
+} from "../../utils/enum";
+import {
+  prepareErrorResponse,
+  preparePaginationResponse,
+  prepareSuccessResponse,
+} from "../../utils/handler/responseHandler";
+import { getCompanyId, getCompanyAttendanceTimezone } from "../../utils/helper/userHelper";
+import { resolveAttendanceZone } from "../../utils/helper/attendanceDateHelper";
+import {
+  applyManualEntryAction,
+  applyManualAttendanceTimesOnly,
+  cancelSitePendingManualEntryRequest,
+  finalizeApprovedAttendanceDeleteRequest,
+  revertManualEntryRequestEffects,
+  resolveAppliedManualEntryFields,
+  createManualEntryRequestRecord,
+  softDeleteAttendanceRecord,
+  submitSiteAttendanceDeleteRequest,
+} from "../../utils/helper/manualEntryActionHelper";
+import { UserPayload } from "../../utils/interface/user";
+import { acquireLock, releaseLock } from "../../utils/redisLock";
+import {
+  buildManualAttendanceCreateLockKey,
+  buildManualEntryApproveLockKey,
+  buildManualEntryCancelLockKey,
+  buildManualEntryDeleteLockKey,
+  buildManualEntryRejectLockKey,
+} from "../../utils/helper/attendanceRedisLockHelper";
+import { Attendance } from "../../models/attendanceModel";
+import { buildManualEntryShiftContext, buildManualEntryShiftContextForDay } from "../../utils/helper/manualEntryShiftContextHelper";
+import {
+  sendManualEntryApprovedNotification,
+  sendManualEntryRejectedNotification,
+  sendManualEntryRequestNotification,
+} from "../../utils/helper/notificationHelper";
+
+const buildLockKey = (guardId: string, schedulingId: string, date: string) =>
+  buildManualAttendanceCreateLockKey(guardId, schedulingId, moment(date).format("YYYY-MM-DD"));
+
+const acquireManualEntryDayLock = async (
+  guardId: string,
+  schedulingId: string,
+  date: Date | string
+) => acquireLock(buildLockKey(String(guardId), String(schedulingId), moment(date).format("YYYY-MM-DD")));
+
+const releaseLocks = async (...locks: Array<unknown | null>) => {
+  for (const lock of locks) {
+    if (lock) {
+      await releaseLock(lock);
+    }
+  }
+};
+
+async function resolveSchedulingContext(
+  schedulingId: string,
+  guardId: string,
+  companyId: string
+) {
+  const scheduling = await Scheduling.findOne({
+    _id: schedulingId,
+    guardId,
+    companyId,
+    isDeleted: 0,
+  });
+
+  if (!scheduling) {
+    return null;
+  }
+
+  return scheduling;
+}
+
+function resolveSchedulingSiteId(siteId: unknown): string {
+  if (siteId == null || siteId === "") {
+    return "";
+  }
+
+  if (typeof siteId === "object") {
+    if ("_id" in siteId && (siteId as { _id: unknown })._id != null) {
+      const nestedId = String((siteId as { _id: unknown })._id).trim();
+      return mongoose.Types.ObjectId.isValid(nestedId) ? nestedId : "";
+    }
+
+    const objectIdValue = String(siteId).trim();
+    return mongoose.Types.ObjectId.isValid(objectIdValue) ? objectIdValue : "";
+  }
+
+  const stringValue = String(siteId).trim();
+  return mongoose.Types.ObjectId.isValid(stringValue) ? stringValue : "";
+}
+
+const listManualEntryRequests = async (req: Request, res: Response) => {
+  try {
+    const companyId = await getCompanyId(req);
+    const { userType, _id: userId } = req.user as UserPayload;
+    const page = parseInt(req.query.page as string) || 1;
+    const limit = parseInt(req.query.limit as string) || 10;
+    const skip = (page - 1) * limit;
+    const status = req.query.status ? parseInt(req.query.status as string) : undefined;
+    const search = (req.query.search as string)?.trim();
+    const fromDate = (req.query.fromDate as string)?.trim();
+    const toDate = (req.query.toDate as string)?.trim();
+    const shiftDate = (req.query.shiftDate as string)?.trim();
+    const companyTz = await getCompanyAttendanceTimezone(String(companyId));
+    const zone = resolveAttendanceZone(companyTz);
+
+    const match: Record<string, unknown> = {
+      companyId: new mongoose.Types.ObjectId(String(companyId)),
+      isDeleted: 0,
+    };
+
+    if (userType === UserType.SITES) {
+      match.siteId = new mongoose.Types.ObjectId(String(userId));
+    }
+
+    if (status) {
+      match.status = status;
+    }
+
+    if (fromDate || toDate) {
+      const createdAtFilter: Record<string, Date> = {};
+      if (fromDate) {
+        createdAtFilter.$gte = moment.tz(fromDate, "YYYY-MM-DD", zone).startOf("day").toDate();
+      }
+      if (toDate) {
+        createdAtFilter.$lte = moment.tz(toDate, "YYYY-MM-DD", zone).endOf("day").toDate();
+      }
+      match.createdAt = createdAtFilter;
+    }
+
+    if (shiftDate) {
+      const shiftDayStart = moment.tz(shiftDate, "YYYY-MM-DD", zone).startOf("day").toDate();
+      const shiftDayEnd = moment.tz(shiftDate, "YYYY-MM-DD", zone).endOf("day").toDate();
+      match.date = { $gte: shiftDayStart, $lte: shiftDayEnd };
+    }
+
+    const pipeline: mongoose.PipelineStage[] = [
+      { $match: match },
+      {
+        $lookup: {
+          from: "users",
+          localField: "guardId",
+          foreignField: "_id",
+          as: "guard",
+        },
+      },
+      { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: "users",
+          localField: "siteId",
+          foreignField: "_id",
+          as: "site",
+        },
+      },
+      { $unwind: { path: "$site", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: "schedulings",
+          localField: "schedulingId",
+          foreignField: "_id",
+          as: "schedule",
+        },
+      },
+      { $unwind: { path: "$schedule", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: "shiftings",
+          localField: "schedule.shiftId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                shiftName: 1,
+                startTime: 1,
+                endTime: 1,
+              },
+            },
+          ],
+          as: "shift",
+        },
+      },
+      { $unwind: { path: "$shift", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: "attendances",
+          let: { attendanceId: "$attendanceId" },
+          pipeline: [
+            {
+              $match: {
+                $expr: { $eq: ["$_id", "$$attendanceId"] },
+              },
+            },
+            {
+              $project: {
+                checkIn: 1,
+                checkOut: 1,
+                autoCheckedOut: 1,
+              },
+            },
+          ],
+          as: "targetAttendanceArr",
+        },
+      },
+      {
+        $addFields: {
+          targetAttendance: { $arrayElemAt: ["$targetAttendanceArr", 0] },
+        },
+      },
+    ];
+
+    if (search) {
+      pipeline.push({
+        $match: {
+          $or: [
+            { "guard.name": { $regex: search, $options: "i" } },
+            { "guard.email": { $regex: search, $options: "i" } },
+            { "site.name": { $regex: search, $options: "i" } },
+          ],
+        },
+      });
+    }
+
+    const countPipeline = [...pipeline, { $count: "total" }];
+    const listPipeline = [
+      ...pipeline,
+      { $sort: { createdAt: -1 as const } },
+      { $skip: skip },
+      { $limit: limit },
+      {
+        $project: {
+          guardId: 1,
+          siteId: 1,
+          schedulingId: 1,
+          date: 1,
+          actionType: 1,
+          checkInTime: 1,
+          checkOutTime: 1,
+          penaltyAmount: 1,
+          appliedActionType: 1,
+          appliedCheckInTime: 1,
+          appliedCheckOutTime: 1,
+          appliedPenaltyAmount: 1,
+          reason: 1,
+          status: 1,
+          source: 1,
+          requestedBy: 1,
+          requestedByUserType: 1,
+          appliedBy: 1,
+          appliedAt: 1,
+          rejectedBy: 1,
+          rejectedAt: 1,
+          rejectionReason: 1,
+          attendanceId: 1,
+          createdAt: 1,
+          guard: { name: 1, email: 1 },
+          site: { name: 1 },
+          schedule: { fromDate: 1, toDate: 1, shiftId: 1 },
+          shift: { shiftName: 1, startTime: 1, endTime: 1 },
+          targetAttendance: {
+            checkIn: "$targetAttendance.checkIn",
+            checkOut: "$targetAttendance.checkOut",
+            autoCheckedOut: "$targetAttendance.autoCheckedOut",
+          },
+        },
+      },
+    ];
+
+    const [countResult, rows] = await Promise.all([
+      ManualEntryRequest.aggregate(countPipeline),
+      ManualEntryRequest.aggregate(listPipeline),
+    ]);
+
+    const total = countResult[0]?.total ?? 0;
+    return preparePaginationResponse(StatusCodes.OK, req, res, rows, {
+      total,
+      page,
+      limit,
+    });
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+const getManualEntryRequestDetail = async (req: Request, res: Response) => {
+  try {
+    const companyId = await getCompanyId(req);
+    const { userType, _id: userId } = req.user as UserPayload;
+    const requestId = String(req.query.id ?? "");
+
+    const match: Record<string, unknown> = {
+      _id: new mongoose.Types.ObjectId(requestId),
+      companyId: new mongoose.Types.ObjectId(String(companyId)),
+      isDeleted: 0,
+    };
+
+    if (userType === UserType.SITES) {
+      match.siteId = new mongoose.Types.ObjectId(String(userId));
+    }
+
+    const row = await ManualEntryRequest.findOne(match).lean();
+    if (!row) {
+      return prepareErrorResponse(req, res, "attendance.Manual_entry_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    const [guard, site, schedule] = await Promise.all([
+      User.findById(row.guardId).select("name email").lean(),
+      User.findById(row.siteId).select("name").lean(),
+      Scheduling.findById(row.schedulingId).lean(),
+    ]);
+
+    const shift = schedule?.shiftId
+      ? await Shifting.findOne({ _id: schedule.shiftId, isDeleted: 0 })
+          .select("shiftName startTime endTime")
+          .lean()
+      : null;
+
+    const shiftContext = await buildManualEntryShiftContext(row, {
+      guardName: guard?.name,
+    });
+
+    return prepareSuccessResponse(StatusCodes.OK, req, res, "attendance.Manual_entry_detail_success", {
+      ...row,
+      guard,
+      site,
+      schedule,
+      shift,
+      shiftContext,
+      requestActionHistory: shiftContext.requestActionHistory ?? [],
+      shiftActionHistoryByRequest: shiftContext.shiftActionHistoryByRequest ?? [],
+    });
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+const getManualEntryShiftContext = async (req: Request, res: Response) => {
+  try {
+    const companyId = await getCompanyId(req);
+    const { userType, _id: userId } = req.user as UserPayload;
+    const guardId = String(req.query.guardId ?? "");
+    const schedulingId = String(req.query.schedulingId ?? "");
+    const date = String(req.query.date ?? "");
+
+    const scheduling = await resolveSchedulingContext(schedulingId, guardId, String(companyId));
+    if (!scheduling) {
+      return prepareErrorResponse(req, res, "attendance.No_active_scheduling", StatusCodes.BAD_REQUEST);
+    }
+
+    if (userType === UserType.SITES) {
+      const siteId = resolveSchedulingSiteId(scheduling.siteId);
+      if (siteId !== String(userId)) {
+        return prepareErrorResponse(req, res, "error.unauthorized", StatusCodes.FORBIDDEN);
+      }
+    }
+
+    const guard = await User.findById(guardId).select("name").lean();
+    const shiftContext = await buildManualEntryShiftContextForDay({
+      guardId,
+      companyId: String(companyId),
+      schedulingId,
+      date,
+      guardName: guard?.name,
+    });
+
+    return prepareSuccessResponse(StatusCodes.OK, req, res, "attendance.Manual_entry_detail_success", {
+      shiftContext,
+    });
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+const submitManualEntryCreate = async (req: Request, res: Response) => {
+  const { guardId, schedulingId, date, actionType, checkInTime, checkOutTime, penaltyAmount, reason } =
+    req.body;
+  const lock = await acquireLock(buildLockKey(String(guardId), String(schedulingId), String(date)));
+  if (!lock) {
+    return prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
+  }
+
+  let companyRequest: Awaited<ReturnType<typeof createManualEntryRequestRecord>> | null = null;
+
+  try {
+    const companyId = String(await getCompanyId(req));
+    const { userType, _id: userId } = req.user as UserPayload;
+    const actorId = String(userId ?? "").trim();
+
+    if (!mongoose.Types.ObjectId.isValid(actorId)) {
+      return prepareErrorResponse(req, res, "error.unauthorized", StatusCodes.FORBIDDEN);
+    }
+
+    const scheduling = await resolveSchedulingContext(schedulingId, guardId, companyId);
+    if (!scheduling) {
+      return prepareErrorResponse(req, res, "attendance.No_active_scheduling", StatusCodes.BAD_REQUEST);
+    }
+
+    const siteId = resolveSchedulingSiteId(scheduling.siteId);
+    if (!siteId) {
+      return prepareErrorResponse(req, res, "site.Site_not_found", StatusCodes.BAD_REQUEST);
+    }
+
+    const sharedPayload = {
+      guardId,
+      companyId,
+      siteId,
+      schedulingId,
+      date,
+      actionType,
+      checkInTime,
+      checkOutTime,
+      penaltyAmount,
+      reason,
+      requestedBy: actorId,
+      requestedByUserType: userType,
+    };
+
+    if (userType === UserType.SITES) {
+      const request = await createManualEntryRequestRecord({
+        ...sharedPayload,
+        source: ManualEntrySource.SITE_REQUEST,
+      });
+
+      await sendManualEntryRequestNotification({
+        request,
+        companyId,
+        senderId: String(userId),
+      });
+
+      return prepareSuccessResponse(
+        StatusCodes.OK,
+        req,
+        res,
+        "attendance.Manual_entry_request_submitted",
+        request
+      );
+    }
+
+    if (userType === UserType.COMPANY || userType === UserType.SUPERVISOR) {
+      companyRequest = await createManualEntryRequestRecord({
+        ...sharedPayload,
+        source: ManualEntrySource.COMPANY_DIRECT,
+      });
+
+      const applyResult = await applyManualEntryAction({
+        guardId,
+        schedulingId,
+        companyId,
+        siteId,
+        date,
+        actionType,
+        checkInTime,
+        checkOutTime,
+        penaltyAmount,
+        reason,
+        actorId,
+        actorUserType: userType,
+        source: ManualEntrySource.COMPANY_DIRECT,
+        manualEntryRequestId: companyRequest._id,
+        ipAddress: req.ip?.split(":").pop(),
+      });
+
+      companyRequest.status = ManualEntryRequestStatus.APPLIED;
+      companyRequest.appliedBy = new mongoose.Types.ObjectId(actorId);
+      companyRequest.appliedAt = new Date();
+      companyRequest.attendanceId = applyResult.attendanceId;
+      companyRequest.appliedActionType = actionType ?? null;
+      companyRequest.appliedCheckInTime = checkInTime?.trim() || null;
+      companyRequest.appliedCheckOutTime = checkOutTime?.trim() || null;
+      companyRequest.appliedPenaltyAmount =
+        actionType === ManualEntryActionType.PENALTY_DEDUCTION
+          ? Number(penaltyAmount ?? 0) || null
+          : null;
+      await companyRequest.save();
+
+      const savedRequest = companyRequest;
+      companyRequest = null;
+
+      return prepareSuccessResponse(StatusCodes.OK, req, res, "attendance.Manual_entry_applied", {
+        request: savedRequest,
+        ...applyResult,
+      });
+    }
+
+    return prepareErrorResponse(req, res, "error.unauthorized", StatusCodes.FORBIDDEN);
+  } catch (error: any) {
+    if (companyRequest?._id) {
+      await ManualEntryRequest.updateOne(
+        { _id: companyRequest._id },
+        {
+          $set: {
+            status: ManualEntryRequestStatus.CANCELLED,
+          },
+        }
+      ).catch((): void => {
+        return;
+      });
+    }
+
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  } finally {
+    await releaseLock(lock);
+  }
+};
+
+const approveManualEntryRequest = async (req: Request, res: Response) => {
+  const {
+    requestId,
+    appliedActionType,
+    appliedCheckInTime,
+    appliedCheckOutTime,
+    appliedPenaltyAmount,
+  } = req.body;
+  const requestLock = await acquireLock(buildManualEntryApproveLockKey(String(requestId)));
+  if (!requestLock) {
+    return prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
+  }
+
+  let dayLock: unknown = null;
+
+  try {
+    const companyId = String(await getCompanyId(req));
+    const { userType, _id: userId } = req.user as UserPayload;
+
+    if (userType !== UserType.COMPANY && userType !== UserType.SUPERVISOR) {
+      return prepareErrorResponse(req, res, "error.unauthorized", StatusCodes.FORBIDDEN);
+    }
+
+    const request = await ManualEntryRequest.findOne({
+      _id: requestId,
+      companyId,
+      status: ManualEntryRequestStatus.PENDING,
+      isDeleted: 0,
+    });
+
+    if (!request) {
+      return prepareErrorResponse(req, res, "attendance.Manual_entry_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    dayLock = await acquireManualEntryDayLock(
+      String(request.guardId),
+      String(request.schedulingId),
+      request.date
+    );
+    if (!dayLock) {
+      return prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
+    }
+
+    if (request.actionType === ManualEntryActionType.DELETE_ATTENDANCE) {
+      await finalizeApprovedAttendanceDeleteRequest({
+        request,
+        companyId,
+      });
+
+      request.status = ManualEntryRequestStatus.APPLIED;
+      request.appliedBy = new mongoose.Types.ObjectId(String(userId));
+      request.appliedAt = new Date();
+      request.appliedActionType = ManualEntryActionType.DELETE_ATTENDANCE;
+      await request.save();
+
+      await sendManualEntryApprovedNotification({
+        request,
+        senderId: String(userId),
+      });
+
+      return prepareSuccessResponse(StatusCodes.OK, req, res, "attendance.Manual_entry_delete_applied", {
+        request,
+      });
+    }
+
+    const appliedFields = resolveAppliedManualEntryFields({
+      request,
+      appliedActionType:
+        appliedActionType != null ? Number(appliedActionType) : undefined,
+      appliedCheckInTime,
+      appliedCheckOutTime,
+      appliedPenaltyAmount:
+        appliedPenaltyAmount != null ? Number(appliedPenaltyAmount) : undefined,
+    });
+
+    const applyResult = await applyManualEntryAction({
+      guardId: String(request.guardId),
+      schedulingId: String(request.schedulingId),
+      companyId,
+      siteId: String(request.siteId),
+      date: request.date,
+      actionType: appliedFields.appliedActionType,
+      checkInTime: appliedFields.appliedCheckInTime,
+      checkOutTime: appliedFields.appliedCheckOutTime,
+      penaltyAmount: appliedFields.appliedPenaltyAmount,
+      reason: request.reason,
+      actorId: String(userId),
+      actorUserType: userType,
+      source: ManualEntrySource.SITE_REQUEST,
+      manualEntryRequestId: request._id,
+      ipAddress: req.ip?.split(":").pop(),
+    });
+
+    request.status = ManualEntryRequestStatus.APPLIED;
+    request.appliedBy = new mongoose.Types.ObjectId(String(userId));
+    request.appliedAt = new Date();
+    request.attendanceId = applyResult.attendanceId;
+    request.appliedActionType = appliedFields.appliedActionType;
+    request.appliedCheckInTime = appliedFields.appliedCheckInTime;
+    request.appliedCheckOutTime = appliedFields.appliedCheckOutTime;
+    request.appliedPenaltyAmount = appliedFields.appliedPenaltyAmount;
+    await request.save();
+
+    await sendManualEntryApprovedNotification({
+      request,
+      senderId: String(userId),
+    });
+
+    return prepareSuccessResponse(StatusCodes.OK, req, res, "attendance.Manual_entry_applied", {
+      request,
+      ...applyResult,
+    });
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  } finally {
+    await releaseLocks(dayLock, requestLock);
+  }
+};
+
+const rejectManualEntryRequest = async (req: Request, res: Response) => {
+  const { requestId, rejectionReason } = req.body;
+  const requestLock = await acquireLock(buildManualEntryRejectLockKey(String(requestId)));
+  if (!requestLock) {
+    return prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
+  }
+
+  let dayLock: unknown = null;
+
+  try {
+    const companyId = String(await getCompanyId(req));
+    const { userType, _id: userId } = req.user as UserPayload;
+
+    if (userType !== UserType.COMPANY && userType !== UserType.SUPERVISOR) {
+      return prepareErrorResponse(req, res, "error.unauthorized", StatusCodes.FORBIDDEN);
+    }
+
+    const request = await ManualEntryRequest.findOne({
+      _id: requestId,
+      companyId,
+      status: ManualEntryRequestStatus.PENDING,
+      isDeleted: 0,
+    });
+
+    if (!request) {
+      return prepareErrorResponse(req, res, "attendance.Manual_entry_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    dayLock = await acquireManualEntryDayLock(
+      String(request.guardId),
+      String(request.schedulingId),
+      request.date
+    );
+    if (!dayLock) {
+      return prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
+    }
+
+    await revertManualEntryRequestEffects({
+      request,
+      companyId,
+    });
+
+    request.status = ManualEntryRequestStatus.REJECTED;
+    request.rejectedBy = new mongoose.Types.ObjectId(String(userId));
+    request.rejectedAt = new Date();
+    request.rejectionReason = rejectionReason?.trim();
+    await request.save();
+
+    await sendManualEntryRejectedNotification({
+      request,
+      senderId: String(userId),
+      rejectionReason: request.rejectionReason,
+    });
+
+    return prepareSuccessResponse(StatusCodes.OK, req, res, "attendance.Manual_entry_rejected", request);
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  } finally {
+    await releaseLocks(dayLock, requestLock);
+  }
+};
+
+const submitManualEntryDelete = async (req: Request, res: Response) => {
+  const attendanceId = String(req.query._id ?? req.body?.attendanceId ?? "");
+  const attendanceLock = await acquireLock(buildManualEntryDeleteLockKey(attendanceId));
+  if (!attendanceLock) {
+    return prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
+  }
+
+  let dayLock: unknown = null;
+
+  try {
+    const companyId = String(await getCompanyId(req));
+    const { userType, _id: userId } = req.user as UserPayload;
+    const reason = req.body?.reason as string | undefined;
+
+    if (userType !== UserType.SITES) {
+      return prepareErrorResponse(req, res, "error.unauthorized", StatusCodes.FORBIDDEN);
+    }
+
+    if (!mongoose.Types.ObjectId.isValid(attendanceId)) {
+      return prepareErrorResponse(req, res, "attendance.Invalid_attendance_id", StatusCodes.BAD_REQUEST);
+    }
+
+    const attendance = await Attendance.findOne({
+      _id: attendanceId,
+      isDeleted: 0,
+    })
+      .populate({
+        path: "schedulingId",
+        select: "guardId companyId siteId",
+        match: { companyId },
+      })
+      .select("userId checkIn schedulingId")
+      .lean();
+
+    if (!attendance?.schedulingId) {
+      const deletedAttendance = await Attendance.findOne({
+        _id: attendanceId,
+        isDeleted: 1,
+      })
+        .populate({
+          path: "schedulingId",
+          select: "guardId companyId siteId",
+          match: { companyId },
+        })
+        .select("schedulingId")
+        .lean();
+
+      if (deletedAttendance?.schedulingId) {
+        const deletedScheduling = deletedAttendance.schedulingId as unknown as {
+          siteId?: mongoose.Types.ObjectId;
+        };
+
+        if (String(deletedScheduling.siteId) === String(userId)) {
+          return prepareErrorResponse(
+            req,
+            res,
+            "attendance.attendance_entry_already_deleted_refresh",
+            StatusCodes.CONFLICT
+          );
+        }
+      }
+
+      return prepareErrorResponse(req, res, "attendance.attendance_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    const scheduling = attendance.schedulingId as unknown as {
+      _id: mongoose.Types.ObjectId;
+      guardId?: mongoose.Types.ObjectId;
+      siteId?: mongoose.Types.ObjectId;
+    };
+
+    if (String(scheduling.siteId) !== String(userId)) {
+      return prepareErrorResponse(req, res, "error.unauthorized", StatusCodes.FORBIDDEN);
+    }
+
+    const companyTz = await getCompanyAttendanceTimezone(companyId);
+    const zone = resolveAttendanceZone(companyTz);
+    const baseDateStr = moment(attendance.checkIn).tz(zone).format("YYYY-MM-DD");
+    const guardId = String(scheduling.guardId ?? attendance.userId);
+    const schedulingId = String(scheduling._id);
+
+    dayLock = await acquireManualEntryDayLock(guardId, schedulingId, baseDateStr);
+    if (!dayLock) {
+      return prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
+    }
+
+    const request = await submitSiteAttendanceDeleteRequest({
+      attendanceId,
+      companyId,
+      siteId: String(userId),
+      requestedBy: String(userId),
+      reason,
+    });
+
+    await sendManualEntryRequestNotification({
+      request,
+      companyId,
+      senderId: String(userId),
+    });
+
+    return prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "attendance.Manual_entry_delete_request_submitted",
+      request
+    );
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  } finally {
+    await releaseLocks(dayLock, attendanceLock);
+  }
+};
+
+const cancelManualEntryRequest = async (req: Request, res: Response) => {
+  const { requestId } = req.body;
+  const requestLock = await acquireLock(buildManualEntryCancelLockKey(String(requestId)));
+  if (!requestLock) {
+    return prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
+  }
+
+  let dayLock: unknown = null;
+
+  try {
+    const companyId = String(await getCompanyId(req));
+    const { userType, _id: userId } = req.user as UserPayload;
+
+    if (userType !== UserType.SITES) {
+      return prepareErrorResponse(req, res, "error.unauthorized", StatusCodes.FORBIDDEN);
+    }
+
+    const request = await ManualEntryRequest.findOne({
+      _id: requestId,
+      companyId,
+      siteId: userId,
+      status: ManualEntryRequestStatus.PENDING,
+      source: ManualEntrySource.SITE_REQUEST,
+      isDeleted: 0,
+    });
+
+    if (!request) {
+      const processedRequest = await ManualEntryRequest.findOne({
+        _id: requestId,
+        companyId,
+        siteId: userId,
+        source: ManualEntrySource.SITE_REQUEST,
+        isDeleted: 0,
+      });
+
+      if (processedRequest) {
+        return prepareErrorResponse(
+          req,
+          res,
+          "attendance.Manual_entry_request_already_processed",
+          StatusCodes.CONFLICT
+        );
+      }
+
+      return prepareErrorResponse(req, res, "attendance.Manual_entry_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    dayLock = await acquireManualEntryDayLock(
+      String(request.guardId),
+      String(request.schedulingId),
+      request.date
+    );
+    if (!dayLock) {
+      return prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
+    }
+
+    const cancelledRequest = await cancelSitePendingManualEntryRequest({
+      requestId: String(requestId),
+      companyId,
+      siteId: String(userId),
+    });
+
+    return prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "attendance.Manual_entry_request_cancelled",
+      cancelledRequest
+    );
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  } finally {
+    await releaseLocks(dayLock, requestLock);
+  }
+};
+
+const submitManualAttendanceTimes = async (req: Request, res: Response) => {
+  const { guardId, schedulingId, date, checkInTime, checkOutTime } = req.body;
+  const lock = await acquireLock(buildLockKey(String(guardId), String(schedulingId), String(date)));
+  if (!lock) {
+    return prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
+  }
+
+  try {
+    const companyId = String(await getCompanyId(req));
+    const { userType, _id: userId } = req.user as UserPayload;
+
+    if (![UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType)) {
+      return prepareErrorResponse(req, res, "error.unauthorized", StatusCodes.FORBIDDEN);
+    }
+
+    const scheduling = await resolveSchedulingContext(schedulingId, guardId, companyId);
+    if (!scheduling) {
+      return prepareErrorResponse(req, res, "attendance.No_active_scheduling", StatusCodes.BAD_REQUEST);
+    }
+
+    const result = await applyManualAttendanceTimesOnly({
+      guardId,
+      schedulingId,
+      companyId,
+      date,
+      checkInTime,
+      checkOutTime,
+      actorId: String(userId),
+      actorUserType: userType,
+      ipAddress: req.ip?.split(":").pop(),
+    });
+
+    return prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "attendance.Manual_attendance_created_successfully",
+      result
+    );
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  } finally {
+    await releaseLock(lock);
+  }
+};
+
+export default {
+  listManualEntryRequests,
+  getManualEntryRequestDetail,
+  getManualEntryShiftContext,
+  submitManualEntryCreate,
+  submitManualAttendanceTimes,
+  submitManualEntryDelete,
+  cancelManualEntryRequest,
+  approveManualEntryRequest,
+  rejectManualEntryRequest,
+};

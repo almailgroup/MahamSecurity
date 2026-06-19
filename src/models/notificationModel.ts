@@ -31,6 +31,7 @@ export interface INotification {
   siteId?: string | mongoose.ObjectId;
   sosId?: string | mongoose.ObjectId;
   profileRequestId?: string | mongoose.ObjectId;
+  manualEntryRequestId?: string | mongoose.ObjectId;
   taskStatus?: number;
   complainStatus?: number;
   isRead?: Boolean;
@@ -87,6 +88,10 @@ const notificationSchema = new Schema<INotification>(
     profileRequestId: {
       type: mongoose.Types.ObjectId,
       ref: AppStatic.modelConstants.ProfileUpdateRequestModel,
+    },
+    manualEntryRequestId: {
+      type: mongoose.Types.ObjectId,
+      ref: AppStatic.modelConstants.ManualEntryRequestModel,
     },
     taskStatus: {
       type: Number,

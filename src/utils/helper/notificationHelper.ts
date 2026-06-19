@@ -1,6 +1,6 @@
 import { PushToken } from "../../models/pushTokenModel";
 import { Notification } from "../../models/notificationModel";
-import { AttendanceApprovalType, NotificationType, UserType } from "../../utils/enum";
+import { AttendanceApprovalType, ManualEntryRequestStatus, NotificationType, UserType } from "../../utils/enum";
 import notification from "../firebase/firebaseConfig";
 import { emitNotificationToUser } from "./socketHelper";
 import {
@@ -12,6 +12,7 @@ import {
 import { User } from "../../models/userModel";
 import { sendNotification } from "../../controllers/notification/notificationController";
 import { Scheduling } from "../../models/schedulingModel";
+import { formatManualEntryRequestActionLabel } from "./manualEntryShiftContextHelper";
 import moment from "moment";
 import mongoose from "mongoose";
 import { isPermission } from "../../middlewares/userPermission";
@@ -705,5 +706,118 @@ export async function sendAttendanceApprovalGrantedNotification({
         attendanceId,
         schedulingId,
         approvalType,
+    });
+}
+
+type ManualEntryNotificationRequest = {
+    _id: mongoose.Types.ObjectId | string;
+    guardId: mongoose.Types.ObjectId | string;
+    siteId: mongoose.Types.ObjectId | string;
+    schedulingId: mongoose.Types.ObjectId | string;
+    actionType?: number | null;
+    checkInTime?: string | null;
+    checkOutTime?: string | null;
+    penaltyAmount?: number | null;
+    status?: ManualEntryRequestStatus;
+    appliedActionType?: number | null;
+    appliedCheckInTime?: string | null;
+    appliedCheckOutTime?: string | null;
+    appliedPenaltyAmount?: number | null;
+};
+
+async function resolveManualEntryGuardName(
+    guardId: mongoose.Types.ObjectId | string
+): Promise<string> {
+    const guard = await User.findById(guardId).select("name").lean();
+    return guard?.name || "Employee";
+}
+
+function buildManualEntryActionSummary(request: ManualEntryNotificationRequest): string {
+    return formatManualEntryRequestActionLabel({
+        actionType: request.actionType,
+        status: request.status ?? ManualEntryRequestStatus.PENDING,
+        checkInTime: request.checkInTime,
+        checkOutTime: request.checkOutTime,
+        penaltyAmount: request.penaltyAmount,
+        appliedActionType: request.appliedActionType,
+        appliedPenaltyAmount: request.appliedPenaltyAmount,
+    }).replace(" (Pending)", "");
+}
+
+export async function sendManualEntryRequestNotification({
+    request,
+    companyId,
+    senderId,
+    guardName,
+}: {
+    request: ManualEntryNotificationRequest;
+    companyId: mongoose.Types.ObjectId | string;
+    senderId: mongoose.Types.ObjectId | string;
+    guardName?: string;
+}) {
+    const resolvedGuardName = guardName ?? (await resolveManualEntryGuardName(request.guardId));
+    const actionSummary = buildManualEntryActionSummary(request);
+
+    await sendNotification({
+        senderId,
+        recipientId: companyId,
+        notificationType: NotificationType.MANUAL_ENTRY_REQUEST,
+        manualEntryRequestId: request._id,
+        schedulingId: request.schedulingId,
+        message: `${resolvedGuardName}: ${actionSummary}. Please review and approve the manual entry request.`,
+    });
+}
+
+export async function sendManualEntryApprovedNotification({
+    request,
+    senderId,
+    guardName,
+}: {
+    request: ManualEntryNotificationRequest;
+    senderId: mongoose.Types.ObjectId | string;
+    guardName?: string;
+}) {
+    const resolvedGuardName = guardName ?? (await resolveManualEntryGuardName(request.guardId));
+    const approver = await User.findById(senderId).select("name").lean();
+    const actionSummary = buildManualEntryActionSummary({
+        ...request,
+        status: ManualEntryRequestStatus.APPLIED,
+    });
+
+    await sendNotification({
+        senderId,
+        recipientId: request.siteId,
+        notificationType: NotificationType.MANUAL_ENTRY_APPROVED,
+        manualEntryRequestId: request._id,
+        schedulingId: request.schedulingId,
+        message: `Manual entry request for ${resolvedGuardName} (${actionSummary}) has been approved by ${approver?.name || "Company"}.`,
+    });
+}
+
+export async function sendManualEntryRejectedNotification({
+    request,
+    senderId,
+    rejectionReason,
+    guardName,
+}: {
+    request: ManualEntryNotificationRequest;
+    senderId: mongoose.Types.ObjectId | string;
+    rejectionReason?: string | null;
+    guardName?: string;
+}) {
+    const resolvedGuardName = guardName ?? (await resolveManualEntryGuardName(request.guardId));
+    const approver = await User.findById(senderId).select("name").lean();
+    const actionSummary = buildManualEntryActionSummary(request);
+    const reasonSuffix = rejectionReason?.trim()
+        ? ` Reason: ${rejectionReason.trim()}`
+        : "";
+
+    await sendNotification({
+        senderId,
+        recipientId: request.siteId,
+        notificationType: NotificationType.MANUAL_ENTRY_REJECTED,
+        manualEntryRequestId: request._id,
+        schedulingId: request.schedulingId,
+        message: `Manual entry request for ${resolvedGuardName} (${actionSummary}) has been rejected by ${approver?.name || "Company"}.${reasonSuffix}`,
     });
 }

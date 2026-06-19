@@ -8,7 +8,12 @@ import {
   preparePaginationResponse,
   prepareSuccessResponse,
 } from "../../utils/handler/responseHandler";
-import { attendanceRecordsLookupPipeline } from "../../utils/helper/attendanceListLookupHelper";
+import {
+  attendanceRecordsLookupPipeline,
+  buildPendingManualEntryRequestLookupStages,
+  buildAppliedManualEntryRequestLookupStages,
+  buildManualEntryAppliedByLookupStages,
+} from "../../utils/helper/attendanceListLookupHelper";
 import { getCompanyAttendanceTimezone, getCompanyId } from "../../utils/helper/userHelper";
 import moment from "moment-timezone";
 
@@ -266,6 +271,9 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
           },
         },
       },
+      ...buildPendingManualEntryRequestLookupStages(tz),
+      ...buildAppliedManualEntryRequestLookupStages(),
+      ...buildManualEntryAppliedByLookupStages(),
       {
         $project: {
           _id: 1,
@@ -278,6 +286,15 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
           notes: 1,
           hasApprovalRejection: 1,
           approvalRejectionActionType: 1,
+          hasManualEntryAction: 1,
+          manualEntryActionType: 1,
+          manualEntryPenaltyAmount: 1,
+          manualEntryAppliedByName: 1,
+          manualEntryRequestedByName: 1,
+          manualEntrySource: 1,
+          pendingManualEntryRequest: 1,
+          pendingManualEntryRequests: 1,
+          latestPendingManualEntryActionType: 1,
           effectiveMinutes: 1,
           grossMinutes: 1,
           guard: 1,
@@ -368,6 +385,7 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
   try {
     const { attendanceId } = req.query;
     const companyId: any = await getCompanyId(req);
+    const tz = await getCompanyAttendanceTimezone(String(companyId));
 
     const pipeline: PipelineStage[] = [
       {
@@ -574,6 +592,9 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
           },
         },
       },
+      ...buildPendingManualEntryRequestLookupStages(tz),
+      ...buildAppliedManualEntryRequestLookupStages(),
+      ...buildManualEntryAppliedByLookupStages(),
       {
         $project: {
           _id: 1,
@@ -586,6 +607,15 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
           notes: 1,
           hasApprovalRejection: 1,
           approvalRejectionActionType: 1,
+          hasManualEntryAction: 1,
+          manualEntryActionType: 1,
+          manualEntryPenaltyAmount: 1,
+          manualEntryAppliedByName: 1,
+          manualEntryRequestedByName: 1,
+          manualEntrySource: 1,
+          pendingManualEntryRequest: 1,
+          pendingManualEntryRequests: 1,
+          latestPendingManualEntryActionType: 1,
           effectiveMinutes: 1,
           grossMinutes: 1,
           guard: 1,
