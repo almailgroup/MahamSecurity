@@ -1957,6 +1957,7 @@
     "delete_confirm_title": "حذف تقرير الحادث؟",
     "delete_confirm_text": "لا يمكن التراجع عن هذا الإجراء.",
     "edit_delete_blocked_company_action": "لم يعد بإمكان تعديل أو حذف هذا التقرير لأن الشركة بدأت معالجته.",
+    "status_revert_blocked": "لا يمكن إعادة الحالة إلى قيد الانتظار بعد الانتقال إلى حالة أخرى.",
     "company_name": "اسم الشركة",
     "company_id": "معرف الشركة",
     "guard_name": "اسم الحارس",

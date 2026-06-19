@@ -30,7 +30,9 @@ import type {
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { IncidentReportResponseValidationSchema } from "@/validation/validations";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
-import { getIncidentActionOptions, hasIncidentReportResponse } from "./incidentReportStatus";
+import { isIncidentResponseStatusRevertToPending } from "@/actions/incidentReportPermissions";
+import { resolveIncidentReportMutationErrorMessage } from "./incidentReportMutationErrors";
+import { getIncidentActionOptionsForResponse, hasIncidentReportResponse } from "./incidentReportStatus";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
@@ -75,7 +77,7 @@ const IncidentReportResponseForm = ({
     onSuccess,
 }: IncidentReportResponseFormProps) => {
     const [btnLoading, setBtnLoading] = useState(false);
-    const actionOptions = getIncidentActionOptions(t);
+    const actionOptions = getIncidentActionOptionsForResponse(t);
     const isEditing = hasIncidentReportResponse(responseData);
 
     const { mutateAsync: submitAddResponseApi } = useMutation(
@@ -102,6 +104,14 @@ const IncidentReportResponseForm = ({
         validateOnBlur: false,
         validate: createZodValidator(IncidentReportResponseValidationSchema(t)),
         onSubmit: async (values) => {
+            if (
+                isEditing &&
+                isIncidentResponseStatusRevertToPending(responseData?.action, values.action)
+            ) {
+                toast.error(t("incident_report.status_revert_blocked"));
+                return;
+            }
+
             setBtnLoading(true);
 
             try {
@@ -163,6 +173,7 @@ const IncidentReportResponseForm = ({
                     : await submitAddResponseApi(payload);
 
                 if (data?.status === 2) {
+                    toast.error(resolveIncidentReportMutationErrorMessage(data, t, "response"));
                     handleApiError(data?.error, setFieldError);
                     setBtnLoading(false);
                     return;

@@ -17,7 +17,11 @@ import type {
 import { withDefaultIncidentReportStatus } from "@/actions/incidentReportTypes";
 import {
     INCIDENT_REPORT_MUTATION_BLOCKED_CODE,
+    INCIDENT_REPORT_RESPONSE_BLOCKED_CODE,
+    INCIDENT_REPORT_STATUS_REVERT_BLOCKED_CODE,
+    canManageIncidentReportResponse,
     canSiteUserMutateIncidentReport,
+    isIncidentResponseStatusRevertToPending,
     isSiteCreatedIncidentReport,
 } from "@/actions/incidentReportPermissions";
 
@@ -26,6 +30,74 @@ const buildMutationBlockedResponse = (): DataResponse => ({
     error: { error: INCIDENT_REPORT_MUTATION_BLOCKED_CODE },
     message: INCIDENT_REPORT_MUTATION_BLOCKED_CODE,
 });
+
+const buildResponseBlockedResponse = (): DataResponse => ({
+    status: 2,
+    error: { error: INCIDENT_REPORT_RESPONSE_BLOCKED_CODE },
+    message: INCIDENT_REPORT_RESPONSE_BLOCKED_CODE,
+});
+
+const buildStatusRevertBlockedResponse = (): DataResponse => ({
+    status: 2,
+    error: { error: INCIDENT_REPORT_STATUS_REVERT_BLOCKED_CODE },
+    message: INCIDENT_REPORT_STATUS_REVERT_BLOCKED_CODE,
+});
+
+const fetchIncidentReportById = async (
+    incidentReportId: string
+): Promise<IncidentReportPayload | null> => {
+    const pathUser = headers().get("x-slug");
+    const profileResponse = await getProfile();
+    const profile = profileResponse?.data;
+    const profileId = profile?._id || profile?.id;
+
+    if (!profileId) {
+        return null;
+    }
+
+    const params: IncidentReportListPayload = {
+        page: 1,
+        limit: 500,
+    };
+
+    if (pathUser === "site") {
+        params.siteId = profileId;
+    } else {
+        params.companyId = profile?.companyId || profile?.company?._id || profileId;
+    }
+
+    const listResponse = await listIncidentReportsApi(params);
+    if (listResponse.status === 2) {
+        return null;
+    }
+
+    return listResponse.data?.find((item: IncidentReportPayload) => item._id === incidentReportId) ?? null;
+};
+
+const enforceIncidentReportResponseMutationGuard = async (
+    incidentReportId: string,
+    payload: AddIncidentReportResponsePayload,
+    isSiteContext: boolean,
+    isUpdate: boolean
+): Promise<DataResponse | null> => {
+    const report = await fetchIncidentReportById(incidentReportId);
+    if (!report) {
+        return null;
+    }
+
+    if (!canManageIncidentReportResponse(report)) {
+        return buildResponseBlockedResponse();
+    }
+
+    if (isUpdate) {
+        const existingResponse = isSiteContext ? report.siteResponse : report.companyResponse;
+        if (isIncidentResponseStatusRevertToPending(existingResponse?.action, payload.action)) {
+            return buildStatusRevertBlockedResponse();
+        }
+    }
+
+    return null;
+};
 
 const enforceSiteIncidentReportMutationGuard = async (
     incidentReportId: string
@@ -169,6 +241,16 @@ export async function addIncidentReportResponseApi(
     isSiteContext: boolean
 ) {
     try {
+        const guardResponse = await enforceIncidentReportResponseMutationGuard(
+            payload.incidentReportId,
+            payload,
+            isSiteContext,
+            false
+        );
+        if (guardResponse) {
+            return guardResponse;
+        }
+
         const endpoint = isSiteContext
             ? ADMIN_API_URL.addSiteIncidentReportResponse
             : ADMIN_API_URL.addCompanyIncidentReportResponse;
@@ -191,6 +273,16 @@ export async function updateIncidentReportResponseApi(
     isSiteContext: boolean
 ) {
     try {
+        const guardResponse = await enforceIncidentReportResponseMutationGuard(
+            payload.incidentReportId,
+            payload,
+            isSiteContext,
+            true
+        );
+        if (guardResponse) {
+            return guardResponse;
+        }
+
         const endpoint = isSiteContext
             ? ADMIN_API_URL.updateSiteIncidentReportResponse
             : ADMIN_API_URL.updateCompanyIncidentReportResponse;

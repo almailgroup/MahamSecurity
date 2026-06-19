@@ -1962,6 +1962,7 @@
     "delete_confirm_title": "Delete incident report?",
     "delete_confirm_text": "This action cannot be undone.",
     "edit_delete_blocked_company_action": "This report can no longer be edited or deleted because the company has started processing it.",
+    "status_revert_blocked": "Status cannot be changed back to Pending once it has moved forward.",
     "company_name": "Company Name",
     "company_id": "Company ID",
     "guard_name": "Guard Name",

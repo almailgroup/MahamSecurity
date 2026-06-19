@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ChevronLeft } from "lucide-react";
 import type { IncidentReportPayload } from "@/actions/incidentReportTypes";
 import IncidentReportResponseForm from "./IncidentReportResponseForm";
+import IncidentReportResponseSection from "./IncidentReportResponseSection";
 import { hasIncidentReportResponse, isIncidentReportClosedByCompany } from "./incidentReportStatus";
 
 interface IncidentReportResponseModalProps {
@@ -53,10 +54,19 @@ const IncidentReportResponseModal = ({
                     <h4 className="text-xs font-semibold text-muted-foreground tracking-wider uppercase mb-4">
                         {responseTitle}
                     </h4>
-                    {isClosedByCompany && !hasResponse ? (
-                        <p className="text-sm text-muted-foreground">
-                            {t("incident_report.closed_by_company_no_response")}
-                        </p>
+                    {isClosedByCompany ? (
+                        <>
+                            <p className="text-sm text-muted-foreground mb-4">
+                                {t("incident_report.closed_by_company_no_response")}
+                            </p>
+                            {hasResponse ? (
+                                <IncidentReportResponseSection
+                                    title={responseTitle}
+                                    response={responseData}
+                                    t={t}
+                                />
+                            ) : null}
+                        </>
                     ) : (
                         <IncidentReportResponseForm
                             key={`${report._id}-${isSiteContext ? "site" : "company"}`}

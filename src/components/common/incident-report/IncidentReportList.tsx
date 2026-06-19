@@ -28,9 +28,9 @@ import { Badge } from "@/components/ui/badge";
 import {
     canDeleteSiteIncidentReport,
     canEditSiteIncidentReport,
+    canManageIncidentReportResponse,
     getIncidentReportStatusInfo,
     hasIncidentReportResponse,
-    isIncidentReportClosedByCompany,
 } from "./incidentReportStatus";
 import { resolveSiteCompanyId, resolveSiteCompanyName } from "./incidentReportAddress";
 import { resolveIncidentReportMutationErrorMessage } from "./incidentReportMutationErrors";
@@ -268,6 +268,11 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
     };
 
     const handleOpenResponse = (report: IncidentReportPayload) => {
+        if (!canManageIncidentReportResponse(report)) {
+            toast.error(t("incident_report.closed_by_company_no_response"));
+            return;
+        }
+
         setSelectedReport(report);
         setOpenResponseModal(true);
     };
@@ -432,7 +437,7 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
                     ? row.original.siteResponse
                     : row.original.companyResponse;
                 const hasResponse = hasIncidentReportResponse(responseData);
-                const isClosedByCompany = isIncidentReportClosedByCompany(row.original);
+                const canManageResponse = canManageIncidentReportResponse(row.original);
                 const canEdit = canEditSiteIncidentReport({
                     report: row.original,
                     ...permissionContext,
@@ -459,7 +464,7 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
                                     <p>{t("general_module.view")}</p>
                                 </TooltipContent>
                             </Tooltip>
-                            {(hasResponse || !isClosedByCompany) && (
+                            {canManageResponse && (
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <Button

@@ -7,7 +7,9 @@ import {
 } from "@/actions/incidentReportTypes";
 import {
     canSiteUserMutateIncidentReport,
+    canManageIncidentReportResponse,
     hasCompanyTakenActionOnIncidentReport,
+    isIncidentReportClosed,
     isSiteCreatedIncidentReport,
 } from "@/actions/incidentReportPermissions";
 
@@ -70,7 +72,6 @@ export const getIncidentReportActionLabel = (
 };
 
 export const INCIDENT_ACTION_OPTIONS = [
-    IncidentActionStatus.PENDING,
     IncidentActionStatus.UNDER_INVESTIGATION,
     IncidentActionStatus.CLOSE,
 ] as const;
@@ -80,6 +81,9 @@ export const getIncidentActionOptions = (t: (key: string) => string) =>
         value,
         label: getIncidentReportActionLabel(value, t),
     }));
+
+export const getIncidentActionOptionsForResponse = (t: (key: string) => string) =>
+    getIncidentActionOptions(t);
 
 export const getIncidentReportResponseStatusInfo = (
     response: IncidentReportResponse | undefined,
@@ -117,17 +121,11 @@ export const hasIncidentReportResponse = (responseData?: IncidentReportResponse)
     );
 };
 
-export const isIncidentReportClosedByCompany = (report: IncidentReportPayload): boolean => {
-    const companyAction = normalizeStatusKey(report.companyResponse?.action);
-    const reportStatus = normalizeStatusKey(report.status);
-
-    return (
-        companyAction === IncidentReportStatus.CLOSE.toLowerCase() ||
-        reportStatus === IncidentReportStatus.CLOSE.toLowerCase()
-    );
-};
+export const isIncidentReportClosedByCompany = (report: IncidentReportPayload): boolean =>
+    isIncidentReportClosed(report);
 
 export {
+    canManageIncidentReportResponse,
     canSiteUserMutateIncidentReport,
     hasCompanyTakenActionOnIncidentReport,
     isSiteCreatedIncidentReport,
