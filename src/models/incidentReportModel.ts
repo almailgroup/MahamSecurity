@@ -5,9 +5,9 @@ import { IncidentActionStatus, UserType } from "../utils/enum";
 export interface IncidentDocument {
     name: string;
     description: string;
-    type: string;
+    type: number;
     fileUrl: string;
-    size: string
+    size: string;
 }
 
 export interface IncidentResponseEntry {
@@ -49,7 +49,7 @@ const incidentDocumentSchema = new Schema<IncidentDocument>(
     {
         name: { type: String, required: true, trim: true },
         description: { type: String, trim: true, default: "" },
-        type: { type: String, required: true, trim: true },
+        type: { type: Number, required: true },
         fileUrl: { type: String, required: true, trim: true },
         size: {type: String, required: true, trim: true}
     },

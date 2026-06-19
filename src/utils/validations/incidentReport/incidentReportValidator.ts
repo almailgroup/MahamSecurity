@@ -5,7 +5,7 @@ import { IncidentActionStatus } from "../../enum";
 const incidentDocumentValidator = z.object({
   name: z.string().optional().default(""),
   description: z.string().optional().default(""),
-  type: z.string().optional().default(""),
+  type: z.number().optional(),
   url: z.string().optional().default(""),
 });
 
