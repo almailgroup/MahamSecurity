@@ -1232,6 +1232,7 @@
     "Incident_create_in_progress": "إنشاء بلاغ الحادث قيد التنفيذ بالفعل. يرجى المحاولة مرة أخرى.",
     "Incident_closed_by_company": "تم إغلاق تقرير الحادث من قبل الشركة. لا يمكن إضافة أو تعديل أي رد آخر.",
     "Invalid_incident_report_id":"معرّف تقرير الحادثة غير صالح",
-    "Incident_cannot_be_deleted_after_action_taken":"لا يمكن حذف الحادثة بعد اتخاذ إجراء بشأنها."
+    "Incident_cannot_be_deleted_after_action_taken":"لا يمكن حذف الحادثة بعد اتخاذ إجراء بشأنها.",
+    "Incident_cannot_be_updated_after_action_taken":"لا يمكن تحديث الحادثة بعد اتخاذ إجراء بشأنها."
   }
 }

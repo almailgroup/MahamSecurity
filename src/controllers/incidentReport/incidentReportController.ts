@@ -35,11 +35,12 @@ async function findCompanyIncidentReport(req: Request, incidentReportId: string)
 }
 
 function hasCompanyResponse(incident: any): boolean {
-    const action = incident?.companyResponse?.action;
-    const response = incident?.companyResponse?.response?.trim();
+    const entries: any[] = incident?.companyResponse || [];
+    if (entries.length === 0) return false;
+    const last = entries[entries.length - 1];
     return Boolean(
-        response ||
-        (action && action !== IncidentActionStatus.PENDING)
+        last?.response?.trim() ||
+        (last?.action && last?.action !== IncidentActionStatus.PENDING)
     );
 }
 
@@ -63,16 +64,20 @@ async function findSiteIncidentReport(req: Request, incidentReportId: string) {
 }
 
 function hasSiteResponse(incident: any): boolean {
-    const action = incident?.siteResponse?.action;
-    const response = incident?.siteResponse?.response?.trim();
+    const entries: any[] = incident?.siteResponse || [];
+    if (entries.length === 0) return false;
+    const last = entries[entries.length - 1];
     return Boolean(
-        response ||
-        (action && action !== IncidentActionStatus.PENDING)
+        last?.response?.trim() ||
+        (last?.action && last?.action !== IncidentActionStatus.PENDING)
     );
 }
 
 function isIncidentClosedByCompany(incident: any): boolean {
-    return incident?.companyResponse?.action === IncidentActionStatus.CLOSE;
+    const entries: any[] = incident?.companyResponse || [];
+    if (entries.length === 0) return false;
+    const last = entries[entries.length - 1];
+    return last?.action === IncidentActionStatus.CLOSE;
 }
 
 export const addCompanyIncidentResponse = async (req: Request, res: Response) => {
@@ -100,15 +105,14 @@ export const addCompanyIncidentResponse = async (req: Request, res: Response) =>
             );
         }
 
+        // Update the first (pending) entry's response/action/document
         const updatedIncident = await IncidentReport.findByIdAndUpdate(
             incidentReportId,
             {
                 $set: {
-                    companyResponse: {
-                        action,
-                        response: response.trim(),
-                        document: document || [],
-                    },
+                    "companyResponse.0.action": action,
+                    "companyResponse.0.response": response.trim(),
+                    "companyResponse.0.document": document || [],
                 },
             },
             { new: true }
@@ -174,14 +178,18 @@ export const updateCompanyIncidentResponse = async (req: Request, res: Response)
             );
         }
 
-        const updateData: Record<string, unknown> = {};
-        if (action !== undefined) updateData["companyResponse.action"] = action;
-        if (response !== undefined) updateData["companyResponse.response"] = response.trim();
-        if (document !== undefined) updateData["companyResponse.document"] = document || [];
-
+        // Push a new entry — previous entries stay as history
         const updatedIncident = await IncidentReport.findByIdAndUpdate(
             incidentReportId,
-            { $set: updateData },
+            {
+                $push: {
+                    companyResponse: {
+                        action,
+                        response: response?.trim() || "",
+                        document: document || [],
+                    },
+                },
+            },
             { new: true }
         );
 
@@ -189,7 +197,7 @@ export const updateCompanyIncidentResponse = async (req: Request, res: Response)
             senderId: userId.toString(),
             recipientId: incident.siteId.toString(),
             notificationType: NotificationType.INCIDENT_REPORT_COMPANY_RESPONSE,
-            message: response || incident.companyResponse?.response,
+            message: response,
             incidentReportId: incidentReportId.toString(),
             siteId: incident.siteId.toString(),
         });
@@ -236,15 +244,14 @@ export const addSiteIncidentResponse = async (req: Request, res: Response) => {
             );
         }
 
+        // Update the first (pending) entry's response/action/document
         const updatedIncident = await IncidentReport.findByIdAndUpdate(
             incidentReportId,
             {
                 $set: {
-                    siteResponse: {
-                        action,
-                        response: response.trim(),
-                        document: document || [],
-                    },
+                    "siteResponse.0.action": action,
+                    "siteResponse.0.response": response.trim(),
+                    "siteResponse.0.document": document || [],
                 },
             },
             { new: true }
@@ -310,14 +317,18 @@ export const updateSiteIncidentResponse = async (req: Request, res: Response) =>
             );
         }
 
-        const updateData: Record<string, unknown> = {};
-        if (action !== undefined) updateData["siteResponse.action"] = action;
-        if (response !== undefined) updateData["siteResponse.response"] = response.trim();
-        if (document !== undefined) updateData["siteResponse.document"] = document || [];
-
+        // Push a new entry — previous entries stay as history
         const updatedIncident = await IncidentReport.findByIdAndUpdate(
             incidentReportId,
-            { $set: updateData },
+            {
+                $push: {
+                    siteResponse: {
+                        action,
+                        response: response?.trim() || "",
+                        document: document || [],
+                    },
+                },
+            },
             { new: true }
         );
 
@@ -325,7 +336,7 @@ export const updateSiteIncidentResponse = async (req: Request, res: Response) =>
             senderId: userId.toString(),
             recipientId: incident.companyId.toString(),
             notificationType: NotificationType.INCIDENT_REPORT_SITE_RESPONSE,
-            message: response || incident.siteResponse?.response,
+            message: response,
             incidentReportId: incidentReportId.toString(),
             siteId: incident.siteId.toString(),
         });
@@ -416,10 +427,12 @@ export const createIncidentReport = async (req: Request, res: Response) => {
         delete cleanAddress.latitude;
         delete cleanAddress.longitude;
 
+        const initialResponse = [{ action: IncidentActionStatus.PENDING, response: "", document: [] as any[] }];
+
         const incidentData = await IncidentReport.create({
             siteId,
             companyId,
-            // Guard create kare to guardId avse
+            // Guard create kare to guardId avse    
             // Site create kare ane guard select kare to guardId avse
             // Site guard select na kare to null rehse
             guardId: guardId || null,
@@ -437,6 +450,10 @@ export const createIncidentReport = async (req: Request, res: Response) => {
             address: cleanAddress,
             location: finalLocation,
             isDeleted: 0,
+
+            // Initial pending entry so array is never empty
+            siteResponse: initialResponse,
+            companyResponse: initialResponse,
         });
         console.log(incidentData, 'incidentData');
         if (userType === UserType.GUARD) {
@@ -553,8 +570,13 @@ export const updateIncidentReport = async (req: Request, res: Response) => {
             );
         }
 
-        const companyAction = incident.companyResponse?.action;
-        const siteAction = incident.siteResponse?.action;
+        const companyEntries: any[] = incident.companyResponse || [];
+        const siteEntries: any[] = incident.siteResponse || [];
+        const lastCompany = companyEntries[companyEntries.length - 1];
+        const lastSite = siteEntries[siteEntries.length - 1];
+
+        const companyAction = lastCompany?.action;
+        const siteAction = lastSite?.action;
 
         const companyActionTaken =
             companyAction && companyAction !== IncidentActionStatus.PENDING;
@@ -656,13 +678,18 @@ export const deleteIncidentReport = async (req: Request, res: Response) => {
             );
         }
         // Delete only when no action has been taken
+        const companyEntries: any[] = incident.companyResponse || [];
+        const siteEntries: any[] = incident.siteResponse || [];
+        const lastCompanyEntry = companyEntries[companyEntries.length - 1];
+        const lastSiteEntry = siteEntries[siteEntries.length - 1];
+
         const isCompanyPending =
-            !incident.companyResponse?.action ||
-            incident.companyResponse.action === IncidentActionStatus.PENDING;
+            !lastCompanyEntry?.action ||
+            lastCompanyEntry.action === IncidentActionStatus.PENDING;
 
         const isSitePending =
-            !incident.siteResponse?.action ||
-            incident.siteResponse.action === IncidentActionStatus.PENDING;
+            !lastSiteEntry?.action ||
+            lastSiteEntry.action === IncidentActionStatus.PENDING;
 
         if (!isCompanyPending || !isSitePending) {
             return await prepareErrorResponse(
@@ -695,6 +722,8 @@ export const deleteIncidentReport = async (req: Request, res: Response) => {
 };
 
 export const listIncidentReports = async (req: Request, res: Response) => {
+    console.log("hello ----------------------> ");
+    
     try {
         const { _id: userId, userType } = req.user as UserPayload;
 
@@ -702,10 +731,18 @@ export const listIncidentReports = async (req: Request, res: Response) => {
         const page = parseInt(req.query.page as string) || 1;
         const limit = parseInt(req.query.limit as string) || 10;
         const skip = (page - 1) * limit;
-
+        const reportType = req.query.reportType !== undefined ? parseInt(req.query.reportType as string) : undefined;
+        console.log("report type", reportType);
+        
         const matchCondition: any = {
             isDeleted: 0,
         };
+
+        // Filter by createdByType if reportType is passed from frontend
+        if (reportType !== undefined && !isNaN(reportType)) {
+            matchCondition.createdByType == reportType;
+            console.log("matchCondition.createdByType = reportTyp", matchCondition.createdByType = reportType);
+        }
 
         if (userType === UserType.SITES) {
             matchCondition.siteId = userId;
@@ -748,13 +785,20 @@ export const listIncidentReports = async (req: Request, res: Response) => {
             IncidentReport.countDocuments(matchCondition),
         ]);
 
-        const formattedData = data.map((item: any) => ({
-            ...item,
-            status:
-                userType === UserType.COMPANY
-                    ? item.companyResponse?.action || "pending"
-                    : item.siteResponse?.action || "pending",
-        }));
+        const formattedData = data.map((item: any) => {
+            const companyEntries: any[] = item.companyResponse || [];
+            const siteEntries: any[] = item.siteResponse || [];
+            const lastCompany = companyEntries[companyEntries.length - 1];
+            const lastSite = siteEntries[siteEntries.length - 1];
+
+            return {
+                ...item,
+                status:
+                    userType === UserType.COMPANY
+                        ? lastCompany?.action || "pending"
+                        : lastSite?.action || "pending",
+            };
+        });
 
         return await preparePaginationResponse(
             StatusCodes.OK,

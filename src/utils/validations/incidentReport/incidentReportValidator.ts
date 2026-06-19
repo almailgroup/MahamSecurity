@@ -3,10 +3,10 @@ import { Request } from "express";
 import { IncidentActionStatus } from "../../enum";
 
 const incidentDocumentValidator = z.object({
-  name: z.string({ required_error: "Document name is required" }),
+  name: z.string().optional().default(""),
   description: z.string().optional().default(""),
-  type: z.string({ required_error: "Document type is required" }),
-  url: z.string({ required_error: "Document URL is required" }),
+  type: z.string().optional().default(""),
+  url: z.string().optional().default(""),
 });
 
 const addIncidentReportValidator = (req: Request) =>
@@ -69,8 +69,6 @@ const companyIncidentActionValidator = (req: Request) =>
   z.nativeEnum(IncidentActionStatus, {
     required_error: req.t("incident.Action_required") || "Action is required",
     invalid_type_error: req.t("incident.Action_invalid") || "Invalid action",
-  }).refine((val) => val !== IncidentActionStatus.PENDING, {
-    message: req.t("incident.Action_cannot_be_pending") || "Action cannot be pending",
   });
 
 const addCompanyIncidentResponseValidator = (req: Request) =>
@@ -89,23 +87,28 @@ const addCompanyIncidentResponseValidator = (req: Request) =>
   });
 
 const updateCompanyIncidentResponseValidator = (req: Request) =>
-  z.object({
-    incidentReportId: z.string({
-      required_error: req.t("incident.Incident_report_id_required") || "Incident Report ID is required",
-    }).min(1),
-    action: companyIncidentActionValidator(req).optional(),
-    response: z
-      .string()
-      .trim()
-      .min(2, { message: req.t("incident.Response_min_length") || "Response is too short" })
-      .optional(),
-    document: z.array(incidentDocumentValidator).optional().nullable(),
-  }).refine(
-    (data) => data.action !== undefined || data.response !== undefined || data.document !== undefined,
-    {
-      message: req.t("incident.At_least_one_field_required") || "At least one field is required to update",
-    }
-  );
+  z
+    .object({
+      incidentReportId: z.string({
+        required_error: req.t("incident.Incident_report_id_required") || "Incident Report ID is required",
+      }).min(1),
+      action: companyIncidentActionValidator(req).optional(),
+      response: z
+        .string()
+        .trim()
+        .min(2, { message: req.t("incident.Response_min_length") || "Response is too short" })
+        .optional(),
+      document: z.array(incidentDocumentValidator).optional().nullable(),
+    })
+    .superRefine((data, ctx) => {
+      if (data.action === undefined && data.response === undefined && data.document === undefined) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: [],
+          message: req.t("incident.At_least_one_field_required") || "At least one field is required to update",
+        });
+      }
+    });
 
 const addSiteIncidentResponseValidator = addCompanyIncidentResponseValidator;
 const updateSiteIncidentResponseValidator = updateCompanyIncidentResponseValidator;
