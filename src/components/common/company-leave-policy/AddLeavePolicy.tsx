@@ -292,6 +292,15 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                     ]);
                 });
             }
+        } else if (fieldName === "eligibleAfterDays") {
+            const num = Number(value);
+            const exceedsMax = value !== "" && !Number.isNaN(num) && num > 732;
+            if (exceedsMax || modalSubmitAttempted) {
+                leaveTypeFormik.setFieldTouched(fieldName, true);
+            }
+            if (exceedsMax || modalSubmitAttempted || Boolean(leaveTypeFormik.errors.eligibleAfterDays)) {
+                void leaveTypeFormik.validateField(fieldName);
+            }
         } else if (fieldName === "numberOfDaysPerYear" || fieldName === "carryForwardDays") {
             if (modalSubmitAttempted) {
                 leaveTypeFormik.setFieldTouched(fieldName, true);
