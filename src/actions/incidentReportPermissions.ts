@@ -12,7 +12,11 @@ const normalizeStatusKey = (value: string | number | undefined | null): string =
     String(value ?? "").toLowerCase();
 
 export const isIncidentReportClosed = (report: IncidentReportPayload): boolean => {
-    const companyAction = normalizeStatusKey(report.companyResponse?.action);
+    const raw = report.companyResponse;
+    const lastCompanyResponse = Array.isArray(raw)
+        ? raw[raw.length - 1]
+        : (raw as unknown as IncidentReportResponse | undefined);
+    const companyAction = normalizeStatusKey(lastCompanyResponse?.action);
     const reportStatus = normalizeStatusKey(report.status);
 
     return (
@@ -25,18 +29,20 @@ export const canManageIncidentReportResponse = (report: IncidentReportPayload): 
     !isIncidentReportClosed(report);
 
 export const hasCompanyTakenActionOnIncidentReport = (report: IncidentReportPayload): boolean => {
-    const companyResponse = report.companyResponse;
-    if (!companyResponse) {
-        return false;
-    }
+    const raw = report.companyResponse;
+    if (!raw) return false;
+    const lastResponse = Array.isArray(raw)
+        ? (raw.length === 0 ? undefined : raw[raw.length - 1])
+        : (raw as unknown as IncidentReportResponse);
+    if (!lastResponse) return false;
 
-    const companyAction = normalizeStatusKey(companyResponse.action);
+    const companyAction = normalizeStatusKey(lastResponse?.action);
     const hasStatusChange = Boolean(
         companyAction && companyAction !== IncidentReportStatus.PENDING.toLowerCase()
     );
     const hasResponseContent = Boolean(
-        companyResponse.response?.trim() ||
-        (Array.isArray(companyResponse.document) && companyResponse.document.length > 0)
+        lastResponse?.response?.trim() ||
+        (Array.isArray(lastResponse?.document) && lastResponse.document.length > 0)
     );
 
     return hasStatusChange || hasResponseContent;

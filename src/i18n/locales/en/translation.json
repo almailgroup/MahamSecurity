@@ -1956,7 +1956,7 @@
     "response_updated_success": "Response updated successfully",
     "processing_files": "Processing files...",
     "closed_by_company_no_response": "This ticket has been closed by the company. You cannot add or edit responses.",
-    "add_report": "Add Report",
+    "add_report": "Add Incident Report",
     "edit_report": "Edit Report",
     "update_report": "Update Report",
     "add_success": "Incident report added successfully",

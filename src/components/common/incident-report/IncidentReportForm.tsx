@@ -177,9 +177,11 @@ const IncidentReportForm = ({
 
                         uploadedFileObjects = uploadedFiles.map((uploaded: any, index: number) => ({
                             name: filesToUpload[index].name,
-                            size: filesToUpload[index].size,
+                            description: "",
                             type: filesToUpload[index].type,
+                            fileUrl: uploaded.path,
                             url: uploaded.path,
+                            size: filesToUpload[index].size,
                         }));
                     } catch (uploadError: any) {
                         toast.error(uploadError.message || t("common.failed_to_upload"));
@@ -191,21 +193,23 @@ const IncidentReportForm = ({
                 const formattedExistingFiles = existingFiles
                     .map((file: any) => {
                         const rawUrl =
-                            file.url ||
                             file.fileUrl ||
+                            file.url ||
                             (file.path && !file.path.startsWith("blob:")
                                 ? file.path.replace(`${BASE_URL}/`, "")
                                 : "");
 
                         return {
                             name: file.name,
-                            size: file.size,
-                            type: file.type,
+                            description: file.description || "",
+                            type: file.type || file.fileType,
+                            fileUrl: rawUrl,
                             url: rawUrl,
+                            size: file.size,
                             ...(file._id ? { _id: file._id } : {}),
                         };
                     })
-                    .filter((file) => Boolean(file.url));
+                    .filter((file: any) => Boolean(file.fileUrl));
 
                 const latitude = values.latitude.trim();
                 const longitude = values.longitude.trim();

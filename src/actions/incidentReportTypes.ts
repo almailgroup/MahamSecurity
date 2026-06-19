@@ -1,15 +1,19 @@
 export interface IncidentReportDocument {
-    fileUrl?: string;
-    fileType?: string;
+    _id?: string;
     name?: string;
-    path?: string;
+    description?: string;
     type?: string;
+    fileUrl?: string;
+    size?: number | string;
+    // frontend-only fields for display/upload
+    path?: string;
     url?: string;
-    size?: number;
+    fileType?: string;
     thumbnail?: string | null;
 }
 
 export interface IncidentReportResponse {
+    _id?: string;
     action?: IncidentActionStatus | string | number;
     response?: string;
     document?: IncidentReportDocument[] | string[];
@@ -91,8 +95,8 @@ export interface IncidentReportPayload {
         _id?: string;
         name?: string;
     };
-    siteResponse?: IncidentReportResponse;
-    companyResponse?: IncidentReportResponse;
+    siteResponse?: IncidentReportResponse[];
+    companyResponse?: IncidentReportResponse[];
 }
 
 export interface IncidentReportListPayload {

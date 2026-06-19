@@ -207,9 +207,11 @@ const normalizeViewDocument = (document: IncidentReportDocument | string) => {
 export const IncidentReportViewAttachments = ({
     documents,
     t,
+    inline = false,
 }: {
     documents?: IncidentReportDocument[] | string[];
     t: (key: string) => string;
+    inline?: boolean;
 }) => {
     const [mediaPreviewModal, setMediaPreviewModal] = useState(false);
     const [mediaItems, setMediaItems] = useState<string[]>([]);
@@ -261,7 +263,10 @@ export const IncidentReportViewAttachments = ({
 
     return (
         <>
-            <div className="grid grid-cols-1 xsm:grid-cols-2 md:grid-cols-3 gap-2">
+            <div className={inline
+                ? "flex flex-row gap-2 overflow-x-auto pb-1"
+                : "grid grid-cols-1 xsm:grid-cols-2 md:grid-cols-3 gap-2"
+            }>
                 {normalizedDocuments.map((attachment, idx) => {
                     const isImageFile = IMAGE_TYPES.includes(attachment.fileType) || isImagePath(attachment.fileUrl);
                     const isVideoFile = VIDEO_TYPES.includes(attachment.fileType) || isVideoPath(attachment.fileUrl);
@@ -269,21 +274,21 @@ export const IncidentReportViewAttachments = ({
                     return (
                         <div
                             key={`${attachment.fileUrl}-${idx}`}
-                            className="border border-border p-4 rounded-lg bg-background flex flex-col items-center justify-center gap-2 min-h-[160px]"
+                            className={`border border-border p-2 rounded-lg bg-background flex flex-col items-center justify-center gap-2 ${inline ? "flex-shrink-0 w-24 min-h-[96px]" : "min-h-[160px] p-4"}`}
                         >
                             {isImageFile ? (
                                 <Image
                                     onClick={() => handleMediaClick(attachment.fileUrl)}
                                     src={`${BASE_URL}/${attachment.fileUrl}`}
                                     alt={attachment.name}
-                                    height={140}
-                                    width={140}
-                                    className="object-cover cursor-pointer max-h-[140px] rounded-md"
+                                    height={inline ? 72 : 140}
+                                    width={inline ? 72 : 140}
+                                    className={`object-cover cursor-pointer rounded-md ${inline ? "max-h-[72px]" : "max-h-[140px]"}`}
                                 />
                             ) : isVideoFile ? (
                                 <video
                                     onClick={() => handleMediaClick(attachment.fileUrl)}
-                                    className="object-cover w-full max-h-[140px] rounded-md cursor-pointer"
+                                    className={`object-cover w-full rounded-md cursor-pointer ${inline ? "max-h-[72px]" : "max-h-[140px]"}`}
                                     controls
                                 >
                                     <source src={`${BASE_URL}/${attachment.fileUrl}`} />
@@ -291,10 +296,10 @@ export const IncidentReportViewAttachments = ({
                             ) : (
                                 <button
                                     type="button"
-                                    className="w-full h-[120px] flex flex-col items-center justify-center cursor-pointer"
+                                    className={`w-full flex flex-col items-center justify-center cursor-pointer ${inline ? "h-[72px]" : "h-[120px]"}`}
                                     onClick={() => handleDownload(attachment.fileUrl, attachment.name)}
                                 >
-                                    <IconPdf className="w-[40%]" />
+                                    <IconPdf className={inline ? "w-8 h-8" : "w-[40%]"} />
                                 </button>
                             )}
                             <button

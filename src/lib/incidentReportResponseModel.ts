@@ -8,6 +8,16 @@ import {
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
+// Convert MIME type string to numeric type code expected by backend
+// 1 = image, 2 = pdf, 3 = video, 4 = other
+const resolveDocumentTypeCode = (mimeType?: string): number => {
+    if (!mimeType) return 4;
+    if (mimeType.startsWith("image/")) return 1;
+    if (mimeType === "application/pdf") return 2;
+    if (mimeType.startsWith("video/")) return 3;
+    return 4;
+};
+
 const resolveIncidentReportCreatedByType = (reportType: IncidentReportType): number =>
     reportType === IncidentReportType.GUARD ? UserType.GUARD : UserType.SITES;
 
@@ -63,7 +73,25 @@ export const resolveIncidentReportResponse = (
     owner: IncidentReportResponseOwner | boolean
 ): IncidentReportResponse | undefined => {
     const resolvedOwner = resolveIncidentReportResponseOwner(owner);
-    return resolvedOwner === "site" ? report.siteResponse : report.companyResponse;
+    const raw = resolvedOwner === "site" ? report.siteResponse : report.companyResponse;
+    if (!raw) return undefined;
+    // Handle both array (new schema) and single object (legacy/old data)
+    if (Array.isArray(raw)) {
+        if (raw.length === 0) return undefined;
+        return raw[raw.length - 1];
+    }
+    return raw as unknown as IncidentReportResponse;
+};
+
+export const resolveAllIncidentReportResponses = (
+    report: IncidentReportPayload,
+    owner: IncidentReportResponseOwner | boolean
+): IncidentReportResponse[] => {
+    const resolvedOwner = resolveIncidentReportResponseOwner(owner);
+    const raw = resolvedOwner === "site" ? report.siteResponse : report.companyResponse;
+    if (!raw) return [];
+    if (Array.isArray(raw)) return raw;
+    return [raw as unknown as IncidentReportResponse];
 };
 
 export const getIncidentReportResponseTitle = (
@@ -124,17 +152,21 @@ export const formatIncidentReportResponseDocuments = (
             return {
                 path: `${BASE_URL}/${doc}`,
                 name: doc.split("/").pop() || doc,
+                fileUrl: doc,
                 url: doc,
             };
         }
 
-        const fileKey = doc.url || doc.fileUrl || doc.path;
+        const fileKey = doc.fileUrl || doc.url || doc.path;
         return {
             path: fileKey?.startsWith("http") ? fileKey : `${BASE_URL}/${fileKey}`,
             name: doc.name,
+            description: doc.description || "",
             _id: doc._id,
+            fileUrl: fileKey,
             url: fileKey,
             type: doc.type || doc.fileType,
+            size: doc.size,
         };
     });
 };
@@ -148,21 +180,23 @@ export const buildIncidentReportResponseDocumentPayload = (documents: any[]) => 
     const formattedExistingFiles = existingFiles
         .map((file: any) => {
             const rawUrl =
-                file.url ||
                 file.fileUrl ||
+                file.url ||
                 (file.path && !file.path.startsWith("blob:")
                     ? file.path.replace(`${BASE_URL}/`, "")
                     : "");
 
             return {
                 name: file.name,
-                size: file.size,
-                type: file.type,
+                description: file.description || "",
+                type: file.type || file.fileType,
+                fileUrl: rawUrl,
                 url: rawUrl,
+                size: file.size,
                 ...(file._id ? { _id: file._id } : {}),
             };
         })
-        .filter((file) => Boolean(file.url));
+        .filter((file) => Boolean(file.fileUrl));
 
     return {
         newFiles: newFiles.map((item: any) => item.file as File),

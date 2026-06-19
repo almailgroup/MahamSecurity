@@ -37,6 +37,7 @@ import {
     buildIncidentReportResponseDocumentPayload,
     formatIncidentReportResponseDocuments,
     resolveIncidentReportResponse,
+    resolveAllIncidentReportResponses,
     type IncidentReportResponseOwner,
 } from "@/lib/incidentReportResponseModel";
 import { resolveIncidentReportMutationErrorMessage } from "./incidentReportMutationErrors";
@@ -149,9 +150,11 @@ const IncidentReportResponseFormBody = ({
 
                         uploadedFileObjects = uploadedFiles.map((uploaded: any, index: number) => ({
                             name: newFiles[index].name,
-                            size: newFiles[index].size,
+                            description: "",
                             type: newFiles[index].type,
+                            fileUrl: uploaded.path,
                             url: uploaded.path,
+                            size: newFiles[index].size,
                         }));
                     } catch (uploadError: any) {
                         toast.error(uploadError.message || t("common.failed_to_upload"));
@@ -344,7 +347,9 @@ const IncidentReportResponse = ({
 }: IncidentReportResponseProps) => {
     if (!open || !report) return null;
 
-    const responseData = resolveIncidentReportResponse(report, responseOwner);
+    const allResponses = resolveAllIncidentReportResponses(report, responseOwner);
+    const responseData = allResponses.length > 0 ? allResponses[allResponses.length - 1] : undefined;
+    const previousResponses = allResponses.length > 1 ? allResponses.slice(0, -1) : [];
     const isClosedByCompany = isIncidentReportClosedByCompany(report);
     const hasResponse = hasIncidentReportResponse(responseData);
 
@@ -365,6 +370,32 @@ const IncidentReportResponse = ({
                 </div>
 
                 <div className="overflow-y-auto flex-1 px-4 pb-4 pt-3 custom-scrollbar">
+                    {/* Previous responses history */}
+                    {previousResponses.length > 0 && (
+                        <div className="mb-4 space-y-2">
+                            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                {t("incident_report.previous_responses") || "Previous Responses"}
+                            </p>
+                            {previousResponses.map((resp, idx) => (
+                                <div key={resp._id || idx} className="flex items-center gap-3 py-2 px-3 rounded-lg bg-muted/40 border border-border/50">
+                                    <span className="flex-shrink-0 text-xs font-medium text-muted-foreground w-4 text-center">{idx + 1}</span>
+                                    <span className="text-xs font-semibold text-foreground">
+                                        {resp.action
+                                            ? getIncidentReportActionLabel(resp.action, t)
+                                            : t("incident_report.status_pending")}
+                                    </span>
+                                    {resp.response?.trim() && (
+                                        <>
+                                            <span className="text-muted-foreground">·</span>
+                                            <span className="text-xs text-muted-foreground truncate flex-1">{resp.response.trim()}</span>
+                                        </>
+                                    )}
+                                </div>
+                            ))}
+                            <div className="border-t border-border/50 mt-3" />
+                        </div>
+                    )}
+
                     {isClosedByCompany ? (
                         <>
                             <p className="text-sm text-muted-foreground mb-4">
