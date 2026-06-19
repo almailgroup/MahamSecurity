@@ -1,11 +1,11 @@
-    import mongoose, { model, Schema } from "mongoose";
+import mongoose, { model, Schema } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
 import { IncidentActionStatus, UserType } from "../utils/enum";
 
 export interface IncidentDocument {
     name: string;
     description: string;
-    type: number;
+    type: string;
     fileUrl: string;
     size: string;
 }
@@ -49,7 +49,7 @@ const incidentDocumentSchema = new Schema<IncidentDocument>(
     {
         name: { type: String, required: true, trim: true },
         description: { type: String, trim: true, default: "" },
-        type: { type: Number, required: true },
+        type: { type: String, required: true, trim: true },
         fileUrl: { type: String, required: true, trim: true },
         size: {type: String, required: true, trim: true}
     },

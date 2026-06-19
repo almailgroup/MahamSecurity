@@ -469,14 +469,17 @@ export const createIncidentReport = async (req: Request, res: Response) => {
                 siteId,
             });
 
-            await sendNotification({
-                senderId: userId,
-                recipientId: companyId,
-                notificationType: NotificationType.INCIDENT_REPORT_CREATED,
-                message: subject,
-                incidentReportId: incidentData._id,
-                siteId,
-            });
+            if(userId!==undefined){
+                await sendNotification({
+                    senderId: userId,
+                    recipientId: companyId,
+                    notificationType: NotificationType.INCIDENT_REPORT_CREATED,
+                    message: subject,
+                    incidentReportId: incidentData._id,
+                    siteId,
+                });
+            }
+
 
         } else if (userType === UserType.SITES) {
 
