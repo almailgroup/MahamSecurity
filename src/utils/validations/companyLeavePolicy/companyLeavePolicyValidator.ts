@@ -27,6 +27,103 @@ const normalizeLeaveTypePayload = (val: unknown) => {
     return data;
 };
 
+const leaveTypeAdvanceNoticeRefine = (req: Request) => (data: {
+    advanceNoticeRequired: boolean;
+    advanceNoticeDays: { leaveDays: number; applyBeforeDays: number }[];
+}, ctx: z.RefinementCtx) => {
+    if (data.advanceNoticeRequired) {
+        if (!data.advanceNoticeDays || data.advanceNoticeDays.length === 0) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: req.t("leavePolicy1.notice_rules_min_one"),
+                path: ["advanceNoticeDays"],
+            });
+        } else {
+            const seen = new Set<string>();
+            data.advanceNoticeDays.forEach((rule, index) => {
+                const key = `${rule.leaveDays}-${rule.applyBeforeDays}`;
+                if (seen.has(key)) {
+                    ctx.addIssue({
+                        code: z.ZodIssueCode.custom,
+                        message: req.t("leavePolicy1.notice_rule_duplicate"),
+                        path: ["advanceNoticeDays", index],
+                    });
+                }
+                seen.add(key);
+            });
+        }
+    }
+};
+
+const buildLeaveTypeFieldsSchema = (req: Request) =>
+    z.object({
+        leaveName: z.preprocess(
+            preprocessTrimmedString,
+            z
+                .string({
+                    required_error: req.t("leavePolicy1.leave_name_required"),
+                })
+                .min(1, req.t("leavePolicy1.leave_name_required"))
+        ),
+        leaveCode: z.preprocess(
+            (val) => (typeof val === "string" ? val.trim().toUpperCase() : val),
+            z
+                .string({
+                    required_error: req.t("leavePolicy1.leave_code_required"),
+                })
+                .max(10, req.t("leavePolicy1.leave_code_invalid"))
+                .regex(/^[A-Z]+$/, req.t("leavePolicy1.leave_code_invalid"))
+        ),
+        leaveType: z.coerce
+            .number({
+                required_error: req.t("leavePolicy1.paid_type_required"),
+                invalid_type_error: req.t("leavePolicy1.paid_type_required"),
+            })
+            .refine(
+                (value) =>
+                    value === CompanyLeavePaidType.PAID ||
+                    value === CompanyLeavePaidType.UNPAID,
+                req.t("leavePolicy1.paid_type_required")
+            ),
+        eligibleAfterDays: z.coerce
+            .number({
+                required_error: req.t("leavePolicy1.eligible_after_days"),
+                invalid_type_error: req.t("leavePolicy1.eligible_after_days"),
+            })
+            .min(0, req.t("leavePolicy1.eligible_after_days")),
+        numberOfDaysPerYear: z.coerce
+            .number({
+                required_error: req.t("leavePolicy1.number_of_days_per_year_min"),
+                invalid_type_error: req.t("leavePolicy1.number_of_days_per_year_min"),
+            })
+            .min(1, req.t("leavePolicy1.number_of_days_per_year_min"))
+            .max(100, req.t("leavePolicy1.number_of_days_per_year_max"))
+            .int(req.t("leavePolicy1.number_of_days_per_year_min")),
+        carryForwardDays: z.coerce.number().min(0).optional().default(0),
+        medicalDocumentRequired: z.coerce.boolean({
+            required_error: req.t("leavePolicy1.medical_doc_required"),
+            invalid_type_error: req.t("leavePolicy1.medical_doc_required"),
+        }),
+        advanceNoticeRequired: z.coerce.boolean({
+            required_error: req.t("leavePolicy1.advance_notice_required"),
+            invalid_type_error: req.t("leavePolicy1.advance_notice_required"),
+        }),
+        advanceNoticeDays: z
+            .array(
+                z.object({
+                    leaveDays: z.coerce
+                        .number()
+                        .min(0.5, req.t("leavePolicy1.leave_days_min")),
+                    applyBeforeDays: z.coerce
+                        .number()
+                        .int(req.t("leavePolicy1.apply_before_days_min"))
+                        .min(1, req.t("leavePolicy1.apply_before_days_min")),
+                })
+            )
+            .optional()
+            .default([]),
+    });
+
 export const companyLeavePolicyValidator = (req: Request) =>
     z
         .object({
@@ -48,6 +145,14 @@ export const companyLeavePolicyValidator = (req: Request) =>
                 .optional()
                 .nullable(),
             financialYearEnd: z.union([z.string(), z.date()]).optional().nullable(),
+            leaveTypes: z
+                .array(
+                    z.preprocess(
+                        normalizeLeaveTypePayload,
+                        buildLeaveTypeFieldsSchema(req).superRefine(leaveTypeAdvanceNoticeRefine(req))
+                    )
+                )
+                .min(1, req.t("leavePolicy1.at_least_one_leave_type")),
         })
         .superRefine((data, ctx) => {
             if (data.leaveYearType === "financial") {
@@ -70,93 +175,11 @@ export const companyLeavePolicyValidator = (req: Request) =>
 export const companyLeaveTypeValidator = (req: Request) =>
     z.preprocess(
         normalizeLeaveTypePayload,
-        z
-            .object({
+        buildLeaveTypeFieldsSchema(req)
+            .extend({
                 policyId: objectIdValidator(req, "policyId"),
-                leaveName: z.preprocess(
-                    preprocessTrimmedString,
-                    z
-                        .string({
-                            required_error: req.t("leavePolicy1.leave_name_required"),
-                        })
-                        .min(1, req.t("leavePolicy1.leave_name_required"))
-                ),
-                leaveCode: z.preprocess(
-                    (val) => (typeof val === "string" ? val.trim().toUpperCase() : val),
-                    z
-                        .string({
-                            required_error: req.t("leavePolicy1.leave_code_required"),
-                        })
-                        .max(10, req.t("leavePolicy1.leave_code_invalid"))
-                        .regex(/^[A-Z]+$/, req.t("leavePolicy1.leave_code_invalid"))
-                ),
-                leaveType: z.coerce
-                    .number({
-                        required_error: req.t("leavePolicy1.paid_type_required"),
-                        invalid_type_error: req.t("leavePolicy1.paid_type_required"),
-                    })
-                    .refine(
-                        (value) =>
-                            value === CompanyLeavePaidType.PAID ||
-                            value === CompanyLeavePaidType.UNPAID,
-                        req.t("leavePolicy1.paid_type_required")
-                    ),
-                eligibleAfterDays: z.coerce
-                    .number({
-                        required_error: req.t("leavePolicy1.eligible_after_days"),
-                        invalid_type_error: req.t("leavePolicy1.eligible_after_days"),
-                    })
-                    .min(0, req.t("leavePolicy1.eligible_after_days")),
-                numberOfDaysPerYear: z.coerce
-                    .number({
-                        required_error: req.t("leavePolicy1.number_of_days_per_year_min"),
-                        invalid_type_error: req.t("leavePolicy1.number_of_days_per_year_min"),
-                    })
-                    .min(1, req.t("leavePolicy1.number_of_days_per_year_min"))
-                    .max(100, req.t("leavePolicy1.number_of_days_per_year_max"))
-                    .int(req.t("leavePolicy1.number_of_days_per_year_min")),
-                carryForwardDays: z.coerce.number().min(0).optional().default(0),
-                medicalDocumentRequired: z.coerce.boolean().optional().default(false),
-                advanceNoticeRequired: z.coerce.boolean().optional().default(false),
-                advanceNoticeDays: z
-                    .array(
-                        z.object({
-                            leaveDays: z.coerce
-                                .number()
-                                .min(0.5, req.t("leavePolicy1.leave_days_min")),
-                            applyBeforeDays: z.coerce
-                                .number()
-                                .int(req.t("leavePolicy1.apply_before_days_min"))
-                                .min(1, req.t("leavePolicy1.apply_before_days_min")),
-                        })
-                    )
-                    .optional()
-                    .default([]),
             })
-            .superRefine((data, ctx) => {
-                if (data.advanceNoticeRequired) {
-                    if (!data.advanceNoticeDays || data.advanceNoticeDays.length === 0) {
-                        ctx.addIssue({
-                            code: z.ZodIssueCode.custom,
-                            message: req.t("leavePolicy1.notice_rules_min_one"),
-                            path: ["advanceNoticeDays"],
-                        });
-                    } else {
-                        const seen = new Set<string>();
-                        data.advanceNoticeDays.forEach((rule, index) => {
-                            const key = `${rule.leaveDays}-${rule.applyBeforeDays}`;
-                            if (seen.has(key)) {
-                                ctx.addIssue({
-                                    code: z.ZodIssueCode.custom,
-                                    message: req.t("leavePolicy1.notice_rule_duplicate"),
-                                    path: ["advanceNoticeDays", index],
-                                });
-                            }
-                            seen.add(key);
-                        });
-                    }
-                }
-            })
+            .superRefine(leaveTypeAdvanceNoticeRefine(req))
     );
 
 export default {

@@ -30,9 +30,18 @@ const parseCompanyLeavePaidTypeFilter = (value: string): CompanyLeavePaidType | 
 };
 
 async function createPolicy(req: Request, res: Response) {
+    const session = await mongoose.startSession();
+    session.startTransaction();
+
     try {
         const companyId = await getCompanyId(req);
-        const { policyName, leaveYearType, financialYearStart } = req.body;
+        const companyObjectId = new Types.ObjectId(String(companyId));
+        const { policyName, leaveYearType, financialYearStart, leaveTypes } = req.body as {
+            policyName: string;
+            leaveYearType: CompanyLeaveYearType;
+            financialYearStart?: string;
+            leaveTypes: Record<string, unknown>[];
+        };
 
         let financialYearStartDate: Date | undefined;
         let financialYearEndDate: Date | undefined;
@@ -55,11 +64,12 @@ async function createPolicy(req: Request, res: Response) {
         }
 
         const existingPolicy = await CompanyLeavePolicy.findOne({
-            companyId: companyId,
+            companyId: companyObjectId,
             policyName: { $regex: `^${policyName}$`, $options: "i" },
-        });
+        }).session(session);
 
         if (existingPolicy) {
+            if (session.inTransaction()) await session.abortTransaction();
             return throwError(
                 "leavePolicy1.policy_name_duplicate",
                 StatusCodes.CONFLICT
@@ -67,43 +77,117 @@ async function createPolicy(req: Request, res: Response) {
         }
 
         const existingYearTypePolicy = await CompanyLeavePolicy.findOne({
-            companyId: companyId,
+            companyId: companyObjectId,
             leaveYearType,
-        });
+        }).session(session);
 
         if (existingYearTypePolicy) {
+            if (session.inTransaction()) await session.abortTransaction();
             return throwError(
                 "leavePolicy1.year_type_already_exists",
                 StatusCodes.CONFLICT
             );
         }
 
-        const policy = await CompanyLeavePolicy.create({
-            companyId: companyId,
-            policyName,
-            leaveYearType,
-            ...(leaveYearType === CompanyLeaveYearType.FINANCIAL
-                ? {
-                      financialYearStart: financialYearStartDate,
-                      financialYearEnd: financialYearEndDate,
-                  }
-                : {}),
-        });
+        const seenLeaveNames = new Set<string>();
+        const seenLeaveCodes = new Set<string>();
+        for (const leaveType of leaveTypes) {
+            const normalizedLeaveName = String(leaveType.leaveName ?? "").trim().toLowerCase();
+            const normalizedLeaveCode = String(leaveType.leaveCode ?? "").trim().toUpperCase();
+
+            if (seenLeaveNames.has(normalizedLeaveName)) {
+                if (session.inTransaction()) await session.abortTransaction();
+                return throwError(
+                    "leavePolicy1.leave_name_duplicate",
+                    StatusCodes.CONFLICT
+                );
+            }
+            if (seenLeaveCodes.has(normalizedLeaveCode)) {
+                if (session.inTransaction()) await session.abortTransaction();
+                return throwError(
+                    "leavePolicy1.leave_code_duplicate",
+                    StatusCodes.CONFLICT
+                );
+            }
+            seenLeaveNames.add(normalizedLeaveName);
+            seenLeaveCodes.add(normalizedLeaveCode);
+        }
+
+        const [policy] = await CompanyLeavePolicy.create(
+            [
+                {
+                    companyId: companyObjectId,
+                    policyName,
+                    leaveYearType,
+                    ...(leaveYearType === CompanyLeaveYearType.FINANCIAL
+                        ? {
+                              financialYearStart: financialYearStartDate,
+                              financialYearEnd: financialYearEndDate,
+                          }
+                        : {}),
+                },
+            ],
+            { session }
+        );
+
+        const createdLeaveTypes = await CompanyLeaveType.insertMany(
+            leaveTypes.map((leaveType) => {
+                const isAdvanceNoticeRequired =
+                    leaveType.advanceNoticeRequired === true ||
+                    leaveType.advanceNoticeRequired === "true";
+                return {
+                    companyId: companyObjectId,
+                    policyId: policy._id,
+                    leaveName: String(leaveType.leaveName).trim(),
+                    leaveCode: String(leaveType.leaveCode).trim().toUpperCase(),
+                    leaveType: Number(leaveType.leaveType),
+                    status: CompanyLeaveTypeStatus.ACTIVE,
+                    eligibleAfterDays: Number(
+                        leaveType.eligibleAfterDays ?? leaveType.eligibleAfterMonths
+                    ),
+                    numberOfDaysPerYear: Number(
+                        leaveType.numberOfDaysPerYear ?? leaveType.daysPerYear
+                    ),
+                    carryForwardDays:
+                        leaveType.carryForwardDays !== undefined
+                            ? Number(leaveType.carryForwardDays)
+                            : 0,
+                    medicalDocumentRequired:
+                        leaveType.medicalDocumentRequired === true ||
+                        leaveType.medicalDocumentRequired === "true",
+                    advanceNoticeRequired: isAdvanceNoticeRequired,
+                    advanceNoticeDays: isAdvanceNoticeRequired
+                        ? (leaveType.advanceNoticeDays as unknown[]) || []
+                        : [],
+                };
+            }),
+            { session }
+        );
+
+        await session.commitTransaction();
 
         return await prepareSuccessResponse(
             StatusCodes.CREATED,
             req,
             res,
             "leavePolicy1.policy_created",
-            { policyId: policy._id, _id: policy._id, policy }
+            {
+                policyId: policy._id,
+                _id: policy._id,
+                policy,
+                leaveTypes: createdLeaveTypes,
+            }
         );
     } catch (error: any) {
+        if (session.inTransaction()) await session.abortTransaction();
         return await prepareErrorResponse(
             req,
             res,
             error?.message || "error.internal_server_error",
             error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
         );
+    } finally {
+        session.endSession();
     }
 }
 
@@ -209,6 +293,14 @@ async function createLeaveType(req: Request, res: Response) {
 
 async function getPolicies(req: Request, res: Response) {
     try {
+        const policyId =
+            (req.query.policyId as string)?.trim() ||
+            (req.query.id as string)?.trim();
+
+        if (policyId) {
+            return await getPolicyById(req, res);
+        }
+
         const companyId = await getCompanyId(req);
         const page = parseInt(req.query.page as string);
         const limit = parseInt(req.query.limit as string);
@@ -516,7 +608,6 @@ export default {
     createPolicy,
     createLeaveType,
     getPolicies,
-    getPolicyById,
     getLeaveTypes,
     checkLeaveYearType,
     updateLeaveTypeStatus,
