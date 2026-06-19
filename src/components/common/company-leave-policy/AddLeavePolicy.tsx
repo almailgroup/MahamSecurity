@@ -1185,7 +1185,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                                         min={0.5}
                                                         max={366}
                                                         step={0.5}
-                                                        className="w-32"
+                                                        className="min-w-[12rem] w-48"
                                                         placeholder={t("leavePolicy1.enter_leave_days")}
                                                         value={rule.leaveDays}
                                                         onChange={(e) =>
@@ -1204,7 +1204,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                                         min={1}
                                                         max={366}
                                                         step={1}
-                                                        className="min-w-[160px] w-40"
+                                                        className="min-w-[15rem] w-60"
                                                         placeholder={t("leavePolicy1.enter_apply_before_days")}
                                                         value={rule.applyBeforeDays}
                                                         onChange={(e) =>
@@ -1239,7 +1239,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                                     min={0.5}
                                                     max={366}
                                                     step={0.5}
-                                                    className="w-32"
+                                                    className="min-w-[12rem] w-48"
                                                     placeholder={t("leavePolicy1.enter_leave_days")}
                                                     value={noticeLeaveDaysInput}
                                                     onChange={(e) => {
@@ -1262,7 +1262,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                                     min={1}
                                                     max={366}
                                                     step={1}
-                                                    className="min-w-[180px] w-44"
+                                                    className="min-w-[15rem] w-60"
                                                     placeholder={t("leavePolicy1.enter_apply_before_days")}
                                                     value={noticeApplyBeforeInput}
                                                     onChange={(e) => {
