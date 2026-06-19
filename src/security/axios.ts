@@ -121,7 +121,6 @@ const ADMIN_API_URL = {
    addCompanyLeaveType: path(BASE_URL, "/company-leave-policy/company-add-leave-type"),
    getCompanyLeavePolicies: path(BASE_URL, "/company-leave-policy/company-get-leave-policies"),
    getCompanyLeaveTypes: path(BASE_URL, "/company-leave-policy/company-get-leave-types"),
-   getCompanyLeavePolicyById: path(BASE_URL, "/company-leave-policy/company-get-leave-policy"),
    updateCompanyLeaveTypeStatus: path(BASE_URL, "/company-leave-policy/company-update-leave-type-status"),
    checkCompanyLeaveYearType: path(BASE_URL, "/company-leave-policy/company-check-leave-year-type"),
 

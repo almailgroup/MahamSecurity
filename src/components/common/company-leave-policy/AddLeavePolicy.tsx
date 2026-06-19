@@ -34,10 +34,7 @@ import { handleApiError } from "@/lib/validation";
 import {
     checkLeaveYearTypeApi,
     createLeavePolicyApi,
-    createLeaveTypeApi,
-    CreateLeaveTypePayload,
     extractApiErrorMessage,
-    extractCreatedPolicyId,
 } from "@/actions/companyLeavePolicyAction";
 import { Badge } from "@/components/ui/badge";
 import Swal from "sweetalert2";
@@ -606,7 +603,6 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
     };
 
     const createPolicyMutation = useMutation(createLeavePolicyApi);
-    const createLeaveTypeMutation = useMutation(createLeaveTypeApi);
 
     const handleSavePolicy = async () => {
         if (yearTypeExists) {
@@ -642,36 +638,13 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
 
         try {
             setBtnLoading(true);
-            const policyPayload: {
-                policyName: string;
-                leaveYearType: "calendar" | "financial" | "anniversary";
-                financialYearStart?: string;
-            } = {
+            const policyPayload = {
                 policyName: policyFormik.values.policyName.trim(),
                 leaveYearType: policyFormik.values.leaveYearType as "calendar" | "financial" | "anniversary",
-            };
-
-            if (policyFormik.values.leaveYearType === "financial" && policyFormik.values.financialYearStart) {
-                policyPayload.financialYearStart = formatDateAsYmd(policyFormik.values.financialYearStart);
-            }
-
-            const policyResponse = await createPolicyMutation.mutateAsync(policyPayload);
-            if (policyResponse.status === 2) {
-                const message =
-                    await extractApiErrorMessage(policyResponse) || t("leavePolicy1.something_went_wrong");
-                toast.error(message);
-                return;
-            }
-
-            const policyId = await extractCreatedPolicyId(policyResponse);
-            if (!policyId) {
-                toast.error(t("leavePolicy1.something_went_wrong"));
-                return;
-            }
-
-            for (const leaveType of leaveTypes) {
-                const typePayload: CreateLeaveTypePayload = {
-                    policyId,
+                ...(policyFormik.values.leaveYearType === "financial" && policyFormik.values.financialYearStart
+                    ? { financialYearStart: formatDateAsYmd(policyFormik.values.financialYearStart) }
+                    : {}),
+                leaveTypes: leaveTypes.map((leaveType) => ({
                     leaveName: leaveType.leaveName,
                     leaveCode: leaveType.leaveCode,
                     leaveType: leaveType.leaveType,
@@ -681,15 +654,15 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                     medicalDocumentRequired: leaveType.medicalDocumentRequired,
                     advanceNoticeRequired: leaveType.advanceNoticeRequired,
                     advanceNoticeDays: leaveType.advanceNoticeRequired ? leaveType.advanceNoticeDays : [],
-                };
+                })),
+            };
 
-                const typeResponse = await createLeaveTypeMutation.mutateAsync(typePayload);
-                if (typeResponse.status === 2) {
-                    const message =
-                        await extractApiErrorMessage(typeResponse) || t("leavePolicy1.something_went_wrong");
-                    toast.error(message);
-                    return;
-                }
+            const policyResponse = await createPolicyMutation.mutateAsync(policyPayload);
+            if (policyResponse.status === 2) {
+                const message =
+                    await extractApiErrorMessage(policyResponse) || t("leavePolicy1.something_went_wrong");
+                toast.error(message);
+                return;
             }
 
             toast.success(t("leavePolicy1.policy_created"));

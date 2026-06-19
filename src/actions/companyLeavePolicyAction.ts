@@ -16,6 +16,7 @@ export interface CreateLeavePolicyPayload {
     policyName: string;
     leaveYearType: "calendar" | "financial" | "anniversary";
     financialYearStart?: string;
+    leaveTypes: Omit<CreateLeaveTypePayload, "policyId">[];
 }
 
 export interface AdvanceNoticeDay {
@@ -158,7 +159,7 @@ export async function normalizePolicyDetailsResponse(data: any) {
 
 export async function getLeavePolicyByIdApi(policyId: string) {
     try {
-        const response = await createAxiosPrivate().get(ADMIN_API_URL.getCompanyLeavePolicyById, {
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.getCompanyLeavePolicies, {
             params: { policyId },
         });
         const responseDataObject: DataResponse = response.data;
