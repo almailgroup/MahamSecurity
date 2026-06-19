@@ -5,7 +5,9 @@ import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation } from "react-query";
 import { Loader } from "lucide-react";
 import { toast } from "react-toastify";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { ChevronLeft } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import {
     Select,
@@ -17,7 +19,6 @@ import {
 } from "@/components/ui/select";
 import FileUploader from "@/components/ui/FileUploader";
 import { cn } from "@/lib/utils";
-import IncidentReportFormDocuments from "./IncidentReportFormDocuments";
 import {
     addIncidentReportResponseApi,
     updateIncidentReportResponseApi,
@@ -25,6 +26,7 @@ import {
 import type {
     AddIncidentReportResponsePayload,
     IncidentActionStatus,
+    IncidentReportPayload,
     IncidentReportResponse,
 } from "@/actions/incidentReportTypes";
 import { createZodValidator, handleApiError } from "@/lib/validation";
@@ -34,27 +36,70 @@ import { isIncidentResponseStatusRevertToPending } from "@/actions/incidentRepor
 import {
     buildIncidentReportResponseDocumentPayload,
     formatIncidentReportResponseDocuments,
+    resolveIncidentReportResponse,
+    type IncidentReportResponseOwner,
 } from "@/lib/incidentReportResponseModel";
 import { resolveIncidentReportMutationErrorMessage } from "./incidentReportMutationErrors";
 import {
     getIncidentActionOptionsForResponse,
+    getIncidentReportActionLabel,
     hasIncidentReportResponse,
+    isIncidentReportClosedByCompany,
     resolveIncidentReportResponseStatusValue,
 } from "./incidentReportStatus";
+import {
+    IncidentReportDetailRow,
+    IncidentReportFormDocuments,
+    IncidentReportViewAttachments,
+} from "./incidentReportDocuments";
 
-interface IncidentReportResponseFormProps {
-    incidentReportId: string;
-    responseData?: IncidentReportResponse;
+interface IncidentReportResponseProps {
+    open: boolean;
+    close: () => void;
+    report: IncidentReportPayload | null;
+    responseOwner: IncidentReportResponseOwner;
     t: (key: string) => string;
     onSuccess: () => void;
 }
 
-const IncidentReportResponseForm = ({
+const ResponseReadOnlySection = ({
+    response,
+    t,
+}: {
+    response?: IncidentReportResponse;
+    t: (key: string) => string;
+}) => {
+    const actionLabel =
+        response?.action === undefined || response?.action === null || response?.action === ""
+            ? "-"
+            : getIncidentReportActionLabel(response.action, t);
+    const responseText = response?.response?.trim() || "-";
+
+    return (
+        <>
+            <IncidentReportDetailRow label={t("incident_report.action")}>{actionLabel}</IncidentReportDetailRow>
+            <IncidentReportDetailRow label={t("incident_report.response")}>{responseText}</IncidentReportDetailRow>
+            <div className="pt-3">
+                <p className="text-sm font-medium text-muted-foreground mb-2">
+                    {t("incident_report.documents_attachments")}
+                </p>
+                <IncidentReportViewAttachments documents={response?.document} t={t} />
+            </div>
+        </>
+    );
+};
+
+const IncidentReportResponseFormBody = ({
     incidentReportId,
     responseData,
     t,
     onSuccess,
-}: IncidentReportResponseFormProps) => {
+}: {
+    incidentReportId: string;
+    responseData?: IncidentReportResponse;
+    t: (key: string) => string;
+    onSuccess: () => void;
+}) => {
     const [btnLoading, setBtnLoading] = useState(false);
     const isEditing = hasIncidentReportResponse(responseData);
 
@@ -289,4 +334,61 @@ const IncidentReportResponseForm = ({
     );
 };
 
-export default IncidentReportResponseForm;
+const IncidentReportResponse = ({
+    open,
+    close,
+    report,
+    responseOwner,
+    t,
+    onSuccess,
+}: IncidentReportResponseProps) => {
+    if (!open || !report) return null;
+
+    const responseData = resolveIncidentReportResponse(report, responseOwner);
+    const isClosedByCompany = isIncidentReportClosedByCompany(report);
+    const hasResponse = hasIncidentReportResponse(responseData);
+
+    const handleSuccess = () => {
+        onSuccess();
+        close();
+    };
+
+    return (
+        <Dialog open={open} onOpenChange={close}>
+            <DialogContent className="max-h-[100dvh] sm:max-h-[90vh] flex flex-col overflow-hidden p-0 sm:max-w-2xl">
+                <div className="flex items-center justify-between px-4 py-4 bg-white dark:bg-background border-b shrink-0">
+                    <Button variant="ghost" size="icon-sm" onClick={close} className="-ml-1">
+                        <ChevronLeft size={20} />
+                    </Button>
+                    <span className="font-bold text-lg">{t("incident_report.response_details")}</span>
+                    <div className="w-8" />
+                </div>
+
+                <div className="overflow-y-auto flex-1 px-4 pb-4 pt-3 custom-scrollbar">
+                    {isClosedByCompany ? (
+                        <>
+                            <p className="text-sm text-muted-foreground mb-4">
+                                {t("incident_report.closed_by_company_no_response")}
+                            </p>
+                            {hasResponse ? (
+                                <div className="pt-4 mt-2 border-t border-border/50">
+                                    <ResponseReadOnlySection response={responseData} t={t} />
+                                </div>
+                            ) : null}
+                        </>
+                    ) : (
+                        <IncidentReportResponseFormBody
+                            key={`${report._id}-${responseOwner}`}
+                            incidentReportId={report._id}
+                            responseData={responseData}
+                            t={t}
+                            onSuccess={handleSuccess}
+                        />
+                    )}
+                </div>
+            </DialogContent>
+        </Dialog>
+    );
+};
+
+export default IncidentReportResponse;

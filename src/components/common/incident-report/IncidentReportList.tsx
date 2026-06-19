@@ -21,19 +21,25 @@ import { convertToArabicNumerals } from "@/utils/numeralUtils";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { toast } from "react-toastify";
 import Swal from "sweetalert2";
-import IncidentReportModal from "./IncidentReportModal";
-import IncidentReportResponseModal from "./IncidentReportResponseModal";
-import IncidentReportViewResponseModal from "./IncidentReportViewResponseModal";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { ChevronLeft } from "lucide-react";
+import { IncidentReportFormModal } from "./IncidentReportForm";
+import IncidentReportResponse from "./IncidentReportResponse";
 import { Badge } from "@/components/ui/badge";
 import {
     canDeleteSiteIncidentReport,
     canEditSiteIncidentReport,
     canManageIncidentReportResponse,
+    getIncidentReportActionLabel,
     getIncidentReportStatusInfo,
     hasIncidentReportResponse,
 } from "./incidentReportStatus";
 import { resolveSiteCompanyId, resolveSiteCompanyName } from "./incidentReportAddress";
 import { resolveIncidentReportMutationErrorMessage } from "./incidentReportMutationErrors";
+import {
+    IncidentReportDetailRow,
+    IncidentReportViewAttachments,
+} from "./incidentReportDocuments";
 import {
     buildIncidentReportListRequestParams,
     isSiteResponseOwner,
@@ -45,6 +51,126 @@ interface IncidentReportListProps {
     t: (key: string) => string;
     lng: string;
 }
+
+const IncidentReportViewDetails = ({
+    report,
+    t,
+    companyTimezone,
+    showSiteName = true,
+}: {
+    report: IncidentReportPayload;
+    t: (key: string) => string;
+    companyTimezone: string;
+    showSiteName?: boolean;
+}) => {
+    const statusInfo = getIncidentReportStatusInfo(report.status, t);
+    const title = report.title || report.subject || "-";
+    const employeeName = report.guard?.name || report.guardId?.name || report.user?.name || "-";
+
+    const renderResponseSection = (response?: IncidentReportPayload["siteResponse"]) => {
+        const actionLabel =
+            response?.action === undefined || response?.action === null || response?.action === ""
+                ? "-"
+                : getIncidentReportActionLabel(response.action, t);
+        const responseText = response?.response?.trim() || "-";
+
+        return (
+            <div className="pt-4 mt-2 border-t border-border/50">
+                <IncidentReportDetailRow label={t("incident_report.action")}>{actionLabel}</IncidentReportDetailRow>
+                <IncidentReportDetailRow label={t("incident_report.response")}>{responseText}</IncidentReportDetailRow>
+                <div className="pt-3">
+                    <p className="text-sm font-medium text-muted-foreground mb-2">
+                        {t("incident_report.documents_attachments")}
+                    </p>
+                    <IncidentReportViewAttachments documents={response?.document} t={t} />
+                </div>
+            </div>
+        );
+    };
+
+    return (
+        <div className="space-y-1">
+            {showSiteName && (
+                <IncidentReportDetailRow label={t("site.site_name")}>
+                    {report.site?.name || report.siteId?.name || "-"}
+                </IncidentReportDetailRow>
+            )}
+
+            <IncidentReportDetailRow label={t("notes.employee_name")}>{employeeName}</IncidentReportDetailRow>
+            <IncidentReportDetailRow label={t("incident_report.title")}>{title}</IncidentReportDetailRow>
+            <IncidentReportDetailRow label={t("shifting.description")}>
+                {report.description || "-"}
+            </IncidentReportDetailRow>
+            <IncidentReportDetailRow label={t("ticket.created_at")}>
+                {report.createdAt
+                    ? formatDateInTimezone(report.createdAt, companyTimezone, "DD MMM YYYY, hh:mm A")
+                    : "-"}
+            </IncidentReportDetailRow>
+            <IncidentReportDetailRow label={t("general_module.status")}>
+                <Badge variant={statusInfo.variants as any}>{statusInfo.label}</Badge>
+            </IncidentReportDetailRow>
+
+            <div className="pt-3">
+                <p className="text-sm font-medium text-muted-foreground mb-2">
+                    {t("incident_report.documents_attachments")}
+                </p>
+                <IncidentReportViewAttachments
+                    documents={
+                        report?.document ||
+                        report?.siteResponse?.document ||
+                        report?.companyResponse?.document ||
+                        []
+                    }
+                    t={t}
+                />
+            </div>
+
+            {renderResponseSection(report.siteResponse)}
+            {renderResponseSection(report.companyResponse)}
+        </div>
+    );
+};
+
+const IncidentReportViewModal = ({
+    open,
+    close,
+    report,
+    t,
+    companyTimezone,
+    showSiteName = true,
+}: {
+    open: boolean;
+    close: () => void;
+    report: IncidentReportPayload | null;
+    t: (key: string) => string;
+    companyTimezone: string;
+    showSiteName?: boolean;
+}) => {
+    if (!open || !report) return null;
+
+    return (
+        <Dialog open={open} onOpenChange={close}>
+            <DialogContent className="max-h-[100dvh] sm:max-h-[90vh] flex flex-col overflow-hidden p-0 sm:max-w-2xl">
+                <div className="flex items-center justify-between px-4 py-4 bg-white dark:bg-background border-b shrink-0">
+                    <Button variant="ghost" size="icon-sm" onClick={close} className="-ml-1">
+                        <ChevronLeft size={20} />
+                    </Button>
+                    <span className="font-bold text-lg">{t("incident_report.report_details")}</span>
+                    <div className="w-8" />
+                </div>
+
+                <div className="overflow-y-auto flex-1 px-4 pb-4 pt-3 custom-scrollbar">
+                    <IncidentReportViewDetails
+                        report={report}
+                        t={t}
+                        companyTimezone={companyTimezone}
+                        showSiteName={showSiteName}
+                    />
+                </div>
+            </DialogContent>
+        </Dialog>
+    );
+};
 
 const handleIncidentReportListApiError = (response: any, t: (key: string) => string) => {
     if (response?.errorCode === 406) {
@@ -533,7 +659,7 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
                 />
             )}
 
-            <IncidentReportResponseModal
+            <IncidentReportResponse
                 open={openResponseModal}
                 close={handleCloseResponse}
                 report={selectedReport}
@@ -542,7 +668,7 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
                 onSuccess={() => refetch()}
             />
 
-            <IncidentReportViewResponseModal
+            <IncidentReportViewModal
                 open={openViewResponseModal}
                 close={handleCloseViewResponse}
                 report={viewReport}
@@ -552,7 +678,7 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
             />
 
             {(isSiteUser || editReport) && openReportModal && (
-                <IncidentReportModal
+                <IncidentReportFormModal
                     open={openReportModal}
                     close={handleCloseReportModal}
                     editData={editReport}

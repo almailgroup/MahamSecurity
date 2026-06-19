@@ -5,13 +5,15 @@ import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation } from "react-query";
 import { Loader } from "lucide-react";
 import { toast } from "react-toastify";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { ChevronLeft } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import FileUploader from "@/components/ui/FileUploader";
 import { cn } from "@/lib/utils";
 import { GuardSearchSelect, type GuardOption } from "@/components/common/guard/GuardSearchSelect";
-import IncidentReportFormDocuments from "./IncidentReportFormDocuments";
+import { IncidentReportFormDocuments } from "./incidentReportDocuments";
 import {
     addIncidentReportApi,
     updateIncidentReportApi,
@@ -33,7 +35,8 @@ import {
 } from "./incidentReportAddress";
 import { canSiteUserMutateIncidentReport } from "@/actions/incidentReportPermissions";
 import { resolveIncidentReportMutationErrorMessage } from "./incidentReportMutationErrors";
-import { INCIDENT_REPORT_FORM_ID } from "./IncidentReportModalFooter";
+
+export const INCIDENT_REPORT_FORM_ID = "incident-report-form";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
@@ -482,6 +485,102 @@ const IncidentReportForm = ({
                 )}
             </form>
         </FormikProvider>
+    );
+};
+
+interface IncidentReportFormModalProps {
+    open: boolean;
+    close: () => void;
+    editData?: IncidentReportPayload | null;
+    siteId: string;
+    companyId: string;
+    companyName: string;
+    userId: string;
+    guards: GuardOption[];
+    guardsLoading?: boolean;
+    t: (key: string) => string;
+    onSuccess: () => void;
+}
+
+export const IncidentReportFormModal = ({
+    open,
+    close,
+    editData,
+    siteId,
+    companyId,
+    companyName,
+    userId,
+    guards,
+    guardsLoading = false,
+    t,
+    onSuccess,
+}: IncidentReportFormModalProps) => {
+    const [submitState, setSubmitState] = useState({
+        btnLoading: false,
+        isSubmitDisabled: true,
+        isEditing: Boolean(editData?._id),
+    });
+
+    if (!open) return null;
+
+    const isEditing = Boolean(editData?._id);
+
+    const handleSuccess = () => {
+        onSuccess();
+        close();
+    };
+
+    return (
+        <Dialog open={open} onOpenChange={close}>
+            <DialogContent className="max-h-[100dvh] sm:max-h-[90vh] flex flex-col overflow-hidden p-0 sm:max-w-2xl">
+                <div className="flex items-center justify-between px-4 py-4 bg-white dark:bg-background border-b shrink-0">
+                    <Button variant="ghost" size="icon-sm" onClick={close} className="-ml-1">
+                        <ChevronLeft size={20} />
+                    </Button>
+                    <span className="font-bold text-lg">
+                        {isEditing ? t("incident_report.edit_report") : t("incident_report.add_report")}
+                    </span>
+                    <div className="w-8" />
+                </div>
+
+                <div className="overflow-y-auto flex-1 px-4 pb-4 pt-3 custom-scrollbar">
+                    <IncidentReportForm
+                        key={editData?._id || "new-incident-report"}
+                        editData={editData}
+                        siteId={siteId}
+                        companyId={companyId}
+                        companyName={companyName}
+                        userId={userId}
+                        guards={guards}
+                        guardsLoading={guardsLoading}
+                        t={t}
+                        onSuccess={handleSuccess}
+                        hideSubmitButton
+                        onSubmitStateChange={setSubmitState}
+                    />
+                </div>
+
+                <div className="shrink-0 border-t bg-white dark:bg-background px-4 py-4">
+                    <Button
+                        type="submit"
+                        form={INCIDENT_REPORT_FORM_ID}
+                        disabled={submitState.isSubmitDisabled || submitState.btnLoading}
+                        className="w-full font-bold bg-zinc-800 hover:bg-zinc-800/90 text-white dark:bg-zinc-700 dark:hover:bg-zinc-700/90"
+                    >
+                        {submitState.btnLoading ? (
+                            <>
+                                <Loader className="w-4 h-4 animate-spin mr-2" />
+                                {submitState.isEditing ? t("common.update") : t("common.submit")}
+                            </>
+                        ) : submitState.isEditing ? (
+                            t("incident_report.update_report")
+                        ) : (
+                            t("common.submit")
+                        )}
+                    </Button>
+                </div>
+            </DialogContent>
+        </Dialog>
     );
 };
 
