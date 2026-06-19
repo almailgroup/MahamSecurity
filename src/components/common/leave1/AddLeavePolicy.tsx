@@ -970,6 +970,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                         <RequiredLabel>{t("leavePolicy1.leave_name")}</RequiredLabel>
                                         <Input
                                             name="leaveName"
+                                            placeholder={t("leavePolicy1.enter_leave_name")}
                                             value={leaveTypeFormik.values.leaveName}
                                             onChange={(e) => handleFieldChange("leaveName", e.target.value)}
                                             onBlur={() => handleFieldBlur("leaveName")}
@@ -981,6 +982,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                         <Input
                                             name="leaveCode"
                                             maxLength={10}
+                                            placeholder={t("leavePolicy1.enter_leave_code")}
                                             value={leaveTypeFormik.values.leaveCode}
                                             onChange={(e) => {
                                                 const cleaned = e.target.value
@@ -1008,7 +1010,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                             }}
                                         >
                                             <SelectTrigger className="input-class">
-                                                <SelectValue placeholder={t("leavePolicy1.paid_type_required")} />
+                                                <SelectValue placeholder={t("leavePolicy1.select_paid_type")} />
                                             </SelectTrigger>
                                             <SelectContent>
                                                 <SelectGroup>
@@ -1031,6 +1033,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                             min={0}
                                             max={732}
                                             step={1}
+                                            placeholder={t("leavePolicy1.enter_eligible_after_days")}
                                             value={leaveTypeFormik.values.eligibleAfterDays}
                                             onChange={(e) => handleFieldChange("eligibleAfterDays", e.target.value)}
                                             onBlur={() => handleFieldBlur("eligibleAfterDays")}
@@ -1049,6 +1052,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                             min={1}
                                             max={100}
                                             step={1}
+                                            placeholder={t("leavePolicy1.enter_number_of_days_per_year")}
                                             value={leaveTypeFormik.values.numberOfDaysPerYear}
                                             onChange={(e) => handleFieldChange("numberOfDaysPerYear", e.target.value)}
                                             onBlur={() => handleFieldBlur("numberOfDaysPerYear")}
@@ -1066,6 +1070,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                             type="number"
                                             min={0}
                                             step={1}
+                                            placeholder={t("leavePolicy1.enter_carry_forward_days")}
                                             value={leaveTypeFormik.values.carryForwardDays}
                                             onChange={(e) => handleFieldChange("carryForwardDays", e.target.value)}
                                             onBlur={() => handleFieldBlur("carryForwardDays")}
@@ -1148,6 +1153,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                                         max={366}
                                                         step={0.5}
                                                         className="w-32"
+                                                        placeholder={t("leavePolicy1.enter_leave_days")}
                                                         value={rule.leaveDays}
                                                         onChange={(e) =>
                                                             handleUpdateNoticeRule(index, "leaveDays", e.target.value)
@@ -1166,6 +1172,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                                         max={366}
                                                         step={1}
                                                         className="min-w-[160px] w-40"
+                                                        placeholder={t("leavePolicy1.enter_apply_before_days")}
                                                         value={rule.applyBeforeDays}
                                                         onChange={(e) =>
                                                             handleUpdateNoticeRule(
@@ -1200,7 +1207,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                                     max={366}
                                                     step={0.5}
                                                     className="w-32"
-                                                    placeholder={t("leavePolicy1.leave_days_label")}
+                                                    placeholder={t("leavePolicy1.enter_leave_days")}
                                                     value={noticeLeaveDaysInput}
                                                     onChange={(e) => {
                                                         setNoticeLeaveDaysInput(e.target.value);
@@ -1223,7 +1230,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                                     max={366}
                                                     step={1}
                                                     className="min-w-[180px] w-44"
-                                                    placeholder={t("leavePolicy1.apply_before_days_label")}
+                                                    placeholder={t("leavePolicy1.enter_apply_before_days")}
                                                     value={noticeApplyBeforeInput}
                                                     onChange={(e) => {
                                                         setNoticeApplyBeforeInput(e.target.value);
