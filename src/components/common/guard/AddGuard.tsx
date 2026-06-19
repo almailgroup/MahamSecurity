@@ -521,7 +521,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
     );
 
     const getFieldErrorClass = useCallback(
-        (fieldName: string) => getGuardFieldErrorClass(errors, fieldName, submitAttempted, touched),
+        (fieldName: string) => getGuardFieldErrorClass(errors, fieldName, submitAttempted, touched as unknown as Record<string, boolean | undefined>),
         [errors, submitAttempted, touched]
     );
 
@@ -1229,7 +1229,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                     />
                                     <GuardLeavePolicyField
                                         t={t}
-                                        value={values.leavePolicyId}
+                                        value={values.leavePolicyId ?? ""}
                                         options={leavePolicyOptions}
                                         errorClassName={getFieldErrorClass("leavePolicyId")}
                                         onValueChange={(value) => {
