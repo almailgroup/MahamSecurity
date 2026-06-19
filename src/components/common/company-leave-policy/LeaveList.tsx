@@ -13,7 +13,7 @@ import {
 import { EyeIcon, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
-import { getLeavePoliciesApi } from "@/actions/leavePolicyV2Action";
+import { getLeavePoliciesApi } from "@/actions/companyLeavePolicyAction";
 import Loading from "../loader";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
@@ -61,7 +61,7 @@ const LeaveList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
 
     const { data: policyData, isLoading } = useQuery(
         useMemo(
-            () => ["leavePoliciesV2List", currentPage, limit, searchText, leaveYearTypeFilter],
+            () => ["companyLeavePoliciesList", currentPage, limit, searchText, leaveYearTypeFilter],
             [currentPage, limit, searchText, leaveYearTypeFilter]
         ),
         async () => {
@@ -114,7 +114,7 @@ const LeaveList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     };
 
     const handleViewPolicy = (policyId: string) => {
-        navigateTo(`leave1/view?id=${policyId}`);
+        navigateTo(`leave-policy/view?id=${policyId}`);
     };
 
     const columns: ColumnDef<LeavePolicyRecord>[] = [
@@ -220,7 +220,7 @@ const LeaveList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 </div>
             }
             headerActions={
-                <Button type="button" onClick={() => navigateTo("leave1/add")} className="shrink-0">
+                <Button type="button" onClick={() => navigateTo("leave-policy/add")} className="shrink-0">
                     <Plus className="h-4 w-4 sm:mr-2" />
                     <span className="hidden sm:inline">{t("leavePolicy1.add_leave_policy")}</span>
                 </Button>

@@ -1,5 +1,5 @@
 import { z, ZodSchema } from "zod";
-import { LeaveTypeV2LeaveType } from "@/components/common/leave1/leavePolicyV2Enums";
+import { CompanyLeavePaidType } from "@/components/common/company-leave-policy/companyLeavePolicyEnums";
 
 const leaveYearTypes = ["calendar", "financial", "anniversary"] as const;
 
@@ -80,8 +80,8 @@ export const leaveTypeValidationSchema = (t: (key: string) => string) =>
                     })
                     .refine(
                         (value) =>
-                            value === LeaveTypeV2LeaveType.PAID ||
-                            value === LeaveTypeV2LeaveType.UNPAID,
+                            value === CompanyLeavePaidType.PAID ||
+                            value === CompanyLeavePaidType.UNPAID,
                         { message: t("leavePolicy1.paid_type_required") }
                     )
             ),

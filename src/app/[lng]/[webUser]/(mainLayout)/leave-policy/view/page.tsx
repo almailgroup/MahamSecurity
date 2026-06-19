@@ -1,6 +1,6 @@
 "use client";
 
-import ViewLeavePolicy from "@/components/common/leave1/ViewLeavePolicy";
+import ViewLeavePolicy from "@/components/common/company-leave-policy/ViewLeavePolicy";
 import { ContentLayout } from "@/components/layout/contentLayout";
 import { useTranslation } from "@/i18n/client";
 import { useParams } from "next/navigation";

@@ -20,7 +20,7 @@ import {
     getLeavePolicyByIdApi,
     normalizePolicyDetailsResponse,
     updateLeaveTypeStatusApi,
-} from "@/actions/leavePolicyV2Action";
+} from "@/actions/companyLeavePolicyAction";
 import Loading from "../loader";
 import { handleApiError } from "@/lib/validation";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
@@ -46,13 +46,13 @@ import {
 } from "@/components/ui/tooltip";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import {
-    LeaveTypeV2LeaveType,
-    LeaveTypeV2Status,
-    isLeaveTypeV2Active,
-    isLeaveTypeV2Paid,
-    parseLeaveTypeV2LeaveTypeFilter,
-    parseLeaveTypeV2StatusFilter,
-} from "@/components/common/leave1/leavePolicyV2Enums";
+    CompanyLeavePaidType,
+    CompanyLeaveTypeStatus,
+    isCompanyLeaveTypeActive,
+    isCompanyLeavePaid,
+    parseCompanyLeavePaidTypeFilter,
+    parseCompanyLeaveTypeStatusFilter,
+} from "@/components/common/company-leave-policy/companyLeavePolicyEnums";
 
 type AdvanceNoticeDay = {
     leaveDays: number;
@@ -63,8 +63,8 @@ type LeaveTypeRecord = {
     _id: string;
     leaveName: string;
     leaveCode: string;
-    status: LeaveTypeV2Status;
-    leaveType: LeaveTypeV2LeaveType;
+    status: CompanyLeaveTypeStatus;
+    leaveType: CompanyLeavePaidType;
     eligibleAfterDays: number;
     numberOfDaysPerYear: number;
     carryForwardDays: number;
@@ -114,7 +114,7 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
     useEffect(() => {
         if (!policyId || !isPolicyIdValid) {
             toast.error(t("leavePolicy1.invalid_policy_id"));
-            navigateTo("leave1/list");
+            navigateTo("leave-policy/list");
         }
     }, [policyId, isPolicyIdValid, navigateTo, t]);
 
@@ -138,7 +138,7 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
     };
 
     const { data: policyData, isLoading, refetch } = useQuery(
-        useMemo(() => ["leavePolicyV2Details", policyId], [policyId]),
+        useMemo(() => ["companyLeavePolicyDetails", policyId], [policyId]),
         async () => {
             const response = await getLeavePolicyByIdApi(policyId as string);
             if (response?.status === 2) {
@@ -161,10 +161,10 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
                 item.leaveName.toLowerCase().includes(searchText.toLowerCase());
             const matchesStatus =
                 !statusFilter.trim() ||
-                parseLeaveTypeV2StatusFilter(statusFilter.trim()) === Number(item.status);
+                parseCompanyLeaveTypeStatusFilter(statusFilter.trim()) === Number(item.status);
             const matchesLeaveType =
                 !leaveTypeFilter.trim() ||
-                parseLeaveTypeV2LeaveTypeFilter(leaveTypeFilter.trim()) === Number(item.leaveType);
+                parseCompanyLeavePaidTypeFilter(leaveTypeFilter.trim()) === Number(item.leaveType);
             return matchesSearch && matchesStatus && matchesLeaveType;
         });
     }, [policyData?.leaveTypes, searchText, statusFilter, leaveTypeFilter]);
@@ -219,7 +219,7 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
         if (confirmed.isConfirmed) {
             toast.success(t("leavePolicy1.status_updated"));
             refetch();
-            queryClient.invalidateQueries(["leavePoliciesV2List"]);
+            queryClient.invalidateQueries(["companyLeavePoliciesList"]);
         }
     };
 
@@ -267,8 +267,8 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
             accessorKey: "status",
             header: t("leavePolicy1.status"),
             cell: ({ row }) => (
-                <Badge variant={isLeaveTypeV2Active(row.original.status) ? "lightSuccess" : "lightDanger"}>
-                    {isLeaveTypeV2Active(row.original.status)
+                <Badge variant={isCompanyLeaveTypeActive(row.original.status) ? "lightSuccess" : "lightDanger"}>
+                    {isCompanyLeaveTypeActive(row.original.status)
                         ? t("leavePolicy1.active")
                         : t("leavePolicy1.inactive")}
                 </Badge>
@@ -279,7 +279,7 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
             header: t("leavePolicy1.paid_type_label"),
             cell: ({ row }) => (
                 <div>
-                    {isLeaveTypeV2Paid(row.original.leaveType)
+                    {isCompanyLeavePaid(row.original.leaveType)
                         ? t("leavePolicy1.paid")
                         : t("leavePolicy1.unpaid")}
                 </div>
@@ -329,7 +329,7 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
             header: t("leavePolicy1.actions"),
             cell: ({ row }) => {
                 const data = row.original;
-                const isActive = isLeaveTypeV2Active(data.status);
+                const isActive = isCompanyLeaveTypeActive(data.status);
                 return (
                     <div className="flex items-center gap-1">
                         {data.advanceNoticeRequired && (
@@ -394,7 +394,7 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => navigateTo("leave1/list")}
+                    onClick={() => navigateTo("leave-policy/list")}
                 >
                     <ArrowLeft className="h-4 w-4 mr-1" />
                     {t("general_module.back")}

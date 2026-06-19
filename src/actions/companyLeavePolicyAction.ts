@@ -2,7 +2,7 @@
 
 import { ADMIN_API_URL } from "@/security/axios";
 import { createAxiosPrivate } from "@/security/useAxios";
-import { LeaveTypeV2LeaveType } from "@/components/common/leave1/leavePolicyV2Enums";
+import { CompanyLeavePaidType } from "@/components/common/company-leave-policy/companyLeavePolicyEnums";
 
 export interface DataResponse {
     data?: any;
@@ -27,7 +27,7 @@ export interface CreateLeaveTypePayload {
     policyId: string;
     leaveName: string;
     leaveCode: string;
-    leaveType: LeaveTypeV2LeaveType;
+    leaveType: CompanyLeavePaidType;
     eligibleAfterDays: number;
     numberOfDaysPerYear: number;
     carryForwardDays: number;
@@ -55,7 +55,7 @@ export interface LeaveTypeListParams {
 
 export async function createLeavePolicyApi(payload: CreateLeavePolicyPayload) {
     try {
-        const response = await createAxiosPrivate().post(ADMIN_API_URL.addLeavePolicyV2, payload);
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.addCompanyLeavePolicy, payload);
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;
     } catch (error: any) {
@@ -71,7 +71,7 @@ export async function createLeavePolicyApi(payload: CreateLeavePolicyPayload) {
 
 export async function createLeaveTypeApi(payload: CreateLeaveTypePayload) {
     try {
-        const response = await createAxiosPrivate().post(ADMIN_API_URL.addLeaveTypeV2, payload);
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.addCompanyLeaveType, payload);
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;
     } catch (error: any) {
@@ -87,7 +87,7 @@ export async function createLeaveTypeApi(payload: CreateLeaveTypePayload) {
 
 export async function getLeavePoliciesApi(params: LeavePolicyListParams) {
     try {
-        const response = await createAxiosPrivate().get(ADMIN_API_URL.getLeavePoliciesV2, { params });
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.getCompanyLeavePolicies, { params });
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;
     } catch (error: any) {
@@ -103,7 +103,7 @@ export async function getLeavePoliciesApi(params: LeavePolicyListParams) {
 
 export async function getLeaveTypesApi(params: LeaveTypeListParams) {
     try {
-        const response = await createAxiosPrivate().get(ADMIN_API_URL.getLeaveTypesV2, { params });
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.getCompanyLeaveTypes, { params });
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;
     } catch (error: any) {
@@ -158,7 +158,7 @@ export async function normalizePolicyDetailsResponse(data: any) {
 
 export async function getLeavePolicyByIdApi(policyId: string) {
     try {
-        const response = await createAxiosPrivate().get(ADMIN_API_URL.getLeavePolicyByIdV2, {
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.getCompanyLeavePolicyById, {
             params: { policyId },
         });
         const responseDataObject: DataResponse = response.data;
@@ -177,7 +177,7 @@ export async function getLeavePolicyByIdApi(policyId: string) {
 export async function updateLeaveTypeStatusApi(leaveTypeId: string) {
     try {
         const response = await createAxiosPrivate().patch(
-            `${ADMIN_API_URL.updateLeaveTypeStatusV2}?leaveTypeId=${leaveTypeId}`
+            `${ADMIN_API_URL.updateCompanyLeaveTypeStatus}?leaveTypeId=${leaveTypeId}`
         );
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;
@@ -195,7 +195,7 @@ export async function updateLeaveTypeStatusApi(leaveTypeId: string) {
 export async function checkLeaveYearTypeDuplicateApi(leaveYearType: string) {
     try {
         const response = await createAxiosPrivate().get(
-            `${ADMIN_API_URL.checkLeaveYearTypeV2}?leaveYearType=${leaveYearType}`
+            `${ADMIN_API_URL.checkCompanyLeaveYearType}?leaveYearType=${leaveYearType}`
         );
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;

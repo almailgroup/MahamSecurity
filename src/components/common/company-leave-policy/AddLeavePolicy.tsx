@@ -29,7 +29,7 @@ import {
     createLeavePolicyZodValidator,
     leavePolicyValidationSchema,
     leaveTypeValidationSchema,
-} from "@/validation/leavePolicyV2Validation";
+} from "@/validation/companyLeavePolicyValidation";
 import { handleApiError } from "@/lib/validation";
 import {
     checkLeaveYearTypeDuplicateApi,
@@ -38,17 +38,17 @@ import {
     CreateLeaveTypePayload,
     extractApiErrorMessage,
     extractCreatedPolicyId,
-} from "@/actions/leavePolicyV2Action";
+} from "@/actions/companyLeavePolicyAction";
 import { Badge } from "@/components/ui/badge";
 import Swal from "sweetalert2";
 import { Label } from "@/components/ui/label";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import {
-    LeaveTypeV2LeaveType,
-    LeaveTypeV2Status,
-    isLeaveTypeV2Paid,
-} from "@/components/common/leave1/leavePolicyV2Enums";
+    CompanyLeavePaidType,
+    CompanyLeaveTypeStatus,
+    isCompanyLeavePaid,
+} from "@/components/common/company-leave-policy/companyLeavePolicyEnums";
 
 type AdvanceNoticeDay = {
     leaveDays: number;
@@ -58,14 +58,14 @@ type AdvanceNoticeDay = {
 type LeaveTypeItem = {
     leaveName: string;
     leaveCode: string;
-    leaveType: LeaveTypeV2LeaveType;
+    leaveType: CompanyLeavePaidType;
     eligibleAfterDays: number;
     numberOfDaysPerYear: number;
     carryForwardDays: number;
     medicalDocumentRequired: boolean;
     advanceNoticeRequired: boolean;
     advanceNoticeDays: AdvanceNoticeDay[];
-    status: LeaveTypeV2Status;
+    status: CompanyLeaveTypeStatus;
 };
 
 type PolicyFormValues = {
@@ -77,7 +77,7 @@ type PolicyFormValues = {
 type LeaveTypeFormValues = {
     leaveName: string;
     leaveCode: string;
-    leaveType: "" | LeaveTypeV2LeaveType;
+    leaveType: "" | CompanyLeavePaidType;
     eligibleAfterDays: number | string;
     numberOfDaysPerYear: number | string;
     carryForwardDays: number | string;
@@ -444,14 +444,14 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
     const buildLeaveTypeItem = (values: LeaveTypeFormValues): LeaveTypeItem => ({
         leaveName: values.leaveName.trim(),
         leaveCode: values.leaveCode.trim().toUpperCase(),
-        leaveType: Number(values.leaveType) as LeaveTypeV2LeaveType,
+        leaveType: Number(values.leaveType) as CompanyLeavePaidType,
         eligibleAfterDays: Number(values.eligibleAfterDays),
         numberOfDaysPerYear: Number(values.numberOfDaysPerYear),
         carryForwardDays: Number(values.carryForwardDays),
         medicalDocumentRequired: values.medicalDocumentRequired === true,
         advanceNoticeRequired: values.advanceNoticeRequired === true,
         advanceNoticeDays: values.advanceNoticeRequired === true ? values.advanceNoticeDays : [],
-        status: LeaveTypeV2Status.ACTIVE,
+        status: CompanyLeaveTypeStatus.ACTIVE,
     });
 
     const handleAddNoticeRule = () => {
@@ -684,7 +684,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
             }
 
             toast.success(t("leavePolicy1.policy_created"));
-            navigateTo("leave1/list");
+            navigateTo("leave-policy/list");
         } catch (error: any) {
             const message =
                 await extractApiErrorMessage(error) ||
@@ -705,7 +705,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                         type="button"
                         variant="outline"
                         size="sm"
-                        onClick={() => navigateTo("leave1/list")}
+                        onClick={() => navigateTo("leave-policy/list")}
                     >
                         <ArrowLeft className="h-4 w-4 mr-1" />
                         {t("general_module.back")}
@@ -821,12 +821,12 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                             </Badge>
                                             <Badge
                                                 variant={
-                                                    isLeaveTypeV2Paid(item.leaveType)
+                                                    isCompanyLeavePaid(item.leaveType)
                                                         ? "lightSuccess"
                                                         : "lightDanger"
                                                 }
                                             >
-                                                {isLeaveTypeV2Paid(item.leaveType)
+                                                {isCompanyLeavePaid(item.leaveType)
                                                     ? t("leavePolicy1.paid")
                                                     : t("leavePolicy1.unpaid")}
                                             </Badge>
@@ -1005,7 +1005,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                             onValueChange={(value) => {
                                                 handleSelectFieldChange(
                                                     "leaveType",
-                                                    Number(value) as LeaveTypeV2LeaveType
+                                                    Number(value) as CompanyLeavePaidType
                                                 );
                                             }}
                                         >
@@ -1014,10 +1014,10 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                             </SelectTrigger>
                                             <SelectContent>
                                                 <SelectGroup>
-                                                    <SelectItem value={String(LeaveTypeV2LeaveType.PAID)}>
+                                                    <SelectItem value={String(CompanyLeavePaidType.PAID)}>
                                                         {t("leavePolicy1.paid")}
                                                     </SelectItem>
-                                                    <SelectItem value={String(LeaveTypeV2LeaveType.UNPAID)}>
+                                                    <SelectItem value={String(CompanyLeavePaidType.UNPAID)}>
                                                         {t("leavePolicy1.unpaid")}
                                                     </SelectItem>
                                                 </SelectGroup>
