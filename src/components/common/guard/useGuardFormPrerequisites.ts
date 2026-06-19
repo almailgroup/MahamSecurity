@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { useQuery } from "react-query";
 import { getGuardTypeList } from "@/actions/authAction";
 import { sitesList } from "@/actions/siteAction";
@@ -73,27 +72,13 @@ async function fetchGuardFormPrerequisites(): Promise<GuardFormPrerequisitesResu
     };
 }
 
-function createGuardFormPrerequisitesQueryInstanceId() {
-    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-        return crypto.randomUUID();
-    }
-
-    return `${Date.now()}-${Math.random()}`;
-}
-
 export function useGuardFormPrerequisites() {
-    const [queryInstanceId] = useState(createGuardFormPrerequisitesQueryInstanceId);
-
-    const query = useQuery(
-        [GUARD_FORM_PREREQUISITES_QUERY_KEY, queryInstanceId],
-        fetchGuardFormPrerequisites,
-        {
-            refetchOnWindowFocus: false,
-            refetchOnReconnect: false,
-            staleTime: Number.POSITIVE_INFINITY,
-            cacheTime: 0,
-        }
-    );
+    const query = useQuery([GUARD_FORM_PREREQUISITES_QUERY_KEY], fetchGuardFormPrerequisites, {
+        refetchOnWindowFocus: false,
+        refetchOnReconnect: false,
+        staleTime: Number.POSITIVE_INFINITY,
+        cacheTime: 5 * 60 * 1000,
+    });
 
     return {
         prerequisites: query.data,
