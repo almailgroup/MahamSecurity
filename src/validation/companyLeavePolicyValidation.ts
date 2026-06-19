@@ -159,16 +159,16 @@ export const leaveTypeValidationSchema = (t: (key: string) => string) =>
                     message: t("leavePolicy1.notice_rules_min_one"),
                 });
             }
-            const seen = new Set<string>();
+            const seenLeaveDays = new Set<number>();
             data.advanceNoticeDays.forEach((rule, index) => {
-                const key = `${rule.leaveDays}-${rule.applyBeforeDays}`;
-                if (seen.has(key)) {
+                const leaveDaysKey = Number(rule.leaveDays);
+                if (seenLeaveDays.has(leaveDaysKey)) {
                     ctx.addIssue({
                         code: z.ZodIssueCode.custom,
                         path: ["advanceNoticeDays", index],
-                        message: t("leavePolicy1.notice_rule_duplicate"),
+                        message: t("leavePolicy1.leave_days_duplicate"),
                     });
                 }
-                seen.add(key);
+                seenLeaveDays.add(leaveDaysKey);
             });
         });

@@ -764,6 +764,7 @@
     "select_yes_or_no": "हाँ या नहीं चुनें",
     "yes_or_no": "हाँ या नहीं",
     "notice_rule_duplicate": "यह सूचना नियम पहले से मौजूद है",
+    "leave_days_duplicate": "यह छुट्टी के दिन का मान पहले से मौजूद है",
     "leave_name_duplicate": "यह अवकाश नाम इस नीति के लिए पहले से मौजूद है",
     "leave_code_duplicate": "यह अवकाश कोड इस नीति के लिए पहले से मौजूद है",
     "advance_notice_required_field": "पूर्व सूचना"

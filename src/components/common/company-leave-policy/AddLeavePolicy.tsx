@@ -147,20 +147,16 @@ const formatNoticeRulePillLabel = (
 const cloneAdvanceNoticeDays = (rules: AdvanceNoticeDay[]): AdvanceNoticeDay[] =>
     rules.map((rule) => ({ ...rule }));
 
-const isDuplicateNoticeRule = (
+const isDuplicateLeaveDays = (
     rules: AdvanceNoticeDay[],
     leaveDays: number,
-    applyBeforeDays: number,
     excludeIndex?: number
 ) =>
     rules.some((rule, index) => {
         if (excludeIndex !== undefined && index === excludeIndex) {
             return false;
         }
-        return (
-            Number(rule.leaveDays) === Number(leaveDays) &&
-            Number(rule.applyBeforeDays) === Number(applyBeforeDays)
-        );
+        return Number(rule.leaveDays) === Number(leaveDays);
     });
 
 const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
@@ -511,16 +507,11 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
             return;
         }
 
-        const isDuplicate = isDuplicateNoticeRule(
-            advanceNoticeDaysRef.current,
-            leaveDays,
-            applyBeforeDays
-        );
+        const isDuplicate = isDuplicateLeaveDays(advanceNoticeDaysRef.current, leaveDays);
 
         if (isDuplicate) {
             setNoticeInputErrors({
-                leaveDays: t("leavePolicy1.notice_rule_duplicate"),
-                applyBeforeDays: t("leavePolicy1.notice_rule_duplicate"),
+                leaveDays: t("leavePolicy1.leave_days_duplicate"),
             });
             return;
         }
@@ -568,16 +559,8 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
             updated[index].leaveDays,
             updated[index].applyBeforeDays
         );
-        if (
-            isDuplicateNoticeRule(
-                updated,
-                updated[index].leaveDays,
-                updated[index].applyBeforeDays,
-                index
-            )
-        ) {
-            rowErrors.leaveDays = t("leavePolicy1.notice_rule_duplicate");
-            rowErrors.applyBeforeDays = t("leavePolicy1.notice_rule_duplicate");
+        if (isDuplicateLeaveDays(updated, updated[index].leaveDays, index)) {
+            rowErrors.leaveDays = t("leavePolicy1.leave_days_duplicate");
         }
         setSavedNoticeRowErrors((prev) => ({
             ...prev,
@@ -592,15 +575,14 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         }
         const rowErrors: Record<number, { leaveDays?: string; applyBeforeDays?: string }> = {};
         let hasError = false;
-        const seen = new Set<string>();
+        const seenLeaveDays = new Set<number>();
         advanceNoticeDaysRef.current.forEach((rule, index) => {
             const errors = validateNoticeRow(rule.leaveDays, rule.applyBeforeDays);
-            const duplicateKey = `${Number(rule.leaveDays)}-${Number(rule.applyBeforeDays)}`;
-            if (seen.has(duplicateKey)) {
-                errors.leaveDays = t("leavePolicy1.notice_rule_duplicate");
-                errors.applyBeforeDays = t("leavePolicy1.notice_rule_duplicate");
+            const leaveDaysKey = Number(rule.leaveDays);
+            if (seenLeaveDays.has(leaveDaysKey)) {
+                errors.leaveDays = t("leavePolicy1.leave_days_duplicate");
             }
-            seen.add(duplicateKey);
+            seenLeaveDays.add(leaveDaysKey);
             if (errors.leaveDays || errors.applyBeforeDays) {
                 rowErrors[index] = errors;
                 hasError = true;

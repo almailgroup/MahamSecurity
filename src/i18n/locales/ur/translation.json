@@ -762,6 +762,7 @@
     "select_yes_or_no": "ہاں یا نہیں منتخب کریں",
     "yes_or_no": "ہاں یا نہیں",
     "notice_rule_duplicate": "یہ اطلاع کا اصول پہلے سے موجود ہے",
+    "leave_days_duplicate": "چھٹی کے دن کی یہ قیمت پہلے سے موجود ہے",
     "leave_name_duplicate": "یہ چھٹی کا نام اس پالیسی کے لیے پہلے سے موجود ہے",
     "leave_code_duplicate": "یہ چھٹی کوڈ اس پالیسی کے لیے پہلے سے موجود ہے",
     "advance_notice_required_field": "پیشگی اطلاع"
