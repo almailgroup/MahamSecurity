@@ -1234,6 +1234,7 @@
     "Site_response_updated_successfully": "Standortantwort erfolgreich aktualisiert.",
     "Incident_create_in_progress": "Die Erstellung des Vorfallberichts laeuft bereits. Bitte versuchen Sie es erneut.",
     "Incident_closed_by_company": "Dieser Vorfallbericht wurde von der Firma geschlossen. Es koennen keine weiteren Antworten hinzugefuegt oder bearbeitet werden.",
-    "Invalid_incident_report_id":"Ungültige ID des Vorfallberichts"
+    "Invalid_incident_report_id":"Ungültige ID des Vorfallberichts",
+    "Incident_cannot_be_deleted_after_action_taken":"Vorfall kann nach Durchführung einer Maßnahme nicht gelöscht werden."
   }
 }

@@ -553,6 +553,24 @@ export const updateIncidentReport = async (req: Request, res: Response) => {
             );
         }
 
+        const companyAction = incident.companyResponse?.action;
+        const siteAction = incident.siteResponse?.action;
+
+        const companyActionTaken =
+            companyAction && companyAction !== IncidentActionStatus.PENDING;
+
+        const siteActionTaken =
+            siteAction && siteAction !== IncidentActionStatus.PENDING;
+
+        if (companyActionTaken || siteActionTaken) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "incident.Incident_cannot_be_updated_after_action_taken",
+                StatusCodes.BAD_REQUEST
+            );
+        }
+
         const updateData: any = {};
         // if (siteId !== undefined) updateData.siteId = siteId;
         // if (companyId !== undefined) updateData.companyId = companyId;
