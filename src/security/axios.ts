@@ -118,7 +118,6 @@ const ADMIN_API_URL = {
 
    // company leave policy
    addCompanyLeavePolicy: path(BASE_URL, "/company-leave-policy/company-add-leave-policy"),
-   addCompanyLeaveType: path(BASE_URL, "/company-leave-policy/company-add-leave-type"),
    getCompanyLeavePolicies: path(BASE_URL, "/company-leave-policy/company-get-leave-policies"),
    getCompanyLeaveTypes: path(BASE_URL, "/company-leave-policy/company-get-leave-types"),
    updateCompanyLeaveTypeStatus: path(BASE_URL, "/company-leave-policy/company-update-leave-type-status"),

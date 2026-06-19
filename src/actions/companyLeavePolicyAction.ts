@@ -16,7 +16,7 @@ export interface CreateLeavePolicyPayload {
     policyName: string;
     leaveYearType: "calendar" | "financial" | "anniversary";
     financialYearStart?: string;
-    leaveTypes: Omit<CreateLeaveTypePayload, "policyId">[];
+    leaveTypes: LeaveTypePayload[];
 }
 
 export interface AdvanceNoticeDay {
@@ -24,8 +24,7 @@ export interface AdvanceNoticeDay {
     applyBeforeDays: number;
 }
 
-export interface CreateLeaveTypePayload {
-    policyId: string;
+export interface LeaveTypePayload {
     leaveName: string;
     leaveCode: string;
     leaveType: CompanyLeavePaidType;
@@ -57,22 +56,6 @@ export interface LeaveTypeListParams {
 export async function createLeavePolicyApi(payload: CreateLeavePolicyPayload) {
     try {
         const response = await createAxiosPrivate().post(ADMIN_API_URL.addCompanyLeavePolicy, payload);
-        const responseDataObject: DataResponse = response.data;
-        return responseDataObject;
-    } catch (error: any) {
-        return JSON.parse(
-            JSON.stringify({
-                error: error.response?.data,
-                status: 2,
-                errorCode: error.response?.status,
-            })
-        );
-    }
-}
-
-export async function createLeaveTypeApi(payload: CreateLeaveTypePayload) {
-    try {
-        const response = await createAxiosPrivate().post(ADMIN_API_URL.addCompanyLeaveType, payload);
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;
     } catch (error: any) {
