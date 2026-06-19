@@ -180,3 +180,9 @@ export enum CompanyLeavePaidType {
   UNPAID = 0,
   PAID = 1,
 }
+
+export enum CompanyLeaveYearType {
+  CALENDAR = "calendar",
+  FINANCIAL = "financial",
+  ANNIVERSARY = "anniversary",
+}

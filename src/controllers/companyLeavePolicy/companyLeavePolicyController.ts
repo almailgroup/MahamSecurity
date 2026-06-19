@@ -12,7 +12,7 @@ import {
 import { throwError } from "../../utils/handler/errorHandler";
 import { getCompanyId } from "../../utils/helper/userHelper";
 import AppStatic from "../../utils/common/AppStatic";
-import { CompanyLeavePaidType, CompanyLeaveTypeStatus } from "../../utils/enum";
+import { CompanyLeavePaidType, CompanyLeaveTypeStatus, CompanyLeaveYearType } from "../../utils/enum";
 
 const calculateFinancialYearEnd = (startDate: Date): Date =>
     moment(startDate).add(1, "year").subtract(1, "day").endOf("day").toDate();
@@ -37,7 +37,7 @@ async function createPolicy(req: Request, res: Response) {
         let financialYearStartDate: Date | undefined;
         let financialYearEndDate: Date | undefined;
 
-        if (leaveYearType === "financial") {
+        if (leaveYearType === CompanyLeaveYearType.FINANCIAL) {
             if (!financialYearStart) {
                 return throwError(
                     "leavePolicy1.financial_year_start_required",
@@ -82,7 +82,7 @@ async function createPolicy(req: Request, res: Response) {
             companyId: companyId,
             policyName,
             leaveYearType,
-            ...(leaveYearType === "financial"
+            ...(leaveYearType === CompanyLeaveYearType.FINANCIAL
                 ? {
                       financialYearStart: financialYearStartDate,
                       financialYearEnd: financialYearEndDate,
@@ -227,7 +227,7 @@ async function getPolicies(req: Request, res: Response) {
         if (
             leaveYearType &&
             leaveYearType !== "all" &&
-            ["calendar", "financial", "anniversary"].includes(leaveYearType)
+            [CompanyLeaveYearType.CALENDAR, CompanyLeaveYearType.FINANCIAL, CompanyLeaveYearType.ANNIVERSARY].includes(leaveYearType as CompanyLeaveYearType)
         ) {
             matchQuery.leaveYearType = leaveYearType;
         }
@@ -239,7 +239,7 @@ async function getPolicies(req: Request, res: Response) {
         if (
             leaveYearType &&
             leaveYearType !== "all" &&
-            ["calendar", "financial", "anniversary"].includes(leaveYearType)
+            [CompanyLeaveYearType.CALENDAR, CompanyLeaveYearType.FINANCIAL, CompanyLeaveYearType.ANNIVERSARY].includes(leaveYearType as CompanyLeaveYearType)
         ) {
             countQuery.leaveYearType = leaveYearType;
         }
@@ -440,11 +440,11 @@ async function getLeaveTypes(req: Request, res: Response) {
 async function checkLeaveYearType(req: Request, res: Response) {
     try {
         const companyId = await getCompanyId(req);
-        const leaveYearType = (req.query.leaveYearType as string)?.trim();
+        const leaveYearType = (req.query.leaveYearType as CompanyLeaveYearType)?.trim();
 
         if (
             !leaveYearType ||
-            !["calendar", "financial", "anniversary"].includes(leaveYearType)
+            ![CompanyLeaveYearType.CALENDAR, CompanyLeaveYearType.FINANCIAL, CompanyLeaveYearType.ANNIVERSARY].includes(leaveYearType as CompanyLeaveYearType)
         ) {
             return throwError(
                 "leavePolicy1.leave_year_type_required",
@@ -519,6 +519,5 @@ export default {
     getPolicyById,
     getLeaveTypes,
     checkLeaveYearType,
-    checkLeaveYearTypeDuplicate: checkLeaveYearType,
     updateLeaveTypeStatus,
 };

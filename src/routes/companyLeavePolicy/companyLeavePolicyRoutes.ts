@@ -67,17 +67,6 @@ const companyLeavePolicyRoutesArray: RouteProps[] = [
     },
     {
         method: "get",
-        path: "/company-get-leave-policy-by-id",
-        handler: companyLeavePolicyController.getPolicyById,
-        middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD]),
-            checkUserPermissionMiddleware({
-                [UserType.SUPERVISOR]: ["leave_policy_list"],
-            }),
-        ],
-    },
-    {
-        method: "get",
         path: "/company-get-leave-types",
         handler: companyLeavePolicyController.getLeaveTypes,
         middleware: [
