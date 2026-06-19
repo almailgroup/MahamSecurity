@@ -14,7 +14,6 @@ import {
     stateList,
     citiesList,
     addGuardApi,
-    getGuardTypeList,
     AddGuardPayload,
 } from "@/actions/authAction";
 import {
@@ -36,6 +35,9 @@ import { sanitizeWeekOffDays } from "@/lib/weekOffDays";
 import { GuardExtendedFormFields } from "@/components/common/guard/GuardExtendedFormFields";
 import { GuardNationalityField } from "@/components/common/guard/GuardNationalityField";
 import { GuardJoinWeekoffRow } from "@/components/common/guard/GuardJoinWeekoffRow";
+import { GuardLeavePolicyField } from "@/components/common/guard/GuardLeavePolicyField";
+import { GuardFormPrerequisitesAlert } from "@/components/common/guard/GuardFormPrerequisitesAlert";
+import { useGuardFormPrerequisites } from "@/components/common/guard/useGuardFormPrerequisites";
 import { GuardJoinDateField } from "@/components/common/guard/GuardJoinDateField";
 import { GuardSelfieReminderField } from "@/components/common/guard/GuardSelfieReminderField";
 import { GuardAddressLocationFields } from "@/components/common/guard/GuardAddressLocationFields";
@@ -60,12 +62,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import IconPdf from "@/components/icons/IconPdf";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
-import { sitesList } from "@/actions/siteAction";
 import { UserType } from "@/actions/clientCommon";
 import { getAttandanceSettingV2 } from "@/actions/profileAction";
 import {
     GUARD_PAIRED_FIELD_LABEL_CLASS,
     GUARD_PAIRED_ROW_CLASS,
+    GUARD_JOIN_WEEKOFF_ROW_CLASS,
 } from "@/components/common/guard/guardFormFieldLayout";
 import {
     blockSpaceKeyDown,
@@ -176,22 +178,11 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         [attendanceSetting]
     );
 
-    const { data: siteOptions = [], isLoading: isSiteLoading } = useQuery(
-        useMemo(() => ["sitesForAddGuard", userType], [userType]),
-        async () => {
-            const response = await sitesList({ page: 1, limit: 500, isPermission: true });
-            if (response?.status === 2) {
-                handleApiError(response);
-                return [];
-            }
-            return (response.data as { _id: string; name: string; isActive?: number }[]) ?? [];
-        },
-        {
-            enabled: showSiteSelect,
-            refetchOnWindowFocus: false,
-            staleTime: 60_000,
-        }
-    );
+    const { prerequisites, isLoading: isPrerequisitesLoading } = useGuardFormPrerequisites();
+    const guardTypeOptions = prerequisites?.guardTypes ?? [];
+    const siteOptions = prerequisites?.sites ?? [];
+    const leavePolicyOptions = prerequisites?.leavePolicies ?? [];
+    const prerequisitesReady = prerequisites?.isReady ?? false;
 
     // country list
     const { data: countriesData, isFetching: countryFetching } = useQuery(
@@ -330,13 +321,14 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
             weekOffDays: [],
             // weekoffDateKeys: [],
             siteId: "",
+            leavePolicyId: "",
             isPresentSameAsPermanent: false,
             ...emptyGuardExtendedFormValues,
         },
 
         validateOnMount: false,
         validateOnBlur: true,
-        validateOnChange: true,
+        validateOnChange: submitAttempted,
         validate: async (values) => {
             const schemaErrors = await createGuardFormValidator(addGuardSchema, t)(values);
             // Merge persisted backend errors; schema errors take priority for the same field
@@ -406,6 +398,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                     civilId: values.civilId?.trim() || null,
                     passportExpiryDate: values.passportExpiryDate ?? null,
                     siteId: values.siteId?.trim() || null,
+                    leavePolicyId: values.leavePolicyId?.trim() || null,
                     height: values.height?.trim() || undefined,
                     weight: values.weight?.trim() || undefined,
                     notes: values.notes?.trim() || undefined,
@@ -439,6 +432,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         validateForm,
         values,
         errors,
+        touched,
     } = formik;
 
     useEffect(() => {
@@ -526,8 +520,8 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
     );
 
     const getFieldErrorClass = useCallback(
-        (fieldName: string) => getGuardFieldErrorClass(errors, fieldName, submitAttempted),
-        [errors, submitAttempted]
+        (fieldName: string) => getGuardFieldErrorClass(errors, fieldName, submitAttempted, touched),
+        [errors, submitAttempted, touched]
     );
 
     const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -699,31 +693,6 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         }
     );
 
-    const {
-        data: guardTypeData,
-        isFetching,
-        isLoading,
-        refetch,
-    } = useQuery(
-        useMemo(() => ["guard-type-data-list", currentPage, limit], [currentPage, limit]),
-        async () => {
-            const response = await getGuardTypeList({
-                page: currentPage,
-                limit: limit,
-                isPermission: true,
-            });
-            if (response?.status == 2) {
-                handleApiError(response);
-            }
-            return response;
-        },
-        {
-            enabled: true,
-            refetchOnWindowFocus: false,
-            keepPreviousData: true,
-        }
-    );
-
     // Helper function to find country name by ID
     const getCountryName = (countryId: string) => {
         const country = countriesData?.find((c: any) => c._id === countryId);
@@ -870,6 +839,20 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
     const adultMaxBirthDate = useMemo(() => getAdultMaxBirthDate(), []);
 
     const today = new Date();
+
+    if (isPrerequisitesLoading) {
+        return (
+            <Card className="mb-6">
+                <CardContent className="flex items-center justify-center py-16">
+                    <Loader className="h-6 w-6 animate-spin" />
+                </CardContent>
+            </Card>
+        );
+    }
+
+    if (!prerequisitesReady && prerequisites) {
+        return <GuardFormPrerequisitesAlert t={t} missing={prerequisites.missing} />;
+    }
 
     return (
         <Card className="mb-6">
@@ -1023,7 +1006,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                             {...getGuardTextFieldProps("password", { blockSpaces: true })}
                                             autoComplete="new-password"
                                         />
-                                        {errors.password && (
+                                        {((submitAttempted || touched.password) && errors.password) && (
                                             <span className="pt-1 text-red-500 text-sm">
                                                 {getGuardPasswordDisplayError(values.password, t)}
                                             </span>
@@ -1091,24 +1074,12 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         </SelectTrigger>
                                         <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_guard_type") || "Search employee type..."}>
                                             <SelectGroup>
-                                                {isLoading && <SelectItem value="loading">Loading...</SelectItem>}
-                                                {guardTypeData?.data && guardTypeData?.data.length > 0 ? (
-                                                    (() => {
-                                                        const activeGuardTypes = guardTypeData.data.filter(
-                                                            (pkg: any) => pkg.isActive == 1
-                                                        );
-                                                        return activeGuardTypes.length > 0 ? (
-                                                            activeGuardTypes.map((pkg: any) => (
-                                                                <SelectItem key={pkg._id} value={pkg._id}>
-                                                                    {pkg.title}
-                                                                </SelectItem>
-                                                            ))
-                                                        ) : (
-                                                            <div className="px-3 py-2 text-sm text-muted-foreground">
-                                                                {t("general_module.no_data_found")}
-                                                            </div>
-                                                        );
-                                                    })()
+                                                {guardTypeOptions.length > 0 ? (
+                                                    guardTypeOptions.map((pkg) => (
+                                                        <SelectItem key={pkg._id} value={pkg._id}>
+                                                            {pkg.title}
+                                                        </SelectItem>
+                                                    ))
                                                 ) : (
                                                     <div className="px-3 py-2 text-sm text-muted-foreground">
                                                         {t("general_module.no_guards_found")}
@@ -1235,11 +1206,33 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         <ErrorMessage name="language" component="span" className="pt-1 text-red-500 text-sm" />
                                     </div> */}
 
-                                <GuardJoinWeekoffRow
-                                    t={t}
-                                    weekOffDays={values.weekOffDays}
-                                    onWeekOffDaysChange={(next) => setFieldValue("weekOffDays", next)}
-                                />
+                                <div className={GUARD_JOIN_WEEKOFF_ROW_CLASS}>
+                                    <GuardJoinWeekoffRow
+                                        t={t}
+                                        layoutClassName=""
+                                        weekOffDays={values.weekOffDays}
+                                        onWeekOffDaysChange={(next) => setFieldValue("weekOffDays", next)}
+                                    />
+                                    <GuardLeavePolicyField
+                                        t={t}
+                                        value={values.leavePolicyId}
+                                        options={leavePolicyOptions}
+                                        errorClassName={getFieldErrorClass("leavePolicyId")}
+                                        onValueChange={(value) => {
+                                            handleGuardFieldValueChange({
+                                                field: "leavePolicyId",
+                                                value,
+                                                setFieldValue,
+                                                setFieldError,
+                                                setErrors,
+                                                errors,
+                                                backendErrors: backendErrorsRef.current,
+                                                setFieldTouched,
+                                                validateField,
+                                            });
+                                        }}
+                                    />
+                                </div>
 
                                 <div className={GUARD_PAIRED_ROW_CLASS}>
                                     <GuardJoinDateField
@@ -1272,7 +1265,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                                         validateField,
                                                     });
                                                 }}
-                                                disabled={isSiteLoading}
+                                                disabled={false}
                                             >
                                                 <SelectTrigger
                                                     className={cn(
@@ -1281,11 +1274,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                                     )}
                                                 >
                                                     <SelectValue
-                                                        placeholder={
-                                                            isSiteLoading
-                                                                ? t("common.loading")
-                                                                : t("guard_module.select_site")
-                                                        }
+                                                        placeholder={t("guard_module.select_site")}
                                                     />
                                                 </SelectTrigger>
                                                 <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_site") || "Search site..."}>

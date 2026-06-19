@@ -681,6 +681,10 @@ export const addGuardValidationSchema = (t: any) =>
          preprocessEmptyValue,
          z.string({ required_error: t("scheduling.site_required") })
       ),
+      leavePolicyId: z.preprocess(
+         preprocessEmptyValue,
+         z.string({ required_error: t("guard_module.leave_policy_required") })
+      ),
       selfieReminderInterval: z.preprocess(
          (val) => {
             if (val === "" || val === undefined || val === null) return undefined;
@@ -1115,6 +1119,10 @@ export const updateGuardValidationSchema = (t: any) =>
       siteId: z.preprocess(
          preprocessEmptyValue,
          z.string({ required_error: t("scheduling.site_required") })
+      ),
+      leavePolicyId: z.preprocess(
+         preprocessEmptyValue,
+         z.string({ required_error: t("guard_module.leave_policy_required") })
       ),
       selfieReminderInterval: z.preprocess(
          (val) => {

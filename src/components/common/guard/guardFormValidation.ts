@@ -341,14 +341,19 @@ export const handleGuardFormFieldInteraction = (
 export const guardFieldHasError = (
     errors: Record<string, unknown>,
     fieldName: string,
-    submitAttempted: boolean
-): boolean => Boolean(submitAttempted && errors[fieldName]);
+    submitAttempted: boolean,
+    touched?: Record<string, boolean | undefined>
+): boolean =>
+    Boolean(
+        errors[fieldName] && (submitAttempted || (touched && touched[fieldName]))
+    );
 
 export const getGuardFieldErrorClass = (
     errors: Record<string, unknown>,
     fieldName: string,
-    submitAttempted: boolean
-): string => (guardFieldHasError(errors, fieldName, submitAttempted) ? GUARD_FIELD_ERROR_CLASS : "");
+    submitAttempted: boolean,
+    touched?: Record<string, boolean | undefined>
+): string => (guardFieldHasError(errors, fieldName, submitAttempted, touched) ? GUARD_FIELD_ERROR_CLASS : "");
 
 export const getGuardFieldWrapperErrorClass = (
     errors: Record<string, unknown>,

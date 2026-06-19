@@ -678,6 +678,7 @@ export interface AddGuardPayload {
     qualification?: string | null;
     experience?: number | null;
     siteId?: string | null;
+    leavePolicyId?: string | null;
     selfieReminderInterval?: number | null;
     // Present address location ObjectIds
     presentAddressCountryId?: string | null;
@@ -744,6 +745,7 @@ export interface UpdateGuardPayload {
     weekOffDays?: number[];
     profileImage?: string | null;
     siteId?: string | null;
+    leavePolicyId?: string | null;
     selfieReminderInterval?: number | null;
     // Present address location ObjectIds
     presentAddressCountryId?: string | null;
