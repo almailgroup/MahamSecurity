@@ -34,6 +34,7 @@ import {
     getIncidentReportActionLabel,
     getIncidentReportStatusInfo,
     hasIncidentReportResponse,
+    matchesIncidentReportType,
 } from "./incidentReportStatus";
 import { resolveSiteCompanyId, resolveSiteCompanyName } from "./incidentReportAddress";
 import { resolveIncidentReportMutationErrorMessage } from "./incidentReportMutationErrors";
@@ -257,6 +258,10 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
     const userId = adminData?._id || adminData?.id || "";
     const isCompanyContextLoading = isSiteUser && (isSiteDetailsFetching || isProfileFetching) && !companyId;
     const isSiteReportList = reportType === IncidentReportType.SITE;
+    const isSitePortalSiteReportList = isSiteUser && isSiteReportList;
+    const showEmployeeNameColumn = !isSitePortalSiteReportList;
+    const showSiteStatusColumn = !isSitePortalSiteReportList;
+    const showResponseActions = !isSitePortalSiteReportList;
 
     const { data: guardData, isFetching: isGuardListFetching } = useQuery(
         useMemo(() => ["guard-list-for-incident-reports", responseOwner, contextId], [responseOwner, contextId]),
@@ -318,8 +323,12 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
                 throw new Error("incident-reports-list-failed");
             }
 
-            setTotal(response?.meta?.total || 0);
-            return response?.data || [];
+            const filteredRecords = (response?.data || []).filter((report) =>
+                matchesIncidentReportType(report, reportType)
+            );
+
+            setTotal(response?.meta?.total || filteredRecords.length);
+            return filteredRecords;
         },
         {
             enabled: !!contextId,
@@ -445,18 +454,22 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
                   } as ColumnDef<IncidentReportPayload>,
               ]
             : []),
-        {
-            accessorKey: "guard.name",
-            header: t("guard_module.guard_name"),
-            cell: ({ row }) => (
-                <div>
-                    {row.original?.guard?.name ||
-                        row.original?.guardId?.name ||
-                        row.original?.user?.name ||
-                        "-"}
-                </div>
-            ),
-        },
+        ...(showEmployeeNameColumn
+            ? [
+                  {
+                      accessorKey: "guard.name",
+                      header: t("guard_module.guard_name"),
+                      cell: ({ row }: { row: { original: IncidentReportPayload } }) => (
+                          <div>
+                              {row.original?.guard?.name ||
+                                  row.original?.guardId?.name ||
+                                  row.original?.user?.name ||
+                                  "-"}
+                          </div>
+                      ),
+                  } as ColumnDef<IncidentReportPayload>,
+              ]
+            : []),
         {
             accessorKey: "title",
             header: t("incident_report.title"),
@@ -483,16 +496,20 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
                 return value ? formatDateInTimezone(value, companyTimezone, "DD MMM YYYY, hh:mm A") : "-";
             },
         },
-        {
-            id: "siteStatus",
-            accessorFn: (row) => row.siteResponse?.action ?? "",
-            header: t("incident_report.site_status"),
-            enableSorting: true,
-            cell: ({ row }) => {
-                const statusInfo = getIncidentReportStatusInfo(row.original.siteResponse?.action, t);
-                return <Badge variant={statusInfo.variants as any}>{statusInfo.label}</Badge>;
-            },
-        },
+        ...(showSiteStatusColumn
+            ? [
+                  {
+                      id: "siteStatus",
+                      accessorFn: (row) => row.siteResponse?.action ?? "",
+                      header: t("incident_report.site_status"),
+                      enableSorting: true,
+                      cell: ({ row }: { row: { original: IncidentReportPayload } }) => {
+                          const statusInfo = getIncidentReportStatusInfo(row.original.siteResponse?.action, t);
+                          return <Badge variant={statusInfo.variants as any}>{statusInfo.label}</Badge>;
+                      },
+                  } as ColumnDef<IncidentReportPayload>,
+              ]
+            : []),
         {
             id: "companyStatus",
             accessorFn: (row) => row.companyResponse?.action ?? "",
@@ -536,7 +553,7 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
                                     <p>{t("general_module.view")}</p>
                                 </TooltipContent>
                             </Tooltip>
-                            {canManageResponse && (
+                            {canManageResponse && showResponseActions && (
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <Button
@@ -664,14 +681,16 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
                 />
             )}
 
-            <IncidentReportResponse
-                open={openResponseModal}
-                close={handleCloseResponse}
-                report={selectedReport}
-                t={t}
-                responseOwner={responseOwner}
-                onSuccess={() => refetch()}
-            />
+            {showResponseActions && (
+                <IncidentReportResponse
+                    open={openResponseModal}
+                    close={handleCloseResponse}
+                    report={selectedReport}
+                    t={t}
+                    responseOwner={responseOwner}
+                    onSuccess={() => refetch()}
+                />
+            )}
 
             <IncidentReportViewModal
                 open={openViewResponseModal}
