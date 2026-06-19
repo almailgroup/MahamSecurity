@@ -9,7 +9,6 @@ import {
     AttendanceApprovalPayload,
 } from "@/actions/attendanceApprovalAction";
 import { loadApprovalShiftContext } from "@/helpers/attendanceApprovalActionUiHelper";
-import { getManualApprovalEntryMessage } from "@/helpers/attendanceManualApprovalHelper";
 import { handleApiError } from "@/lib/validation";
 import { Loader } from "lucide-react";
 import { FC, useState } from "react";
@@ -76,14 +75,8 @@ const AttendanceApprovalApproveModal: FC<Props> = ({
         }
     };
 
-    const isManualEntry = editData?.isManualEntry === true;
-    const dialogTitle = isManualEntry
-        ? t("attendance.manual_approval_prompt_title")
-        : t("attendance.approval_confirm_title");
-    const dialogText =
-        isManualEntry && editData?.type != null
-            ? getManualApprovalEntryMessage(t, editData.type)
-            : t("attendance.approval_confirm_text");
+    const dialogTitle = t("attendance.approval_confirm_title");
+    const dialogText = t("attendance.approval_confirm_text");
 
     return (
         <Dialog

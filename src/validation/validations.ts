@@ -4,6 +4,7 @@ import DOMPurify from "dompurify";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { getGuardConditionalExpiryErrors } from "@/lib/guardExpiryValidation";
 import { getGuardPasswordValidationError } from "@/lib/guardPasswordValidation";
+import { PENALTY_AMOUNT_MAX } from "@/helpers/penaltyAmountInputHelper";
 
 const parseLocalYYYYMMDD = (dateString: string | undefined): Date | undefined => {
    if (!dateString) return undefined;
@@ -1831,9 +1832,31 @@ export const attendanceApprovalRejectValidationSchema = (t: any) => {
                   message: t("attendance.approval_penalty_amount_positive"),
                   path: ["penaltyAmount"],
                });
+               return;
+            }
+            if (parsed > PENALTY_AMOUNT_MAX) {
+               ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  message: t("attendance.approval_penalty_amount_max"),
+                  path: ["penaltyAmount"],
+               });
             }
          }
       });
+};
+
+export const manualEntryRejectValidationSchema = (t: (key: string) => string) => {
+   return z.object({
+      requestId: z.string().min(1),
+      rejectionReason: z
+         .string()
+         .trim()
+         .min(2, { message: t("attendance.approval_rejection_reason_min") })
+         .max(500, { message: t("attendance.approval_rejection_reason_max") })
+         .refine((val) => val !== "", {
+            message: t("attendance.approval_rejection_reason_required"),
+         }),
+   });
 };
 
 export const manualClockInUpdateValidationSchema = (t: any) => {

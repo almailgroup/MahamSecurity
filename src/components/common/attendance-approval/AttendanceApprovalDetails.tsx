@@ -224,11 +224,6 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
                                     {t("attendance.approval_details_tab_request")}
                                 </h3>
                                 <div className="flex flex-wrap gap-2">
-                                    {approvalData.isManualEntry && (
-                                        <Badge variant="lightPrimary">
-                                            {t("attendance.approval_manual_entry")}
-                                        </Badge>
-                                    )}
                                     {approvalData.isRepeatCheckIn && (
                                         <Badge variant="lightWarning">
                                             {t("attendance.approval_again_checkin")}

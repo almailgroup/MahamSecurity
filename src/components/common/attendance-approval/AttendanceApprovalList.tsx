@@ -234,11 +234,6 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
                 <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                         <span>{getTypeLabel(row.original.type)}</span>
-                        {row.original.isManualEntry && (
-                            <Badge variant="lightPrimary" className="text-xs">
-                                {t("attendance.approval_manual_entry")}
-                            </Badge>
-                        )}
                     </div>
                     {row.original.isRepeatCheckIn && (
                         <Badge variant="lightWarning" className="text-xs">

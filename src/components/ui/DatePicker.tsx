@@ -3,10 +3,11 @@ import ReactDatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { Col } from "./input-group";
 import { Input } from "./input";
+import { CalendarIcon } from "lucide-react";
 import { useTranslation } from "@/i18n/client";
 import { useParams } from "next/navigation";
 import { arSA, enUS } from "date-fns/locale";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { localizeDigitString } from "@/utils/numeralUtils";
 import { getTimezoneTodayLocalDate, toValidDateOrNull } from "@/helpers/timezoneHelper";
 import { cn } from "@/lib/utils";
@@ -23,6 +24,8 @@ interface DatePickerProps {
    flag?: any;
    /** IANA timezone string (e.g. "Asia/Kolkata"). Used to compute today's date correctly. */
    timezone?: string;
+   isRange?: boolean;
+   placeholderText?: string;
 }
 
 const DatePickerRage = ({
@@ -36,11 +39,19 @@ const DatePickerRage = ({
    noMaxDate,
    flag,
    timezone,
+   isRange = true,
+   placeholderText,
 }: DatePickerProps) => {
-   const onChange = (dates: [Date | null, Date | null]) => {
+   const datePickerRef = useRef<ReactDatePicker>(null);
+
+   const onRangeChange = (dates: [Date | null, Date | null]) => {
       const [start, end] = dates;
       setStartDate(start);
       setEndDate(end);
+   };
+
+   const onSingleChange = (date: Date | null) => {
+      setStartDate(date);
    };
 
    const tz = timezone && moment.tz.zone(timezone) ? timezone : moment.tz.guess();
@@ -70,24 +81,60 @@ const DatePickerRage = ({
       }
    }, [lng, safeStartDate, safeEndDate]);
 
+   const handleIconClick = () => {
+      datePickerRef.current?.setFocus();
+   };
+
+   const pickerClassName =
+      "w-full bg-transparent text-[#A1A1A1] placeholder-[#A1A1A1] outline-none caret-white text-sm";
+   const resolvedPlaceholder =
+      placeholderText ??
+      (isRange ? t("common.select_date_range") : t("common.select_date"));
+   const resolvedMaxDate = noMaxDate ? undefined : currentDate;
+
    return (
-      <Col className={cn("w-full", className)}>
-         <ReactDatePicker
-            locale={lng === "ar" ? arSA : enUS}
-            monthsShown={monthShow ?? 1}
-            className="w-full bg-transparent text-[#A1A1A1] placeholder-[#A1A1A1] outline-none caret-white text-sm"
-            selected={safeStartDate}
-            onChange={onChange}
-            startDate={safeStartDate}
-            endDate={safeEndDate}
-            selectsRange
-            isClearable={isClearable !== 1}
-            dateFormat="yyyy-MM-dd"
-            placeholderText={t("common.select_date_range")}
-            customInput={<Input className="h-10 w-full text-sm px-4" />}
-            maxDate={noMaxDate ? undefined : currentDate}
-            highlightDates={highlightDates}
-         />
+      <Col className={cn("w-full relative", className)}>
+         {isRange ? (
+            <ReactDatePicker
+               ref={datePickerRef}
+               locale={lng === "ar" ? arSA : enUS}
+               monthsShown={monthShow ?? 1}
+               className={pickerClassName}
+               selected={safeStartDate}
+               onChange={onRangeChange}
+               startDate={safeStartDate}
+               endDate={safeEndDate}
+               selectsRange
+               isClearable={isClearable !== 1}
+               dateFormat="yyyy-MM-dd"
+               placeholderText={resolvedPlaceholder}
+               customInput={<Input className="h-10 w-full text-sm px-4" />}
+               maxDate={resolvedMaxDate}
+               highlightDates={highlightDates}
+            />
+         ) : (
+            <ReactDatePicker
+               ref={datePickerRef}
+               locale={lng === "ar" ? arSA : enUS}
+               monthsShown={monthShow ?? 1}
+               className={pickerClassName}
+               selected={safeStartDate}
+               onChange={onSingleChange}
+               isClearable={isClearable !== 1}
+               dateFormat="yyyy-MM-dd"
+               placeholderText={resolvedPlaceholder}
+               customInput={<Input className="h-10 w-full text-sm px-4 pe-10" />}
+               maxDate={resolvedMaxDate}
+               highlightDates={highlightDates}
+            />
+         )}
+         {!isRange && (
+            <CalendarIcon
+               onClick={handleIconClick}
+               className="absolute end-3 top-2.5 cursor-pointer text-gray-400"
+               size={18}
+            />
+         )}
       </Col>
    );
 };

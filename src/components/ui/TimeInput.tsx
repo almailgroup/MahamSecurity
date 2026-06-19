@@ -3,6 +3,8 @@ import { Input } from "@/components/ui/input";
 import { Clock, X } from "lucide-react";
 import moment from "moment";
 import { FC, useState, useRef, useEffect, useMemo, useCallback } from "react";
+import { createPortal } from "react-dom";
+import { DismissableLayerBranch } from "@radix-ui/react-dismissable-layer";
 import {
    localizeDigitString,
    convertToEnglishNumerals,
@@ -21,7 +23,12 @@ const TimeInput: FC<{
    lng: string;
 }> = ({ value, onChange, placeholder = "HH:MM", label, t, lng }) => {
    const [showTimePicker, setShowTimePicker] = useState(false);
-   const [openAbove, setOpenAbove] = useState(false);
+   const [pickerPosition, setPickerPosition] = useState<{
+      top?: number;
+      bottom?: number;
+      left: number;
+      width: number;
+   } | null>(null);
    const [selectedHour, setSelectedHour] = useState(12);
    const [selectedMinute, setSelectedMinute] = useState(0);
    const [selectedPeriod, setSelectedPeriod] = useState("AM");
@@ -136,14 +143,49 @@ const TimeInput: FC<{
       }
    };
 
-   const handleClockClick = () => {
-      if (!showTimePicker && inputWrapperRef.current) {
-         const rect = inputWrapperRef.current.getBoundingClientRect();
-         const spaceBelow = typeof window !== "undefined" ? window.innerHeight - rect.bottom : 0;
-         setOpenAbove(spaceBelow < PICKER_HEIGHT);
+   const handleClockClick = (e?: React.MouseEvent) => {
+      e?.stopPropagation();
+      e?.preventDefault();
+      if (showTimePicker) {
+         setShowTimePicker(false);
+         return;
       }
-      setShowTimePicker(!showTimePicker);
+      updatePickerPosition();
+      setShowTimePicker(true);
    };
+
+   const updatePickerPosition = useCallback(() => {
+      if (!inputWrapperRef.current || typeof window === "undefined") return;
+
+      const rect = inputWrapperRef.current.getBoundingClientRect();
+      const dialog = inputWrapperRef.current.closest('[role="dialog"]');
+      const containerBottom = dialog
+         ? dialog.getBoundingClientRect().bottom
+         : window.innerHeight;
+      const containerTop = dialog ? dialog.getBoundingClientRect().top : 0;
+      const spaceBelow = containerBottom - rect.bottom;
+      const spaceAbove = rect.top - containerTop;
+      const openAbove = spaceBelow < PICKER_HEIGHT && spaceAbove >= spaceBelow;
+
+      setPickerPosition({
+         left: rect.left,
+         width: rect.width,
+         ...(openAbove
+            ? { bottom: window.innerHeight - rect.top + 4 }
+            : { top: rect.bottom + 4 }),
+      });
+   }, []);
+
+   const getPortalContainer = useCallback((): HTMLElement => {
+      return typeof document !== "undefined" ? document.body : (null as unknown as HTMLElement);
+   }, []);
+
+   const handleClickOutside = useCallback((e: MouseEvent) => {
+      const target = e.target as Node;
+      if (inputWrapperRef.current?.contains(target)) return;
+      if (timePickerRef.current?.contains(target)) return;
+      setShowTimePicker(false);
+   }, []);
 
    const handleClearTime = (e: React.MouseEvent) => {
       e.stopPropagation();
@@ -172,24 +214,30 @@ const TimeInput: FC<{
       setShowTimePicker(false);
    };
 
-   const handleClickOutside = (e: MouseEvent) => {
-      if (timePickerRef.current && !timePickerRef.current.contains(e.target as Node)) {
-         setShowTimePicker(false);
-      }
-   };
-
-   // Add event listener for clicking outside
+   // Reposition picker on scroll/resize so it stays aligned in modals
    useEffect(() => {
-      if (showTimePicker) {
-         document.addEventListener("mousedown", handleClickOutside);
-      } else {
-         document.removeEventListener("mousedown", handleClickOutside);
-      }
+      if (!showTimePicker) return;
+
+      updatePickerPosition();
+      window.addEventListener("scroll", updatePickerPosition, true);
+      window.addEventListener("resize", updatePickerPosition);
 
       return () => {
-         document.removeEventListener("mousedown", handleClickOutside);
+         window.removeEventListener("scroll", updatePickerPosition, true);
+         window.removeEventListener("resize", updatePickerPosition);
       };
-   }, [showTimePicker]);
+   }, [showTimePicker, updatePickerPosition]);
+
+   // Close picker when clicking outside (use click so picker selections register first)
+   useEffect(() => {
+      if (!showTimePicker) return;
+
+      document.addEventListener("click", handleClickOutside, true);
+
+      return () => {
+         document.removeEventListener("click", handleClickOutside, true);
+      };
+   }, [showTimePicker, handleClickOutside]);
 
    // Generate arrays for scrollable columns with Arabic numerals
    const hours = useMemo(
@@ -217,10 +265,134 @@ const TimeInput: FC<{
          display: value,
       }));
    }, [lng]);
-   // const periods =
-   //     lng === "ar"
-   //         ? [moment().locale("ar").format("A"), moment().locale("ar").add(12, "hours").format("A")]
-   //         : ["AM", "PM"];
+
+   // Radix Dialog scroll-lock blocks wheel on body-portaled pickers; scroll manually.
+   const handleColumnWheel = useCallback((e: React.WheelEvent<HTMLDivElement>) => {
+      e.stopPropagation();
+      e.preventDefault();
+      e.currentTarget.scrollTop += e.deltaY;
+   }, []);
+
+   const pickerPanel = showTimePicker && pickerPosition ? (
+      <DismissableLayerBranch
+         ref={timePickerRef}
+         className="fixed z-[200] bg-popover text-popover-foreground border border-border rounded-lg shadow-custom-shadow overflow-hidden pointer-events-auto"
+         style={{
+            left: pickerPosition.left,
+            width: pickerPosition.width,
+            top: pickerPosition.top,
+            bottom: pickerPosition.bottom,
+         }}
+         onPointerDown={(e) => e.stopPropagation()}
+         onMouseDown={(e) => e.stopPropagation()}
+         onWheel={(e) => e.stopPropagation()}
+      >
+         {/* Header */}
+         <div className="px-4 py-3 border-b border-border bg-muted/30">
+            <div className="text-lg font-mono mt-1 text-foreground font-semibold">
+               {formatLocalizedTime(`${selectedHour}:${selectedMinute}`)}
+            </div>
+         </div>
+
+         {/* Time Picker Columns */}
+         <div
+            className={`flex min-h-0 bg-popover ${isRTL ? "flex-row-reverse" : ""}`}
+            style={{ height: "200px" }}
+         >
+            {/* Hours Column */}
+            <div
+               className="flex-1 min-h-0 overflow-y-auto theme-scrollbar overscroll-contain"
+               onWheel={handleColumnWheel}
+            >
+               {hours.map((hour) => (
+                  <div
+                     key={hour.value}
+                     className={`px-3 py-2 text-center cursor-pointer border-b border-border text-sm ${
+                        selectedHour === hour.value
+                           ? "bg-primary text-white font-medium"
+                           : "hover:bg-muted text-muted-foreground hover:text-foreground"
+                     }`}
+                     onMouseDown={(e) => e.stopPropagation()}
+                     onClick={() => setSelectedHour(hour.value)}
+                  >
+                     {hour.display}
+                  </div>
+               ))}
+            </div>
+
+            {/* Minutes Column */}
+            <div
+               className="flex-1 min-h-0 overflow-y-auto theme-scrollbar overscroll-contain border-l border-border"
+               onWheel={handleColumnWheel}
+            >
+               {minutes.map((minute) => (
+                  <div
+                     key={minute.value}
+                     className={`px-3 py-2 text-center cursor-pointer border-b border-border text-sm ${
+                        selectedMinute === minute.value
+                           ? "bg-primary text-white font-medium"
+                           : "hover:bg-muted text-muted-foreground hover:text-foreground"
+                     }`}
+                     onMouseDown={(e) => e.stopPropagation()}
+                     onClick={() => setSelectedMinute(minute.value)}
+                  >
+                     {minute.display}
+                  </div>
+               ))}
+            </div>
+
+            {/* AM/PM Column */}
+            <div
+               className="flex-1 min-h-0 overflow-y-auto theme-scrollbar overscroll-contain border-l border-border"
+               onWheel={handleColumnWheel}
+            >
+               {periods.map((period) => (
+                  <div
+                     key={period.value}
+                     className={`px-3 py-2 text-center cursor-pointer border-b border-border text-sm ${
+                        selectedPeriod === period.value
+                           ? "bg-primary text-white font-medium"
+                           : "hover:bg-muted text-muted-foreground hover:text-foreground"
+                     }`}
+                     onMouseDown={(e) => e.stopPropagation()}
+                     onClick={() => setSelectedPeriod(period.value)}
+                  >
+                     {period.display}
+                  </div>
+               ))}
+            </div>
+         </div>
+
+         {/* Footer Buttons */}
+         <div
+            className={`flex ${isRTL ? "flex-row-reverse" : ""} justify-between p-3 bg-muted/30 border-t border-border`}
+         >
+            <button
+               type="button"
+               onClick={handleClearTime}
+               className="px-4 py-1.5 text-sm font-medium text-destructive hover:bg-destructive/10 rounded-md transition-colors"
+            >
+               {t("date_time_picker.clear") || "CLEAR"}
+            </button>
+            <div className={`flex gap-2 ${isRTL ? "flex-row-reverse" : ""}`}>
+               <button
+                  type="button"
+                  onClick={handleCancel}
+                  className="px-4 py-1.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground rounded-md transition-colors"
+               >
+                  {t("date_time_picker.cancel") || "CANCEL"}
+               </button>
+               <button
+                  type="button"
+                  onClick={handleOK}
+                  className="px-4 py-1.5 text-sm font-medium text-primary dark:text-white hover:bg-primary/10 dark:hover:bg-white/10 rounded-md transition-colors"
+               >
+                  {t("date_time_picker.ok") || "OK"}
+               </button>
+            </div>
+         </div>
+      </DismissableLayerBranch>
+   ) : null;
 
    return (
       <div className="relative">
@@ -247,111 +419,17 @@ const TimeInput: FC<{
                   <X
                      className="w-4 h-4 text-muted-foreground cursor-pointer hover:text-red-500 transition-colors"
                      onClick={handleClearTime}
-                  // title="Clear time"
                   />
                )}
                <Clock
                   className="w-4 h-4 text-muted-foreground cursor-pointer hover:text-foreground transition-colors"
                   onClick={handleClockClick}
-               // title="Select time"
                />
             </div>
 
-            {showTimePicker && (
-               <div
-                  ref={timePickerRef}
-                  className={`absolute left-0 z-50 bg-popover text-popover-foreground border border-border rounded-lg shadow-custom-shadow overflow-hidden w-full ${openAbove ? "bottom-full mb-1" : "top-full mt-1"
-                     }`}
-               >
-                  {/* Header */}
-                  <div className="px-4 py-3 border-b border-border bg-muted/30">
-                     <div className="text-lg font-mono mt-1 text-foreground font-semibold">
-                        {formatLocalizedTime(`${selectedHour}:${selectedMinute}`)}
-                     </div>
-                  </div>
-
-                  {/* Time Picker Columns */}
-                  <div
-                     className={`flex bg-popover ${isRTL ? "flex-row-reverse" : ""}`}
-                     style={{ height: "200px" }}
-                  >
-                     {/* Hours Column */}
-                     <div className="flex-1 overflow-y-auto theme-scrollbar">
-                        {hours.map((hour) => (
-                           <div
-                              key={hour.value}
-                              className={`px-3 py-2 text-center cursor-pointer border-b border-border text-sm ${selectedHour === hour.value
-                                    ? "bg-primary text-white font-medium"
-                                    : "hover:bg-muted text-muted-foreground hover:text-foreground"
-                                 }`}
-                              onClick={() => setSelectedHour(hour.value)}
-                           >
-                              {hour.display}
-                           </div>
-                        ))}
-                     </div>
-
-                     {/* Minutes Column */}
-                     <div className="flex-1 overflow-y-auto theme-scrollbar border-l border-border">
-                        {minutes.map((minute) => (
-                           <div
-                              key={minute.value}
-                              className={`px-3 py-2 text-center cursor-pointer border-b border-border text-sm ${selectedMinute === minute.value
-                                    ? "bg-primary text-white font-medium"
-                                    : "hover:bg-muted text-muted-foreground hover:text-foreground"
-                                 }`}
-                              onClick={() => setSelectedMinute(minute.value)}
-                           >
-                              {minute.display}
-                           </div>
-                        ))}
-                     </div>
-
-                     {/* AM/PM Column */}
-                     <div className="flex-1 overflow-y-auto theme-scrollbar border-l border-border">
-                        {periods.map((period) => (
-                           <div
-                              key={period.value}
-                              className={`px-3 py-2 text-center cursor-pointer border-b border-border text-sm ${selectedPeriod === period.value
-                                    ? "bg-primary text-white font-medium"
-                                    : "hover:bg-muted text-muted-foreground hover:text-foreground"
-                                 }`}
-                              onClick={() => setSelectedPeriod(period.value)}
-                           >
-                              {period.display}
-                           </div>
-                        ))}
-                     </div>
-                  </div>
-
-                  {/* Footer Buttons */}
-                  <div
-                     className={`flex ${isRTL ? "flex-row-reverse" : ""
-                        } justify-between p-3 bg-muted/30 border-t border-border`}
-                  >
-                     <button
-                        onClick={handleClearTime}
-                        className="px-4 py-1.5 text-sm font-medium text-destructive hover:bg-destructive/10 rounded-md transition-colors"
-                     >
-                        {t("date_time_picker.clear") || "CLEAR"}
-                     </button>
-                     <div className={`flex gap-2 ${isRTL ? "flex-row-reverse" : ""}`}>
-                        <button
-                           onClick={handleCancel}
-                           className="px-4 py-1.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground rounded-md transition-colors"
-                        >
-                           {t("date_time_picker.cancel") || "CANCEL"}
-                        </button>
-                        <button
-                           onClick={handleOK}
-                           className="px-4 py-1.5 text-sm font-medium text-primary dark:text-white hover:bg-primary/10 dark:hover:bg-white/10 rounded-md transition-colors"
-                        >
-                           {t("date_time_picker.ok") || "OK"}
-                        </button>
-                     </div>
-                  </div>
-               </div>
-            )}
+            {typeof document !== "undefined" && pickerPanel
+               ? createPortal(pickerPanel, getPortalContainer())
+               : null}
          </div>
       </div>
    );

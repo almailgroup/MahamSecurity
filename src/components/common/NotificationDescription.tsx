@@ -1,6 +1,7 @@
 "use client";
 
 import { NotificationType, UserType } from "@/actions/clientCommon";
+import { getNotificationDescription } from "@/helpers/notificationMessageHelper";
 import moment from "moment";
 import { FC } from "react";
 import { useParams } from "next/navigation";
@@ -28,7 +29,7 @@ interface NotificationDescriptionProps {
 const NotificationDescription: FC<NotificationDescriptionProps> = ({ notification, userType }) => {
   const params = useParams() as { lng: string };
   const { lng } = params;
-  const { t } = useTranslation(lng, "validations");
+  const { t } = useTranslation(lng, ["validations", "translation"]);
 
   const getDescription = () => {
     if (!notification) return "";
@@ -178,19 +179,21 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({ notificatio
       }
 
       case NotificationType.SOS_RESPONSE: {
-        // Fallback text if the translation for `notification.sosResponse` doesn't exist yet
         const defaultText = `${senderName} replied to your SOS: ${notification?.message || ""}`;
-        const translatedText = t("notification.sosResponse", { sender: senderName, message: notification?.message || "" });
+        const translatedText = t("notification.sosResponse", {
+          sender: senderName,
+          message: notification?.message || "",
+        });
         return translatedText !== "notification.sosResponse" ? translatedText : defaultText;
       }
 
-      case NotificationType.ATTENDANCE_APPROVAL_REQUEST: {
-        return notification?.message || t("notification.attendanceApprovalRequest", { sender: senderName });
-      }
+      case NotificationType.ATTENDANCE_APPROVAL_REQUEST:
+      case NotificationType.ATTENDANCE_APPROVAL_GRANTED:
+      case NotificationType.MANUAL_ENTRY_REQUEST:
+      case NotificationType.MANUAL_ENTRY_APPROVED:
+      case NotificationType.MANUAL_ENTRY_REJECTED:
+        return getNotificationDescription(notification, t, userType);
 
-      case NotificationType.ATTENDANCE_APPROVAL_GRANTED: {
-        return notification?.message || t("notification.attendanceApprovalGranted", { sender: senderName });
-      }
       case NotificationType.PROFILE_UPDATE_REQUESTED:
       case NotificationType.PROFILE_UPDATE_APPROVED:
       case NotificationType.PROFILE_UPDATE_REJECTED:

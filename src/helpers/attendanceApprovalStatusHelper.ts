@@ -42,11 +42,30 @@ export function getEffectiveApprovalStatus(
     >
 ) {
     if (row.effectiveStatus != null) return row.effectiveStatus;
-    const { siteStatus, companyStatus } = getApprovalActorStatus(row);
-    if (companyStatus !== AttendanceApprovalStatus.PENDING) {
-        return companyStatus;
+    return resolveEffectiveApprovalStatus(getApprovalActorStatus(row));
+}
+
+/**
+ * Final status until company acts: company decision wins once company has approved/rejected.
+ * | Site      | Company   | Effective |
+ * | Pending   | Pending   | Pending   |
+ * | Approved  | Pending   | Approved  |
+ * | Rejected  | Pending   | Rejected  |
+ * | Pending   | Approved  | Approved  |
+ * | Pending   | Rejected  | Rejected  |
+ * | Approved  | Approved  | Approved  |
+ * | Approved  | Rejected  | Rejected  |
+ * | Rejected  | Approved  | Approved  |
+ * | Rejected  | Rejected  | Rejected  |
+ */
+export function resolveEffectiveApprovalStatus(actor: {
+    siteStatus: AttendanceApprovalStatus;
+    companyStatus: AttendanceApprovalStatus;
+}): AttendanceApprovalStatus {
+    if (actor.companyStatus !== AttendanceApprovalStatus.PENDING) {
+        return actor.companyStatus;
     }
-    return siteStatus;
+    return actor.siteStatus;
 }
 
 export function canSiteActOnApproval(row: AttendanceApprovalPayload) {

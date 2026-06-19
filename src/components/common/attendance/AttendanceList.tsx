@@ -13,10 +13,6 @@ import Loading2 from "../loader2";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { sitesList } from "@/actions/siteAction";
 import { getGuardList, getProfile } from "@/actions/authAction";
-import AttendanceCreateModal from "@/modals/AttendanceCreateModal";
-import ManualAttendanceApprovalPromptModal, {
-  ManualAttendanceApprovalRequestSummary,
-} from "@/modals/ManualAttendanceApprovalPromptModal";
 import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
@@ -52,12 +48,6 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
   const { permissions } = permissionProvider();
   const companyTimezone = adminData?.attendanceTimezone;
 
-  const [openAttendanceModal, setOpenAttendanceModal] = useState(false);
-  const [editAttendanceData, setEditAttendanceData] = useState<AttendanceData | null>(null);
-  const [approvalPromptOpen, setApprovalPromptOpen] = useState(false);
-  const [manualApprovalRequests, setManualApprovalRequests] = useState<
-    ManualAttendanceApprovalRequestSummary[]
-  >([]);
   const [startYear, setStartYear] = useState<number | null>(null);
   const [startMonthIndex, setStartMonthIndex] = useState(""); // createdAt month (0-indexed)
   const currentYear = moment().year();
@@ -275,10 +265,6 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
     }
   };
 
-  const handleAttendanceModalClose = () => {
-    setOpenAttendanceModal(false);
-    setEditAttendanceData(null);
-  };
 
   // Calculate total pages
   const totalPages = Math.ceil(total / limit);
@@ -518,32 +504,6 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
 
           {/* Pagination */}
           <Pagination />
-          {openAttendanceModal && (
-            <AttendanceCreateModal
-              open={openAttendanceModal}
-              close={handleAttendanceModalClose}
-              editData={editAttendanceData}
-              t={t}
-              lng={lng}
-              onApprovalRequired={(requests) => {
-                setManualApprovalRequests(requests);
-                setApprovalPromptOpen(true);
-              }}
-            />
-          )}
-          {approvalPromptOpen && (
-            <ManualAttendanceApprovalPromptModal
-              open={approvalPromptOpen}
-              close={() => {
-                setApprovalPromptOpen(false);
-                setManualApprovalRequests([]);
-              }}
-              approvalRequests={manualApprovalRequests}
-              userType={adminData?.userType}
-              companyTimezone={companyTimezone}
-              t={t}
-            />
-          )}
         </CardContent>
       </div>
     </Card>
