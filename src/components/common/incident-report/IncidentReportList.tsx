@@ -34,7 +34,6 @@ import {
 } from "./incidentReportStatus";
 import { resolveSiteCompanyId, resolveSiteCompanyName } from "./incidentReportAddress";
 import { resolveIncidentReportMutationErrorMessage } from "./incidentReportMutationErrors";
-import { resolveIncidentReportResponse } from "@/lib/incidentReportResponseModel";
 
 interface IncidentReportListProps {
     t: (key: string) => string;
@@ -434,7 +433,9 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
             id: "actions",
             header: t("general_module.action"),
             cell: ({ row }) => {
-                const responseData = resolveIncidentReportResponse(row.original, isSiteContext);
+                const responseData = isSiteContext
+                    ? row.original.siteResponse
+                    : row.original.companyResponse;
                 const hasResponse = hasIncidentReportResponse(responseData);
                 const canManageResponse = canManageIncidentReportResponse(row.original);
                 const canEdit = canEditSiteIncidentReport({

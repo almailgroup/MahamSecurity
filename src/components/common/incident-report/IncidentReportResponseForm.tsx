@@ -32,15 +32,34 @@ import { IncidentReportResponseValidationSchema } from "@/validation/validations
 import { uploadS3File } from "@/helpers/uploadImageHelper";
 import { isIncidentResponseStatusRevertToPending } from "@/actions/incidentReportPermissions";
 import { resolveIncidentReportMutationErrorMessage } from "./incidentReportMutationErrors";
-import { resolveIncidentReportMutationErrorMessage } from "./incidentReportMutationErrors";
-import {
-    buildIncidentReportResponseDocumentPayload,
-    formatIncidentReportResponseDocuments,
-    getIncidentResponseActionOptions,
-    isIncidentResponseActionEditable,
-    resolveIncidentResponseActionValue,
-} from "@/lib/incidentReportResponseModel";
-import { hasIncidentReportResponse } from "./incidentReportStatus";
+import { getIncidentActionOptionsForResponse, hasIncidentReportResponse } from "./incidentReportStatus";
+
+const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
+
+const formatResponseDocuments = (documents?: IncidentReportResponse["document"]) => {
+    if (!documents?.length) {
+        return [];
+    }
+
+    return documents.map((doc: any) => {
+        if (typeof doc === "string") {
+            return {
+                path: `${BASE_URL}/${doc}`,
+                name: doc.split("/").pop() || doc,
+                url: doc,
+            };
+        }
+
+        const fileKey = doc.url || doc.fileUrl || doc.path;
+        return {
+            path: fileKey?.startsWith("http") ? fileKey : `${BASE_URL}/${fileKey}`,
+            name: doc.name,
+            _id: doc._id,
+            url: fileKey,
+            type: doc.type || doc.fileType,
+        };
+    });
+};
 
 interface IncidentReportResponseFormProps {
     incidentReportId: string;
@@ -58,9 +77,8 @@ const IncidentReportResponseForm = ({
     onSuccess,
 }: IncidentReportResponseFormProps) => {
     const [btnLoading, setBtnLoading] = useState(false);
+    const actionOptions = getIncidentActionOptionsForResponse(t);
     const isEditing = hasIncidentReportResponse(responseData);
-    const isActionEditable = isIncidentResponseActionEditable(responseData);
-    const actionOptions = getIncidentResponseActionOptions(t, responseData);
 
     const { mutateAsync: submitAddResponseApi } = useMutation(
         async (data: AddIncidentReportResponsePayload) => addIncidentReportResponseApi(data, isSiteContext)
@@ -72,9 +90,9 @@ const IncidentReportResponseForm = ({
 
     const initialValues = useMemo(
         () => ({
-            action: resolveIncidentResponseActionValue(responseData),
+            action: responseData?.action ? String(responseData.action) : "",
             response: responseData?.response || "",
-            document: formatIncidentReportResponseDocuments(responseData?.document),
+            document: formatResponseDocuments(responseData?.document),
             removeDocument: [] as string[],
         }),
         [responseData]
@@ -98,18 +116,20 @@ const IncidentReportResponseForm = ({
 
             try {
                 let uploadedFileObjects: any[] = [];
-                const { newFiles, formattedExistingFiles } = buildIncidentReportResponseDocumentPayload(
-                    values.document
+                const newFiles = values.document.filter((item: any) => item.file && item.file instanceof File);
+                const existingFiles = values.document.filter(
+                    (item: any) => !(item.file && item.file instanceof File)
                 );
+                const filesToUpload = newFiles.map((item: any) => item.file);
 
-                if (newFiles.length > 0) {
+                if (filesToUpload.length > 0) {
                     try {
-                        const uploadedFiles = await uploadS3File(newFiles, "document");
+                        const uploadedFiles = await uploadS3File(filesToUpload, "document");
 
                         uploadedFileObjects = uploadedFiles.map((uploaded: any, index: number) => ({
-                            name: newFiles[index].name,
-                            size: newFiles[index].size,
-                            type: newFiles[index].type,
+                            name: filesToUpload[index].name,
+                            size: filesToUpload[index].size,
+                            type: filesToUpload[index].type,
                             url: uploaded.path,
                         }));
                     } catch (uploadError: any) {
@@ -118,6 +138,25 @@ const IncidentReportResponseForm = ({
                         return;
                     }
                 }
+
+                const formattedExistingFiles = existingFiles
+                    .map((file: any) => {
+                        const rawUrl =
+                            file.url ||
+                            file.fileUrl ||
+                            (file.path && !file.path.startsWith("blob:")
+                                ? file.path.replace(`${BASE_URL}/`, "")
+                                : "");
+
+                        return {
+                            name: file.name,
+                            size: file.size,
+                            type: file.type,
+                            url: rawUrl,
+                            ...(file._id ? { _id: file._id } : {}),
+                        };
+                    })
+                    .filter((file) => Boolean(file.url));
 
                 const combinedDocuments = [...formattedExistingFiles, ...uploadedFileObjects];
 
@@ -215,11 +254,7 @@ const IncidentReportResponseForm = ({
                         {t("incident_report.action")}
                         <span className="text-red-600">*</span>
                     </label>
-                    <Select
-                        value={values.action}
-                        onValueChange={(value) => setFieldValue("action", value)}
-                        disabled={!isActionEditable}
-                    >
+                    <Select value={values.action} onValueChange={(value) => setFieldValue("action", value)}>
                         <SelectTrigger className="input-class h-10 text-sm">
                             <SelectValue placeholder={t("incident_report.select_action")} />
                         </SelectTrigger>
