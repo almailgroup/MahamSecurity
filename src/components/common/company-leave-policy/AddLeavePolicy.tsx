@@ -954,7 +954,10 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
             </Card>
 
             <Dialog open={leaveTypeModalOpen} onOpenChange={(open) => !open && handleCloseModal()}>
-                <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+                <DialogContent
+                    className="max-w-3xl max-h-[90vh] overflow-y-auto"
+                    onPointerDownOutside={(e) => e.preventDefault()}
+                >
                     <DialogHeader>
                         <DialogTitle>
                             {editingLeaveTypeIndex !== null
