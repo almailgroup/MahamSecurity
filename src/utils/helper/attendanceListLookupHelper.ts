@@ -214,11 +214,11 @@ export const attendanceRecordsLookupPipeline: Record<string, unknown>[] = [
           $project: {
             _id: 1,
             type: 1,
-            status: 1,
             siteStatus: 1,
             companyStatus: 1,
             rejectionActionType: 1,
             penaltyAmount: 1,
+            rejectionReason: 1,
           },
         },
       ],
@@ -260,7 +260,7 @@ export const attendanceRecordsLookupPipeline: Record<string, unknown>[] = [
           {
             $and: [
               { $ne: ["$checkInApprovalRequest", null] },
-              { $eq: ["$checkInApprovalRequest.status", AttendanceApprovalStatus.REJECTED] },
+              { $eq: ["$checkInApprovalRequest.companyStatus", AttendanceApprovalStatus.REJECTED] },
               { $ne: ["$checkInApprovalRequest.rejectionActionType", null] },
             ],
           },
@@ -273,7 +273,7 @@ export const attendanceRecordsLookupPipeline: Record<string, unknown>[] = [
           {
             $and: [
               { $ne: ["$checkOutApprovalRequest", null] },
-              { $eq: ["$checkOutApprovalRequest.status", AttendanceApprovalStatus.REJECTED] },
+              { $eq: ["$checkOutApprovalRequest.companyStatus", AttendanceApprovalStatus.REJECTED] },
               { $ne: ["$checkOutApprovalRequest.rejectionActionType", null] },
             ],
           },

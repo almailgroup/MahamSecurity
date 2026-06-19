@@ -13,7 +13,6 @@ export interface attendanceApprovalModelDoc {
   siteId: mongoose.Types.ObjectId;
   schedulingId: mongoose.Types.ObjectId;
   type: AttendanceApprovalType;
-  status: AttendanceApprovalStatus;
   siteStatus?: AttendanceApprovalStatus;
   companyStatus?: AttendanceApprovalStatus;
   scheduledTime: Date;
@@ -65,11 +64,6 @@ const attendanceApprovalSchema = new Schema<attendanceApprovalModelDoc>(
       enum: AttendanceApprovalType,
       required: true,
     },
-    status: {
-      type: Number,
-      enum: AttendanceApprovalStatus,
-      default: AttendanceApprovalStatus.PENDING,
-    },
     siteStatus: {
       type: Number,
       enum: AttendanceApprovalStatus,
@@ -119,8 +113,8 @@ const attendanceApprovalSchema = new Schema<attendanceApprovalModelDoc>(
   { timestamps: true }
 );
 
-attendanceApprovalSchema.index({ companyId: 1, status: 1, isDeleted: 1 });
-attendanceApprovalSchema.index({ siteId: 1, status: 1, isDeleted: 1 });
+attendanceApprovalSchema.index({ companyId: 1, companyStatus: 1, isDeleted: 1 });
+attendanceApprovalSchema.index({ siteId: 1, siteStatus: 1, isDeleted: 1 });
 attendanceApprovalSchema.index({ attendanceId: 1 });
 attendanceApprovalSchema.index({ shiftRejectionId: 1 });
 

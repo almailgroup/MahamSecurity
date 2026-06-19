@@ -11,6 +11,7 @@ import {
   AttendanceShiftHistoryEventType,
 } from "../enum";
 import { isCheckOutApprovalType } from "./attendanceApprovalTypeHelper";
+import { hydrateApprovalActorStatuses } from "./attendanceApprovalStatusHelper";
 
 export type ShiftActionConflict = {
   approvalRequestId: string;
@@ -58,6 +59,8 @@ export function formatRejectionActionLabel(
 }
 
 export function formatApprovalRequestActionLabel(approval: {
+  companyStatus?: number;
+  siteStatus?: number;
   status?: number;
   type?: number;
   rejectionActionType?: number | null;
@@ -65,16 +68,23 @@ export function formatApprovalRequestActionLabel(approval: {
   siteApprovedAt?: Date | null;
   companyApprovedAt?: Date | null;
 }): string {
-  if (approval.status === AttendanceApprovalStatus.APPROVED) {
+  const companyStatus =
+    approval.companyStatus ??
+    (approval.status === AttendanceApprovalStatus.APPROVED ||
+    approval.status === AttendanceApprovalStatus.REJECTED
+      ? approval.status
+      : AttendanceApprovalStatus.PENDING);
+
+  if (companyStatus === AttendanceApprovalStatus.APPROVED) {
     return "Approved";
   }
-  if (approval.status === AttendanceApprovalStatus.REJECTED) {
+  if (companyStatus === AttendanceApprovalStatus.REJECTED) {
     return formatRejectionActionLabel(
       approval.rejectionActionType,
       approval.penaltyAmount
     );
   }
-  if (approval.siteApprovedAt || approval.companyApprovedAt) {
+  if (approval.siteApprovedAt || approval.siteStatus === AttendanceApprovalStatus.APPROVED) {
     return "Partially Approved";
   }
   if (isCheckOutApprovalType(approval.type ?? 0)) {
@@ -245,16 +255,23 @@ export async function buildShiftActionContext(
       approval.companyApprovedAt ??
       approval.siteApprovedAt ??
       approval.actualTime;
+    const meta = hydrateApprovalActorStatuses(approval);
     const performerId =
       approval.rejectedBy ?? approval.companyApprovedBy ?? approval.siteApprovedBy;
     return {
       approvalRequestId: String(approval._id),
       requestLabel: requestOrdinalLabel(index),
       requestNumber: requestOrdinalNumber(index),
-      actionLabel: formatApprovalRequestActionLabel(approval),
+      actionLabel: formatApprovalRequestActionLabel({
+        ...approval,
+        companyStatus: meta.companyStatus,
+        siteStatus: meta.siteStatus,
+      }),
       performedByName: performerId ? performerMap.get(String(performerId)) : undefined,
       performedAt,
-      status: approval.status,
+      status: meta.companyStatus,
+      companyStatus: meta.companyStatus,
+      siteStatus: meta.siteStatus,
       type: approval.type,
       rejectionActionType: approval.rejectionActionType ?? null,
       penaltyAmount: approval.penaltyAmount ?? null,
@@ -271,6 +288,8 @@ export async function buildShiftActionContext(
         item.status === AttendanceApprovalStatus.APPROVED ||
         item.status === AttendanceApprovalStatus.REJECTED ||
         approval.siteApprovedAt ||
+        approval.siteStatus === AttendanceApprovalStatus.APPROVED ||
+        approval.siteStatus === AttendanceApprovalStatus.REJECTED ||
         approval.companyApprovedAt ||
         firstHistoryByRequestId.has(item.approvalRequestId)
       );
@@ -448,6 +467,119 @@ export async function listShiftActionHistory(params: {
   return enriched.sort((a, b) => a.requestOrder - b.requestOrder);
 }
 
+function buildSyntheticSiteStepHistoryEntries(
+  approval: {
+    _id: unknown;
+    type: number;
+    siteStatus?: number | null;
+    companyStatus?: number | null;
+    siteApprovedBy?: mongoose.Types.ObjectId | null;
+    siteApprovedAt?: Date | null;
+    rejectedBy?: mongoose.Types.ObjectId | null;
+    rejectedAt?: Date | null;
+    rejectionReason?: string | null;
+    rejectionActionType?: number | null;
+    penaltyAmount?: number | null;
+  },
+  requestMeta: { requestLabel: string; requestType: number; requestOrder: number },
+  performerMap: Map<string, string>,
+  persistedEntries: Array<{ newStatus?: number | null }>
+) {
+  const meta = hydrateApprovalActorStatuses(approval);
+  const approvalRequestId = String(approval._id);
+  const entries: Array<Record<string, unknown>> = [];
+  const hasPersistedApprove = persistedEntries.some(
+    (entry) => entry.newStatus === AttendanceApprovalStatus.APPROVED
+  );
+  const hasPersistedReject = persistedEntries.some(
+    (entry) => entry.newStatus === AttendanceApprovalStatus.REJECTED
+  );
+
+  if (
+    !hasPersistedApprove &&
+    meta.siteStatus === AttendanceApprovalStatus.APPROVED &&
+    approval.siteApprovedAt
+  ) {
+    const row = {
+      previousStatus: AttendanceApprovalStatus.PENDING,
+      newStatus: AttendanceApprovalStatus.APPROVED,
+    };
+    entries.push({
+      _id: `site-approve-${approvalRequestId}`,
+      approvalRequestId,
+      performedAt: approval.siteApprovedAt,
+      performedBy: approval.siteApprovedBy,
+      performedByName: approval.siteApprovedBy
+        ? performerMap.get(String(approval.siteApprovedBy)) ?? "Unknown"
+        : "Unknown",
+      remark: null,
+      ...row,
+      previousActionLabel: formatHistoryActionLabel(row, "previous"),
+      newActionLabel: formatHistoryActionLabel(row, "new"),
+      requestLabel: requestMeta.requestLabel,
+      requestType: requestMeta.requestType,
+      requestOrder: requestMeta.requestOrder,
+    });
+  }
+
+  if (
+    !hasPersistedReject &&
+    meta.siteStatus === AttendanceApprovalStatus.REJECTED &&
+    approval.rejectedAt &&
+    approval.rejectionActionType != null
+  ) {
+    const row = {
+      previousStatus: AttendanceApprovalStatus.PENDING,
+      newStatus: AttendanceApprovalStatus.REJECTED,
+      newRejectionActionType: approval.rejectionActionType,
+      newPenaltyAmount: approval.penaltyAmount ?? null,
+    };
+    entries.push({
+      _id: `site-reject-${approvalRequestId}`,
+      approvalRequestId,
+      performedAt: approval.rejectedAt,
+      performedBy: approval.rejectedBy,
+      performedByName: approval.rejectedBy
+        ? performerMap.get(String(approval.rejectedBy)) ?? "Unknown"
+        : "Unknown",
+      remark: approval.rejectionReason ?? null,
+      ...row,
+      previousActionLabel: formatHistoryActionLabel(row, "previous"),
+      newActionLabel: formatHistoryActionLabel(row, "new"),
+      requestLabel: requestMeta.requestLabel,
+      requestType: requestMeta.requestType,
+      requestOrder: requestMeta.requestOrder,
+    });
+  }
+
+  return entries;
+}
+
+function mergeHistoryEntries<T extends { _id: unknown; performedAt: Date | string; newStatus?: number | null; newRejectionActionType?: number | null }>(
+  persisted: T[],
+  synthetic: T[]
+): T[] {
+  const merged = [...persisted];
+
+  for (const entry of synthetic) {
+    const entryTime = new Date(entry.performedAt).getTime();
+    const duplicate = merged.some((existing) => {
+      if (String(existing._id) === String(entry._id)) return true;
+      const existingTime = new Date(existing.performedAt).getTime();
+      return (
+        Math.abs(existingTime - entryTime) < 1000 &&
+        existing.newStatus === entry.newStatus &&
+        (existing.newRejectionActionType ?? null) === (entry.newRejectionActionType ?? null)
+      );
+    });
+    if (!duplicate) merged.push(entry);
+  }
+
+  return merged.sort(
+    (a, b) => new Date(String(a.performedAt)).getTime() - new Date(String(b.performedAt)).getTime()
+  );
+}
+
 export async function listShiftActionHistoryGroupedByRequest(params: {
   guardId: mongoose.Types.ObjectId | string;
   schedulingId: mongoose.Types.ObjectId | string;
@@ -475,17 +607,41 @@ export async function listShiftActionHistoryGroupedByRequest(params: {
   );
 
   const requestMetaById = buildRequestMetaById(approvals);
-  const performerMap = await resolvePerformerNames(rows.map((row) => row.performedBy));
+  const performerIds: mongoose.Types.ObjectId[] = [
+    ...rows.map((row) => row.performedBy),
+    ...approvals.flatMap((approval) =>
+      [approval.rejectedBy, approval.siteApprovedBy, approval.companyApprovedBy].filter(
+        (id): id is mongoose.Types.ObjectId => id != null
+      )
+    ),
+  ];
+  const performerMap = await resolvePerformerNames(performerIds);
   const enrichedAll = rows.map((row) => enrichHistoryRow(row, requestMetaById, performerMap));
 
   return approvals.map((approval, index) => {
     const approvalRequestId = String(approval._id);
+    const requestMeta = requestMetaById.get(approvalRequestId) ?? {
+      requestLabel: requestOrdinalLabel(index),
+      requestType: approval.type,
+      requestOrder: index,
+    };
+    const persistedEntries = enrichedAll.filter(
+      (entry) => entry.approvalRequestId === approvalRequestId
+    );
+    const syntheticSiteEntries = buildSyntheticSiteStepHistoryEntries(
+      approval,
+      requestMeta,
+      performerMap,
+      persistedEntries
+    );
+    const entries = mergeHistoryEntries(persistedEntries, syntheticSiteEntries);
+
     return {
       approvalRequestId,
-      requestLabel: requestOrdinalLabel(index),
+      requestLabel: requestMeta.requestLabel,
       requestNumber: requestOrdinalNumber(index),
       requestType: approval.type,
-      entries: enrichedAll.filter((entry) => entry.approvalRequestId === approvalRequestId),
+      entries,
     };
   });
 }
