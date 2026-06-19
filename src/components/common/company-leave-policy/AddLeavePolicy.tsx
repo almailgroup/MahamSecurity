@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation } from "react-query";
 import { toast } from "react-toastify";
@@ -144,6 +144,25 @@ const formatNoticeRulePillLabel = (
         .replace("{{leaveDays}}", String(leaveDays))
         .replace("{{applyBeforeDays}}", String(applyBeforeDays));
 
+const cloneAdvanceNoticeDays = (rules: AdvanceNoticeDay[]): AdvanceNoticeDay[] =>
+    rules.map((rule) => ({ ...rule }));
+
+const isDuplicateNoticeRule = (
+    rules: AdvanceNoticeDay[],
+    leaveDays: number,
+    applyBeforeDays: number,
+    excludeIndex?: number
+) =>
+    rules.some((rule, index) => {
+        if (excludeIndex !== undefined && index === excludeIndex) {
+            return false;
+        }
+        return (
+            Number(rule.leaveDays) === Number(leaveDays) &&
+            Number(rule.applyBeforeDays) === Number(applyBeforeDays)
+        );
+    });
+
 const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
     const { navigateTo } = useAppNavigation();
     const [btnLoading, setBtnLoading] = useState(false);
@@ -160,6 +179,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
     const [savedNoticeRowErrors, setSavedNoticeRowErrors] = useState<
         Record<number, { leaveDays?: string; applyBeforeDays?: string }>
     >({});
+    const advanceNoticeDaysRef = useRef<AdvanceNoticeDay[]>([]);
     const [yearTypeCheckLoading, setYearTypeCheckLoading] = useState(false);
     const [yearTypeChecked, setYearTypeChecked] = useState(false);
     const [yearTypeExists, setYearTypeExists] = useState(false);
@@ -239,6 +259,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
 
     const resetLeaveTypeForm = useCallback(() => {
         const empty = emptyLeaveTypeForm();
+        advanceNoticeDaysRef.current = [];
         leaveTypeFormik.resetForm({
             values: empty,
             touched: {},
@@ -333,6 +354,9 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                 true
             )
             .then(() => {
+                advanceNoticeDaysRef.current = isRequired
+                    ? cloneAdvanceNoticeDays(leaveTypeFormik.values.advanceNoticeDays)
+                    : [];
                 leaveTypeFormik.setFieldTouched("advanceNoticeRequired", true, false);
                 leaveTypeFormik.setFieldError("advanceNoticeRequired", undefined);
                 if (!isRequired) {
@@ -358,6 +382,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         setNoticeApplyBeforeInput("");
         setNoticeInputErrors({});
         setSavedNoticeRowErrors({});
+        advanceNoticeDaysRef.current = cloneAdvanceNoticeDays(values.advanceNoticeDays);
         leaveTypeFormik.resetForm({
             values,
             touched: {},
@@ -486,8 +511,10 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
             return;
         }
 
-        const isDuplicate = leaveTypeFormik.values.advanceNoticeDays.some(
-            (rule) => rule.leaveDays === leaveDays && rule.applyBeforeDays === applyBeforeDays
+        const isDuplicate = isDuplicateNoticeRule(
+            advanceNoticeDaysRef.current,
+            leaveDays,
+            applyBeforeDays
         );
 
         if (isDuplicate) {
@@ -500,9 +527,10 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
 
         setNoticeInputErrors({});
         const updated = [
-            ...leaveTypeFormik.values.advanceNoticeDays,
+            ...advanceNoticeDaysRef.current,
             { leaveDays, applyBeforeDays },
         ];
+        advanceNoticeDaysRef.current = cloneAdvanceNoticeDays(updated);
         leaveTypeFormik.setFieldValue("advanceNoticeDays", updated);
         if (modalSubmitAttempted) {
             leaveTypeFormik.setFieldTouched("advanceNoticeDays", true);
@@ -513,7 +541,8 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
     };
 
     const handleRemoveNoticeRule = (index: number) => {
-        const updated = leaveTypeFormik.values.advanceNoticeDays.filter((_, i) => i !== index);
+        const updated = advanceNoticeDaysRef.current.filter((_, i) => i !== index);
+        advanceNoticeDaysRef.current = cloneAdvanceNoticeDays(updated);
         leaveTypeFormik.setFieldValue("advanceNoticeDays", updated);
         if (modalSubmitAttempted) {
             leaveTypeFormik.setFieldTouched("advanceNoticeDays", true);
@@ -526,9 +555,10 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         field: "leaveDays" | "applyBeforeDays",
         value: string
     ) => {
-        const updated = [...leaveTypeFormik.values.advanceNoticeDays];
+        const updated = [...advanceNoticeDaysRef.current];
         const numericValue = field === "leaveDays" ? parseFloat(value) : parseInt(value, 10);
         updated[index] = { ...updated[index], [field]: isNaN(numericValue) ? 0 : numericValue };
+        advanceNoticeDaysRef.current = cloneAdvanceNoticeDays(updated);
         leaveTypeFormik.setFieldValue("advanceNoticeDays", updated);
         if (modalSubmitAttempted) {
             leaveTypeFormik.setFieldTouched("advanceNoticeDays", true);
@@ -538,6 +568,17 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
             updated[index].leaveDays,
             updated[index].applyBeforeDays
         );
+        if (
+            isDuplicateNoticeRule(
+                updated,
+                updated[index].leaveDays,
+                updated[index].applyBeforeDays,
+                index
+            )
+        ) {
+            rowErrors.leaveDays = t("leavePolicy1.notice_rule_duplicate");
+            rowErrors.applyBeforeDays = t("leavePolicy1.notice_rule_duplicate");
+        }
         setSavedNoticeRowErrors((prev) => ({
             ...prev,
             [index]: rowErrors,
@@ -551,8 +592,15 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         }
         const rowErrors: Record<number, { leaveDays?: string; applyBeforeDays?: string }> = {};
         let hasError = false;
-        leaveTypeFormik.values.advanceNoticeDays.forEach((rule, index) => {
+        const seen = new Set<string>();
+        advanceNoticeDaysRef.current.forEach((rule, index) => {
             const errors = validateNoticeRow(rule.leaveDays, rule.applyBeforeDays);
+            const duplicateKey = `${Number(rule.leaveDays)}-${Number(rule.applyBeforeDays)}`;
+            if (seen.has(duplicateKey)) {
+                errors.leaveDays = t("leavePolicy1.notice_rule_duplicate");
+                errors.applyBeforeDays = t("leavePolicy1.notice_rule_duplicate");
+            }
+            seen.add(duplicateKey);
             if (errors.leaveDays || errors.applyBeforeDays) {
                 rowErrors[index] = errors;
                 hasError = true;
