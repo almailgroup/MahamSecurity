@@ -249,7 +249,7 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
         },
         {
             enabled: !!contextId,
-            refetchOnWindowFocus: isSiteUser,
+            refetchOnWindowFocus: isSiteUser && !openResponseModal,
         }
     );
 

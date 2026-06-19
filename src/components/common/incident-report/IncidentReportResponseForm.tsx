@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation } from "react-query";
 import { Loader } from "lucide-react";
@@ -34,6 +34,31 @@ import { getIncidentActionOptions, hasIncidentReportResponse } from "./incidentR
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
+const formatResponseDocuments = (documents?: IncidentReportResponse["document"]) => {
+    if (!documents?.length) {
+        return [];
+    }
+
+    return documents.map((doc: any) => {
+        if (typeof doc === "string") {
+            return {
+                path: `${BASE_URL}/${doc}`,
+                name: doc.split("/").pop() || doc,
+                url: doc,
+            };
+        }
+
+        const fileKey = doc.url || doc.fileUrl || doc.path;
+        return {
+            path: fileKey?.startsWith("http") ? fileKey : `${BASE_URL}/${fileKey}`,
+            name: doc.name,
+            _id: doc._id,
+            url: fileKey,
+            type: doc.type || doc.fileType,
+        };
+    });
+};
+
 interface IncidentReportResponseFormProps {
     incidentReportId: string;
     isSiteContext: boolean;
@@ -61,14 +86,19 @@ const IncidentReportResponseForm = ({
         async (data: AddIncidentReportResponsePayload) => updateIncidentReportResponseApi(data, isSiteContext)
     );
 
-    const formik = useFormik({
-        enableReinitialize: true,
-        initialValues: {
+    const initialValues = useMemo(
+        () => ({
             action: responseData?.action ? String(responseData.action) : "",
             response: responseData?.response || "",
-            document: [] as any[],
+            document: formatResponseDocuments(responseData?.document),
             removeDocument: [] as string[],
-        },
+        }),
+        [responseData]
+    );
+
+    const formik = useFormik({
+        enableReinitialize: true,
+        initialValues,
         validateOnBlur: false,
         validate: createZodValidator(IncidentReportResponseValidationSchema(t)),
         onSubmit: async (values) => {
@@ -78,7 +108,7 @@ const IncidentReportResponseForm = ({
                 let uploadedFileObjects: any[] = [];
                 const newFiles = values.document.filter((item: any) => item.file && item.file instanceof File);
                 const existingFiles = values.document.filter(
-                    (item: any) => (!item.file || !(item.file instanceof File)) && item._id
+                    (item: any) => !(item.file && item.file instanceof File)
                 );
                 const filesToUpload = newFiles.map((item: any) => item.file);
 
@@ -99,13 +129,24 @@ const IncidentReportResponseForm = ({
                     }
                 }
 
-                const formattedExistingFiles = existingFiles.map((file: any) => ({
-                    name: file.name,
-                    size: file.size,
-                    type: file.type,
-                    url: file.url || file.fileUrl || file.path?.replace(`${BASE_URL}/`, ""),
-                    _id: file._id,
-                }));
+                const formattedExistingFiles = existingFiles
+                    .map((file: any) => {
+                        const rawUrl =
+                            file.url ||
+                            file.fileUrl ||
+                            (file.path && !file.path.startsWith("blob:")
+                                ? file.path.replace(`${BASE_URL}/`, "")
+                                : "");
+
+                        return {
+                            name: file.name,
+                            size: file.size,
+                            type: file.type,
+                            url: rawUrl,
+                            ...(file._id ? { _id: file._id } : {}),
+                        };
+                    })
+                    .filter((file) => Boolean(file.url));
 
                 const combinedDocuments = [...formattedExistingFiles, ...uploadedFileObjects];
 
@@ -142,32 +183,7 @@ const IncidentReportResponseForm = ({
         },
     });
 
-    useEffect(() => {
-        if (responseData?.document && responseData.document.length > 0) {
-            const formattedImages = responseData.document.map((doc: any) => {
-                if (typeof doc === "string") {
-                    return {
-                        path: `${BASE_URL}/${doc}`,
-                        name: doc.split("/").pop() || doc,
-                        url: doc,
-                    };
-                }
-
-                const fileKey = doc.url || doc.fileUrl || doc.path;
-                return {
-                    path: `${BASE_URL}/${fileKey}`,
-                    name: doc.name,
-                    _id: doc._id,
-                    url: fileKey,
-                    type: doc.type || doc.fileType,
-                };
-            });
-
-            formik.setFieldValue("document", formattedImages);
-        }
-    }, [responseData]);
-
-    const handleFileChange = async (files: File[]) => {
+    const handleFileChange = (files: File[]) => {
         if (files.length === 0) return;
 
         const selectedFiles = formik.values.document || [];
@@ -290,7 +306,7 @@ const IncidentReportResponseForm = ({
                             {isEditing ? t("common.update") : t("common.submit")}
                         </>
                     ) : isEditing ? (
-                        t("incident_report.edit_response")
+                        t("incident_report.update_response")
                     ) : (
                         t("incident_report.add_response")
                     )}

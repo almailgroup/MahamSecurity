@@ -59,6 +59,7 @@ const IncidentReportResponseModal = ({
                         </p>
                     ) : (
                         <IncidentReportResponseForm
+                            key={`${report._id}-${isSiteContext ? "site" : "company"}`}
                             incidentReportId={report._id}
                             isSiteContext={isSiteContext}
                             responseData={responseData}
