@@ -251,6 +251,8 @@ export interface CreateAttendanceSettingsPayload {
     lateCheckInTime?: number;
     earlyCheckOutTime?: number;
     profileUpdateThreshold?: number;
+    supportTicketReminderInterval?: number;
+    supportTicketEscalationInterval?: number;
     applyTo?: 0 | 1;
 }
 

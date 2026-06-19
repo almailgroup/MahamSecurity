@@ -1,14 +1,24 @@
 import type { TicketDetailsPayload } from "@/actions/supportTicketAction";
 
-const POST_APPROVAL_REVIEW_STATUSES = [2, 4]; // APPROVED, ESCALATED
-const PENDING_REVIEW_STATUS = 1;
+const POST_APPROVAL_REVIEW_STATUSES = [1, 2]; // APPROVED, ESCALATED
+const PENDING_REVIEW_STATUS = 0;
 
-export const getTicketAssignedToLabel = (ticket: TicketDetailsPayload, pendingLabel = "Pending Approval") => {
-    if (ticket.reviewStatus === PENDING_REVIEW_STATUS) {
-        return pendingLabel;
+export const REVIEW_STATUS_LABELS: Record<number, string> = {
+    0: "pending_review",
+    1: "approved",
+    2: "escalated",
+};
+
+export const getTicketAssignedToLabel = (ticket: TicketDetailsPayload | null | undefined, pendingLabel = "Pending Approval") => {
+    if (!ticket) return pendingLabel;
+    const reviewStatus = ticket.reviewStatus;
+
+    // Treat missing/null reviewStatus as pending
+    if (reviewStatus === undefined || reviewStatus === null || reviewStatus === PENDING_REVIEW_STATUS) {
+        return ticket.assignToRoleData?.roleName || pendingLabel;
     }
 
-    if (!ticket.reviewStatus || !POST_APPROVAL_REVIEW_STATUSES.includes(ticket.reviewStatus)) {
+    if (!POST_APPROVAL_REVIEW_STATUSES.includes(reviewStatus)) {
         return "-";
     }
 

@@ -10,10 +10,12 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Textarea } from "@/components/ui/textarea";
 import {
     approveSupportTicket,
+    assignSupportTicket,
     fetchGuardDefaultSite,
     fetchSupportTicketRoles,
     ticketDetails,
     type ApproveTicketPayload,
+    type AssignTicketPayload,
     type TicketDetailsPayload,
 } from "@/actions/supportTicketAction";
 import { UserType } from "@/actions/clientCommon";
@@ -27,8 +29,8 @@ interface Props {
     listQueryKey: string;
 }
 
-const ASSIGN_TYPE_ROLE = 1;
-const ASSIGN_TYPE_SITE = 2;
+const ASSIGN_TYPE_ROLE = UserType.SUPERVISOR;
+const ASSIGN_TYPE_SITE = UserType.SITES;
 
 type RoleOption = { _id: string; roleName: string };
 
@@ -150,6 +152,24 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
         }
     );
 
+    const { mutateAsync: assignTicket, isLoading: isAssigning } = useMutation(
+        async (payload: AssignTicketPayload) => assignSupportTicket(payload),
+        {
+            onSuccess: (data) => {
+                if (data?.status === 2) {
+                    handleApiError(data?.error);
+                    return;
+                }
+                toast.success(data?.message || t("ticket.approve_success"));
+                queryClient.invalidateQueries([listQueryKey]);
+                handleClose();
+            },
+            onError: () => {
+                toast.error(t("ticket.approve_failed"));
+            },
+        }
+    );
+
     const handleClose = () => {
         setAssignType(String(ASSIGN_TYPE_ROLE));
         setAssignToRoleId("");
@@ -161,39 +181,79 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
     const handleSubmit = async () => {
         if (!activeTicket) return;
 
-        const payload: ApproveTicketPayload = {
-            ticketId: activeTicket.ticketId,
-            assignmentNotes: assignmentNotes.trim() || undefined,
-        };
+        const isEscalatedTicket = isEscalated;
 
-        if (isSiteTicket) {
-            const roleId = getSelectedRoleId();
-            if (!roleId) {
-                toast.error(t("ticket.assign_supervisor_required"));
-                return;
-            }
-            payload.assignType = ASSIGN_TYPE_ROLE;
-            payload.assignToRoleId = roleId;
-        } else if (isGuardTicket) {
-            payload.assignType = Number(assignType);
-            if (Number(assignType) === ASSIGN_TYPE_ROLE) {
+        if (isEscalatedTicket) {
+            // CEO re-assigning an escalated ticket — call assign API
+            const payload: AssignTicketPayload = {
+                ticketId: activeTicket.ticketId,
+                assignType: Number(assignType),
+                assignmentNotes: assignmentNotes.trim() || undefined,
+            };
+
+            if (isSiteTicket) {
                 const roleId = getSelectedRoleId();
                 if (!roleId) {
-                    toast.error(t("ticket.assign_role_required"));
+                    toast.error(t("ticket.assign_supervisor_required"));
                     return;
                 }
-                payload.assignToRoleId = roleId;
-            }
-            if (Number(assignType) === ASSIGN_TYPE_SITE) {
-                if (!defaultSite?._id) {
-                    toast.error(t("ticket.no_active_site_for_guard"));
-                    return;
+                payload.assignType = ASSIGN_TYPE_ROLE;
+                payload.assignTo = roleId;
+            } else if (isGuardTicket) {
+                if (Number(assignType) === ASSIGN_TYPE_ROLE) {
+                    const roleId = getSelectedRoleId();
+                    if (!roleId) {
+                        toast.error(t("ticket.assign_role_required"));
+                        return;
+                    }
+                    payload.assignTo = roleId;
                 }
-                payload.assignToSiteId = defaultSite._id;
+                if (Number(assignType) === ASSIGN_TYPE_SITE) {
+                    if (!defaultSite?._id) {
+                        toast.error(t("ticket.no_active_site_for_guard"));
+                        return;
+                    }
+                    payload.assignTo = defaultSite._id;
+                }
             }
-        }
 
-        await approveTicket(payload);
+            await assignTicket(payload);
+        } else {
+            // Company approving a pending ticket — call approve API
+            const payload: ApproveTicketPayload = {
+                ticketId: activeTicket.ticketId,
+                assignmentNotes: assignmentNotes.trim() || undefined,
+            };
+
+            if (isSiteTicket) {
+                const roleId = getSelectedRoleId();
+                if (!roleId) {
+                    toast.error(t("ticket.assign_supervisor_required"));
+                    return;
+                }
+                payload.assignType = ASSIGN_TYPE_ROLE;
+                payload.assignTo = roleId;
+            } else if (isGuardTicket) {
+                payload.assignType = Number(assignType);
+                if (Number(assignType) === ASSIGN_TYPE_ROLE) {
+                    const roleId = getSelectedRoleId();
+                    if (!roleId) {
+                        toast.error(t("ticket.assign_role_required"));
+                        return;
+                    }
+                    payload.assignTo = roleId;
+                }
+                if (Number(assignType) === ASSIGN_TYPE_SITE) {
+                    if (!defaultSite?._id) {
+                        toast.error(t("ticket.no_active_site_for_guard"));
+                        return;
+                    }
+                    payload.assignTo = defaultSite._id;
+                }
+            }
+
+            await approveTicket(payload);
+        }
     };
 
     const renderRoleSelect = () => (
@@ -216,11 +276,13 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
         </div>
     );
 
+    const isEscalated = activeTicket?.reviewStatus === 2;
+
     return (
         <Dialog open={open} onOpenChange={(v) => !v && handleClose()}>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>{t("ticket.approve_ticket")}</DialogTitle>
+                    <DialogTitle>{isEscalated ? t("ticket.assign_ticket") : t("ticket.approve_ticket")}</DialogTitle>
                 </DialogHeader>
                 <div className="dialog-body">
                     <div className="flex flex-col">
@@ -235,19 +297,6 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
                             {isSiteTicket && (
                                 <>
                                     <p className="text-sm text-muted-foreground">{t("ticket.site_assign_supervisor_hint")}</p>
-                                    <div>
-                                        <label className="block text-sm font-medium mb-2">{t("ticket.assign_type")}</label>
-                                        <Select value={String(ASSIGN_TYPE_ROLE)} disabled>
-                                            <SelectTrigger>
-                                                <SelectValue />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value={String(ASSIGN_TYPE_ROLE)}>
-                                                    {t("ticket.assign_to_supervisor_role")}
-                                                </SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
                                     {renderRoleSelect()}
                                 </>
                             )}
@@ -312,8 +361,8 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
                             <Button type="button" variant="outline" onClick={handleClose}>
                                 {t("common.cancel")}
                             </Button>
-                            <Button type="button" onClick={handleSubmit} disabled={isLoading || isLoadingTicket}>
-                                {isLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("ticket.approve_ticket")}
+                            <Button type="button" onClick={handleSubmit} disabled={isLoading || isAssigning || isLoadingTicket}>
+                                {(isLoading || isAssigning) ? <Loader className="w-4 h-4 animate-spin" /> : (isEscalated ? t("ticket.assign_ticket") : t("ticket.approve_ticket"))}
                             </Button>
                         </DialogFooter>
                     </div>

@@ -132,6 +132,27 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({ notificatio
         });
       }
 
+      case NotificationType.SUPPORT_TICKET_ASSIGNED: {
+        return t("notification.ticketAssigned", {
+          sender: senderName,
+          subject: notification?.supportTicketDetails?.subject || "",
+        });
+      }
+
+      case NotificationType.SUPPORT_TICKET_ESCALATED: {
+        return t("notification.ticketEscalated", {
+          sender: senderName,
+          subject: notification?.supportTicketDetails?.subject || "",
+        });
+      }
+
+      case NotificationType.SUPPORT_TICKET_REMINDER: {
+        return t("notification.ticketReminder", {
+          sender: senderName,
+          subject: notification?.supportTicketDetails?.subject || "",
+        });
+      }
+
       case NotificationType.LEAVE_APPLIED_ON_BEHALF: {
         const totalDays = notification?.leaves?.totalDays || 0;
         const appliedForName = notification?.leaves?.guard?.name || "a user";

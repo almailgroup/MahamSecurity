@@ -87,6 +87,8 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
             lateCheckInTime: attendanceSettingData?.[0]?.lateCheckInTime ?? "",
             earlyCheckOutTime: attendanceSettingData?.[0]?.earlyCheckOutTime ?? "",
             profileUpdateThreshold: attendanceSettingData?.[0]?.profileUpdateThreshold ?? "",
+            supportTicketReminderInterval: attendanceSettingData?.[0]?.supportTicketReminderInterval ?? "",
+            supportTicketEscalationInterval: attendanceSettingData?.[0]?.supportTicketEscalationInterval ?? "",
         },
         validateOnBlur: false,
         validate: createZodValidator(schema),
@@ -230,6 +232,50 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                             />
                                             <p className="text-xs text-gray-500 mt-1">{t("common_setting.profile_update_threshold_note")}</p>
                                             <ErrorMessage name="profileUpdateThreshold" component="span" className="text-red-600 text-sm block mt-1" />
+                                        </div>
+                                        <div>
+                                            <label htmlFor="supportTicketReminderInterval" className="block text-md font-medium mb-2">
+                                                {t("common_setting.support_ticket_reminder_interval")}
+                                            </label>
+                                            <Input
+                                                id="supportTicketReminderInterval"
+                                                type="text"
+                                                inputMode="numeric"
+                                                pattern="\d*"
+                                                maxLength={5}
+                                                placeholder={t("common_setting.enter_support_ticket_reminder_interval")}
+                                                {...getFieldProps("supportTicketReminderInterval")}
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    if (/^\d*$/.test(value)) {
+                                                        setFieldValue("supportTicketReminderInterval", value === "" ? "" : parseInt(value));
+                                                    }
+                                                }}
+                                            />
+                                            <p className="text-xs text-gray-500 mt-1">{t("common_setting.support_ticket_reminder_interval_note")}</p>
+                                            <ErrorMessage name="supportTicketReminderInterval" component="span" className="text-red-600 text-sm block mt-1" />
+                                        </div>
+                                        <div>
+                                            <label htmlFor="supportTicketEscalationInterval" className="block text-md font-medium mb-2">
+                                                {t("common_setting.support_ticket_escalation_interval")}
+                                            </label>
+                                            <Input
+                                                id="supportTicketEscalationInterval"
+                                                type="text"
+                                                inputMode="numeric"
+                                                pattern="\d*"
+                                                maxLength={5}
+                                                placeholder={t("common_setting.enter_support_ticket_escalation_interval")}
+                                                {...getFieldProps("supportTicketEscalationInterval")}
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    if (/^\d*$/.test(value)) {
+                                                        setFieldValue("supportTicketEscalationInterval", value === "" ? "" : parseInt(value));
+                                                    }
+                                                }}
+                                            />
+                                            <p className="text-xs text-gray-500 mt-1">{t("common_setting.support_ticket_escalation_interval_note")}</p>
+                                            <ErrorMessage name="supportTicketEscalationInterval" component="span" className="text-red-600 text-sm block mt-1" />
                                         </div>
                                         {([UserType.COMPANY].includes(adminData.userType) ||
                                             ([UserType.SUPERVISOR].includes(adminData.userType) &&

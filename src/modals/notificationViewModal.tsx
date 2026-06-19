@@ -492,6 +492,12 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
             return t("notification.support_ticket_created_details");
          case NotificationType.SUPPORT_TICKET_CLOSED:
             return t("notification.support_ticket_closed_details");
+         case NotificationType.SUPPORT_TICKET_ASSIGNED:
+            return t("notification.support_ticket_assigned_details");
+         case NotificationType.SUPPORT_TICKET_ESCALATED:
+            return t("notification.support_ticket_escalated_details");
+         case NotificationType.SUPPORT_TICKET_REMINDER:
+            return t("notification.support_ticket_reminder_details");
          case NotificationType.PROFILE_UPDATE_REQUESTED:
             return t("notification.profile_update_requested_details");
          case NotificationType.PROFILE_UPDATE_APPROVED:
@@ -527,6 +533,9 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
          case NotificationType.COMPLAIN_STATUS_UPDATE:
             return renderComplainStatusUpdatedContent();
          case NotificationType.SUPPORT_TICKET_CREATED:
+         case NotificationType.SUPPORT_TICKET_ASSIGNED:
+         case NotificationType.SUPPORT_TICKET_ESCALATED:
+         case NotificationType.SUPPORT_TICKET_REMINDER:
             return renderSupportTicketCreatedContent();
          case NotificationType.SUPPORT_TICKET_CLOSED:
             return renderSupportTicketClosedContent();

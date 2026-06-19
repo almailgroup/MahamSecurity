@@ -717,16 +717,21 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                         </div>
 
                         <div className="flex items-center gap-3">
-                            {((userData?.status !== 0 &&
-                                userData?.userId !== adminData?.id &&
-                                userData?.userType !== UserType.SUPERVISOR &&
-                                !(adminData?.userType === UserType.SITES && userData?.userType === UserType.GUARD)) ||
-                                ([1, 2].includes(adminData?.userType) && userData?.userType === 4)) &&
-                                ([UserType.COMPANY, UserType.ADMIN].includes(adminData?.userType) ||
-                                    (adminData?.userType === UserType.SUB_ADMIN &&
-                                        permissions.includes("admin_support_ticket_close")) ||
-                                    (adminData?.userType === UserType.SUPERVISOR &&
-                                        permissions.includes("supervisor_support_ticket_close"))) && (
+                            {userData?.status !== 0 &&
+                                (
+                                    (
+                                        ((userData?.userId !== adminData?.id &&
+                                            userData?.userType !== UserType.SUPERVISOR &&
+                                            !(adminData?.userType === UserType.SITES && userData?.userType === UserType.GUARD)) ||
+                                            ([1, 2].includes(adminData?.userType) && userData?.userType === 4)) &&
+                                        ([UserType.COMPANY, UserType.ADMIN].includes(adminData?.userType) ||
+                                            (adminData?.userType === UserType.SUB_ADMIN &&
+                                                permissions.includes("admin_support_ticket_close")) ||
+                                            (adminData?.userType === UserType.SUPERVISOR &&
+                                                permissions.includes("supervisor_support_ticket_close")))
+                                    ) ||
+                                    (adminData?.userType === UserType.SITES && userData?.assignToSiteId === adminData?.id)
+                                ) && (
                                     <Button
                                         size="sm"
                                         onClick={() => handleChangeStatus(userData?.ticketId)}
@@ -1018,12 +1023,18 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                         </ScrollArea>
                     </CardContent>
 
-                    {!(adminData?.userType === UserType.SITES && userData?.userType === UserType.GUARD) && (
+                    {!(adminData?.userType === UserType.SITES && userData?.userType === UserType.GUARD && userData?.assignToSiteId !== adminData?.id) && (
                         <>
                             {userData?.status === 0 ? (
                                 <div className="p-4 text-center border-t bg-muted/10">
                                     <p className="text-base font-medium text-secondary-foreground">
                                         {t("ticket.ticket_has_closed")}
+                                    </p>
+                                </div>
+                            ) : [UserType.GUARD, UserType.SITES].includes(userData?.userType) && [1, 2].includes(userData?.reviewStatus) && adminData?.userType === UserType.COMPANY ? (
+                                <div className="p-4 text-center border-t bg-muted/10">
+                                    <p className="text-base font-medium text-secondary-foreground">
+                                        {t("ticket.ticket_has_approved_view_only")}
                                     </p>
                                 </div>
                             ) : (
