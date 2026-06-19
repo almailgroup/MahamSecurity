@@ -10,7 +10,7 @@ import { DataTable } from "../tables/DataTable";
 import Loading from "../loader";
 import { GuardSearchSelect } from "@/components/common/guard/GuardSearchSelect";
 import { listIncidentReportsApi, deleteIncidentReportApi } from "@/actions/incidentReportAction";
-import type { IncidentReportListPayload, IncidentReportPayload } from "@/actions/incidentReportTypes";
+import type { IncidentReportPayload } from "@/actions/incidentReportTypes";
 import { getGuardList, getProfile } from "@/actions/authAction";
 import { getOneSite } from "@/actions/siteAction";
 import { UserType } from "@/actions/clientCommon";
@@ -34,73 +34,17 @@ import {
 } from "./incidentReportStatus";
 import { resolveSiteCompanyId, resolveSiteCompanyName } from "./incidentReportAddress";
 import { resolveIncidentReportMutationErrorMessage } from "./incidentReportMutationErrors";
+import {
+    buildIncidentReportListRequestParams,
+    isSiteResponseOwner,
+    resolveIncidentReportListContext,
+    resolveIncidentReportResponse,
+} from "@/lib/incidentReportResponseModel";
 
 interface IncidentReportListProps {
     t: (key: string) => string;
     lng: string;
 }
-
-const resolveListContextId = (adminData: any) => {
-    const userType = adminData?.userType;
-
-    if (userType === UserType.SITES) {
-        return {
-            isSiteContext: true,
-            contextId: adminData?._id || adminData?.id || "",
-        };
-    }
-
-    if (userType === UserType.SUPERVISOR) {
-        return {
-            isSiteContext: false,
-            contextId:
-                adminData?.companyId ||
-                adminData?.company?._id ||
-                adminData?._id ||
-                adminData?.id ||
-                "",
-        };
-    }
-
-    return {
-        isSiteContext: false,
-        contextId: adminData?._id || adminData?.id || "",
-    };
-};
-
-const buildListRequestParams = ({
-    isSiteContext,
-    contextId,
-    currentPage,
-    limit,
-    searchText,
-    guardId,
-}: {
-    isSiteContext: boolean;
-    contextId: string;
-    currentPage: number;
-    limit: number;
-    searchText: string;
-    guardId: string;
-}): IncidentReportListPayload => {
-    const params: IncidentReportListPayload = {
-        page: currentPage,
-        limit,
-        search: searchText,
-    };
-
-    if (guardId) {
-        params.guardId = guardId;
-    }
-
-    if (isSiteContext) {
-        params.siteId = contextId;
-    } else {
-        params.companyId = contextId;
-    }
-
-    return params;
-};
 
 const handleIncidentReportListApiError = (response: any, t: (key: string) => string) => {
     if (response?.errorCode === 406) {
@@ -128,8 +72,7 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
     const companyTimezone = adminData?.attendanceTimezone ?? "";
-    const isSiteUser = adminData?.userType === UserType.SITES;
-    const { isSiteContext, contextId } = resolveListContextId(adminData);
+    const { responseOwner, contextId, isSiteUser } = resolveIncidentReportListContext(adminData);
     const siteId = isSiteUser ? contextId : adminData?.siteId || adminData?.site?._id || "";
 
     const { data: siteDetails, isFetching: isSiteDetailsFetching } = useQuery(
@@ -187,10 +130,10 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
     const isCompanyContextLoading = isSiteUser && (isSiteDetailsFetching || isProfileFetching) && !companyId;
 
     const { data: guardData, isFetching: isGuardListFetching } = useQuery(
-        useMemo(() => ["guard-list-for-incident-reports", isSiteContext, contextId], [isSiteContext, contextId]),
+        useMemo(() => ["guard-list-for-incident-reports", responseOwner, contextId], [responseOwner, contextId]),
         async () => {
             const response = await getGuardList(
-                isSiteContext ? { siteId: contextId } : {}
+                isSiteResponseOwner(responseOwner) ? { siteId: contextId } : {}
             );
             if (response?.status === 2) {
                 return [];
@@ -207,15 +150,15 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
 
     const listRequestParams = useMemo(
         () =>
-            buildListRequestParams({
-                isSiteContext,
+            buildIncidentReportListRequestParams({
+                responseOwner,
                 contextId,
                 currentPage,
                 limit,
                 searchText,
                 guardId,
             }),
-        [isSiteContext, contextId, currentPage, limit, searchText, guardId]
+        [responseOwner, contextId, currentPage, limit, searchText, guardId]
     );
 
     const {
@@ -227,14 +170,14 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
         useMemo(
             () => [
                 "incident-reports-list",
-                isSiteContext,
+                responseOwner,
                 contextId,
                 currentPage,
                 limit,
                 searchText,
                 guardId,
             ],
-            [isSiteContext, contextId, currentPage, limit, searchText, guardId]
+            [responseOwner, contextId, currentPage, limit, searchText, guardId]
         ),
         async () => {
             const response = await listIncidentReportsApi(listRequestParams);
@@ -433,9 +376,7 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
             id: "actions",
             header: t("general_module.action"),
             cell: ({ row }) => {
-                const responseData = isSiteContext
-                    ? row.original.siteResponse
-                    : row.original.companyResponse;
+                const responseData = resolveIncidentReportResponse(row.original, responseOwner);
                 const hasResponse = hasIncidentReportResponse(responseData);
                 const canManageResponse = canManageIncidentReportResponse(row.original);
                 const canEdit = canEditSiteIncidentReport({
@@ -597,7 +538,7 @@ const IncidentReportList = ({ t, lng }: IncidentReportListProps) => {
                 close={handleCloseResponse}
                 report={selectedReport}
                 t={t}
-                isSiteContext={isSiteContext}
+                responseOwner={responseOwner}
                 onSuccess={() => refetch()}
             />
 

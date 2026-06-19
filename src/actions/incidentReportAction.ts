@@ -24,6 +24,10 @@ import {
     isIncidentResponseStatusRevertToPending,
     isSiteCreatedIncidentReport,
 } from "@/actions/incidentReportPermissions";
+import {
+    resolveIncidentReportResponse,
+    type IncidentReportResponseOwner,
+} from "@/lib/incidentReportResponseModel";
 
 const buildMutationBlockedResponse = (): DataResponse => ({
     status: 2,
@@ -42,6 +46,11 @@ const buildStatusRevertBlockedResponse = (): DataResponse => ({
     error: { error: INCIDENT_REPORT_STATUS_REVERT_BLOCKED_CODE },
     message: INCIDENT_REPORT_STATUS_REVERT_BLOCKED_CODE,
 });
+
+const resolveResponseOwnerFromRequest = (): IncidentReportResponseOwner => {
+    const pathUser = headers().get("x-slug");
+    return pathUser === "site" ? "site" : "company";
+};
 
 const fetchIncidentReportById = async (
     incidentReportId: string
@@ -77,7 +86,7 @@ const fetchIncidentReportById = async (
 const enforceIncidentReportResponseMutationGuard = async (
     incidentReportId: string,
     payload: AddIncidentReportResponsePayload,
-    isSiteContext: boolean,
+    responseOwner: IncidentReportResponseOwner,
     isUpdate: boolean
 ): Promise<DataResponse | null> => {
     const report = await fetchIncidentReportById(incidentReportId);
@@ -90,7 +99,7 @@ const enforceIncidentReportResponseMutationGuard = async (
     }
 
     if (isUpdate) {
-        const existingResponse = isSiteContext ? report.siteResponse : report.companyResponse;
+        const existingResponse = resolveIncidentReportResponse(report, responseOwner);
         if (isIncidentResponseStatusRevertToPending(existingResponse?.action, payload.action)) {
             return buildStatusRevertBlockedResponse();
         }
@@ -236,24 +245,23 @@ export async function deleteIncidentReportApi(payload: DeleteIncidentReportPaylo
     }
 }
 
-export async function addIncidentReportResponseApi(
-    payload: AddIncidentReportResponsePayload,
-    isSiteContext: boolean
-) {
+export async function addIncidentReportResponseApi(payload: AddIncidentReportResponsePayload) {
     try {
+        const responseOwner = resolveResponseOwnerFromRequest();
         const guardResponse = await enforceIncidentReportResponseMutationGuard(
             payload.incidentReportId,
             payload,
-            isSiteContext,
+            responseOwner,
             false
         );
         if (guardResponse) {
             return guardResponse;
         }
 
-        const endpoint = isSiteContext
-            ? ADMIN_API_URL.addSiteIncidentReportResponse
-            : ADMIN_API_URL.addCompanyIncidentReportResponse;
+        const endpoint =
+            responseOwner === "site"
+                ? ADMIN_API_URL.addSiteIncidentReportResponse
+                : ADMIN_API_URL.addCompanyIncidentReportResponse;
         const response = await createAxiosPrivate().post(endpoint, payload);
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;
@@ -268,24 +276,23 @@ export async function addIncidentReportResponseApi(
     }
 }
 
-export async function updateIncidentReportResponseApi(
-    payload: AddIncidentReportResponsePayload,
-    isSiteContext: boolean
-) {
+export async function updateIncidentReportResponseApi(payload: AddIncidentReportResponsePayload) {
     try {
+        const responseOwner = resolveResponseOwnerFromRequest();
         const guardResponse = await enforceIncidentReportResponseMutationGuard(
             payload.incidentReportId,
             payload,
-            isSiteContext,
+            responseOwner,
             true
         );
         if (guardResponse) {
             return guardResponse;
         }
 
-        const endpoint = isSiteContext
-            ? ADMIN_API_URL.updateSiteIncidentReportResponse
-            : ADMIN_API_URL.updateCompanyIncidentReportResponse;
+        const endpoint =
+            responseOwner === "site"
+                ? ADMIN_API_URL.updateSiteIncidentReportResponse
+                : ADMIN_API_URL.updateCompanyIncidentReportResponse;
         const response = await createAxiosPrivate().put(endpoint, payload);
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;

@@ -4,6 +4,10 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft } from "lucide-react";
 import type { IncidentReportPayload } from "@/actions/incidentReportTypes";
+import {
+    resolveIncidentReportResponse,
+    type IncidentReportResponseOwner,
+} from "@/lib/incidentReportResponseModel";
 import IncidentReportResponseForm from "./IncidentReportResponseForm";
 import IncidentReportResponseSection from "./IncidentReportResponseSection";
 import { hasIncidentReportResponse, isIncidentReportClosedByCompany } from "./incidentReportStatus";
@@ -12,8 +16,8 @@ interface IncidentReportResponseModalProps {
     open: boolean;
     close: () => void;
     report: IncidentReportPayload | null;
+    responseOwner: IncidentReportResponseOwner;
     t: (key: string) => string;
-    isSiteContext: boolean;
     onSuccess: () => void;
 }
 
@@ -21,16 +25,13 @@ const IncidentReportResponseModal = ({
     open,
     close,
     report,
+    responseOwner,
     t,
-    isSiteContext,
     onSuccess,
 }: IncidentReportResponseModalProps) => {
     if (!open || !report) return null;
 
-    const responseData = isSiteContext ? report.siteResponse : report.companyResponse;
-    const responseTitle = isSiteContext
-        ? t("incident_report.site_response")
-        : t("incident_report.company_response");
+    const responseData = resolveIncidentReportResponse(report, responseOwner);
     const isClosedByCompany = isIncidentReportClosedByCompany(report);
     const hasResponse = hasIncidentReportResponse(responseData);
 
@@ -58,7 +59,11 @@ const IncidentReportResponseModal = ({
                             </p>
                             {hasResponse ? (
                                 <IncidentReportResponseSection
-                                    title={responseTitle}
+                                    title={
+                                        responseOwner === "site"
+                                            ? t("incident_report.site_response")
+                                            : t("incident_report.company_response")
+                                    }
                                     response={responseData}
                                     t={t}
                                 />
@@ -66,9 +71,8 @@ const IncidentReportResponseModal = ({
                         </>
                     ) : (
                         <IncidentReportResponseForm
-                            key={`${report._id}-${isSiteContext ? "site" : "company"}`}
+                            key={`${report._id}-${responseOwner}`}
                             incidentReportId={report._id}
-                            isSiteContext={isSiteContext}
                             responseData={responseData}
                             t={t}
                             onSuccess={handleSuccess}

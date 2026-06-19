@@ -31,6 +31,10 @@ import { createZodValidator, handleApiError } from "@/lib/validation";
 import { IncidentReportResponseValidationSchema } from "@/validation/validations";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
 import { isIncidentResponseStatusRevertToPending } from "@/actions/incidentReportPermissions";
+import {
+    buildIncidentReportResponseDocumentPayload,
+    formatIncidentReportResponseDocuments,
+} from "@/lib/incidentReportResponseModel";
 import { resolveIncidentReportMutationErrorMessage } from "./incidentReportMutationErrors";
 import {
     getIncidentActionOptionsForResponse,
@@ -38,36 +42,8 @@ import {
     resolveIncidentReportResponseStatusValue,
 } from "./incidentReportStatus";
 
-const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
-
-const formatResponseDocuments = (documents?: IncidentReportResponse["document"]) => {
-    if (!documents?.length) {
-        return [];
-    }
-
-    return documents.map((doc: any) => {
-        if (typeof doc === "string") {
-            return {
-                path: `${BASE_URL}/${doc}`,
-                name: doc.split("/").pop() || doc,
-                url: doc,
-            };
-        }
-
-        const fileKey = doc.url || doc.fileUrl || doc.path;
-        return {
-            path: fileKey?.startsWith("http") ? fileKey : `${BASE_URL}/${fileKey}`,
-            name: doc.name,
-            _id: doc._id,
-            url: fileKey,
-            type: doc.type || doc.fileType,
-        };
-    });
-};
-
 interface IncidentReportResponseFormProps {
     incidentReportId: string;
-    isSiteContext: boolean;
     responseData?: IncidentReportResponse;
     t: (key: string) => string;
     onSuccess: () => void;
@@ -75,7 +51,6 @@ interface IncidentReportResponseFormProps {
 
 const IncidentReportResponseForm = ({
     incidentReportId,
-    isSiteContext,
     responseData,
     t,
     onSuccess,
@@ -84,18 +59,18 @@ const IncidentReportResponseForm = ({
     const isEditing = hasIncidentReportResponse(responseData);
 
     const { mutateAsync: submitAddResponseApi } = useMutation(
-        async (data: AddIncidentReportResponsePayload) => addIncidentReportResponseApi(data, isSiteContext)
+        async (data: AddIncidentReportResponsePayload) => addIncidentReportResponseApi(data)
     );
 
     const { mutateAsync: submitUpdateResponseApi } = useMutation(
-        async (data: AddIncidentReportResponsePayload) => updateIncidentReportResponseApi(data, isSiteContext)
+        async (data: AddIncidentReportResponsePayload) => updateIncidentReportResponseApi(data)
     );
 
     const initialValues = useMemo(
         () => ({
             action: resolveIncidentReportResponseStatusValue(responseData),
             response: responseData?.response || "",
-            document: formatResponseDocuments(responseData?.document),
+            document: formatIncidentReportResponseDocuments(responseData?.document),
             removeDocument: [] as string[],
         }),
         [responseData]
@@ -119,20 +94,18 @@ const IncidentReportResponseForm = ({
 
             try {
                 let uploadedFileObjects: any[] = [];
-                const newFiles = values.document.filter((item: any) => item.file && item.file instanceof File);
-                const existingFiles = values.document.filter(
-                    (item: any) => !(item.file && item.file instanceof File)
+                const { newFiles, formattedExistingFiles } = buildIncidentReportResponseDocumentPayload(
+                    values.document
                 );
-                const filesToUpload = newFiles.map((item: any) => item.file);
 
-                if (filesToUpload.length > 0) {
+                if (newFiles.length > 0) {
                     try {
-                        const uploadedFiles = await uploadS3File(filesToUpload, "document");
+                        const uploadedFiles = await uploadS3File(newFiles, "document");
 
                         uploadedFileObjects = uploadedFiles.map((uploaded: any, index: number) => ({
-                            name: filesToUpload[index].name,
-                            size: filesToUpload[index].size,
-                            type: filesToUpload[index].type,
+                            name: newFiles[index].name,
+                            size: newFiles[index].size,
+                            type: newFiles[index].type,
                             url: uploaded.path,
                         }));
                     } catch (uploadError: any) {
@@ -141,25 +114,6 @@ const IncidentReportResponseForm = ({
                         return;
                     }
                 }
-
-                const formattedExistingFiles = existingFiles
-                    .map((file: any) => {
-                        const rawUrl =
-                            file.url ||
-                            file.fileUrl ||
-                            (file.path && !file.path.startsWith("blob:")
-                                ? file.path.replace(`${BASE_URL}/`, "")
-                                : "");
-
-                        return {
-                            name: file.name,
-                            size: file.size,
-                            type: file.type,
-                            url: rawUrl,
-                            ...(file._id ? { _id: file._id } : {}),
-                        };
-                    })
-                    .filter((file) => Boolean(file.url));
 
                 const combinedDocuments = [...formattedExistingFiles, ...uploadedFileObjects];
 
