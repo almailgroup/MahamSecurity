@@ -169,6 +169,11 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
         });
     }, [policyData?.leaveTypes, searchText, statusFilter, leaveTypeFilter]);
 
+    const showActionsColumn = useMemo(
+        () => filteredLeaveTypes.some((item) => item.advanceNoticeRequired),
+        [filteredLeaveTypes]
+    );
+
     const handleSearch = (value: string) => {
         setSearchText(value);
     };
@@ -245,7 +250,8 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
         </div>
     );
 
-    const columns: ColumnDef<LeaveTypeRecord>[] = [
+    const columns: ColumnDef<LeaveTypeRecord>[] = (() => {
+        const baseColumns: ColumnDef<LeaveTypeRecord>[] = [
         {
             accessorKey: "id",
             header: "#",
@@ -337,39 +343,48 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
                 </div>
             ),
         },
-        {
-            id: "actions",
-            header: t("leavePolicy1.actions"),
-            cell: ({ row }) => {
-                const data = row.original;
-                if (!data.advanceNoticeRequired) {
-                    return null;
-                }
+        ];
 
-                return (
-                    <div className="flex items-center gap-1">
-                        <TooltipProvider>
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button
-                                        type="button"
-                                        size="icon-sm"
-                                        variant="lightSecondary"
-                                        onClick={() => handleOpenNoticeRulesModal(data)}
-                                    >
-                                        <List size={18} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("leavePolicy1.view_notice_rules")}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        </TooltipProvider>
-                    </div>
-                );
+        if (!showActionsColumn) {
+            return baseColumns;
+        }
+
+        return [
+            ...baseColumns,
+            {
+                id: "actions",
+                header: t("leavePolicy1.actions"),
+                cell: ({ row }) => {
+                    const data = row.original;
+                    if (!data.advanceNoticeRequired) {
+                        return null;
+                    }
+
+                    return (
+                        <div className="flex items-center gap-1">
+                            <TooltipProvider>
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button
+                                            type="button"
+                                            size="icon-sm"
+                                            variant="lightSecondary"
+                                            onClick={() => handleOpenNoticeRulesModal(data)}
+                                        >
+                                            <List size={18} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("leavePolicy1.view_notice_rules")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            </TooltipProvider>
+                        </div>
+                    );
+                },
             },
-        },
-    ];
+        ];
+    })();
 
     if (!isPolicyIdValid) {
         return null;
