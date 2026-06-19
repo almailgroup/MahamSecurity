@@ -113,15 +113,15 @@ export const leaveTypeValidationSchema = (t: (key: string) => string) =>
             medicalDocumentRequired: z.preprocess(
                 (val) => (typeof val === "boolean" ? val : undefined),
                 z.boolean({
-                    required_error: t("leavePolicy1.select_yes_or_no"),
-                    invalid_type_error: t("leavePolicy1.select_yes_or_no"),
+                    required_error: t("leavePolicy1.yes_or_no"),
+                    invalid_type_error: t("leavePolicy1.yes_or_no"),
                 })
             ),
             advanceNoticeRequired: z.preprocess(
                 (val) => (typeof val === "boolean" ? val : undefined),
                 z.boolean({
-                    required_error: t("leavePolicy1.select_yes_or_no"),
-                    invalid_type_error: t("leavePolicy1.select_yes_or_no"),
+                    required_error: t("leavePolicy1.yes_or_no"),
+                    invalid_type_error: t("leavePolicy1.yes_or_no"),
                 })
             ),
             advanceNoticeDays: z.array(

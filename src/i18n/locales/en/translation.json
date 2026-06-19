@@ -765,6 +765,7 @@
     "something_went_wrong": "Something went wrong! Please try again.",
     "select_year_type": "Select year type",
     "select_yes_or_no": "Select yes or no",
+    "yes_or_no": "Yes or no",
     "notice_rule_duplicate": "This notice rule already exists",
     "leave_name_duplicate": "This leave name already exists for the policy",
     "leave_code_duplicate": "This leave code already exists for the policy",

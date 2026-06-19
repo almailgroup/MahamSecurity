@@ -761,6 +761,7 @@
     "something_went_wrong": "कुछ गलत हो गया! कृपया पुनः प्रयास करें।",
     "select_year_type": "वर्ष प्रकार चुनें",
     "select_yes_or_no": "हाँ या नहीं चुनें",
+    "yes_or_no": "हाँ या नहीं",
     "notice_rule_duplicate": "यह सूचना नियम पहले से मौजूद है",
     "leave_name_duplicate": "यह अवकाश नाम इस नीति के लिए पहले से मौजूद है",
     "leave_code_duplicate": "यह अवकाश कोड इस नीति के लिए पहले से मौजूद है",
