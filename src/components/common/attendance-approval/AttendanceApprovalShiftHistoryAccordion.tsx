@@ -17,7 +17,7 @@ type Props = {
     getTypeLabel: (type?: number) => string;
     currentRequestId?: string;
     scrollable?: boolean;
-    t: (key: string) => string;
+    t: (key: string, options?: Record<string, unknown>) => string;
 };
 
 export function AttendanceApprovalHistoryTimeline({
@@ -31,7 +31,7 @@ export function AttendanceApprovalHistoryTimeline({
     formatDateTime: (value?: string) => string;
     formatActionTaken: (entry: ShiftActionHistoryItem) => string;
     formatRequestLabel?: (requestNumber: number) => string;
-    t: (key: string) => string;
+    t: (key: string, options?: Record<string, unknown>) => string;
 }) {
     if (entries.length === 0) {
         return (
