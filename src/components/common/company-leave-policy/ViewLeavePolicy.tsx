@@ -170,7 +170,7 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
     }, [policyData?.leaveTypes, searchText, statusFilter, leaveTypeFilter]);
 
     const showActionsColumn = useMemo(
-        () => filteredLeaveTypes.some((item) => item.advanceNoticeRequired),
+        () => filteredLeaveTypes.some((item : any) => item.advanceNoticeRequired),
         [filteredLeaveTypes]
     );
 
