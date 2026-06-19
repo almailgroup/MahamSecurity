@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/search-input";
 import { useMemo, useState, useEffect, type ComponentType } from "react";
 import { useQuery, useQueryClient } from "react-query";
-import { ArrowLeft, Calendar, CircleCheck, CircleX, FileText, List } from "lucide-react";
+import { ArrowLeft, Calendar, FileText, List } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
@@ -266,13 +266,26 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
         {
             accessorKey: "status",
             header: t("leavePolicy1.status"),
-            cell: ({ row }) => (
-                <Badge variant={isCompanyLeaveTypeActive(row.original.status) ? "lightSuccess" : "lightDanger"}>
-                    {isCompanyLeaveTypeActive(row.original.status)
-                        ? t("leavePolicy1.active")
-                        : t("leavePolicy1.inactive")}
-                </Badge>
-            ),
+            cell: ({ row }) => {
+                const data = row.original;
+                const badgeElement = (
+                    <Badge variant={isCompanyLeaveTypeActive(data.status) ? "lightSuccess" : "lightDanger"}>
+                        {isCompanyLeaveTypeActive(data.status)
+                            ? t("leavePolicy1.active")
+                            : t("leavePolicy1.inactive")}
+                    </Badge>
+                );
+
+                return (
+                    <button
+                        type="button"
+                        onClick={() => handleChangeStatus(data)}
+                        className="btn btn-link"
+                    >
+                        {badgeElement}
+                    </button>
+                );
+            },
         },
         {
             accessorKey: "leaveType",
@@ -329,28 +342,12 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
             header: t("leavePolicy1.actions"),
             cell: ({ row }) => {
                 const data = row.original;
-                const isActive = isCompanyLeaveTypeActive(data.status);
+                if (!data.advanceNoticeRequired) {
+                    return null;
+                }
+
                 return (
                     <div className="flex items-center gap-1">
-                        {data.advanceNoticeRequired && (
-                            <TooltipProvider>
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <Button
-                                            type="button"
-                                            size="icon-sm"
-                                            variant="lightSecondary"
-                                            onClick={() => handleOpenNoticeRulesModal(data)}
-                                        >
-                                            <List size={18} />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>{t("leavePolicy1.view_notice_rules")}</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                            </TooltipProvider>
-                        )}
                         <TooltipProvider>
                             <Tooltip>
                                 <TooltipTrigger asChild>
@@ -358,17 +355,13 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
                                         type="button"
                                         size="icon-sm"
                                         variant="lightSecondary"
-                                        onClick={() => handleChangeStatus(data)}
+                                        onClick={() => handleOpenNoticeRulesModal(data)}
                                     >
-                                        {isActive ? <CircleX size={18} /> : <CircleCheck size={18} />}
+                                        <List size={18} />
                                     </Button>
                                 </TooltipTrigger>
                                 <TooltipContent>
-                                    <p>
-                                        {isActive
-                                            ? t("leavePolicy1.deactivate_leave_type")
-                                            : t("leavePolicy1.activate_leave_type")}
-                                    </p>
+                                    <p>{t("leavePolicy1.view_notice_rules")}</p>
                                 </TooltipContent>
                             </Tooltip>
                         </TooltipProvider>
