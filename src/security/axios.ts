@@ -113,8 +113,17 @@ const ADMIN_API_URL = {
    updateInstructionStatus: path(BASE_URL, "/instruction/update-instruction-status"),
 
    // leave-policy
-   listLeavePolicy: path(BASE_URL, "/leave-policy/get-leave-policy"),
-   addLeavePolicy: path(BASE_URL, "/leave-policy/add-leave-policy"),
+   listLeavePolicy: path(BASE_URL, "/leave-policy/get-leave-policy1"),
+   addLeavePolicy: path(BASE_URL, "/leave-policy/add-leave-policy1"),
+
+   // company leave policy
+   addCompanyLeavePolicy: path(BASE_URL, "/company-leave-policy/company-add-leave-policy"),
+   addCompanyLeaveType: path(BASE_URL, "/company-leave-policy/company-add-leave-type"),
+   getCompanyLeavePolicies: path(BASE_URL, "/company-leave-policy/company-get-leave-policies"),
+   getCompanyLeaveTypes: path(BASE_URL, "/company-leave-policy/company-get-leave-types"),
+   getCompanyLeavePolicyById: path(BASE_URL, "/company-leave-policy/company-get-leave-policy"),
+   updateCompanyLeaveTypeStatus: path(BASE_URL, "/company-leave-policy/company-update-leave-type-status"),
+   checkCompanyLeaveYearType: path(BASE_URL, "/company-leave-policy/company-check-leave-year-type"),
 
    // holiday setting
    holidaySetting: path(BASE_URL, "/holiday-setting/add-holiday-setting"),
