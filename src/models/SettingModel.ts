@@ -10,6 +10,8 @@ export interface Setting extends Document {
     lateCheckInTime: number;
     earlyCheckOutTime: number;
     profileUpdateThreshold: number;
+    supportTicketReminderInterval: number;
+    supportTicketEscalationInterval: number;
 }
 
 const SettingSchema: Schema = new Schema(
@@ -39,6 +41,14 @@ const SettingSchema: Schema = new Schema(
             default: 15,
         },
         profileUpdateThreshold: {
+            type: Number,
+            default: 2880,
+        },
+        supportTicketReminderInterval: {
+            type: Number,
+            default: 1440,
+        },
+        supportTicketEscalationInterval: {
             type: Number,
             default: 2880,
         },

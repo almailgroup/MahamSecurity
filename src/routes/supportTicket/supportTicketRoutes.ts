@@ -80,20 +80,9 @@ const supportTicketRoutesArray: RouteProps[] = [
     },
     {
         method: "get",
-        path: "/assignment-sites",
-        handler: supportChatController.listAssignmentSites,
-        middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({
-                [UserType.SUPERVISOR]: ["supervisor_support_ticket_list"],
-            }),
-        ],
-    },
-    {
-        method: "get",
         path: "/guard-default-site",
         handler: supportChatController.getGuardDefaultSite,
-        middleware: [JwtAuth([UserType.COMPANY])],
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
     },
     {
         method: "post",
@@ -101,18 +90,6 @@ const supportTicketRoutesArray: RouteProps[] = [
         handler: supportChatController.approveTicket,
         validation: validation("approveTicketValidator"),
         middleware: [JwtAuth([UserType.COMPANY])],
-    },
-    {
-        method: "post",
-        path: "/reject-ticket",
-        handler: supportChatController.rejectTicket,
-        validation: validation("rejectTicketValidator"),
-        middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({
-                [UserType.SUPERVISOR]: ["supervisor_support_ticket_list"],
-            }),
-        ],
     },
     {
         method: "post",
@@ -132,18 +109,6 @@ const supportTicketRoutesArray: RouteProps[] = [
         handler: supportChatController.getEscalationHistory,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES]),
-            checkUserPermissionMiddleware({
-                [UserType.SUPERVISOR]: ["supervisor_support_ticket_list"],
-            }),
-        ],
-    },
-    {
-        method: "post",
-        path: "/resolve-ticket",
-        handler: supportChatController.resolveTicket,
-        validation: validation("resolveTicketValidator"),
-        middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
             checkUserPermissionMiddleware({
                 [UserType.SUPERVISOR]: ["supervisor_support_ticket_list"],
             }),

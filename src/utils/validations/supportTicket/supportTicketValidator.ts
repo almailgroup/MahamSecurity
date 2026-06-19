@@ -71,16 +71,7 @@ const approveTicketValidator = (req: Request) =>
         z.literal(SupportTicketAssignType.SITE),
       ])
       .optional(),
-    assignToRoleId: z.string().optional(),
-    assignToSiteId: z.string().optional(),
-    assignmentNotes: z.string().max(500).optional(),
-  });
-
-const rejectTicketValidator = (req: Request) =>
-  z.object({
-    ticketId: z.string({
-      required_error: req.t("validation.ticketId_required"),
-    }),
+    assignTo: z.string().optional(),
     assignmentNotes: z.string().max(500).optional(),
   });
 
@@ -95,15 +86,8 @@ const assignTicketValidator = (req: Request) =>
     ], {
       required_error: req.t("validation.assignType_required"),
     }),
-    assignToRoleId: z.string().optional(),
-    assignToSiteId: z.string().optional(),
-    assignmentNotes: z.string().max(500).optional(),
-  });
-
-const resolveTicketValidator = (req: Request) =>
-  z.object({
-    ticketId: z.string({
-      required_error: req.t("validation.ticketId_required"),
+    assignTo: z.string({
+      required_error: req.t("validation.assignTo_required"),
     }),
     assignmentNotes: z.string().max(500).optional(),
   });
@@ -112,7 +96,5 @@ export default {
   createTicketValidator,
   sendMessageValidator,
   approveTicketValidator,
-  rejectTicketValidator,
   assignTicketValidator,
-  resolveTicketValidator,
 };

@@ -498,6 +498,7 @@
     "msgType_required": "Nachrichtentyp ist erforderlich.",
     "subject_required": "Betreff ist erforderlich.",
     "ticketId_required": "Ticket-ID ist erforderlich.",
+    "assignTo_required": "Entweder Rolle oder Standort muss zugewiesen werden.",
     "subject_min_length": "Betreff muss mindestens 5 Zeichen lang sein.",
     "subject_must_contain_letters": "Betreff darf keine Sonderzeichen enthalten.",
     "message_min": "Nachricht muss mindestens 5 Zeichen lang sein.",
@@ -965,6 +966,7 @@
     }
   },
   "support": {
+    "company_cannot_chat_after_approval": "Sie können nach der Genehmigung keine Nachrichten mehr an dieses Ticket senden.",
     "Ticket_created_successfully": "Ticket erfolgreich erstellt.",
     "Tickets_found": "Tickets erfolgreich abgerufen.",
     "Ticket_details_found": "Ticketdetails erfolgreich abgerufen.",
@@ -999,6 +1001,7 @@
     "resolve_not_applicable": "Lösung ist für dieses Ticket nicht anwendbar.",
     "not_authorized_to_resolve": "Sie sind nicht berechtigt, dieses Ticket zu lösen.",
     "ticket_not_assigned_to_your_role": "Dieses Ticket ist Ihrer Rolle nicht zugewiesen.",
+    "cannot_assign_to_ceo_again": "Das Ticket kann nicht erneut der CEO-Rolle zugewiesen werden.",
     "Guard_default_site_found": "Standardstandort des Wachmanns erfolgreich abgerufen.",
     "no_active_site_for_guard": "Für diesen Wachmann wurde kein aktiver Standortplan gefunden.",
     "guard_site_default_not_applicable": "Standortsuche ist nur für Wachmann-Tickets verfügbar."
@@ -1200,6 +1203,11 @@
     "selfieReminderInterval_max": "Das Intervall darf 720 Minuten nicht überschreiten.",
     "profileUpdateThreshold_min": "Der Schwellenwert für das Profilupdate muss mindestens 30 Minuten betragen.",
     "profileUpdateThreshold_max": "Der Schwellenwert für das Profilupdate darf 10080 Minuten (7 Tage) nicht überschreiten.",
+    "supportTicketReminderInterval_min": "Das Erinnerungsintervall für Support-Tickets muss mindestens 5 Minuten betragen.",
+    "supportTicketReminderInterval_max": "Das Erinnerungsintervall für Support-Tickets darf 10080 Minuten (7 Tage) nicht überschreiten.",
+    "supportTicketEscalationInterval_min": "Das Eskalationsintervall für Support-Tickets muss mindestens 5 Minuten betragen.",
+    "supportTicketEscalationInterval_max": "Das Eskalationsintervall für Support-Tickets darf 10080 Minuten (7 Tage) nicht überschreiten.",
+    "supportTicketReminderLessThanEscalation": "Die Support-Ticket-Erinnerung (Minuten) muss kleiner sein als die Support-Ticket-Eskalationszeit (Minuten).",
     "created_successfully": "Einstellung erfolgreich erstellt.",
     "updated_successfully": "Einstellung erfolgreich aktualisiert.",
     "not_found": "Einstellung nicht gefunden.",

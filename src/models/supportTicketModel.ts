@@ -9,15 +9,9 @@ import {
     UserType,
 } from "../utils/enum";
 
-export interface SupportTicketHistoryUserRef {
-    user: mongoose.Types.ObjectId | null;
-    userType: number | null;
-    name: string | null;
-}
-
 export interface SupportTicketHistoryEntry {
-    actionBy: SupportTicketHistoryUserRef;
-    actionAssign: SupportTicketHistoryUserRef;
+    actionBy: mongoose.Types.ObjectId | null;
+    actionAssign: mongoose.Types.ObjectId | null;
     fromStatus: number | null;
     toStatus: number;
     action: SupportTicketHistoryAction;
@@ -39,43 +33,34 @@ interface SupportTicketSchemaTypes {
     assignType?: number | null;
     assignToRoleId?: mongoose.Schema.Types.ObjectId | null;
     assignToSiteId?: mongoose.Schema.Types.ObjectId | null;
+    defaultSiteId?: mongoose.Schema.Types.ObjectId | null;
     assignmentNotes?: string | null;
-    firstReminderSentAt?: Date | null;
-    finalReminderSentAt?: Date | null;
-    isEscalated?: boolean;
+    reminderCount?: number;
+    assignedAt?: Date | null;
+    lastReminderAt?: Date | null;
     escalatedAt?: Date | null;
     approvedAt?: Date | null;
-    approvedBy?: mongoose.Schema.Types.ObjectId | null;
-    isResolved?: boolean;
-    resolvedAt?: Date | null;
-    resolvedBy?: mongoose.Schema.Types.ObjectId | null;
+    resolved?: {
+        isResolved: boolean;
+        resolvedAt: Date | null;
+        resolvedBy: mongoose.Schema.Types.ObjectId | null;
+    };
     history?: SupportTicketHistoryEntry[];
     createdAt?: Date;
     updatedAt?: Date;
 }
 
-const userRefSubSchema = new Schema<SupportTicketHistoryUserRef>(
+const supportTicketHistoryEntrySchema = new Schema<SupportTicketHistoryEntry>(
     {
-        user: {
+        actionBy: {
             type: mongoose.Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
             default: null,
         },
-        userType: { type: Number, default: null },
-        name: { type: String, default: null, trim: true },
-    },
-    { _id: false }
-);
-
-const supportTicketHistoryEntrySchema = new Schema<SupportTicketHistoryEntry>(
-    {
-        actionBy: {
-            type: userRefSubSchema,
-            default: () => ({ user: null, userType: null, name: null }),
-        },
         actionAssign: {
-            type: userRefSubSchema,
-            default: () => ({ user: null, userType: null, name: null }),
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+            default: null,
         },
         fromStatus: { type: Number, default: null },
         toStatus: { type: Number, required: true },
@@ -112,7 +97,7 @@ const supportTicketSchema = new Schema<SupportTicketSchemaTypes>(
         isDeleted: { type: Number, default: 0 },
         reviewStatus: {
             type: Number,
-            default: SupportTicketReviewStatus.NONE,
+            default: SupportTicketReviewStatus.PENDING_REVIEW,
             enum: SupportTicketReviewStatus,
         },
         assignType: {
@@ -130,23 +115,25 @@ const supportTicketSchema = new Schema<SupportTicketSchemaTypes>(
             ref: AppStatic.modelConstants.UserModel,
             default: null,
         },
-        assignmentNotes: { type: String, default: null },
-        firstReminderSentAt: { type: Date, default: null },
-        finalReminderSentAt: { type: Date, default: null },
-        isEscalated: { type: Boolean, default: false },
-        escalatedAt: { type: Date, default: null },
-        approvedAt: { type: Date, default: null },
-        approvedBy: {
+        defaultSiteId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
             default: null,
         },
-        isResolved: { type: Boolean, default: false },
-        resolvedAt: { type: Date, default: null },
-        resolvedBy: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: AppStatic.modelConstants.UserModel,
-            default: null,
+        assignmentNotes: { type: String, default: null },
+        reminderCount: { type: Number, default: 0 },
+        assignedAt: { type: Date, default: null },
+        lastReminderAt: { type: Date, default: null },
+        escalatedAt: { type: Date, default: null },
+        approvedAt: { type: Date, default: null },
+        resolved: {
+            isResolved: { type: Boolean, default: false },
+            resolvedAt: { type: Date, default: null },
+            resolvedBy: {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: AppStatic.modelConstants.UserModel,
+                default: null,
+            },
         },
         history: {
             type: [supportTicketHistoryEntrySchema],

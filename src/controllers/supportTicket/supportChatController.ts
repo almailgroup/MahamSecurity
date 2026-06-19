@@ -34,6 +34,7 @@ import {
     isGuardOrSiteTicket,
     POST_APPROVAL_REVIEW_STATUSES,
     validateCompanyRole,
+    checkIfRoleIsCeo,
     supervisorHasRoleAccessToTicket,
 } from "../../utils/helper/supportTicketHelper";
 import { SupportTicketHistoryAction } from "../../utils/enum";
@@ -65,7 +66,13 @@ async function createTicket(req: Request, res: Response) {
         }
 
         ticketPayload.assignToRoleId = assignToRoleId;
-        ticketPayload.reviewStatus = SupportTicketReviewStatus.PENDING_REVIEW;
+    }
+
+    if (userType === UserType.GUARD) {
+        const defaultSite = await getActiveSiteForGuard(userId.toString());
+        if (defaultSite?._id) {
+            ticketPayload.defaultSiteId = defaultSite._id;
+        }
     }
 
     const ticketData = await SupportTicket.create(ticketPayload);
@@ -87,18 +94,32 @@ async function createTicket(req: Request, res: Response) {
         });
     }
 
-    // Send notification
-    const recipients = await getSupportNotificationRecipients(userType, companyId.toString());
-    await Promise.all(
-        recipients.map((rec) =>
-            sendNotification({
+    // On ticket creation: notify only the company (for Guard/Site tickets).
+    // Assigned person receives notification after company approves the ticket.
+    if (isGuardOrSiteTicket(userType)) {
+        const companyUser = await User.findOne({ _id: companyId, isActive: 1, isDeleted: 0 }, "_id");
+        if (companyUser) {
+            await sendNotification({
                 senderId: userId,
-                recipientId: rec.id,
+                recipientId: companyUser._id.toString(),
                 notificationType: NotificationType.SUPPORT_TICKET_CREATED,
                 ticketId: ticketData._id.toString(),
-            })
-        )
-    );
+            });
+        }
+    } else {
+        // For Company/Supervisor tickets: notify admin/sub-admins as before
+        const recipients = await getSupportNotificationRecipients(userType, companyId.toString());
+        await Promise.all(
+            recipients.map((rec) =>
+                sendNotification({
+                    senderId: userId,
+                    recipientId: rec.id,
+                    notificationType: NotificationType.SUPPORT_TICKET_CREATED,
+                    ticketId: ticketData._id.toString(),
+                })
+            )
+        );
+    }
 
     return await prepareSuccessResponse(
         StatusCodes.OK,
@@ -145,7 +166,7 @@ async function buildTicketSearchQuery(req: Request, userType: UserType, userId: 
             userType: UserType.GUARD,
         };
     } else if ([UserType.SUPERVISOR].includes(userType)) {
-        const currentUser = await User.findById(userId).select("roleId");
+        const currentUser = await User.findById(userId).select("roleId companyId");
 
         if (!currentUser?.roleId) {
             searchQuery._id = new mongoose.Types.ObjectId("000000000000000000000000");
@@ -202,6 +223,11 @@ async function listOfTicket(req: Request, res: Response) {
         }
         if (status) {
             searchQuery.status = { $in: [+status] };
+        }
+
+        const reviewStatusFilter = req.query.reviewStatus as string;
+        if (reviewStatusFilter !== undefined && reviewStatusFilter !== "") {
+            searchQuery.reviewStatus = +reviewStatusFilter;
         }
 
         if (Object.keys(searchQuery).length === 0) {
@@ -288,9 +314,14 @@ async function listOfTicket(req: Request, res: Response) {
         const tickets = result[0]?.data || [];
         const total = result[0]?.total[0]?.count || 0;
 
+        let isCeo = false;
+        if (userType === UserType.SUPERVISOR && req.user?.roleId) {
+            isCeo = await checkIfRoleIsCeo(req.user.roleId);
+        }
+
         const enrichedTickets = tickets.map((ticket: any) => ({
             ...ticket,
-            canApprove: canUserApproveTicket(userType, ticket),
+            canApprove: canUserApproveTicket(userType, ticket, isCeo),
         }));
 
         return preparePaginationResponse(StatusCodes.OK, req, res, enrichedTickets, {
@@ -370,9 +401,14 @@ async function getTicketData(req: Request, res: Response) {
             return throwError("support.Ticket_not_found", StatusCodes.NOT_FOUND);
         }
 
+        let isCeo = false;
+        if (userType === UserType.SUPERVISOR && req.user?.roleId) {
+            isCeo = await checkIfRoleIsCeo(req.user.roleId);
+        }
+
         const ticketResponse = {
             ...ticketDetails,
-            canApprove: canUserApproveTicket(userType, ticketDetails),
+            canApprove: canUserApproveTicket(userType, ticketDetails, isCeo),
         };
 
         return await prepareSuccessResponse(
@@ -422,6 +458,14 @@ async function sendMessage(req: Request, res: Response) {
         const isCompanyResponse = [UserType.COMPANY, UserType.SUPERVISOR].includes(userType);
         const isCompanyTicket = [UserType.COMPANY, UserType.SUPERVISOR].includes(findTicket.userType);
         const isLowerLevelTicket = [UserType.GUARD, UserType.SITES].includes(findTicket.userType);
+
+        if (
+            userType === UserType.COMPANY &&
+            isLowerLevelTicket &&
+            [SupportTicketReviewStatus.APPROVED, SupportTicketReviewStatus.ESCALATED].includes(findTicket.reviewStatus ?? 0)
+        ) {
+            return throwError("support.company_cannot_chat_after_approval", StatusCodes.FORBIDDEN);
+        }
 
         if (isCompanyTicket || isLowerLevelTicket) {
             const shouldUpdateStatus =
@@ -588,16 +632,24 @@ async function closeTicket(req: Request, res: Response) {
 
         await SupportTicket.updateOne(
             { _id: ticketId },
-            { $set: { status: SupportTicketStatus.CLOSE } }
+            {
+                $set: {
+                    status: SupportTicketStatus.CLOSE,
+                    "resolved.isResolved": true,
+                    "resolved.resolvedAt": new Date(),
+                    "resolved.resolvedBy": userId,
+                },
+            }
         );
 
         if (isGuardOrSiteTicket(findTicket.userType)) {
+            const currentStatus = findTicket.reviewStatus ?? SupportTicketReviewStatus.PENDING_REVIEW;
             await addSupportTicketHistoryLog({
                 ticketId: findTicket._id,
                 actionBy: { user: userId, userType },
-                fromStatus: findTicket.reviewStatus ?? SupportTicketReviewStatus.NONE,
-                toStatus: SupportTicketReviewStatus.NONE,
-                action: SupportTicketHistoryAction.CLOSED,
+                fromStatus: currentStatus,
+                toStatus: currentStatus,
+                action: SupportTicketHistoryAction.RESOLVED,
             });
         }
 
@@ -838,44 +890,10 @@ async function listCompanyRoles(req: Request, res: Response) {
     }
 }
 
-async function listAssignmentSites(req: Request, res: Response) {
-    try {
-        const companyId = await getCompanyId(req);
-        const sites = await User.find({
-            companyId,
-            userType: UserType.SITES,
-            isDeleted: 0,
-            isActive: 1,
-        })
-            .select("_id name")
-            .sort({ name: 1 })
-            .lean();
-
-        return await prepareSuccessResponse(
-            StatusCodes.OK,
-            req,
-            res,
-            "support.Sites_found",
-            sites
-        );
-    } catch (error: any) {
-        return await prepareErrorResponse(
-            req,
-            res,
-            error?.message || "error.internal_server_error",
-            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-        );
-    }
-}
-
 async function getGuardDefaultSite(req: Request, res: Response) {
     try {
         const { ticketId } = req.query;
         const { userType, _id: userId } = req.user as UserPayload;
-
-        if (userType !== UserType.COMPANY) {
-            return throwError("support.not_authorized_to_approve", StatusCodes.FORBIDDEN);
-        }
 
         const findTicket = await validateAndGetTicket(
             req,
@@ -888,7 +906,22 @@ async function getGuardDefaultSite(req: Request, res: Response) {
             return throwError("support.guard_site_default_not_applicable", StatusCodes.BAD_REQUEST);
         }
 
-        const defaultSite = await getActiveSiteForGuard(findTicket.userId.toString());
+        let defaultSite = null;
+        if (findTicket.defaultSiteId) {
+            const siteUser = await User.findOne({
+                _id: findTicket.defaultSiteId,
+                userType: UserType.SITES,
+                isDeleted: 0,
+            }).select("_id name");
+            if (siteUser) {
+                defaultSite = { _id: siteUser._id.toString(), name: siteUser.name ?? "" };
+            }
+        }
+
+        if (!defaultSite) {
+            defaultSite = await getActiveSiteForGuard(findTicket.userId.toString());
+        }
+
         if (!defaultSite) {
             return throwError("support.no_active_site_for_guard", StatusCodes.BAD_REQUEST);
         }
@@ -913,14 +946,16 @@ async function getGuardDefaultSite(req: Request, res: Response) {
 async function approveTicket(req: Request, res: Response) {
     try {
         const companyId = await getCompanyId(req);
-        const { ticketId, assignType, assignToRoleId, assignToSiteId, assignmentNotes } = req.body;
+        const { ticketId, assignType, assignTo, assignmentNotes } = req.body;
         const { userType, _id: userId } = req.user as UserPayload;
 
-        if (userType !== UserType.COMPANY) {
-            return throwError("support.not_authorized_to_approve", StatusCodes.FORBIDDEN);
-        }
+        const resolvedAssignType = assignType ?? SupportTicketAssignType.ROLE;
+        const assignToRoleId = Number(resolvedAssignType) === SupportTicketAssignType.ROLE ? assignTo : null;
+        const assignToSiteId = Number(resolvedAssignType) === SupportTicketAssignType.SITE ? assignTo : null;
 
         const findTicket = await validateAndGetTicket(req, userType, userId.toString(), ticketId);
+
+
 
         if (!isGuardOrSiteTicket(findTicket.userType)) {
             return throwError("support.approve_not_applicable", StatusCodes.BAD_REQUEST);
@@ -930,27 +965,15 @@ async function approveTicket(req: Request, res: Response) {
             return throwError("support.ticket_cannot_be_approved", StatusCodes.BAD_REQUEST);
         }
 
-        const previousStatus = findTicket.reviewStatus ?? SupportTicketReviewStatus.PENDING_REVIEW;
-
         await SupportTicket.updateOne(
             { _id: ticketId },
             {
                 $set: {
                     reviewStatus: SupportTicketReviewStatus.APPROVED,
                     approvedAt: new Date(),
-                    approvedBy: userId,
                 },
             }
         );
-
-        await addSupportTicketHistoryLog({
-            ticketId: findTicket._id,
-            actionBy: { user: userId, userType },
-            fromStatus: previousStatus,
-            toStatus: SupportTicketReviewStatus.APPROVED,
-            action: SupportTicketHistoryAction.APPROVED,
-            notes: assignmentNotes,
-        });
 
         let assignmentRecipients: { id: string; type: number }[] = [];
         const defaultRoleId = findTicket.assignToRoleId?.toString();
@@ -968,6 +991,7 @@ async function approveTicket(req: Request, res: Response) {
                 assignmentNotes,
                 companyId: companyId.toString(),
                 actionBy: { user: userId, userType },
+                isApprove: true,
             });
         } else {
             const resolvedAssignType = assignType ?? SupportTicketAssignType.ROLE;
@@ -983,11 +1007,15 @@ async function approveTicket(req: Request, res: Response) {
             if (resolvedAssignType === SupportTicketAssignType.SITE) {
                 let resolvedAssignToSiteId = assignToSiteId;
                 if (!resolvedAssignToSiteId || !mongoose.Types.ObjectId.isValid(resolvedAssignToSiteId)) {
-                    const defaultSite = await getActiveSiteForGuard(findTicket.userId.toString());
-                    if (!defaultSite?._id) {
+                    let resolvedSiteId: any = findTicket.defaultSiteId;
+                    if (!resolvedSiteId) {
+                        const defaultSite = await getActiveSiteForGuard(findTicket.userId.toString());
+                        resolvedSiteId = defaultSite?._id;
+                    }
+                    if (!resolvedSiteId) {
                         return throwError("support.no_active_site_for_guard", StatusCodes.BAD_REQUEST);
                     }
-                    resolvedAssignToSiteId = defaultSite._id;
+                    resolvedAssignToSiteId = resolvedSiteId.toString();
                 }
 
                 assignmentRecipients = await applyTicketAssignment({
@@ -997,6 +1025,7 @@ async function approveTicket(req: Request, res: Response) {
                     assignmentNotes,
                     companyId: companyId.toString(),
                     actionBy: { user: userId, userType },
+                    isApprove: true,
                 });
             } else {
                 assignmentRecipients = await applyTicketAssignment({
@@ -1006,6 +1035,7 @@ async function approveTicket(req: Request, res: Response) {
                     assignmentNotes,
                     companyId: companyId.toString(),
                     actionBy: { user: userId, userType },
+                    isApprove: true,
                 });
             }
         }
@@ -1016,17 +1046,6 @@ async function approveTicket(req: Request, res: Response) {
         ];
         const uniqueRecipients = new Map<string, { id: string; type: number }>();
         notifyRecipients.forEach((rec) => uniqueRecipients.set(rec.id, rec));
-
-        await Promise.all(
-            Array.from(uniqueRecipients.values()).map((rec) =>
-                sendNotification({
-                    senderId: userId.toString(),
-                    recipientId: rec.id,
-                    notificationType: NotificationType.SUPPORT_TICKET_APPROVED,
-                    ticketId: ticketId.toString(),
-                })
-            )
-        );
 
         await Promise.all(
             assignmentRecipients.map((rec) =>
@@ -1051,72 +1070,26 @@ async function approveTicket(req: Request, res: Response) {
     }
 }
 
-async function rejectTicket(req: Request, res: Response) {
-    try {
-        const { ticketId, assignmentNotes } = req.body;
-        const { userType, _id: userId } = req.user as UserPayload;
-
-        if (![UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
-            return throwError("support.not_authorized_to_approve", StatusCodes.FORBIDDEN);
-        }
-
-        const findTicket = await validateAndGetTicket(req, userType, userId.toString(), ticketId);
-
-        if (!isGuardOrSiteTicket(findTicket.userType)) {
-            return throwError("support.approve_not_applicable", StatusCodes.BAD_REQUEST);
-        }
-
-        if (findTicket.reviewStatus !== SupportTicketReviewStatus.PENDING_REVIEW) {
-            return throwError("support.ticket_cannot_be_rejected", StatusCodes.BAD_REQUEST);
-        }
-
-        const previousStatus = findTicket.reviewStatus ?? SupportTicketReviewStatus.PENDING_REVIEW;
-
-        await SupportTicket.updateOne(
-            { _id: ticketId },
-            { $set: { reviewStatus: SupportTicketReviewStatus.REJECTED } }
-        );
-
-        await addSupportTicketHistoryLog({
-            ticketId: findTicket._id,
-            actionBy: { user: userId, userType },
-            fromStatus: previousStatus,
-            toStatus: SupportTicketReviewStatus.REJECTED,
-            action: SupportTicketHistoryAction.REJECTED,
-            notes: assignmentNotes,
-        });
-
-        await sendNotification({
-            senderId: userId.toString(),
-            recipientId: findTicket.userId.toString(),
-            notificationType: NotificationType.SUPPORT_TICKET_REJECTED,
-            ticketId: ticketId.toString(),
-            message: assignmentNotes,
-        });
-
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, "support.Ticket_rejected_successfully");
-    } catch (error: any) {
-        return await prepareErrorResponse(
-            req,
-            res,
-            error?.message || "error.internal_server_error",
-            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-        );
-    }
-}
-
 async function assignTicket(req: Request, res: Response) {
     try {
         const companyId = await getCompanyId(req);
-        const { ticketId, assignType, assignToRoleId, assignToSiteId, assignmentNotes } =
+        const { ticketId, assignType, assignTo, assignmentNotes } =
             req.body;
         const { userType, _id: userId } = req.user as UserPayload;
 
-        if (![UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
-            return throwError("support.not_authorized_to_assign", StatusCodes.FORBIDDEN);
-        }
+        const assignToRoleId = Number(assignType) === SupportTicketAssignType.ROLE ? assignTo : null;
+        const assignToSiteId = Number(assignType) === SupportTicketAssignType.SITE ? assignTo : null;
 
         const findTicket = await validateAndGetTicket(req, userType, userId.toString(), ticketId);
+
+        if (userType === UserType.SUPERVISOR) {
+            const roleId = req.user?.roleId || (await User.findById(userId).select("roleId"))?.roleId;
+            if (roleId && await checkIfRoleIsCeo(roleId)) {
+                if (Number(assignType) === SupportTicketAssignType.ROLE && String(assignToRoleId) === String(roleId)) {
+                    return throwError("support.cannot_assign_to_ceo_again", StatusCodes.BAD_REQUEST);
+                }
+            }
+        }
 
         if (!isGuardOrSiteTicket(findTicket.userType)) {
             return throwError("support.assign_not_applicable", StatusCodes.BAD_REQUEST);
@@ -1172,83 +1145,58 @@ async function getEscalationHistory(req: Request, res: Response) {
 
         const ticket = await SupportTicket.findById(ticketId as string)
             .select("history")
+            .populate({ path: "history.actionBy", select: "name profileImage userType" })
             .lean();
+
+        const historyEntries = ticket?.history ?? [];
+        const assignIds = historyEntries
+            .map((h) => h.actionAssign)
+            .filter((id): id is mongoose.Types.ObjectId => !!id);
+
+        const [users, roles] = await Promise.all([
+            User.find({ _id: { $in: assignIds }, isDeleted: 0 }).select("name profileImage").lean(),
+            Role.find({ _id: { $in: assignIds }, isDeleted: 0 }).select("roleName").lean(),
+        ]);
+
+        const userMap = new Map<string, any>(users.map((u) => [u._id.toString(), u]));
+        const roleMap = new Map<string, any>(roles.map((r) => [r._id.toString(), r]));
+
+        const resolvedHistory = historyEntries.map((entry) => {
+            const resolvedEntry = { ...entry } as any;
+            if (entry.actionAssign) {
+                const assignIdStr = entry.actionAssign.toString();
+                const userMatch = userMap.get(assignIdStr);
+                if (userMatch) {
+                    resolvedEntry.actionAssign = {
+                        name: userMatch.name,
+                        type: "site",
+                        profileImage: userMatch.profileImage,
+                    };
+                } else {
+                    const roleMatch = roleMap.get(assignIdStr);
+                    if (roleMatch) {
+                        resolvedEntry.actionAssign = {
+                            name: roleMatch.roleName,
+                            type: "role",
+                            profileImage: null,
+                        };
+                    } else {
+                        resolvedEntry.actionAssign = null;
+                    }
+                }
+            } else {
+                resolvedEntry.actionAssign = null;
+            }
+            return resolvedEntry;
+        });
 
         return await prepareSuccessResponse(
             StatusCodes.OK,
             req,
             res,
             "support.Escalation_history_found",
-            ticket?.history ?? []
+            resolvedHistory
         );
-    } catch (error: any) {
-        return await prepareErrorResponse(
-            req,
-            res,
-            error?.message || "error.internal_server_error",
-            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-        );
-    }
-}
-
-async function resolveTicket(req: Request, res: Response) {
-    try {
-        const companyId = await getCompanyId(req);
-        const { ticketId, assignmentNotes } = req.body;
-        const { userType, _id: userId } = req.user as UserPayload;
-
-        const findTicket = await validateAndGetTicket(req, userType, userId.toString(), ticketId);
-
-        if (!isGuardOrSiteTicket(findTicket.userType)) {
-            return throwError("support.resolve_not_applicable", StatusCodes.BAD_REQUEST);
-        }
-
-        if (userType === UserType.SUPERVISOR) {
-            const currentUser = await User.findById(userId).select("roleId");
-            const ceoRole = await Role.findOne({
-                userId: companyId,
-                roleName: "CEO",
-                isDeleted: 0,
-            }).select("_id");
-            const isCeo =
-                ceoRole &&
-                currentUser?.roleId &&
-                ceoRole._id.toString() === currentUser.roleId.toString();
-
-            if (!isCeo && findTicket.reviewStatus !== SupportTicketReviewStatus.ESCALATED) {
-                return throwError("support.not_authorized_to_resolve", StatusCodes.FORBIDDEN);
-            }
-        }
-
-        await SupportTicket.updateOne(
-            { _id: ticketId },
-            {
-                $set: {
-                    isResolved: true,
-                    resolvedAt: new Date(),
-                    resolvedBy: userId,
-                },
-            }
-        );
-
-        await addSupportTicketHistoryLog({
-            ticketId: findTicket._id,
-            actionBy: { user: userId, userType },
-            fromStatus: findTicket.reviewStatus ?? SupportTicketReviewStatus.NONE,
-            toStatus: findTicket.reviewStatus ?? SupportTicketReviewStatus.APPROVED,
-            action: SupportTicketHistoryAction.RESOLVED,
-            notes: assignmentNotes,
-        });
-
-        await sendNotification({
-            senderId: userId.toString(),
-            recipientId: findTicket.userId.toString(),
-            notificationType: NotificationType.SUPPORT_TICKET_RESOLVED,
-            ticketId: ticketId.toString(),
-            message: assignmentNotes,
-        });
-
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, "support.Ticket_resolved_successfully");
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -1267,11 +1215,8 @@ export default {
     chatListMessages,
     closeTicket,
     listCompanyRoles,
-    listAssignmentSites,
     getGuardDefaultSite,
     approveTicket,
-    rejectTicket,
     assignTicket,
     getEscalationHistory,
-    resolveTicket,
 };

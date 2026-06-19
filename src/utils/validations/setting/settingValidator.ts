@@ -17,8 +17,21 @@ export const settingValidator = (req: Request) =>
         lateCheckInTime: z.number().min(5, { message: req.t("setting.time_min") }).max(120, { message: req.t("setting.time_max") }).optional(),
         earlyCheckOutTime: z.number().min(5, { message: req.t("setting.time_min") }).max(120, { message: req.t("setting.time_max") }).optional(),
         profileUpdateThreshold: z.number().min(30, { message: req.t("setting.profileUpdateThreshold_min") }).max(10080, { message: req.t("setting.profileUpdateThreshold_max") }).optional(),
+        supportTicketReminderInterval: z.number().min(5, { message: req.t("setting.supportTicketReminderInterval_min") }).max(10080, { message: req.t("setting.supportTicketReminderInterval_max") }).optional(),
+        supportTicketEscalationInterval: z.number().min(5, { message: req.t("setting.supportTicketEscalationInterval_min") }).max(10080, { message: req.t("setting.supportTicketEscalationInterval_max") }).optional(),
         applyTo: z.union([z.literal(0), z.literal(1)]).optional(),
-    });
+    }).refine(
+        (data) => {
+            if (data.supportTicketReminderInterval !== undefined && data.supportTicketEscalationInterval !== undefined) {
+                return data.supportTicketReminderInterval < data.supportTicketEscalationInterval;
+            }
+            return true;
+        },
+        {
+            message: req.t("setting.supportTicketReminderLessThanEscalation"),
+            path: ["supportTicketReminderInterval"]
+        }
+    );
 
 export default {
     settingValidator

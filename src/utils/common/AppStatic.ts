@@ -45,6 +45,7 @@ const modelConstants = {
   CmsModel: "Cms",
   CompnaySetting: "CompnaySetting",
   ProfileUpdateRequestModel: "ProfileUpdateRequest",
+  RoleTemplateModel: "RoleTemplate",
 };
 
 export default { modelConstants };

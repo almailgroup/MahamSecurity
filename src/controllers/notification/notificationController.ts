@@ -429,23 +429,6 @@ export const sendNotification = async (data: any) => {
       break;
     }
 
-    case NotificationType.SUPPORT_TICKET_APPROVED: {
-      const findTicket = await SupportTicket.findOne({ _id: ticketId });
-      title = "Support Ticket Approved";
-      body = `Support ticket "${findTicket?.subject}" has been approved by ${senderData?.name}.`;
-
-      notification = await createNotification({
-        userId: recipientId,
-        senderId,
-        userType: receiverData?.userType,
-        senderType: senderData?.userType,
-        message: body,
-        notificationType: NotificationType.SUPPORT_TICKET_APPROVED,
-        ticketId,
-      });
-      break;
-    }
-
     case NotificationType.SUPPORT_TICKET_ASSIGNED: {
       const findTicket = await SupportTicket.findOne({ _id: ticketId });
       title = "Support Ticket Assigned";
@@ -468,7 +451,7 @@ export const sendNotification = async (data: any) => {
     case NotificationType.SUPPORT_TICKET_ESCALATED: {
       const findTicket = await SupportTicket.findOne({ _id: ticketId });
       title = "Support Ticket Escalated";
-      body = `Support ticket "${findTicket?.subject}" has been escalated due to SLA breach. Immediate action required.`;
+      body = `Support ticket "${findTicket?.subject}" has been escalated. Immediate action required.`;
 
       notification = await createNotification({
         userId: recipientId,
@@ -482,12 +465,12 @@ export const sendNotification = async (data: any) => {
       break;
     }
 
-    case NotificationType.SUPPORT_TICKET_SLA_REMINDER: {
+    case NotificationType.SUPPORT_TICKET_REMINDER: {
       const findTicket = await SupportTicket.findOne({ _id: ticketId });
-      title = "Support Ticket SLA Reminder";
+      title = "Support Ticket Reminder";
       body =
         message ||
-        `Reminder: Support ticket "${findTicket?.subject}" is approaching SLA deadline.`;
+        `Please check the support ticket "${findTicket?.subject}".`;
 
       notification = await createNotification({
         userId: recipientId,
@@ -495,49 +478,12 @@ export const sendNotification = async (data: any) => {
         userType: receiverData?.userType,
         senderType: senderData?.userType,
         message: body,
-        notificationType: NotificationType.SUPPORT_TICKET_SLA_REMINDER,
+        notificationType: NotificationType.SUPPORT_TICKET_REMINDER,
         ticketId,
       });
       break;
     }
 
-    case NotificationType.SUPPORT_TICKET_REJECTED: {
-      const findTicket = await SupportTicket.findOne({ _id: ticketId });
-      title = "Support Ticket Rejected";
-      body =
-        message ||
-        `Support ticket "${findTicket?.subject}" has been rejected by ${senderData?.name}.`;
-
-      notification = await createNotification({
-        userId: recipientId,
-        senderId,
-        userType: receiverData?.userType,
-        senderType: senderData?.userType,
-        message: body,
-        notificationType: NotificationType.SUPPORT_TICKET_REJECTED,
-        ticketId,
-      });
-      break;
-    }
-
-    case NotificationType.SUPPORT_TICKET_RESOLVED: {
-      const findTicket = await SupportTicket.findOne({ _id: ticketId });
-      title = "Support Ticket Resolved";
-      body =
-        message ||
-        `Support ticket "${findTicket?.subject}" has been resolved by ${senderData?.name}.`;
-
-      notification = await createNotification({
-        userId: recipientId,
-        senderId,
-        userType: receiverData?.userType,
-        senderType: senderData?.userType,
-        message: body,
-        notificationType: NotificationType.SUPPORT_TICKET_RESOLVED,
-        ticketId,
-      });
-      break;
-    }
 
     case NotificationType.SELFIE_REMINDER: {
       title = "Selfie Reminder";

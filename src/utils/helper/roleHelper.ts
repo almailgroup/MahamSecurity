@@ -5,16 +5,18 @@ import { RolePermissionType } from "../enum";
 import { throwError } from "../handler/errorHandler";
 import { StatusCodes } from "http-status-codes";
 
-export const DEFAULT_COMPANY_ROLE_NAMES = [
-  "CEO",
-  "HR",
-  "Finance",
-  "Operations Manager",
-  "General Manager",
-  "Supervisor",
-  "Technical Team",
-  "Engineering Team",
-  "Others",
+import { RoleTemplate } from "../../models/roleTemplateModel";
+
+export const DEFAULT_ROLE_TEMPLATES = [
+  { roleCode: "CEO", defaultName: "CEO", status: 1 },
+  { roleCode: "HR", defaultName: "HR", status: 1 },
+  { roleCode: "FINANCE", defaultName: "Finance", status: 1 },
+  { roleCode: "OPERATIONS_MANAGER", defaultName: "Operations Manager", status: 1 },
+  { roleCode: "GENERAL_MANAGER", defaultName: "General Manager", status: 1 },
+  { roleCode: "SUPERVISOR", defaultName: "Supervisor", status: 1 },
+  { roleCode: "TECHNICAL_TEAM", defaultName: "Technical Team"  , status: 1},
+  { roleCode: "ENGINEERING_TEAM", defaultName: "Engineering Team" , status: 1},
+  { roleCode: "OTHERS", defaultName: "Others" , status: 1},
 ] as const;
 
 export async function createDefaultCompanyRoles(companyId: Types.ObjectId | string) {
@@ -32,10 +34,16 @@ export async function createDefaultCompanyRoles(companyId: Types.ObjectId | stri
   const permissionIds = [dashboardPermission._id];
   const userId = new mongoose.Types.ObjectId(companyId);
 
+  let templates = await RoleTemplate.find({ isDeleted: 0, status: 1 }).lean();
+  if (templates.length === 0) {
+    templates = DEFAULT_ROLE_TEMPLATES as any;
+  }
+
   await Role.insertMany(
-    DEFAULT_COMPANY_ROLE_NAMES.map((roleName) => ({
+    templates.map((tmpl) => ({
       userId,
-      roleName,
+      roleName: tmpl.defaultName || tmpl.roleCode,
+      roleCode: tmpl.roleCode,
       permissionIds,
       status: 1,
     }))

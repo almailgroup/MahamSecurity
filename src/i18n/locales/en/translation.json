@@ -519,6 +519,7 @@
     "msgType_required": "Message Type is required",
     "subject_required": "Subject is required",
     "ticketId_required": "Ticket Id is required",
+    "assignTo_required": "Either Role or Site must be assigned.",
     "subject_min_length": "Subject must be at least 5 characters.",
     "subject_must_contain_letters": "Subject cannot contain special characters.",
     "message_min": "Message must be at least 5 characters",
@@ -1008,6 +1009,7 @@
     }
   },
   "support": {
+    "company_cannot_chat_after_approval": "You cannot send messages to this ticket after approval.",
     "Ticket_created_successfully": "Ticket created successfully.",
     "Tickets_found": "Tickets fetched successfully.",
     "Ticket_details_found": "Ticket details fetched successfully.",
@@ -1042,6 +1044,7 @@
     "resolve_not_applicable": "Resolve is not applicable for this ticket.",
     "not_authorized_to_resolve": "You are not authorized to resolve this ticket.",
     "ticket_not_assigned_to_your_role": "This ticket is not assigned to your role.",
+    "cannot_assign_to_ceo_again": "Cannot assign the ticket to the CEO role again.",
     "Guard_default_site_found": "Guard default site fetched successfully.",
     "no_active_site_for_guard": "No active site schedule found for this guard.",
     "guard_site_default_not_applicable": "Default site lookup is only available for guard tickets."
@@ -1242,6 +1245,11 @@
     "selfieReminderInterval_max": "Interval must not exceed 720 minutes.",
     "profileUpdateThreshold_min": "Profile update threshold must be at least 30 minutes.",
     "profileUpdateThreshold_max": "Profile update threshold must not exceed 10080 minutes(7 Days).",
+    "supportTicketReminderInterval_min": "Support ticket reminder interval must be at least 5 minutes.",
+    "supportTicketReminderInterval_max": "Support ticket reminder interval must not exceed 10080 minutes(7 Days).",
+    "supportTicketEscalationInterval_min": "Support ticket escalation interval must be at least 5 minutes.",
+    "supportTicketEscalationInterval_max": "Support ticket escalation interval must not exceed 10080 minutes(7 Days).",
+    "supportTicketReminderLessThanEscalation": "Support Ticket Reminder (Minutes) must be less than Support Ticket Escalation (Minutes).",
     "created_successfully": "Setting created successfully.",
     "updated_successfully": "Setting updated successfully.",
     "not_found": "Setting not found.",

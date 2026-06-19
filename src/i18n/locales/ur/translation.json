@@ -978,6 +978,7 @@
     }
   },
   "support": {
+    "company_cannot_chat_after_approval": "منظوری کے بعد آپ اس ٹکٹ پر پیغامات نہیں بھیج سکتے۔",
     "Ticket_created_successfully": "ٹکٹ کامیابی کے ساتھ بن گیا۔",
     "Tickets_found": "ٹکٹیں کامیابی سے حاصل کی گئیں۔",
     "Ticket_details_found": "ٹکٹ کی تفصیلات کامیابی سے حاصل کی گئیں۔",
@@ -1212,6 +1213,11 @@
     "selfieReminderInterval_max": "وقفہ 720 منٹ سے زیادہ نہیں ہونا چاہیے۔",
     "profileUpdateThreshold_min": "پروفائل اپ ڈیٹ کی حد کم از کم 30 منٹ ہونی چاہیے۔",
     "profileUpdateThreshold_max": "پروفائل اپ ڈیٹ کی حد 10080 منٹ (7 دن) سے زیادہ نہیں ہونی چاہیے۔",
+    "supportTicketReminderInterval_min": "سپورٹ ٹکٹ کی یاد دہانی کا وقفہ کم از کم 5 منٹ ہونا چاہیے۔",
+    "supportTicketReminderInterval_max": "سپورٹ ٹکٹ کی یاد دہانی کا وقفہ 10080 منٹ (7 دن) سے زیادہ نہیں ہونا چاہیے۔",
+    "supportTicketEscalationInterval_min": "سپورٹ ٹکٹ اسکیلیشن کا وقفہ کم از کم 5 منٹ ہونا چاہیے۔",
+    "supportTicketEscalationInterval_max": "سپورٹ ٹکٹ اسکیلیشن کا وقفہ 10080 منٹ (7 دن) سے زیادہ نہیں ہونا چاہیے۔",
+    "supportTicketReminderLessThanEscalation": "سپورٹ ٹکٹ یاد دہانی (منٹ)سپورٹ ٹکٹ اسکیلیشن (منٹ)سے کم ہونا چاہیے۔",
     "created_successfully": "ترتیب کامیابی کے ساتھ بنائی گئی۔",
     "updated_successfully": "ترتیب کامیابی کے ساتھ اپ ڈیٹ ہو گئی۔",
     "not_found": "ترتیب نہیں ملی۔",
