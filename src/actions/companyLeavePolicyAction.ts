@@ -192,7 +192,7 @@ export async function updateLeaveTypeStatusApi(leaveTypeId: string) {
     }
 }
 
-export async function checkLeaveYearTypeDuplicateApi(leaveYearType: string) {
+export async function checkLeaveYearTypeApi(leaveYearType: string) {
     try {
         const response = await createAxiosPrivate().get(
             `${ADMIN_API_URL.checkCompanyLeaveYearType}?leaveYearType=${leaveYearType}`

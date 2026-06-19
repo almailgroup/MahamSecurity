@@ -32,7 +32,7 @@ import {
 } from "@/validation/companyLeavePolicyValidation";
 import { handleApiError } from "@/lib/validation";
 import {
-    checkLeaveYearTypeDuplicateApi,
+    checkLeaveYearTypeApi,
     createLeavePolicyApi,
     createLeaveTypeApi,
     CreateLeaveTypePayload,
@@ -224,7 +224,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         setYearTypeChecked(false);
         setYearTypeExists(false);
         try {
-            const response = await checkLeaveYearTypeDuplicateApi(leaveYearType);
+            const response = await checkLeaveYearTypeApi(leaveYearType);
             if (response?.status === 2) {
                 handleApiError(response);
                 return;
