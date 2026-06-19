@@ -165,5 +165,4 @@ export default {
 
   // company leave policy validator
   companyLeavePolicyValidator: companyLeavePolicyValidator.companyLeavePolicyValidator,
-  companyLeaveTypeValidator: companyLeavePolicyValidator.companyLeaveTypeValidator,
 };

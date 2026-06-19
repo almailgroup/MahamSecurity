@@ -191,106 +191,6 @@ async function createPolicy(req: Request, res: Response) {
     }
 }
 
-async function createLeaveType(req: Request, res: Response) {
-    try {
-        const companyId = await getCompanyId(req);
-        const body = req.body as Record<string, unknown>;
-        const policyId = String(body.policyId ?? "").trim();
-        const leaveName = body.leaveName;
-        const leaveCode = body.leaveCode;
-        const leaveTypeValue = body.leaveType;
-        const eligibleAfterDays =
-            body.eligibleAfterDays ?? body.eligibleAfterMonths;
-        const numberOfDaysPerYear =
-            body.numberOfDaysPerYear ?? body.daysPerYear;
-        const carryForwardDays = body.carryForwardDays;
-        const medicalDocumentRequired = body.medicalDocumentRequired;
-        const advanceNoticeRequired = body.advanceNoticeRequired;
-        const advanceNoticeDays = body.advanceNoticeDays;
-
-        if (!policyId || !mongoose.Types.ObjectId.isValid(policyId)) {
-            return throwError("leavePolicy1.policy_id_invalid", StatusCodes.BAD_REQUEST);
-        }
-
-        const policyObjectId = new Types.ObjectId(policyId);
-        const companyObjectId = new Types.ObjectId(String(companyId));
-
-        const policy = await CompanyLeavePolicy.findOne({
-            _id: policyObjectId,
-            companyId: companyObjectId,
-        });
-
-        if (!policy) {
-            return throwError("leavePolicy1.policy_not_found", StatusCodes.NOT_FOUND);
-        }
-
-        const normalizedLeaveCode = String(leaveCode).trim().toUpperCase();
-        const normalizedLeaveName = String(leaveName).trim();
-        const isAdvanceNoticeRequired =
-            advanceNoticeRequired === true || advanceNoticeRequired === "true";
-        const normalizedAdvanceNoticeDays = isAdvanceNoticeRequired
-            ? (advanceNoticeDays as unknown[]) || []
-            : [];
-
-        const existingLeaveName = await CompanyLeaveType.findOne({
-            companyId: companyObjectId,
-            policyId: policyObjectId,
-            leaveName: { $regex: `^${normalizedLeaveName}$`, $options: "i" },
-        });
-
-        if (existingLeaveName) {
-            return throwError(
-                "leavePolicy1.leave_name_duplicate",
-                StatusCodes.CONFLICT
-            );
-        }
-
-        const existingLeaveType = await CompanyLeaveType.findOne({
-            companyId: companyObjectId,
-            policyId: policyObjectId,
-            leaveCode: normalizedLeaveCode,
-        });
-
-        if (existingLeaveType) {
-            return throwError(
-                "leavePolicy1.leave_code_duplicate",
-                StatusCodes.CONFLICT
-            );
-        }
-
-        const createdLeaveType = await CompanyLeaveType.create({
-            companyId: companyObjectId,
-            policyId: policyObjectId,
-            leaveName: normalizedLeaveName,
-            leaveCode: normalizedLeaveCode,
-            leaveType: Number(leaveTypeValue),
-            status: CompanyLeaveTypeStatus.ACTIVE,
-            eligibleAfterDays: Number(eligibleAfterDays),
-            numberOfDaysPerYear: Number(numberOfDaysPerYear),
-            carryForwardDays: carryForwardDays !== undefined ? Number(carryForwardDays) : 0,
-            medicalDocumentRequired:
-                medicalDocumentRequired === true || medicalDocumentRequired === "true",
-            advanceNoticeRequired: isAdvanceNoticeRequired,
-            advanceNoticeDays: normalizedAdvanceNoticeDays,
-        });
-
-        return await prepareSuccessResponse(
-            StatusCodes.CREATED,
-            req,
-            res,
-            "leavePolicy1.leave_type_created",
-            { leaveTypeId: createdLeaveType._id, leaveType: createdLeaveType }
-        );
-    } catch (error: any) {
-        return await prepareErrorResponse(
-            req,
-            res,
-            error?.message || "error.internal_server_error",
-            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-        );
-    }
-}
-
 async function getPolicies(req: Request, res: Response) {
     try {
         const policyId =
@@ -606,7 +506,6 @@ async function updateLeaveTypeStatus(req: Request, res: Response) {
 
 export default {
     createPolicy,
-    createLeaveType,
     getPolicies,
     getLeaveTypes,
     checkLeaveYearType,

@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { Request } from "express";
-import { objectIdValidator } from "../common/commonValidator";
 import { CompanyLeavePaidType } from "../../enum";
 
 const preprocessTrimmedString = (val: unknown) =>
@@ -172,17 +171,6 @@ export const companyLeavePolicyValidator = (req: Request) =>
             }
         });
 
-export const companyLeaveTypeValidator = (req: Request) =>
-    z.preprocess(
-        normalizeLeaveTypePayload,
-        buildLeaveTypeFieldsSchema(req)
-            .extend({
-                policyId: objectIdValidator(req, "policyId"),
-            })
-            .superRefine(leaveTypeAdvanceNoticeRefine(req))
-    );
-
 export default {
     companyLeavePolicyValidator,
-    companyLeaveTypeValidator,
 };
