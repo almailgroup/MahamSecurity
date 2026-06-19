@@ -72,6 +72,7 @@ import {
 import {
     blockSpaceKeyDown,
     clearGuardFieldError,
+    clearGuardFieldErrorState,
     coerceGuardFieldErrorMessage,
     createGuardFieldBlurHandler,
     createGuardFormSubmitHandler,
@@ -1030,22 +1031,35 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         field={{
                                             name: "mobile",
                                             value: formik.values.mobile,
-                                            onChange: (value: string) =>
-                                                handleGuardFieldValueChange({
-                                                    field: "mobile",
+                                            onChange: (value: string) => {
+                                                const isBackendError =
+                                                    backendErrorsRef.current &&
+                                                    "mobile" in backendErrorsRef.current;
+                                                setFieldValue(
+                                                    "mobile",
                                                     value,
-                                                    setFieldValue,
-                                                    setFieldError,
-                                                    setErrors,
-                                                    errors,
-                                                    backendErrors: backendErrorsRef.current,
-                                                    setFieldTouched,
-                                                    validateField,
-                                                }),
+                                                    submitAttempted && !isBackendError
+                                                );
+                                                if (isBackendError && backendErrorsRef.current) {
+                                                    setFieldError(
+                                                        "mobile",
+                                                        backendErrorsRef.current.mobile
+                                                    );
+                                                } else {
+                                                    clearGuardFieldErrorState({
+                                                        field: "mobile",
+                                                        setFieldError,
+                                                        setErrors,
+                                                        errors,
+                                                    });
+                                                }
+                                            },
                                             onBlur: () => setFieldTouched("mobile", true),
                                         }}
                                     />
-                                    <ErrorMessage name="mobile" component="span" className="pt-1 text-red-600 text-sm" />
+                                    {(submitAttempted || touched.mobile) && errors.mobile && (
+                                        <span className="pt-1 text-red-600 text-sm">{errors.mobile}</span>
+                                    )}
                                 </div>
 
                                 <div data-guard-field="guardType">
