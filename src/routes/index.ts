@@ -73,7 +73,7 @@ router.use("/notification", notificationRoutes);
 router.use("/complain", complainRoutes);
 router.use("/cms", cmsRouter);
 router.use("/setting", settingRouter);
-router.use("/leave-policy-v2", leavePolicyV2Routes);
+router.use("/company-leave-policy", leavePolicyV2Routes);
 router.use("/profile-update-requests", profileUpdateRequestRouter);
 
 export default router;
