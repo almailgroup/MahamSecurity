@@ -10,7 +10,7 @@ import { checkUserPermissionMiddleware } from "../../middlewares/userPermission"
 const leavePolicyV2RoutesArray: RouteProps[] = [
     {
         method: "post",
-        path: "/add-leave-policy-v2",
+        path: "/company-add-leave-policy",
         handler: leavePolicyV2Controller.createPolicy,
         validation: validation("leavePolicyV2Validator"),
         middleware: [
@@ -22,7 +22,7 @@ const leavePolicyV2RoutesArray: RouteProps[] = [
     },
     {
         method: "post",
-        path: "/add-leave-type-v2",
+        path: "/company-add-leave-type",
         handler: leavePolicyV2Controller.createLeaveType,
         validation: validation("leaveTypeV2Validator"),
         middleware: [
@@ -34,7 +34,7 @@ const leavePolicyV2RoutesArray: RouteProps[] = [
     },
     {
         method: "get",
-        path: "/get-leave-policies-v2",
+        path: "/company-get-leave-policies",
         handler: leavePolicyV2Controller.getPolicies,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD]),
@@ -45,7 +45,7 @@ const leavePolicyV2RoutesArray: RouteProps[] = [
     },
     {
         method: "get",
-        path: "/check-leave-year-type-v2",
+        path: "/company-check-leave-year-type",
         handler: leavePolicyV2Controller.checkLeaveYearType,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
@@ -56,7 +56,7 @@ const leavePolicyV2RoutesArray: RouteProps[] = [
     },
     {
         method: "get",
-        path: "/get-leave-policy-v2",
+        path: "/company-get-leave-policy",
         handler: leavePolicyV2Controller.getPolicyById,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD]),
@@ -67,7 +67,7 @@ const leavePolicyV2RoutesArray: RouteProps[] = [
     },
     {
         method: "get",
-        path: "/get-leave-policy-by-id-v2",
+        path: "/company-get-leave-policy-by-id",
         handler: leavePolicyV2Controller.getPolicyById,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD]),
@@ -78,7 +78,7 @@ const leavePolicyV2RoutesArray: RouteProps[] = [
     },
     {
         method: "get",
-        path: "/get-leave-types-v2",
+        path: "/company-get-leave-types",
         handler: leavePolicyV2Controller.getLeaveTypes,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD]),
@@ -89,7 +89,7 @@ const leavePolicyV2RoutesArray: RouteProps[] = [
     },
     {
         method: "patch",
-        path: "/update-leave-type-status-v2",
+        path: "/company-update-leave-type-status",
         handler: leavePolicyV2Controller.updateLeaveTypeStatus,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
