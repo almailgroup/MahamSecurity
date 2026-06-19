@@ -82,9 +82,6 @@ export const getIncidentActionOptions = (t: (key: string) => string) =>
         label: getIncidentReportActionLabel(value, t),
     }));
 
-export const getIncidentActionOptionsForResponse = (t: (key: string) => string) =>
-    getIncidentActionOptions(t);
-
 export const getIncidentReportResponseStatusInfo = (
     response: IncidentReportResponse | undefined,
     t: (key: string) => string

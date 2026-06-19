@@ -7,6 +7,7 @@ import type { IncidentReportPayload } from "@/actions/incidentReportTypes";
 import IncidentReportResponseForm from "./IncidentReportResponseForm";
 import IncidentReportResponseSection from "./IncidentReportResponseSection";
 import { hasIncidentReportResponse, isIncidentReportClosedByCompany } from "./incidentReportStatus";
+import { resolveIncidentReportResponse } from "@/lib/incidentReportResponseModel";
 
 interface IncidentReportResponseModalProps {
     open: boolean;
@@ -27,7 +28,7 @@ const IncidentReportResponseModal = ({
 }: IncidentReportResponseModalProps) => {
     if (!open || !report) return null;
 
-    const responseData = isSiteContext ? report.siteResponse : report.companyResponse;
+    const responseData = resolveIncidentReportResponse(report, isSiteContext);
     const responseTitle = isSiteContext
         ? t("incident_report.site_response")
         : t("incident_report.company_response");

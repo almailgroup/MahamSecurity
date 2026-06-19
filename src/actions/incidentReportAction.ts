@@ -24,6 +24,7 @@ import {
     isIncidentResponseStatusRevertToPending,
     isSiteCreatedIncidentReport,
 } from "@/actions/incidentReportPermissions";
+import { resolveIncidentReportResponse } from "@/lib/incidentReportResponseModel";
 
 const buildMutationBlockedResponse = (): DataResponse => ({
     status: 2,
@@ -90,7 +91,7 @@ const enforceIncidentReportResponseMutationGuard = async (
     }
 
     if (isUpdate) {
-        const existingResponse = isSiteContext ? report.siteResponse : report.companyResponse;
+        const existingResponse = resolveIncidentReportResponse(report, isSiteContext);
         if (isIncidentResponseStatusRevertToPending(existingResponse?.action, payload.action)) {
             return buildStatusRevertBlockedResponse();
         }
