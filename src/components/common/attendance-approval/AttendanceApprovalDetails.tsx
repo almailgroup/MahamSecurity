@@ -6,34 +6,24 @@ import { Badge } from "@/components/ui/badge";
 import { useRouter, useSearchParams } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
 import Error404Container from "@/components/Other/Error/Error404";
-import {
-    getAttendanceApprovalDetail,
-    AttendanceApprovalPayload,
-    ShiftActionHistoryItem,
-} from "@/actions/attendanceApprovalAction";
+import { getAttendanceApprovalDetail, AttendanceApprovalPayload } from "@/actions/attendanceApprovalAction";
 import { ArrowLeft, Clock, Mail, User } from "lucide-react";
 import Loading2 from "../loader2";
 import AttendanceApprovalExistingActionsPanel from "@/components/common/attendance-approval/AttendanceApprovalExistingActionsPanel";
-import AttendanceApprovalShiftHistoryAccordion, {
-    AttendanceApprovalHistoryTimeline,
-} from "@/components/common/attendance-approval/AttendanceApprovalShiftHistoryAccordion";
+import AttendanceApprovalShiftDetailSections from "@/components/common/attendance-approval/AttendanceApprovalShiftDetailSections";
 import AttendanceApprovalApproveModal from "@/modals/AttendanceApprovalApproveModal";
 import AttendanceApprovalRejectModal from "@/modals/AttendanceApprovalRejectModal";
 import { AttendanceApprovalStatus } from "@/actions/clientCommon";
 import { getAttendanceApprovalTypeLabel } from "@/helpers/attendanceApprovalTypeHelper";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
-import {
-    formatApprovalRequestLabel,
-    formatHistoryActionTakenLabel,
-} from "@/helpers/attendanceApprovalActionUiHelper";
 import { formatAttendanceCheckInOutDateTime, formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { resolveApprovalRequestActionHistory } from "@/helpers/attendanceApprovalActionUiHelper";
 import {
     canUserActOnApproval,
     getActorStatusLabel,
     getActorStatusVariant,
     getApprovalActorStatus,
-    getEffectiveApprovalStatus,
 } from "@/helpers/attendanceApprovalStatusHelper";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -79,12 +69,8 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
 
     const formatDateTime = (value?: string) => formatAttendanceCheckInOutDateTime(value, companyTimezone);
 
-    const formatHistoryActionTaken = (entry: ShiftActionHistoryItem) =>
-        formatHistoryActionTakenLabel(t, entry);
-
     const getTypeLabel = (type?: number) => getAttendanceApprovalTypeLabel(t, type);
 
-    const effectiveStatus = approvalData ? getEffectiveApprovalStatus(approvalData) : AttendanceApprovalStatus.PENDING;
     const actorStatuses = approvalData ? getApprovalActorStatus(approvalData) : null;
 
     const canApprove = !!approvalData && canUserActOnApproval(approvalData, adminData?.userType);
@@ -99,10 +85,16 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
         return <Loading2 />;
     }
 
-    const requestActionHistory = approvalData.requestActionHistory ?? [];
-    const shiftActionHistoryByRequest = approvalData.shiftActionHistoryByRequest ?? [];
     const hasShiftActions = (approvalData.shiftContext?.displayableExistingActions?.length ?? 0) > 0;
-    const hasHistory = requestActionHistory.length > 0 || shiftActionHistoryByRequest.length > 0;
+
+    const shiftActionHistoryByRequest = approvalData.shiftActionHistoryByRequest ?? [];
+    const requestActionHistory = resolveApprovalRequestActionHistory(
+        approvalData._id,
+        shiftActionHistoryByRequest,
+        approvalData.requestActionHistory
+    );
+    const hasHistory =
+        requestActionHistory.length > 0 || shiftActionHistoryByRequest.length > 0;
 
     const shiftDateLabel = approvalData.shiftContext?.shiftDate
         ? formatDateInTimezone(approvalData.shiftContext.shiftDate, companyTimezone)
@@ -171,7 +163,7 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:gap-6 lg:border-s lg:ps-6">
+                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:gap-6 lg:border-s lg:ps-6">
                             <div className="space-y-1">
                                 <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                                     {t("attendance.approval_type")}
@@ -191,14 +183,6 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
                                 <p className="text-sm font-medium">
                                     {approvalData.shiftContext?.shiftName || "-"}
                                 </p>
-                            </div>
-                            <div className="space-y-1">
-                                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                                    {t("attendance.approval_final_status")}
-                                </p>
-                                <Badge variant={getActorStatusVariant(effectiveStatus) as any}>
-                                    {getActorStatusLabel(effectiveStatus, t)}
-                                </Badge>
                             </div>
                         </div>
                     </div>
@@ -262,15 +246,14 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
                                         {getActorStatusLabel(actorStatuses?.companyStatus ?? AttendanceApprovalStatus.PENDING, t)}
                                     </Badge>
                                 </div>
-                                <div className={detailFieldClass}>
-                                    <p className="text-xs text-muted-foreground">{t("attendance.approval_final_status")}</p>
-                                    <Badge variant={getActorStatusVariant(effectiveStatus) as any}>
-                                        {getActorStatusLabel(effectiveStatus, t)}
-                                    </Badge>
-                                </div>
                                 {getRejectionActionLabel() && (
                                     <div className={detailFieldClass}>
-                                        <p className="text-xs text-muted-foreground">{t("attendance.approval_rejection_action")}</p>
+                                        <p className="text-xs text-muted-foreground">
+                                            {actorStatuses?.siteStatus === AttendanceApprovalStatus.REJECTED &&
+                                            actorStatuses?.companyStatus === AttendanceApprovalStatus.PENDING
+                                                ? t("attendance.approval_site_rejection_action")
+                                                : t("attendance.approval_rejection_action")}
+                                        </p>
                                         <p className="font-medium">{getRejectionActionLabel()}</p>
                                     </div>
                                 )}
@@ -292,13 +275,15 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
 
                     <TabsContent value="shift-actions" className="mt-0">
                         {hasShiftActions && approvalData.shiftContext ? (
-                            <AttendanceApprovalExistingActionsPanel
-                                shiftContext={approvalData.shiftContext}
-                                companyTimezone={companyTimezone}
-                                guardNameFallback={approvalData.guard?.name}
-                                actualTimeFallback={approvalData.actualTime}
-                                t={t}
-                            />
+                            <div className="rounded-xl border bg-card p-4 sm:p-6">
+                                <AttendanceApprovalExistingActionsPanel
+                                    shiftContext={approvalData.shiftContext}
+                                    companyTimezone={companyTimezone}
+                                    guardNameFallback={approvalData.guard?.name}
+                                    actualTimeFallback={approvalData.actualTime}
+                                    t={t}
+                                />
+                            </div>
                         ) : (
                             <div className="rounded-xl border border-dashed bg-muted/10 px-6 py-12 text-center">
                                 <Clock className="mx-auto mb-3 size-8 text-muted-foreground/60" />
@@ -311,42 +296,20 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
 
                     <TabsContent value="history" className="mt-0 space-y-4">
                         {hasHistory ? (
-                            <>
-                                {requestActionHistory.length > 0 && (
-                                    <div className="rounded-xl border bg-card p-4 sm:p-6 space-y-3">
-                                        <h3 className="text-base font-semibold">
-                                            {t("attendance.approval_shift_action_history_request")}
-                                        </h3>
-                                        <div className="rounded-lg border bg-muted/10 px-4 py-4">
-                                            <AttendanceApprovalHistoryTimeline
-                                                entries={requestActionHistory}
-                                                formatDateTime={formatDateTime}
-                                                formatActionTaken={formatHistoryActionTaken}
-                                                t={t}
-                                            />
-                                        </div>
-                                    </div>
-                                )}
-
-                                {shiftActionHistoryByRequest.length > 0 && (
-                                    <div className="rounded-xl border bg-card p-4 sm:p-6 space-y-3">
-                                        <h3 className="text-base font-semibold">
-                                            {t("attendance.approval_shift_action_history_shift")}
-                                        </h3>
-                                        <AttendanceApprovalShiftHistoryAccordion
-                                            groups={shiftActionHistoryByRequest}
-                                            formatDateTime={formatDateTime}
-                                            formatActionTaken={formatHistoryActionTaken}
-                                            formatRequestLabel={(requestNumber) =>
-                                                formatApprovalRequestLabel(t, requestNumber)
-                                            }
-                                            getTypeLabel={getTypeLabel}
-                                            currentRequestId={approvalData._id}
-                                            t={t}
-                                        />
-                                    </div>
-                                )}
-                            </>
+                            <div className="rounded-xl border bg-card p-4 sm:p-6">
+                                <AttendanceApprovalShiftDetailSections
+                                    shiftContext={approvalData.shiftContext}
+                                    requestActionHistory={requestActionHistory}
+                                    shiftActionHistoryByRequest={shiftActionHistoryByRequest}
+                                    currentRequestId={approvalData._id}
+                                    companyTimezone={companyTimezone}
+                                    guardNameFallback={approvalData.guard?.name}
+                                    actualTimeFallback={approvalData.actualTime}
+                                    showExistingActions={false}
+                                    scrollableHistory={false}
+                                    t={t}
+                                />
+                            </div>
                         ) : (
                             <div className="rounded-xl border border-dashed bg-muted/10 px-6 py-12 text-center">
                                 <Clock className="mx-auto mb-3 size-8 text-muted-foreground/60" />

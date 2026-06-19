@@ -30,7 +30,6 @@ import {
     getActorStatusLabel,
     getActorStatusVariant,
     getApprovalActorStatus,
-    getEffectiveApprovalStatus,
 } from "@/helpers/attendanceApprovalStatusHelper";
 const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const [searchText, setSearchText] = useState("");
@@ -43,6 +42,7 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
     const [approveData, setApproveData] = useState<AttendanceApprovalPayload | null>(null);
     const [filterOption, setFilterOption] = useState("all");
     const [siteFilterOption, setSiteFilterOption] = useState("all");
+    const [companyFilterOption, setCompanyFilterOption] = useState("all");
     const [startDate, setStartDate] = useState<Date | null>(null);
     const [endDate, setEndDate] = useState<Date | null>(null);
     const router = useRouter();
@@ -77,10 +77,11 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
                 searchText,
                 filterOption,
                 siteFilterOption,
+                companyFilterOption,
                 startDate,
                 endDate,
             ],
-            [currentPage, limit, searchText, filterOption, siteFilterOption, startDate, endDate]
+            [currentPage, limit, searchText, filterOption, siteFilterOption, companyFilterOption, startDate, endDate]
         ),
         async () => {
             const response = await attendanceApprovalList({
@@ -89,6 +90,8 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
                 status: filterOption === "all" ? undefined : filterOption,
                 siteStatus:
                     isCompanyView && siteFilterOption !== "all" ? siteFilterOption : undefined,
+                companyStatus:
+                    !isCompanyView && companyFilterOption !== "all" ? companyFilterOption : undefined,
                 search: searchText.trim() || undefined,
                 fromDate: startDate
                     ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD")
@@ -156,34 +159,20 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
 
     const getTypeLabel = (type: number) => getAttendanceApprovalTypeLabel(t, type);
 
-    const getStatusLabel = (row: AttendanceApprovalPayload) => {
-        const effectiveStatus = getEffectiveApprovalStatus(row);
-        if (effectiveStatus === AttendanceApprovalStatus.APPROVED) return t("leave.approved");
-        if (effectiveStatus === AttendanceApprovalStatus.PENDING) return t("leave.pending");
-        if (effectiveStatus === AttendanceApprovalStatus.REJECTED) {
-            if (row.rejectionActionType === AttendanceRejectionActionType.FULL_DAY_ABSENT) {
-                return t("attendance.approval_reject_full_day_absent");
-            }
-            if (row.rejectionActionType === AttendanceRejectionActionType.HALF_DAY_LEAVE) {
-                return t("attendance.approval_reject_half_day_leave");
-            }
-            if (row.rejectionActionType === AttendanceRejectionActionType.PENALTY_DEDUCTION) {
-                return row.penaltyAmount
-                    ? `${t("attendance.approval_reject_penalty_deduction")} (₹${row.penaltyAmount})`
-                    : t("attendance.approval_reject_penalty_deduction");
-            }
-            return t("attendance.approval_reject_plain");
+    const getSiteRejectionActionLabel = (row: AttendanceApprovalPayload) => {
+        if (!row.rejectionActionType) return null;
+        if (row.rejectionActionType === AttendanceRejectionActionType.FULL_DAY_ABSENT) {
+            return t("attendance.approval_reject_full_day_absent");
         }
-        return "-";
-    };
-
-    const getStatusVariant = (status: number) => {
-        const variants: Record<number, string> = {
-            [AttendanceApprovalStatus.PENDING]: "lightWarning",
-            [AttendanceApprovalStatus.APPROVED]: "lightSuccess",
-            [AttendanceApprovalStatus.REJECTED]: "lightDanger",
-        };
-        return variants[status] || "lightWarning";
+        if (row.rejectionActionType === AttendanceRejectionActionType.HALF_DAY_LEAVE) {
+            return t("attendance.approval_reject_half_day_leave");
+        }
+        if (row.rejectionActionType === AttendanceRejectionActionType.PENALTY_DEDUCTION) {
+            return row.penaltyAmount
+                ? `${t("attendance.approval_reject_penalty_deduction")} (₹${row.penaltyAmount})`
+                : t("attendance.approval_reject_penalty_deduction");
+        }
+        return null;
     };
 
     const formatDateTime = (value?: string) => formatAttendanceCheckInOutDateTime(value, companyTimezone);
@@ -281,11 +270,22 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
             accessorKey: "siteStatus",
             header: t("attendance.approval_site_status"),
             cell: ({ row }) => {
-                const { siteStatus } = getApprovalActorStatus(row.original);
+                const { siteStatus, companyStatus } = getApprovalActorStatus(row.original);
+                const siteActionLabel =
+                    siteStatus === AttendanceApprovalStatus.REJECTED &&
+                    companyStatus === AttendanceApprovalStatus.PENDING
+                        ? getSiteRejectionActionLabel(row.original)
+                        : null;
+
                 return (
-                    <Badge variant={getActorStatusVariant(siteStatus) as any}>
-                        {getActorStatusLabel(siteStatus, t)}
-                    </Badge>
+                    <div className="space-y-1">
+                        <Badge variant={getActorStatusVariant(siteStatus) as any}>
+                            {getActorStatusLabel(siteStatus, t)}
+                        </Badge>
+                        {siteActionLabel && (
+                            <p className="text-xs text-muted-foreground break-words">{siteActionLabel}</p>
+                        )}
+                    </div>
                 );
             },
         },
@@ -297,18 +297,6 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
                 return (
                     <Badge variant={getActorStatusVariant(companyStatus) as any}>
                         {getActorStatusLabel(companyStatus, t)}
-                    </Badge>
-                );
-            },
-        },
-        {
-            accessorKey: "effectiveStatus",
-            header: t("attendance.approval_final_status"),
-            cell: ({ row }) => {
-                const effectiveStatus = getEffectiveApprovalStatus(row.original);
-                return (
-                    <Badge variant={getStatusVariant(effectiveStatus) as any}>
-                        {getStatusLabel(row.original)}
                     </Badge>
                 );
             },
@@ -424,11 +412,18 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
                             )}
                         </>
                     ) : (
-                        renderStatusFilterSelect(
-                            filterOption,
-                            setFilterOption,
-                            "attendance.approval_filter_site_status"
-                        )
+                        <>
+                            {renderStatusFilterSelect(
+                                filterOption,
+                                setFilterOption,
+                                "attendance.approval_filter_site_status"
+                            )}
+                            {renderStatusFilterSelect(
+                                companyFilterOption,
+                                setCompanyFilterOption,
+                                "attendance.approval_filter_company_status"
+                            )}
+                        </>
                     )
                 }
             />

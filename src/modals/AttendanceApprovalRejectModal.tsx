@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import AttendanceApprovalExistingActionsSection from "@/components/common/attendance-approval/AttendanceApprovalExistingActionsSection";
-import { loadApprovalShiftContext } from "@/helpers/attendanceApprovalActionUiHelper";
+import { getApprovalActorStatus } from "@/helpers/attendanceApprovalStatusHelper";
 import { sanitizePenaltyAmountInput } from "@/helpers/penaltyAmountInputHelper";
 import { cn } from "@/lib/utils";
 import { FC, useState } from "react";
@@ -19,10 +19,11 @@ import { createZodValidator, handleApiError } from "@/lib/validation";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import {
     AttendanceApprovalPayload,
+    getAttendanceApprovalDetail,
     rejectAttendanceApproval,
     RejectAttendanceApprovalPayload,
 } from "@/actions/attendanceApprovalAction";
-import { AttendanceRejectionActionType } from "@/actions/clientCommon";
+import { AttendanceApprovalStatus, AttendanceRejectionActionType } from "@/actions/clientCommon";
 import { attendanceApprovalRejectValidationSchema } from "@/validation/validations";
 
 function isValidRejectionActionType(actionType?: number | null): boolean {
@@ -77,27 +78,55 @@ const AttendanceApprovalRejectModal: FC<Props> = ({
     const queryClient = useQueryClient();
     const [btnLoading, setBtnLoading] = useState(false);
 
-    const { data: shiftContext, isLoading: isShiftContextLoading } = useQuery(
-        ["approval-shift-context", editData?._id],
+    const { data: approvalDetailResponse, isLoading: isApprovalDetailLoading } = useQuery(
+        ["attendance-approval-detail", editData?._id],
         async () => {
             if (!editData?._id) return null;
-            return loadApprovalShiftContext(editData._id);
+            const response = await getAttendanceApprovalDetail(editData._id);
+            if (response?.status === 2) return null;
+            return response?.data as AttendanceApprovalPayload;
         },
         { enabled: open && !!editData?._id, refetchOnWindowFocus: false }
     );
 
+    const resolvedEditData = approvalDetailResponse ?? editData;
+    const actorStatuses = resolvedEditData ? getApprovalActorStatus(resolvedEditData) : null;
+    const showSiteRejectionProposal =
+        actorStatuses?.siteStatus === AttendanceApprovalStatus.REJECTED &&
+        actorStatuses?.companyStatus === AttendanceApprovalStatus.PENDING &&
+        resolvedEditData?.rejectionActionType != null;
+
+    const getSiteRejectionActionLabel = () => {
+        if (!resolvedEditData?.rejectionActionType) return null;
+        if (resolvedEditData.rejectionActionType === AttendanceRejectionActionType.FULL_DAY_ABSENT) {
+            return t("attendance.approval_reject_full_day_absent");
+        }
+        if (resolvedEditData.rejectionActionType === AttendanceRejectionActionType.HALF_DAY_LEAVE) {
+            return t("attendance.approval_reject_half_day_leave");
+        }
+        if (resolvedEditData.rejectionActionType === AttendanceRejectionActionType.PENALTY_DEDUCTION) {
+            return resolvedEditData.penaltyAmount
+                ? `${t("attendance.approval_reject_penalty_deduction")} (₹${resolvedEditData.penaltyAmount})`
+                : t("attendance.approval_reject_penalty_deduction");
+        }
+        return null;
+    };
+
+    const shiftContext = approvalDetailResponse?.shiftContext ?? null;
     const shiftRequestCount = shiftContext?.existingRequestActions?.length ?? 0;
     const schema = attendanceApprovalRejectValidationSchema(t);
 
     const formik = useFormik({
         enableReinitialize: true,
         initialValues: {
-            approvalRequestId: editData?._id ?? "",
-            rejectionReason: editData?.rejectionReason ?? "",
-            rejectionActionType: isValidRejectionActionType(editData?.rejectionActionType)
-                ? editData!.rejectionActionType!
+            approvalRequestId: resolvedEditData?._id ?? "",
+            rejectionReason: resolvedEditData?.rejectionReason ?? "",
+            rejectionActionType: isValidRejectionActionType(resolvedEditData?.rejectionActionType)
+                ? resolvedEditData!.rejectionActionType!
                 : AttendanceRejectionActionType.PENALTY_DEDUCTION,
-            penaltyAmount: editData?.penaltyAmount ? String(editData.penaltyAmount) : "",
+            penaltyAmount: resolvedEditData?.penaltyAmount
+                ? String(resolvedEditData.penaltyAmount)
+                : "",
         },
         validateOnBlur: false,
         validate: createZodValidator(schema),
@@ -169,18 +198,39 @@ const AttendanceApprovalRejectModal: FC<Props> = ({
                     <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
                         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:pt-5 space-y-5">
                             <AttendanceApprovalExistingActionsSection
-                                isLoading={isShiftContextLoading}
+                                isLoading={isApprovalDetailLoading}
                                 shiftContext={shiftContext}
                                 companyTimezone={companyTimezone}
-                                guardNameFallback={editData?.guard?.name}
-                                actualTimeFallback={editData?.actualTime}
+                                guardNameFallback={resolvedEditData?.guard?.name}
+                                actualTimeFallback={resolvedEditData?.actualTime}
                                 t={t}
                                 variant="highlight"
                             />
 
+                            {showSiteRejectionProposal && (
+                                <div className="rounded-xl border border-border bg-muted/20 px-4 py-3 space-y-2">
+                                    <p className="text-xs font-medium text-muted-foreground">
+                                        {t("attendance.approval_site_rejection_action")}
+                                    </p>
+                                    <p className="text-sm font-medium text-foreground">
+                                        {getSiteRejectionActionLabel()}
+                                    </p>
+                                    {resolvedEditData?.rejectionReason && (
+                                        <p className="text-xs text-muted-foreground break-words">
+                                            <span className="font-medium text-foreground">
+                                                {t("attendance.approval_reject_reason")}:{" "}
+                                            </span>
+                                            {resolvedEditData.rejectionReason}
+                                        </p>
+                                    )}
+                                </div>
+                            )}
+
                             <div className="space-y-3">
                                 <Label className="text-base font-semibold">
-                                    {t("attendance.approval_rejection_action")}{" "}
+                                    {showSiteRejectionProposal
+                                        ? t("attendance.approval_company_rejection_action")
+                                        : t("attendance.approval_rejection_action")}{" "}
                                     <span className="text-red-600">*</span>
                                 </Label>
                                 <RadioGroup

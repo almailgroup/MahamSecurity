@@ -1,7 +1,7 @@
 "use client";
 
 import { AttendanceApprovalPayload } from "@/actions/attendanceApprovalAction";
-import { AttendanceApprovalStatus } from "@/actions/clientCommon";
+import { AttendanceApprovalStatus, AttendanceRejectionActionType } from "@/actions/clientCommon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -10,7 +10,6 @@ import {
     getActorStatusLabel,
     getActorStatusVariant,
     getApprovalActorStatus,
-    getEffectiveApprovalStatus,
 } from "@/helpers/attendanceApprovalStatusHelper";
 import {
     getManualApprovalEntryMessage,
@@ -24,10 +23,11 @@ import { FC, useMemo, useState } from "react";
 export interface ManualAttendanceApprovalRequestSummary {
     _id: string;
     type: number;
-    status: number;
     siteStatus: number;
     companyStatus: number;
-    effectiveStatus: number;
+    rejectionActionType?: number | null;
+    penaltyAmount?: number | null;
+    rejectionReason?: string | null;
     minutesDeviation?: number;
     graceMinutes?: number;
     isManualEntry?: boolean;
@@ -106,6 +106,22 @@ const ManualAttendanceApprovalPromptModal: FC<Props> = ({
         <Badge variant={getActorStatusVariant(status) as any}>{getActorStatusLabel(status, t)}</Badge>
     );
 
+    const getSiteRejectionActionLabel = (request: ManualAttendanceApprovalRequestSummary) => {
+        if (!request.rejectionActionType) return null;
+        if (request.rejectionActionType === AttendanceRejectionActionType.FULL_DAY_ABSENT) {
+            return t("attendance.approval_reject_full_day_absent");
+        }
+        if (request.rejectionActionType === AttendanceRejectionActionType.HALF_DAY_LEAVE) {
+            return t("attendance.approval_reject_half_day_leave");
+        }
+        if (request.rejectionActionType === AttendanceRejectionActionType.PENALTY_DEDUCTION) {
+            return request.penaltyAmount
+                ? `${t("attendance.approval_reject_penalty_deduction")} (₹${request.penaltyAmount})`
+                : t("attendance.approval_reject_penalty_deduction");
+        }
+        return null;
+    };
+
     const introMessage =
         promptSource === "pending_review"
             ? t("attendance.manual_approval_prompt_intro_pending_review")
@@ -132,9 +148,6 @@ const ManualAttendanceApprovalPromptModal: FC<Props> = ({
                         <ul className="space-y-4">
                             {normalizedRequests.map((request) => {
                                 const actorStatuses = getApprovalActorStatus(
-                                    request as AttendanceApprovalPayload
-                                );
-                                const effectiveStatus = getEffectiveApprovalStatus(
                                     request as AttendanceApprovalPayload
                                 );
                                 const canAct = canUserActOnApproval(
@@ -176,7 +189,7 @@ const ManualAttendanceApprovalPromptModal: FC<Props> = ({
                                                 )} */}
                                         </div>
 
-                                        <div className="grid grid-cols-1 gap-3 px-4 py-4 sm:grid-cols-3 sm:gap-4 sm:px-5">
+                                        <div className="grid grid-cols-1 gap-3 px-4 py-4 sm:grid-cols-2 sm:gap-4 sm:px-5">
                                             <div className="flex items-center justify-between gap-3 sm:block sm:space-y-1.5">
                                                 <p className="text-xs font-medium text-muted-foreground">
                                                     {t("attendance.approval_site_status")}
@@ -195,13 +208,29 @@ const ManualAttendanceApprovalPromptModal: FC<Props> = ({
                                                         AttendanceApprovalStatus.PENDING
                                                 )}
                                             </div>
-                                            <div className="flex items-center justify-between gap-3 sm:block sm:space-y-1.5">
-                                                <p className="text-xs font-medium text-muted-foreground">
-                                                    {t("attendance.approval_final_status")}
-                                                </p>
-                                                {renderStatusBadge(effectiveStatus)}
-                                            </div>
                                         </div>
+
+                                        {actorStatuses.siteStatus === AttendanceApprovalStatus.REJECTED &&
+                                            actorStatuses.companyStatus ===
+                                                AttendanceApprovalStatus.PENDING &&
+                                            request.rejectionActionType != null && (
+                                                <div className="border-t border-border bg-muted/20 px-4 py-3 sm:px-5 space-y-1.5">
+                                                    <p className="text-xs font-medium text-muted-foreground">
+                                                        {t("attendance.approval_site_rejection_action")}
+                                                    </p>
+                                                    <p className="text-sm font-medium text-foreground">
+                                                        {getSiteRejectionActionLabel(request)}
+                                                    </p>
+                                                    {request.rejectionReason && (
+                                                        <p className="text-xs text-muted-foreground break-words">
+                                                            <span className="font-medium text-foreground">
+                                                                {t("attendance.approval_reject_reason")}:{" "}
+                                                            </span>
+                                                            {request.rejectionReason}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            )}
 
                                         {canAct && (
                                             <div className="flex flex-col-reverse gap-2 border-t border-border bg-muted/20 px-4 py-3 sm:flex-row sm:justify-end sm:px-5">
