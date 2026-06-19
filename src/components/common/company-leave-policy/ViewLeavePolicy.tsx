@@ -353,7 +353,7 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
             ...baseColumns,
             {
                 id: "actions",
-                header: t("leavePolicy1.actions"),
+                header: t("leavePolicy1.notice_rules_column"),
                 cell: ({ row }) => {
                     const data = row.original;
                     if (!data.advanceNoticeRequired) {

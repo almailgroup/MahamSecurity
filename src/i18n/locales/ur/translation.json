@@ -734,6 +734,7 @@
     "apply_before_field_max": "پہلے درخواست زیادہ سے زیادہ 366 دن پہلے ہونی چاہیے",
     "carry_forward_exceeds_days_per_year": "کیرى فارورڈ سالانہ دنوں کی تعداد سے زیادہ نہیں ہو سکتا",
     "notice_rules_label": "اطلاع کے اصول:",
+    "notice_rules_column": "اطلاع کے اصول",
     "view_notice_rules": "اطلاع کے اصول دیکھیں",
     "notice_rule_pill": "{{leaveDays}}d چھٹی → {{applyBeforeDays}}d اطلاع",
     "invalid_policy_id": "غلط پالیسی ID",

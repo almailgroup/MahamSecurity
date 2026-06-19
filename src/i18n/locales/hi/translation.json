@@ -736,6 +736,7 @@
     "apply_before_field_max": "पहले आवेदन अधिकतम 366 दिन पहले होना चाहिए",
     "carry_forward_exceeds_days_per_year": "कैरी फॉरवर्ड वर्ष के दिनों की संख्या से अधिक नहीं हो सकता",
     "notice_rules_label": "सूचना नियम:",
+    "notice_rules_column": "सूचना नियम",
     "view_notice_rules": "सूचना नियम देखें",
     "notice_rule_pill": "{{leaveDays}}d छुट्टी → {{applyBeforeDays}}d सूचना",
     "invalid_policy_id": "अमान्य नीति ID",

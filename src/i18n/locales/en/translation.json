@@ -740,6 +740,7 @@
     "apply_before_field_max": "Apply before must be at most 366",
     "carry_forward_exceeds_days_per_year": "Carry forward cannot exceed number of days per year",
     "notice_rules_label": "Notice rules:",
+    "notice_rules_column": "Notice rules",
     "view_notice_rules": "View notice rules",
     "notice_rule_pill": "{{leaveDays}}d leave → {{applyBeforeDays}}d notice",
     "invalid_policy_id": "Invalid policy ID",
