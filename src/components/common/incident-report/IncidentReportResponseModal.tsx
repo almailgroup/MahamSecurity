@@ -51,9 +51,6 @@ const IncidentReportResponseModal = ({
                 </div>
 
                 <div className="overflow-y-auto flex-1 px-4 pb-4 pt-3 custom-scrollbar">
-                    <h4 className="text-xs font-semibold text-muted-foreground tracking-wider uppercase mb-4">
-                        {responseTitle}
-                    </h4>
                     {isClosedByCompany ? (
                         <>
                             <p className="text-sm text-muted-foreground mb-4">

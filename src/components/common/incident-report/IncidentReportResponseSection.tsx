@@ -32,8 +32,6 @@ const IncidentReportResponseSection = ({
 
     return (
         <div className="pt-4 mt-2 border-t border-border/50">
-            <p className="text-sm font-semibold text-foreground mb-1">{title}</p>
-
             <IncidentReportDetailRow label={t("incident_report.action")}>{actionLabel}</IncidentReportDetailRow>
 
             <IncidentReportDetailRow label={t("incident_report.response")}>{responseText}</IncidentReportDetailRow>
