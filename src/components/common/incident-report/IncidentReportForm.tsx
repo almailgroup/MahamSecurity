@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation } from "react-query";
 import { Loader } from "lucide-react";
@@ -36,6 +36,31 @@ import { resolveIncidentReportMutationErrorMessage } from "./incidentReportMutat
 import { INCIDENT_REPORT_FORM_ID } from "./IncidentReportModalFooter";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
+
+const formatReportDocuments = (documents?: IncidentReportPayload["document"]) => {
+    if (!documents?.length) {
+        return [];
+    }
+
+    return documents.map((doc: any) => {
+        if (typeof doc === "string") {
+            return {
+                path: `${BASE_URL}/${doc}`,
+                name: doc.split("/").pop() || doc,
+                url: doc,
+            };
+        }
+
+        const fileKey = doc.url || doc.fileUrl || doc.path;
+        return {
+            path: fileKey?.startsWith("http") ? fileKey : `${BASE_URL}/${fileKey}`,
+            name: doc.name,
+            _id: doc._id,
+            url: fileKey,
+            type: doc.type || doc.fileType,
+        };
+    });
+};
 
 interface IncidentReportFormProps {
     editData?: IncidentReportPayload | null;
@@ -102,18 +127,23 @@ const IncidentReportForm = ({
         async (data: UpdateIncidentReportPayload) => updateIncidentReportApi(data)
     );
 
-    const formik = useFormik({
-        enableReinitialize: true,
-        initialValues: {
+    const initialValues = useMemo(
+        () => ({
             guardId: resolveEditGuardId(editData),
             subject: editData?.subject || editData?.title || "",
             description: editData?.description || "",
             address: resolveIncidentReportAddressText(editData?.address),
             latitude: editCoordinates.latitude,
             longitude: editCoordinates.longitude,
-            document: [] as any[],
+            document: formatReportDocuments(editData?.document),
             removeDocument: [] as string[],
-        },
+        }),
+        [editData, editCoordinates.latitude, editCoordinates.longitude]
+    );
+
+    const formik = useFormik({
+        enableReinitialize: true,
+        initialValues,
         validateOnBlur: true,
         validateOnChange: submitAttempted,
         validate: createZodValidator(IncidentReportValidationSchema(t)),
@@ -134,7 +164,7 @@ const IncidentReportForm = ({
                 let uploadedFileObjects: any[] = [];
                 const newFiles = values.document.filter((item: any) => item.file && item.file instanceof File);
                 const existingFiles = values.document.filter(
-                    (item: any) => (!item.file || !(item.file instanceof File)) && item._id
+                    (item: any) => !(item.file && item.file instanceof File)
                 );
                 const filesToUpload = newFiles.map((item: any) => item.file);
 
@@ -155,13 +185,24 @@ const IncidentReportForm = ({
                     }
                 }
 
-                const formattedExistingFiles = existingFiles.map((file: any) => ({
-                    name: file.name,
-                    size: file.size,
-                    type: file.type,
-                    url: file.url || file.fileUrl || file.path?.replace(`${BASE_URL}/`, ""),
-                    _id: file._id,
-                }));
+                const formattedExistingFiles = existingFiles
+                    .map((file: any) => {
+                        const rawUrl =
+                            file.url ||
+                            file.fileUrl ||
+                            (file.path && !file.path.startsWith("blob:")
+                                ? file.path.replace(`${BASE_URL}/`, "")
+                                : "");
+
+                        return {
+                            name: file.name,
+                            size: file.size,
+                            type: file.type,
+                            url: rawUrl,
+                            ...(file._id ? { _id: file._id } : {}),
+                        };
+                    })
+                    .filter((file) => Boolean(file.url));
 
                 const latitude = values.latitude.trim();
                 const longitude = values.longitude.trim();
@@ -236,32 +277,7 @@ const IncidentReportForm = ({
         },
     });
 
-    useEffect(() => {
-        if (editData?.document && editData.document.length > 0) {
-            const formattedImages = editData.document.map((doc: any) => {
-                if (typeof doc === "string") {
-                    return {
-                        path: `${BASE_URL}/${doc}`,
-                        name: doc.split("/").pop() || doc,
-                        url: doc,
-                    };
-                }
-
-                const fileKey = doc.url || doc.fileUrl || doc.path;
-                return {
-                    path: fileKey?.startsWith("http") ? fileKey : `${BASE_URL}/${fileKey}`,
-                    name: doc.name,
-                    _id: doc._id,
-                    url: fileKey,
-                    type: doc.type || doc.fileType,
-                };
-            });
-
-            formik.setFieldValue("document", formattedImages);
-        }
-    }, [editData]);
-
-    const handleFileChange = async (files: File[]) => {
+    const handleFileChange = (files: File[]) => {
         if (files.length === 0) return;
 
         const selectedFiles = formik.values.document || [];
@@ -458,7 +474,7 @@ const IncidentReportForm = ({
                                 {isEditing ? t("common.update") : t("common.submit")}
                             </>
                         ) : isEditing ? (
-                            t("common.update")
+                            t("incident_report.update_report")
                         ) : (
                             t("common.submit")
                         )}

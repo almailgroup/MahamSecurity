@@ -1880,6 +1880,7 @@
     "closed_by_company_no_response": "Dieses Ticket wurde von der Firma geschlossen. Sie können keine Antworten hinzufügen oder bearbeiten.",
     "add_report": "Bericht hinzufügen",
     "edit_report": "Bericht bearbeiten",
+    "update_report": "Bericht aktualisieren",
     "add_success": "Vorfallbericht erfolgreich hinzugefügt",
     "update_success": "Vorfallbericht erfolgreich aktualisiert",
     "delete_success": "Vorfallbericht erfolgreich gelöscht",

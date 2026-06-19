@@ -66,6 +66,7 @@ const IncidentReportModal = ({
 
                 <div className="overflow-y-auto flex-1 px-4 pb-4 pt-3 custom-scrollbar">
                     <IncidentReportForm
+                        key={editData?._id || "new-incident-report"}
                         editData={editData}
                         siteId={siteId}
                         companyId={companyId}

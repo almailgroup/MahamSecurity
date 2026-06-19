@@ -34,7 +34,7 @@ const IncidentReportModalFooter = ({
                         {isEditing ? t("common.update") : t("common.submit")}
                     </>
                 ) : isEditing ? (
-                    t("common.update")
+                    t("incident_report.update_report")
                 ) : (
                     t("common.submit")
                 )}
