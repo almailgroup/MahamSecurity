@@ -42,7 +42,7 @@ const updateIncidentReportValidator = (req: Request) =>
     }).min(1),
     siteId: z.string().min(1).optional(),
     companyId: z.string().min(1).optional(),
-    guardId: z.string().min(1).optional(),
+    guardId: z.union([z.string(), z.null()]).optional(),
     subject: z
       .string()
       .trim()
