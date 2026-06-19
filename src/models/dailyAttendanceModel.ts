@@ -1,6 +1,6 @@
 import mongoose, { Schema, Document, model } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
-import { DailyAttendanceStatus, DailyAttendanceType, AttendanceRejectionActionType, ManualEntryActionType } from "../utils/enum";
+import { DailyAttendanceStatus, DailyAttendanceType, AttendanceRejectionActionType, ManualEntryActionType, LeaveDurationType, LeaveType } from "../utils/enum";
 import moment from "moment";
 import { getAutoAttendanceStatus } from "../utils/helper/dailyAttendanceHelper";
 
@@ -17,6 +17,12 @@ export interface IDailyAttendance extends IDailyAttendanceDocument {
   type: DailyAttendanceType;
   attendanceIds: mongoose.Types.ObjectId[]; // Array of attendance IDs for the day
   leaveId?: mongoose.Types.ObjectId;
+  /** True when leave applies to this day. */
+  hasLeaveApplied?: boolean;
+  /** First half, second half, or full day. */
+  leaveDurationType?: LeaveDurationType | null;
+  /** Paid, unpaid, comp-off, or floater (from leave record). */
+  leaveType?: LeaveType | null;
   holidayId?: mongoose.Types.ObjectId;
   scheduleId?: mongoose.Types.ObjectId;
   availabilityId?: mongoose.Types.ObjectId;
@@ -81,6 +87,20 @@ const dailyAttendanceSchema = new Schema<IDailyAttendance>(
     leaveId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: AppStatic.modelConstants.LeaveModel,
+    },
+    hasLeaveApplied: {
+      type: Boolean,
+      default: false,
+    },
+    leaveDurationType: {
+      type: Number,
+      enum: LeaveDurationType,
+      default: null,
+    },
+    leaveType: {
+      type: Number,
+      enum: LeaveType,
+      default: null,
     },
     holidayId: {
       type: mongoose.Schema.Types.ObjectId,
