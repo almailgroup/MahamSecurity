@@ -15,6 +15,7 @@ import {
     citiesList,
     addGuardApi,
     AddGuardPayload,
+    getGuardTypeList,
 } from "@/actions/authAction";
 import {
     Select,
@@ -37,7 +38,7 @@ import { GuardNationalityField } from "@/components/common/guard/GuardNationalit
 import { GuardJoinWeekoffRow } from "@/components/common/guard/GuardJoinWeekoffRow";
 import { GuardLeavePolicyField } from "@/components/common/guard/GuardLeavePolicyField";
 import { GuardFormPrerequisitesAlert } from "@/components/common/guard/GuardFormPrerequisitesAlert";
-import { useGuardFormPrerequisites } from "@/components/common/guard/useGuardFormPrerequisites";
+import { useGuardFormPrerequisites, type GuardFormPrerequisiteGuardType, type GuardFormPrerequisiteKey } from "@/components/common/guard/useGuardFormPrerequisites";
 import { GuardJoinDateField } from "@/components/common/guard/GuardJoinDateField";
 import { GuardSelfieReminderField } from "@/components/common/guard/GuardSelfieReminderField";
 import { GuardAddressLocationFields } from "@/components/common/guard/GuardAddressLocationFields";
@@ -98,6 +99,20 @@ export interface FileDetail {
 }
 
 const todayDate = new Date().toISOString().split("T")[0];
+
+const ADD_GUARD_EMPLOYEE_TYPES_QUERY_KEY = "addGuardEmployeeTypes";
+
+async function fetchAddGuardEmployeeTypes(): Promise<GuardFormPrerequisiteGuardType[]> {
+    const guardTypeRes = await getGuardTypeList({ page: 1, limit: 500, isPermission: true });
+
+    if (guardTypeRes?.status === 2) {
+        handleApiError(guardTypeRes);
+    }
+
+    return ((guardTypeRes?.data ?? []) as GuardFormPrerequisiteGuardType[]).filter(
+        (item) => item.isActive == 1
+    );
+}
 
 /** Join date only — AdvanceDatePicker year list uses min/max date bounds. */
 const GUARD_JOIN_DATE_MIN = new Date(1950, 0, 1);
@@ -180,10 +195,40 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
     );
 
     const { prerequisites, isLoading: isPrerequisitesLoading } = useGuardFormPrerequisites();
-    const guardTypeOptions = prerequisites?.guardTypes ?? [];
+    const { data: employeeTypes, isLoading: isEmployeeTypesLoading } = useQuery(
+        [ADD_GUARD_EMPLOYEE_TYPES_QUERY_KEY],
+        fetchAddGuardEmployeeTypes,
+        {
+            refetchOnMount: "always",
+            refetchOnWindowFocus: false,
+            refetchOnReconnect: false,
+            staleTime: 0,
+            cacheTime: 0,
+        }
+    );
+    const guardTypeOptions = employeeTypes ?? [];
     const siteOptions = prerequisites?.sites ?? [];
     const leavePolicyOptions = prerequisites?.leavePolicies ?? [];
-    const prerequisitesReady = prerequisites?.isReady ?? false;
+    const prerequisiteMissing = useMemo((): GuardFormPrerequisiteKey[] => {
+        const missing: GuardFormPrerequisiteKey[] = [];
+
+        if (guardTypeOptions.length === 0) {
+            missing.push("employeeType");
+        }
+        if ((prerequisites?.sites ?? []).length === 0) {
+            missing.push("site");
+        }
+        if ((prerequisites?.leavePolicies ?? []).length === 0) {
+            missing.push("leavePolicy");
+        }
+
+        return missing;
+    }, [guardTypeOptions, prerequisites?.sites, prerequisites?.leavePolicies]);
+    const prerequisitesReady =
+        !isEmployeeTypesLoading &&
+        !isPrerequisitesLoading &&
+        Boolean(prerequisites) &&
+        prerequisiteMissing.length === 0;
 
     // country list
     const { data: countriesData, isFetching: countryFetching } = useQuery(
@@ -841,7 +886,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
     const today = new Date();
 
-    if (isPrerequisitesLoading) {
+    if (isPrerequisitesLoading || isEmployeeTypesLoading) {
         return (
             <Card className="mb-6">
                 <CardContent className="flex items-center justify-center py-16">
@@ -852,7 +897,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
     }
 
     if (!prerequisitesReady && prerequisites) {
-        return <GuardFormPrerequisitesAlert t={t} missing={prerequisites.missing} />;
+        return <GuardFormPrerequisitesAlert t={t} missing={prerequisiteMissing} />;
     }
 
     return (
