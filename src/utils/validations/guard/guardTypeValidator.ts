@@ -18,6 +18,7 @@ import {
 } from "../../helper/userHelper";
 import { checkValidPhoneNumber } from "../../helper/commonHelper";
 import { UserType } from "../../enum";
+import { CompanyLeavePolicy } from "../../models/companyLeavePolicyModel";
 
 const validateSiteIdForCompany = async (
   req: Request,
@@ -31,6 +32,26 @@ const validateSiteIdForCompany = async (
       path: ["siteId"],
       code: z.ZodIssueCode.custom,
       message: req.t("guard.Default_site_not_found"),
+    });
+  }
+};
+
+const validateLeavePolicyIdForCompany = async (
+  req: Request,
+  leavePolicyId: string | null | undefined,
+  ctx: z.RefinementCtx
+) => {
+  const companyId = await getCompanyId(req);
+  const policy = await CompanyLeavePolicy.findOne({
+    _id: leavePolicyId,
+    companyId: new Types.ObjectId(String(companyId)),
+  }).lean();
+
+  if (!policy) {
+    ctx.addIssue({
+      path: ["leavePolicyId"],
+      code: z.ZodIssueCode.custom,
+      message: req.t("guard.Leave_policy_not_found"),
     });
   }
 };
@@ -524,6 +545,7 @@ const guardValidator = (req: Request) =>
       .nullable(),
 
     siteId: objectIdValidator(req, "siteId"),
+    leavePolicyId: objectIdValidator(req, "leavePolicyId"),
     selfieReminderInterval: z
       .number()
       .min(30, { message: req.t("setting.selfieReminderInterval_min") })
@@ -533,6 +555,7 @@ const guardValidator = (req: Request) =>
   }).superRefine(async (data, ctx) => {
     validateCivilIdExpiryWhenPresent(req, data, ctx);
     await validateSiteIdForCompany(req, data.siteId, ctx);
+    await validateLeavePolicyIdForCompany(req, data.leavePolicyId, ctx);
   });
 
 const guardupdateValidator = (req: Request) =>
@@ -806,6 +829,7 @@ const guardupdateValidator = (req: Request) =>
         .nullable(),
 
       siteId: objectIdValidator(req, "siteId"),
+      leavePolicyId: objectIdValidator(req, "leavePolicyId"),
       selfieReminderInterval: z
         .number()
         .min(30, { message: req.t("setting.selfieReminderInterval_min") })
@@ -920,6 +944,7 @@ const guardupdateValidator = (req: Request) =>
       }
 
       await validateSiteIdForCompany(req, data.siteId, ctx);
+      await validateLeavePolicyIdForCompany(req, data.leavePolicyId, ctx);
     });
 
 // const guardStatusValidator = (req: Request) =>

@@ -652,6 +652,7 @@
     "Cannot_delete_guard_with_active_schedules": "Cannot delete employee with active schedules. Cancel schedules first.",
     "Guard_not_found_or_not_in_company": "The assigned employee was not found or does not belong to your company.",
     "Default_site_not_found": "Selected site was not found or is not active for your company.",
+    "Leave_policy_not_found": "Selected leave policy was not found for your company.",
     "guardId_must_be_array": "Employee IDs must be an array.",
     "Guard_number_already_exists": "Employee ID already exists",
     "Email_already_exists": "Email already exists.",

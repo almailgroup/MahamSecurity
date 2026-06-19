@@ -627,6 +627,7 @@
     "Cannot_delete_guard_with_active_schedules": "सक्रिय शेड्यूल वाले कर्मचारी को हटाया नहीं जा सकता. पहले शेड्यूल रद्द करें.",
     "Guard_not_found_or_not_in_company": "नियुक्त कर्मचारी नहीं मिला या वह आपकी कंपनी का नहीं है।",
     "Default_site_not_found": "चयनित साइट नहीं मिली या आपकी कंपनी के लिए सक्रिय नहीं है।",
+    "Leave_policy_not_found": "चयनित अवकाश नीति आपकी कंपनी के लिए नहीं मिली।",
     "guardId_must_be_array": "कर्मचारी आईडी एक सरणी होनी चाहिए।",
     "Guard_number_already_exists": "यह कर्मचारी नंबर पहले से उपयोग में है। कृपया दूसरा चुनें।",
     "Email_already_exists": "ईमेल पहले से ही मौजूद है।",

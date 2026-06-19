@@ -625,6 +625,7 @@
     "Cannot_delete_guard_with_active_schedules": "لا يمكن حذف الموظف بجداول زمنية نشطة. قم بإلغاء الجداول الزمنية أولاً.",
     "Guard_not_found_or_not_in_company": "الموظف المعيّن غير موجود أو ما يتبع شركتك",
     "Default_site_not_found": "الموقع المحدد غير موجود أو غير نشط لشركتك.",
+    "Leave_policy_not_found": "سياسة الإجازة المحددة غير موجودة لشركتك.",
     "guardId_must_be_array": "معرّفات الموظفين لازم تكون مصفوفة",
     "Guard_number_already_exists": "رقم الموظف هذا مستخدم بالفعل. يُرجى اختيار رقم آخر.",
     "Email_already_exists": "الإيميل موجود مسبقاً",

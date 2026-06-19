@@ -132,6 +132,7 @@ async function createGuard(req: Request, res: Response) {
       qualification,
       experience,
       siteId,
+      leavePolicyId,
       selfieReminderInterval,
       weekOffDays,
       // Present address location IDs
@@ -275,6 +276,7 @@ async function createGuard(req: Request, res: Response) {
       qualification: qualification?.trim() || undefined,
       experience: experience !== undefined && experience !== null && experience !== "" ? Number(experience) : undefined,
       siteId: siteId || null,
+      leavePolicyId: leavePolicyId || null,
       selfieReminderInterval: resolvedSelfieReminderInterval,
       weekOffDays: normalizeWeekOffDays(weekOffDays),
     };
@@ -822,6 +824,16 @@ async function getGuardById(req: Request, res: Response) {
 
       {
         $lookup: {
+          from: AppStatic.modelConstants.CompanyLeavePolicyModel,
+          localField: "guard.leavePolicyId",
+          foreignField: "_id",
+          as: "leavePolicyDetails",
+        },
+      },
+      { $unwind: { path: "$leavePolicyDetails", preserveNullAndEmptyArrays: true } },
+
+      {
+        $lookup: {
           from: "weekoffplans",
           localField: "guard._id",
           foreignField: "guard",
@@ -896,6 +908,7 @@ async function getGuardById(req: Request, res: Response) {
             qualification: "$guard.qualification",
             experience: "$guard.experience",
             siteId: "$guard.siteId",
+            leavePolicyId: "$guard.leavePolicyId",
             selfieReminderInterval: "$guard.selfieReminderInterval",
             weekOffDays: "$guard.weekOffDays",
           },
@@ -905,6 +918,10 @@ async function getGuardById(req: Request, res: Response) {
           },
           guardDocuments: 1,
           siteDetails: 1,
+          leavePolicyDetails: {
+            _id: "$leavePolicyDetails._id",
+            policyName: "$leavePolicyDetails.policyName",
+          },
           // Present address location IDs stored on guard document
           presentAddressCountryId: "$guard.presentAddressCountryId",
           presentAddressStateId: "$guard.presentAddressStateId",
@@ -1015,6 +1032,7 @@ async function updateGuard(req: Request, res: Response) {
       qualification,
       experience,
       siteId,
+      leavePolicyId,
       selfieReminderInterval,
       weekOffDays,
       presentAddressCountryId,
@@ -1134,6 +1152,7 @@ async function updateGuard(req: Request, res: Response) {
           : null;
     }
     if (siteId !== undefined) guardUpdateData.siteId = siteId || null;
+    if (leavePolicyId !== undefined) guardUpdateData.leavePolicyId = leavePolicyId || null;
 
     if (guardNumber !== undefined && guardNumber !== null && String(guardNumber).trim() !== "") {
       const trimmedGuardNumber = String(guardNumber).trim();
