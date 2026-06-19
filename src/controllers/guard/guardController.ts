@@ -51,6 +51,7 @@ import faceRecognitionService from "../../services/faceRecognitionService";
 import { acquireLock, releaseLock } from "../../utils/redisLock";
 import { Mongoose } from "mongoose";
 import { requiresCivilIdExpiryDate } from "../../utils/validations/common/commonValidator";
+import AppStatic from "../../utils/common/AppStatic";
 
 const CLEARED_SITE_FILTER_VALUES = new Set(["", "all", "null", "undefined", "none"]);
 

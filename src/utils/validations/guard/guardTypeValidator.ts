@@ -18,7 +18,8 @@ import {
 } from "../../helper/userHelper";
 import { checkValidPhoneNumber } from "../../helper/commonHelper";
 import { UserType } from "../../enum";
-import { CompanyLeavePolicy } from "../../models/companyLeavePolicyModel";
+import { CompanyLeavePolicy } from "../../../models/companyLeavePolicyModel";
+
 
 const validateSiteIdForCompany = async (
   req: Request,
