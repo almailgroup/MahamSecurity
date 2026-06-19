@@ -4,15 +4,15 @@ import apiRouteHandler from "../../utils/handler/routehandler";
 import { validation } from "../../utils/validations/validateRequest";
 import JwtAuth from "../../middlewares/jwtAuth";
 import { UserType } from "../../utils/enum";
-import leavePolicyV2Controller from "../../controllers/leavePolicyV2/leavePolicyV2Controller";
+import companyLeavePolicyController from "../../controllers/companyLeavePolicy/companyLeavePolicyController";
 import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 
-const leavePolicyV2RoutesArray: RouteProps[] = [
+const companyLeavePolicyRoutesArray: RouteProps[] = [
     {
         method: "post",
         path: "/company-add-leave-policy",
-        handler: leavePolicyV2Controller.createPolicy,
-        validation: validation("leavePolicyV2Validator"),
+        handler: companyLeavePolicyController.createPolicy,
+        validation: validation("companyLeavePolicyValidator"),
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
             checkUserPermissionMiddleware({
@@ -23,8 +23,8 @@ const leavePolicyV2RoutesArray: RouteProps[] = [
     {
         method: "post",
         path: "/company-add-leave-type",
-        handler: leavePolicyV2Controller.createLeaveType,
-        validation: validation("leaveTypeV2Validator"),
+        handler: companyLeavePolicyController.createLeaveType,
+        validation: validation("companyLeaveTypeValidator"),
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
             checkUserPermissionMiddleware({
@@ -35,7 +35,7 @@ const leavePolicyV2RoutesArray: RouteProps[] = [
     {
         method: "get",
         path: "/company-get-leave-policies",
-        handler: leavePolicyV2Controller.getPolicies,
+        handler: companyLeavePolicyController.getPolicies,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD]),
             checkUserPermissionMiddleware({
@@ -46,7 +46,7 @@ const leavePolicyV2RoutesArray: RouteProps[] = [
     {
         method: "get",
         path: "/company-check-leave-year-type",
-        handler: leavePolicyV2Controller.checkLeaveYearType,
+        handler: companyLeavePolicyController.checkLeaveYearType,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
             checkUserPermissionMiddleware({
@@ -57,7 +57,7 @@ const leavePolicyV2RoutesArray: RouteProps[] = [
     {
         method: "get",
         path: "/company-get-leave-policy",
-        handler: leavePolicyV2Controller.getPolicyById,
+        handler: companyLeavePolicyController.getPolicyById,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD]),
             checkUserPermissionMiddleware({
@@ -68,7 +68,7 @@ const leavePolicyV2RoutesArray: RouteProps[] = [
     {
         method: "get",
         path: "/company-get-leave-policy-by-id",
-        handler: leavePolicyV2Controller.getPolicyById,
+        handler: companyLeavePolicyController.getPolicyById,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD]),
             checkUserPermissionMiddleware({
@@ -79,7 +79,7 @@ const leavePolicyV2RoutesArray: RouteProps[] = [
     {
         method: "get",
         path: "/company-get-leave-types",
-        handler: leavePolicyV2Controller.getLeaveTypes,
+        handler: companyLeavePolicyController.getLeaveTypes,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD]),
             checkUserPermissionMiddleware({
@@ -90,7 +90,7 @@ const leavePolicyV2RoutesArray: RouteProps[] = [
     {
         method: "patch",
         path: "/company-update-leave-type-status",
-        handler: leavePolicyV2Controller.updateLeaveTypeStatus,
+        handler: companyLeavePolicyController.updateLeaveTypeStatus,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
             checkUserPermissionMiddleware({
@@ -101,4 +101,4 @@ const leavePolicyV2RoutesArray: RouteProps[] = [
 ];
 
 const router = Router();
-export default apiRouteHandler(leavePolicyV2RoutesArray, router, false);
+export default apiRouteHandler(companyLeavePolicyRoutesArray, router, false);

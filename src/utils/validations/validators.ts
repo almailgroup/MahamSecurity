@@ -28,7 +28,7 @@ import complainValidator from "./complain/complainValidator";
 import cmsValidator from "./cms/cmsValidator";
 import settingValidator from "./setting/settingValidator";
 import profileUpdateRequestValidator from "./profileUpdateRequest/profileUpdateRequestValidator";
-import leavePolicyV2Validator from "./leavePolicyV2/leavePolicyV2Validator";
+import companyLeavePolicyValidator from "./companyLeavePolicy/companyLeavePolicyValidator";
 
 export default {
   // User auth validator
@@ -163,7 +163,7 @@ export default {
   createProfileUpdateRequestValidator: profileUpdateRequestValidator.createProfileUpdateRequestValidator,
   actionProfileUpdateRequestValidator: profileUpdateRequestValidator.actionProfileUpdateRequestValidator,
 
-  // leave policy v2 validator
-  leavePolicyV2Validator: leavePolicyV2Validator.leavePolicyV2Validator,
-  leaveTypeV2Validator: leavePolicyV2Validator.leaveTypeV2Validator,
+  // company leave policy validator
+  companyLeavePolicyValidator: companyLeavePolicyValidator.companyLeavePolicyValidator,
+  companyLeaveTypeValidator: companyLeavePolicyValidator.companyLeaveTypeValidator,
 };

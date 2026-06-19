@@ -1,7 +1,7 @@
 import mongoose, { model, Schema } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
 
-export interface LeavePolicyV2Doc {
+export interface CompanyLeavePolicyDoc {
     companyId: mongoose.Types.ObjectId;
     policyName: string;
     leaveYearType: "calendar" | "financial" | "anniversary";
@@ -9,7 +9,7 @@ export interface LeavePolicyV2Doc {
     financialYearEnd?: Date;
 }
 
-const leavePolicyV2Schema = new Schema<LeavePolicyV2Doc>(
+const companyLeavePolicySchema = new Schema<CompanyLeavePolicyDoc>(
     {
         companyId: {
             type: Schema.Types.ObjectId,
@@ -36,10 +36,10 @@ const leavePolicyV2Schema = new Schema<LeavePolicyV2Doc>(
     { timestamps: true }
 );
 
-leavePolicyV2Schema.index({ companyId: 1, policyName: 1 });
-leavePolicyV2Schema.index({ companyId: 1, leaveYearType: 1 });
+companyLeavePolicySchema.index({ companyId: 1, policyName: 1 });
+companyLeavePolicySchema.index({ companyId: 1, leaveYearType: 1 });
 
-export const LeavePolicyV2 = model<LeavePolicyV2Doc>(
-    AppStatic.modelConstants.LeavePolicyV2Model,
-    leavePolicyV2Schema
+export const CompanyLeavePolicy = model<CompanyLeavePolicyDoc>(
+    AppStatic.modelConstants.CompanyLeavePolicyModel,
+    companyLeavePolicySchema
 );

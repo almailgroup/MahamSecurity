@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { Request } from "express";
 import { objectIdValidator } from "../common/commonValidator";
-import { LeaveTypeV2LeaveType } from "../../enum";
+import { CompanyLeavePaidType } from "../../enum";
 
 const preprocessTrimmedString = (val: unknown) =>
     typeof val === "string" ? val.trim() : val;
@@ -17,9 +17,9 @@ const normalizeLeaveTypePayload = (val: unknown) => {
     }
     if (data.leaveType === undefined && data.paidType !== undefined) {
         if (data.paidType === "paid") {
-            data.leaveType = LeaveTypeV2LeaveType.PAID;
+            data.leaveType = CompanyLeavePaidType.PAID;
         } else if (data.paidType === "unpaid") {
-            data.leaveType = LeaveTypeV2LeaveType.UNPAID;
+            data.leaveType = CompanyLeavePaidType.UNPAID;
         } else {
             data.leaveType = data.paidType;
         }
@@ -27,7 +27,7 @@ const normalizeLeaveTypePayload = (val: unknown) => {
     return data;
 };
 
-export const leavePolicyV2Validator = (req: Request) =>
+export const companyLeavePolicyValidator = (req: Request) =>
     z
         .object({
             policyName: z.preprocess(
@@ -67,7 +67,7 @@ export const leavePolicyV2Validator = (req: Request) =>
             }
         });
 
-export const leaveTypeV2Validator = (req: Request) =>
+export const companyLeaveTypeValidator = (req: Request) =>
     z.preprocess(
         normalizeLeaveTypePayload,
         z
@@ -97,8 +97,8 @@ export const leaveTypeV2Validator = (req: Request) =>
                     })
                     .refine(
                         (value) =>
-                            value === LeaveTypeV2LeaveType.PAID ||
-                            value === LeaveTypeV2LeaveType.UNPAID,
+                            value === CompanyLeavePaidType.PAID ||
+                            value === CompanyLeavePaidType.UNPAID,
                         req.t("leavePolicy1.paid_type_required")
                     ),
                 eligibleAfterDays: z.coerce
@@ -160,6 +160,6 @@ export const leaveTypeV2Validator = (req: Request) =>
     );
 
 export default {
-    leavePolicyV2Validator,
-    leaveTypeV2Validator,
+    companyLeavePolicyValidator,
+    companyLeaveTypeValidator,
 };

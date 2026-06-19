@@ -2,8 +2,8 @@ import { Request, Response } from "express";
 import mongoose, { Types } from "mongoose";
 import moment from "moment";
 import { StatusCodes } from "http-status-codes";
-import { LeavePolicyV2 } from "../../models/leavePolicyV2Model";
-import { LeaveTypeV2 } from "../../models/leaveTypeV2Model";
+import { CompanyLeavePolicy } from "../../models/companyLeavePolicyModel";
+import { CompanyLeaveType } from "../../models/companyLeaveTypeModel";
 import {
     prepareErrorResponse,
     preparePaginationResponse,
@@ -12,20 +12,20 @@ import {
 import { throwError } from "../../utils/handler/errorHandler";
 import { getCompanyId } from "../../utils/helper/userHelper";
 import AppStatic from "../../utils/common/AppStatic";
-import { LeaveTypeV2LeaveType, LeaveTypeV2Status } from "../../utils/enum";
+import { CompanyLeavePaidType, CompanyLeaveTypeStatus } from "../../utils/enum";
 
 const calculateFinancialYearEnd = (startDate: Date): Date =>
     moment(startDate).add(1, "year").subtract(1, "day").endOf("day").toDate();
 
-const parseLeaveTypeV2StatusFilter = (status: string): LeaveTypeV2Status | undefined => {
-    if (status === "active" || status === "1") return LeaveTypeV2Status.ACTIVE;
-    if (status === "inactive" || status === "0") return LeaveTypeV2Status.INACTIVE;
+const parseCompanyLeaveTypeStatusFilter = (status: string): CompanyLeaveTypeStatus | undefined => {
+    if (status === "active" || status === "1") return CompanyLeaveTypeStatus.ACTIVE;
+    if (status === "inactive" || status === "0") return CompanyLeaveTypeStatus.INACTIVE;
     return undefined;
 };
 
-const parseLeaveTypeV2LeaveTypeFilter = (value: string): LeaveTypeV2LeaveType | undefined => {
-    if (value === "paid" || value === "1") return LeaveTypeV2LeaveType.PAID;
-    if (value === "unpaid" || value === "0") return LeaveTypeV2LeaveType.UNPAID;
+const parseCompanyLeavePaidTypeFilter = (value: string): CompanyLeavePaidType | undefined => {
+    if (value === "paid" || value === "1") return CompanyLeavePaidType.PAID;
+    if (value === "unpaid" || value === "0") return CompanyLeavePaidType.UNPAID;
     return undefined;
 };
 
@@ -54,7 +54,7 @@ async function createPolicy(req: Request, res: Response) {
             financialYearEndDate = calculateFinancialYearEnd(financialYearStartDate);
         }
 
-        const existingPolicy = await LeavePolicyV2.findOne({
+        const existingPolicy = await CompanyLeavePolicy.findOne({
             companyId: companyId,
             policyName: { $regex: `^${policyName}$`, $options: "i" },
         });
@@ -66,7 +66,7 @@ async function createPolicy(req: Request, res: Response) {
             );
         }
 
-        const existingYearTypePolicy = await LeavePolicyV2.findOne({
+        const existingYearTypePolicy = await CompanyLeavePolicy.findOne({
             companyId: companyId,
             leaveYearType,
         });
@@ -78,7 +78,7 @@ async function createPolicy(req: Request, res: Response) {
             );
         }
 
-        const policy = await LeavePolicyV2.create({
+        const policy = await CompanyLeavePolicy.create({
             companyId: companyId,
             policyName,
             leaveYearType,
@@ -131,7 +131,7 @@ async function createLeaveType(req: Request, res: Response) {
         const policyObjectId = new Types.ObjectId(policyId);
         const companyObjectId = new Types.ObjectId(String(companyId));
 
-        const policy = await LeavePolicyV2.findOne({
+        const policy = await CompanyLeavePolicy.findOne({
             _id: policyObjectId,
             companyId: companyObjectId,
         });
@@ -148,7 +148,7 @@ async function createLeaveType(req: Request, res: Response) {
             ? (advanceNoticeDays as unknown[]) || []
             : [];
 
-        const existingLeaveName = await LeaveTypeV2.findOne({
+        const existingLeaveName = await CompanyLeaveType.findOne({
             companyId: companyObjectId,
             policyId: policyObjectId,
             leaveName: { $regex: `^${normalizedLeaveName}$`, $options: "i" },
@@ -161,7 +161,7 @@ async function createLeaveType(req: Request, res: Response) {
             );
         }
 
-        const existingLeaveType = await LeaveTypeV2.findOne({
+        const existingLeaveType = await CompanyLeaveType.findOne({
             companyId: companyObjectId,
             policyId: policyObjectId,
             leaveCode: normalizedLeaveCode,
@@ -174,13 +174,13 @@ async function createLeaveType(req: Request, res: Response) {
             );
         }
 
-        const createdLeaveType = await LeaveTypeV2.create({
+        const createdLeaveType = await CompanyLeaveType.create({
             companyId: companyObjectId,
             policyId: policyObjectId,
             leaveName: normalizedLeaveName,
             leaveCode: normalizedLeaveCode,
             leaveType: Number(leaveTypeValue),
-            status: LeaveTypeV2Status.ACTIVE,
+            status: CompanyLeaveTypeStatus.ACTIVE,
             eligibleAfterDays: Number(eligibleAfterDays),
             numberOfDaysPerYear: Number(numberOfDaysPerYear),
             carryForwardDays: carryForwardDays !== undefined ? Number(carryForwardDays) : 0,
@@ -245,15 +245,15 @@ async function getPolicies(req: Request, res: Response) {
         }
 
         const [total, policies] = await Promise.all([
-            LeavePolicyV2.countDocuments(countQuery),
-            LeavePolicyV2.aggregate([
+            CompanyLeavePolicy.countDocuments(countQuery),
+            CompanyLeavePolicy.aggregate([
                 { $match: matchQuery },
                 { $sort: { createdAt: -1 } },
                 ...(skip ? [{ $skip: skip }] : []),
                 ...(limit ? [{ $limit: limit }] : []),
                 {
                     $lookup: {
-                        from: AppStatic.modelConstants.LeaveTypeV2Model,
+                        from: AppStatic.modelConstants.CompanyLeaveTypeModel,
                         localField: "_id",
                         foreignField: "policyId",
                         as: "leaveTypes",
@@ -316,7 +316,7 @@ async function getPolicyById(req: Request, res: Response) {
             return throwError("leavePolicy1.policy_id_invalid", StatusCodes.BAD_REQUEST);
         }
 
-        const policy = await LeavePolicyV2.findOne({
+        const policy = await CompanyLeavePolicy.findOne({
             _id: new Types.ObjectId(policyId),
             companyId: companyId,
         }).lean();
@@ -325,7 +325,7 @@ async function getPolicyById(req: Request, res: Response) {
             return throwError("leavePolicy1.policy_not_found", StatusCodes.NOT_FOUND);
         }
 
-        const leaveTypes = await LeaveTypeV2.find({
+        const leaveTypes = await CompanyLeaveType.find({
             policyId: new Types.ObjectId(policyId),
             companyId: companyId,
         })
@@ -383,7 +383,7 @@ async function getLeaveTypes(req: Request, res: Response) {
                 return throwError("leavePolicy1.policy_id_invalid", StatusCodes.BAD_REQUEST);
             }
 
-            const policy = await LeavePolicyV2.findOne({
+            const policy = await CompanyLeavePolicy.findOne({
                 _id: new Types.ObjectId(policyId),
                 companyId: companyId,
             });
@@ -395,13 +395,13 @@ async function getLeaveTypes(req: Request, res: Response) {
             query.policyId = new Types.ObjectId(policyId);
         }
 
-        const parsedStatus = status ? parseLeaveTypeV2StatusFilter(status) : undefined;
+        const parsedStatus = status ? parseCompanyLeaveTypeStatusFilter(status) : undefined;
         if (parsedStatus !== undefined) {
             query.status = parsedStatus;
         }
 
         const parsedLeaveType = leaveTypeFilter
-            ? parseLeaveTypeV2LeaveTypeFilter(leaveTypeFilter)
+            ? parseCompanyLeavePaidTypeFilter(leaveTypeFilter)
             : undefined;
         if (parsedLeaveType !== undefined) {
             query.leaveType = parsedLeaveType;
@@ -415,11 +415,11 @@ async function getLeaveTypes(req: Request, res: Response) {
         }
 
         const [leaveTypes, total] = await Promise.all([
-            LeaveTypeV2.find(query)
+            CompanyLeaveType.find(query)
                 .sort({ createdAt: -1 })
                 .skip(skip)
                 .limit(limit || 0),
-            LeaveTypeV2.countDocuments(query),
+            CompanyLeaveType.countDocuments(query),
         ]);
 
         return await preparePaginationResponse(StatusCodes.OK, req, res, leaveTypes, {
@@ -452,7 +452,7 @@ async function checkLeaveYearType(req: Request, res: Response) {
             );
         }
 
-        const existingPolicy = await LeavePolicyV2.findOne({
+        const existingPolicy = await CompanyLeavePolicy.findOne({
             companyId: companyId,
             leaveYearType,
         });
@@ -480,7 +480,7 @@ async function updateLeaveTypeStatus(req: Request, res: Response) {
 
         const companyId = await getCompanyId(req);
 
-        const leaveType = await LeaveTypeV2.findOne({
+        const leaveType = await CompanyLeaveType.findOne({
             _id: new Types.ObjectId(leaveTypeId),
             companyId: companyId,
         });
@@ -490,9 +490,9 @@ async function updateLeaveTypeStatus(req: Request, res: Response) {
         }
 
         leaveType.status =
-            leaveType.status === LeaveTypeV2Status.ACTIVE
-                ? LeaveTypeV2Status.INACTIVE
-                : LeaveTypeV2Status.ACTIVE;
+            leaveType.status === CompanyLeaveTypeStatus.ACTIVE
+                ? CompanyLeaveTypeStatus.INACTIVE
+                : CompanyLeaveTypeStatus.ACTIVE;
         await leaveType.save();
 
         return await prepareSuccessResponse(

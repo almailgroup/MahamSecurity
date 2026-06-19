@@ -171,12 +171,12 @@ export enum IsSiteTransfer {
   YES = 1,
 }
 
-export enum LeaveTypeV2Status {
+export enum CompanyLeaveTypeStatus {
   INACTIVE = 0,
   ACTIVE = 1,
 }
 
-export enum LeaveTypeV2LeaveType {
+export enum CompanyLeavePaidType {
   UNPAID = 0,
   PAID = 1,
 }

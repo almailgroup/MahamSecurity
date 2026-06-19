@@ -1,19 +1,19 @@
 import mongoose, { model, Schema } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
-import { LeaveTypeV2LeaveType, LeaveTypeV2Status } from "../utils/enum";
+import { CompanyLeavePaidType, CompanyLeaveTypeStatus } from "../utils/enum";
 
 export interface AdvanceNoticeDay {
     leaveDays: number;
     applyBeforeDays: number;
 }
 
-export interface LeaveTypeV2Doc {
+export interface CompanyLeaveTypeDoc {
     companyId: mongoose.Types.ObjectId;
     policyId: mongoose.Types.ObjectId;
     leaveName: string;
     leaveCode: string;
-    status: LeaveTypeV2Status;
-    leaveType: LeaveTypeV2LeaveType;
+    status: CompanyLeaveTypeStatus;
+    leaveType: CompanyLeavePaidType;
     eligibleAfterDays: number;
     numberOfDaysPerYear: number;
     carryForwardDays: number;
@@ -38,7 +38,7 @@ const advanceNoticeDaySchema = new Schema<AdvanceNoticeDay>(
     { _id: false }
 );
 
-const leaveTypeV2Schema = new Schema<LeaveTypeV2Doc>(
+const companyLeaveTypeSchema = new Schema<CompanyLeaveTypeDoc>(
     {
         companyId: {
             type: Schema.Types.ObjectId,
@@ -47,7 +47,7 @@ const leaveTypeV2Schema = new Schema<LeaveTypeV2Doc>(
         },
         policyId: {
             type: Schema.Types.ObjectId,
-            ref: AppStatic.modelConstants.LeavePolicyV2Model,
+            ref: AppStatic.modelConstants.CompanyLeavePolicyModel,
             required: true,
         },
         leaveName: {
@@ -67,12 +67,12 @@ const leaveTypeV2Schema = new Schema<LeaveTypeV2Doc>(
         },
         status: {
             type: Number,
-            enum: Object.values(LeaveTypeV2Status).filter((value) => typeof value === "number"),
-            default: LeaveTypeV2Status.ACTIVE,
+            enum: Object.values(CompanyLeaveTypeStatus).filter((value) => typeof value === "number"),
+            default: CompanyLeaveTypeStatus.ACTIVE,
         },
         leaveType: {
             type: Number,
-            enum: Object.values(LeaveTypeV2LeaveType).filter((value) => typeof value === "number"),
+            enum: Object.values(CompanyLeavePaidType).filter((value) => typeof value === "number"),
             required: true,
         },
         eligibleAfterDays: {
@@ -107,9 +107,9 @@ const leaveTypeV2Schema = new Schema<LeaveTypeV2Doc>(
     { timestamps: true }
 );
 
-leaveTypeV2Schema.index({ companyId: 1, policyId: 1, leaveCode: 1 });
+companyLeaveTypeSchema.index({ companyId: 1, policyId: 1, leaveCode: 1 });
 
-export const LeaveTypeV2 = model<LeaveTypeV2Doc>(
-    AppStatic.modelConstants.LeaveTypeV2Model,
-    leaveTypeV2Schema
+export const CompanyLeaveType = model<CompanyLeaveTypeDoc>(
+    AppStatic.modelConstants.CompanyLeaveTypeModel,
+    companyLeaveTypeSchema
 );
