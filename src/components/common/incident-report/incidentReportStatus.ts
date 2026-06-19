@@ -76,14 +76,63 @@ export const INCIDENT_ACTION_OPTIONS = [
     IncidentActionStatus.CLOSE,
 ] as const;
 
+export const INCIDENT_RESPONSE_SELECTABLE_ACTIONS = [
+    IncidentActionStatus.PENDING,
+    IncidentActionStatus.UNDER_INVESTIGATION,
+    IncidentActionStatus.CLOSE,
+] as const;
+
+export type IncidentActionOption = {
+    value: string;
+    label: string;
+    disabled?: boolean;
+};
+
 export const getIncidentActionOptions = (t: (key: string) => string) =>
     INCIDENT_ACTION_OPTIONS.map((value) => ({
         value,
         label: getIncidentReportActionLabel(value, t),
     }));
 
-export const getIncidentActionOptionsForResponse = (t: (key: string) => string) =>
-    getIncidentActionOptions(t);
+export const getIncidentActionOptionsForResponse = (
+    t: (key: string) => string,
+    responseData?: IncidentReportResponse,
+    currentAction?: string
+): IncidentActionOption[] => {
+    const initialAction = resolveIncidentReportResponseStatusValue(responseData);
+    const effectiveCurrent = currentAction ?? initialAction;
+
+    const normalizedInitial = normalizeStatusKey(initialAction);
+    const normalizedCurrent = normalizeStatusKey(effectiveCurrent);
+    const hasChangedFromInitial = normalizedCurrent !== normalizedInitial;
+
+    const isInitiallyPending =
+        !normalizedInitial || normalizedInitial === IncidentReportStatus.PENDING.toLowerCase();
+
+    const baseValues: string[] = isInitiallyPending
+        ? INCIDENT_RESPONSE_SELECTABLE_ACTIONS.map(String)
+        : [
+              initialAction,
+              ...INCIDENT_ACTION_OPTIONS.map(String).filter(
+                  (value) => normalizeStatusKey(value) !== normalizedInitial
+              ),
+          ];
+
+    const uniqueValues = Array.from(new Set(baseValues));
+
+    if (
+        effectiveCurrent &&
+        !uniqueValues.some((value) => normalizeStatusKey(value) === normalizedCurrent)
+    ) {
+        uniqueValues.unshift(effectiveCurrent);
+    }
+
+    return uniqueValues.map((value) => ({
+        value,
+        label: getIncidentReportActionLabel(value, t),
+        disabled: hasChangedFromInitial && normalizeStatusKey(value) === normalizedInitial,
+    }));
+};
 
 export const getIncidentReportResponseStatusInfo = (
     response: IncidentReportResponse | undefined,

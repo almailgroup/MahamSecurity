@@ -32,7 +32,11 @@ import { IncidentReportResponseValidationSchema } from "@/validation/validations
 import { uploadS3File } from "@/helpers/uploadImageHelper";
 import { isIncidentResponseStatusRevertToPending } from "@/actions/incidentReportPermissions";
 import { resolveIncidentReportMutationErrorMessage } from "./incidentReportMutationErrors";
-import { getIncidentActionOptionsForResponse, hasIncidentReportResponse } from "./incidentReportStatus";
+import {
+    getIncidentActionOptionsForResponse,
+    hasIncidentReportResponse,
+    resolveIncidentReportResponseStatusValue,
+} from "./incidentReportStatus";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
@@ -77,7 +81,6 @@ const IncidentReportResponseForm = ({
     onSuccess,
 }: IncidentReportResponseFormProps) => {
     const [btnLoading, setBtnLoading] = useState(false);
-    const actionOptions = getIncidentActionOptionsForResponse(t);
     const isEditing = hasIncidentReportResponse(responseData);
 
     const { mutateAsync: submitAddResponseApi } = useMutation(
@@ -90,7 +93,7 @@ const IncidentReportResponseForm = ({
 
     const initialValues = useMemo(
         () => ({
-            action: responseData?.action ? String(responseData.action) : "",
+            action: resolveIncidentReportResponseStatusValue(responseData),
             response: responseData?.response || "",
             document: formatResponseDocuments(responseData?.document),
             removeDocument: [] as string[],
@@ -245,6 +248,7 @@ const IncidentReportResponseForm = ({
     };
 
     const { handleSubmit, getFieldProps, setFieldError, setFieldValue, values } = formik;
+    const actionOptions = getIncidentActionOptionsForResponse(t, responseData, values.action);
 
     return (
         <FormikProvider value={formik}>
@@ -261,7 +265,11 @@ const IncidentReportResponseForm = ({
                         <SelectContent>
                             <SelectGroup>
                                 {actionOptions.map((option) => (
-                                    <SelectItem key={option.value} value={option.value}>
+                                    <SelectItem
+                                        key={option.value}
+                                        value={option.value}
+                                        disabled={option.disabled}
+                                    >
                                         {option.label}
                                     </SelectItem>
                                 ))}
