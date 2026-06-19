@@ -102,7 +102,7 @@ export interface IncidentReportListPayload {
     companyId?: string;
     siteId?: string;
     guardId?: string;
-    createdByType?: number;
+    reportType?: number;
 }
 
 export enum IncidentReportType {

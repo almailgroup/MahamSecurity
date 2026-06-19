@@ -100,7 +100,7 @@ export const buildIncidentReportListRequestParams = ({
     }
 
     if (reportType) {
-        params.createdByType = resolveIncidentReportCreatedByType(reportType);
+        params.reportType = resolveIncidentReportCreatedByType(reportType);
     }
 
     if (isSiteResponseOwner(responseOwner)) {
