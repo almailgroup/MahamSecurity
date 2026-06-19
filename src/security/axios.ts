@@ -117,13 +117,13 @@ const ADMIN_API_URL = {
    addLeavePolicy: path(BASE_URL, "/leave-policy/add-leave-policy1"),
 
    // leave-policy v2
-   addLeavePolicyV2: path(BASE_URL, "/leave-policy-v2/add-leave-policy-v2"),
-   addLeaveTypeV2: path(BASE_URL, "/leave-policy-v2/add-leave-type-v2"),
-   getLeavePoliciesV2: path(BASE_URL, "/leave-policy-v2/get-leave-policies-v2"),
-   getLeaveTypesV2: path(BASE_URL, "/leave-policy-v2/get-leave-types-v2"),
-   getLeavePolicyByIdV2: path(BASE_URL, "/leave-policy-v2/get-leave-policy-v2"),
-   updateLeaveTypeStatusV2: path(BASE_URL, "/leave-policy-v2/update-leave-type-status-v2"),
-   checkLeaveYearTypeV2: path(BASE_URL, "/leave-policy-v2/check-leave-year-type-v2"),
+   addLeavePolicyV2: path(BASE_URL, "/leave-policy-v2/company-add-leave-policy"),
+   addLeaveTypeV2: path(BASE_URL, "/leave-policy-v2/company-add-leave-type"),
+   getLeavePoliciesV2: path(BASE_URL, "/leave-policy-v2/company-get-leave-policies"),
+   getLeaveTypesV2: path(BASE_URL, "/leave-policy-v2/company-get-leave-types"),
+   getLeavePolicyByIdV2: path(BASE_URL, "/leave-policy-v2/company-get-leave-policy"),
+   updateLeaveTypeStatusV2: path(BASE_URL, "/leave-policy-v2/company-update-leave-type-status"),
+   checkLeaveYearTypeV2: path(BASE_URL, "/leave-policy-v2/company-check-leave-year-type"),
 
    // holiday setting
    holidaySetting: path(BASE_URL, "/holiday-setting/add-holiday-setting"),
