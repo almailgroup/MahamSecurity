@@ -38,17 +38,17 @@ const leaveTypeAdvanceNoticeRefine = (req: Request) => (data: {
                 path: ["advanceNoticeDays"],
             });
         } else {
-            const seen = new Set<string>();
+            const seenLeaveDays = new Set<number>();
             data.advanceNoticeDays.forEach((rule, index) => {
-                const key = `${rule.leaveDays}-${rule.applyBeforeDays}`;
-                if (seen.has(key)) {
+                const leaveDaysKey = Number(rule.leaveDays);
+                if (seenLeaveDays.has(leaveDaysKey)) {
                     ctx.addIssue({
                         code: z.ZodIssueCode.custom,
-                        message: req.t("leavePolicy1.notice_rule_duplicate"),
+                        message: req.t("leavePolicy1.leave_days_duplicate"),
                         path: ["advanceNoticeDays", index],
                     });
                 }
-                seen.add(key);
+                seenLeaveDays.add(leaveDaysKey);
             });
         }
     }

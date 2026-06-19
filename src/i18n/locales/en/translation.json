@@ -918,6 +918,7 @@
     "end_date": "End date",
     "select_year_type": "Select year type",
     "notice_rule_duplicate": "This notice rule already exists",
+    "leave_days_duplicate": "This leave days value already exists",
     "advance_notice_required_field": "Advance notice required"
   },
   "leaveSetting": {

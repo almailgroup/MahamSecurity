@@ -889,6 +889,7 @@
     "end_date": "تاريخ النهاية",
     "select_year_type": "اختر نوع السنة",
     "notice_rule_duplicate": "قاعدة الإشعار هذه موجودة بالفعل",
+    "leave_days_duplicate": "قيمة أيام الإجازة هذه موجودة بالفعل",
     "advance_notice_required_field": "الإشعار المسبق مطلوب"
   },
   "leaveSetting": {

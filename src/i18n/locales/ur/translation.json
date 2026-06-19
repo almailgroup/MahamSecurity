@@ -888,6 +888,7 @@
     "end_date": "اختتام کی تاریخ",
     "select_year_type": "سال کی قسم منتخب کریں",
     "notice_rule_duplicate": "یہ اطلاع کا اصول پہلے سے موجود ہے",
+    "leave_days_duplicate": "چھٹی کے دن کی یہ قیمت پہلے سے موجود ہے",
     "advance_notice_required_field": "پیشگی اطلاع درکار"
   },
   "leaveSetting": {

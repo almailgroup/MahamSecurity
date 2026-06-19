@@ -891,6 +891,7 @@
     "end_date": "समाप्ति तिथि",
     "select_year_type": "वर्ष प्रकार चुनें",
     "notice_rule_duplicate": "यह सूचना नियम पहले से मौजूद है",
+    "leave_days_duplicate": "यह छुट्टी के दिन का मान पहले से मौजूद है",
     "advance_notice_required_field": "पूर्व सूचना आवश्यक"
   },
   "leaveSetting": {
