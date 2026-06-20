@@ -59,6 +59,7 @@ export interface payrollAddPayload {
   accountHolderName: string;
   bankName: string;
   swiftCode: string;
+  effectedDate: string;
   attachments?: Attachment[];
   removeDocument: string[];
   _id?: string;
@@ -107,6 +108,7 @@ export interface payrollEditPayload {
   accountHolderName?: string;
   bankName?: string;
   swiftCode?: string;
+  effectedDate?: string;
   attachments?: AttachmentEdit[];
   removeDocument: string[];
   _id?: string;

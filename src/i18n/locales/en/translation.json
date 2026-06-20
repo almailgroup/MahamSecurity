@@ -1052,6 +1052,8 @@
     "edit_payroll": "Edit Payroll",
     "actions": "Actions",
     "select_guard": "Select Employee",
+    "effectedDate": "Effective Date",
+    "effected_date_required": "Effective date is required",
     "enter_basicwage": "Enter basicWage",
     "enter_grosswage": "Enter grossWage",
     "enter_netwage": "Enter netWage",

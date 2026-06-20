@@ -2000,38 +2000,18 @@ export const payRollValidationSchema = (t: any) => {
             message: t("payroll.net_wage_must_be_positive"),
          }),
 
-      hourlyWage: z
-         .union([
-            z
-               .string()
-               .trim()
-               .refine((val) => val !== "", {
-                  message: t("payroll.hourly_wage_required"),
-               }),
-            z.number({
-               invalid_type_error: t("payroll.hourly_wage_must_be_number"),
-            }),
-         ])
-         .transform((val) => Number(val))
-         .refine((val) => !isNaN(val) && val >= 0, {
-            message: t("payroll.hourly_wage_must_be_positive"),
-         }),
-
-      overTimeWage: z
-         .union([
-            z
-               .string()
-               .trim()
-               .refine((val) => val !== "", {
-                  message: t("payroll.overtime_wage_required"),
-               }),
-            z.number({
-               invalid_type_error: t("payroll.overtime_wage_must_be_number"),
-            }),
-         ])
-         .transform((val) => Number(val))
-         .refine((val) => !isNaN(val) && val >= 1, {
-            message: t("payroll.overtime_wage_must_be_at_least_one"),
+      hourlyWage: z.any().optional(),
+      overTimeWage: z.any().optional(),
+      effectedDate: z
+         .string({
+            required_error: t("payroll.effected_date_required"),
+         })
+         .trim()
+         .regex(/^\d{4}-\d{2}$/, {
+            message: t("payroll.invalid_date_format"),
+         })
+         .refine((val) => val !== "", {
+            message: t("payroll.effected_date_required"),
          }),
 
       taxDeductions: z

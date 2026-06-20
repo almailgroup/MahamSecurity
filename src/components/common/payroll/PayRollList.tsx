@@ -245,11 +245,7 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
             cell: ({ getValue }) => `$${getValue() ?? 0}`,
         },
 
-        {
-            accessorKey: "hourlyWage",
-            header: t("payroll.hourlywage"),
-            cell: ({ getValue }) => `$${getValue() ?? 0}`,
-        },
+
     ];
     const isCompany = [UserType.COMPANY].includes(adminData.userType);
     const isSupervisorWithPermissions =

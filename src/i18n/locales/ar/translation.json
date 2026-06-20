@@ -1052,6 +1052,8 @@
     "edit_payroll": "تعديل راتب",
     "actions": "الإجراءات",
     "select_guard": "اختر الموظف",
+    "effectedDate": "تاريخ النفاذ",
+    "effected_date_required": "تاريخ النفاذ مطلوب",
     "enter_basicwage": "أدخل الراتب الأساسي",
     "enter_grosswage": "أدخل الراتب الإجمالي",
     "enter_netwage": "أدخل صافي الراتب",

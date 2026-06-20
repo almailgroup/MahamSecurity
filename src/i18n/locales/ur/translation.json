@@ -1052,6 +1052,8 @@
     "edit_payroll": "پے رول میں ترمیم کریں۔",
     "actions": "اعمال",
     "select_guard": "ملازم کو منتخب کریں۔",
+    "effectedDate": "مؤثر تاریخ",
+    "effected_date_required": "مؤثر تاریخ درکار ہے",
     "enter_basicwage": "بنیادی اجرت درج کریں۔",
     "enter_grosswage": "مجموعی اجرت درج کریں۔",
     "enter_netwage": "نیٹ ویج درج کریں۔",

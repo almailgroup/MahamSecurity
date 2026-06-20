@@ -1052,6 +1052,8 @@
     "edit_payroll": "पेरोल संपादित करें",
     "actions": "कार्रवाई",
     "select_guard": "कर्मचारी का चयन करें",
+    "effectedDate": "प्रभावी तिथि",
+    "effected_date_required": "प्रभावी तिथि आवश्यक है",
     "enter_basicwage": "मूल वेतन दर्ज करें",
     "enter_grosswage": "सकल वेतन दर्ज करें",
     "enter_netwage": "नेटवेज दर्ज करें",
