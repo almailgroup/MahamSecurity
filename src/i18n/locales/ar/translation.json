@@ -1019,7 +1019,12 @@
     "not_found": "إعداد الرواتب غير موجود",
     "effectedDate": "تاريخ النفاذ",
     "effected_date_required": "تاريخ النفاذ مطلوب",
-    "effected_date_cannot_be_past": "تاريخ النفاذ لا يمكن أن يكون في الماضي"
+    "effected_date_cannot_be_past": "تاريخ النفاذ لا يمكن أن يكون في الماضي",
+    "guard_details_or_joindate_not_found": "تفاصيل الموظف أو تاريخ الالتحاق غير موجود.",
+    "joining_date_in_future": "تاريخ الالتحاق في المستقبل بالنسبة للشهر المحدد.",
+    "payroll_settings_not_found": "إعدادات الرواتب غير موجودة لهذا الموظف.",
+    "salary_calculation_completed": "تم احتساب الراتب بنجاح.",
+    "salary_already_released": "تم إصدار سجل الراتب بالفعل لهذا الشهر، تم تخطي التحديث."
   },
   "note": {
     "title_required": "العنوان مطلوب",

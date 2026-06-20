@@ -50,6 +50,9 @@ export const hasPayrollChanged = (oldSetting: any, updateData: any, newBankDetai
  * Creates and saves a new PayrollHistory entry with the current (previous) details.
  */
 export const createPayrollHistoryEntry = async (oldSetting: any) => {
+  const d = oldSetting.effectedDate ? new Date(oldSetting.effectedDate) : new Date();
+  const startOfMonth = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
+
   const history = new PayrollHistory({
     payrollSetting: oldSetting._id,
     guard: oldSetting.guard,
@@ -66,7 +69,7 @@ export const createPayrollHistoryEntry = async (oldSetting: any) => {
       swiftCode: oldSetting.bankDetails?.swiftCode || "",
     },
     notes: oldSetting.notes,
-    effectedDate: oldSetting.effectedDate,
+    effectedDate: startOfMonth,
   });
   await history.save();
 };

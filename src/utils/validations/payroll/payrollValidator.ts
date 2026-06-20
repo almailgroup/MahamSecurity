@@ -155,4 +155,24 @@ const updateOvertimeBonusValidator = (req: Request) =>
       }), { required_error: req.t("guard.guardId_must_be_array") }),
   });
 
-export default { payrollValidator, updateSalaryValidator, ReleaseBulkSalaryValidator, updateOvertimeBonusValidator };
+const calculateSalaryValidator = (req: Request) =>
+  z.object({
+    guardIds: z
+      .array(objectIdValidator(req, "guardId"), { required_error: req.t("guard.guardId_must_be_array") })
+      .optional(),
+    month: z
+      .number({
+        required_error: req.t("validation.month_required"),
+        invalid_type_error: req.t("validation.month_must_be_number"),
+      })
+      .min(1, req.t("validation.month_must_be_positive"))
+      .max(12, req.t("validation.month_must_be_less_than_12")),
+    year: z
+      .number({
+        required_error: req.t("validation.year_required"),
+        invalid_type_error: req.t("validation.year_must_be_number"),
+      })
+      .min(1, req.t("validation.year_must_be_positive")),
+  });
+
+export default { payrollValidator, updateSalaryValidator, ReleaseBulkSalaryValidator, updateOvertimeBonusValidator, calculateSalaryValidator };

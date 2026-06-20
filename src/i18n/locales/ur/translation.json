@@ -1019,7 +1019,12 @@
     "not_found": "پے رول کی ترتیب نہیں ملی",
     "effectedDate": "مؤثر تاریخ",
     "effected_date_required": "مؤثر تاریخ درکار ہے",
-    "effected_date_cannot_be_past": "مؤثر تاریخ ماضی میں نہیں ہو سکتی"
+    "effected_date_cannot_be_past": "مؤثر تاریخ ماضی میں نہیں ہو سکتی",
+    "guard_details_or_joindate_not_found": "ملازم کی تفصیلات یا شامل ہونے کی تاریخ نہیں ملی۔",
+    "joining_date_in_future": "شاميل ہونے کی تاریخ منتخبہ مہینے کے لحاظ سے مستقبل میں ہے۔",
+    "payroll_settings_not_found": "اس ملازم کے لیے پے رول کی ترتیبات نہیں ملیں۔",
+    "salary_calculation_completed": "تنخواہ کا حساب کامیابی سے مکمل ہو گیا۔",
+    "salary_already_released": "اس مہینے کے لیے تنخواہ کا ریکارڈ پہلے ہی جاری ہو چکا ہے، اپ ڈیٹ کو چھوڑ دیا گیا۔"
   },
   "note": {
     "title_required": "عنوان درکار ہے۔",

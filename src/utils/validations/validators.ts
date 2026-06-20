@@ -129,6 +129,7 @@ export default {
   ReleaseBulkSalaryValidator: payrollValidator.ReleaseBulkSalaryValidator,
   updateSalaryValidator: payrollValidator.updateSalaryValidator,
   updateOvertimeBonusValidator: payrollValidator.updateOvertimeBonusValidator,
+  calculateSalaryValidator: payrollValidator.calculateSalaryValidator,
 
   //sos validator
   sosAlertValidator: sosValidator.sosAlertValidator,
@@ -150,7 +151,7 @@ export default {
   updateRoleValidator: roleValidator.updateRoleValidator,
   subAdminRoleValidator: roleValidator.subAdminRoleValidator,
   updatedsubAdminRoleValidator: roleValidator.updatedsubAdminRoleValidator,
-  
+
   //support ticket validator
   createTicketValidator: supportTicketValidator.createTicketValidator,
   sendMessageValidator: supportTicketValidator.sendMessageValidator,

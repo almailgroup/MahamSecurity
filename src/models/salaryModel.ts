@@ -39,6 +39,7 @@ export interface ISalary extends Document {
   isOvertimeUpdated: boolean;
   overtimeAmount: number;
   leaveDeductions: number;
+  absentDeductions: number;
   penaltyDeductions: number;
   leaves: Leaves;
   bankDetails: BankDetails;
@@ -201,6 +202,12 @@ const salarySchema = new Schema(
       set: roundTo2,
     },
     leaveDeductions: {
+      type: Number,
+      required: true,
+      default: 0,
+      set: roundTo2,
+    },
+    absentDeductions: {
       type: Number,
       required: true,
       default: 0,

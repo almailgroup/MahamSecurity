@@ -48,8 +48,15 @@ async function createPayrollSetting(req: Request, res: Response) {
         ? await uploadHelper.createDocuments(attachments, guardId, UserDocumentType.PAYROLL)
         : [];
 
+    let effectedDate = new Date();
+    if (req.body.effectedDate && typeof req.body.effectedDate === "string") {
+      const [year, month] = req.body.effectedDate.split("-").map(Number);
+      effectedDate = new Date(Date.UTC(year, month - 1, 1));
+    }
+
     const payrollSetting = new PayrollSetting({
       ...req.body,
+      effectedDate,
       bankDetails: {
         accountNumber: req.body.accountNumber,
         accountHolderName: req.body.accountHolderName,
@@ -612,6 +619,11 @@ async function updatePayrollSetting(req: Request, res: Response) {
     const companyIdFromUser = await getCompanyId(req);
     const { payrollSettingId, attachments, removeDocument, ...updateData } = req.body;
 
+    if (updateData.effectedDate && typeof updateData.effectedDate === "string") {
+      const [year, month] = updateData.effectedDate.split("-").map(Number);
+      updateData.effectedDate = new Date(Date.UTC(year, month - 1, 1));
+    }
+
     const payrollSetting = await PayrollSetting.findOne({
       _id: payrollSettingId,
       company: companyIdFromUser,
@@ -762,6 +774,7 @@ async function updateMultipleBankDetails(req: Request, res: Response) {
               bankName: bankName || "",
               swiftCode: swiftCode || "",
             },
+            effectedDate: new Date(Date.UTC(year, month - 1, 1)),
           });
           await payrollSetting.save();
           results.push({
