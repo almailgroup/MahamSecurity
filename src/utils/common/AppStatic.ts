@@ -49,6 +49,7 @@ const modelConstants = {
   CompnaySetting: "CompnaySetting",
   ProfileUpdateRequestModel: "ProfileUpdateRequest",
   ManualEntryRequestModel: "ManualEntryRequest",
+  PayrollHistoryModel: "PayrollHistory",
 };
 
 export default { modelConstants };

@@ -430,8 +430,6 @@ const getMonthlyAttendanceSummaryData = async (
               basicWage: 1,
               grossWage: 1,
               netWage: 1,
-              hourlyWage: 1,
-              overTimeWage: 1,
               bankDetails: 1,
             },
           },
@@ -1034,12 +1032,7 @@ const getMonthlyAttendanceSummaryData = async (
                   0,
                 ],
               },
-              hourlyRate: {
-                $multiply: [
-                  { $ifNull: ["$payrollSetting.hourlyWage", 0] },
-                  { $ifNull: ["$payrollSetting.overTimeWage", 1] },
-                ],
-              },
+              hourlyRate: 0,
             },
             in: {
               totalWage: { $round: ["$$totalWage", 2] },
@@ -1887,8 +1880,6 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
             {
               $project: {
                 _id: 1,
-                hourlyWage: 1,
-                overTimeWage: 1,
                 bankDetails: 1,
               },
             },
@@ -2170,8 +2161,6 @@ const formatSalaryResponse = (
       basicWage: basicWage || payrollSetting.basicWage,
       grossWage: grossWage || payrollSetting.grossWage,
       netWage: netWage || payrollSetting.netWage,
-      hourlyWage: hourlyWage || payrollSetting.hourlyWage,
-      overTimeWage: overTimeWage || payrollSetting.overTimeWage,
       bankDetails: bankDetails || payrollSetting.bankDetails,
     },
     summary: {
@@ -2229,8 +2218,8 @@ const createSalaryRecord = async (
   const netSalary = finalPay - taxAmount;
 
   // Overtime Calculation
-  const hourlyWage = setting.hourlyWage || 0;
-  const overTimeWage = setting.overTimeWage || 1;
+  const hourlyWage = 0;
+  const overTimeWage = 1;
   const effectiveOvertimeMinutes = (overtimeMinutes ?? summary?.overtimeMinutes) || 0;
   const calculatedOvertimeAmount = (effectiveOvertimeMinutes * hourlyWage * overTimeWage) / 60;
 

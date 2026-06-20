@@ -14,12 +14,11 @@ export interface PayrollSetting extends Document {
     basicWage: number;
     grossWage: number;
     netWage: number;
-    hourlyWage: number;
-    overTimeWage: number; // hHurlyWage Multiplier for overtime (e.g., 1.5 for 150%)
     pfContribution: number;
     pfContributionType: 1 | 2; // 1 = flat, 2 = percentage
     bankDetails: BankDetails;
     notes?: string;
+    effectedDate: Date;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -60,14 +59,12 @@ const PayrollSettingSchema = new Schema<PayrollSetting>(
         netWage: {
             type: Number,
         },
-        hourlyWage: {
-            type: Number,
-        },
-        overTimeWage: {
-            type: Number,
-        },
         pfContribution: {
             type: Number,
+        },
+        effectedDate: {
+            type: Date,
+            default: Date.now,
         },
         pfContributionType: {
             type: Number,

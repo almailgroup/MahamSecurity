@@ -47,18 +47,6 @@ const basePayrollSettingSchema = (req: Request) =>
         invalid_type_error: req.t("validation.net_wage_must_be_number"),
       })
       .min(0, req.t("validation.net_wage_must_be_positive")),
-    hourlyWage: z
-      .number({
-        required_error: req.t("validation.hourly_wage_required"),
-        invalid_type_error: req.t("validation.hourly_wage_must_be_number"),
-      })
-      .min(0, req.t("validation.hourly_wage_must_be_positive")),
-    overTimeWage: z
-      .number({
-        required_error: req.t("validation.overtime_wage_required"),
-        invalid_type_error: req.t("validation.overtime_wage_must_be_number"),
-      })
-      .min(1, req.t("validation.overtime_wage_must_be_at_least_one")),
     pfContribution: z
       .number({
         // required_error: req.t("validation.pf_contribution_required"),
@@ -123,6 +111,21 @@ const basePayrollSettingSchema = (req: Request) =>
       .min(8, req.t("validation.swift_code_min"))
       .max(16, req.t("validation.swift_code_max")),
     notes: z.string().optional(),
+    effectedDate: z
+      .string({ required_error: req.t("payroll.effected_date_required") })
+      .regex(/^\d{4}-\d{2}$/, { message: req.t("validation.invalid_date_format") })
+      .refine(
+        (val) => {
+          const [year, month] = val.split("-").map(Number);
+          const now = new Date();
+          const currentYear = now.getFullYear();
+          const currentMonth = now.getMonth() + 1;
+          if (year < currentYear) return false;
+          if (year === currentYear && month < currentMonth) return false;
+          return true;
+        },
+        { message: req.t("payroll.effected_date_cannot_be_past") }
+      ),
   });
 
 const payrollSettingValidator = (req: Request) => basePayrollSettingSchema(req);

@@ -439,15 +439,15 @@ const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
               logo: "$companyDetails.logo",
             },
           },
-          payrollSetting: {
-            _id: "$_id",
-            basicWage: { $ifNull: ["$basicWage", "$payrollSetting.basicWage"] },
-            grossWage: { $ifNull: ["$grossWage", "$payrollSetting.grossWage"] },
-            netWage: { $ifNull: ["$netWage", "$payrollSetting.netWage"] },
-            hourlyWage: { $ifNull: ["$hourlyWage", "$payrollSetting.hourlyWage"] },
-            overTimeWage: { $ifNull: ["$overTimeWage", "$payrollSetting.overTimeWage"] },
-            bankDetails: { $ifNull: ["$bankDetails", "$payrollSetting.bankDetails"] },
-          },
+            payrollSetting: {
+              _id: "$_id",
+              basicWage: { $ifNull: ["$basicWage", "$payrollSetting.basicWage"] },
+              grossWage: { $ifNull: ["$grossWage", "$payrollSetting.grossWage"] },
+              netWage: { $ifNull: ["$netWage", "$payrollSetting.netWage"] },
+              hourlyWage: { $ifNull: ["$hourlyWage", 0] },
+              overTimeWage: { $ifNull: ["$overTimeWage", 1] },
+              bankDetails: { $ifNull: ["$bankDetails", "$payrollSetting.bankDetails"] },
+            },
           summary: {
             totalWorkingDays: "$totalWorkingDays",
             totalPresentDays: "$totalPresentDays",
@@ -975,8 +975,6 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
             {
               $project: {
                 _id: 1,
-                hourlyWage: 1,
-                overTimeWage: 1,
                 bankDetails: 1,
               },
             },

@@ -1016,7 +1016,10 @@
     "Bank_details_not_updated": "لم يتم تحديث بيانات البنك",
     "Dashboard_summary_fetched": "تم جلب ملخص لوحة الرواتب بنجاح",
     "Monthly_status_fetched": "تم جلب الحالة الشهرية بنجاح",
-    "not_found": "إعداد الرواتب غير موجود"
+    "not_found": "إعداد الرواتب غير موجود",
+    "effectedDate": "تاريخ النفاذ",
+    "effected_date_required": "تاريخ النفاذ مطلوب",
+    "effected_date_cannot_be_past": "تاريخ النفاذ لا يمكن أن يكون في الماضي"
   },
   "note": {
     "title_required": "العنوان مطلوب",

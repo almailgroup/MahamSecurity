@@ -389,8 +389,6 @@ export const getMonthlyAttendanceSummaryData = async (
                             basicWage: 1,
                             grossWage: 1,
                             netWage: 1,
-                            hourlyWage: 1,
-                            overTimeWage: 1,
                             bankDetails: 1,
                         },
                     },
@@ -923,12 +921,7 @@ export const getMonthlyAttendanceSummaryData = async (
                                     0,
                                 ],
                             },
-                            hourlyRate: {
-                                $multiply: [
-                                    { $ifNull: ["$payrollSetting.hourlyWage", 0] },
-                                    { $ifNull: ["$payrollSetting.overTimeWage", 1] },
-                                ],
-                            },
+                            hourlyRate: 0,
                         },
                         in: {
                             totalWage: { $round: ["$$totalWage", 2] },
@@ -1037,8 +1030,8 @@ export const createSalaryRecord = async (
     // const netSalary = finalPay - taxAmount;
 
     // Overtime Calculation
-    const hourlyWage = setting.hourlyWage || 0;
-    const overTimeWage = setting.overTimeWage || 1;
+    const hourlyWage = 0;
+    const overTimeWage = 1;
     const effectiveOvertimeMinutes = !existingSalary?.isOvertimeUpdated
         ? summary?.overtimeMinutes
         : existingSalary?.overtimeMinutes;
@@ -1131,8 +1124,8 @@ export const updateSalaryRecord = async (attendanceData: any, payrollSetting: an
     const taxAmount = taxSlabs.length ? calculateTax(finalPay, taxSlabs) : 0;
 
     // Overtime Calculation
-    const hourlyWage = setting.hourlyWage || 0;
-    const overTimeWage = setting.overTimeWage || 1;
+    const hourlyWage = 0;
+    const overTimeWage = 1;
     const effectiveOvertimeMinutes = !existingSalary.isOvertimeUpdated
         ? summary?.overtimeMinutes
         : existingSalary?.overtimeMinutes;

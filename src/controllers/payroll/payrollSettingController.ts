@@ -9,6 +9,10 @@ import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
 import mongoose from "mongoose";
 import {
+  hasPayrollChanged,
+  createPayrollHistoryEntry,
+} from "../../utils/helper/payrollHistoryHelper";
+import {
   findUserByCompany,
   findActiveUserByCompany,
   getCompanyId,
@@ -479,8 +483,6 @@ async function getAllPayrollSettings(req: Request, res: Response) {
                 basicWage: 1,
                 grossWage: 1,
                 netWage: 1,
-                hourlyWage: 1,
-                overTimeWage: 1,
                 taxDeductions: 1,
                 taxDeductionsType: 1,
                 pfContribution: 1,
@@ -655,7 +657,13 @@ async function updatePayrollSetting(req: Request, res: Response) {
       Object.entries(updateData).filter(([_, v]) => v !== undefined && v !== null && v !== "")
     );
 
-    if (Object.keys(filteredUpdateData).length) {
+    // Save previous state to history if any field changes
+    const changed = hasPayrollChanged(payrollSetting, updateData, bankDetails);
+    if (changed) {
+      await createPayrollHistoryEntry(payrollSetting);
+    }
+
+    if (Object.keys(filteredUpdateData).length || changed) {
       await PayrollSetting.findByIdAndUpdate(payrollSettingId, {
         $set: { ...filteredUpdateData, bankDetails },
       });
@@ -763,12 +771,25 @@ async function updateMultipleBankDetails(req: Request, res: Response) {
           });
         } else {
           // Update existing payroll setting bank details
-          payrollSetting.bankDetails = {
+          const oldBank: any = payrollSetting.bankDetails || {};
+          const newBank = {
             accountNumber: payrollSetting?.bankDetails?.accountNumber || accountNumber,
             accountHolderName: payrollSetting?.bankDetails?.accountHolderName || accountHolderName,
             bankName: payrollSetting?.bankDetails?.bankName || bankName,
             swiftCode: payrollSetting?.bankDetails?.swiftCode || swiftCode,
           };
+
+          const isBankChanged =
+            String(newBank.accountNumber || "") !== String(oldBank.accountNumber || "") ||
+            String(newBank.accountHolderName || "") !== String(oldBank.accountHolderName || "") ||
+            String(newBank.bankName || "") !== String(oldBank.bankName || "") ||
+            String(newBank.swiftCode || "") !== String(oldBank.swiftCode || "");
+
+          if (isBankChanged) {
+            await createPayrollHistoryEntry(payrollSetting);
+          }
+
+          payrollSetting.bankDetails = newBank;
           await payrollSetting.save();
           results.push({
             guardId,

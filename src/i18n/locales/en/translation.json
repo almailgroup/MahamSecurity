@@ -1016,7 +1016,10 @@
     "Bank_details_not_updated": "Bank details not updated",
     "Dashboard_summary_fetched": "Payroll dashboard summary fetched successfully.",
     "Monthly_status_fetched": "Monthly status fetch successfully.",
-    "not_found": "Payroll setting not found"
+    "not_found": "Payroll setting not found",
+    "effectedDate": "Effective Date",
+    "effected_date_required": "Effective date is required",
+    "effected_date_cannot_be_past": "Effective date cannot be in the past"
   },
   "note": {
     "title_required": "Title is required.",

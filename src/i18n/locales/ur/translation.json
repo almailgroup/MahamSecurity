@@ -1016,7 +1016,10 @@
     "Bank_details_not_updated": "بینک کی تفصیلات اپ ڈیٹ نہیں کی گئیں۔",
     "Dashboard_summary_fetched": "پے رول ڈیش بورڈ کا خلاصہ کامیابی سے حاصل کیا گیا۔",
     "Monthly_status_fetched": "ماہانہ حیثیت کامیابی کے ساتھ بازیافت ہوئی۔",
-    "not_found": "پے رول کی ترتیب نہیں ملی"
+    "not_found": "پے رول کی ترتیب نہیں ملی",
+    "effectedDate": "مؤثر تاریخ",
+    "effected_date_required": "مؤثر تاریخ درکار ہے",
+    "effected_date_cannot_be_past": "مؤثر تاریخ ماضی میں نہیں ہو سکتی"
   },
   "note": {
     "title_required": "عنوان درکار ہے۔",

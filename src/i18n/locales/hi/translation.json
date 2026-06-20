@@ -1016,7 +1016,10 @@
     "Bank_details_not_updated": "बैंक विवरण अद्यतन नहीं है",
     "Dashboard_summary_fetched": "पेरोल डैशबोर्ड सारांश सफलतापूर्वक लाया गया।",
     "Monthly_status_fetched": "मासिक स्थिति सफलतापूर्वक प्राप्त हुई।",
-    "not_found": "पेरोल सेटिंग नहीं मिली"
+    "not_found": "पेरोल सेटिंग नहीं मिली",
+    "effectedDate": "प्रभावी तिथि",
+    "effected_date_required": "प्रभावी तिथि आवश्यक है",
+    "effected_date_cannot_be_past": "प्रभावी तिथि अतीत की नहीं हो सकती"
   },
   "note": {
     "title_required": "शीर्षक आवश्यक है.",

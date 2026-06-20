@@ -274,8 +274,6 @@ async function createGuard(req: Request, res: Response) {
       basicWage: 0,
       grossWage: 0,
       netWage: 0,
-      hourlyWage: 0,
-      overTimeWage: 0,
       pfContribution: 0,
       pfContributionType: 2, // 1=percentage, 2=fixed
       bankDetails: {
@@ -1223,8 +1221,6 @@ async function updateGuard(req: Request, res: Response) {
         basicWage: 0,
         grossWage: 0,
         netWage: 0,
-        hourlyWage: 0,
-        overTimeWage: 0,
         pfContribution: 0,
         pfContributionType: 2, // 1 = percentage, 2 = fixed
         bankDetails: {
