@@ -9,6 +9,10 @@ import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
+import {
+    DATA_TABLE_TRUNCATABLE_CLASS,
+    TableTruncatedCell,
+} from "../tables/TableTruncatedCell";
 import { Badge } from "@/components/ui/badge";
 import { useRouter } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
@@ -214,7 +218,7 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
         {
             accessorKey: "guard.name",
             header: t("attendance.guard_name"),
-            cell: ({ row }) => row.original.guard?.name || "-",
+            cell: ({ row }) => <TableTruncatedCell value={row.original.guard?.name} />,
         },
         {
             accessorKey: "type",
@@ -372,6 +376,7 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
             <DataTable
                 columns={columns}
                 data={listData?.data || []}
+                tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
                 searchKey="guard.name"
                 searchPlaceholder={t("general_module.search")}
                 onSearch={handleSearch}

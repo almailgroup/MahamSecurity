@@ -28,6 +28,7 @@ import {
   UserType,
 } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
+import { ATTENDANCE_LIST_GRID_CLASS } from "./attendanceListLayout";
 import permissionProvider from "@/context/PermissionProvider";
 import {
   canAddManualEntryForDay,
@@ -1219,13 +1220,13 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
     <TooltipProvider delayDuration={200}>
       <>
       <div
-        className={`body w-full flex border-b border-border cursor-default text-sm font-medium relative bg-lightPrimary hover:bg-gray-50"
+        className={`body ${ATTENDANCE_LIST_GRID_CLASS} overflow-hidden border-b border-border cursor-default text-sm font-medium relative bg-lightPrimary hover:bg-gray-50"
           }`}
       >
         {/* Date */}
-        <div className="max-w-[24%] min-w-[20%] px-4 py-3 flex items-center justify-start">
-          <div className="flex items-center gap-2">
-            <span className="text-[13px] font-medium">
+        <div className="min-w-0 px-3.5 py-3 flex items-center justify-start overflow-hidden">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="text-[13px] font-medium truncate">
               {localizeFormattedDateDigits(
                 moment
                   .tz(attendanceData.date, adminData?.attendanceTimezone || moment.tz.guess())
@@ -1235,7 +1236,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
               )}
             </span>
             {[2, 3, 4, 5].includes(attendanceData?.autoAttendanceStatus) && (
-              <span className={`px-2 py-[2px] rounded text-[11px] font-semibold border ${statusInfo.color}`}>
+              <span className={`shrink-0 px-2 py-[2px] rounded text-[11px] font-semibold border ${statusInfo.color}`}>
                 {statusInfo.label}
               </span>
             )}
@@ -1243,17 +1244,23 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
         </div>
 
         {/* Guard Name */}
-        <div className="min-w-[15%] px-3.5 py-3 flex items-center">
-          <div className="flex flex-col">
-            <span className="text-[13px] font-medium truncate">{attendanceData?.guard?.name ?? "-"}</span>
-          </div>
+        <div className="min-w-0 px-3.5 py-3 flex items-center overflow-hidden">
+          <span
+            className="block w-full truncate text-[13px] font-medium"
+            title={attendanceData?.guard?.name || undefined}
+          >
+            {attendanceData?.guard?.name ?? "-"}
+          </span>
         </div>
 
         {/* Site Name */}
-        <div className="min-w-[15%] px-3.5 py-3 flex items-center">
-          <div className="flex flex-col">
-            <span className="text-[13px] font-medium truncate">{attendanceData?.site?.name ?? "-"}</span>
-          </div>
+        <div className="min-w-0 px-3.5 py-3 flex items-center overflow-hidden">
+          <span
+            className="block w-full truncate text-[13px] font-medium"
+            title={attendanceData?.site?.name || undefined}
+          >
+            {attendanceData?.site?.name ?? "-"}
+          </span>
         </div>
 
         {attendanceData?.autoAttendanceStatus === 5 ? (
@@ -1262,7 +1269,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
             <>
               {/* Show map, effective, gross, and view button when attendances exist */}
               {/* Attendance Visual */}
-              <div className="w-[8%] py-3 flex items-center justify-center">
+              <div className="py-3 flex items-center justify-center">
                 <Button
                   variant="ghost"
                   size="sm"
@@ -1274,7 +1281,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
               </div>
 
               {/* Effective Hours */}
-              <div className="w-[18%] px-3.5 py-3 flex flex-col items-center justify-center">
+              <div className="px-3.5 py-3 flex flex-col items-center justify-center">
                 <span className="text-[13px] font-medium">{effectiveHours}</span>
                 <AttendanceDayBadges
                   attendanceData={attendanceData}
@@ -1284,12 +1291,12 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
               </div>
 
               {/* Gross Hours */}
-              <div className="w-[17%] px-3.5 py-3 flex items-center justify-center">
+              <div className="px-3.5 py-3 flex items-center justify-center">
                 <span className="text-[13px] font-medium">{grossHours}</span>
               </div>
 
               {/* View Button - Always show for autoAttendanceStatus === 5 */}
-              <div className="w-[8%] py-3 flex items-center justify-center">
+              <div className="py-3 flex items-center justify-center">
                 <AttendanceViewPopover
                   isOpen={isPopoverOpen}
                   onOpenChange={setIsPopoverOpen}
@@ -1313,12 +1320,12 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
           ) : (
             // Show "Full Day Off" when no attendances but still show view button
             <>
-              <div className="w-[44%] flex items-center justify-center py-3 col-span-2">
+              <div className="col-span-3 flex items-center justify-center py-3">
                 <span className="font-small">{t("attendance.full_day_off")}</span>
               </div>
 
               {/* View Button - Always show for autoAttendanceStatus === 5 */}
-              <div className="w-[8%] py-3 flex items-center justify-center">
+              <div className="py-3 flex items-center justify-center">
                 <AttendanceViewPopover
                   isOpen={isPopoverOpen}
                   onOpenChange={setIsPopoverOpen}
@@ -1344,7 +1351,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
           <>
             {/* Original logic for other statuses */}
             {/* Attendance Visual */}
-            <div className="w-[8%] py-3 flex items-center justify-center">
+            <div className="py-3 flex items-center justify-center">
               {attendanceData.attendances && attendanceData.attendances.length > 0 ? (
                 <Button
                   variant="ghost"
@@ -1360,7 +1367,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
             </div>
 
             {/* Effective Hours */}
-            <div className="w-[18%] px-3.5 py-3 flex flex-col items-center justify-center">
+            <div className="px-3.5 py-3 flex flex-col items-center justify-center">
               <span className="text-[13px] font-medium">{effectiveHours}</span>
               <AttendanceDayBadges
                 attendanceData={attendanceData}
@@ -1370,12 +1377,12 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
             </div>
 
             {/* Gross Hours */}
-            <div className="w-[17%] px-3.5 py-3 flex items-center justify-center">
+            <div className="px-3.5 py-3 flex items-center justify-center">
               <span className="text-[13px] font-medium">{grossHours}</span>
             </div>
 
             {/* Log Button */}
-            <div className="w-[8%] py-3 flex items-center justify-center">
+            <div className="py-3 flex items-center justify-center">
               <AttendanceViewPopover
                 isOpen={isPopoverOpen}
                 onOpenChange={setIsPopoverOpen}

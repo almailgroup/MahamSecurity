@@ -5,6 +5,10 @@ import { ManualEntryRequestStatus, UserType } from "@/actions/clientCommon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/common/tables/DataTable";
+import {
+    DATA_TABLE_TRUNCATABLE_CLASS,
+    TableTruncatedCell,
+} from "@/components/common/tables/TableTruncatedCell";
 import Loading from "@/components/common/loader";
 import DatePickerRange from "@/components/ui/DatePicker";
 import { handleApiError } from "@/lib/validation";
@@ -218,12 +222,12 @@ export default function ManualEntryList({ t, lng }: { t: (key: string) => string
         {
             accessorKey: "guard.name",
             header: t("attendance.guard_name"),
-            cell: ({ row }) => row.original.guard?.name || "-",
+            cell: ({ row }) => <TableTruncatedCell value={row.original.guard?.name} />,
         },
         {
             accessorKey: "site.name",
             header: t("site.site_name"),
-            cell: ({ row }) => row.original.site?.name || "-",
+            cell: ({ row }) => <TableTruncatedCell value={row.original.site?.name} />,
         },
         {
             accessorKey: "date",
@@ -324,6 +328,7 @@ export default function ManualEntryList({ t, lng }: { t: (key: string) => string
             <DataTable
                 columns={columns}
                 data={listData ?? []}
+                tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
                 searchKey="guard.name"
                 searchPlaceholder={t("general_module.search")}
                 onSearch={handleSearch}
