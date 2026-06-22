@@ -5,7 +5,15 @@ import { validation } from "../../utils/validations/validateRequest";
 import { UserType } from "../../utils/enum";
 import JwtAuth from "../../middlewares/jwtAuth";
 import attendanceController from "../../controllers/attendance/attendanceController";
+import manualEntryController from "../../controllers/attendance/manualEntryController";
 import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
+
+const manualEntryMiddleware = [
+  JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
+  checkUserPermissionMiddleware({
+    [UserType.SUPERVISOR]: ["attendance_list", "attendance_upsert_manual"],
+  }),
+];
 
 const attendanceRoutesArray: RouteProps[] = [
   {
@@ -34,22 +42,60 @@ const attendanceRoutesArray: RouteProps[] = [
     path: "/manual/update",
     handler: attendanceController.manualAttendance,
     validation: validation("manualAttendanceUpdateValidator"),
-    middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["attendance_list", "attendance_upsert_manual"] }),
-    ],
+    middleware: manualEntryMiddleware,
   },
   {
     method: "post",
     path: "/manual/create",
     handler: attendanceController.createManualAttendance,
     validation: validation("manualAttendanceCreateValidator"),
-    middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
-      checkUserPermissionMiddleware({
-        [UserType.SUPERVISOR]: ["attendance_list", "attendance_upsert_manual"],
-      }),
-    ],
+    middleware: manualEntryMiddleware,
+  },
+  {
+    method: "post",
+    path: "/manual/times",
+    handler: attendanceController.createManualAttendanceTimes,
+    validation: validation("manualAttendanceTimesValidator"),
+    middleware: manualEntryMiddleware,
+  },
+  {
+    method: "get",
+    path: "/manual/list",
+    handler: manualEntryController.listManualEntryRequests,
+    middleware: [JwtAuth([UserType.COMPANY, UserType.SITES, UserType.SUPERVISOR])],
+  },
+  {
+    method: "get",
+    path: "/manual/detail",
+    handler: manualEntryController.getManualEntryRequestDetail,
+    middleware: [JwtAuth([UserType.COMPANY, UserType.SITES, UserType.SUPERVISOR])],
+  },
+  {
+    method: "get",
+    path: "/manual/shift-context",
+    handler: manualEntryController.getManualEntryShiftContext,
+    middleware: [JwtAuth([UserType.COMPANY, UserType.SITES, UserType.SUPERVISOR])],
+  },
+  {
+    method: "post",
+    path: "/manual/approve",
+    handler: manualEntryController.approveManualEntryRequest,
+    validation: validation("approveManualEntryRequestValidator"),
+    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+  },
+  {
+    method: "post",
+    path: "/manual/reject",
+    handler: manualEntryController.rejectManualEntryRequest,
+    validation: validation("rejectManualEntryRequestValidator"),
+    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+  },
+  {
+    method: "post",
+    path: "/manual/cancel",
+    handler: manualEntryController.cancelManualEntryRequest,
+    validation: validation("cancelManualEntryRequestValidator"),
+    middleware: [JwtAuth([UserType.SITES])],
   },
   {
     method: "get",
@@ -62,7 +108,7 @@ const attendanceRoutesArray: RouteProps[] = [
     path: "/delete_attendance",
     handler: attendanceController.deleteAttendance,
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
       checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["attendance_list", "attendance_delete"] }),
     ],
   },

@@ -8,6 +8,12 @@ import {
   preparePaginationResponse,
   prepareSuccessResponse,
 } from "../../utils/handler/responseHandler";
+import {
+  attendanceRecordsLookupPipeline,
+  buildPendingManualEntryRequestLookupStages,
+  buildAppliedManualEntryRequestLookupStages,
+  buildManualEntryAppliedByLookupStages,
+} from "../../utils/helper/attendanceListLookupHelper";
 import { getCompanyAttendanceTimezone, getCompanyId } from "../../utils/helper/userHelper";
 import moment from "moment-timezone";
 
@@ -198,32 +204,7 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
         $lookup: {
           from: "attendances",
           let: { attendanceIds: "$attendanceIds" },
-          pipeline: [
-            {
-              $match: {
-                $expr: {
-                  $and: [
-                    { $isArray: "$$attendanceIds" },
-                    { $in: ["$_id", "$$attendanceIds"] },
-                    { $eq: ["$isDeleted", 0] },
-                  ],
-                },
-              },
-            },
-            {
-              $project: {
-                _id: 1,
-                checkIn: 1,
-                checkOut: 1,
-                checkInLocation: 1,
-                checkOutLocation: 1,
-                manualCheckIn: 1,
-                manualCheckOut: 1,
-                autoCheckedOut: 1,
-                selfieVerifications: 1
-              },
-            },
-          ],
+          pipeline: attendanceRecordsLookupPipeline as any,
           as: "attendances",
         },
       },
@@ -290,6 +271,9 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
           },
         },
       },
+      ...buildPendingManualEntryRequestLookupStages(tz),
+      ...buildAppliedManualEntryRequestLookupStages(),
+      ...buildManualEntryAppliedByLookupStages(),
       {
         $project: {
           _id: 1,
@@ -300,6 +284,17 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
           },
           type: 1,
           notes: 1,
+          hasApprovalRejection: 1,
+          approvalRejectionActionType: 1,
+          hasManualEntryAction: 1,
+          manualEntryActionType: 1,
+          manualEntryPenaltyAmount: 1,
+          manualEntryAppliedByName: 1,
+          manualEntryRequestedByName: 1,
+          manualEntrySource: 1,
+          pendingManualEntryRequest: 1,
+          pendingManualEntryRequests: 1,
+          latestPendingManualEntryActionType: 1,
           effectiveMinutes: 1,
           grossMinutes: 1,
           guard: 1,
@@ -390,6 +385,7 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
   try {
     const { attendanceId } = req.query;
     const companyId: any = await getCompanyId(req);
+    const tz = await getCompanyAttendanceTimezone(String(companyId));
 
     const pipeline: PipelineStage[] = [
       {
@@ -529,31 +525,7 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
         $lookup: {
           from: "attendances",
           let: { attendanceIds: "$attendanceIds" },
-          pipeline: [
-            {
-              $match: {
-                $expr: {
-                  $and: [
-                    { $isArray: "$$attendanceIds" },
-                    { $in: ["$_id", "$$attendanceIds"] },
-                    { $eq: ["$isDeleted", 0] },
-                  ],
-                },
-              },
-            },
-            {
-              $project: {
-                _id: 1,
-                checkIn: 1,
-                checkOut: 1,
-                checkInLocation: 1,
-                checkOutLocation: 1,
-                manualCheckIn: 1,
-                manualCheckOut: 1,
-                autoCheckedOut: 1,
-              },
-            },
-          ],
+          pipeline: attendanceRecordsLookupPipeline as any,
           as: "attendances",
         },
       },
@@ -620,6 +592,9 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
           },
         },
       },
+      ...buildPendingManualEntryRequestLookupStages(tz),
+      ...buildAppliedManualEntryRequestLookupStages(),
+      ...buildManualEntryAppliedByLookupStages(),
       {
         $project: {
           _id: 1,
@@ -630,6 +605,17 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
           },
           type: 1,
           notes: 1,
+          hasApprovalRejection: 1,
+          approvalRejectionActionType: 1,
+          hasManualEntryAction: 1,
+          manualEntryActionType: 1,
+          manualEntryPenaltyAmount: 1,
+          manualEntryAppliedByName: 1,
+          manualEntryRequestedByName: 1,
+          manualEntrySource: 1,
+          pendingManualEntryRequest: 1,
+          pendingManualEntryRequests: 1,
+          latestPendingManualEntryActionType: 1,
           effectiveMinutes: 1,
           grossMinutes: 1,
           guard: 1,
@@ -811,31 +797,7 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
         $lookup: {
           from: "attendances",
           let: { attendanceIds: "$attendanceIds" },
-          pipeline: [
-            {
-              $match: {
-                $expr: {
-                  $and: [
-                    { $isArray: "$$attendanceIds" },
-                    { $in: ["$_id", "$$attendanceIds"] },
-                    { $eq: ["$isDeleted", 0] },
-                  ],
-                },
-              },
-            },
-            {
-              $project: {
-                _id: 1,
-                checkIn: 1,
-                checkOut: 1,
-                checkInLocation: 1,
-                checkOutLocation: 1,
-                manualCheckIn: 1,
-                manualCheckOut: 1,
-                autoCheckedOut: 1,
-              },
-            },
-          ],
+          pipeline: attendanceRecordsLookupPipeline as any,
           as: "attendances",
         },
       },

@@ -1,30 +1,53 @@
 ---
-description: Enforce project structure, sub-component extraction, and localization
+description: Backend structure, Redlock, localization, and notification conventions
 alwaysApply: true
 ---
 
 # Project Structure and Localization Rules
 
-- Follow the existing project structure and place new code in the correct domain folders (for example: `src/controllers`, `src/routes`, `src/models`, `src/utils`, `src/i18n/locales`).
-- Do not put multiple sub-components in one file when they can be separated. Create a separate file for each reusable sub-component and keep imports clean.
-- Prefer small, focused files. If a file grows with mixed responsibilities, split by concern instead of extending the same file.
-- For user-facing messages, always use localization keys (`req.t(...)`) instead of hardcoded strings.
-- When adding a new localization key, update all locale files used in this project, not only English (`en`, `ar`, `de`, `hi`, `ur`).
-- Do not leave localization or sub-component extraction as prompt-only notes. Apply the change directly in code/files during implementation.
+## Project structure
+- Follow existing domain folders: `src/controllers`, `src/routes`, `src/models`, `src/utils`, `src/utils/helper`, `src/i18n/locales`.
+- Prefer small, focused files. Split by concern instead of growing one file with mixed responsibilities.
+- Extract reusable helpers into `src/utils/helper/` instead of duplicating logic in controllers.
 
-# Quick Examples
+## Redlock (required for concurrent mutations)
+- Use Redlock for any API that mutates shared attendance/manual-entry/approval state or can race under concurrent requests.
+- Reuse `acquireLock` / `releaseLock` from `src/utils/redisLock.ts`.
+- Add lock key builders in `src/utils/helper/attendanceRedisLockHelper.ts` (or the relevant helper) — do not inline lock key strings in controllers.
+- Lock in `try/finally` and always release acquired locks, including on validation errors.
+- Prefer **request-level + day-level** locks when one action can affect the same guard/shift/date (see `manualEntryController.ts`).
+- APIs that typically need Redlock: check-in/out, manual entry create/approve/reject/cancel/delete, attendance approval approve/reject, and any new write API touching the same entity twice.
 
+```typescript
+const lock = await acquireLock(buildManualEntryApproveLockKey(String(requestId)));
+try {
+  // mutation logic
+} finally {
+  await releaseLock(lock);
+}
+```
+
+## Localization (all languages)
+- Never hardcode user-facing strings in controllers, validators, or helpers shown to clients.
+- Use `req.t("namespace.key")` for API messages and validation errors.
+- When adding a new key, update **all** backend locale files: `src/i18n/locales/en`, `ar`, `hi`, `ur`.
+- Keep key naming consistent with existing namespaces (for example `attendance.*`, `Manual_entry_*`, `error.*`).
+
+## New notification types
+When adding a `NotificationType` in `src/utils/enum.ts`:
+1. Add the enum value and wire it in `src/controllers/notification/notificationController.ts` (`sendNotification` switch).
+2. Add sender helper in `src/utils/helper/notificationHelper.ts` if notifications are triggered from domain logic.
+3. Store English `message` for push/DB fallback, but design the payload so the portal can rebuild localized text (include linked IDs: `manualEntryRequestId`, `attendanceId`, `schedulingId`, etc.).
+4. Extend notification list aggregation lookups in `notificationController.ts` when the UI needs related data (guard name, action type, approval type).
+5. Add backend i18n keys in **en, ar, hi, ur** if the API returns user-visible titles/bodies.
+
+## Sub-components and scope
+- Do not leave localization or helper extraction as prompt-only notes — apply changes in code.
+- Do NOT make unnecessary changes or refactor unrelated logic.
+- Only update the minimum required files for the task.
+
+## Quick examples
 - Bad: hardcoded `"Please upload profile image"` in controller.
-- Good: `req.t("attendance.Profile_image_required_before_checkin")` with keys added across all locale JSON files.
-
-- Bad: defining multiple independent UI/sub-components in one file.
-- Good: move each sub-component into its own file and import it.
-
-IMPORTANT NOTES:
-
-Do NOT make unnecessary changes.
-Do NOT modify unrelated files/components.
-Only update the minimum required files for this task.
-Do NOT refactor unrelated logic.
-Preserve existing UI and functionality.
-Keep the current coding structure and styling intact.
+- Good: `req.t("attendance.Profile_image_required_before_checkin")` with keys in en/ar/hi/ur.
+- Bad: approve endpoint with no lock on the same request/day record.
+- Good: `acquireLock(buildManualEntryApproveLockKey(requestId))` + day lock, released in `finally`.
