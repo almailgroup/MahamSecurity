@@ -70,6 +70,7 @@ const IncidentReportViewDetails = ({
 }) => {
     const statusInfo = getIncidentReportStatusInfo(report.status, t);
     const title = report.title || report.subject || "-";
+    const [showFullDescription, setShowFullDescription] = useState(false);
     const employeeName = report.guard?.name || (typeof report.guardId === "object" ? report.guardId?.name : undefined) || report.user?.name || "-";
 
     const renderResponseSections = (
@@ -122,6 +123,14 @@ const IncidentReportViewDetails = ({
 
                         if (!hasResponse) return null;
 
+                        const actionColor =
+                            String(item?.action).toLowerCase() === "close" ||
+                                String(item?.action).toLowerCase() === "closed"
+                                ? "bg-green-500"
+                                : String(item?.action).toLowerCase() === "underinvestigation"
+                                    ? "bg-blue-500"
+                                    : "bg-orange-400";
+
                         return (
                             <div
                                 key={(item as any)?._id || index}
@@ -130,10 +139,7 @@ const IncidentReportViewDetails = ({
                                 {/* Action */}
                                 <div className="flex items-start gap-2">
                                     <span
-                                        className={`mt-0.5 flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center ${isClosedAction
-                                            ? "bg-green-500"
-                                            : "bg-orange-400"
-                                            }`}
+                                        className={`mt-0.5 flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center ${actionColor}`}
                                     >
                                         <CheckCircle2 className="w-3.5 h-3.5 text-white" />
                                     </span>
@@ -220,18 +226,6 @@ const IncidentReportViewDetails = ({
                             </div>
                         </div>
                     )}
-                    <div className="flex items-start gap-3 sm:col-span-2">
-                        <span className="mt-0.5 flex-shrink-0 w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
-                            <FileText className="w-4 h-4 text-slate-500 dark:text-slate-400" />
-                        </span>
-                        <div>
-                            <p className="text-xs text-muted-foreground">{t("incident_report.title")}</p>
-                            <p className="text-sm font-semibold truncate max-w-full">
-                                {title}
-                            </p>
-                        </div>
-                    </div>
-
                     <div className="flex items-start gap-3">
                         <span className="mt-0.5 flex-shrink-0 w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
                             <CalendarDays className="w-4 h-4 text-slate-500 dark:text-slate-400" />
@@ -245,9 +239,7 @@ const IncidentReportViewDetails = ({
                             </p>
                         </div>
                     </div>
-
-
-                    <div className="flex items-start gap-3">
+                    <div className="flex items-start gap-3 ">
                         <span className="mt-0.5 flex-shrink-0 w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
                             <CheckCircle2 className="w-4 h-4 text-slate-500 dark:text-slate-400" />
                         </span>
@@ -257,15 +249,50 @@ const IncidentReportViewDetails = ({
                         </div>
                     </div>
 
+
+                    <div className="flex items-start gap-3 sm:col-span-2">
+                        <span className="mt-0.5 flex-shrink-0 w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+                            <FileText className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+                        </span>
+                        <div>
+                            <p className="text-xs text-muted-foreground">{t("incident_report.title")}</p>
+                            <p className="text-sm font-semibold truncate max-w-full">
+                                {title}
+                            </p>
+                        </div>
+                    </div>
+
                     <div className="flex items-start gap-3 sm:col-span-2">
                         <span className="mt-0.5 flex-shrink-0 w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
                             <AlignLeft className="w-4 h-4 text-slate-500 dark:text-slate-400" />
                         </span>
-                        <div>
-                            <p className="text-xs text-muted-foreground">{t("shifting.description")}</p>
-                            <p className="text-sm font-semibold break-words whitespace-pre-wrap">
+
+                        <div className="flex-1 min-w-0">
+                            <p className="text-xs text-muted-foreground">
+                                {t("shifting.description")}
+                            </p>
+
+                            <p
+                                className={`w-full text-sm font-semibold break-words whitespace-pre-wrap ${!showFullDescription ? "line-clamp-2" : ""
+                                    }`}
+                            >
                                 {report.description || "-"}
                             </p>
+
+                            {report.description &&
+                                report.description.length > 120 && (
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setShowFullDescription(!showFullDescription)
+                                        }
+                                        className="mt-1 text-sm text-blue-600 dark:text-blue-400 font-medium hover:text-blue-700 dark:hover:text-blue-300 hover:underline"
+                                    >
+                                        {showFullDescription
+                                            ? "Show Less"
+                                            : "Show More"}
+                                    </button>
+                                )}
                         </div>
                     </div>
 
