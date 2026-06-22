@@ -161,6 +161,21 @@ export const routeArray = [
       userType: [UserType.COMPANY, UserType.SUPERVISOR],
    },
    {
+      routeName: "/leave-policy/list",
+      permissionName: [{ company: ["leave_policy_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD],
+   },
+   {
+      routeName: "/leave-policy/add",
+      permissionName: [{ company: ["leave_policy_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/leave-policy/view",
+      permissionName: [{ company: ["leave_policy_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD],
+   },
+   {
       routeName: "/leave",
       permissionName: [{ company: ["leave_list"] }],
       userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
@@ -227,6 +242,26 @@ export const routeArray = [
    },
    {
       routeName: "/attendance",
+      permissionName: [{ company: ["attendance_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/attendance-approval",
+      permissionName: [{ company: ["attendance_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/attendance-approval/details",
+      permissionName: [{ company: ["attendance_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/manual-entry",
+      permissionName: [{ company: ["attendance_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/manual-entry/details",
       permissionName: [{ company: ["attendance_list"] }],
       userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
    },

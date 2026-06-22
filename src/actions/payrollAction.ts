@@ -59,6 +59,7 @@ export interface payrollAddPayload {
   accountHolderName: string;
   bankName: string;
   swiftCode: string;
+  effectedDate: string;
   attachments?: Attachment[];
   removeDocument: string[];
   _id?: string;
@@ -107,6 +108,7 @@ export interface payrollEditPayload {
   accountHolderName?: string;
   bankName?: string;
   swiftCode?: string;
+  effectedDate?: string;
   attachments?: AttachmentEdit[];
   removeDocument: string[];
   _id?: string;
@@ -336,7 +338,7 @@ export const sendPayslipByEmail = async (payload: ReleaseSalaryPayload) => {
 export interface GuardPaymentItem {
   id: string;
   bonus?: number;
-  overTime?: number;
+  penaltyDeductions?: number;
 }
 export interface updateBonusOvertimePayload {
   month: number;
@@ -367,7 +369,7 @@ export interface updateSalaryPayload {
 
 export async function updateSalary(payload: updateSalaryPayload) {
   try {
-    const response = await createAxiosPrivate().post(ADMIN_API_URL.updateSalary, payload);
+    const response = await createAxiosPrivate().post(ADMIN_API_URL.calculateSalary, payload);
     const responseDataObject: DataResponse = response.data;
     return responseDataObject;
   } catch (error: any) {

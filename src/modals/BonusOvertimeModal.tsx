@@ -32,24 +32,10 @@ interface BonusModalProps {
 interface GuardBonusOvertime {
    id: string;
    bonus: number;
-   overTime: number;
+   penaltyDeductions: number;
 }
 
-// Helper function to convert minutes to hours and minutes format
-const formatMinutesToHoursAndMinutes = (totalMinutes: number): string => {
-   if (!totalMinutes || totalMinutes === 0) return "";
 
-   const hours = Math.floor(totalMinutes / 60);
-   const minutes = totalMinutes % 60;
-
-   if (hours === 0) {
-      return `(${minutes}m)`;
-   } else if (minutes === 0) {
-      return `(${hours}h)`;
-   } else {
-      return `(${hours}h:${minutes}m)`;
-   }
-};
 
 const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, selectedYear, selectedMonth, t }) => {
    const [searchText, setSearchText] = useState("");
@@ -125,7 +111,7 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
             guardValues[guard._id] = {
                id: guard._id,
                bonus: guard?.salaryData?.bonus || 0,
-               overTime: guard?.salaryData?.overtimeMinutes || guard?.overtimeMinutes || 0,
+               penaltyDeductions: guard?.salaryData?.penaltyDeductions || 0,
             };
          });
       }
@@ -149,7 +135,7 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
                   const payload: any = {
                      id: guardData.id,
                      bonus: +guardData.bonus || 0,
-                     overTime: +guardData.overTime || 0,
+                     penaltyDeductions: +guardData.penaltyDeductions || 0,
                   };
 
                   return payload;
@@ -234,7 +220,7 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
          const guard = guardData?.find((g: any) => g._id === id);
          if (guard) {
             setFieldValue(`${id}.bonus`, guard?.salaryData?.bonus || "");
-            setFieldValue(`${id}.overTime`, guard?.salaryData?.overtimeMinutes || guard?.overtimeMinutes);
+            setFieldValue(`${id}.penaltyDeductions`, guard?.salaryData?.penaltyDeductions || 0);
          }
 
          // Trigger validation for remaining selected items to ensure consistency
@@ -259,28 +245,20 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
       }
    }, [selected, guardData]);
 
-   const handleFieldChange = (guardId: string, field: "bonus" | "overTime", value: string) => {
-      // For overtime, only allow positive integers (minutes)
-      if (field === "overTime") {
-         const regex = /^\d*$/; // Only digits
-         if (value === "" || regex.test(value)) {
-            setFieldValue(`${guardId}.${field}`, value);
-         }
-      } else {
-         if (value === "") {
-            setFieldValue(`${guardId}.${field}`, value);
-            return;
-         }
+   const handleFieldChange = (guardId: string, field: "bonus" | "penaltyDeductions", value: string) => {
+      if (value === "") {
+         setFieldValue(`${guardId}.${field}`, value);
+         return;
+      }
 
-         const [intPart, decimalPart] = value.split(".");
+      const [intPart, decimalPart] = value.split(".");
 
-         const isIntegerValid = intPart.length <= 5 && /^\d+$/.test(intPart);
-         const isDecimalValid = !decimalPart || /^\d{0,2}$/.test(decimalPart);
-         const isWholeNumber = /^(\d+)(\.\d*)?$/.test(value);
+      const isIntegerValid = intPart.length <= 5 && /^\d+$/.test(intPart);
+      const isDecimalValid = !decimalPart || /^\d{0,2}$/.test(decimalPart);
+      const isWholeNumber = /^(\d+)(\.\d*)?$/.test(value);
 
-         if (isWholeNumber && isIntegerValid && isDecimalValid) {
-            setFieldValue(`${guardId}.${field}`, value);
-         }
+      if (isWholeNumber && isIntegerValid && isDecimalValid) {
+         setFieldValue(`${guardId}.${field}`, value);
       }
    };
 
@@ -381,7 +359,7 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
                                                    <TH>{t("guard_module.guard_name") || "Guard Name"}</TH>
                                                    <TH>{t("guard_module.guard_email") || "Email"}</TH>
                                                    <TH>{t("payroll.bonus")}</TH>
-                                                   <TH>{t("bank_details.overtime")}</TH>
+                                                   <TH>{t("payroll.penalty_deductions")}</TH>
                                                 </TR>
                                              </THead>
                                              <TBody>
@@ -391,9 +369,6 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
                                                       const guardValues = values[guard._id] || {};
                                                       const payslipReleased = guard.payslipReleased || false; // Get from API data
                                                       const isDisabled = isFieldDisabled(guard._id);
-                                                      const overtimeMinutes = Number(guardValues.overTime) || 0;
-                                                      const timeFormat =
-                                                         formatMinutesToHoursAndMinutes(overtimeMinutes);
 
                                                       return (
                                                          <TR
@@ -449,33 +424,24 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
                                                                </div>
                                                             </TD>
 
-                                                            <div className="flex items-center gap-2 mt-2.5">
-                                                               <Input
-                                                                  type="text"
-                                                                  value={guardValues.overTime || ""}
-                                                                  onChange={(e) =>
-                                                                     handleFieldChange(
-                                                                        guard._id,
-                                                                        "overTime",
-                                                                        e.target.value
-                                                                     )
-                                                                  }
-                                                                  placeholder={t("salary.overtime_minutes")}
-                                                                  min={0}
-                                                                  disabled={isDisabled}
-                                                                  className={`${isDisabled ? "opacity-50" : ""}`}
-                                                                  onInput={(e) => {
-                                                                     const value = e.currentTarget.value;
-                                                                     if (value.length > 5) {
-                                                                        e.currentTarget.value = value.slice(0, 5);
+                                                            <TD>
+                                                               <div>
+                                                                  <Input
+                                                                     type="text"
+                                                                     value={guardValues.penaltyDeductions || ""}
+                                                                     onChange={(e) =>
+                                                                        handleFieldChange(
+                                                                           guard._id,
+                                                                           "penaltyDeductions",
+                                                                           e.target.value
+                                                                        )
                                                                      }
-                                                                  }}
-                                                               />
-
-                                                               <span className="text-sm text-gray-500">
-                                                                  {timeFormat}
-                                                               </span>
-                                                            </div>
+                                                                     placeholder={t("payroll.penalty_deductions")}
+                                                                     disabled={isDisabled}
+                                                                     className={`${isDisabled ? "opacity-50" : ""}`}
+                                                                  />
+                                                               </div>
+                                                            </TD>
                                                          </TR>
                                                       );
                                                    })

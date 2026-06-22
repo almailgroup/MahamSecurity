@@ -16,6 +16,7 @@ import H4 from "@/components/ui/h4";
 import H2 from "@/components/ui/h2";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
+import { formatLocalizedNumber, localizeFormattedDateDigits } from "@/utils/numeralUtils";
 
 interface SelectedDate {
     date: string;
@@ -53,13 +54,13 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
 
     const handleDateClick = (day: number) => {
         const dateKey = `${currentYear}-${String(currentMonth).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-        const today = moment.tz(companyTimezone).format("YYYY-MM-DD");
-        const dayKeyFormate = dateKey;
+        const clickedDate = moment.tz(dateKey, "YYYY-MM-DD", companyTimezone).startOf("day");
+        const todayStart = moment.tz(companyTimezone).startOf("day");
         const existingDate = selectedDates.find((d) => d.date === dateKey);
         if (existingDate) {
             handleDeleteHoliday(existingDate, existingDate?._id);
         } else {
-            if (dayKeyFormate <= today) {
+            if (!clickedDate.isValid() || clickedDate.isSameOrBefore(todayStart, "day")) {
                 toast.error(t("holiday.past_day_error"));
             } else {
                 setSelectedDay(day);
@@ -156,7 +157,11 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
     };
 
     const formatSelectedDate = (selectedDate: SelectedDate) => {
-        return moment.tz(selectedDate.date, "YYYY-MM-DD", companyTimezone).format("ddd, D MMM YYYY");
+        const formatted = moment
+            .tz(selectedDate.date, "YYYY-MM-DD", companyTimezone)
+            .locale(lng)
+            .format("ddd, D MMM YYYY");
+        return localizeFormattedDateDigits(formatted, lng);
     };
 
     const isToday = (day: number) => {
@@ -166,10 +171,6 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
             today.month() + 1 === currentMonth &&
             today.year() === currentYear
         );
-    };
-
-    const formatNumber = (num: number, lng: string) => {
-        return new Intl.NumberFormat(lng === "ar" ? "ar-EG" : "en-US", { useGrouping: false }).format(num);
     };
 
     const renderCalendar = () => {
@@ -186,7 +187,7 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
 
             days.push(
                 <div key={`prev-${day}`} className="aspect-square flex items-center justify-center text-gray-300 text-sm">
-                    {formatNumber(day, lng)}
+                    {formatLocalizedNumber(day, lng)}
                 </div>
             );
         }
@@ -210,7 +211,7 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
                         }`}
                 >
                     <div className="flex flex-col items-center justify-center h-full">
-                        <span className={`font-semibold ${title ? "text-xs" : "text-sm"}`}>{formatNumber(day, lng)}</span>
+                        <span className={`font-semibold ${title ? "text-xs" : "text-sm"}`}>{formatLocalizedNumber(day, lng)}</span>
                         {title && <span className="text-xs opacity-90 truncate max-w-full px-1 leading-tight">{title}</span>}
                     </div>
                     {!selected && !todayClass && (
@@ -226,7 +227,7 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
         for (let day = 1; day <= remainingCells; day++) {
             days.push(
                 <div key={`next-${day}`} className="aspect-square flex items-center justify-center text-gray-300 text-sm">
-                    {formatNumber(day, lng)}
+                    {formatLocalizedNumber(day, lng)}
                 </div>
             );
         }
@@ -259,21 +260,16 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
         setCurrentYear(Number.parseInt(year));
     };
 
-    const generateYearOptions = (lng: string) => {
-        const currentYear = new Date().getFullYear();
-        const startYear = currentYear - 5;
-        const endYear = currentYear + 10;
-
-        const formatter = new Intl.NumberFormat(lng === "ar" ? "ar-EG" : "en-US", {
-            useGrouping: false,
-        });
+    const generateYearOptions = (language: string) => {
+        const thisYear = new Date().getFullYear();
+        const startYear = thisYear - 5;
+        const endYear = thisYear + 10;
 
         const years = [];
         for (let year = startYear; year <= endYear; year++) {
-            years.push({ value: year, label: formatter.format(year) });
+            years.push({ value: year, label: formatLocalizedNumber(year, language) });
         }
 
-        // reverse if you want descending order (latest first)
         return years;
     };
 
@@ -407,7 +403,7 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
                                                     <div className="flex gap-6 w-full">
                                                         <div className="flex-1">
                                                             <H4 className="text-foreground">
-                                                                {months[currentMonth - 1]} {currentYear}
+                                                                {months[currentMonth - 1]} {formatLocalizedNumber(currentYear, lng)}
                                                             </H4>
                                                             <p className="text-muted-foreground mt-1 text-sm">{t("holiday.marks_holidays")}</p>
                                                         </div>
@@ -528,7 +524,7 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
                                                         {t("holiday.selected_dates")}
                                                     </h3>
                                                     <span className="bg-orange-100 text-orange-800 text-xs font-medium px-2.5 py-1 rounded-full">
-                                                        {selectedDates.length}
+                                                        {formatLocalizedNumber(selectedDates.length, lng)}
                                                     </span>
                                                 </div>
                                             </div>
@@ -593,6 +589,7 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
                 selectedDay={selectedDay}
                 currentMonth={currentMonth}
                 currentYear={currentYear}
+                lng={lng}
                 handleSubmitLeave={handleSubmitLeave}
             />
         </>

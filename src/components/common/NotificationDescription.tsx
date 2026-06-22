@@ -1,6 +1,7 @@
 "use client";
 
 import { NotificationType, UserType, resolveNotificationType } from "@/actions/clientCommon";
+import { getNotificationDescription } from "@/helpers/notificationMessageHelper";
 import moment from "moment";
 import { FC } from "react";
 import { useParams } from "next/navigation";
@@ -28,7 +29,7 @@ interface NotificationDescriptionProps {
 const NotificationDescription: FC<NotificationDescriptionProps> = ({ notification, userType }) => {
   const params = useParams() as { lng: string };
   const { lng } = params;
-  const { t } = useTranslation(lng, "validations");
+  const { t } = useTranslation(lng, ["validations", "translation"]);
 
   const getDescription = () => {
     if (!notification) return "";
@@ -191,9 +192,11 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({ notificatio
       }
 
       case NotificationType.SOS_RESPONSE: {
-        // Fallback text if the translation for `notification.sosResponse` doesn't exist yet
         const defaultText = `${senderName} replied to your SOS: ${notification?.message || ""}`;
-        const translatedText = t("notification.sosResponse", { sender: senderName, message: notification?.message || "" });
+        const translatedText = t("notification.sosResponse", {
+          sender: senderName,
+          message: notification?.message || "",
+        });
         return translatedText !== "notification.sosResponse" ? translatedText : defaultText;
       }
 
@@ -205,6 +208,17 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({ notificatio
           const guard = notification?.guardDetails?.name || "Guard";
           return t("notification.profileUpdateRequestedSite", { guard });
         }
+      }
+      case NotificationType.ATTENDANCE_APPROVAL_REQUEST:
+      case NotificationType.ATTENDANCE_APPROVAL_GRANTED:
+      case NotificationType.MANUAL_ENTRY_REQUEST:
+      case NotificationType.MANUAL_ENTRY_APPROVED:
+      case NotificationType.MANUAL_ENTRY_REJECTED:
+        return getNotificationDescription(notification, t, userType);
+
+      case NotificationType.PROFILE_UPDATE_APPROVED:
+      case NotificationType.PROFILE_UPDATE_REJECTED:
+      case NotificationType.PROFILE_UPDATE_ESCALATED: {
         return notification?.message || "";
       }
 

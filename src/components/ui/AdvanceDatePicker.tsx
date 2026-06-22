@@ -14,7 +14,7 @@ import { enUS, ar } from "date-fns/locale";
 import { isRtlLanguage } from "@/i18n/settings";
 import { useTranslation } from "@/i18n/client";
 import { useParams } from "next/navigation";
-import { convertToArabicNumerals, convertToEnglishNumerals } from "@/utils/numeralUtils";
+import { localizeDigitString, convertToEnglishNumerals } from "@/utils/numeralUtils";
 import { toValidDateOrNull } from "@/helpers/timezoneHelper";
 import moment from "moment";
 
@@ -205,7 +205,7 @@ export function AdvanceDatePicker({
             // Invalid - restore last valid value
             const valueToRestore =
                lastValidValue ||
-               (dateObject ? convertToArabicNumerals(format(dateObject, "dd/MM/yyyy", { locale }), lng) : "");
+               (dateObject ? localizeDigitString(format(dateObject, "dd/MM/yyyy", { locale }), lng) : "");
             inputElement.value = valueToRestore;
             setInputValue(valueToRestore);
          }
@@ -309,7 +309,7 @@ export function AdvanceDatePicker({
 
       if (dateObject && isValid(dateObject)) {
          const formattedDate = format(dateObject, "dd/MM/yyyy", { locale });
-         const localizedDate = convertToArabicNumerals(formattedDate, lng);
+         const localizedDate = localizeDigitString(formattedDate, lng);
          setInputValue(localizedDate);
          setLastValidValue(localizedDate);
 
@@ -430,7 +430,7 @@ export function AdvanceDatePicker({
          },
          formatCaption: (date: Date) => {
             const formatted = format(date, "LLLL yyyy", { locale });
-            return convertToArabicNumerals(formatted, lng);
+            return localizeDigitString(formatted, lng);
          },
       }),
       [lng, locale]

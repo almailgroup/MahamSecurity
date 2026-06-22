@@ -442,9 +442,9 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: `${webUser}/leave-policy`,
+              href: `${webUser}/leave-policy/list`,
               label: t("leavePolicy.leave_policy"),
-              active: pathname.includes("/leave-policy"),
+              active: pathname.includes("/leave-policy/list") || pathname.includes("/leave-policy/add") || pathname.includes("/leave-policy/view"),
               icon: <LeavePolicyIcon className="size-5" />,
               submenus: [],
             },
@@ -480,7 +480,9 @@ export function useMenuList(pathname: string): Group[] {
               label: t("leave.leave"),
               active:
                 pathname.includes("/leave") &&
-                !pathname.includes("/leave-policy") &&
+                !pathname.includes("/leave-policy/list") &&
+                !pathname.includes("/leave-policy/add") &&
+                !pathname.includes("/leave-policy/view") &&
                 !pathname.includes("/leave-setting"),
               icon: <LeaveIcon className="size-5" />,
               submenus: [],
@@ -667,11 +669,34 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: `${webUser}/attendance`,
+              href: "",
               label: t("attendance.attendance"),
-              active: pathname.includes("attendance") && !pathname.includes("attendance-days-setting"),
+              active:
+                (pathname.includes("attendance") && !pathname.includes("attendance-days-setting")) ||
+                pathname.includes("attendance-approval") ||
+                pathname.includes("manual-entry"),
               icon: <AttendanceIcon className="size-5" />,
-              submenus: [],
+              submenus: [
+                {
+                  href: `/${lng}/${webUser}/attendance`,
+                  label: t("attendance.attendance"),
+                  active:
+                    pathname.includes("attendance") &&
+                    !pathname.includes("attendance-days-setting") &&
+                    !pathname.includes("attendance-approval") &&
+                    !pathname.includes("manual-entry"),
+                },
+                {
+                  href: `/${lng}/${webUser}/attendance-approval`,
+                  label: t("attendance.approval_list"),
+                  active: pathname.includes("attendance-approval"),
+                },
+                {
+                  href: `/${lng}/${webUser}/manual-entry`,
+                  label: t("attendance.manual_entry_list"),
+                  active: pathname.includes("manual-entry"),
+                },
+              ],
             },
           ],
         },
@@ -848,11 +873,33 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: `${webUser}/attendance`,
+              href: "",
               label: t("attendance.attendance"),
-              active: pathname.includes("attendance"),
+              active:
+                pathname.includes("attendance") ||
+                pathname.includes("attendance-approval") ||
+                pathname.includes("manual-entry"),
               icon: <AttendanceIcon className="size-5" />,
-              submenus: [],
+              submenus: [
+                {
+                  href: `/${lng}/${webUser}/attendance`,
+                  label: t("attendance.attendance"),
+                  active:
+                    pathname.includes("attendance") &&
+                    !pathname.includes("attendance-approval") &&
+                    !pathname.includes("manual-entry"),
+                },
+                {
+                  href: `/${lng}/${webUser}/attendance-approval`,
+                  label: t("attendance.approval_list"),
+                  active: pathname.includes("attendance-approval"),
+                },
+                {
+                  href: `/${lng}/${webUser}/manual-entry`,
+                  label: t("attendance.manual_entry_list"),
+                  active: pathname.includes("manual-entry"),
+                },
+              ],
             },
           ],
         },
@@ -865,7 +912,9 @@ export function useMenuList(pathname: string): Group[] {
               label: t("leave.leave"),
               active:
                 pathname.includes("/leave") &&
-                !pathname.includes("/leave-policy") &&
+                !pathname.includes("/leave-policy/list") &&
+                !pathname.includes("/leave-policy/add") &&
+                !pathname.includes("/leave-policy/view") &&
                 !pathname.includes("/leave-setting"),
               icon: <LeaveIcon className="size-5" />,
               submenus: [],
