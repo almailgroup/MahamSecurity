@@ -388,6 +388,28 @@ const getNotification = async (notificationId: any) => {
             },
         },
         {
+            $lookup: {
+                from: "users",
+                localField: "guardId",
+                foreignField: "_id",
+                pipeline: [
+                    {
+                        $project: {
+                            _id: 1,
+                            name: 1,
+                        },
+                    },
+                ],
+                as: "guardDetails",
+            },
+        },
+        {
+            $unwind: {
+                path: "$guardDetails",
+                preserveNullAndEmptyArrays: true,
+            },
+        },
+        {
             $project: {
                 updatedAt: 0,
                 __v: 0,

@@ -12,6 +12,8 @@ export interface CreateNotificationParams {
     taskStatus?: number;
     address?: object;
     location?: object;
+    rejectionReason?: string;
+    guardId?: string | mongoose.ObjectId;
 }
 
 export interface LeaveNotificationOptions {

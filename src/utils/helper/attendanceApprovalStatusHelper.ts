@@ -4,23 +4,8 @@ import { AttendanceApprovalStatus } from "../enum";
 export type ApprovalActorStatuses = {
   siteStatus: AttendanceApprovalStatus;
   companyStatus: AttendanceApprovalStatus;
-  effectiveStatus: AttendanceApprovalStatus;
   canSiteUpdate: boolean;
 };
-
-/**
- * Company decision is final once company has acted.
- * Until then, site approval/rejection is the effective status.
- */
-export function resolveEffectiveApprovalStatus(
-  siteStatus: AttendanceApprovalStatus,
-  companyStatus: AttendanceApprovalStatus
-): AttendanceApprovalStatus {
-  if (companyStatus !== AttendanceApprovalStatus.PENDING) {
-    return companyStatus;
-  }
-  return siteStatus;
-}
 
 export function canSiteUpdateApproval(companyStatus: AttendanceApprovalStatus): boolean {
   return companyStatus === AttendanceApprovalStatus.PENDING;
@@ -40,11 +25,12 @@ export function canCompanyActOnApproval(meta: ApprovalActorStatuses): boolean {
 export function hydrateApprovalActorStatuses(approval: {
   siteStatus?: AttendanceApprovalStatus | null;
   companyStatus?: AttendanceApprovalStatus | null;
-  status?: AttendanceApprovalStatus;
   siteApprovedBy?: mongoose.Types.ObjectId | null;
   companyApprovedBy?: mongoose.Types.ObjectId | null;
   rejectedBy?: mongoose.Types.ObjectId | null;
   rejectionActionType?: number | null;
+  /** @deprecated legacy rows only */
+  status?: AttendanceApprovalStatus;
 }): ApprovalActorStatuses {
   let siteStatus =
     approval.siteStatus != null
@@ -67,17 +53,16 @@ export function hydrateApprovalActorStatuses(approval: {
   }
 
   if (approval.companyStatus == null && approval.status === AttendanceApprovalStatus.REJECTED) {
-    if (approval.rejectionActionType != null || approval.rejectedBy) {
+    if (approval.companyApprovedBy) {
+      companyStatus = AttendanceApprovalStatus.APPROVED;
+    } else if (!approval.siteApprovedBy && approval.rejectionActionType != null && approval.rejectedBy) {
       companyStatus = AttendanceApprovalStatus.REJECTED;
     }
   }
 
-  const effectiveStatus = resolveEffectiveApprovalStatus(siteStatus, companyStatus);
-
   return {
     siteStatus,
     companyStatus,
-    effectiveStatus,
     canSiteUpdate: canSiteUpdateApproval(companyStatus),
   };
 }
@@ -90,8 +75,6 @@ export function attachApprovalStatusMeta<T extends object>(approval: T) {
     ...approval,
     siteStatus: meta.siteStatus,
     companyStatus: meta.companyStatus,
-    effectiveStatus: meta.effectiveStatus,
-    status: meta.effectiveStatus,
     canSiteUpdate: meta.canSiteUpdate,
   };
 }
@@ -100,21 +83,24 @@ export function syncApprovalDocumentStatuses(
   approval: mongoose.HydratedDocument<{
     siteStatus?: AttendanceApprovalStatus | null;
     companyStatus?: AttendanceApprovalStatus | null;
-    status: AttendanceApprovalStatus;
+    siteApprovedBy?: mongoose.Types.ObjectId | null;
+    companyApprovedBy?: mongoose.Types.ObjectId | null;
+    rejectedBy?: mongoose.Types.ObjectId | null;
+    rejectionActionType?: number | null;
+    status?: AttendanceApprovalStatus;
   }>
 ) {
   const meta = hydrateApprovalActorStatuses(approval);
   approval.siteStatus = meta.siteStatus;
   approval.companyStatus = meta.companyStatus;
-  approval.status = meta.effectiveStatus;
   return meta;
 }
 
-export type ApprovalListStatusFilterBy = "effective" | "site" | "company";
+export type ApprovalListStatusFilterBy = "site" | "company";
 
-export function buildEffectiveStatusAggregationStages(
+export function buildApprovalStatusAggregationStages(
   statusFilter?: number,
-  filterBy: ApprovalListStatusFilterBy = "effective",
+  filterBy: ApprovalListStatusFilterBy = "company",
   extraFilters?: { siteStatus?: number; companyStatus?: number }
 ): mongoose.PipelineStage[] {
   const stages: mongoose.PipelineStage[] = [
@@ -186,26 +172,10 @@ export function buildEffectiveStatusAggregationStages(
         },
       },
     },
-    {
-      $addFields: {
-        effectiveStatus: {
-          $cond: [
-            { $ne: ["$_companyStatus", AttendanceApprovalStatus.PENDING] },
-            "$_companyStatus",
-            "$_siteStatus",
-          ],
-        },
-      },
-    },
   ];
 
   if (statusFilter != null) {
-    const filterField =
-      filterBy === "site"
-        ? "_siteStatus"
-        : filterBy === "company"
-          ? "_companyStatus"
-          : "effectiveStatus";
+    const filterField = filterBy === "site" ? "_siteStatus" : "_companyStatus";
     stages.push({ $match: { [filterField]: statusFilter } });
   }
 

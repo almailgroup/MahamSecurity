@@ -76,8 +76,10 @@ export const sendNotification = async (data: any) => {
     attendanceId,
     siteId,
     sosId,
-    approvalType,
     profileRequestId,
+    rejectionReason,
+    guardId,
+    approvalType,
     manualEntryRequestId
   } = data;
   let title = "";
@@ -515,6 +517,7 @@ export const sendNotification = async (data: any) => {
         message: body,
         notificationType: NotificationType.PROFILE_UPDATE_REQUESTED,
         profileRequestId,
+        guardId,
       });
       break;
     }
@@ -569,6 +572,7 @@ export const sendNotification = async (data: any) => {
         message: body,
         notificationType: NotificationType.PROFILE_UPDATE_REJECTED,
         profileRequestId,
+        rejectionReason,
       });
       break;
     }
@@ -584,6 +588,7 @@ export const sendNotification = async (data: any) => {
         message: body,
         notificationType: NotificationType.PROFILE_UPDATE_ESCALATED,
         profileRequestId,
+        guardId,
       });
       break;
     }
@@ -981,6 +986,22 @@ async function notificationList(req: Request, res: Response) {
         },
       },
       {
+         $lookup: {
+          from: "users",
+          localField: "guardId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                _id: 1,
+                name: 1,
+              },
+            },
+          ],
+          as: "guardDetails",
+        }
+      },
+      {
         $lookup: {
           from: "manualentryrequests",
           localField: "manualEntryRequestId",
@@ -1016,6 +1037,12 @@ async function notificationList(req: Request, res: Response) {
         },
       },
       {
+        $unwind: {
+          path: "$guardDetails",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+       {
         $unwind: {
           path: "$manualEntryRequest",
           preserveNullAndEmptyArrays: true,

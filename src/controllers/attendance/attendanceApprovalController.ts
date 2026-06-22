@@ -24,7 +24,7 @@ import { acquireLock, releaseLock } from "../../utils/redisLock";
 import { enrichApprovalRowsWithRepeatFlags } from "../../utils/helper/attendanceApprovalListHelper";
 import {
   attachApprovalStatusMeta,
-  buildEffectiveStatusAggregationStages,
+  buildApprovalStatusAggregationStages,
   canCompanyActOnApproval,
   canSiteActOnApproval,
   hydrateApprovalActorStatuses,
@@ -63,6 +63,7 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
 
     const status = parseOptionalStatusQuery(req.query.status);
     const siteStatusFilter = parseOptionalStatusQuery(req.query.siteStatus);
+    const companyStatusFilter = parseOptionalStatusQuery(req.query.companyStatus);
     const search = (req.query.search as string)?.trim();
     const fromDate = (req.query.fromDate as string)?.trim();
     const toDate = (req.query.toDate as string)?.trim();
@@ -92,14 +93,24 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
 
     const statusFilterBy = userType === UserType.SITES ? "site" : "company";
 
-    const extraFilters =
+    const extraFilters: { siteStatus?: number; companyStatus?: number } = {};
+
+    if (
       (userType === UserType.COMPANY || userType === UserType.SUPERVISOR) &&
       siteStatusFilter != null
-        ? { siteStatus: siteStatusFilter }
-        : undefined;
+    ) {
+      extraFilters.siteStatus = siteStatusFilter;
+    }
+
+    if (userType === UserType.SITES && companyStatusFilter != null) {
+      extraFilters.companyStatus = companyStatusFilter;
+    }
+
+    const extraFiltersArg =
+      Object.keys(extraFilters).length > 0 ? extraFilters : undefined;
 
     const postStatusStages: mongoose.PipelineStage[] = [
-      ...buildEffectiveStatusAggregationStages(status, statusFilterBy, extraFilters),
+      ...buildApprovalStatusAggregationStages(status, statusFilterBy, extraFiltersArg),
       {
         $lookup: {
           from: "users",
@@ -135,10 +146,8 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
           siteId: 1,
           schedulingId: 1,
           type: 1,
-          status: "$effectiveStatus",
           siteStatus: "$_siteStatus",
           companyStatus: "$_companyStatus",
-          effectiveStatus: 1,
           scheduledTime: 1,
           actualTime: 1,
           graceMinutes: 1,
@@ -177,13 +186,10 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
       attachApprovalStatusMeta(row)
     );
 
-    // Backfill legacy rows: under the old dual-approval rule, company-only approve left
-    // effectiveStatus Pending and never ran finalizeApprovedRequest. With the new rule
-    // (company decision final), those rows show Approved but attendance/payroll may still
-    // be PENDING — reconcile on list load so they are finalized without a migration script.
+    // Backfill legacy rows where company approved but attendance/payroll finalize never ran.
     await Promise.all(
       enrichedRows
-        .filter((row) => row.effectiveStatus === AttendanceApprovalStatus.APPROVED)
+        .filter((row) => row.companyStatus === AttendanceApprovalStatus.APPROVED)
         .map((row) => reconcileStuckApprovedApproval(row._id))
     );
 
@@ -241,7 +247,6 @@ const getAttendanceApprovalDetail = async (req: Request, res: Response) => {
           schedulingId: 1,
           companyId: 1,
           type: 1,
-          status: 1,
           siteStatus: 1,
           companyStatus: 1,
           scheduledTime: 1,
@@ -334,7 +339,11 @@ const getAttendanceApprovalDetail = async (req: Request, res: Response) => {
 
 const finalizeApprovedRequest = async (
   approval: mongoose.HydratedDocument<any>,
-  attendance: mongoose.HydratedDocument<any>
+  attendance: mongoose.HydratedDocument<any>,
+  historyContext?: {
+    previousRejectionActionType?: number | null;
+    previousPenaltyAmount?: number | null;
+  }
 ) => {
   const companyTz = await getCompanyAttendanceTimezone(approval.companyId.toString());
   const zone = resolveAttendanceZone(companyTz);
@@ -344,8 +353,7 @@ const finalizeApprovedRequest = async (
   const startOfDay = moment.tz(moment(refInstant).valueOf(), zone).startOf("day").toDate();
   const endOfDay = moment.tz(moment(refInstant).valueOf(), zone).endOf("day").toDate();
 
-  const previousStatus = approval.status;
-  approval.status = AttendanceApprovalStatus.APPROVED;
+  const previousCompanyStatus = approval.companyStatus ?? AttendanceApprovalStatus.PENDING;
   await approval.save();
 
   const performedBy = approval.companyApprovedBy ?? approval.siteApprovedBy;
@@ -358,8 +366,10 @@ const finalizeApprovedRequest = async (
       shiftDate: startOfDay,
       approvalRequestId: approval._id,
       eventType: AttendanceShiftHistoryEventType.APPROVED,
-      previousStatus,
+      previousStatus: previousCompanyStatus,
       newStatus: AttendanceApprovalStatus.APPROVED,
+      previousRejectionActionType: historyContext?.previousRejectionActionType ?? null,
+      previousPenaltyAmount: historyContext?.previousPenaltyAmount ?? null,
       performedBy,
     });
   }
@@ -396,7 +406,7 @@ const finalizeApprovedRequest = async (
   }
 };
 
-/** Backfill attendance/payroll when effective status is already Approved but finalize never ran (legacy dual-approval). */
+/** Backfill attendance/payroll when company already approved but finalize never ran. */
 const reconcileStuckApprovedApproval = async (
   approvalId: mongoose.Types.ObjectId | string
 ): Promise<void> => {
@@ -408,7 +418,7 @@ const reconcileStuckApprovedApproval = async (
 
   const meta = hydrateApprovalActorStatuses(approval);
   syncApprovalDocumentStatuses(approval);
-  if (meta.effectiveStatus !== AttendanceApprovalStatus.APPROVED) {
+  if (meta.companyStatus !== AttendanceApprovalStatus.APPROVED) {
     if (approval.isModified()) {
       await approval.save();
     }
@@ -426,7 +436,7 @@ const reconcileStuckApprovedApproval = async (
     : attendance.checkOutApprovalStatus;
 
   if (sessionStatus === AttendanceApprovalStatus.APPROVED) {
-    if (approval.status !== AttendanceApprovalStatus.APPROVED) {
+    if (approval.isModified()) {
       await approval.save();
     }
     return;
@@ -492,19 +502,51 @@ const approveAttendanceApproval = async (req: Request, res: Response) => {
 
     const now = moment.utc().toDate();
     const approverObjectId = new mongoose.Types.ObjectId(String(approverId));
-    const previousEffectiveStatus = actorMeta.effectiveStatus;
+    const previousCompanyStatus = actorMeta.companyStatus;
 
     if (userType === UserType.SITES) {
       approval.siteStatus = AttendanceApprovalStatus.APPROVED;
       approval.siteApprovedBy = approverObjectId;
       approval.siteApprovedAt = now;
-    } else {
-      approval.companyStatus = AttendanceApprovalStatus.APPROVED;
-      approval.companyApprovedBy = approverObjectId;
-      approval.companyApprovedAt = now;
+      syncApprovalDocumentStatuses(approval);
+      await approval.save();
+
+      const attendance = await Attendance.findOne({
+        _id: approval.attendanceId,
+        isDeleted: 0,
+      });
+      if (attendance) {
+        const companyTz = await getCompanyAttendanceTimezone(approval.companyId.toString());
+        const zone = resolveAttendanceZone(companyTz);
+        const refInstant = isCheckInApprovalType(approval.type)
+          ? attendance.checkIn
+          : attendance.checkOut;
+        const startOfDay = moment.tz(moment(refInstant).valueOf(), zone).startOf("day").toDate();
+
+        await recordShiftActionHistory({
+          companyId: approval.companyId,
+          guardId: approval.guardId,
+          siteId: approval.siteId,
+          schedulingId: approval.schedulingId,
+          shiftDate: startOfDay,
+          approvalRequestId: approval._id,
+          eventType: AttendanceShiftHistoryEventType.APPROVED,
+          previousStatus: AttendanceApprovalStatus.PENDING,
+          newStatus: AttendanceApprovalStatus.APPROVED,
+          performedBy: approverObjectId,
+          performedAt: now,
+        });
+      }
+
+      return prepareSuccessResponse(StatusCodes.OK, req, res, "attendance.Approval_step_recorded", {
+        approval: attachApprovalStatusMeta(approval.toObject()),
+      });
     }
 
-    const effectiveMeta = syncApprovalDocumentStatuses(approval);
+    approval.companyStatus = AttendanceApprovalStatus.APPROVED;
+    approval.companyApprovedBy = approverObjectId;
+    approval.companyApprovedAt = now;
+    syncApprovalDocumentStatuses(approval);
     await approval.save();
 
     const attendance = await Attendance.findOne({
@@ -520,46 +562,50 @@ const approveAttendanceApproval = async (req: Request, res: Response) => {
     const refInstant = isCheckInApprovalType(approval.type)
       ? attendance.checkIn
       : attendance.checkOut;
+    const startOfDay = moment.tz(moment(refInstant).valueOf(), zone).startOf("day").toDate();
+    const endOfDay = moment.tz(moment(refInstant).valueOf(), zone).endOf("day").toDate();
 
-    if (effectiveMeta.effectiveStatus === AttendanceApprovalStatus.APPROVED) {
-      const startOfDay = moment.tz(moment(refInstant).valueOf(), zone).startOf("day").toDate();
-      const endOfDay = moment.tz(moment(refInstant).valueOf(), zone).endOf("day").toDate();
+    if (previousCompanyStatus === AttendanceApprovalStatus.REJECTED || actorMeta.siteStatus === AttendanceApprovalStatus.REJECTED) {
+      const historyContext =
+        actorMeta.siteStatus === AttendanceApprovalStatus.REJECTED
+          ? {
+              previousRejectionActionType: approval.rejectionActionType ?? null,
+              previousPenaltyAmount: approval.penaltyAmount ?? null,
+            }
+          : undefined;
 
-      if (previousEffectiveStatus === AttendanceApprovalStatus.REJECTED) {
-        await clearApprovalRejectionFields(approval, refInstant);
-        const rejectionLocked = await isDailyAttendanceRejectionLocked({
+      await clearApprovalRejectionFields(approval, refInstant);
+      const rejectionLocked = await isDailyAttendanceRejectionLocked({
+        guardId: approval.guardId,
+        companyId: approval.companyId,
+        startOfDay,
+        endOfDay,
+      });
+      if (!rejectionLocked) {
+        await clearDailyAttendanceRejectionAction({
           guardId: approval.guardId,
           companyId: approval.companyId,
           startOfDay,
           endOfDay,
         });
-        if (!rejectionLocked) {
-          await clearDailyAttendanceRejectionAction({
-            guardId: approval.guardId,
-            companyId: approval.companyId,
-            startOfDay,
-            endOfDay,
-          });
-        }
       }
+
+      await finalizeApprovedRequest(approval, attendance, historyContext);
+    } else {
       await finalizeApprovedRequest(approval, attendance);
-
-      await sendAttendanceApprovalGrantedNotification({
-        guardId: String(approval.guardId),
-        senderId: String(approverId),
-        attendanceId: String(attendance._id),
-        schedulingId: String(approval.schedulingId),
-        approvalType: approval.type,
-      });
-
-      return prepareSuccessResponse(StatusCodes.OK, req, res, "attendance.Approval_granted", {
-        approval: attachApprovalStatusMeta(approval.toObject()),
-        attendance,
-      });
     }
 
-    return prepareSuccessResponse(StatusCodes.OK, req, res, "attendance.Approval_step_recorded", {
+    await sendAttendanceApprovalGrantedNotification({
+      guardId: String(approval.guardId),
+      senderId: String(approverId),
+      attendanceId: String(attendance._id),
+      schedulingId: String(approval.schedulingId),
+      approvalType: approval.type,
+    });
+
+    return prepareSuccessResponse(StatusCodes.OK, req, res, "attendance.Approval_granted", {
       approval: attachApprovalStatusMeta(approval.toObject()),
+      attendance,
     });
   } catch (error: any) {
     return prepareErrorResponse(
@@ -645,19 +691,46 @@ const rejectAttendanceApproval = async (req: Request, res: Response) => {
       approval.siteStatus = AttendanceApprovalStatus.REJECTED;
       approval.siteApprovedBy = null;
       approval.siteApprovedAt = null;
-    } else {
-      approval.companyStatus = AttendanceApprovalStatus.REJECTED;
-      approval.companyApprovedBy = null;
-      approval.companyApprovedAt = null;
-    }
-
-    const effectiveMeta = syncApprovalDocumentStatuses(approval);
-    if (effectiveMeta.effectiveStatus !== AttendanceApprovalStatus.REJECTED) {
+      approval.rejectedBy = approverObjectId;
+      approval.rejectedAt = moment.utc().toDate();
+      approval.rejectionReason = rejectionReason.trim();
+      approval.rejectionActionType = actionType;
+      approval.penaltyAmount =
+        actionType === AttendanceRejectionActionType.PENALTY_DEDUCTION
+          ? Number(penaltyAmount) > 0
+            ? Number(penaltyAmount)
+            : null
+          : null;
+      syncApprovalDocumentStatuses(approval);
       await approval.save();
+
+      await recordShiftActionHistory({
+        companyId: approval.companyId,
+        guardId: approval.guardId,
+        siteId: approval.siteId,
+        schedulingId: approval.schedulingId,
+        shiftDate: startOfDay,
+        approvalRequestId: approval._id,
+        eventType: AttendanceShiftHistoryEventType.SHIFT_REJECTED,
+        previousStatus: AttendanceApprovalStatus.PENDING,
+        newStatus: AttendanceApprovalStatus.REJECTED,
+        newRejectionActionType: actionType,
+        newPenaltyAmount: approval.penaltyAmount ?? null,
+        remark: rejectionReason.trim(),
+        performedBy: approverObjectId,
+        performedAt: approval.rejectedAt ?? moment.utc().toDate(),
+      });
+
       return prepareSuccessResponse(StatusCodes.OK, req, res, "attendance.Approval_step_recorded", {
         approval: attachApprovalStatusMeta(approval.toObject()),
       });
     }
+
+    approval.companyStatus = AttendanceApprovalStatus.REJECTED;
+    approval.companyApprovedBy = null;
+    approval.companyApprovedAt = null;
+    syncApprovalDocumentStatuses(approval);
+    await approval.save();
 
     const result = await applyApprovalRequestAction({
       triggerApproval: approval,

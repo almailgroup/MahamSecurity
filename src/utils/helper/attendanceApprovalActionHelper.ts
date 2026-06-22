@@ -9,7 +9,7 @@ import {
   AttendanceShiftHistoryEventType,
 } from "../enum";
 import { isCheckInApprovalType } from "./attendanceApprovalTypeHelper";
-import { syncApprovalDocumentStatuses } from "./attendanceApprovalStatusHelper";
+import { syncApprovalDocumentStatuses, hydrateApprovalActorStatuses } from "./attendanceApprovalStatusHelper";
 import {
   applyAttendanceRejectionAction,
   applyPenaltyDeductionToSalary,
@@ -18,8 +18,12 @@ import {
 } from "./attendanceApprovalRejectionHelper";
 import {
   recordShiftActionHistory,
+  findShiftApprovalsForDay,
 } from "./attendanceShiftActionHistoryHelper";
-import { recordDailyAttendanceRejectionAction } from "./dailyAttendanceApprovalActionHelper";
+import {
+  findDailyAttendanceForDay,
+  recordDailyAttendanceRejectionAction,
+} from "./dailyAttendanceApprovalActionHelper";
 
 async function applyRejectionToAttendanceRecord(
   attendance: mongoose.Document & {
@@ -60,6 +64,54 @@ async function resolveTargetApprovals(
   return [triggerApproval];
 }
 
+async function resolveHistoryPreviousRejectionContext(params: {
+  approval: mongoose.HydratedDocument<any>;
+  startOfDay: Date;
+  endOfDay: Date;
+  dayApprovals: mongoose.HydratedDocument<any>[];
+  dailyBeforeAction: Awaited<ReturnType<typeof findDailyAttendanceForDay>>;
+}) {
+  const { approval, dayApprovals, dailyBeforeAction } = params;
+  const actorMeta = hydrateApprovalActorStatuses(approval);
+  let previousCompanyStatus = actorMeta.companyStatus;
+  let previousRejectionActionType = approval.rejectionActionType ?? null;
+  let previousPenaltyAmount = approval.penaltyAmount ?? null;
+
+  if (
+    previousRejectionActionType == null &&
+    dailyBeforeAction?.hasApprovalRejection &&
+    dailyBeforeAction.approvalRejectionActionType != null
+  ) {
+    previousRejectionActionType = dailyBeforeAction.approvalRejectionActionType;
+    previousCompanyStatus = AttendanceApprovalStatus.REJECTED;
+
+    if (
+      Number(previousRejectionActionType) === AttendanceRejectionActionType.PENALTY_DEDUCTION
+    ) {
+      const currentIndex = dayApprovals.findIndex(
+        (item) => String(item._id) === String(approval._id)
+      );
+      for (let index = currentIndex - 1; index >= 0; index -= 1) {
+        const prior = dayApprovals[index];
+        const priorMeta = hydrateApprovalActorStatuses(prior);
+        if (
+          priorMeta.companyStatus === AttendanceApprovalStatus.REJECTED &&
+          Number(prior.rejectionActionType) === AttendanceRejectionActionType.PENALTY_DEDUCTION
+        ) {
+          previousPenaltyAmount = prior.penaltyAmount ?? null;
+          break;
+        }
+      }
+    }
+  }
+
+  return {
+    previousCompanyStatus,
+    previousRejectionActionType,
+    previousPenaltyAmount,
+  };
+}
+
 export async function applyApprovalRequestAction(params: {
   triggerApproval: mongoose.HydratedDocument<any>;
   approverId: mongoose.Types.ObjectId;
@@ -74,6 +126,19 @@ export async function applyApprovalRequestAction(params: {
 
   const rejectedAt = moment.utc().toDate();
   const targets = await resolveTargetApprovals(triggerApproval);
+  const dayApprovals = await findShiftApprovalsForDay(
+    triggerApproval.guardId,
+    triggerApproval.schedulingId,
+    triggerApproval.companyId,
+    startOfDay,
+    endOfDay
+  );
+  const dailyBeforeAction = await findDailyAttendanceForDay({
+    guardId: triggerApproval.guardId,
+    companyId: triggerApproval.companyId,
+    startOfDay,
+    endOfDay,
+  });
 
   let dailyAttendance = null;
   let salary = null;
@@ -130,9 +195,16 @@ export async function applyApprovalRequestAction(params: {
   const updatedApprovals: mongoose.HydratedDocument<any>[] = [];
 
   for (const approval of targets) {
-    const previousStatus = approval.status;
-    const previousRejectionActionType = approval.rejectionActionType ?? null;
-    const previousPenaltyAmount = approval.penaltyAmount ?? null;
+    const historyPrevious = await resolveHistoryPreviousRejectionContext({
+      approval,
+      startOfDay,
+      endOfDay,
+      dayApprovals,
+      dailyBeforeAction,
+    });
+    const previousCompanyStatus = historyPrevious.previousCompanyStatus;
+    const previousRejectionActionType = historyPrevious.previousRejectionActionType;
+    const previousPenaltyAmount = historyPrevious.previousPenaltyAmount;
     const isTrigger = String(approval._id) === String(triggerApproval._id);
 
     approval.shiftRejectionId = null;
@@ -166,8 +238,9 @@ export async function applyApprovalRequestAction(params: {
     }
 
     const eventType =
-      previousStatus === AttendanceApprovalStatus.APPROVED ||
-      previousStatus === AttendanceApprovalStatus.REJECTED
+      previousCompanyStatus === AttendanceApprovalStatus.APPROVED ||
+      previousCompanyStatus === AttendanceApprovalStatus.REJECTED ||
+      Boolean(dailyBeforeAction?.hasApprovalRejection)
         ? AttendanceShiftHistoryEventType.SHIFT_ACTION_UPDATED
         : AttendanceShiftHistoryEventType.SHIFT_REJECTED;
 
@@ -179,7 +252,7 @@ export async function applyApprovalRequestAction(params: {
       shiftDate: startOfDay,
       approvalRequestId: approval._id,
       eventType,
-      previousStatus,
+      previousStatus: previousCompanyStatus,
       newStatus: AttendanceApprovalStatus.REJECTED,
       previousRejectionActionType,
       newRejectionActionType: approval.rejectionActionType,

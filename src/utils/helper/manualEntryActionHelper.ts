@@ -1623,8 +1623,8 @@ async function assertNoPendingAttendanceApprovalOnSessions(
   });
 
   for (const approval of approvals) {
-    const { effectiveStatus } = hydrateApprovalActorStatuses(approval);
-    if (effectiveStatus === AttendanceApprovalStatus.PENDING) {
+    const { companyStatus } = hydrateApprovalActorStatuses(approval);
+    if (companyStatus === AttendanceApprovalStatus.PENDING) {
       const err = new Error("attendance.Attendance_approval_pending");
       (err as any).statusCode = StatusCodes.BAD_REQUEST;
       throw err;
