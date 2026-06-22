@@ -151,15 +151,12 @@ const updateOvertimeBonusValidator = (req: Request) =>
       .array(z.object({
         id: objectIdValidator(req, "guardId"),
         bonus: z.number().min(0).optional(),
-        overTime: z.number().min(0).optional(),
+        penaltyDeductions: z.number().min(0).optional(),
       }), { required_error: req.t("guard.guardId_must_be_array") }),
   });
 
 const calculateSalaryValidator = (req: Request) =>
   z.object({
-    guardIds: z
-      .array(objectIdValidator(req, "guardId"), { required_error: req.t("guard.guardId_must_be_array") })
-      .optional(),
     month: z
       .number({
         required_error: req.t("validation.month_required"),

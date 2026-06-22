@@ -1849,6 +1849,7 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
               $project: {
                 overtimeMinutes: 1,
                 bonus: 1,
+                penaltyDeductions: 1,
                 isSalaryGiven: 1,
                 isEmailSent: 1,
                 bankDetails: 1,
@@ -2662,7 +2663,7 @@ const updateOvertimeAndBonus = async (req: Request, res: Response) => {
     const { guards, month, year } = req.body;
     const results = [];
 
-    for (const { id: guardId, bonus, overTime: overtimeMinutes } of guards) {
+    for (const { id: guardId, bonus, penaltyDeductions } of guards) {
       try {
         const guardDetails: any = await findCompanyGuardById(guardId, companyId);
         const guardName = guardDetails?.user?.name || "Unknown";
@@ -2696,7 +2697,7 @@ const updateOvertimeAndBonus = async (req: Request, res: Response) => {
           }
 
           if (status === SalaryStatus.PENDING && !isSalaryGiven) {
-            existingSalary.overtimeMinutes = overtimeMinutes;
+            existingSalary.penaltyDeductions = penaltyDeductions;
             existingSalary.bonus = bonus;
             await existingSalary.save();
           }
@@ -2706,7 +2707,7 @@ const updateOvertimeAndBonus = async (req: Request, res: Response) => {
             company: companyId,
             month,
             year,
-            overtimeMinutes: overtimeMinutes,
+            penaltyDeductions: penaltyDeductions,
             bonus: bonus,
           });
         }

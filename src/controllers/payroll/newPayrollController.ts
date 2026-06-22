@@ -998,6 +998,7 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
                       salaryData: {
                         overtimeMinutes: "$overtimeMinutes",
                         bonus: "$bonus",
+                        penaltyDeductions: "$penaltyDeductions",
                         isSalaryGiven: "$isSalaryGiven",
                         isEmailSent: "$isEmailSent",
                         bankDetails: "$bankDetails",
@@ -1325,7 +1326,7 @@ const updateOvertimeAndBonus = async (req: Request, res: Response) => {
     const { guards, month, year } = req.body;
     const results = [];
 
-    for (const { id: guardId, bonus = 0, overTime: overtimeMinutes = 0 } of guards) {
+    for (const { id: guardId, bonus = 0, penaltyDeductions = 0 } of guards) {
       try {
         const guardDetails: any = await findCompanyGuardById(guardId, companyId);
         const guardName = guardDetails?.user?.name || "Unknown";
@@ -1360,30 +1361,14 @@ const updateOvertimeAndBonus = async (req: Request, res: Response) => {
           }
 
           if (status === SalaryStatus.PENDING && !isSalaryGiven) {
-            // Reset and update
-            const attendanceData = await getMonthlyAttendanceSummaryData(
-              existingSalary.company.toString(),
-              existingSalary.guard.toString(),
-              existingSalary.month,
-              existingSalary.year
-            );
-            if (!attendanceData) continue;
-
-            const payrollSetting = await PayrollSetting.findOne({
-              guard: guardId,
-              company: companyId,
-            });
-            if (existingSalary.overtimeMinutes !== overtimeMinutes)
-              existingSalary.isOvertimeUpdated = true;
-            existingSalary.bonus = bonus;
-            existingSalary.overtimeMinutes = overtimeMinutes;
-            const updatedSalary = await updateSalaryRecord(
-              attendanceData,
-              payrollSetting,
-              existingSalary
-            );
-
-            Object.assign(existingSalary, updatedSalary);
+            if (existingSalary.bonus !== bonus) {
+              existingSalary.bonus = bonus;
+              existingSalary.isBonusUpdate = true;
+            }
+            if (existingSalary.penaltyDeductions !== penaltyDeductions) {
+              existingSalary.penaltyDeductions = penaltyDeductions;
+              existingSalary.isPenaltyUpdate = true;
+            }
             await existingSalary.save();
           }
         } else {
@@ -1393,10 +1378,11 @@ const updateOvertimeAndBonus = async (req: Request, res: Response) => {
             month,
             year,
             bonus,
-            overtimeMinutes,
+            penaltyDeductions,
+            isBonusUpdate: bonus > 0,
+            isPenaltyUpdate: penaltyDeductions > 0,
             status: SalaryStatus.PENDING,
             isSalaryGiven: false,
-            isOvertimeUpdated: true,
           });
         }
 
@@ -1856,18 +1842,24 @@ const updateSalaryOnUpdatePayrollSetting = async (payrollSetting: any) => {
 const calculateSalaryForGuards = async (req: Request, res: Response) => {
   try {
     const companyId: any = await getCompanyId(req);
-    const guardIdsRaw = req.body.guardIds || req.body.gaurdIds;
+    let guardIdsRaw = req.body.guardIds || req.body.gaurdIds;
     const month = parseInt(req.body.month as string);
     const year = parseInt(req.body.year as string);
 
     if (!companyId) {
       return throwError("company.Company_not_found", StatusCodes.BAD_REQUEST);
     }
-    if (!guardIdsRaw || !Array.isArray(guardIdsRaw)) {
-      return throwError("guard.guardId_must_be_array", StatusCodes.BAD_REQUEST);
-    }
     if (!month || !year || month < 1 || month > 12) {
       return throwError("salary.Invalid_month_or_year", StatusCodes.BAD_REQUEST);
+    }
+
+    if (!guardIdsRaw || !Array.isArray(guardIdsRaw)) {
+      const companyGuards = await User.find({
+        companyId: new Types.ObjectId(companyId),
+        userType: UserType.GUARD,
+        isDeleted: 0,
+      }).select("_id").lean();
+      guardIdsRaw = companyGuards.map((g) => g._id);
     }
 
     const selectedMonthStart = moment()

@@ -30,6 +30,8 @@ export interface ISalary extends Document {
   overTimeWage: number;
   overtimeMinutes: number;
   isOvertimeUpdated: boolean;
+  isBonusUpdate: boolean;
+  isPenaltyUpdate: boolean;
   overtimeAmount: number;
   leaveDeductions: number;
   absentDeductions: number;
@@ -168,6 +170,16 @@ const salarySchema = new Schema(
       default: 0,
     },
     isOvertimeUpdated: {
+      type: Boolean,
+      required: true,
+      default: false,
+    },
+    isBonusUpdate: {
+      type: Boolean,
+      required: true,
+      default: false,
+    },
+    isPenaltyUpdate: {
       type: Boolean,
       required: true,
       default: false,
