@@ -1974,6 +1974,7 @@
     "company_information": "کمپنی کی معلومات",
     "guard_information": "گارڈ کی معلومات",
     "guard_optional": "اختیاری",
-    "guard_required": "گارڈ درکار ہے"
+    "guard_required": "گارڈ درکار ہے",
+    "previous_responses":"پچھلے جوابات"
   }
 }

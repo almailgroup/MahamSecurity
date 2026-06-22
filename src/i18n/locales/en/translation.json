@@ -1980,6 +1980,7 @@
     "company_information": "Company Information",
     "guard_information": "Guard Information",
     "guard_optional": "Optional",
-    "guard_required": "Guard is required"
+    "guard_required": "Guard is required",
+    "previous_responses":"previous responses"
   }
 }

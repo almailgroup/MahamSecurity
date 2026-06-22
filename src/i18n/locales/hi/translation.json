@@ -1976,6 +1976,7 @@
     "company_information": "कंपनी की जानकारी",
     "guard_information": "गार्ड की जानकारी",
     "guard_optional": "वैकल्पिक",
-    "guard_required": "गार्ड आवश्यक है"
+    "guard_required": "गार्ड आवश्यक है",
+    "previous_responses":"पिछले जवाब"
   }
 }
