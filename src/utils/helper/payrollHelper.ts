@@ -500,31 +500,7 @@ export const getMonthlyAttendanceSummaryData = async (
         },
         {
             $addFields: {
-                isEligibleForSalary: {
-                    $cond: [
-                        {
-                            $and: [
-                                { $ifNull: ["$guard.deletedAt", false] },
-                                {
-                                    $eq: [
-                                        { $month: "$guard.deletedAt" },
-                                        +month, // selected salary month from request
-                                    ],
-                                },
-                                {
-                                    $eq: [
-                                        { $year: "$guard.deletedAt" },
-                                        +year, // selected salary year from request
-                                    ],
-                                },
-                            ],
-                        },
-                        {
-                            $gte: [{ $dayOfMonth: "$guard.deletedAt" }, { $ifNull: ["$salarySetting.days", 0] }],
-                        },
-                        true, // If not deleted in selected month, treat as eligible
-                    ],
-                },
+                isEligibleForSalary: true,
             },
         },
 
@@ -1069,7 +1045,6 @@ export const createSalaryRecord = async (
             overtimeAmount: calculatedOvertimeAmount,
             leaveDeductions: unpaidLeaveCut,
             penaltyDeductions,
-            leaves: summary.leaves || { paid: 0, unpaid: 0, compOffs: 0, floater: 0 },
             bankDetails: payrollSetting?.bankDetails || {},
             bonus: existingSalary?.bonus,
             taxAmount,
@@ -1099,7 +1074,6 @@ export const createSalaryRecord = async (
             overtimeAmount: calculatedOvertimeAmount,
             leaveDeductions: unpaidLeaveCut,
             penaltyDeductions: 0,
-            leaves: summary.leaves || { paid: 0, unpaid: 0, compOffs: 0, floater: 0 },
             bankDetails: payrollSetting?.bankDetails || {},
             bonus: 0,
             taxAmount,
@@ -1159,7 +1133,6 @@ export const updateSalaryRecord = async (attendanceData: any, payrollSetting: an
         overtimeAmount: calculatedOvertimeAmount,
         leaveDeductions: unpaidLeaveCut,
         penaltyDeductions,
-        leaves: summary.leaves || { paid: 0, unpaid: 0, compOffs: 0, floater: 0 },
         bankDetails: attendanceData?.payrollSetting?.bankDetails || payrollSetting?.bankDetails || {},
         bonus: existingSalary?.bonus,
         taxAmount,

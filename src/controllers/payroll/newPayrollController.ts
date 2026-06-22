@@ -391,12 +391,7 @@ const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
                   },
                 ],
               },
-              {
-                $gte: [
-                  { $dayOfMonth: "$guard.deletedAt" },
-                  { $ifNull: ["$salarySetting.days", 0] },
-                ],
-              },
+              true, // If deleted in selected month, treat as eligible (days condition removed)
               true, // If not deleted in selected month, treat as eligible
             ],
           },
@@ -453,7 +448,6 @@ const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
           summary: {
             totalWorkingDays: "$totalWorkingDays",
             totalPresentDays: "$totalPresentDays",
-            leaves: "$leaves",
             totalLeaves: "$totalLeaves",
             totalHolidays: "$totalHolidays",
             totalGrossMinutes: "$totalGrossMinutes",
@@ -465,7 +459,9 @@ const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
             perDayWage: "$perDayWage",
             presentDaysWage: "$presentDaysWage",
             overTimeAmount: "$overtimeAmount",
-            unpaidLeaveCut: "$leaveDeductions",
+            leaveDeductions: "$leaveDeductions",
+            absentDeductions: "$absentDeductions",
+            penaltyDeductions: "$penaltyDeductions",
             taxAmount: "$taxAmount",
             finalPay: "$finalSalary",
             netSalary: "$finalSalary",
@@ -628,22 +624,6 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
         },
       },
 
-      // Apply working days filter for deleted guards
-      {
-        $match: {
-          $expr: {
-            $or: [
-              { $eq: ["$guard.isDeleted", 0] },
-              {
-                $and: [
-                  { $eq: ["$guard.isDeleted", 1] },
-                  { $gte: ["$totalAttendanceDays", "$salarySetting.days"] },
-                ],
-              },
-            ],
-          },
-        },
-      },
 
       {
         $lookup: {
@@ -738,7 +718,6 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
           summary: {
             totalWorkingDays: "$totalWorkingDays",
             totalPresentDays: "$totalPresentDays",
-            leaves: "$leaves",
             totalLeaves: "$totalLeaves",
             totalHolidays: "$totalHolidays",
             totalGrossMinutes: "$totalGrossMinutes",
@@ -751,6 +730,9 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
             presentDaysWage: "$presentDaysWage",
             overTimeAmount: "$overtimeAmount",
             unpaidLeaveCut: "$leaveDeductions",
+            leaveDeductions: "$leaveDeductions",
+            absentDeductions: "$absentDeductions",
+            penaltyDeductions: "$penaltyDeductions",
             taxAmount: "$taxAmount",
             finalPay: "$finalSalary",
             netSalary: "$finalSalary",
@@ -767,12 +749,7 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
               if: {
                 $or: [
                   { $eq: ["$guard.isDeleted", 0] },
-                  {
-                    $and: [
-                      { $eq: ["$guard.isDeleted", 1] },
-                      { $gte: ["$totalAttendanceDays", "$salarySetting.days"] },
-                    ],
-                  },
+                  { $eq: ["$guard.isDeleted", 1] },
                 ],
               },
               then: true,
@@ -2111,7 +2088,6 @@ const calculateSalaryForGuards = async (req: Request, res: Response) => {
           leaveDeductions: leaveDeduction,
           absentDeductions: absentDeduction,
           penaltyDeductions: penaltyDeductions,
-          leaves: { paid: 0, unpaid: leaveDeductDays, compOffs: 0, floater: 0 },
           bankDetails: settingToUse.bankDetails || {},
           bonus: bonus,
           taxAmount: 0,

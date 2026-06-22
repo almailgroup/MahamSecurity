@@ -9,13 +9,6 @@ interface BankDetails {
   swiftCode: string;
 }
 
-interface Leaves {
-  paid: number;
-  unpaid: number;
-  compOffs: number;
-  floater: number;
-}
-
 export interface ISalary extends Document {
   guard: mongoose.Types.ObjectId;
   company: mongoose.Types.ObjectId;
@@ -41,7 +34,6 @@ export interface ISalary extends Document {
   leaveDeductions: number;
   absentDeductions: number;
   penaltyDeductions: number;
-  leaves: Leaves;
   bankDetails: BankDetails;
   bonus: number;
   taxAmount: number;
@@ -69,21 +61,6 @@ const BankDetailsSchema = new Schema<BankDetails>({
   },
   swiftCode: {
     type: String,
-  },
-});
-
-const LeavesSchema = new Schema<Leaves>({
-  paid: {
-    type: Number,
-  },
-  unpaid: {
-    type: Number,
-  },
-  compOffs: {
-    type: Number,
-  },
-  floater: {
-    type: Number,
   },
 });
 
@@ -218,9 +195,6 @@ const salarySchema = new Schema(
       required: true,
       default: 0,
       set: roundTo2,
-    },
-    leaves: {
-      type: LeavesSchema,
     },
     taxAmount: {
       type: Number,
