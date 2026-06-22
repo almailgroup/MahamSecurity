@@ -1039,6 +1039,11 @@ async function notificationList(req: Request, res: Response) {
       {
         $unwind: {
           path: "$guardDetails",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+       {
+        $unwind: {
           path: "$manualEntryRequest",
           preserveNullAndEmptyArrays: true,
         },
