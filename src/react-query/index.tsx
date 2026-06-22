@@ -3,7 +3,7 @@ import React, { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "react-query";
 import SwalInit from "@/components/SwalInit";
 
-const queryClient = new QueryClient();
+export const queryClient = new QueryClient();
 
 interface ClientProviderProps {
    children: ReactNode;

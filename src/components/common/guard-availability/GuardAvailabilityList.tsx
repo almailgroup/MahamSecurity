@@ -33,6 +33,7 @@ const GuardAvailabilityList = ({ t, lng }: GuardAvailabilityListProps) => {
         daysLeft: daysFilter,
         page: currentPage,
         limit,
+        exactMatch: true,
     });
 
     const labeledRows = useMemo(() => labelGuardAvailabilityRows(rawRows, t), [rawRows, t]);

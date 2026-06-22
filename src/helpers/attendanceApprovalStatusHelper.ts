@@ -8,7 +8,6 @@ export function getApprovalActorStatus(
         | "companyStatus"
         | "siteApprovedBy"
         | "companyApprovedBy"
-        | "status"
         | "rejectedBy"
         | "rejectionActionType"
     >
@@ -20,52 +19,19 @@ export function getApprovalActorStatus(
         row.companyStatus ??
         (row.companyApprovedBy ? AttendanceApprovalStatus.APPROVED : AttendanceApprovalStatus.PENDING);
 
-    if (row.siteStatus == null && row.status === AttendanceApprovalStatus.REJECTED) {
-        if (!row.siteApprovedBy && companyStatus === AttendanceApprovalStatus.PENDING) {
-            siteStatus = AttendanceApprovalStatus.REJECTED;
-        }
-    }
-
-    if (row.companyStatus == null && row.status === AttendanceApprovalStatus.REJECTED) {
-        if (row.rejectionActionType != null || row.rejectedBy) {
-            companyStatus = AttendanceApprovalStatus.REJECTED;
-        }
+    if (row.siteStatus == null && row.rejectedBy && !row.siteApprovedBy) {
+        siteStatus = AttendanceApprovalStatus.REJECTED;
     }
 
     return { siteStatus, companyStatus };
 }
 
-export function getEffectiveApprovalStatus(
-    row: Pick<
-        AttendanceApprovalPayload,
-        "status" | "effectiveStatus" | "siteStatus" | "companyStatus" | "siteApprovedBy" | "companyApprovedBy"
-    >
+/** Company decision finalizes the request; pending until company acts. */
+export function isCompanyApprovalPending(
+    row: Pick<AttendanceApprovalPayload, "siteStatus" | "companyStatus" | "siteApprovedBy" | "companyApprovedBy" | "rejectedBy" | "rejectionActionType">
 ) {
-    if (row.effectiveStatus != null) return row.effectiveStatus;
-    return resolveEffectiveApprovalStatus(getApprovalActorStatus(row));
-}
-
-/**
- * Final status until company acts: company decision wins once company has approved/rejected.
- * | Site      | Company   | Effective |
- * | Pending   | Pending   | Pending   |
- * | Approved  | Pending   | Approved  |
- * | Rejected  | Pending   | Rejected  |
- * | Pending   | Approved  | Approved  |
- * | Pending   | Rejected  | Rejected  |
- * | Approved  | Approved  | Approved  |
- * | Approved  | Rejected  | Rejected  |
- * | Rejected  | Approved  | Approved  |
- * | Rejected  | Rejected  | Rejected  |
- */
-export function resolveEffectiveApprovalStatus(actor: {
-    siteStatus: AttendanceApprovalStatus;
-    companyStatus: AttendanceApprovalStatus;
-}): AttendanceApprovalStatus {
-    if (actor.companyStatus !== AttendanceApprovalStatus.PENDING) {
-        return actor.companyStatus;
-    }
-    return actor.siteStatus;
+    const { companyStatus } = getApprovalActorStatus(row);
+    return companyStatus === AttendanceApprovalStatus.PENDING;
 }
 
 export function canSiteActOnApproval(row: AttendanceApprovalPayload) {

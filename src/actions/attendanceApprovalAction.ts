@@ -59,6 +59,8 @@ export interface ShiftActionHistoryItem {
     newRejectionActionType?: number | null;
     previousPenaltyAmount?: number | null;
     newPenaltyAmount?: number | null;
+    linkedFromRequestNumber?: number | null;
+    linkedFromRequestLabel?: string | null;
 }
 
 export interface ShiftActionHistoryGroup {
@@ -76,7 +78,7 @@ export interface AttendanceApprovalPayload {
     siteId: string;
     schedulingId: string;
     type: number;
-    status: number;
+    status?: number;
     scheduledTime: string;
     actualTime: string;
     graceMinutes: number;
@@ -97,7 +99,6 @@ export interface AttendanceApprovalPayload {
     isRepeatCheckOut?: boolean;
     siteStatus?: number;
     companyStatus?: number;
-    effectiveStatus?: number;
     canSiteUpdate?: boolean;
     shiftContext?: ShiftActionContextPayload | null;
     requestActionHistory?: ShiftActionHistoryItem[];
@@ -109,6 +110,7 @@ export interface AttendanceApprovalListParams {
     limit?: number;
     status?: string;
     siteStatus?: string;
+    companyStatus?: string;
     search?: string;
     fromDate?: string;
     toDate?: string;

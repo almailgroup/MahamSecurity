@@ -44,7 +44,7 @@ const AttendanceApprovalApproveModal: FC<Props> = ({
             if (!editData?._id) return null;
             return loadApprovalShiftContext(editData._id);
         },
-        { enabled: open && !!editData?._id, refetchOnWindowFocus: false }
+        { enabled: open && !!editData?._id, refetchOnWindowFocus: false, staleTime: 30_000 }
     );
 
     const handleClose = () => {

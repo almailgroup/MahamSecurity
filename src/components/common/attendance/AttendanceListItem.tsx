@@ -21,7 +21,6 @@ import { cancelManualEntryRequest } from "@/actions/manualEntryAction";
 import { useQueryClient } from "react-query";
 import {
   AttendanceApprovalStatus,
-  AttendanceApprovalType,
   AttendanceRejectionActionType,
   ManualEntryActionType,
   ManualEntryRequestStatus,
@@ -29,6 +28,7 @@ import {
   UserType,
 } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
+import { ATTENDANCE_LIST_GRID_CLASS } from "./attendanceListLayout";
 import permissionProvider from "@/context/PermissionProvider";
 import {
   canAddManualEntryForDay,
@@ -36,14 +36,14 @@ import {
   canManualAttendanceUpsert,
   attendanceDayHasBlockingPendingManualEntry,
   attendanceDayHasPendingManualEntry,
+  collectDayPendingReviewCount,
+  collectPendingApprovalScopeCounts,
   collectUserActionablePendingApprovalRequests,
 } from "@/helpers/attendanceManualApprovalHelper";
 import { getAttendanceApprovalTypeLabel } from "@/helpers/attendanceApprovalTypeHelper";
-import { getEffectiveApprovalStatus } from "@/helpers/attendanceApprovalStatusHelper";
 import {
   filterAttendancesForPendingManualEntry,
   formatPendingManualEntryCheckInOutDateTime,
-  getLatestPendingManualEntryActionType,
   getPendingManualEntryRequests,
   pendingManualEntryHasSessionTimes,
 } from "@/helpers/manualEntryShiftHelper";
@@ -155,17 +155,23 @@ export interface AttendanceData {
     checkInApprovalRequest?: {
       _id: string;
       type: number;
-      status: number;
+      status?: number;
       siteStatus?: number;
       companyStatus?: number;
+      rejectionActionType?: number | null;
+      penaltyAmount?: number | null;
+      rejectionReason?: string | null;
       isManualEntry?: boolean;
     } | null;
     checkOutApprovalRequest?: {
       _id: string;
       type: number;
-      status: number;
+      status?: number;
       siteStatus?: number;
       companyStatus?: number;
+      rejectionActionType?: number | null;
+      penaltyAmount?: number | null;
+      rejectionReason?: string | null;
       isManualEntry?: boolean;
     } | null;
     isCompanyDirectManualEntry?: boolean;
@@ -243,96 +249,45 @@ const SelfieImageButton: React.FC<{
 };
 
 type RecordApprovalBadgeKey =
-  | { kind: "pending"; approvalType: number }
+  | { kind: "pending"; approvalType: number; scope: "site" | "company" }
   | { kind: "penalty"; amount?: number | null }
   | { kind: "halfDay" }
   | { kind: "absent" };
 
-const collectRecordApprovalBadges = (
-  attendances: AttendanceData["attendances"] | undefined
-): RecordApprovalBadgeKey[] => {
-  if (!attendances?.length) return [];
-
-  const seen = new Set<string>();
-  const badges: RecordApprovalBadgeKey[] = [];
-
-  const add = (badge: RecordApprovalBadgeKey) => {
-    if (badge.kind === "penalty") {
-      const existingIndex = badges.findIndex((b) => b.kind === "penalty");
-      if (existingIndex >= 0) {
-        const existing = badges[existingIndex];
-        if (existing.kind === "penalty") {
-          const prev = existing.amount ?? 0;
-          const next = badge.amount ?? 0;
-          existing.amount = Math.max(prev, next) || prev || next || null;
-        }
-        return;
-      }
-      seen.add("penalty");
-      badges.push(badge);
-      return;
-    }
-
-    const key = badge.kind;
-    if (seen.has(key)) return;
-    seen.add(key);
-    badges.push(badge);
-  };
-
-  for (const attendance of attendances) {
-    const sides = [
-      {
-        request: attendance.checkInApprovalRequest,
-        sessionStatus: attendance.checkInApprovalStatus,
-        rejectionActionType: attendance.checkInRejectionActionType,
-        penaltyAmount: attendance.checkInPenaltyAmount,
-        approvalType: attendance.checkInApprovalRequest?.type,
-      },
-      {
-        request: attendance.checkOutApprovalRequest,
-        sessionStatus: attendance.checkOutApprovalStatus,
-        rejectionActionType: attendance.checkOutRejectionActionType,
-        penaltyAmount: attendance.checkOutPenaltyAmount,
-        approvalType: attendance.checkOutApprovalRequest?.type,
-      },
-    ];
-
-    for (const side of sides) {
-      const effectiveStatus =
-        side.request != null
-          ? getEffectiveApprovalStatus(side.request)
-          : side.sessionStatus;
-
-      if (effectiveStatus === AttendanceApprovalStatus.PENDING) {
-        const approvalType = side.approvalType ?? AttendanceApprovalType.LATE_CHECK_IN;
-        const pendingKey = `pending-${approvalType}`;
-        if (seen.has(pendingKey)) continue;
-        seen.add(pendingKey);
-        badges.push({ kind: "pending", approvalType });
-        continue;
-      }
-
-      if (effectiveStatus !== AttendanceApprovalStatus.REJECTED) continue;
-
-      if (side.rejectionActionType === AttendanceRejectionActionType.PENALTY_DEDUCTION) {
-        add({ kind: "penalty", amount: side.penaltyAmount });
-      } else if (side.rejectionActionType === AttendanceRejectionActionType.HALF_DAY_LEAVE) {
-        add({ kind: "halfDay" });
-      } else if (side.rejectionActionType === AttendanceRejectionActionType.FULL_DAY_ABSENT) {
-        add({ kind: "absent" });
-      }
-    }
+function resolveDayLevelApprovalRejectionBadge(
+  attendanceData: Pick<
+    AttendanceData,
+    "hasApprovalRejection" | "approvalRejectionActionType" | "attendances"
+  >
+): RecordApprovalBadgeKey | null {
+  if (!attendanceData.hasApprovalRejection || attendanceData.approvalRejectionActionType == null) {
+    return null;
   }
 
-  const order: Record<RecordApprovalBadgeKey["kind"], number> = {
-    pending: 0,
-    penalty: 1,
-    halfDay: 2,
-    absent: 3,
-  };
+  const actionType = attendanceData.approvalRejectionActionType;
 
-  return badges.sort((a, b) => order[a.kind] - order[b.kind]);
-};
+  if (actionType === AttendanceRejectionActionType.PENALTY_DEDUCTION) {
+    let maxPenalty: number | null = null;
+    for (const attendance of attendanceData.attendances ?? []) {
+      for (const amount of [attendance.checkInPenaltyAmount, attendance.checkOutPenaltyAmount]) {
+        if (amount != null && (maxPenalty == null || amount > maxPenalty)) {
+          maxPenalty = amount;
+        }
+      }
+    }
+    return { kind: "penalty", amount: maxPenalty };
+  }
+
+  if (actionType === AttendanceRejectionActionType.HALF_DAY_LEAVE) {
+    return { kind: "halfDay" };
+  }
+
+  if (actionType === AttendanceRejectionActionType.FULL_DAY_ABSENT) {
+    return { kind: "absent" };
+  }
+
+  return null;
+}
 
 const AttendanceViewPopover: React.FC<{
   isOpen: boolean;
@@ -365,19 +320,30 @@ const AttendanceApprovalBadge = ({
   rejectionActionType,
   penaltyAmount,
   approvalType,
+  pendingScope,
   t,
 }: {
   approvalStatus?: number | null;
   rejectionActionType?: number | null;
   penaltyAmount?: number | null;
   approvalType?: number | null;
+  pendingScope?: "site" | "company";
   t: (key: string) => string;
 }) => {
   if (approvalStatus === AttendanceApprovalStatus.PENDING) {
     const typeLabel = getAttendanceApprovalTypeLabel(t, approvalType);
+    const labelKey =
+      pendingScope === "company"
+        ? "attendance.approval_badge_awaiting_company"
+        : "attendance.approval_badge_pending_site";
+    const badgeClass =
+      pendingScope === "company"
+        ? "shrink-0 text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800/60 dark:text-slate-200 dark:border-slate-500/40"
+        : "shrink-0 text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-900/40 dark:text-amber-200 dark:border-amber-500/40";
+
     return (
-      <span className="shrink-0 text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-900/40 dark:text-amber-200 dark:border-amber-500/40">
-        {t("attendance.approval_badge_pending").replace("{{type}}", typeLabel)}
+      <span className={badgeClass}>
+        {t(labelKey).replace("{{type}}", typeLabel)}
       </span>
     );
   }
@@ -413,6 +379,254 @@ const AttendanceApprovalBadge = ({
   }
 
   return null;
+};
+
+const renderRecordApprovalBadge = (
+  badge: RecordApprovalBadgeKey,
+  index: number | string,
+  t: (key: string) => string
+) => {
+  if (badge.kind === "pending") {
+    return (
+      <AttendanceApprovalBadge
+        key={`pending-${badge.scope}-${badge.approvalType}-${index}`}
+        approvalStatus={AttendanceApprovalStatus.PENDING}
+        approvalType={badge.approvalType}
+        pendingScope={badge.scope}
+        t={t}
+      />
+    );
+  }
+
+  if (badge.kind === "penalty") {
+    return (
+      <AttendanceApprovalBadge
+        key={`penalty-${badge.amount ?? 0}-${index}`}
+        approvalStatus={AttendanceApprovalStatus.REJECTED}
+        rejectionActionType={AttendanceRejectionActionType.PENALTY_DEDUCTION}
+        penaltyAmount={badge.amount}
+        t={t}
+      />
+    );
+  }
+
+  if (badge.kind === "halfDay") {
+    return (
+      <AttendanceApprovalBadge
+        key={`half-day-${index}`}
+        approvalStatus={AttendanceApprovalStatus.REJECTED}
+        rejectionActionType={AttendanceRejectionActionType.HALF_DAY_LEAVE}
+        t={t}
+      />
+    );
+  }
+
+  return (
+    <AttendanceApprovalBadge
+      key={`absent-${index}`}
+      approvalStatus={AttendanceApprovalStatus.REJECTED}
+      rejectionActionType={AttendanceRejectionActionType.FULL_DAY_ABSENT}
+      t={t}
+    />
+  );
+};
+
+const renderDayFinalActionChip = (
+  attendanceData: AttendanceData,
+  t: (key: string) => string
+): React.ReactNode | null => {
+  if (attendanceData.hasManualEntryAction) {
+    const actionType = attendanceData.manualEntryActionType;
+    const hasManualBadge =
+      actionType === ManualEntryActionType.PENALTY_DEDUCTION ||
+      actionType === ManualEntryActionType.HALF_DAY ||
+      actionType === ManualEntryActionType.ABSENT;
+
+    if (!hasManualBadge) return null;
+
+    return (
+      <AttendanceManualEntryBadge
+        actionType={actionType}
+        penaltyAmount={attendanceData.manualEntryPenaltyAmount}
+        t={t}
+      />
+    );
+  }
+
+  const finalBadge = resolveDayLevelApprovalRejectionBadge(attendanceData);
+  if (!finalBadge) return null;
+
+  return renderRecordApprovalBadge(finalBadge, "final", t);
+};
+
+const AttendanceDayBadges = ({
+  attendanceData,
+  t,
+}: {
+  attendanceData: AttendanceData;
+  userType?: number;
+  t: (key: string) => string;
+}) => {
+  const chips: React.ReactNode[] = [];
+  const finalActionChip = renderDayFinalActionChip(attendanceData, t);
+  if (finalActionChip) {
+    chips.push(<span key="final-action">{finalActionChip}</span>);
+  }
+
+  const manualPendingCount = getPendingManualEntryRequests(attendanceData).length;
+  if (manualPendingCount > 0) {
+    chips.push(
+      <span
+        key="manual-pending"
+        className="shrink-0 text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200 dark:bg-amber-900/40 dark:text-amber-200 dark:border-amber-500/40"
+      >
+        {t("attendance.day_pending_manual_entry_count").replace(
+          "{{count}}",
+          String(manualPendingCount)
+        )}
+      </span>
+    );
+  }
+
+  const { sitePending, companyAwaiting } = collectPendingApprovalScopeCounts(
+    attendanceData.attendances
+  );
+
+  if (sitePending > 0) {
+    chips.push(
+      <span
+        key="site-pending"
+        className="shrink-0 text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-900/40 dark:text-amber-200 dark:border-amber-500/40"
+      >
+        {t("attendance.approval_badges_site_pending_count").replace(
+          "{{count}}",
+          String(sitePending)
+        )}
+      </span>
+    );
+  }
+
+  if (companyAwaiting > 0) {
+    chips.push(
+      <span
+        key="company-awaiting"
+        className="shrink-0 text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800/60 dark:text-slate-200 dark:border-slate-500/40"
+      >
+        {t("attendance.approval_badges_awaiting_company_count").replace(
+          "{{count}}",
+          String(companyAwaiting)
+        )}
+      </span>
+    );
+  }
+
+  if (!chips.length) return null;
+
+  return (
+    <div className="mt-1 flex max-w-full flex-wrap items-center justify-center gap-1">
+      {chips}
+    </div>
+  );
+};
+
+const AttendanceDayManagePanel = ({
+  attendanceData,
+  manualPendingCount,
+  approvalScopeCounts,
+  actionableApprovalCount,
+  onReviewApprovals,
+  onOpenManualEntryList,
+  t,
+}: {
+  attendanceData: AttendanceData;
+  manualPendingCount: number;
+  approvalScopeCounts: ReturnType<typeof collectPendingApprovalScopeCounts>;
+  actionableApprovalCount: number;
+  onReviewApprovals: () => void;
+  onOpenManualEntryList: () => void;
+  t: (key: string) => string;
+}) => {
+  const finalActionChip = renderDayFinalActionChip(attendanceData, t);
+  const hasPendingItems =
+    manualPendingCount > 0 ||
+    approvalScopeCounts.sitePending > 0 ||
+    approvalScopeCounts.companyAwaiting > 0;
+
+  if (!finalActionChip && !hasPendingItems && actionableApprovalCount === 0) {
+    return null;
+  }
+
+  return (
+    <div className="mx-2 mb-2 space-y-2 rounded-lg border border-border/70 bg-muted/10 p-3 dark:bg-muted/20">
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        {t("attendance.day_status_summary")}
+      </p>
+
+      {finalActionChip && (
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs text-muted-foreground">{t("attendance.day_final_action")}</span>
+          <div className="flex flex-wrap justify-end gap-1">{finalActionChip}</div>
+        </div>
+      )}
+
+      {manualPendingCount > 0 && (
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs text-foreground">
+            {t("attendance.day_pending_manual_entry_count").replace(
+              "{{count}}",
+              String(manualPendingCount)
+            )}
+          </span>
+          <Button
+            type="button"
+            size="sm"
+            variant="lightWarning"
+            className="h-7 shrink-0 px-2 text-xs"
+            onClick={onOpenManualEntryList}
+          >
+            {t("attendance.day_review_manual_entry")}
+          </Button>
+        </div>
+      )}
+
+      {approvalScopeCounts.sitePending > 0 && (
+        <div className="flex items-center justify-between gap-2">
+          <span className="shrink-0 text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-900/40 dark:text-amber-200 dark:border-amber-500/40">
+            {t("attendance.approval_badges_site_pending_count").replace(
+              "{{count}}",
+              String(approvalScopeCounts.sitePending)
+            )}
+          </span>
+        </div>
+      )}
+
+      {approvalScopeCounts.companyAwaiting > 0 && (
+        <div className="flex items-center justify-between gap-2">
+          <span className="shrink-0 text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800/60 dark:text-slate-200 dark:border-slate-500/40">
+            {t("attendance.approval_badges_awaiting_company_count").replace(
+              "{{count}}",
+              String(approvalScopeCounts.companyAwaiting)
+            )}
+          </span>
+        </div>
+      )}
+
+      {actionableApprovalCount > 0 && (
+        <Button
+          type="button"
+          size="sm"
+          variant="lightWarning"
+          className="h-8 w-full text-xs"
+          onClick={onReviewApprovals}
+        >
+          {t("attendance.review_pending_approval")}
+          {actionableApprovalCount > 1
+            ? ` (${actionableApprovalCount})`
+            : ""}
+        </Button>
+      )}
+    </div>
+  );
 };
 
 const AttendanceManualEntryBadge = ({
@@ -600,111 +814,6 @@ const ManualEntryIndicator = ({
   );
 };
 
-const AttendanceDayBadges = ({
-  attendanceData,
-  t,
-}: {
-  attendanceData: AttendanceData;
-  t: (key: string) => string;
-}) => {
-  const latestPendingActionType = getLatestPendingManualEntryActionType(attendanceData);
-  if (latestPendingActionType != null) {
-    return (
-      <div className="flex flex-wrap items-center justify-center gap-1 mt-1">
-        <span className="shrink-0 text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200 dark:bg-amber-900/40 dark:text-amber-200 dark:border-amber-500/40">
-          {getPendingManualEntryBadgeLabel(t, latestPendingActionType)}
-        </span>
-      </div>
-    );
-  }
-
-  if (attendanceData.hasManualEntryAction) {
-    const actionType = attendanceData.manualEntryActionType;
-    const hasManualBadge =
-      actionType === ManualEntryActionType.PENALTY_DEDUCTION ||
-      actionType === ManualEntryActionType.HALF_DAY ||
-      actionType === ManualEntryActionType.ABSENT;
-
-    if (!hasManualBadge) return null;
-
-    return (
-      <div className="flex flex-wrap items-center justify-center gap-1 mt-1">
-        <AttendanceManualEntryBadge
-          actionType={actionType}
-          penaltyAmount={attendanceData.manualEntryPenaltyAmount}
-          t={t}
-        />
-      </div>
-    );
-  }
-
-  return <AttendanceRecordApprovalBadges attendances={attendanceData.attendances} t={t} />;
-};
-
-const AttendanceRecordApprovalBadges = ({
-  attendances,
-  t,
-}: {
-  attendances?: AttendanceData["attendances"];
-  t: (key: string) => string;
-}) => {
-  const badges = collectRecordApprovalBadges(attendances);
-  if (!badges.length) return null;
-
-  return (
-    <div className="flex flex-wrap items-center justify-center gap-1 mt-1">
-      {badges.map((badge, index) => {
-        if (badge.kind === "pending") {
-          return (
-            <AttendanceApprovalBadge
-              key={`pending-${badge.approvalType}-${index}`}
-              approvalStatus={AttendanceApprovalStatus.PENDING}
-              approvalType={badge.approvalType}
-              t={t}
-            />
-          );
-        }
-
-        if (badge.kind === "penalty") {
-          return (
-            <AttendanceApprovalBadge
-              key={`penalty-${badge.amount ?? 0}-${index}`}
-              approvalStatus={AttendanceApprovalStatus.REJECTED}
-              rejectionActionType={AttendanceRejectionActionType.PENALTY_DEDUCTION}
-              penaltyAmount={badge.amount}
-              t={t}
-            />
-          );
-        }
-
-        if (badge.kind === "halfDay") {
-          return (
-            <AttendanceApprovalBadge
-              key={`half-day-${index}`}
-              approvalStatus={AttendanceApprovalStatus.REJECTED}
-              rejectionActionType={AttendanceRejectionActionType.HALF_DAY_LEAVE}
-              t={t}
-            />
-          );
-        }
-
-        if (badge.kind === "absent") {
-          return (
-            <AttendanceApprovalBadge
-              key={`absent-${index}`}
-              approvalStatus={AttendanceApprovalStatus.REJECTED}
-              rejectionActionType={AttendanceRejectionActionType.FULL_DAY_ABSENT}
-              t={t}
-            />
-          );
-        }
-
-        return null;
-      })}
-    </div>
-  );
-};
-
 const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
   attendanceData,
   t,
@@ -754,6 +863,7 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
     attendanceData.attendances,
     adminData.userType
   );
+  const approvalScopeCounts = collectPendingApprovalScopeCounts(attendanceData.attendances);
   const visibleAttendances = filterAttendancesForPendingManualEntry(
     attendanceData.attendances,
     pendingManualEntryRequests,
@@ -780,18 +890,16 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
             </Button>
           )}
         </div>
-        {actionablePendingApprovalRequests.length > 0 && (
-          <Button
-            type="button"
-            size="sm"
-            variant="lightWarning"
-            className="h-8 w-full text-xs"
-            onClick={() => onReviewPendingApprovals(attendanceData)}
-          >
-            {t("attendance.review_pending_approval")}
-          </Button>
-        )}
       </div>
+      <AttendanceDayManagePanel
+        attendanceData={attendanceData}
+        manualPendingCount={pendingManualEntryRequests.length}
+        approvalScopeCounts={approvalScopeCounts}
+        actionableApprovalCount={actionablePendingApprovalRequests.length}
+        onReviewApprovals={() => onReviewPendingApprovals(attendanceData)}
+        onOpenManualEntryList={openManualEntryListForPending}
+        t={t}
+      />
       <div className="border-b border-gray-300 dark:border-gray-600 mb-2"></div>
       {pendingManualEntryRequests.map((pendingManualEntry) => (
         <div
@@ -998,10 +1106,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
   const statusInfo = getStatusInfo(attendanceData.autoAttendanceStatus);
   const effectiveHours = formatMinutesAsHoursAndMinutes(attendanceData.effectiveMinutes, lng);
   const grossHours = formatMinutesAsHoursAndMinutes(attendanceData.grossMinutes, lng);
-  const pendingApprovalCount = collectUserActionablePendingApprovalRequests(
-    attendanceData.attendances,
-    adminData?.userType
-  ).length;
+  const pendingApprovalCount = collectDayPendingReviewCount(attendanceData, adminData?.userType);
   const handleCreateAttendanceData = (data: AttendanceData) => {
     setEditAttendanceData(data);
     setOpenAttendanceModal(true);
@@ -1115,13 +1220,13 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
     <TooltipProvider delayDuration={200}>
       <>
       <div
-        className={`body w-full flex border-b border-border cursor-default text-sm font-medium relative bg-lightPrimary hover:bg-gray-50"
+        className={`body ${ATTENDANCE_LIST_GRID_CLASS} overflow-hidden border-b border-border cursor-default text-sm font-medium relative bg-lightPrimary hover:bg-gray-50"
           }`}
       >
         {/* Date */}
-        <div className="max-w-[24%] min-w-[20%] px-4 py-3 flex items-center justify-start">
-          <div className="flex items-center gap-2">
-            <span className="text-[13px] font-medium">
+        <div className="min-w-0 px-3.5 py-3 flex items-center justify-start overflow-hidden">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="text-[13px] font-medium truncate">
               {localizeFormattedDateDigits(
                 moment
                   .tz(attendanceData.date, adminData?.attendanceTimezone || moment.tz.guess())
@@ -1131,7 +1236,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
               )}
             </span>
             {[2, 3, 4, 5].includes(attendanceData?.autoAttendanceStatus) && (
-              <span className={`px-2 py-[2px] rounded text-[11px] font-semibold border ${statusInfo.color}`}>
+              <span className={`shrink-0 px-2 py-[2px] rounded text-[11px] font-semibold border ${statusInfo.color}`}>
                 {statusInfo.label}
               </span>
             )}
@@ -1139,17 +1244,23 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
         </div>
 
         {/* Guard Name */}
-        <div className="min-w-[15%] px-3.5 py-3 flex items-center">
-          <div className="flex flex-col">
-            <span className="text-[13px] font-medium truncate">{attendanceData?.guard?.name ?? "-"}</span>
-          </div>
+        <div className="min-w-0 px-3.5 py-3 flex items-center overflow-hidden">
+          <span
+            className="block w-full truncate text-[13px] font-medium"
+            title={attendanceData?.guard?.name || undefined}
+          >
+            {attendanceData?.guard?.name ?? "-"}
+          </span>
         </div>
 
         {/* Site Name */}
-        <div className="min-w-[15%] px-3.5 py-3 flex items-center">
-          <div className="flex flex-col">
-            <span className="text-[13px] font-medium truncate">{attendanceData?.site?.name ?? "-"}</span>
-          </div>
+        <div className="min-w-0 px-3.5 py-3 flex items-center overflow-hidden">
+          <span
+            className="block w-full truncate text-[13px] font-medium"
+            title={attendanceData?.site?.name || undefined}
+          >
+            {attendanceData?.site?.name ?? "-"}
+          </span>
         </div>
 
         {attendanceData?.autoAttendanceStatus === 5 ? (
@@ -1158,7 +1269,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
             <>
               {/* Show map, effective, gross, and view button when attendances exist */}
               {/* Attendance Visual */}
-              <div className="w-[8%] py-3 flex items-center justify-center">
+              <div className="py-3 flex items-center justify-center">
                 <Button
                   variant="ghost"
                   size="sm"
@@ -1170,18 +1281,22 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
               </div>
 
               {/* Effective Hours */}
-              <div className="w-[18%] px-3.5 py-3 flex flex-col items-center justify-center">
+              <div className="px-3.5 py-3 flex flex-col items-center justify-center">
                 <span className="text-[13px] font-medium">{effectiveHours}</span>
-                <AttendanceDayBadges attendanceData={attendanceData} t={t} />
+                <AttendanceDayBadges
+                  attendanceData={attendanceData}
+                  userType={adminData?.userType}
+                  t={t}
+                />
               </div>
 
               {/* Gross Hours */}
-              <div className="w-[17%] px-3.5 py-3 flex items-center justify-center">
+              <div className="px-3.5 py-3 flex items-center justify-center">
                 <span className="text-[13px] font-medium">{grossHours}</span>
               </div>
 
               {/* View Button - Always show for autoAttendanceStatus === 5 */}
-              <div className="w-[8%] py-3 flex items-center justify-center">
+              <div className="py-3 flex items-center justify-center">
                 <AttendanceViewPopover
                   isOpen={isPopoverOpen}
                   onOpenChange={setIsPopoverOpen}
@@ -1205,12 +1320,12 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
           ) : (
             // Show "Full Day Off" when no attendances but still show view button
             <>
-              <div className="w-[44%] flex items-center justify-center py-3 col-span-2">
+              <div className="col-span-3 flex items-center justify-center py-3">
                 <span className="font-small">{t("attendance.full_day_off")}</span>
               </div>
 
               {/* View Button - Always show for autoAttendanceStatus === 5 */}
-              <div className="w-[8%] py-3 flex items-center justify-center">
+              <div className="py-3 flex items-center justify-center">
                 <AttendanceViewPopover
                   isOpen={isPopoverOpen}
                   onOpenChange={setIsPopoverOpen}
@@ -1236,7 +1351,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
           <>
             {/* Original logic for other statuses */}
             {/* Attendance Visual */}
-            <div className="w-[8%] py-3 flex items-center justify-center">
+            <div className="py-3 flex items-center justify-center">
               {attendanceData.attendances && attendanceData.attendances.length > 0 ? (
                 <Button
                   variant="ghost"
@@ -1252,18 +1367,22 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
             </div>
 
             {/* Effective Hours */}
-            <div className="w-[18%] px-3.5 py-3 flex flex-col items-center justify-center">
+            <div className="px-3.5 py-3 flex flex-col items-center justify-center">
               <span className="text-[13px] font-medium">{effectiveHours}</span>
-              <AttendanceDayBadges attendanceData={attendanceData} t={t} />
+              <AttendanceDayBadges
+                attendanceData={attendanceData}
+                userType={adminData?.userType}
+                t={t}
+              />
             </div>
 
             {/* Gross Hours */}
-            <div className="w-[17%] px-3.5 py-3 flex items-center justify-center">
+            <div className="px-3.5 py-3 flex items-center justify-center">
               <span className="text-[13px] font-medium">{grossHours}</span>
             </div>
 
             {/* Log Button */}
-            <div className="w-[8%] py-3 flex items-center justify-center">
+            <div className="py-3 flex items-center justify-center">
               <AttendanceViewPopover
                 isOpen={isPopoverOpen}
                 onOpenChange={setIsPopoverOpen}

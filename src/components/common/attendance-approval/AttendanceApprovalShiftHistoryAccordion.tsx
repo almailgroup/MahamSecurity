@@ -16,19 +16,22 @@ type Props = {
     formatRequestLabel: (requestNumber: number) => string;
     getTypeLabel: (type?: number) => string;
     currentRequestId?: string;
-    t: (key: string) => string;
+    scrollable?: boolean;
+    t: (key: string, options?: Record<string, unknown>) => string;
 };
 
 export function AttendanceApprovalHistoryTimeline({
     entries,
     formatDateTime,
     formatActionTaken,
+    formatRequestLabel,
     t,
 }: {
     entries: ShiftActionHistoryItem[];
     formatDateTime: (value?: string) => string;
     formatActionTaken: (entry: ShiftActionHistoryItem) => string;
-    t: (key: string) => string;
+    formatRequestLabel?: (requestNumber: number) => string;
+    t: (key: string, options?: Record<string, unknown>) => string;
 }) {
     if (entries.length === 0) {
         return (
@@ -70,6 +73,16 @@ export function AttendanceApprovalHistoryTimeline({
                                 <span>{entry.remark}</span>
                             </p>
                         )}
+                        {entry.linkedFromRequestNumber != null && (
+                            <p className="text-xs text-muted-foreground">
+                                {t("attendance.approval_history_via_request", {
+                                    request:
+                                        formatRequestLabel?.(entry.linkedFromRequestNumber) ??
+                                        entry.linkedFromRequestLabel ??
+                                        `Request ${entry.linkedFromRequestNumber}`,
+                                })}
+                            </p>
+                        )}
                         <p className="text-muted-foreground">
                             {t("attendance.approval_shift_action_changed_by")}{" "}
                             <span className="text-foreground">{entry.performedByName || "-"}</span>
@@ -88,6 +101,7 @@ export default function AttendanceApprovalShiftHistoryAccordion({
     formatRequestLabel,
     getTypeLabel,
     currentRequestId,
+    scrollable = true,
     t,
 }: Props) {
     const defaultOpenId =
@@ -98,7 +112,12 @@ export default function AttendanceApprovalShiftHistoryAccordion({
     const [openId, setOpenId] = useState<string | null>(defaultOpenId);
 
     return (
-        <div className="rounded-md border divide-y max-h-[min(360px,50vh)] overflow-y-auto">
+        <div
+            className={cn(
+                "rounded-md border divide-y",
+                scrollable && "max-h-[min(360px,50vh)] overflow-y-auto"
+            )}
+        >
             {groups.map((group) => {
                 const isOpen = openId === group.approvalRequestId;
                 return (
@@ -145,6 +164,7 @@ export default function AttendanceApprovalShiftHistoryAccordion({
                                     entries={group.entries}
                                     formatDateTime={formatDateTime}
                                     formatActionTaken={formatActionTaken}
+                                    formatRequestLabel={formatRequestLabel}
                                     t={t}
                                 />
                             </div>

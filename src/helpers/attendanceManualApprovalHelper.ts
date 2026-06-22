@@ -1,7 +1,7 @@
 import { AttendanceApprovalStatus, ManualEntryActionType, ManualEntrySource, UserType } from "@/actions/clientCommon";
 import type { AttendanceData } from "@/components/common/attendance/AttendanceListItem";
 import { AttendanceApprovalPayload } from "@/actions/attendanceApprovalAction";
-import { getEffectiveApprovalStatus, getApprovalActorStatus, canUserActOnApproval } from "@/helpers/attendanceApprovalStatusHelper";
+import { getApprovalActorStatus, isCompanyApprovalPending, canUserActOnApproval } from "@/helpers/attendanceApprovalStatusHelper";
 import { getAttendanceApprovalTypeLabel } from "@/helpers/attendanceApprovalTypeHelper";
 import type { ManualAttendanceApprovalRequestSummary } from "@/modals/ManualAttendanceApprovalPromptModal";
 import { getPendingManualEntryRequests } from "@/helpers/manualEntryShiftHelper";
@@ -22,13 +22,10 @@ function isApprovalRequestPending(request?: ApprovalRequestSummary | null): bool
   const siteStatus = request.siteStatus ?? AttendanceApprovalStatus.PENDING;
   const companyStatus = request.companyStatus ?? AttendanceApprovalStatus.PENDING;
 
-  return (
-    getEffectiveApprovalStatus({
-      siteStatus,
-      companyStatus,
-      status: request.status,
-    }) === AttendanceApprovalStatus.PENDING
-  );
+  return isCompanyApprovalPending({
+    siteStatus,
+    companyStatus,
+  });
 }
 
 export function attendanceSessionHasPendingApproval(attendance: AttendanceSession): boolean {
@@ -149,20 +146,15 @@ function mapApprovalRequest(
   request: NonNullable<AttendanceSession["checkInApprovalRequest"]>
 ): ManualAttendanceApprovalRequestSummary {
   const { siteStatus, companyStatus } = getApprovalActorStatus(request);
-  const row = {
-    siteStatus,
-    companyStatus,
-    status: request.status,
-    effectiveStatus: request.status,
-  };
 
   return {
     _id: String(request._id),
     type: request.type,
-    status: request.status,
     siteStatus,
     companyStatus,
-    effectiveStatus: getEffectiveApprovalStatus(row),
+    rejectionActionType: request.rejectionActionType ?? null,
+    penaltyAmount: request.penaltyAmount ?? null,
+    rejectionReason: request.rejectionReason ?? null,
     isManualEntry: request.isManualEntry ?? false,
   };
 }
@@ -199,20 +191,15 @@ export function normalizeManualApprovalRequests(
   return requests.map((request) => {
     const siteStatus = request.siteStatus ?? AttendanceApprovalStatus.PENDING;
     const companyStatus = request.companyStatus ?? AttendanceApprovalStatus.PENDING;
-    const row = {
-      siteStatus,
-      companyStatus,
-      status: request.status ?? AttendanceApprovalStatus.PENDING,
-      effectiveStatus: request.effectiveStatus,
-    };
 
     return {
       _id: String(request._id),
       type: request.type ?? 1,
-      status: request.status ?? AttendanceApprovalStatus.PENDING,
       siteStatus,
       companyStatus,
-      effectiveStatus: getEffectiveApprovalStatus(row),
+      rejectionActionType: request.rejectionActionType ?? null,
+      penaltyAmount: request.penaltyAmount ?? null,
+      rejectionReason: request.rejectionReason ?? null,
       minutesDeviation: request.minutesDeviation,
       graceMinutes: request.graceMinutes,
       isManualEntry: request.isManualEntry ?? true,
@@ -223,8 +210,49 @@ export function normalizeManualApprovalRequests(
 export function collectPendingApprovalRequests(
   attendances?: AttendanceData["attendances"]
 ): ManualAttendanceApprovalRequestSummary[] {
-  return collectAttendanceApprovalRequests(attendances).filter(
-    (request) => request.effectiveStatus === AttendanceApprovalStatus.PENDING
+  return collectAttendanceApprovalRequests(attendances).filter((request) =>
+    isCompanyApprovalPending(request)
+  );
+}
+
+export type PendingApprovalScopeCounts = {
+  sitePending: number;
+  companyAwaiting: number;
+  total: number;
+};
+
+export function collectPendingApprovalScopeCounts(
+  attendances?: AttendanceData["attendances"]
+): PendingApprovalScopeCounts {
+  const requests = collectPendingApprovalRequests(attendances);
+  let sitePending = 0;
+  let companyAwaiting = 0;
+
+  for (const request of requests) {
+    const { siteStatus, companyStatus } = getApprovalActorStatus(request);
+    if (
+      siteStatus === AttendanceApprovalStatus.PENDING &&
+      companyStatus === AttendanceApprovalStatus.PENDING
+    ) {
+      sitePending += 1;
+    } else if (companyStatus === AttendanceApprovalStatus.PENDING) {
+      companyAwaiting += 1;
+    }
+  }
+
+  return { sitePending, companyAwaiting, total: requests.length };
+}
+
+export function collectDayPendingReviewCount(
+  attendanceData: Pick<
+    AttendanceData,
+    "attendances" | "pendingManualEntryRequest" | "pendingManualEntryRequests"
+  >,
+  userType?: number
+): number {
+  return (
+    getPendingManualEntryRequests(attendanceData).length +
+    collectUserActionablePendingApprovalRequests(attendanceData.attendances, userType).length
   );
 }
 

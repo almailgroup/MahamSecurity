@@ -2,6 +2,7 @@ import {
     getAttendanceApprovalDetail,
     ShiftActionConflictItem,
     ShiftActionContextPayload,
+    ShiftActionHistoryGroup,
     ShiftActionHistoryItem,
 } from "@/actions/attendanceApprovalAction";
 import {
@@ -13,6 +14,8 @@ import { isCheckOutApprovalType } from "@/helpers/attendanceApprovalTypeHelper";
 type TranslationFn = (key: string, options?: Record<string, unknown>) => string;
 
 export type ApprovalActionLabelInput = {
+    companyStatus?: number;
+    siteStatus?: number;
     status?: number;
     type?: number;
     rejectionActionType?: number | null;
@@ -50,10 +53,17 @@ export function formatRejectionActionLabel(
 }
 
 export function formatApprovalActionLabel(t: TranslationFn, approval: ApprovalActionLabelInput): string {
-    if (approval.status === AttendanceApprovalStatus.APPROVED) {
+    const companyStatus =
+        approval.companyStatus ??
+        (approval.status === AttendanceApprovalStatus.APPROVED ||
+        approval.status === AttendanceApprovalStatus.REJECTED
+            ? approval.status
+            : AttendanceApprovalStatus.PENDING);
+
+    if (companyStatus === AttendanceApprovalStatus.APPROVED) {
         return t("leave.approved");
     }
-    if (approval.status === AttendanceApprovalStatus.REJECTED) {
+    if (companyStatus === AttendanceApprovalStatus.REJECTED) {
         if (approval.rejectionActionType != null) {
             return formatRejectionActionLabel(
                 t,
@@ -66,7 +76,7 @@ export function formatApprovalActionLabel(t: TranslationFn, approval: ApprovalAc
         }
         return t("leave.rejected");
     }
-    if (approval.siteApprovedAt || approval.companyApprovedAt) {
+    if (approval.siteApprovedAt || approval.siteStatus === AttendanceApprovalStatus.APPROVED) {
         return t("attendance.approval_action_partially_approved");
     }
     if (isCheckOutApprovalType(approval.type)) {
@@ -85,9 +95,10 @@ export function sortDisplayableActionsByRequestOrder(
 export function formatDisplayApprovalActionLabel(t: TranslationFn, input: ApprovalActionLabelInput): string {
     if (
         input.rejectionActionType != null ||
+        input.companyStatus === AttendanceApprovalStatus.APPROVED ||
+        input.companyStatus === AttendanceApprovalStatus.REJECTED ||
         input.status === AttendanceApprovalStatus.APPROVED ||
         input.siteApprovedAt ||
-        input.companyApprovedAt ||
         input.type != null
     ) {
         return formatApprovalActionLabel(t, input);
@@ -149,8 +160,17 @@ export function formatHistoryActionDisplayLabel(
 }
 
 export function formatHistoryActionTakenLabel(t: TranslationFn, entry: ShiftActionHistoryItem): string {
-    const previous = formatHistoryActionDisplayLabel(t, entry, "previous");
-    const next = formatHistoryActionDisplayLabel(t, entry, "new");
+    const previousFromApi =
+        entry.previousActionLabel && entry.previousActionLabel !== "—"
+            ? translateLegacyApprovalActionLabel(t, entry.previousActionLabel)
+            : null;
+    const nextFromApi = entry.newActionLabel
+        ? translateLegacyApprovalActionLabel(t, entry.newActionLabel)
+        : null;
+
+    const previous = previousFromApi ?? formatHistoryActionDisplayLabel(t, entry, "previous");
+    const next = nextFromApi ?? formatHistoryActionDisplayLabel(t, entry, "new");
+
     if (previous && previous !== "—" && previous !== next) {
         return `${previous} → ${next}`;
     }
@@ -161,4 +181,40 @@ export async function loadApprovalShiftContext(approvalRequestId: string) {
     const response = await getAttendanceApprovalDetail(approvalRequestId);
     if (response?.status === 2) return null;
     return (response?.data?.shiftContext as ShiftActionContextPayload | null) ?? null;
+}
+
+export function resolveApprovalRequestActionHistory(
+    approvalRequestId: string | undefined,
+    shiftActionHistoryByRequest?: ShiftActionHistoryGroup[],
+    requestActionHistory?: ShiftActionHistoryItem[]
+): ShiftActionHistoryItem[] {
+    if (!approvalRequestId) {
+        return requestActionHistory ?? [];
+    }
+
+    return (
+        shiftActionHistoryByRequest?.find((group) => group.approvalRequestId === approvalRequestId)
+            ?.entries ??
+        requestActionHistory ??
+        []
+    );
+}
+
+export async function loadApprovalDetailExtras(approvalRequestId: string) {
+    const response = await getAttendanceApprovalDetail(approvalRequestId);
+    if (response?.status === 2) return null;
+
+    const shiftActionHistoryByRequest =
+        (response?.data?.shiftActionHistoryByRequest as ShiftActionHistoryGroup[] | undefined) ?? [];
+    const requestActionHistory = resolveApprovalRequestActionHistory(
+        approvalRequestId,
+        shiftActionHistoryByRequest,
+        (response?.data?.requestActionHistory as ShiftActionHistoryItem[] | undefined) ?? []
+    );
+
+    return {
+        shiftContext: (response?.data?.shiftContext as ShiftActionContextPayload | null) ?? null,
+        requestActionHistory,
+        shiftActionHistoryByRequest,
+    };
 }
