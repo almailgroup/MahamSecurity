@@ -243,7 +243,6 @@ const IncidentReportForm = ({
 
                     if (data?.status === 2) {
                         toast.error(resolveIncidentReportMutationErrorMessage(data, t));
-                        handleApiError(data?.error, setFieldError);
                         setBtnLoading(false);
                         return;
                     }
@@ -579,7 +578,7 @@ export const IncidentReportFormModal = ({
                         ) : submitState.isEditing ? (
                             t("incident_report.update_report")
                         ) : (
-                            t("common.submit")
+                            t("incident_report.add_report")
                         )}
                     </Button>
                 </div>

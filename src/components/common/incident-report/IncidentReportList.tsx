@@ -72,62 +72,134 @@ const IncidentReportViewDetails = ({
     const title = report.title || report.subject || "-";
     const employeeName = report.guard?.name || (typeof report.guardId === "object" ? report.guardId?.name : undefined) || report.user?.name || "-";
 
-    const renderResponseSections = (responses: IncidentReportResponse[] | IncidentReportResponse | undefined, label?: string) => {
-        if (!responses) return null;
-        // Handle both array (new schema) and single object (legacy)
-        const last = Array.isArray(responses)
-            ? (responses.length === 0 ? undefined : responses[responses.length - 1])
-            : responses as IncidentReportResponse;
-        if (!last) return null;
-        const hasResponse =
-            last?.response?.trim() ||
-            (Array.isArray(last?.document) && last.document.length > 0);
-        if (!hasResponse) return null;
+    const renderResponseSections = (
+        responses: IncidentReportResponse[] | IncidentReportResponse | undefined,
+        label?: string
+    ) => {
 
-        const actionLabel =
-            last?.action === undefined || last?.action === null || last?.action === ""
-                ? t("incident_report.status_pending")
-                : getIncidentReportActionLabel(last.action, t);
-        const responseText = last?.response?.trim() || "-";
-        const isClosedAction =
-            String(last?.action).toLowerCase() === "close" ||
-            String(last?.action).toLowerCase() === "closed";
+
+        if (!responses) return null;
+        const responseList = Array.isArray(responses)
+            ? responses
+            : [responses];
+
+        const validResponses = responseList.filter(
+            (item) =>
+                item?.response?.trim() ||
+                (Array.isArray(item?.document) && item.document.length > 0)
+        );
+
+        // Jo koi valid response na hoy to section j na batavo
+        if (validResponses.length === 0) return null;
+
+        if (responseList.length === 0) return null;
 
         return (
-            <div className="bg-white dark:bg-card border border-border rounded-xl p-4 space-y-3">
+            <div className="bg-white dark:bg-card border border-border rounded-xl p-4">
                 {label && (
-                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">{label}</p>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-4">
+                        {label}
+                    </p>
                 )}
-                <div className="grid grid-cols-2 gap-4">
-                    <div className="flex items-start gap-2">
-                        <span className={`mt-0.5 flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center ${isClosedAction ? "bg-green-500" : "bg-orange-400"}`}>
-                            <CheckCircle2 className="w-3.5 h-3.5 text-white" />
-                        </span>
-                        <div>
-                            <p className="text-xs text-muted-foreground">{t("incident_report.action")}</p>
-                            <p className="text-sm font-semibold">{actionLabel}</p>
-                        </div>
-                    </div>
-                    <div className="flex items-start gap-2">
-                        <span className="mt-0.5 flex-shrink-0 w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
-                            <MessageCircle className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-                        </span>
-                        <div>
-                            <p className="text-xs text-muted-foreground">{t("incident_report.response")}</p>
-                            <p className="text-sm font-semibold">{responseText}</p>
-                        </div>
-                    </div>
-                </div>
 
-                {Array.isArray(last?.document) && last.document.length > 0 && (
-                    <div>
-                        <p className="text-xs text-muted-foreground flex items-center gap-1 mb-2">
-                            <Paperclip className="w-3.5 h-3.5" />
-                            {t("incident_report.documents_attachments")} ({last.document.length})
-                        </p>
-                        <IncidentReportViewAttachments documents={last.document} t={t} inline />
-                    </div>
-                )}
+                <div className="space-y-4">
+                    {responseList.map((item, index) => {
+                        const actionLabel =
+                            item?.action === undefined ||
+                                item?.action === null ||
+                                item?.action === ""
+                                ? t("incident_report.status_pending")
+                                : getIncidentReportActionLabel(item.action, t);
+
+                        const isClosedAction =
+                            String(item?.action).toLowerCase() === "close" ||
+                            String(item?.action).toLowerCase() === "closed";
+
+                        const hasResponse =
+                            item?.response?.trim() ||
+                            (Array.isArray(item?.document) &&
+                                item.document.length > 0);
+
+                        if (!hasResponse) return null;
+
+                        return (
+                            <div
+                                key={(item as any)?._id || index}
+                                className="border border-border rounded-lg p-4 space-y-4"
+                            >
+                                {/* Action */}
+                                <div className="flex items-start gap-2">
+                                    <span
+                                        className={`mt-0.5 flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center ${isClosedAction
+                                            ? "bg-green-500"
+                                            : "bg-orange-400"
+                                            }`}
+                                    >
+                                        <CheckCircle2 className="w-3.5 h-3.5 text-white" />
+                                    </span>
+
+                                    <div>
+                                        <p className="text-xs text-muted-foreground">
+                                            {t("incident_report.action")}
+                                        </p>
+
+                                        <p className="text-sm font-semibold">
+                                            {actionLabel}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {/* Response */}
+                                <div className="flex items-start gap-2">
+                                    <span className="mt-0.5 flex-shrink-0 w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+                                        <MessageCircle className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+                                    </span>
+
+                                    <div className="flex-1 min-w-0">
+                                        <p className="text-xs text-muted-foreground">
+                                            {t("incident_report.response")}
+                                        </p>
+
+                                        <p className="text-sm font-semibold break-all whitespace-pre-wrap">
+                                            {item.response || "-"}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {/* Documents */}
+                                {Array.isArray(item.document) &&
+                                    item.document.length > 0 && (
+                                        <div>
+                                            <p className="text-xs text-muted-foreground flex items-center gap-1 mb-2">
+                                                <Paperclip className="w-3.5 h-3.5" />
+                                                {t(
+                                                    "incident_report.documents_attachments"
+                                                )}{" "}
+                                                ({item.document.length})
+                                            </p>
+
+                                            <IncidentReportViewAttachments
+                                                documents={item.document}
+                                                t={t}
+                                                inline
+                                            />
+                                        </div>
+                                    )}
+
+                                {/* Date */}
+                                {(item as any)?.createdAt && (
+                                    <div className="text-xs text-muted-foreground border-t pt-2">
+                                        {formatDateInTimezone(
+                                            (item as any).createdAt,
+                                            companyTimezone,
+                                            "DD MMM YYYY, hh:mm A"
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        );
+                    })}
+                </div>
             </div>
         );
     };
@@ -138,16 +210,27 @@ const IncidentReportViewDetails = ({
             <div className="bg-white dark:bg-card border border-border rounded-xl p-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
                     {employeeName !== "-" && (
-                    <div className="flex items-start gap-3">
+                        <div className="flex items-start gap-3  sm:col-span-2">
+                            <span className="mt-0.5 flex-shrink-0 w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+                                <User className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+                            </span>
+                            <div>
+                                <p className="text-xs text-muted-foreground">{t("notes.employee_name")}</p>
+                                <p className="text-sm font-semibold">{employeeName}</p>
+                            </div>
+                        </div>
+                    )}
+                    <div className="flex items-start gap-3 sm:col-span-2">
                         <span className="mt-0.5 flex-shrink-0 w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
-                            <User className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+                            <FileText className="w-4 h-4 text-slate-500 dark:text-slate-400" />
                         </span>
                         <div>
-                            <p className="text-xs text-muted-foreground">{t("notes.employee_name")}</p>
-                            <p className="text-sm font-semibold">{employeeName}</p>
+                            <p className="text-xs text-muted-foreground">{t("incident_report.title")}</p>
+                            <p className="text-sm font-semibold truncate max-w-full">
+                                {title}
+                            </p>
                         </div>
                     </div>
-                    )}
 
                     <div className="flex items-start gap-3">
                         <span className="mt-0.5 flex-shrink-0 w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
@@ -163,15 +246,6 @@ const IncidentReportViewDetails = ({
                         </div>
                     </div>
 
-                    <div className="flex items-start gap-3">
-                        <span className="mt-0.5 flex-shrink-0 w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
-                            <FileText className="w-4 h-4 text-slate-500 dark:text-slate-400" />
-                        </span>
-                        <div>
-                            <p className="text-xs text-muted-foreground">{t("incident_report.title")}</p>
-                            <p className="text-sm font-semibold">{title}</p>
-                        </div>
-                    </div>
 
                     <div className="flex items-start gap-3">
                         <span className="mt-0.5 flex-shrink-0 w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
@@ -189,7 +263,9 @@ const IncidentReportViewDetails = ({
                         </span>
                         <div>
                             <p className="text-xs text-muted-foreground">{t("shifting.description")}</p>
-                            <p className="text-sm font-semibold">{report.description || "-"}</p>
+                            <p className="text-sm font-semibold break-words whitespace-pre-wrap">
+                                {report.description || "-"}
+                            </p>
                         </div>
                     </div>
 
@@ -217,7 +293,7 @@ const IncidentReportViewDetails = ({
                     </div>
                 )}
             </div>
-            {reportType !== IncidentReportType.SITE && renderResponseSections(report.siteResponse, t("incident_report.site_response"))}
+            {renderResponseSections(report.siteResponse, t("incident_report.site_response"))}
             {renderResponseSections(report.companyResponse, t("incident_report.company_response"))}
 
         </div>
@@ -329,21 +405,21 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
 
     const editReportContext = editReport
         ? {
-              companyId:
-                  typeof editReport.companyId === "string"
-                      ? editReport.companyId
-                      : editReport.companyId?._id,
-              company:
-                  editReport.company ??
-                  (editReport.companyId && typeof editReport.companyId === "object"
-                      ? {
-                            _id: editReport.companyId._id,
-                            name: editReport.companyId.name,
-                            companyId: editReport.companyId._id,
-                            companyName: editReport.companyId.name,
-                        }
-                      : undefined),
-          }
+            companyId:
+                typeof editReport.companyId === "string"
+                    ? editReport.companyId
+                    : editReport.companyId?._id,
+            company:
+                editReport.company ??
+                (editReport.companyId && typeof editReport.companyId === "object"
+                    ? {
+                        _id: editReport.companyId._id,
+                        name: editReport.companyId.name,
+                        companyId: editReport.companyId._id,
+                        companyName: editReport.companyId.name,
+                    }
+                    : undefined),
+        }
         : null;
 
     const companyId = resolveSiteCompanyId(adminData, siteDetails, editReportContext, profileData);
@@ -534,32 +610,32 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
         },
         ...(!isSiteUser
             ? [
-                  {
-                      accessorKey: "site.name",
-                      header: t("site.site_name"),
-                      cell: ({ row }: { row: { original: IncidentReportPayload } }) => (
-                          <div>{row.original.site?.name || row.original.siteId?.name || "-"}</div>
-                      ),
-                  } as ColumnDef<IncidentReportPayload>,
-              ]
+                {
+                    accessorKey: "site.name",
+                    header: t("site.site_name"),
+                    cell: ({ row }: { row: { original: IncidentReportPayload } }) => (
+                        <div>{row.original.site?.name || row.original.siteId?.name || "-"}</div>
+                    ),
+                } as ColumnDef<IncidentReportPayload>,
+            ]
             : []),
         ...(reportType === IncidentReportType.GUARD
             ? [
-                  {
-                      accessorKey: "guard.name",
-                      header: t("notes.employee_name"),
-                      cell: ({ row }: { row: { original: IncidentReportPayload } }) => (
-                          <div>
-                              {row.original.guard?.name ||
-                                  (typeof row.original.guardId === "object"
-                                      ? (row.original.guardId as any)?.name
-                                      : undefined) ||
-                                  row.original.user?.name ||
-                                  "-"}
-                          </div>
-                      ),
-                  } as ColumnDef<IncidentReportPayload>,
-              ]
+                {
+                    accessorKey: "guard.name",
+                    header: t("notes.employee_name"),
+                    cell: ({ row }: { row: { original: IncidentReportPayload } }) => (
+                        <div>
+                            {row.original.guard?.name ||
+                                (typeof row.original.guardId === "object"
+                                    ? (row.original.guardId as any)?.name
+                                    : undefined) ||
+                                row.original.user?.name ||
+                                "-"}
+                        </div>
+                    ),
+                } as ColumnDef<IncidentReportPayload>,
+            ]
             : []),
 
         {
@@ -590,23 +666,23 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
         },
         ...(reportType !== IncidentReportType.SITE
             ? [
-                  {
-                      id: "siteStatus",
-                      accessorFn: (row: IncidentReportPayload) => {
-                          const raw = row.siteResponse;
-                          const last = Array.isArray(raw) ? raw[raw.length - 1] : (raw as any);
-                          return last?.action ?? "";
-                      },
-                      header: t("incident_report.site_status"),
-                      enableSorting: true,
-                      cell: ({ row }: { row: { original: IncidentReportPayload } }) => {
-                          const raw = row.original.siteResponse;
-                          const last = Array.isArray(raw) ? raw[raw.length - 1] : (raw as any);
-                          const statusInfo = getIncidentReportStatusInfo(last?.action, t);
-                          return <Badge variant={statusInfo.variants as any}>{statusInfo.label}</Badge>;
-                      },
-                  } as ColumnDef<IncidentReportPayload>,
-              ]
+                {
+                    id: "siteStatus",
+                    accessorFn: (row: IncidentReportPayload) => {
+                        const raw = row.siteResponse;
+                        const last = Array.isArray(raw) ? raw[raw.length - 1] : (raw as any);
+                        return last?.action ?? "";
+                    },
+                    header: t("incident_report.site_status"),
+                    enableSorting: true,
+                    cell: ({ row }: { row: { original: IncidentReportPayload } }) => {
+                        const raw = row.original.siteResponse;
+                        const last = Array.isArray(raw) ? raw[raw.length - 1] : (raw as any);
+                        const statusInfo = getIncidentReportStatusInfo(last?.action, t);
+                        return <Badge variant={statusInfo.variants as any}>{statusInfo.label}</Badge>;
+                    },
+                } as ColumnDef<IncidentReportPayload>,
+            ]
             : []),
         {
             id: "companyStatus",
@@ -668,14 +744,14 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
                                             <MessageSquareText className="w-4 h-4" />
                                             <span className="ml-1 hidden sm:inline">
                                                 {hasResponse
-                                                    ? t("incident_report.edit_response")
+                                                    ? t("incident_report.edit_report")
                                                     : t("incident_report.add_response")}
                                             </span>
                                         </Button>
                                     </TooltipTrigger>
                                     <TooltipContent>
                                         {hasResponse
-                                            ? t("incident_report.edit_response")
+                                            ? t("incident_report.edit_report")
                                             : t("incident_report.add_response")}
                                     </TooltipContent>
                                 </Tooltip>
