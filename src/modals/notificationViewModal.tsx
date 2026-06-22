@@ -6,6 +6,8 @@ import { X } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { formatTime } from "@/components/common/NotificationDropdown";
+import { getNotificationDescription } from "@/helpers/notificationMessageHelper";
+import { useAuthStore } from "@/hooks/useAuthStore";
 import { NotificationType, UserType } from "@/actions/clientCommon";
 
 const taskStatusMap: Record<number, string> = {
@@ -22,6 +24,8 @@ interface Props {
 }
 
 const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) => {
+   const useStore = useAuthStore();
+   const { adminData } = useStore();
    // console.log({ notificationData });
    const statusCode = notificationData?.taskStatus || notificationData?.scheduledTask?.status;
    const statusText = taskStatusMap[statusCode] || "Updated";
@@ -469,6 +473,27 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
       }
    };
 
+   const renderAttendanceApprovalContent = () => (
+      <>
+         <div className="flex">
+            <div className="text-sm font-medium w-1/2 text-muted">{t("notification.sender")}</div>
+            <div className="w-1/2">{notificationData?.sender?.name ?? "-"}</div>
+         </div>
+         <div className="flex">
+            <div className="text-sm font-medium w-1/2 text-muted">{t("notification.message")}</div>
+            <div className="w-1/2">
+               {getNotificationDescription(notificationData, t, adminData?.userType) || notificationData?.message || "-"}
+            </div>
+         </div>
+         <div className="flex">
+            <div className="text-sm font-medium w-1/2 text-muted">{t("notification.createdAt")}</div>
+            <div className="w-1/2">
+               {formatTime(notificationData?.createdAt)}{" "}
+               <span>{moment(notificationData?.createdAt).format("MMMM D, YYYY")}</span>
+            </div>
+         </div>
+      </>
+   );
    const renderProfileUpdateContent = () => {
       return (
          <>
@@ -517,6 +542,16 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
             return t("notification.support_ticket_created_details");
          case NotificationType.SUPPORT_TICKET_CLOSED:
             return t("notification.support_ticket_closed_details");
+         case NotificationType.ATTENDANCE_APPROVAL_REQUEST:
+            return t("notification.attendance_approval_request_details");
+         case NotificationType.ATTENDANCE_APPROVAL_GRANTED:
+            return t("notification.attendance_approval_granted_details");
+         case NotificationType.MANUAL_ENTRY_REQUEST:
+            return t("notification.manual_entry_request_details");
+         case NotificationType.MANUAL_ENTRY_APPROVED:
+            return t("notification.manual_entry_approved_details");
+         case NotificationType.MANUAL_ENTRY_REJECTED:
+            return t("notification.manual_entry_rejected_details");
          case NotificationType.PROFILE_UPDATE_REQUESTED:
             return t("notification.profile_update_requested_details");
          case NotificationType.PROFILE_UPDATE_APPROVED:
@@ -555,6 +590,13 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
             return renderSupportTicketCreatedContent();
          case NotificationType.SUPPORT_TICKET_CLOSED:
             return renderSupportTicketClosedContent();
+         case NotificationType.ATTENDANCE_APPROVAL_REQUEST:
+         case NotificationType.ATTENDANCE_APPROVAL_GRANTED:
+            return renderAttendanceApprovalContent();
+         case NotificationType.MANUAL_ENTRY_REQUEST:
+         case NotificationType.MANUAL_ENTRY_APPROVED:
+         case NotificationType.MANUAL_ENTRY_REJECTED:
+            return renderAttendanceApprovalContent();
          case NotificationType.PROFILE_UPDATE_REQUESTED:
          case NotificationType.PROFILE_UPDATE_APPROVED:
          case NotificationType.PROFILE_UPDATE_REJECTED:

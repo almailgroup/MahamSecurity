@@ -8,7 +8,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
 import { handleApiError } from "@/lib/validation";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { convertToArabicNumerals } from "@/utils/numeralUtils";
+import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { EyeIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -125,7 +125,7 @@ export default function GuardNotesList({ t, lng, webUser }: { t: (key: string) =
       accessorKey: "id",
       header: t("guard_module.id"),
       cell: ({ row }) => (
-        <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
+        <div>{formatTableRowIndex(row.index, limit, currentPage, lng)}</div>
       ),
     },
     {
