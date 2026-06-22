@@ -221,3 +221,19 @@ export enum IsSiteTransfer {
   NO = 0,
   YES = 1,
 }
+
+export enum CompanyLeaveTypeStatus {
+  INACTIVE = 0,
+  ACTIVE = 1,
+}
+
+export enum CompanyLeavePaidType {
+  UNPAID = 0,
+  PAID = 1,
+}
+
+export enum CompanyLeaveYearType {
+  CALENDAR = "calendar",
+  FINANCIAL = "financial",
+  ANNIVERSARY = "anniversary",
+}

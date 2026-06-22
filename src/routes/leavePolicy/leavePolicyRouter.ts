@@ -10,7 +10,7 @@ import { checkUserPermissionMiddleware } from "../../middlewares/userPermission"
 const leavePolicyRoutesArray: RouteProps[] = [
     {
         method: "post",
-        path: "/add-leave-policy",
+        path: "/add-leave-policy1",
         handler: leavePolicyController.createLeavePolicy,
         validation: validation("leavePolicyValidator"),
         middleware: [
@@ -20,7 +20,7 @@ const leavePolicyRoutesArray: RouteProps[] = [
     },
     {
         method: "get",
-        path: "/get-leave-policy",
+        path: "/get-leave-policy1",
         handler: leavePolicyController.getLeavePolicy,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD]),
