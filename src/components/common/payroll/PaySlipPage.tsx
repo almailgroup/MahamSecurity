@@ -384,11 +384,9 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
                         {/* Enhanced description with better styling */}
                         <p className="text-gray-600 dark:text-gray-300 text-center max-w-md mx-auto leading-relaxed relative z-10">
                           {!paySlipData?.isEligibleForSalary &&
-                            paySlipData?.salarySetting?.days &&
                             paySlipData?.deletedDayOfMonth
                             ? t("salary.guard_deleted_before_minimum_days", {
-                              deletedDayOfMonth: paySlipData.deletedDayOfMonth,
-                              requiredDays: paySlipData.salarySetting.days,
+                              deletedDayOfMonth: paySlipData.deletedDayOfMonth
                             })
                             : t("salary.payslip_will_be_generated_once_salary_is_released")}
                         </p>
