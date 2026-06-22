@@ -338,7 +338,7 @@ export const sendPayslipByEmail = async (payload: ReleaseSalaryPayload) => {
 export interface GuardPaymentItem {
   id: string;
   bonus?: number;
-  overTime?: number;
+  penaltyDeductions?: number;
 }
 export interface updateBonusOvertimePayload {
   month: number;
@@ -369,7 +369,7 @@ export interface updateSalaryPayload {
 
 export async function updateSalary(payload: updateSalaryPayload) {
   try {
-    const response = await createAxiosPrivate().post(ADMIN_API_URL.updateSalary, payload);
+    const response = await createAxiosPrivate().post(ADMIN_API_URL.calculateSalary, payload);
     const responseDataObject: DataResponse = response.data;
     return responseDataObject;
   } catch (error: any) {
