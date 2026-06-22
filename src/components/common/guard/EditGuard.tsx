@@ -15,7 +15,6 @@ import {
     citiesList,
     getGuardByIdApi,
     editGuardApi,
-    getGuardTypeList,
     UpdateGuardPayload,
 } from "@/actions/authAction";
 import {
@@ -43,11 +42,14 @@ import { sanitizeWeekOffDays } from "@/lib/weekOffDays";
 import { GuardExtendedFormFields } from "@/components/common/guard/GuardExtendedFormFields";
 import { GuardNationalityField } from "@/components/common/guard/GuardNationalityField";
 import { GuardJoinWeekoffRow } from "@/components/common/guard/GuardJoinWeekoffRow";
+import { GuardLeavePolicyField } from "@/components/common/guard/GuardLeavePolicyField";
+import { useGuardFormPrerequisites } from "@/components/common/guard/useGuardFormPrerequisites";
 import { GuardJoinDateField } from "@/components/common/guard/GuardJoinDateField";
 import { GuardSelfieReminderField } from "@/components/common/guard/GuardSelfieReminderField";
 import {
     GUARD_PAIRED_FIELD_LABEL_CLASS,
     GUARD_PAIRED_ROW_CLASS,
+    GUARD_JOIN_WEEKOFF_ROW_CLASS,
 } from "@/components/common/guard/guardFormFieldLayout";
 import { GuardAddressLocationFields } from "@/components/common/guard/GuardAddressLocationFields";
 import { validateGuardProfileImageFile } from "@/components/common/guard/guardProfileImageValidation";
@@ -64,6 +66,7 @@ import {
 import {
     blockSpaceKeyDown,
     clearGuardFieldError,
+    clearGuardFieldErrorState,
     coerceGuardFieldErrorMessage,
     createGuardFieldBlurHandler,
     createGuardFormSubmitHandler,
@@ -86,7 +89,6 @@ import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
 import FileUploader from "@/components/ui/FileUploader";
 import IconPdf from "@/components/icons/IconPdf";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
-import { sitesList } from "@/actions/siteAction";
 import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
@@ -170,22 +172,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         [attendanceSetting]
     );
 
-    const { data: siteOptions = [], isLoading: isSiteLoading } = useQuery(
-        useMemo(() => ["sitesForEditGuard", userType], [userType]),
-        async () => {
-            const response = await sitesList({ page: 1, limit: 500, isPermission: true });
-            if (response?.status === 2) {
-                handleApiError(response);
-                return [];
-            }
-            return (response.data as { _id: string; name: string; isActive?: number }[]) ?? [];
-        },
-        {
-            enabled: showSiteSelect,
-            refetchOnWindowFocus: false,
-            staleTime: 60_000,
-        }
-    );
+    const { prerequisites } = useGuardFormPrerequisites();
+    const guardTypeOptions = prerequisites?.guardTypes ?? [];
+    const siteOptions = prerequisites?.sites ?? [];
+    const leavePolicyOptions = prerequisites?.leavePolicies ?? [];
 
     const [profileImageFile, setProfileImageFile] = useState<File | null>(null);
     const [profileImagePreview, setProfileImagePreview] = useState<string | null>(null);
@@ -393,11 +383,15 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     ? guardData.guard.experience
                     : "",
             siteId: guardData?.guard?.siteId ?? "",
+            leavePolicyId:
+                guardData?.guard?.leavePolicyId ??
+                guardData?.leavePolicyDetails?._id ??
+                "",
             selfieReminderInterval: guardData?.guard?.selfieReminderInterval ?? 30,
         },
         validateOnMount: false,
         validateOnBlur: true,
-        validateOnChange: true,
+        validateOnChange: submitAttempted,
         validate: async (values) => {
             const schemaErrors = await createGuardFormValidator(updateGuardSchema, t)(values);
             // Merge persisted backend errors; schema errors take priority for the same field
@@ -480,6 +474,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     civilId: values.civilId?.trim() || undefined,
                     passportExpiryDate: values.passportExpiryDate ?? null,
                     siteId: values.siteId?.trim() || null,
+                    leavePolicyId: values.leavePolicyId?.trim() || null,
                     height: values.height?.trim() || undefined,
                     weight: values.weight?.trim() || undefined,
                     guardNumber:
@@ -538,6 +533,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         validateForm,
         values,
         errors,
+        touched,
     } = formik;
 
     const handleFromDateChange = (date: Date | undefined) => {
@@ -599,8 +595,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     );
 
     const getFieldErrorClass = useCallback(
-        (fieldName: string) => getGuardFieldErrorClass(errors, fieldName, submitAttempted),
-        [errors, submitAttempted]
+        (fieldName: string) => getGuardFieldErrorClass(errors, fieldName, submitAttempted, touched as unknown as Record<string, boolean | undefined>),
+        [errors, submitAttempted, touched]
     );
 
     const adultMaxBirthDate = useMemo(() => getAdultMaxBirthDate(), []);
@@ -815,34 +811,28 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         }
     );
 
-    const {
-        data: guardTypeData,
-        isFetching,
-        isLoading: isGuardTypeLoading,
-        refetch,
-    } = useQuery(
-        ["guardTypeList"],
-        async () => {
-            const response = await getGuardTypeList({ page: 1, limit: 500, isPermission: true });
-            if (response?.status == 2) {
-                handleApiError(response);
-            }
-            return response;
-        },
-        {
-            enabled: true,
-            refetchOnWindowFocus: false,
-        }
-    );
-    console.log(guardTypeData);
-
     useEffect(() => {
         if (!values.guardType) {
             if (guardData?.guardType?._id) {
                 setFieldValue("guardType", guardData.guardType._id);
             }
         }
-    }, [guardData?.guardType?._id, guardTypeData?.data, values.guardType, setFieldValue]);
+    }, [guardData?.guardType?._id, values.guardType, setFieldValue]);
+
+    useEffect(() => {
+        if (!values.leavePolicyId) {
+            const existingLeavePolicyId =
+                guardData?.guard?.leavePolicyId ?? guardData?.leavePolicyDetails?._id;
+            if (existingLeavePolicyId) {
+                setFieldValue("leavePolicyId", String(existingLeavePolicyId));
+            }
+        }
+    }, [
+        guardData?.guard?.leavePolicyId,
+        guardData?.leavePolicyDetails?._id,
+        values.leavePolicyId,
+        setFieldValue,
+    ]);
 
     useEffect(() => {
         if (guardData?.guardDocuments && guardData.guardDocuments.length > 0) {
@@ -1017,6 +1007,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         clearGuardFieldError(setFieldError, "siteId");
         setFieldTouched("nationality", false, false);
         setFieldTouched("siteId", false, false);
+        setFieldTouched("mobile", false, false);
 
         setSameAsCurrent(guardData?.guard?.isPresentSameAsPermanent ?? false);
 
@@ -1272,22 +1263,35 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                         field={{
                                                             name: "mobile",
                                                             value: values.mobile || guardData?.mobile || "",
-                                                            onChange: (value: string) =>
-                                                                handleGuardFieldValueChange({
-                                                                    field: "mobile",
+                                                            onChange: (value: string) => {
+                                                                const isBackendError =
+                                                                    backendErrorsRef.current &&
+                                                                    "mobile" in backendErrorsRef.current;
+                                                                setFieldValue(
+                                                                    "mobile",
                                                                     value,
-                                                                    setFieldValue,
-                                                                    setFieldError,
-                                                                    setErrors,
-                                                                    errors,
-                                                                    backendErrors: backendErrorsRef.current,
-                                                                    setFieldTouched,
-                                                                    validateField,
-                                                                }),
+                                                                    submitAttempted && !isBackendError
+                                                                );
+                                                                if (isBackendError && backendErrorsRef.current) {
+                                                                    setFieldError(
+                                                                        "mobile",
+                                                                        backendErrorsRef.current.mobile
+                                                                    );
+                                                                } else {
+                                                                    clearGuardFieldErrorState({
+                                                                        field: "mobile",
+                                                                        setFieldError,
+                                                                        setErrors,
+                                                                        errors,
+                                                                    });
+                                                                }
+                                                            },
                                                             onBlur: () => setFieldTouched("mobile", true),
                                                         }}
                                                     />
-                                                <ErrorMessage name="mobile" component="span" className="pt-1 text-red-600 text-sm" />
+                                                {(submitAttempted || touched.mobile) && errors.mobile && (
+                                                    <span className="pt-1 text-red-600 text-sm">{errors.mobile}</span>
+                                                )}
                                             </div>
                                             <div data-guard-field="guardType">
                                                 <label htmlFor="guardType" className="block text-sm font-medium mb-1.5">
@@ -1309,7 +1313,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                             validateField,
                                                         });
                                                     }}
-                                                    disabled={isGuardTypeLoading}
+                                                    disabled={false}
                                                 >
                                                     <SelectTrigger className="input-class text-muted h-10 text-sm w-full">
                                                         <SelectValue placeholder={t("guard_module.select_guard_type")} />
@@ -1317,8 +1321,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                     <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_guard_type") || "Search guard type..."}>
                                                         {(() => {
                                                             const typeMap = new Map<string, { _id: string; title: string }>();
-                                                            const activeTypes = guardTypeData?.data ? guardTypeData.data.filter((pkg: any) => pkg.isActive == 1) : [];
-                                                            activeTypes.forEach((pkg: any) => {
+                                                            guardTypeOptions.forEach((pkg) => {
                                                                 typeMap.set(pkg._id, { _id: pkg._id, title: pkg.title });
                                                             });
 
@@ -1427,14 +1430,44 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             <ErrorMessage name="weight" component="span" className="pt-1 text-red-500 text-md" />
                                         </div>
 
-                                        <GuardJoinWeekoffRow
-                                            t={t}
-                                            weekOffDays={values.weekOffDays}
-                                            onWeekOffDaysChange={(next) => {
-                                                setFieldValue("weekOffDays", next);
-                                                markGuardFieldTouched(setFieldTouched, "weekOffDays");
-                                            }}
-                                        />
+                                        <div className={GUARD_JOIN_WEEKOFF_ROW_CLASS}>
+                                            <GuardJoinWeekoffRow
+                                                t={t}
+                                                layoutClassName=""
+                                                weekOffDays={values.weekOffDays}
+                                                onWeekOffDaysChange={(next) => {
+                                                    setFieldValue("weekOffDays", next);
+                                                    markGuardFieldTouched(setFieldTouched, "weekOffDays");
+                                                }}
+                                            />
+                                            <GuardLeavePolicyField
+                                                t={t}
+                                                value={values.leavePolicyId ?? ""}
+                                                options={leavePolicyOptions}
+                                                errorClassName={getFieldErrorClass("leavePolicyId")}
+                                                currentPolicy={
+                                                    guardData?.leavePolicyDetails
+                                                        ? {
+                                                              _id: guardData.leavePolicyDetails._id,
+                                                              policyName: guardData.leavePolicyDetails.policyName,
+                                                          }
+                                                        : null
+                                                }
+                                                onValueChange={(value) => {
+                                                    handleGuardFieldValueChange({
+                                                        field: "leavePolicyId",
+                                                        value,
+                                                        setFieldValue,
+                                                        setFieldError,
+                                                        setErrors,
+                                                        errors,
+                                                        backendErrors: backendErrorsRef.current,
+                                                        setFieldTouched,
+                                                        validateField,
+                                                    });
+                                                }}
+                                            />
+                                        </div>
 
                                         <div className={GUARD_PAIRED_ROW_CLASS}>
                                             <GuardJoinDateField
@@ -1469,7 +1502,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                                 validateField,
                                                             });
                                                         }}
-                                                        disabled={isSiteLoading}
+                                                        disabled={false}
                                                     >
                                                         <SelectTrigger
                                                             className={cn(
@@ -1478,11 +1511,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                             )}
                                                         >
                                                             <SelectValue
-                                                                placeholder={
-                                                                    isSiteLoading
-                                                                        ? t("common.loading")
-                                                                        : t("guard_module.select_site")
-                                                                }
+                                                                placeholder={t("guard_module.select_site")}
                                                             />
                                                         </SelectTrigger>
                                                         <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_site") || "Search site..."}>
