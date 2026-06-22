@@ -249,6 +249,11 @@ const salarySchema = new Schema(
       required: true,
       default: false,
     },
+    isUpdateOnce: {
+      type: Boolean,
+      required: false,
+      default: false,
+    },
     notes: {
       type: String,
     },
