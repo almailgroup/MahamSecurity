@@ -13,6 +13,8 @@ import leavePolicyValidator from "./leavePolicy/leavePolicyValidator";
 import leaveSettingValidator from "./leaveSetting/leaveSettingValidator";
 import leaveValidator from "./leave/leaveValidator";
 import attendanceValidator from "./attendance/attendanceValidator";
+import attendanceApprovalValidator from "./attendance/attendanceApprovalValidator";
+import manualEntryValidator from "./attendance/manualEntryValidator";
 import holidaySettingValidator from "./holiday/holidaySettingValidator";
 import availabilitySettingValidator from "./availability/availabilitySettingValidator";
 import sosValidator from "./sos/sosValidator";
@@ -29,6 +31,7 @@ import cmsValidator from "./cms/cmsValidator";
 import settingValidator from "./setting/settingValidator";
 import profileUpdateRequestValidator from "./profileUpdateRequest/profileUpdateRequestValidator";
 import incidentReportValidator from "./incidentReport/incidentReportValidator";
+import companyLeavePolicyValidator from "./companyLeavePolicy/companyLeavePolicyValidator";
 
 export default {
   // User auth validator
@@ -105,6 +108,12 @@ export default {
   selfieVerificationValidator: attendanceValidator.selfieVerificationValidator,
   manualAttendanceUpdateValidator: attendanceValidator.manualAttendanceUpdateValidator,
   manualAttendanceCreateValidator: attendanceValidator.manualAttendanceCreateValidator,
+  manualAttendanceTimesValidator: attendanceValidator.manualAttendanceTimesValidator,
+  approveAttendanceApprovalValidator: attendanceApprovalValidator.approveAttendanceApprovalValidator,
+  rejectAttendanceApprovalValidator: attendanceApprovalValidator.rejectAttendanceApprovalValidator,
+  approveManualEntryRequestValidator: manualEntryValidator.approveManualEntryRequestValidator,
+  rejectManualEntryRequestValidator: manualEntryValidator.rejectManualEntryRequestValidator,
+  cancelManualEntryRequestValidator: manualEntryValidator.cancelManualEntryRequestValidator,
 
   //holiday validator
   holidaySettingValidator: holidaySettingValidator.holidaySettingValidator,
@@ -122,6 +131,7 @@ export default {
   ReleaseBulkSalaryValidator: payrollValidator.ReleaseBulkSalaryValidator,
   updateSalaryValidator: payrollValidator.updateSalaryValidator,
   updateOvertimeBonusValidator: payrollValidator.updateOvertimeBonusValidator,
+  calculateSalaryValidator: payrollValidator.calculateSalaryValidator,
 
   //sos validator
   sosAlertValidator: sosValidator.sosAlertValidator,
@@ -143,7 +153,7 @@ export default {
   updateRoleValidator: roleValidator.updateRoleValidator,
   subAdminRoleValidator: roleValidator.subAdminRoleValidator,
   updatedsubAdminRoleValidator: roleValidator.updatedsubAdminRoleValidator,
-  
+
   //support ticket validator
   createTicketValidator: supportTicketValidator.createTicketValidator,
   sendMessageValidator: supportTicketValidator.sendMessageValidator,
@@ -170,4 +180,7 @@ export default {
   updateCompanyIncidentResponseValidator: incidentReportValidator.updateCompanyIncidentResponseValidator,
   addSiteIncidentResponseValidator: incidentReportValidator.addSiteIncidentResponseValidator,
   updateSiteIncidentResponseValidator: incidentReportValidator.updateSiteIncidentResponseValidator,
+
+  // company leave policy validator
+  companyLeavePolicyValidator: companyLeavePolicyValidator.companyLeavePolicyValidator,
 };

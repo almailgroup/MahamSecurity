@@ -9,13 +9,6 @@ interface BankDetails {
   swiftCode: string;
 }
 
-interface Leaves {
-  paid: number;
-  unpaid: number;
-  compOffs: number;
-  floater: number;
-}
-
 export interface ISalary extends Document {
   guard: mongoose.Types.ObjectId;
   company: mongoose.Types.ObjectId;
@@ -37,9 +30,14 @@ export interface ISalary extends Document {
   overTimeWage: number;
   overtimeMinutes: number;
   isOvertimeUpdated: boolean;
+  isBonusUpdate: boolean;
+  isPenaltyUpdate: boolean;
+  isLeaveUpdate: boolean;
+  isAttendanceUpdate: boolean;
   overtimeAmount: number;
   leaveDeductions: number;
-  leaves: Leaves;
+  absentDeductions: number;
+  penaltyDeductions: number;
   bankDetails: BankDetails;
   bonus: number;
   taxAmount: number;
@@ -51,6 +49,7 @@ export interface ISalary extends Document {
   isEmailSent: boolean;
   notes?: string;
   isDeleted: number;
+  isUpdateOnce: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -67,21 +66,6 @@ const BankDetailsSchema = new Schema<BankDetails>({
   },
   swiftCode: {
     type: String,
-  },
-});
-
-const LeavesSchema = new Schema<Leaves>({
-  paid: {
-    type: Number,
-  },
-  unpaid: {
-    type: Number,
-  },
-  compOffs: {
-    type: Number,
-  },
-  floater: {
-    type: Number,
   },
 });
 
@@ -193,6 +177,26 @@ const salarySchema = new Schema(
       required: true,
       default: false,
     },
+    isBonusUpdate: {
+      type: Boolean,
+      required: true,
+      default: false,
+    },
+    isPenaltyUpdate: {
+      type: Boolean,
+      required: true,
+      default: false,
+    },
+    isLeaveUpdate: {
+      type: Boolean,
+      required: true,
+      default: false,
+    },
+    isAttendanceUpdate: {
+      type: Boolean,
+      required: true,
+      default: false,
+    },
     overtimeAmount: {
       type: Number,
       required: true,
@@ -205,8 +209,17 @@ const salarySchema = new Schema(
       default: 0,
       set: roundTo2,
     },
-    leaves: {
-      type: LeavesSchema,
+    absentDeductions: {
+      type: Number,
+      required: true,
+      default: 0,
+      set: roundTo2,
+    },
+    penaltyDeductions: {
+      type: Number,
+      required: true,
+      default: 0,
+      set: roundTo2,
     },
     taxAmount: {
       type: Number,
@@ -247,6 +260,11 @@ const salarySchema = new Schema(
     isEmailSent: {
       type: Boolean,
       required: true,
+      default: false,
+    },
+    isUpdateOnce: {
+      type: Boolean,
+      required: false,
       default: false,
     },
     notes: {

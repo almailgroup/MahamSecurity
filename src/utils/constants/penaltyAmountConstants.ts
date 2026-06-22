@@ -1,0 +1,1 @@
+export const PENALTY_AMOUNT_MAX = 99999.99;

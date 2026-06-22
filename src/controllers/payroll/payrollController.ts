@@ -430,8 +430,6 @@ const getMonthlyAttendanceSummaryData = async (
               basicWage: 1,
               grossWage: 1,
               netWage: 1,
-              hourlyWage: 1,
-              overTimeWage: 1,
               bankDetails: 1,
             },
           },
@@ -574,9 +572,7 @@ const getMonthlyAttendanceSummaryData = async (
                 },
               ],
             },
-            {
-              $gte: [{ $dayOfMonth: "$guard.deletedAt" }, { $ifNull: ["$salarySetting.days", 0] }],
-            },
+            true, // If deleted in selected month, treat as eligible (days condition removed)
             true, // If not deleted in selected month, treat as eligible
           ],
         },
@@ -1034,12 +1030,7 @@ const getMonthlyAttendanceSummaryData = async (
                   0,
                 ],
               },
-              hourlyRate: {
-                $multiply: [
-                  { $ifNull: ["$payrollSetting.hourlyWage", 0] },
-                  { $ifNull: ["$payrollSetting.overTimeWage", 1] },
-                ],
-              },
+              hourlyRate: 0,
             },
             in: {
               totalWage: { $round: ["$$totalWage", 2] },
@@ -1858,6 +1849,7 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
               $project: {
                 overtimeMinutes: 1,
                 bonus: 1,
+                penaltyDeductions: 1,
                 isSalaryGiven: 1,
                 isEmailSent: 1,
                 bankDetails: 1,
@@ -1887,8 +1879,6 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
             {
               $project: {
                 _id: 1,
-                hourlyWage: 1,
-                overTimeWage: 1,
                 bankDetails: 1,
               },
             },
@@ -2119,6 +2109,8 @@ const formatSalaryResponse = (
     presentDaysWage,
     overtimeAmount,
     leaveDeductions,
+    absentDeductions,
+    penaltyDeductions,
     taxAmount,
     finalSalary,
     isSalaryGiven,
@@ -2170,8 +2162,6 @@ const formatSalaryResponse = (
       basicWage: basicWage || payrollSetting.basicWage,
       grossWage: grossWage || payrollSetting.grossWage,
       netWage: netWage || payrollSetting.netWage,
-      hourlyWage: hourlyWage || payrollSetting.hourlyWage,
-      overTimeWage: overTimeWage || payrollSetting.overTimeWage,
       bankDetails: bankDetails || payrollSetting.bankDetails,
     },
     summary: {
@@ -2190,6 +2180,9 @@ const formatSalaryResponse = (
       presentDaysWage,
       overTimeAmount: overtimeAmount,
       unpaidLeaveCut: leaveDeductions,
+      leaveDeductions: leaveDeductions,
+      absentDeductions: absentDeductions,
+      penaltyDeductions: penaltyDeductions,
       taxAmount,
       finalPay: finalSalary,
       netSalary: finalSalary,
@@ -2229,8 +2222,8 @@ const createSalaryRecord = async (
   const netSalary = finalPay - taxAmount;
 
   // Overtime Calculation
-  const hourlyWage = setting.hourlyWage || 0;
-  const overTimeWage = setting.overTimeWage || 1;
+  const hourlyWage = 0;
+  const overTimeWage = 1;
   const effectiveOvertimeMinutes = (overtimeMinutes ?? summary?.overtimeMinutes) || 0;
   const calculatedOvertimeAmount = (effectiveOvertimeMinutes * hourlyWage * overTimeWage) / 60;
 
@@ -2261,7 +2254,6 @@ const createSalaryRecord = async (
     overtimeMinutes: effectiveOvertimeMinutes,
     overtimeAmount: calculatedOvertimeAmount,
     leaveDeductions: unpaidLeaveCut,
-    leaves: summary.leaves || { paid: 0, unpaid: 0, compOffs: 0, floater: 0 },
     bonus,
     taxAmount,
     finalSalary,
@@ -2584,7 +2576,6 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
             "overtimeMinutes",
             "overtimeAmount",
             "leaveDeductions",
-            "leaves",
             "bonus",
             "taxAmount",
             "finalSalary",
@@ -2672,7 +2663,7 @@ const updateOvertimeAndBonus = async (req: Request, res: Response) => {
     const { guards, month, year } = req.body;
     const results = [];
 
-    for (const { id: guardId, bonus, overTime: overtimeMinutes } of guards) {
+    for (const { id: guardId, bonus, penaltyDeductions } of guards) {
       try {
         const guardDetails: any = await findCompanyGuardById(guardId, companyId);
         const guardName = guardDetails?.user?.name || "Unknown";
@@ -2706,7 +2697,7 @@ const updateOvertimeAndBonus = async (req: Request, res: Response) => {
           }
 
           if (status === SalaryStatus.PENDING && !isSalaryGiven) {
-            existingSalary.overtimeMinutes = overtimeMinutes;
+            existingSalary.penaltyDeductions = penaltyDeductions;
             existingSalary.bonus = bonus;
             await existingSalary.save();
           }
@@ -2716,7 +2707,7 @@ const updateOvertimeAndBonus = async (req: Request, res: Response) => {
             company: companyId,
             month,
             year,
-            overtimeMinutes: overtimeMinutes,
+            penaltyDeductions: penaltyDeductions,
             bonus: bonus,
           });
         }

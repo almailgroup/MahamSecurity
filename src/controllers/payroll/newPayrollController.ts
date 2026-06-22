@@ -11,9 +11,11 @@ import {
   getCompanyId,
 } from "../../utils/helper/userHelper";
 import { Types } from "mongoose";
-import { LeaveStatus, UserType, SalaryStatus, SettingType } from "../../utils/enum";
+import { LeaveStatus, UserType, SalaryStatus, SettingType, LeaveDurationType, LeaveType, ManualEntryActionType, AttendanceRejectionActionType } from "../../utils/enum";
 import { throwError } from "../../utils/handler/errorHandler";
 import { PayrollSetting } from "../../models/payrollSettingModel";
+import { PayrollHistory } from "../../models/payrollHistoryModel";
+import { DailyAttendance } from "../../models/dailyAttendanceModel";
 import moment from "moment";
 import { calculateTax } from "../../utils/helper/commonHelper";
 import { UserPayload } from "../../utils/interface/user";
@@ -34,6 +36,7 @@ import {
   updateSalaryRecord,
 } from "../../utils/helper/payrollHelper";
 import { sendPayslip } from "../../email";
+import { isAttendanceSessionCountable } from "../../utils/helper/attendanceApprovalStatusHelper";
 
 // Get Dashboard summury data
 const getPayrollDashboardSummary = async (req: Request, res: Response) => {
@@ -388,12 +391,7 @@ const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
                   },
                 ],
               },
-              {
-                $gte: [
-                  { $dayOfMonth: "$guard.deletedAt" },
-                  { $ifNull: ["$salarySetting.days", 0] },
-                ],
-              },
+              true, // If deleted in selected month, treat as eligible (days condition removed)
               true, // If not deleted in selected month, treat as eligible
             ],
           },
@@ -443,14 +441,13 @@ const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
             basicWage: { $ifNull: ["$basicWage", "$payrollSetting.basicWage"] },
             grossWage: { $ifNull: ["$grossWage", "$payrollSetting.grossWage"] },
             netWage: { $ifNull: ["$netWage", "$payrollSetting.netWage"] },
-            hourlyWage: { $ifNull: ["$hourlyWage", "$payrollSetting.hourlyWage"] },
-            overTimeWage: { $ifNull: ["$overTimeWage", "$payrollSetting.overTimeWage"] },
+            hourlyWage: { $ifNull: ["$hourlyWage", 0] },
+            overTimeWage: { $ifNull: ["$overTimeWage", 1] },
             bankDetails: { $ifNull: ["$bankDetails", "$payrollSetting.bankDetails"] },
           },
           summary: {
             totalWorkingDays: "$totalWorkingDays",
             totalPresentDays: "$totalPresentDays",
-            leaves: "$leaves",
             totalLeaves: "$totalLeaves",
             totalHolidays: "$totalHolidays",
             totalGrossMinutes: "$totalGrossMinutes",
@@ -462,7 +459,9 @@ const getMonthlyAttendanceSummary = async (req: Request, res: Response) => {
             perDayWage: "$perDayWage",
             presentDaysWage: "$presentDaysWage",
             overTimeAmount: "$overtimeAmount",
-            unpaidLeaveCut: "$leaveDeductions",
+            leaveDeductions: "$leaveDeductions",
+            absentDeductions: "$absentDeductions",
+            penaltyDeductions: "$penaltyDeductions",
             taxAmount: "$taxAmount",
             finalPay: "$finalSalary",
             netSalary: "$finalSalary",
@@ -577,26 +576,26 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
       { $unwind: "$guardDetails" },
       ...(search
         ? [
-            {
-              $match: {
-                $or: [
-                  { "guard.name": regex },
-                  { "guard.email": regex },
-                  { "guardDetails.guardNumber": regex },
-                  { "guardDetails.guardType.title": regex },
-                ],
-              },
+          {
+            $match: {
+              $or: [
+                { "guard.name": regex },
+                { "guard.email": regex },
+                { "guardDetails.guardNumber": regex },
+                { "guardDetails.guardType.title": regex },
+              ],
             },
-          ]
+          },
+        ]
         : []),
       ...(guardTypeId
         ? [
-            {
-              $match: {
-                "guardDetails.guardType._id": new Types.ObjectId(guardTypeId),
-              },
+          {
+            $match: {
+              "guardDetails.guardType._id": new Types.ObjectId(guardTypeId),
             },
-          ]
+          },
+        ]
         : []),
 
       {
@@ -625,22 +624,6 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
         },
       },
 
-      // Apply working days filter for deleted guards
-      {
-        $match: {
-          $expr: {
-            $or: [
-              { $eq: ["$guard.isDeleted", 0] },
-              {
-                $and: [
-                  { $eq: ["$guard.isDeleted", 1] },
-                  { $gte: ["$totalAttendanceDays", "$salarySetting.days"] },
-                ],
-              },
-            ],
-          },
-        },
-      },
 
       {
         $lookup: {
@@ -735,7 +718,6 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
           summary: {
             totalWorkingDays: "$totalWorkingDays",
             totalPresentDays: "$totalPresentDays",
-            leaves: "$leaves",
             totalLeaves: "$totalLeaves",
             totalHolidays: "$totalHolidays",
             totalGrossMinutes: "$totalGrossMinutes",
@@ -748,6 +730,9 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
             presentDaysWage: "$presentDaysWage",
             overTimeAmount: "$overtimeAmount",
             unpaidLeaveCut: "$leaveDeductions",
+            leaveDeductions: "$leaveDeductions",
+            absentDeductions: "$absentDeductions",
+            penaltyDeductions: "$penaltyDeductions",
             taxAmount: "$taxAmount",
             finalPay: "$finalSalary",
             netSalary: "$finalSalary",
@@ -764,12 +749,7 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
               if: {
                 $or: [
                   { $eq: ["$guard.isDeleted", 0] },
-                  {
-                    $and: [
-                      { $eq: ["$guard.isDeleted", 1] },
-                      { $gte: ["$totalAttendanceDays", "$salarySetting.days"] },
-                    ],
-                  },
+                  { $eq: ["$guard.isDeleted", 1] },
                 ],
               },
               then: true,
@@ -974,8 +954,6 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
             {
               $project: {
                 _id: 1,
-                hourlyWage: 1,
-                overTimeWage: 1,
                 bankDetails: 1,
               },
             },
@@ -1020,6 +998,7 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
                       salaryData: {
                         overtimeMinutes: "$overtimeMinutes",
                         bonus: "$bonus",
+                        penaltyDeductions: "$penaltyDeductions",
                         isSalaryGiven: "$isSalaryGiven",
                         isEmailSent: "$isEmailSent",
                         bankDetails: "$bankDetails",
@@ -1347,7 +1326,7 @@ const updateOvertimeAndBonus = async (req: Request, res: Response) => {
     const { guards, month, year } = req.body;
     const results = [];
 
-    for (const { id: guardId, bonus = 0, overTime: overtimeMinutes = 0 } of guards) {
+    for (const { id: guardId, bonus = 0, penaltyDeductions = 0 } of guards) {
       try {
         const guardDetails: any = await findCompanyGuardById(guardId, companyId);
         const guardName = guardDetails?.user?.name || "Unknown";
@@ -1382,30 +1361,14 @@ const updateOvertimeAndBonus = async (req: Request, res: Response) => {
           }
 
           if (status === SalaryStatus.PENDING && !isSalaryGiven) {
-            // Reset and update
-            const attendanceData = await getMonthlyAttendanceSummaryData(
-              existingSalary.company.toString(),
-              existingSalary.guard.toString(),
-              existingSalary.month,
-              existingSalary.year
-            );
-            if (!attendanceData) continue;
-
-            const payrollSetting = await PayrollSetting.findOne({
-              guard: guardId,
-              company: companyId,
-            });
-            if (existingSalary.overtimeMinutes !== overtimeMinutes)
-              existingSalary.isOvertimeUpdated = true;
-            existingSalary.bonus = bonus;
-            existingSalary.overtimeMinutes = overtimeMinutes;
-            const updatedSalary = await updateSalaryRecord(
-              attendanceData,
-              payrollSetting,
-              existingSalary
-            );
-
-            Object.assign(existingSalary, updatedSalary);
+            if (existingSalary.bonus !== bonus) {
+              existingSalary.bonus = bonus;
+              existingSalary.isBonusUpdate = true;
+            }
+            if (existingSalary.penaltyDeductions !== penaltyDeductions) {
+              existingSalary.penaltyDeductions = penaltyDeductions;
+              existingSalary.isPenaltyUpdate = true;
+            }
             await existingSalary.save();
           }
         } else {
@@ -1415,10 +1378,11 @@ const updateOvertimeAndBonus = async (req: Request, res: Response) => {
             month,
             year,
             bonus,
-            overtimeMinutes,
+            penaltyDeductions,
+            isBonusUpdate: bonus > 0,
+            isPenaltyUpdate: penaltyDeductions > 0,
             status: SalaryStatus.PENDING,
             isSalaryGiven: false,
-            isOvertimeUpdated: true,
           });
         }
 
@@ -1769,7 +1733,7 @@ const updateSalaryForLeave = async (leave: any) => {
     });
     console.log("Salary doc for leave update:", salaryDoc);
 
-    if (salaryDoc &&!salaryDoc?.isSalaryGiven) {
+    if (salaryDoc && !salaryDoc?.isSalaryGiven) {
       const attendanceData = await getMonthlyAttendanceSummaryData(
         salaryDoc.company.toString(),
         salaryDoc.guard.toString(),
@@ -1796,6 +1760,10 @@ const updateSalaryForLeave = async (leave: any) => {
 // Update salary for Attendance
 const updateSalaryForAttendance = async (attendance: any) => {
   try {
+    if (!isAttendanceSessionCountable(attendance)) {
+      return;
+    }
+
     const attendanceDate = moment(attendance.checkIn);
     const attendanceMonth = attendanceDate.month() + 1;
     const attendanceYear = attendanceDate.year();
@@ -1870,6 +1838,301 @@ const updateSalaryOnUpdatePayrollSetting = async (payrollSetting: any) => {
   }
 };
 
+// New function for salary calculation for specific guards and company
+const calculateSalaryForGuards = async (req: Request, res: Response) => {
+  try {
+    const companyId: any = await getCompanyId(req);
+    let guardIdsRaw = req.body.guardIds || req.body.gaurdIds;
+    const month = parseInt(req.body.month as string);
+    const year = parseInt(req.body.year as string);
+
+    if (!companyId) {
+      return throwError("company.Company_not_found", StatusCodes.BAD_REQUEST);
+    }
+    if (!month || !year || month < 1 || month > 12) {
+      return throwError("salary.Invalid_month_or_year", StatusCodes.BAD_REQUEST);
+    }
+
+    if (!guardIdsRaw || !Array.isArray(guardIdsRaw)) {
+      const companyGuards = await User.find({
+        companyId: new Types.ObjectId(companyId),
+        userType: UserType.GUARD,
+        isDeleted: 0,
+      }).select("_id").lean();
+      guardIdsRaw = companyGuards.map((g) => g._id);
+    }
+
+    const selectedMonthStart = moment()
+      .year(year)
+      .month(month - 1)
+      .startOf("month")
+      .toDate();
+    const selectedMonthEnd = moment()
+      .year(year)
+      .month(month - 1)
+      .endOf("month")
+      .toDate();
+    const totalDaysInMonth = moment()
+      .year(year)
+      .month(month - 1)
+      .daysInMonth();
+
+    // Fetch active guards belonging to the company
+    const guards = await User.find({
+      _id: { $in: guardIdsRaw },
+      companyId: new Types.ObjectId(companyId),
+      userType: UserType.GUARD,
+      isDeleted: 0,
+    }).lean();
+
+    const results: any[] = [];
+
+    for (const guard of guards) {
+      try {
+        // Look up existing salary record early
+        let salaryRecord = await Salary.findOne({
+          guard: guard._id,
+          company: new Types.ObjectId(companyId),
+          month,
+          year,
+          isDeleted: 0,
+        });
+
+        if (salaryRecord && salaryRecord.status === SalaryStatus.RELEASED) {
+          results.push({
+            guardId: guard._id,
+            status: "SKIPPED",
+            message: req.t("payroll.salary_already_released"),
+          });
+          continue;
+        }
+
+        const guardModel = await Guard.findOne({ user: guard._id }).lean();
+        if (!guardModel || !guardModel.joinDate) {
+          results.push({
+            guardId: guard._id,
+            status: "FAILED",
+            message: req.t("payroll.guard_details_or_joindate_not_found"),
+          });
+          continue;
+        }
+
+        const joinDate = new Date(guardModel.joinDate);
+        if (joinDate > selectedMonthEnd) {
+          // Do not calculate salary for any guard whose joining date is in the future relative to this month
+          results.push({
+            guardId: guard._id,
+            status: "SKIPPED",
+            message: req.t("payroll.joining_date_in_future"),
+          });
+          continue;
+        }
+
+        let activeDays = totalDaysInMonth;
+        let calculateFromDate = selectedMonthStart;
+
+        if (joinDate >= selectedMonthStart && joinDate <= selectedMonthEnd) {
+          calculateFromDate = joinDate;
+          const joinDay = moment(joinDate).date();
+          activeDays = totalDaysInMonth - joinDay + 1;
+        }
+
+        // Fetch payroll settings selection logic
+        const currentSetting = await PayrollSetting.findOne({
+          guard: guard._id,
+          company: new Types.ObjectId(companyId),
+        }).lean();
+
+        if (!currentSetting) {
+          results.push({
+            guardId: guard._id,
+            status: "FAILED",
+            message: req.t("payroll.payroll_settings_not_found"),
+          });
+          continue;
+        }
+
+        let settingToUse: any = null;
+        const effectedDate = currentSetting.effectedDate ? new Date(currentSetting.effectedDate) : new Date(0);
+
+        if (effectedDate > selectedMonthEnd) {
+          // Case 1: Effective Date is in the Future
+          const historyRecord = await PayrollHistory.findOne({
+            guard: guard._id,
+            company: new Types.ObjectId(companyId),
+            effectedDate: { $lte: selectedMonthEnd },
+          })
+            .sort({ effectedDate: -1, _id: -1 })
+            .lean();
+
+          if (historyRecord) {
+            settingToUse = historyRecord;
+          } else {
+            settingToUse = currentSetting;
+          }
+        } else {
+          // Case 2: Effective Date is Current Month or Past Month
+          settingToUse = currentSetting;
+        }
+
+        // Attendance Deduction Calculation Logic
+        const dailyAttendances = await DailyAttendance.find({
+          guardId: guard._id,
+          companyId: new Types.ObjectId(companyId),
+          date: { $gte: calculateFromDate, $lte: selectedMonthEnd },
+          isDeleted: 0,
+        }).lean();
+
+        let leaveDeductDays = 0;
+        let absentDeductDays = 0;
+
+        for (const att of dailyAttendances) {
+          let processed = false;
+
+          // Priority 1: Leave Application
+          if (att.hasLeaveApplied) {
+            if (att.leaveDurationType === LeaveDurationType.FULL_DAY) {
+              if (att.leaveType === LeaveType.PAID) {
+                processed = true;
+              } else if (att.leaveType === LeaveType.UNPAID) {
+                leaveDeductDays += 1.0;
+                processed = true;
+              }
+            } else if (
+              att.leaveDurationType === LeaveDurationType.FIRST_HALF ||
+              att.leaveDurationType === LeaveDurationType.SECOND_HALF
+            ) {
+              if (att.leaveType === LeaveType.PAID) {
+                processed = true;
+              } else if (att.leaveType === LeaveType.UNPAID) {
+                leaveDeductDays += 0.5;
+                processed = true;
+              }
+            }
+          }
+
+          // Priority 2: Manual Entry Action
+          if (!processed && att.hasManualEntryAction) {
+            if (att.manualEntryActionType === ManualEntryActionType.PENALTY_DEDUCTION) {
+              processed = true;
+            } else if (att.manualEntryActionType === ManualEntryActionType.DELETE_ATTENDANCE) {
+              // No salary deduction. Continue to Priority 3.
+            } else if (att.manualEntryActionType === ManualEntryActionType.HALF_DAY) {
+              absentDeductDays += 0.5;
+              processed = true;
+            } else if (att.manualEntryActionType === ManualEntryActionType.ABSENT) {
+              absentDeductDays += 1.0;
+              processed = true;
+            }
+          }
+
+          // Priority 3: Approval Rejection Action
+          if (!processed && att.hasApprovalRejection) {
+            if (att.approvalRejectionActionType === AttendanceRejectionActionType.PENALTY_DEDUCTION) {
+              processed = true;
+            } else if (att.approvalRejectionActionType === AttendanceRejectionActionType.FULL_DAY_ABSENT) {
+              absentDeductDays += 1.0;
+              processed = true;
+            } else if (att.approvalRejectionActionType === AttendanceRejectionActionType.HALF_DAY_LEAVE) {
+              leaveDeductDays += 0.5;
+              processed = true;
+            }
+          }
+        }
+        console.log(settingToUse);
+
+        // Salary Calculation Formula
+        const netWage = settingToUse.netWage || 0;
+        const perDayWage = netWage / totalDaysInMonth;
+
+        // Prorated net wage based on active days in the month (if joined mid-month)
+        const baseNetWage = perDayWage * activeDays;
+        const leaveDeduction = perDayWage * leaveDeductDays;
+        const absentDeduction = perDayWage * absentDeductDays;
+
+        // Reuse early fetched salary record
+
+        const bonus = salaryRecord?.bonus || 0;
+        const penaltyDeductions = salaryRecord?.penaltyDeductions || 0;
+
+        const finalSalary = baseNetWage + bonus - leaveDeduction - absentDeduction - penaltyDeductions;
+
+        const salaryFields = {
+          guard: guard._id,
+          company: new Types.ObjectId(companyId),
+          month,
+          year,
+          basicWage: settingToUse.basicWage || 0,
+          grossWage: settingToUse.grossWage || 0,
+          netWage: settingToUse.netWage || 0,
+          totalWorkingDays: totalDaysInMonth,
+          totalAttendanceDays: activeDays,
+          totalPresentDays: 0,
+          totalHolidays: 0,
+          totalGrossMinutes: 0,
+          totalEffectiveMinutes: 0,
+          perDayWage: perDayWage,
+          presentDaysWage: baseNetWage,
+          hourlyWage: 0,
+          overTimeWage: 1,
+          overtimeMinutes: 0,
+          overtimeAmount: 0,
+          leaveDeductions: leaveDeduction,
+          absentDeductions: absentDeduction,
+          penaltyDeductions: penaltyDeductions,
+          bankDetails: settingToUse.bankDetails || {},
+          bonus: bonus,
+          taxAmount: 0,
+          finalSalary: finalSalary > 0 ? finalSalary : 0,
+          status: salaryRecord?.status ?? SalaryStatus.PENDING,
+          isSalaryGiven: salaryRecord?.isSalaryGiven ?? false,
+          isEmailSent: salaryRecord?.isEmailSent ?? false,
+          isDeleted: 0,
+        };
+
+        if (salaryRecord) {
+          Object.assign(salaryRecord, salaryFields);
+          await salaryRecord.save();
+          results.push({
+            guardId: guard._id,
+            status: "UPDATED",
+            finalSalary: salaryRecord.finalSalary,
+          });
+        } else {
+          salaryRecord = new Salary(salaryFields);
+          await salaryRecord.save();
+          results.push({
+            guardId: guard._id,
+            status: "CREATED",
+            finalSalary: salaryRecord.finalSalary,
+          });
+        }
+      } catch (err: any) {
+        results.push({
+          guardId: guard._id,
+          status: "FAILED",
+          message: err.message || "Internal error during guard processing",
+        });
+      }
+    }
+
+    return prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "payroll.salary_calculation_completed",
+      results
+    );
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
 export default {
   getPayrollDashboardSummary,
   getMonthlyAttendanceSummary,
@@ -1885,4 +2148,5 @@ export default {
   updateSalaryForLeave,
   updateSalaryForAttendance,
   updateSalaryOnUpdatePayrollSetting,
+  calculateSalaryForGuards,
 };

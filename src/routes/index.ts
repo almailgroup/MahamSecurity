@@ -32,6 +32,7 @@ import complainRoutes from "./complain/complainRoutes";
 import cmsRouter from "./cms/cmsRouter";
 import settingRouter from "./setting/settingRouter";
 import uploadRouter from "./upload/uploadRouter";
+import companyLeavePolicyRoutes from "./companyLeavePolicy/companyLeavePolicyRoutes";
 import profileUpdateRequestRouter from "./profileUpdateRequest/profileUpdateRequestRouter";
 import incidentReportRoutes from "./incidentReport/incidentReportRoutes";
 import JwtAuth from "../middlewares/jwtAuth";
@@ -73,6 +74,7 @@ router.use("/notification", notificationRoutes);
 router.use("/complain", complainRoutes);
 router.use("/cms", cmsRouter);
 router.use("/setting", settingRouter);
+router.use("/company-leave-policy", companyLeavePolicyRoutes);
 router.use("/profile-update-requests", profileUpdateRequestRouter);
 router.use("/incident-report", incidentReportRoutes);
 

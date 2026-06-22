@@ -36,6 +36,7 @@ export interface guardModelDoc {
     experience?: number;
     /** Optional default/home site assignment at time of guard creation */
     siteId?: mongoose.ObjectId;
+    leavePolicyId?: mongoose.ObjectId;
     selfieReminderInterval?: number;
     /** Recurring week-off days: 0=Sunday … 6=Saturday */
     weekOffDays?: number[];
@@ -135,6 +136,10 @@ const guardModelSchema = new Schema<guardModelDoc>(
         companyId: {
             type: mongoose.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
+        },
+        leavePolicyId: {
+            type: mongoose.Types.ObjectId,
+            ref: AppStatic.modelConstants.CompanyLeavePolicyModel,
         },
         selfieReminderInterval: {
             type: Number,

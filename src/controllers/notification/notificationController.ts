@@ -1,6 +1,13 @@
 import { Request, Response } from "express";
 import { Notification } from "../../models/notificationModel";
-import { ComplainStatus, NotificationType, TaskStatus, UserType } from "../../utils/enum";
+import {
+  AttendanceApprovalType,
+  ComplainStatus,
+  NotificationType,
+  TaskStatus,
+  UserType,
+} from "../../utils/enum";
+import { AttendanceApproval } from "../../models/attendanceApprovalModel";
 import { UserPayload } from "../../utils/interface/user";
 import {
   prepareErrorResponse,
@@ -27,6 +34,30 @@ import { complain } from "../../models/complainModel";
 import { SupportTicket } from "../../models/supportTicketModel";
 import { getCompanyAttendanceTimezone } from "../../utils/helper/userHelper";
 import { resolveAttendanceZone } from "../../utils/helper/attendanceDateHelper";
+import {
+  isCheckInApprovalType,
+  isCheckOutApprovalType,
+} from "../../utils/helper/attendanceApprovalTypeHelper";
+
+const resolveAttendanceApprovalType = async (
+  approvalType: number | undefined,
+  attendanceId: string | mongoose.Types.ObjectId | undefined
+): Promise<AttendanceApprovalType | undefined> => {
+  if (
+    approvalType != null &&
+    (isCheckInApprovalType(approvalType) || isCheckOutApprovalType(approvalType))
+  ) {
+    return approvalType as AttendanceApprovalType;
+  }
+  if (!attendanceId) return undefined;
+
+  const approval = await AttendanceApproval.findOne({ attendanceId, isDeleted: 0 })
+    .sort({ createdAt: -1 })
+    .select("type")
+    .lean();
+
+  return approval?.type as AttendanceApprovalType | undefined;
+};
 
 // Send notification
 export const sendNotification = async (data: any) => {
@@ -47,7 +78,11 @@ export const sendNotification = async (data: any) => {
     siteId,
     sosId,
     profileRequestId,
-    incidentReportId
+    incidentReportId,
+    rejectionReason,
+    guardId,
+    approvalType,
+    manualEntryRequestId
   } = data;
   let title = "";
   let body = "";
@@ -449,6 +484,30 @@ export const sendNotification = async (data: any) => {
       break;
     }
 
+    case NotificationType.ATTENDANCE_APPROVAL_REQUEST: {
+      const resolvedType = await resolveAttendanceApprovalType(approvalType, attendanceId);
+      const guardName = senderData?.name || "A guard";
+      const isEarlyCheckOut = resolvedType != null && isCheckOutApprovalType(resolvedType);
+
+      title = isEarlyCheckOut ? "Early Check-out Approval" : "Late Check-in Approval";
+      body =
+        message ||
+        (isEarlyCheckOut
+          ? `${guardName} checked out early. Please review and approve the attendance request.`
+          : `${guardName} checked in late. Please review and approve the attendance request.`);
+
+          notification = await createNotification({
+            userId: recipientId,
+            senderId,
+            userType: receiverData?.userType,
+            senderType: senderData?.userType,
+            message: body,
+            notificationType: NotificationType.ATTENDANCE_APPROVAL_REQUEST,
+            attendanceId,
+            schedulingId,
+          });
+          break;
+        }
     case NotificationType.PROFILE_UPDATE_REQUESTED: {
       title = "Profile Update Request";
       body = message || "A guard has requested a profile update. Please review it.";
@@ -460,9 +519,34 @@ export const sendNotification = async (data: any) => {
         message: body,
         notificationType: NotificationType.PROFILE_UPDATE_REQUESTED,
         profileRequestId,
+        guardId,
       });
       break;
     }
+
+    case NotificationType.ATTENDANCE_APPROVAL_GRANTED: {
+      const resolvedType = await resolveAttendanceApprovalType(approvalType, attendanceId);
+      const approverName = senderData?.name || "Manager";
+      const isEarlyCheckOut = resolvedType != null && isCheckOutApprovalType(resolvedType);
+
+      title = isEarlyCheckOut ? "Early Check-out Approved" : "Late Check-in Approved";
+      body =
+        message ||
+        (isEarlyCheckOut
+          ? `Your early check-out has been approved by ${approverName}.`
+          : `Your late check-in has been approved by ${approverName}.`);
+          notification = await createNotification({
+            userId: recipientId,
+            senderId,
+            userType: receiverData?.userType,
+            senderType: senderData?.userType,
+            message: body,
+            notificationType: NotificationType.ATTENDANCE_APPROVAL_GRANTED,
+            attendanceId,
+            schedulingId,
+          });
+          break;
+        }
 
     case NotificationType.PROFILE_UPDATE_APPROVED: {
       title = "Profile Update Approved";
@@ -490,6 +574,7 @@ export const sendNotification = async (data: any) => {
         message: body,
         notificationType: NotificationType.PROFILE_UPDATE_REJECTED,
         profileRequestId,
+        rejectionReason,
       });
       break;
     }
@@ -505,6 +590,61 @@ export const sendNotification = async (data: any) => {
         message: body,
         notificationType: NotificationType.PROFILE_UPDATE_ESCALATED,
         profileRequestId,
+        guardId,
+      });
+      break;
+    }
+
+    case NotificationType.MANUAL_ENTRY_REQUEST: {
+      title = "Manual Entry Request";
+      body =
+        message ||
+        `${senderData?.name || "A site"} submitted a manual entry request. Please review and approve.`;
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.MANUAL_ENTRY_REQUEST,
+        manualEntryRequestId,
+        schedulingId,
+      });
+      break;
+    }
+
+    case NotificationType.MANUAL_ENTRY_APPROVED: {
+      title = "Manual Entry Approved";
+      body =
+        message ||
+        `Your manual entry request has been approved by ${senderData?.name || "Company"}.`;
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.MANUAL_ENTRY_APPROVED,
+        manualEntryRequestId,
+        schedulingId,
+      });
+      break;
+    }
+
+    case NotificationType.MANUAL_ENTRY_REJECTED: {
+      title = "Manual Entry Rejected";
+      body =
+        message ||
+        `Your manual entry request has been rejected by ${senderData?.name || "Company"}.`;
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.MANUAL_ENTRY_REJECTED,
+        manualEntryRequestId,
+        schedulingId,
       });
       break;
     }
@@ -899,6 +1039,89 @@ async function notificationList(req: Request, res: Response) {
         },
       },
       ...incidentReportNotificationLookupStages,
+      {
+         $lookup: {
+          from: "users",
+          localField: "guardId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                _id: 1,
+                name: 1,
+              },
+            },
+          ],
+          as: "guardDetails",
+        }
+      },
+      {
+        $lookup: {
+          from: "manualentryrequests",
+          localField: "manualEntryRequestId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $lookup: {
+                from: "users",
+                localField: "guardId",
+                foreignField: "_id",
+                pipeline: [{ $project: { name: 1 } }],
+                as: "guard",
+              },
+            },
+            { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
+            {
+              $project: {
+                actionType: 1,
+                checkInTime: 1,
+                checkOutTime: 1,
+                penaltyAmount: 1,
+                appliedActionType: 1,
+                appliedCheckInTime: 1,
+                appliedCheckOutTime: 1,
+                appliedPenaltyAmount: 1,
+                rejectionReason: 1,
+                status: 1,
+                guard: 1,
+              },
+            },
+          ],
+          as: "manualEntryRequest",
+        },
+      },
+      {
+        $unwind: {
+          path: "$guardDetails",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+       {
+        $unwind: {
+          path: "$manualEntryRequest",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $lookup: {
+          from: "attendanceapprovals",
+          localField: "attendanceId",
+          foreignField: "attendanceId",
+          pipeline: [
+            { $match: { isDeleted: 0 } },
+            { $sort: { createdAt: -1 } },
+            { $limit: 1 },
+            { $project: { type: 1 } },
+          ],
+          as: "attendanceApproval",
+        },
+      },
+      {
+        $unwind: {
+          path: "$attendanceApproval",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
       {
         $project: {
           updatedAt: 0,

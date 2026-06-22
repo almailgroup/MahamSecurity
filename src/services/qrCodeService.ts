@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { UserType } from "../utils/enum";
 import { User } from "../models/userModel";
+import { ENV } from "../utils/config/envConfig";
 
 /**
  * QR Key Format (decodable by the mobile app):
@@ -27,9 +28,7 @@ export interface QRCodeResult {
 }
 
 function getSecret(): string {
-  const secret = process.env.QR_HMAC_SECRET;
-  if (!secret) throw new Error("QR_HMAC_SECRET environment variable is not set");
-  return secret;
+  return ENV.QR_HMAC_SECRET;
 }
 
 /**
