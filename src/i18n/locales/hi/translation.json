@@ -983,6 +983,8 @@
   },
   "support": {
     "company_cannot_chat_after_approval": "मंजूरी के बाद आप इस टिकट पर संदेश नहीं भेज सकते।",
+    "company_cannot_chat_after_escalation": "एस्केलेशन के बाद आप इस टिकट पर संदेश नहीं भेज सकते।",
+    "company_cannot_close_approved_ticket": "टिकट स्वीकृत होने के बाद आप इसे बंद नहीं कर सकते।",
     "Ticket_created_successfully": "टिकट सफलतापूर्वक बनाया गया.",
     "Tickets_found": "टिकटें सफलतापूर्वक प्राप्त हुईं.",
     "Ticket_details_found": "टिकट विवरण सफलतापूर्वक लाया गया।",
@@ -996,6 +998,9 @@
     "assigned_role_required": "इस टिकट के लिए भूमिका असाइन करना आवश्यक है।",
     "invalid_assigned_role": "चयनित भूमिका अमान्य है।",
     "Roles_found": "कंपनी की भूमिकाएँ सफलतापूर्वक प्राप्त हुईं।",
+    "Users_found": "भूमिका उपयोगकर्ता सफलतापूर्वक प्राप्त हुए।",
+    "Invalid_role_id": "अमान्य भूमिका आईडी।",
+    "Invalid_role": "चयनित भूमिका अमान्य है।",
     "Sites_found": "साइटें सफलतापूर्वक प्राप्त हुईं।",
     "Ticket_approved_successfully": "टिकट सफलतापूर्वक स्वीकृत हुआ।",
     "Ticket_rejected_successfully": "टिकट सफलतापूर्वक अस्वीकृत हुआ।",
@@ -1020,7 +1025,8 @@
     "cannot_assign_to_ceo_again": "टिकट को फिर से सीईओ भूमिका को असाइन नहीं किया जा सकता।",
     "Guard_default_site_found": "गार्ड की डिफ़ॉल्ट साइट सफलतापूर्वक प्राप्त हुई।",
     "no_active_site_for_guard": "इस गार्ड के लिए कोई सक्रिय साइट शेड्यूल नहीं मिला।",
-    "guard_site_default_not_applicable": "डिफ़ॉल्ट साइट खोज केवल गार्ड टिकटों के लिए उपलब्ध है।"
+    "guard_site_default_not_applicable": "डिफ़ॉल्ट साइट खोज केवल गार्ड टिकटों के लिए उपलब्ध है।",
+    "role_no_support_permission": "चयनित भूमिका के पास सहायता टिकट अनुमतियाँ नहीं हैं।"
   },
   "taxSetting": {
     "already_exists": "इस कंपनी और देश के लिए कर सेटिंग पहले से मौजूद है.",

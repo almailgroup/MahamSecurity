@@ -12,6 +12,7 @@ import {
 export interface SupportTicketHistoryEntry {
     actionBy: mongoose.Types.ObjectId | null;
     actionAssign: mongoose.Types.ObjectId | null;
+    actionAssignUser: mongoose.Types.ObjectId | null;
     fromStatus: number | null;
     toStatus: number;
     action: SupportTicketHistoryAction;
@@ -58,6 +59,11 @@ const supportTicketHistoryEntrySchema = new Schema<SupportTicketHistoryEntry>(
             default: null,
         },
         actionAssign: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+            default: null,
+        },
+        actionAssignUser: {
             type: mongoose.Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
             default: null,

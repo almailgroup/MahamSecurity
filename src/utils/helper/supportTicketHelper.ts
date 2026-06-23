@@ -2,6 +2,7 @@ import mongoose, { PipelineStage } from "mongoose";
 import { StatusCodes } from "http-status-codes";
 import { SupportTicket } from "../../models/supportTicketModel";
 import { Role } from "../../models/roleModel";
+import { Permission } from "../../models/permissionModel";
 import { User } from "../../models/userModel";
 import { Guard } from "../../models/guardModel";
 import { throwError } from "../handler/errorHandler";
@@ -37,6 +38,7 @@ export const addSupportTicketHistoryLog = async (params: {
     ticketId: mongoose.Types.ObjectId | string;
     actionBy?: SupportTicketAuditUserRef | mongoose.Types.ObjectId | string | null;
     actionAssign?: SupportTicketAuditUserRef | mongoose.Types.ObjectId | string | null;
+    actionAssignUser?: mongoose.Types.ObjectId | string | null;
     fromStatus?: number | null;
     toStatus: number;
     action: SupportTicketHistoryAction;
@@ -46,6 +48,9 @@ export const addSupportTicketHistoryLog = async (params: {
 
     const actionBy = resolveUserId(params.actionBy);
     const actionAssign = resolveUserId(params.actionAssign);
+    const actionAssignUser = params.actionAssignUser
+        ? new mongoose.Types.ObjectId(String(params.actionAssignUser))
+        : null;
 
     const trimmedNotes =
         typeof params.notes === "string" && params.notes.trim().length > 0
@@ -55,6 +60,7 @@ export const addSupportTicketHistoryLog = async (params: {
     const entry = {
         actionBy,
         actionAssign,
+        actionAssignUser,
         fromStatus: params.fromStatus ?? null,
         toStatus: params.toStatus,
         action: params.action,
@@ -80,15 +86,75 @@ export const validateCompanyRole = async (
     });
 };
 
+export const validateCompanyRoleSupportPermission = async (
+    roleId: string | mongoose.Types.ObjectId,
+    companyId: string
+) => {
+    const requiredPermissions = [
+        "supervisor_support_ticket_list",
+        "supervisor_support_ticket_view_chat",
+        "supervisor_support_ticket_send_message"
+    ];
+
+    const supportPermissions = await Permission.find({
+        permissionName: { $in: requiredPermissions },
+        isDeleted: 0,
+        status: 1,
+    }).select("_id");
+
+    if (supportPermissions.length !== requiredPermissions.length) return false;
+
+    const supportPermissionIds = supportPermissions.map(p => p._id.toString());
+
+    const role = await Role.findOne({
+        _id: roleId,
+        userId: new mongoose.Types.ObjectId(companyId),
+        isDeleted: 0,
+        status: 1,
+    }).select("permissionIds");
+
+    if (!role) return false;
+
+    const rolePermissionIds = role.permissionIds.map(id => id.toString());
+
+    return supportPermissionIds.every(id => rolePermissionIds.includes(id));
+};
+
 export const getCompanyRolesForTicket = async (companyId: string) => {
-    return Role.find({
+    const requiredPermissions = [
+        "supervisor_support_ticket_list",
+        "supervisor_support_ticket_view_chat",
+        "supervisor_support_ticket_send_message"
+    ];
+
+    const supportPermissions = await Permission.find({
+        permissionName: { $in: requiredPermissions },
+        isDeleted: 0,
+        status: 1,
+    }).select("_id");
+
+    const supportPermissionIds = supportPermissions.map(p => p._id.toString());
+
+    const roles = await Role.find({
         userId: new mongoose.Types.ObjectId(companyId),
         isDeleted: 0,
         status: 1,
     })
-        .select("_id roleName")
+        .select("_id roleName permissionIds")
         .sort({ roleName: 1 })
         .lean();
+
+    return roles.map((role) => {
+        const rolePermissionIds = (role.permissionIds || []).map(id => id.toString());
+        const hasSupportPermission = supportPermissions.length === requiredPermissions.length &&
+            supportPermissionIds.every(id => rolePermissionIds.includes(id));
+
+        return {
+            _id: role._id.toString(),
+            roleName: role.roleName,
+            hasSupportPermission,
+        };
+    });
 };
 
 export const getCeoRoleUsers = async (companyId: string) => {
@@ -283,7 +349,13 @@ export const buildSupportTicketAssignmentLookupStages = (): PipelineStage[] => [
                                     },
                                 },
                             ],
-                            default: null,
+                            default: {
+                                $cond: {
+                                    if: { $eq: ["$reviewStatus", SupportTicketReviewStatus.ESCALATED] },
+                                    then: "Company",
+                                    else: null,
+                                }
+                            },
                         },
                     },
                     else: null,
@@ -338,11 +410,23 @@ export const canApproveTicket = (ticket: {
 
 export const canUserApproveTicket = (
     viewerUserType: number,
-    ticket: Parameters<typeof canApproveTicket>[0],
-    isCeo = false
+    ticket: Parameters<typeof canApproveTicket>[0] & {
+        assignToRoleId?: any;
+        assignToSiteId?: any;
+    },
+    isCeo = false,
+    hasCeoUser = true
 ): boolean => {
     if (viewerUserType === UserType.COMPANY) {
-        return canApproveTicket(ticket);
+        if (canApproveTicket(ticket)) {
+            return true;
+        }
+        return (
+            isGuardOrSiteTicket(ticket.userType ?? 0) &&
+            ticket.status !== SupportTicketStatus.CLOSE &&
+            ticket.reviewStatus === SupportTicketReviewStatus.ESCALATED &&
+            (!hasCeoUser || (!ticket.assignToRoleId && !ticket.assignToSiteId))
+        );
     }
     if (viewerUserType === UserType.SUPERVISOR && isCeo) {
         return (
@@ -359,6 +443,7 @@ export const applyTicketAssignment = async (params: {
     assignType: number;
     assignToRoleId?: string | null;
     assignToSiteId?: string | null;
+    assignToUserIds?: string[] | null;
     assignmentNotes?: string | null;
     companyId: string;
     actionBy: { user: mongoose.Types.ObjectId | string; userType: number };
@@ -409,10 +494,17 @@ export const applyTicketAssignment = async (params: {
 
     await SupportTicket.updateOne({ _id: params.ticket._id }, { $set: updatePayload });
 
+    // Record first specific user selected (if any) for history display
+    const actionAssignUser =
+        params.assignToUserIds && params.assignToUserIds.length > 0 && mongoose.Types.ObjectId.isValid(params.assignToUserIds[0])
+            ? params.assignToUserIds[0]
+            : null;
+
     await addSupportTicketHistoryLog({
         ticketId: params.ticket._id,
         actionBy: params.actionBy,
         actionAssign,
+        actionAssignUser,
         fromStatus: params.ticket.reviewStatus ?? SupportTicketReviewStatus.PENDING_REVIEW,
         toStatus: SupportTicketReviewStatus.APPROVED,
         action: params.isApprove

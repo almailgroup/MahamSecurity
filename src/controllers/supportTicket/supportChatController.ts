@@ -34,6 +34,7 @@ import {
     isGuardOrSiteTicket,
     POST_APPROVAL_REVIEW_STATUSES,
     validateCompanyRole,
+    validateCompanyRoleSupportPermission,
     checkIfRoleIsCeo,
     supervisorHasRoleAccessToTicket,
 } from "../../utils/helper/supportTicketHelper";
@@ -319,9 +320,35 @@ async function listOfTicket(req: Request, res: Response) {
             isCeo = await checkIfRoleIsCeo(req.user.roleId);
         }
 
+        let hasCeoUser = false;
+        if (userType === UserType.COMPANY) {
+            const companyId = await getCompanyId(req);
+            const ceoRole = await Role.findOne({
+                userId: new mongoose.Types.ObjectId(companyId.toString()),
+                isDeleted: 0,
+                status: 1,
+                $or: [
+                    { roleCode: "CEO" },
+                    { roleCode: null, roleName: "CEO" }
+                ]
+            }).select("_id");
+            if (ceoRole) {
+                const ceoUser = await User.findOne({
+                    companyId: new mongoose.Types.ObjectId(companyId.toString()),
+                    roleId: ceoRole._id,
+                    userType: UserType.SUPERVISOR,
+                    isDeleted: 0,
+                    isActive: 1
+                }).select("_id");
+                if (ceoUser) {
+                    hasCeoUser = true;
+                }
+            }
+        }
+
         const enrichedTickets = tickets.map((ticket: any) => ({
             ...ticket,
-            canApprove: canUserApproveTicket(userType, ticket, isCeo),
+            canApprove: canUserApproveTicket(userType, ticket, isCeo, hasCeoUser),
         }));
 
         return preparePaginationResponse(StatusCodes.OK, req, res, enrichedTickets, {
@@ -406,9 +433,37 @@ async function getTicketData(req: Request, res: Response) {
             isCeo = await checkIfRoleIsCeo(req.user.roleId);
         }
 
+        let ceoUserExists = false;
+        if (userType === UserType.COMPANY) {
+            const companyId = await getCompanyId(req);
+            const ceoRole = await Role.findOne({
+                userId: new mongoose.Types.ObjectId(companyId.toString()),
+                isDeleted: 0,
+                status: 1,
+                $or: [
+                    { roleCode: "CEO" },
+                    { roleCode: null, roleName: "CEO" }
+                ]
+            }).select("_id");
+            
+            if (ceoRole) {
+                const ceoUser = await User.findOne({
+                    companyId: new mongoose.Types.ObjectId(companyId.toString()),
+                    roleId: ceoRole._id,
+                    userType: UserType.SUPERVISOR,
+                    isDeleted: 0,
+                    isActive: 1
+                }).select("_id");
+                if (ceoUser) {
+                    ceoUserExists = true;
+                }
+            }
+        }
+
+
         const ticketResponse = {
             ...ticketDetails,
-            canApprove: canUserApproveTicket(userType, ticketDetails, isCeo),
+            canApprove: canUserApproveTicket(userType, ticketDetails, isCeo, ceoUserExists),
         };
 
         return await prepareSuccessResponse(
@@ -459,12 +514,39 @@ async function sendMessage(req: Request, res: Response) {
         const isCompanyTicket = [UserType.COMPANY, UserType.SUPERVISOR].includes(findTicket.userType);
         const isLowerLevelTicket = [UserType.GUARD, UserType.SITES].includes(findTicket.userType);
 
-        if (
-            userType === UserType.COMPANY &&
-            isLowerLevelTicket &&
-            [SupportTicketReviewStatus.APPROVED, SupportTicketReviewStatus.ESCALATED].includes(findTicket.reviewStatus ?? 0)
-        ) {
-            return throwError("support.company_cannot_chat_after_approval", StatusCodes.FORBIDDEN);
+        if (userType === UserType.COMPANY && isLowerLevelTicket) {
+            if (findTicket.reviewStatus === SupportTicketReviewStatus.APPROVED) {
+                return throwError("support.company_cannot_chat_after_approval", StatusCodes.FORBIDDEN);
+            }
+            if (findTicket.reviewStatus === SupportTicketReviewStatus.ESCALATED) {
+                const ceoRole = await Role.findOne({
+                    userId: new mongoose.Types.ObjectId(companyId.toString()),
+                    isDeleted: 0,
+                    status: 1,
+                    $or: [
+                        { roleCode: "CEO" },
+                        { roleCode: null, roleName: "CEO" }
+                    ]
+                }).select("_id");
+                
+                let ceoUserExists = false;
+                if (ceoRole) {
+                    const ceoUser = await User.findOne({
+                        companyId: new mongoose.Types.ObjectId(companyId.toString()),
+                        roleId: ceoRole._id,
+                        userType: UserType.SUPERVISOR,
+                        isDeleted: 0,
+                        isActive: 1
+                    }).select("_id");
+                    if (ceoUser) {
+                        ceoUserExists = true;
+                    }
+                }
+
+                if (ceoUserExists) {
+                    return throwError("support.company_cannot_chat_after_escalation", StatusCodes.FORBIDDEN);
+                }
+            }
         }
 
         if (isCompanyTicket || isLowerLevelTicket) {
@@ -629,6 +711,14 @@ async function closeTicket(req: Request, res: Response) {
             userId.toString(),
             ticketId as string
         );
+
+        if (
+            userType === UserType.COMPANY &&
+            isGuardOrSiteTicket(findTicket.userType) &&
+            findTicket.reviewStatus === SupportTicketReviewStatus.APPROVED
+        ) {
+            return throwError("support.company_cannot_close_approved_ticket", StatusCodes.FORBIDDEN);
+        }
 
         await SupportTicket.updateOne(
             { _id: ticketId },
@@ -890,6 +980,43 @@ async function listCompanyRoles(req: Request, res: Response) {
     }
 }
 
+async function listRoleUsers(req: Request, res: Response) {
+    try {
+        const { roleId } = req.query;
+        if (!roleId || !mongoose.Types.ObjectId.isValid(roleId as string)) {
+            return throwError("support.Invalid_role_id", StatusCodes.BAD_REQUEST);
+        }
+        const companyId = await getCompanyId(req);
+        const companyIdStr = companyId.toString();
+        const isRoleExist = await validateCompanyRole(roleId as string, companyIdStr);
+        if (!isRoleExist) {
+            return throwError("support.Invalid_role", StatusCodes.BAD_REQUEST);
+        }
+        const users = await User.find({
+            companyId: new mongoose.Types.ObjectId(companyIdStr),
+            roleId: new mongoose.Types.ObjectId(roleId as string),
+            isActive: 1,
+            isDeleted: 0,
+        }).select("_id name").sort({ name: 1 }).lean();
+
+        return await prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            "support.Users_found",
+            users
+        );
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+}
+
+
 async function getGuardDefaultSite(req: Request, res: Response) {
     try {
         const { ticketId } = req.query;
@@ -946,7 +1073,7 @@ async function getGuardDefaultSite(req: Request, res: Response) {
 async function approveTicket(req: Request, res: Response) {
     try {
         const companyId = await getCompanyId(req);
-        const { ticketId, assignType, assignTo, assignmentNotes } = req.body;
+        const { ticketId, assignType, assignTo, assignmentNotes, assignToUserIds } = req.body;
         const { userType, _id: userId } = req.user as UserPayload;
 
         const resolvedAssignType = assignType ?? SupportTicketAssignType.ROLE;
@@ -983,11 +1110,16 @@ async function approveTicket(req: Request, res: Response) {
             if (!resolvedRoleId || !mongoose.Types.ObjectId.isValid(resolvedRoleId)) {
                 return throwError("support.assign_role_required", StatusCodes.BAD_REQUEST);
             }
+            const hasPermission = await validateCompanyRoleSupportPermission(resolvedRoleId, companyId.toString());
+            if (!hasPermission) {
+                return throwError("support.role_no_support_permission", StatusCodes.BAD_REQUEST);
+            }
 
             assignmentRecipients = await applyTicketAssignment({
                 ticket: findTicket,
                 assignType: SupportTicketAssignType.ROLE,
                 assignToRoleId: resolvedRoleId,
+                assignToUserIds,
                 assignmentNotes,
                 companyId: companyId.toString(),
                 actionBy: { user: userId, userType },
@@ -1001,6 +1133,10 @@ async function approveTicket(req: Request, res: Response) {
                 resolvedAssignToRoleId = assignToRoleId || defaultRoleId;
                 if (!resolvedAssignToRoleId || !mongoose.Types.ObjectId.isValid(resolvedAssignToRoleId)) {
                     return throwError("support.assign_role_required", StatusCodes.BAD_REQUEST);
+                }
+                const hasPermission = await validateCompanyRoleSupportPermission(resolvedAssignToRoleId, companyId.toString());
+                if (!hasPermission) {
+                    return throwError("support.role_no_support_permission", StatusCodes.BAD_REQUEST);
                 }
             }
 
@@ -1022,6 +1158,7 @@ async function approveTicket(req: Request, res: Response) {
                     ticket: findTicket,
                     assignType: resolvedAssignType,
                     assignToSiteId: resolvedAssignToSiteId,
+                    assignToUserIds,
                     assignmentNotes,
                     companyId: companyId.toString(),
                     actionBy: { user: userId, userType },
@@ -1032,6 +1169,7 @@ async function approveTicket(req: Request, res: Response) {
                     ticket: findTicket,
                     assignType: resolvedAssignType,
                     assignToRoleId: resolvedAssignToRoleId,
+                    assignToUserIds,
                     assignmentNotes,
                     companyId: companyId.toString(),
                     actionBy: { user: userId, userType },
@@ -1073,7 +1211,7 @@ async function approveTicket(req: Request, res: Response) {
 async function assignTicket(req: Request, res: Response) {
     try {
         const companyId = await getCompanyId(req);
-        const { ticketId, assignType, assignTo, assignmentNotes } =
+        const { ticketId, assignType, assignTo, assignmentNotes, assignToUserIds } =
             req.body;
         const { userType, _id: userId } = req.user as UserPayload;
 
@@ -1102,11 +1240,22 @@ async function assignTicket(req: Request, res: Response) {
             return throwError("support.ticket_must_be_approved_before_assign", StatusCodes.BAD_REQUEST);
         }
 
+        if (Number(assignType) === SupportTicketAssignType.ROLE) {
+            if (!assignToRoleId || !mongoose.Types.ObjectId.isValid(assignToRoleId)) {
+                return throwError("support.assign_role_required", StatusCodes.BAD_REQUEST);
+            }
+            const hasPermission = await validateCompanyRoleSupportPermission(assignToRoleId, companyId.toString());
+            if (!hasPermission) {
+                return throwError("support.role_no_support_permission", StatusCodes.BAD_REQUEST);
+            }
+        }
+
         const assignmentRecipients = await applyTicketAssignment({
             ticket: findTicket,
             assignType,
             assignToRoleId,
             assignToSiteId,
+            assignToUserIds,
             assignmentNotes,
             companyId: companyId.toString(),
             actionBy: { user: userId, userType },
@@ -1149,17 +1298,26 @@ async function getEscalationHistory(req: Request, res: Response) {
             .lean();
 
         const historyEntries = ticket?.history ?? [];
+
         const assignIds = historyEntries
             .map((h) => h.actionAssign)
             .filter((id): id is mongoose.Types.ObjectId => !!id);
 
-        const [users, roles] = await Promise.all([
+        const assignUserIds = historyEntries
+            .map((h: any) => h.actionAssignUser)
+            .filter((id: any): id is mongoose.Types.ObjectId => !!id);
+
+        const [users, roles, specificUsers] = await Promise.all([
             User.find({ _id: { $in: assignIds }, isDeleted: 0 }).select("name profileImage").lean(),
             Role.find({ _id: { $in: assignIds }, isDeleted: 0 }).select("roleName").lean(),
+            assignUserIds.length > 0
+                ? User.find({ _id: { $in: assignUserIds }, isDeleted: 0 }).select("name profileImage").lean()
+                : Promise.resolve([]),
         ]);
 
         const userMap = new Map<string, any>(users.map((u) => [u._id.toString(), u]));
         const roleMap = new Map<string, any>(roles.map((r) => [r._id.toString(), r]));
+        const specificUserMap = new Map<string, any>(specificUsers.map((u: any) => [u._id.toString(), u]));
 
         const resolvedHistory = historyEntries.map((entry) => {
             const resolvedEntry = { ...entry } as any;
@@ -1175,10 +1333,14 @@ async function getEscalationHistory(req: Request, res: Response) {
                 } else {
                     const roleMatch = roleMap.get(assignIdStr);
                     if (roleMatch) {
+                        // Check if a specific user was selected within this role
+                        const specificUserId = resolvedEntry.actionAssignUser?.toString?.();
+                        const specificUser = specificUserId ? specificUserMap.get(specificUserId) : null;
                         resolvedEntry.actionAssign = {
                             name: roleMatch.roleName,
                             type: "role",
                             profileImage: null,
+                            specificUserName: specificUser?.name ?? null,
                         };
                     } else {
                         resolvedEntry.actionAssign = null;
@@ -1187,6 +1349,7 @@ async function getEscalationHistory(req: Request, res: Response) {
             } else {
                 resolvedEntry.actionAssign = null;
             }
+            delete resolvedEntry.actionAssignUser;
             return resolvedEntry;
         });
 
@@ -1215,6 +1378,7 @@ export default {
     chatListMessages,
     closeTicket,
     listCompanyRoles,
+    listRoleUsers,
     getGuardDefaultSite,
     approveTicket,
     assignTicket,

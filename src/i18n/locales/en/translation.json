@@ -1010,6 +1010,8 @@
   },
   "support": {
     "company_cannot_chat_after_approval": "You cannot send messages to this ticket after approval.",
+    "company_cannot_chat_after_escalation": "You cannot send messages to this ticket after escalation.",
+    "company_cannot_close_approved_ticket": "You cannot close the ticket after it has been approved.",
     "Ticket_created_successfully": "Ticket created successfully.",
     "Tickets_found": "Tickets fetched successfully.",
     "Ticket_details_found": "Ticket details fetched successfully.",
@@ -1023,6 +1025,9 @@
     "assigned_role_required": "Assign To role is required for this ticket.",
     "invalid_assigned_role": "Selected role is invalid.",
     "Roles_found": "Company roles fetched successfully.",
+    "Users_found": "Role users fetched successfully.",
+    "Invalid_role_id": "Invalid role id.",
+    "Invalid_role": "Selected role is invalid.",
     "Sites_found": "Sites fetched successfully.",
     "Ticket_approved_successfully": "Ticket approved successfully.",
     "Ticket_rejected_successfully": "Ticket rejected successfully.",
@@ -1047,7 +1052,8 @@
     "cannot_assign_to_ceo_again": "Cannot assign the ticket to the CEO role again.",
     "Guard_default_site_found": "Guard default site fetched successfully.",
     "no_active_site_for_guard": "No active site schedule found for this guard.",
-    "guard_site_default_not_applicable": "Default site lookup is only available for guard tickets."
+    "guard_site_default_not_applicable": "Default site lookup is only available for guard tickets.",
+    "role_no_support_permission": "The selected role does not have support ticket permissions."
   },
   "taxSetting": {
     "already_exists": "Tax setting already exists for this company and country.",
