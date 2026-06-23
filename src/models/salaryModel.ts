@@ -30,10 +30,6 @@ export interface ISalary extends Document {
   overTimeWage: number;
   overtimeMinutes: number;
   isOvertimeUpdated: boolean;
-  isBonusUpdate: boolean;
-  isPenaltyUpdate: boolean;
-  isLeaveUpdate: boolean;
-  isAttendanceUpdate: boolean;
   overtimeAmount: number;
   leaveDeductions: number;
   absentDeductions: number;
@@ -49,7 +45,13 @@ export interface ISalary extends Document {
   isEmailSent: boolean;
   notes?: string;
   isDeleted: number;
+  isBonusUpdate: boolean;
+  isPenaltyUpdate: boolean;
+  isLeaveUpdate: boolean;
+  isAttendanceUpdate: boolean;
+  isSalaryUpdate: boolean;
   isUpdateOnce: number;
+  lastUpdatedDate: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -174,27 +176,7 @@ const salarySchema = new Schema(
     },
     isOvertimeUpdated: {
       type: Boolean,
-      required: true,
-      default: false,
-    },
-    isBonusUpdate: {
-      type: Boolean,
-      required: true,
-      default: false,
-    },
-    isPenaltyUpdate: {
-      type: Boolean,
-      required: true,
-      default: false,
-    },
-    isLeaveUpdate: {
-      type: Boolean,
-      required: true,
-      default: false,
-    },
-    isAttendanceUpdate: {
-      type: Boolean,
-      required: true,
+      required: false,
       default: false,
     },
     overtimeAmount: {
@@ -262,10 +244,39 @@ const salarySchema = new Schema(
       required: true,
       default: false,
     },
-    isUpdateOnce: {
+    isBonusUpdate: {
       type: Boolean,
       required: false,
       default: false,
+    },
+    isPenaltyUpdate: {
+      type: Boolean,
+      required: false,
+      default: false,
+    },
+    isLeaveUpdate: {
+      type: Boolean,
+      required: false,
+      default: false,
+    },
+    isAttendanceUpdate: {
+      type: Boolean,
+      required: false,
+      default: false,
+    },
+    isSalaryUpdate: {
+      type: Boolean,
+      required: false,
+      default: false,
+    },
+    isUpdateOnce: {
+      type: Boolean,
+      required: false,
+      default: true,
+    },
+    lastUpdatedDate: {
+      type: Date,
+      default: Date.now(),
     },
     notes: {
       type: String,
