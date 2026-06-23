@@ -48,6 +48,7 @@ import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClo
 import {
     CompanyLeavePaidType,
     CompanyLeaveTypeStatus,
+    CompanyLeaveYearType,
     isCompanyLeaveTypeActive,
     isCompanyLeavePaid,
     parseCompanyLeavePaidTypeFilter,
@@ -76,7 +77,7 @@ type LeaveTypeRecord = {
 type PolicyDetails = {
     _id: string;
     policyName: string;
-    leaveYearType: "calendar" | "financial" | "anniversary";
+    leaveYearType: CompanyLeaveYearType;
     financialYearStart?: string;
     financialYearEnd?: string;
     createdAt?: string;
@@ -84,18 +85,18 @@ type PolicyDetails = {
 };
 
 const getLeaveYearTypeLabel = (
-    type: PolicyDetails["leaveYearType"],
+    type: CompanyLeaveYearType | undefined | null,
     t: (key: string) => string
 ) => {
-    switch (type) {
-        case "calendar":
+    switch (Number(type)) {
+        case CompanyLeaveYearType.CALENDAR:
             return t("leavePolicy1.calendar_year");
-        case "financial":
+        case CompanyLeaveYearType.FINANCIAL:
             return t("leavePolicy1.financial_year");
-        case "anniversary":
+        case CompanyLeaveYearType.ANNIVERSARY:
             return t("leavePolicy1.anniversary");
         default:
-            return type;
+            return String(type ?? "");
     }
 };
 
@@ -158,7 +159,8 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
         return types.filter((item :any) => {
             const matchesSearch =
                 !searchText.trim() ||
-                item.leaveName.toLowerCase().includes(searchText.toLowerCase());
+                item.leaveName.toLowerCase().includes(searchText.toLowerCase()) ||
+                item.leaveCode.toLowerCase().includes(searchText.toLowerCase());
             const matchesStatus =
                 !statusFilter.trim() ||
                 parseCompanyLeaveTypeStatusFilter(statusFilter.trim()) === Number(item.status);
@@ -433,7 +435,7 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
                                             : undefined
                                     }
                                 />
-                                {policyData?.leaveYearType === "financial" && (
+                                {Number(policyData?.leaveYearType) === CompanyLeaveYearType.FINANCIAL && (
                                     <div className="bg-card rounded-xl p-6 shadow-sm border border-border hover:shadow-md transition-all duration-200">
                                         <div className="flex items-center gap-3 mb-3">
                                             <Calendar className="w-5 h-5 text-blue-600" />
@@ -441,7 +443,7 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
                                                 {t("leavePolicy1.financial_year_dates")}
                                             </label>
                                         </div>
-                                        <div className="space-y-2 text-lg font-medium">
+                                        <div className="flex flex-wrap items-center gap-6 text-lg font-medium">
                                             <p>
                                                 <span className="text-muted-foreground text-sm font-semibold uppercase tracking-wide mr-2">
                                                     {t("leavePolicy1.start_date")}:

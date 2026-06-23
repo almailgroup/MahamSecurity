@@ -2,7 +2,7 @@
 
 import { ADMIN_API_URL } from "@/security/axios";
 import { createAxiosPrivate } from "@/security/useAxios";
-import { CompanyLeavePaidType } from "@/components/common/company-leave-policy/companyLeavePolicyEnums";
+import { CompanyLeavePaidType, CompanyLeaveYearType } from "@/components/common/company-leave-policy/companyLeavePolicyEnums";
 
 export interface DataResponse {
     data?: any;
@@ -14,7 +14,7 @@ export interface DataResponse {
 
 export interface CreateLeavePolicyPayload {
     policyName: string;
-    leaveYearType: "calendar" | "financial" | "anniversary";
+    leaveYearType: CompanyLeaveYearType;
     financialYearStart?: string;
     leaveTypes: LeaveTypePayload[];
 }
@@ -40,7 +40,7 @@ export interface LeavePolicyListParams {
     page?: number;
     limit?: number;
     search?: string;
-    leaveYearType?: string;
+    leaveYearType?: number | string;
 }
 
 export interface LeaveTypeListParams {

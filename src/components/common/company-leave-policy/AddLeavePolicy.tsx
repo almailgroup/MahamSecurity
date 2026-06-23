@@ -44,6 +44,7 @@ import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/comp
 import {
     CompanyLeavePaidType,
     CompanyLeaveTypeStatus,
+    CompanyLeaveYearType,
     isCompanyLeavePaid,
 } from "@/components/common/company-leave-policy/companyLeavePolicyEnums";
 
@@ -73,7 +74,7 @@ type LeaveTypeItem = {
 
 type PolicyFormValues = {
     policyName: string;
-    leaveYearType: "" | "calendar" | "financial" | "anniversary";
+    leaveYearType: "" | CompanyLeaveYearType;
     financialYearStart: Date | undefined;
 };
 
@@ -210,7 +211,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
     });
 
     const financialYearEnd = useMemo(() => {
-        if (policyFormik.values.leaveYearType !== "financial" || !policyFormik.values.financialYearStart) {
+        if (policyFormik.values.leaveYearType !== CompanyLeaveYearType.FINANCIAL || !policyFormik.values.financialYearStart) {
             return "";
         }
         return formatDateDDMMYYYY(calculateFinancialYearEnd(policyFormik.values.financialYearStart));
@@ -220,11 +221,11 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         yearTypeChecked &&
         !yearTypeCheckLoading &&
         !yearTypeExists &&
-        policyFormik.values.leaveYearType === "financial";
+        policyFormik.values.leaveYearType === CompanyLeaveYearType.FINANCIAL;
 
     const canAddLeaveType = useMemo(() => {
         const leaveYearType = policyFormik.values.leaveYearType;
-        if (!leaveYearType || !["calendar", "financial", "anniversary"].includes(leaveYearType)) {
+        if (!leaveYearType || ![CompanyLeaveYearType.CALENDAR, CompanyLeaveYearType.FINANCIAL, CompanyLeaveYearType.ANNIVERSARY].includes(leaveYearType as CompanyLeaveYearType)) {
             return false;
         }
         if (yearTypeCheckLoading) return false;
@@ -688,8 +689,8 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
             setBtnLoading(true);
             const policyPayload = {
                 policyName: policyFormik.values.policyName.trim(),
-                leaveYearType: policyFormik.values.leaveYearType as "calendar" | "financial" | "anniversary",
-                ...(policyFormik.values.leaveYearType === "financial" && policyFormik.values.financialYearStart
+                leaveYearType: policyFormik.values.leaveYearType as CompanyLeaveYearType,
+                ...(policyFormik.values.leaveYearType === CompanyLeaveYearType.FINANCIAL && policyFormik.values.financialYearStart
                     ? { financialYearStart: formatDateAsYmd(policyFormik.values.financialYearStart) }
                     : {}),
                 leaveTypes: leaveTypes.map((leaveType) => ({
@@ -762,10 +763,10 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                         <div>
                             <RequiredLabel>{t("leavePolicy1.leave_year_type")}</RequiredLabel>
                             <Select
-                                value={policyFormik.values.leaveYearType}
+                                value={policyFormik.values.leaveYearType === "" ? "" : String(policyFormik.values.leaveYearType)}
                                 disabled={yearTypeCheckLoading}
                                 onValueChange={async (value) => {
-                                    await policyFormik.setFieldValue("leaveYearType", value, true);
+                                    await policyFormik.setFieldValue("leaveYearType", Number(value), true);
                                     policyFormik.setFieldValue("financialYearStart", undefined);
                                     policyFormik.setFieldTouched("leaveYearType", true, false);
                                     setYearTypeChecked(false);
@@ -784,9 +785,9 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectGroup>
-                                        <SelectItem value="calendar">{t("leavePolicy1.calendar_year")}</SelectItem>
-                                        <SelectItem value="financial">{t("leavePolicy1.financial_year")}</SelectItem>
-                                        <SelectItem value="anniversary">{t("leavePolicy1.anniversary")}</SelectItem>
+                                        <SelectItem value={String(CompanyLeaveYearType.CALENDAR)}>{t("leavePolicy1.calendar_year")}</SelectItem>
+                                        <SelectItem value={String(CompanyLeaveYearType.FINANCIAL)}>{t("leavePolicy1.financial_year")}</SelectItem>
+                                        <SelectItem value={String(CompanyLeaveYearType.ANNIVERSARY)}>{t("leavePolicy1.anniversary")}</SelectItem>
                                     </SelectGroup>
                                 </SelectContent>
                             </Select>
@@ -804,6 +805,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                     <Label>{t("leavePolicy1.financial_year_start")}</Label>
                                     <AdvanceDatePicker
                                         date={policyFormik.values.financialYearStart}
+                                        minDate={new Date(new Date().getFullYear(), 0, 1)}
                                         onDateChange={(date) =>
                                             policyFormik.setFieldValue("financialYearStart", date)
                                         }
@@ -814,10 +816,12 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                         className="text-red-500 text-sm mt-1"
                                     />
                                 </div>
-                                <div>
-                                    <Label>{t("leavePolicy1.financial_year_end")}</Label>
-                                    <Input value={financialYearEnd} disabled readOnly />
-                                </div>
+                                {policyFormik.values.financialYearStart && (
+                                    <div>
+                                        <Label>{t("leavePolicy1.financial_year_end")}</Label>
+                                        <Input value={financialYearEnd} disabled readOnly />
+                                    </div>
+                                )}
                             </>
                         )}
                     </div>

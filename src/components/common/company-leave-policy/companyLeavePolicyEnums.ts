@@ -8,6 +8,12 @@ export enum CompanyLeavePaidType {
     PAID = 1,
 }
 
+export enum CompanyLeaveYearType {
+    CALENDAR = 1,
+    FINANCIAL = 2,
+    ANNIVERSARY = 3,
+}
+
 export const isCompanyLeaveTypeActive = (status: number | string | undefined | null): boolean =>
     Number(status) === CompanyLeaveTypeStatus.ACTIVE;
 

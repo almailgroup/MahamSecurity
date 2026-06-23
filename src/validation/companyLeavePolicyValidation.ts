@@ -1,7 +1,6 @@
 import { z, ZodSchema } from "zod";
-import { CompanyLeavePaidType } from "@/components/common/company-leave-policy/companyLeavePolicyEnums";
+import { CompanyLeavePaidType, CompanyLeaveYearType } from "@/components/common/company-leave-policy/companyLeavePolicyEnums";
 
-const leaveYearTypes = ["calendar", "financial", "anniversary"] as const;
 
 const zodIssuesToFieldErrors = (error: unknown): Record<string, string> => {
     const issues = (error as { issues?: { path: (string | number)[]; message: string }[] })?.issues ?? [];
@@ -40,8 +39,8 @@ export const leavePolicyValidationSchema = (t: (key: string) => string) =>
                     .max(100, { message: t("leavePolicy1.policy_name_required") })
             ),
             leaveYearType: z.preprocess(
-                (val) => (val === "" ? undefined : val),
-                z.enum(leaveYearTypes, {
+                (val) => (val === "" || val === undefined || val === null ? undefined : Number(val)),
+                z.nativeEnum(CompanyLeaveYearType, {
                     required_error: t("leavePolicy1.leave_year_type_required"),
                     invalid_type_error: t("leavePolicy1.leave_year_type_required"),
                 })
@@ -49,7 +48,7 @@ export const leavePolicyValidationSchema = (t: (key: string) => string) =>
             financialYearStart: z.date().optional(),
         })
         .superRefine((data, ctx) => {
-            if (data.leaveYearType === "financial" && !data.financialYearStart) {
+            if (data.leaveYearType === CompanyLeaveYearType.FINANCIAL && !data.financialYearStart) {
                 ctx.addIssue({
                     code: z.ZodIssueCode.custom,
                     path: ["financialYearStart"],
