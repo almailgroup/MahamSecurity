@@ -294,6 +294,44 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
+    ...(adminNotesList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: "",
+              label: t("notes.notes_list") || "Notes",
+              active: pathname.includes("guard-notes"),
+              icon: <NotebookTabs className="size-5" />,
+              submenus: [
+                {
+                  href: `/${lng}/${webUser}/guard-notes/guard`,
+                  label: t("notes.guard_notes"),
+                  active: pathname.includes("guard-notes/guard"),
+                },
+                {
+                  href: `/${lng}/${webUser}/guard-notes/site`,
+                  label: t("notes.site_notes"),
+                  active: pathname.includes("guard-notes/site"),
+                },
+                {
+                  href: `/${lng}/${webUser}/guard-notes/company`,
+                  label: t("notes.company_notes"),
+                  active: pathname.includes("guard-notes/company"),
+                },
+                {
+                  href: `/${lng}/${webUser}/guard-notes/admin`,
+                  label: t("notes.admin_notes"),
+                  active: pathname.includes("guard-notes/admin"),
+                },
+              ],
+            },
+          ],
+        },
+      ]
+      : []),
+
     // For company and supervisor
     ...(cmpGuardTypeList
       ? [
@@ -560,15 +598,6 @@ export function useMenuList(pathname: string): Group[] {
                       href: `/${lng}/${webUser}/guard-notes/company`,
                       label: t("notes.company_notes"),
                       active: pathname.includes("guard-notes/company"),
-                    },
-                  ]
-                  : []),
-                ...([UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData.userType)
-                  ? [
-                    {
-                      href: `/${lng}/${webUser}/guard-notes/admin`,
-                      label: t("notes.admin_notes"),
-                      active: pathname.includes("guard-notes/admin"),
                     },
                   ]
                   : []),
