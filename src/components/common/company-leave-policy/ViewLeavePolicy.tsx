@@ -1141,14 +1141,20 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
                                                 </SelectGroup>
                                             </SelectContent>
                                         </Select>
-                                        {canEditLeaveType && (
-                                            <Button type="button" onClick={handleOpenAddModal}>
-                                                <Plus className="h-4 w-4 mr-1" />
-                                                {t("leavePolicy1.add_leave_type")}
-                                            </Button>
-                                        )}
                                     </div>
                                 </div>
+                            }
+                            headerActions={
+                                canEditLeaveType ? (
+                                    <Button
+                                        type="button"
+                                        onClick={handleOpenAddModal}
+                                        className="shrink-0"
+                                    >
+                                        <Plus className="h-4 w-4 mr-1" />
+                                        {t("leavePolicy1.add_leave_type")}
+                                    </Button>
+                                ) : null
                             }
                         />
                     </div>
