@@ -226,7 +226,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
     const leaveTypeFormik = useFormik<LeaveTypeFormValues>({
         initialValues: defaultLeaveTypeFormValues,
         validateOnMount: false,
-        validateOnBlur: true,
+        validateOnBlur: false,
         validateOnChange: false,
         validate: createLeavePolicyZodValidator(leaveTypeSchema),
         onSubmit: () => {},
@@ -326,14 +326,42 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         return errors;
     };
 
-    const mergeLeaveTypeDuplicateFieldErrors = (values: LeaveTypeFormValues) => {
+    const mergeLeaveTypeDuplicateFieldErrors = (
+        values: LeaveTypeFormValues,
+        schemaErrors: Record<string, string | undefined> = leaveTypeFormik.errors as Record<
+            string,
+            string | undefined
+        >
+    ) => {
         const duplicateErrors = getLocalLeaveTypeDuplicateErrors(values, editingLeaveTypeIndex);
+        const leaveNameDuplicateMessage = t("leavePolicy1.leave_name_duplicate");
+        const leaveCodeDuplicateMessage = t("leavePolicy1.leave_code_duplicate");
+        const nextErrors = { ...schemaErrors };
+
         if (duplicateErrors.leaveName) {
-            leaveTypeFormik.setFieldError("leaveName", duplicateErrors.leaveName);
+            nextErrors.leaveName = duplicateErrors.leaveName;
+        } else if (nextErrors.leaveName === leaveNameDuplicateMessage) {
+            delete nextErrors.leaveName;
         }
+
         if (duplicateErrors.leaveCode) {
-            leaveTypeFormik.setFieldError("leaveCode", duplicateErrors.leaveCode);
+            nextErrors.leaveCode = duplicateErrors.leaveCode;
+        } else if (nextErrors.leaveCode === leaveCodeDuplicateMessage) {
+            delete nextErrors.leaveCode;
         }
+
+        leaveTypeFormik.setErrors(nextErrors);
+    };
+
+    const validateFieldKeepingDuplicateErrors = async (
+        fieldName: string,
+        values: LeaveTypeFormValues
+    ) => {
+        const fieldError = await leaveTypeFormik.validateField(fieldName);
+        mergeLeaveTypeDuplicateFieldErrors(values, {
+            ...(leaveTypeFormik.errors as Record<string, string | undefined>),
+            [fieldName]: fieldError,
+        });
     };
 
     const applyLeaveTypeDuplicateFieldErrors = async (
@@ -344,19 +372,15 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         const duplicateErrors = getLocalLeaveTypeDuplicateErrors(values, editingLeaveTypeIndex);
 
         for (const field of fields) {
-            const duplicateMessage =
-                field === "leaveName"
-                    ? t("leavePolicy1.leave_name_duplicate")
-                    : t("leavePolicy1.leave_code_duplicate");
-
             if (duplicateErrors[field]) {
                 continue;
             }
 
-            if (leaveTypeFormik.errors[field] === duplicateMessage) {
-                leaveTypeFormik.setFieldError(field, undefined);
-            }
-            await leaveTypeFormik.validateField(field);
+            const fieldError = await leaveTypeFormik.validateField(field);
+            mergeLeaveTypeDuplicateFieldErrors(values, {
+                ...(leaveTypeFormik.errors as Record<string, string | undefined>),
+                [field]: fieldError,
+            });
         }
     };
 
@@ -365,19 +389,17 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
     };
 
     const handleFieldBlur = async (fieldName: string) => {
-        leaveTypeFormik.setFieldTouched(fieldName, true);
+        leaveTypeFormik.setFieldTouched(fieldName, true, false);
         if (fieldName === "leaveName" || fieldName === "leaveCode") {
             await applyLeaveTypeDuplicateFieldErrors(leaveTypeFormik.values, [
                 fieldName as "leaveName" | "leaveCode",
             ]);
         } else {
-            await leaveTypeFormik.validateField(fieldName);
-            preserveLeaveTypeDuplicateErrors(leaveTypeFormik.values);
+            await validateFieldKeepingDuplicateErrors(fieldName, leaveTypeFormik.values);
             if (fieldName === "numberOfDaysPerYear" || fieldName === "carryForwardDays") {
                 const relatedField =
                     fieldName === "numberOfDaysPerYear" ? "carryForwardDays" : "numberOfDaysPerYear";
-                await leaveTypeFormik.validateField(relatedField);
-                preserveLeaveTypeDuplicateErrors(leaveTypeFormik.values);
+                await validateFieldKeepingDuplicateErrors(relatedField, leaveTypeFormik.values);
             }
         }
     };
@@ -390,8 +412,6 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         const updatedValues = { ...leaveTypeFormik.values, [fieldName]: value } as LeaveTypeFormValues;
         const typedFieldName = fieldName as keyof LeaveTypeFormValues;
 
-        const afterFieldValidation = () => preserveLeaveTypeDuplicateErrors(updatedValues);
-
         if (fieldName === "leaveName" || fieldName === "leaveCode") {
             if (shouldValidateTypedFieldOnChange(typedFieldName)) {
                 void applyLeaveTypeDuplicateFieldErrors(updatedValues, [
@@ -402,14 +422,12 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
             }
         } else if (fieldName === "eligibleAfterDays" || fieldName === "numberOfDaysPerYear") {
             if (shouldValidateTypedFieldOnChange(typedFieldName)) {
-                void leaveTypeFormik.validateField(fieldName).then(() => {
+                void validateFieldKeepingDuplicateErrors(fieldName, updatedValues).then(() => {
                     if (
                         fieldName === "numberOfDaysPerYear" &&
                         shouldValidateTypedFieldOnChange("carryForwardDays")
                     ) {
-                        void leaveTypeFormik.validateField("carryForwardDays").then(afterFieldValidation);
-                    } else {
-                        afterFieldValidation();
+                        void validateFieldKeepingDuplicateErrors("carryForwardDays", updatedValues);
                     }
                 });
             } else {
@@ -419,11 +437,9 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
             const shouldValidateCarryForward =
                 modalSubmitAttempted || Boolean(leaveTypeFormik.touched.carryForwardDays);
             if (shouldValidateCarryForward) {
-                void leaveTypeFormik.validateField("carryForwardDays").then(() => {
+                void validateFieldKeepingDuplicateErrors("carryForwardDays", updatedValues).then(() => {
                     if (shouldValidateTypedFieldOnChange("numberOfDaysPerYear")) {
-                        void leaveTypeFormik.validateField("numberOfDaysPerYear").then(afterFieldValidation);
-                    } else {
-                        afterFieldValidation();
+                        void validateFieldKeepingDuplicateErrors("numberOfDaysPerYear", updatedValues);
                     }
                 });
             } else {
@@ -441,9 +457,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
             ...leaveTypeFormik.values,
             [fieldName]: value,
         } as LeaveTypeFormValues;
-        void leaveTypeFormik.validateField(fieldName).then(() =>
-            preserveLeaveTypeDuplicateErrors(updatedValues)
-        );
+        void validateFieldKeepingDuplicateErrors(fieldName, updatedValues);
     };
 
     const handleAdvanceNoticeSelectChange = (value: string) => {
@@ -475,13 +489,11 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                 if (!isRequired) {
                     leaveTypeFormik.setFieldError("advanceNoticeDays", undefined);
                 }
-                void leaveTypeFormik.validateField("advanceNoticeRequired").then(() =>
-                    preserveLeaveTypeDuplicateErrors({
-                        ...leaveTypeFormik.values,
-                        advanceNoticeRequired: isRequired,
-                        advanceNoticeDays: newDays,
-                    })
-                );
+                void validateFieldKeepingDuplicateErrors("advanceNoticeRequired", {
+                    ...leaveTypeFormik.values,
+                    advanceNoticeRequired: isRequired,
+                    advanceNoticeDays: newDays,
+                });
             });
     };
 
@@ -580,10 +592,8 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
             preserveLeaveTypeDuplicateErrors(leaveTypeFormik.values)
         );
         if (modalSubmitAttempted) {
-            leaveTypeFormik.setFieldTouched("advanceNoticeDays", true);
-            void leaveTypeFormik.validateField("advanceNoticeDays").then(() =>
-                preserveLeaveTypeDuplicateErrors(leaveTypeFormik.values)
-            );
+            leaveTypeFormik.setFieldTouched("advanceNoticeDays", true, false);
+            void validateFieldKeepingDuplicateErrors("advanceNoticeDays", leaveTypeFormik.values);
         }
     };
 
@@ -595,10 +605,8 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         );
         leaveTypeFormik.setFieldError("advanceNoticeDays", undefined);
         if (modalSubmitAttempted) {
-            leaveTypeFormik.setFieldTouched("advanceNoticeDays", true);
-            void leaveTypeFormik.validateField("advanceNoticeDays").then(() =>
-                preserveLeaveTypeDuplicateErrors(leaveTypeFormik.values)
-            );
+            leaveTypeFormik.setFieldTouched("advanceNoticeDays", true, false);
+            void validateFieldKeepingDuplicateErrors("advanceNoticeDays", leaveTypeFormik.values);
         }
 
         const newRowErrors: Record<number, { leaveDays?: string; applyBeforeDays?: string }> = {};
@@ -649,10 +657,8 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
             preserveLeaveTypeDuplicateErrors(leaveTypeFormik.values)
         );
         if (modalSubmitAttempted) {
-            leaveTypeFormik.setFieldTouched("advanceNoticeDays", true);
-            void leaveTypeFormik.validateField("advanceNoticeDays").then(() =>
-                preserveLeaveTypeDuplicateErrors(leaveTypeFormik.values)
-            );
+            leaveTypeFormik.setFieldTouched("advanceNoticeDays", true, false);
+            void validateFieldKeepingDuplicateErrors("advanceNoticeDays", leaveTypeFormik.values);
         }
         const currentRow = updated[index];
         const rowErrors: { leaveDays?: string; applyBeforeDays?: string } = {};
