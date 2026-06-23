@@ -450,16 +450,24 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
             } else {
                 preserveLeaveTypeDuplicateErrors(updatedValues);
             }
-        } else if (fieldName === "eligibleAfterDays" || fieldName === "numberOfDaysPerYear") {
+        } else if (fieldName === "eligibleAfterDays") {
             if (shouldValidateTypedFieldOnChange(typedFieldName)) {
-                void validateFieldKeepingDuplicateErrors(fieldName, updatedValues).then(() => {
-                    if (
-                        fieldName === "numberOfDaysPerYear" &&
-                        shouldValidateTypedFieldOnChange("carryForwardDays")
-                    ) {
-                        void validateFieldKeepingDuplicateErrors("carryForwardDays", updatedValues);
-                    }
-                });
+                void validateFieldKeepingDuplicateErrors(fieldName, updatedValues);
+            } else {
+                preserveLeaveTypeDuplicateErrors(updatedValues);
+            }
+        } else if (fieldName === "numberOfDaysPerYear") {
+            if (shouldValidateTypedFieldOnChange(typedFieldName)) {
+                void (async () => {
+                    const schemaErrors = await createLeavePolicyZodValidator(leaveTypeSchema)(
+                        updatedValues as Record<string, unknown>
+                    );
+                    const nextErrors = {
+                        ...(leaveTypeFormik.errors as Record<string, string | undefined>),
+                    };
+                    applySchemaFieldError(nextErrors, "numberOfDaysPerYear", schemaErrors);
+                    mergeLeaveTypeDuplicateFieldErrors(updatedValues, nextErrors);
+                })();
             } else {
                 preserveLeaveTypeDuplicateErrors(updatedValues);
             }
