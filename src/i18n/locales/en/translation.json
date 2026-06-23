@@ -727,6 +727,7 @@
     "confirm_no": "Go back",
     "policy_created": "Leave policy created successfully",
     "leave_type_created": "Leave type added successfully",
+    "leave_type_updated": "Leave type updated successfully",
     "policy_name_required": "Policy name is required",
     "leave_year_type_required": "Leave year type is required",
     "financial_year_start_required": "Start date is required for financial year",

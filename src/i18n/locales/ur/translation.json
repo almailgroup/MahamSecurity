@@ -721,6 +721,7 @@
     "confirm_no": "واپس جائیں",
     "policy_created": "چھٹی کی پالیسی کامیابی سے بنائی گئی",
     "leave_type_created": "چھٹی کی قسم کامیابی سے شامل ہو گئی",
+    "leave_type_updated": "چھٹی کی قسم کامیابی سے اپ ڈیٹ ہو گئی",
     "policy_name_required": "پالیسی کا نام درکار ہے",
     "leave_year_type_required": "چھٹی کے سال کی قسم درکار ہے",
     "financial_year_start_required": "مالی سال کے لیے شروع کی تاریخ درکار ہے",

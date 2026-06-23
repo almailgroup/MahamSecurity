@@ -723,6 +723,7 @@
     "confirm_no": "वापस जाएं",
     "policy_created": "छुट्टी नीति सफलतापूर्वक बनाई गई",
     "leave_type_created": "छुट्टी प्रकार सफलतापूर्वक जोड़ा गया",
+    "leave_type_updated": "छुट्टी प्रकार सफलतापूर्वक अपडेट हुआ",
     "policy_name_required": "नीति का नाम आवश्यक है",
     "leave_year_type_required": "छुट्टी वर्ष प्रकार आवश्यक है",
     "financial_year_start_required": "वित्तीय वर्ष के लिए प्रारंभ तिथि आवश्यक है",
