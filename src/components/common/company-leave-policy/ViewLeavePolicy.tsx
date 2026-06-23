@@ -558,13 +558,13 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
                         <div className="px-6 pb-6 pt-4">
                             {(selectedNoticeLeaveType.advanceNoticeDays ?? []).length > 0 ? (
                                 <div className="border border-border rounded-lg overflow-hidden">
-                                    <div className="grid grid-cols-2 gap-4 bg-muted/40 px-4 py-3 text-sm font-semibold text-muted-foreground">
+                                    <div className="grid grid-cols-2 gap-4 bg-muted/40 px-4 py-3 text-sm font-semibold text-muted-foreground text-center">
                                         <div>{t("leavePolicy1.leave_days_label")}</div>
                                         <div>{t("leavePolicy1.apply_before_days_label")}</div>
                                     </div>
                                     <div className="divide-y divide-border">
                                         {(selectedNoticeLeaveType.advanceNoticeDays ?? []).map((rule, index) => (
-                                            <div key={index} className="grid grid-cols-2 gap-4 px-4 py-3 text-sm">
+                                            <div key={index} className="grid grid-cols-2 gap-4 px-4 py-3 text-sm text-center">
                                                 <div>
                                                     {convertToArabicNumerals(String(rule.leaveDays), lng)}
                                                 </div>
