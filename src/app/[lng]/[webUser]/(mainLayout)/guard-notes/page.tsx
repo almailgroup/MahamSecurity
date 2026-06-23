@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { getVisibleNoteTypes } from "@/actions/noteTypes";
+import { UserType } from "@/actions/clientCommon";
 import Loading from "@/components/common/loader";
 import { ContentLayout } from "@/components/layout/contentLayout";
 import { useTranslation } from "@/i18n/client";
@@ -18,9 +18,8 @@ export default function NotesIndexPage() {
 
     useEffect(() => {
         if (!adminData) return;
-        const visibleTypes = getVisibleNoteTypes(adminData.userType);
-        const firstType = visibleTypes[0] ?? "guard";
-        router.replace(`/${lng}/${webUser}/guard-notes/${firstType}`);
+        // Redirect to first available notes sub-page based on userType
+        router.replace(`/${lng}/${webUser}/guard-notes/guard`);
     }, [adminData, router, lng, webUser]);
 
     return (

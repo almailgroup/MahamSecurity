@@ -2224,22 +2224,9 @@
     "admin_notes": "ملاحظات المشرف",
     "select_note_type": "اختر نوع الملاحظة",
     "add_note": "إضافة ملاحظة",
-    "add_site_note": "إضافة ملاحظة موقع",
-    "add_company_note": "إضافة ملاحظة شركة",
-    "add_admin_note": "إضافة ملاحظة مسؤول",
-    "add_success": "تمت إضافة الملاحظة بنجاح.",
     "note_details": "تفاصيل الملاحظة",
     "no_notes_found": "لم يتم العثور على ملاحظات.",
-    "load_failed": "فشل تحميل الملاحظات. يرجى المحاولة مرة أخرى.",
-    "missing_context": "تعذر تحميل الملاحظات. سياق الشركة أو الموقع مفقود.",
-    "enter_title": "أدخل العنوان",
-    "enter_description": "أدخل الوصف",
-    "title_required": "العنوان مطلوب",
-    "title_min": "يجب أن يكون العنوان على الأقل حرفين",
-    "title_max": "يجب ألا يتجاوز العنوان 200 حرف",
-    "description_required": "الوصف مطلوب",
-    "description_min": "يجب أن يكون الوصف على الأقل 5 أحرف",
-    "description_max": "يجب ألا يتجاوز الوصف 2000 حرف"
+    "load_failed": "فشل تحميل الملاحظات. يرجى المحاولة مرة أخرى."
   },
   "incident_report": {
     "incident_reports": "تقارير الحوادث",

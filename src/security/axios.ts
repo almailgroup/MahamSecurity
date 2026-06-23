@@ -257,7 +257,6 @@ const ADMIN_API_URL = {
    // Notes Module
    companyGetNotesList: path(BASE_URL, "/note/company-get-notes"),
    getNotes: path(BASE_URL, "/note/get-notes"),
-   addNote: path(BASE_URL, "/note/add-note"),
 
    // Incident Report Module
    listIncidentReports: path(BASE_URL, "/incident-report/list-incident-reports"),

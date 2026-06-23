@@ -4,7 +4,7 @@ import NotesList from "@/components/common/notes/NotesList";
 import { ContentLayout } from "@/components/layout/contentLayout";
 import { useTranslation } from "@/i18n/client";
 import { useParams } from "next/navigation";
-import { NoteType } from "@/actions/noteTypes";
+import { UserType } from "@/actions/clientCommon";
 
 export default function AdminNotesPage() {
     const params = useParams() as { lng: string };
@@ -13,7 +13,7 @@ export default function AdminNotesPage() {
 
     return (
         <ContentLayout title={t("notes.admin_notes")}>
-            <NotesList t={t} lng={lng} noteType={NoteType.ADMIN} />
+            <NotesList t={t} lng={lng} noteApiUserType={UserType.ADMIN} />
         </ContentLayout>
     );
 }

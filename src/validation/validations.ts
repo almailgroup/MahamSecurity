@@ -2888,19 +2888,3 @@ export const profileUpdateRequestValidationSchema = (t: any) =>
          }
       }
    });
-
-export const EmployeeNoteValidationSchema = (t: any) =>
-   z.object({
-      title: z
-         .string()
-         .trim()
-         .max(200, { message: t("notes.title_max") })
-         .refine((val) => val !== "", { message: t("notes.title_required") })
-         .refine((val) => val.length >= 2, { message: t("notes.title_min") }),
-      description: z
-         .string()
-         .trim()
-         .max(2000, { message: t("notes.description_max") })
-         .refine((val) => val !== "", { message: t("notes.description_required") })
-         .refine((val) => val.length >= 5, { message: t("notes.description_min") }),
-   });
