@@ -54,6 +54,18 @@ const companyLeavePolicyRoutesArray: RouteProps[] = [
         ],
     },
     {
+        method: "post",
+        path: "/company-add-leave-type",
+        handler: companyLeavePolicyController.createLeaveType,
+        validation: validation("updateLeaveTypeValidator"),
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({
+                [UserType.SUPERVISOR]: ["leave_policy_list", "leave_policy_upsert"],
+            }),
+        ],
+    },
+    {
         method: "patch",
         path: "/company-update-leave-type-status",
         handler: companyLeavePolicyController.updateLeaveTypeStatus,
