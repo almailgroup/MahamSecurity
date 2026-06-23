@@ -569,21 +569,29 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
             { leaveDays: "", applyBeforeDays: "" },
         ];
         advanceNoticeDaysRef.current = cloneAdvanceNoticeDays(updated);
-        leaveTypeFormik.setFieldValue("advanceNoticeDays", updated);
+        void leaveTypeFormik.setFieldValue("advanceNoticeDays", updated, false).then(() =>
+            preserveLeaveTypeDuplicateErrors(leaveTypeFormik.values)
+        );
         if (modalSubmitAttempted) {
             leaveTypeFormik.setFieldTouched("advanceNoticeDays", true);
-            leaveTypeFormik.validateField("advanceNoticeDays");
+            void leaveTypeFormik.validateField("advanceNoticeDays").then(() =>
+                preserveLeaveTypeDuplicateErrors(leaveTypeFormik.values)
+            );
         }
     };
 
     const handleRemoveNoticeRule = (index: number) => {
         const updated: AdvanceNoticeDayInput[] = advanceNoticeDaysRef.current.filter((_, i) => i !== index);
         advanceNoticeDaysRef.current = updated;
-        leaveTypeFormik.setFieldValue("advanceNoticeDays", updated);
+        void leaveTypeFormik.setFieldValue("advanceNoticeDays", updated, false).then(() =>
+            preserveLeaveTypeDuplicateErrors(leaveTypeFormik.values)
+        );
         leaveTypeFormik.setFieldError("advanceNoticeDays", undefined);
         if (modalSubmitAttempted) {
             leaveTypeFormik.setFieldTouched("advanceNoticeDays", true);
-            leaveTypeFormik.validateField("advanceNoticeDays");
+            void leaveTypeFormik.validateField("advanceNoticeDays").then(() =>
+                preserveLeaveTypeDuplicateErrors(leaveTypeFormik.values)
+            );
         }
 
         const newRowErrors: Record<number, { leaveDays?: string; applyBeforeDays?: string }> = {};
@@ -630,10 +638,14 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
             };
         }
         advanceNoticeDaysRef.current = updated;
-        leaveTypeFormik.setFieldValue("advanceNoticeDays", updated);
+        void leaveTypeFormik.setFieldValue("advanceNoticeDays", updated, false).then(() =>
+            preserveLeaveTypeDuplicateErrors(leaveTypeFormik.values)
+        );
         if (modalSubmitAttempted) {
             leaveTypeFormik.setFieldTouched("advanceNoticeDays", true);
-            leaveTypeFormik.validateField("advanceNoticeDays");
+            void leaveTypeFormik.validateField("advanceNoticeDays").then(() =>
+                preserveLeaveTypeDuplicateErrors(leaveTypeFormik.values)
+            );
         }
         const currentRow = updated[index];
         const rowErrors: { leaveDays?: string; applyBeforeDays?: string } = {};
