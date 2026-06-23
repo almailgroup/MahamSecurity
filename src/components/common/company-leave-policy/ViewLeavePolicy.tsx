@@ -410,12 +410,12 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
     };
 
     const handleSelectFieldChange = (fieldName: string, value: unknown) => {
-        leaveTypeFormik.setFieldValue(fieldName, value, false);
-        leaveTypeFormik.setFieldTouched(fieldName, true, false);
         const updatedValues = {
             ...leaveTypeFormik.values,
             [fieldName]: value,
         } as LeaveTypeFormValues;
+        leaveTypeFormik.setFieldValue(fieldName, value, false);
+        leaveTypeFormik.setFieldTouched(fieldName, true, false);
         void validateFieldKeepingDuplicateErrors(fieldName, updatedValues);
     };
 
