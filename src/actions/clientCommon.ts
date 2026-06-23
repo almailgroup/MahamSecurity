@@ -39,6 +39,9 @@ export enum NotificationType {
     MANUAL_ENTRY_REQUEST = 30,
     MANUAL_ENTRY_APPROVED = 31,
     MANUAL_ENTRY_REJECTED = 32,
+    LEAVE_PENDING_REMINDER = 35,
+    LEAVE_CANCELLED = 36,
+    LEAVE_EDITED_REPLACEMENT = 37,
 }
 
 export enum AttendanceApprovalType {

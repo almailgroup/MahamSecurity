@@ -27,9 +27,19 @@ export interface LeavePayload {
     _id: string;
     userId: User;
     leaveType: number;
+    leaveCode?: string;
+    companyLeaveTypeId?: string;
+    leaveName?: string;
     totalDays: number;
     reason: string;
     status: number;
+    siteStatus?: number;
+    companyStatus?: number;
+    siteRejectionReason?: string;
+    companyRejectionReason?: string;
+    isCancelled?: boolean;
+    appliedBy?: User;
+    appliedByType?: number;
     approvedBy?: User;
     approvedAt?: string;
     rejectionReason?: string;
@@ -146,9 +156,9 @@ export interface Attachment {
 }
 
 export interface ApplyLeavePayload {
-    _id: string;
+    _id?: string;
     guardId?: string;
-    leaveType: number; // 1: PAID, 2: UNPAID, 3: COMP_OFFS, 4: FLOATER
+    companyLeaveTypeId: string;
     reason: string;
     leaveDate: LeaveDate[];
     attachments?: Attachment[];
@@ -185,6 +195,45 @@ export async function bulkApprovedRejectLeave(payload: bulkApprovedRejectLeavePa
         const response = await createAxiosPrivate().post(ADMIN_API_URL.bulkApprovedRejectLeave, payload);
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+
+export async function cancelLeave(leaveId: string) {
+    try {
+        const response = await createAxiosPrivate().put(`${ADMIN_API_URL.leaveById}/${leaveId}/cancel`);
+        return response.data as DataResponse;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+
+export interface EditLeavePayload {
+    companyLeaveTypeId?: string;
+    leaveDate: LeaveDate[];
+    reason?: string;
+}
+
+export async function editLeave(leaveId: string, payload: EditLeavePayload) {
+    try {
+        const response = await createAxiosPrivate().put(
+            `${ADMIN_API_URL.leaveById}/${leaveId}/edit`,
+            payload
+        );
+        return response.data as DataResponse;
     } catch (error: any) {
         return JSON.parse(
             JSON.stringify({

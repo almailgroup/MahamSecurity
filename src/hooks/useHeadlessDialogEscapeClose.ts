@@ -9,6 +9,7 @@ export function useHeadlessDialogEscapeClose(open: boolean, onEscapeClose: () =>
       if (!open) return;
       const handleKeyDown = (e: KeyboardEvent) => {
          if (e.key !== "Escape") return;
+         if (document.querySelector(".swal2-container")) return;
          e.stopImmediatePropagation();
          onEscapeClose();
       };

@@ -1758,6 +1758,8 @@ export const schedulingEditValidationSchema = (t: any) =>
       instructions: z.array(z.string().trim()).optional(),
    });
 
+/*
+ * Legacy annual leave settings validation (annualPaidLeave, annualCompOffsLeave, annualFloaterLeave).
 export const leaveSettingValidationSchema = (t: any) =>
    z.object({
       annualPaidLeave: z
@@ -1782,6 +1784,7 @@ export const leaveSettingValidationSchema = (t: any) =>
          .min(0, { message: t("leavesetting.annualfloaterleave_min") })
          .max(365, { message: t("leavesetting.annualfloaterleave_max") }),
    });
+ */
 
 const richTextDescriptionRequiredSchema = (requiredMessage: string) =>
    z.object({
@@ -2202,14 +2205,12 @@ export const releaseSalaryValidationSchema = (t: any) => {
 
 export const applyLeaveValidationSchema = (t: any) =>
    z.object({
-      guardId: z
+      guardId: z.string().trim().min(1, { message: t("scheduling.guard_required") }),
+      companyLeaveTypeId: z
          .string()
          .trim()
-         .min(1, { message: t("scheduling.guard_required") }),
-      leaveType: z
-         .string()
-         .trim()
-         .min(1, { message: t("leave.leave_type_required") }),
+         .min(1, { message: t("leave.leave_type_required") })
+         .regex(/^[a-f\d]{24}$/i, { message: t("leave.leave_type_required") }),
       reason: z
          .string()
          .trim()
@@ -2222,30 +2223,23 @@ export const applyLeaveValidationSchema = (t: any) =>
          .string()
          .trim()
          .min(1, { message: t("scheduling.from_date_required") })
-         .refine(
-            (val) => {
-               const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(val);
-               if (!m) return false;
-               const y = Number(m[1]);
-               const mo = Number(m[2]) - 1;
-               const d = Number(m[3]);
-               const parsed = new Date(y, mo, d);
-               if (parsed.getFullYear() !== y || parsed.getMonth() !== mo || parsed.getDate() !== d) {
-                  return false;
-               }
-               parsed.setHours(0, 0, 0, 0);
-               // Last day of (current month + 3 calendar months), e.g. May → Aug 31
-               const ref = new Date();
-               const maxEnd = new Date(ref.getFullYear(), ref.getMonth() + 4, 0);
-               maxEnd.setHours(0, 0, 0, 0);
-               return parsed <= maxEnd;
-            },
-            { message: t("leave.from_date_within_three_months") }
-         ),
-      toDate: z
-         .string()
-         .trim()
-         .min(1, { message: t("scheduling.to_date_required") }),
+         .refine((val) => {
+            const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(val);
+            if (!m) return false;
+            const y = Number(m[1]);
+            const mo = Number(m[2]) - 1;
+            const d = Number(m[3]);
+            const parsed = new Date(y, mo, d);
+            if (parsed.getFullYear() !== y || parsed.getMonth() !== mo || parsed.getDate() !== d) {
+               return false;
+            }
+            parsed.setHours(0, 0, 0, 0);
+            const ref = new Date();
+            const maxEnd = new Date(ref.getFullYear(), ref.getMonth() + 4, 0);
+            maxEnd.setHours(0, 0, 0, 0);
+            return parsed <= maxEnd;
+         }, { message: t("leave.from_date_within_three_months") }),
+      toDate: z.string().trim().min(1, { message: t("scheduling.to_date_required") }),
    });
 
 export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>

@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { useRouter, useSearchParams } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
 import Error404Container from "@/components/Other/Error/Error404";
-import { approveRejectLeave, getLeaveDetails, LeavePayload } from "@/actions/leaveAction";
+import { approveRejectLeave, cancelLeave, getLeaveDetails, LeavePayload } from "@/actions/leaveAction";
 import { ArrowLeft, Calendar, Clock, User, FileText, Activity } from "lucide-react";
 import Image from "next/image";
 import IconPdf from "@/components/icons/IconPdf";
@@ -20,6 +20,22 @@ import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import {
+    canCompanyActOnLeave,
+    canSiteActOnLeave,
+    canUserActOnLeave,
+    getActorStatusLabel,
+    getLeaveApprovalActorStatus,
+    getLeaveDisplayLabel,
+    getAppliedByName,
+    getAppliedByTypeLabel,
+    isLeaveCompanyPending,
+} from "@/helpers/leaveApprovalStatusHelper";
+import {
+    getLeaveDurationLabel,
+    getLeaveDurationSummary,
+    LeaveDurationType,
+} from "@/helpers/leaveDurationHelper";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 // Enums
@@ -35,12 +51,6 @@ export enum LeaveStatus {
     APPROVED = 2,
     REJECTED = 3,
     CANCELLED = 4,
-}
-
-export enum LeaveDurationType {
-    FIRST_HALF = 1,
-    SECOND_HALF = 2,
-    FULL_DAY = 3,
 }
 
 const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
@@ -149,6 +159,38 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
         }
     };
 
+    const handleCancelLeave = async (data: LeavePayload) => {
+        const confirmed = await Swal.fire({
+            title: t("leave.cancelConfirmTitle"),
+            text: t("leave.cancelConfirmText"),
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#d33",
+            cancelButtonColor: "#3085d6",
+            confirmButtonText: t("common.yes"),
+            cancelButtonText: t("common.no"),
+            showLoaderOnConfirm: true,
+            preConfirm: async () => {
+                try {
+                    const response = await cancelLeave(data._id);
+                    if (response.status == 2) {
+                        Swal.fire(t("common.error"), response.error?.error || t("leave.failedToCancel"), "error");
+                        return false;
+                    }
+                    Swal.fire(t("common.success"), response.message || t("leave.cancelSuccess"), "success");
+                    return true;
+                } catch (error: any) {
+                    Swal.fire(t("common.error"), error.message || t("leave.failedToCancel"), "error");
+                    return false;
+                }
+            },
+            allowOutsideClick: () => !Swal.isLoading(),
+        });
+        if (confirmed.isConfirmed) {
+            refetch();
+        }
+    };
+
     const handleRejectData = (data: LeavePayload) => {
         setEditData(data);
         setOpenModal(true);
@@ -192,31 +234,27 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
         <Loading2 />
     ) : (
         <>
-            <div className="container mx-auto px-4 py-6 max-w-6xl">
+            <div className="space-y-6">
                 {/* Top action bar */}
-                <div className="mb-6 flex items-center justify-between">
-                    <Button
-                        variant="lightPrimary"
-                        size="sm"
-                        onClick={() => navigateTo("leave")}
-                        className="flex items-center gap-2"
-                    >
-                        <ArrowLeft className="w-4 h-4" />
-                        {t("general_module.back")}
-                    </Button>
-
-                    {leaveData?.status === LeaveStatus.PENDING && (
-                        <div className="flex gap-3">
-                            {([UserType.COMPANY].includes(adminData.userType) ||
-                                ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                                    permissions.includes("leave_update"))) && (
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                    {leaveData && !leaveData.isCancelled && leaveData.status !== LeaveStatus.CANCELLED ? (
+                        <div className="flex gap-3 flex-wrap">
+                            {[UserType.GUARD].includes(adminData.userType) &&
+                                !leaveData.isCancelled &&
+                                leaveData.status !== LeaveStatus.CANCELLED && (
                                     <Button size="sm" variant="lightPrimary" onClick={() => handleLeaveApplyData(leaveData)}>
                                         {t("leave.edit_leave")}
                                     </Button>
                                 )}
-                            {([UserType.COMPANY].includes(adminData.userType) ||
-                                ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                                    permissions.includes("leave_status_update"))) && (
+                            {canUserActOnLeave(leaveData, adminData.userType) &&
+                                (([UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType) &&
+                                    canCompanyActOnLeave(leaveData)) ||
+                                    ([UserType.SITES].includes(adminData.userType) &&
+                                        canSiteActOnLeave(leaveData))) &&
+                                ([UserType.COMPANY].includes(adminData.userType) ||
+                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        permissions.includes("leave_status_update")) ||
+                                    [UserType.SITES].includes(adminData.userType)) && (
                                     <>
                                         <Button size="sm" variant="lightSuccess" onClick={() => handleLeaveApprovedData(leaveData)}>
                                             {t("leave.approve")}
@@ -226,8 +264,25 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
                                         </Button>
                                     </>
                                 )}
+                            {[UserType.GUARD, UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType) && (
+                                <Button size="sm" variant="outline" onClick={() => handleCancelLeave(leaveData)}>
+                                    {t("leave.cancel_leave")}
+                                </Button>
+                            )}
                         </div>
+                    ) : (
+                        <div />
                     )}
+
+                    <Button
+                        className="ps-2 ms-auto"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => navigateTo("leave")}
+                    >
+                        <ArrowLeft className="me-1 size-4" />
+                        {t("general_module.back")}
+                    </Button>
                 </div>
 
                 <div className="grid gap-6">
@@ -285,9 +340,28 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
                                         </label>
                                     </div>
                                     <div className="font-medium text-lg leading-relaxed">
-                                        <Badge className={`${getBadgeClass(leaveData?.status)} text-sm`}>
-                                            {getLeaveStatusLabel(leaveData?.status)}
-                                        </Badge>
+                                        {(() => {
+                                            const { siteStatus, companyStatus } = getLeaveApprovalActorStatus(leaveData);
+                                            return (
+                                                <div className="flex flex-col gap-2">
+                                                    <Badge className={`${getBadgeClass(leaveData?.status)} text-sm`}>
+                                                        {leaveData?.isCancelled || leaveData?.status === LeaveStatus.CANCELLED
+                                                            ? t("leave.cancelled")
+                                                            : getLeaveStatusLabel(companyStatus)}
+                                                    </Badge>
+                                                    <div className="text-sm text-muted-foreground space-y-1">
+                                                        <p>
+                                                            {t("attendance.approval_site_status")}:{" "}
+                                                            {getActorStatusLabel(siteStatus, t)}
+                                                        </p>
+                                                        <p>
+                                                            {t("attendance.approval_company_status")}:{" "}
+                                                            {getActorStatusLabel(companyStatus, t)}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            );
+                                        })()}
                                     </div>
                                 </div>
 
@@ -300,8 +374,44 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
                                     </div>
                                     <div className="font-medium text-lg leading-relaxed">
                                         <Badge className="bg-blue-100 text-blue-800 border-blue-200 text-sm">
-                                            {t(`leave.types.${leaveData?.leaveType}`)}
+                                            {getLeaveDisplayLabel(leaveData, t)}
                                         </Badge>
+                                    </div>
+                                </div>
+
+                                <div className="bg-card rounded-xl p-6 shadow-sm border border-border hover:shadow-md transition-all duration-200">
+                                    <div className="flex items-center gap-3 mb-3">
+                                        <User className="w-5 h-5 text-blue-600" />
+                                        <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide">
+                                            {t("leave.applied_by")}
+                                        </label>
+                                    </div>
+                                    <div className="font-medium text-lg leading-relaxed">
+                                        {getAppliedByName(leaveData)}
+                                    </div>
+                                </div>
+
+                                <div className="bg-card rounded-xl p-6 shadow-sm border border-border hover:shadow-md transition-all duration-200">
+                                    <div className="flex items-center gap-3 mb-3">
+                                        <Activity className="w-5 h-5 text-blue-600" />
+                                        <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide">
+                                            {t("leave.applied_by_type")}
+                                        </label>
+                                    </div>
+                                    <div className="font-medium text-lg leading-relaxed">
+                                        {getAppliedByTypeLabel(leaveData?.appliedByType, t)}
+                                    </div>
+                                </div>
+
+                                <div className="bg-card rounded-xl p-6 shadow-sm border border-border hover:shadow-md transition-all duration-200">
+                                    <div className="flex items-center gap-3 mb-3">
+                                        <Clock className="w-5 h-5 text-blue-600" />
+                                        <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide">
+                                            {t("leave.duration")}
+                                        </label>
+                                    </div>
+                                    <div className="font-medium text-lg leading-relaxed">
+                                        {getLeaveDurationSummary(leaveData?.leaveDate, t)}
                                     </div>
                                 </div>
 
@@ -350,7 +460,7 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
                                                                     : "bg-amber-100 text-amber-800 border-amber-200"
                                                         }`}
                                                     >
-                                                        {t(`leave.duration_types.${item.durationType}`)}
+                                                        {getLeaveDurationLabel(item.durationType, t)}
                                                     </Badge>
                                                 </div>
                                             ))

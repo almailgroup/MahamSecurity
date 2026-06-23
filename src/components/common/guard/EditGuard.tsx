@@ -43,6 +43,12 @@ import { GuardExtendedFormFields } from "@/components/common/guard/GuardExtended
 import { GuardNationalityField } from "@/components/common/guard/GuardNationalityField";
 import { GuardJoinWeekoffRow } from "@/components/common/guard/GuardJoinWeekoffRow";
 import { GuardLeavePolicyField } from "@/components/common/guard/GuardLeavePolicyField";
+import GuardLeavePolicyChangeModal from "@/modals/GuardLeavePolicyChangeModal";
+import {
+    canChangeGuardLeavePolicy,
+    previewGuardLeavePolicyChange,
+    type PolicyChangePreview,
+} from "@/actions/guardLeavePolicyAction";
 import { useGuardFormPrerequisites } from "@/components/common/guard/useGuardFormPrerequisites";
 import { GuardJoinDateField } from "@/components/common/guard/GuardJoinDateField";
 import { GuardSelfieReminderField } from "@/components/common/guard/GuardSelfieReminderField";
@@ -136,6 +142,9 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     const todayInCompanyTz = toCompanyTimezoneDate(new Date()) ?? new Date();
     const queryClient = useQueryClient();
     const [btnLoading, setBtnLoading] = useState(false);
+    const [policyChangeOpen, setPolicyChangeOpen] = useState(false);
+    const [policyChangePreview, setPolicyChangePreview] = useState<PolicyChangePreview | null>(null);
+    const appliedLeavePolicyIdRef = useRef<string | null>(null);
     const router = useRouter();
     const [countryId, setCountryId] = useState<any>();
     const [stateId, setStateId] = useState<any>();
@@ -457,6 +466,17 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     }
                 }
 
+                const appliedPolicyId = appliedLeavePolicyIdRef.current;
+                if (
+                    values.leavePolicyId &&
+                    appliedPolicyId &&
+                    String(values.leavePolicyId) !== String(appliedPolicyId)
+                ) {
+                    toast.error(t("guard_module.leave_policy_change_pending"));
+                    setBtnLoading(false);
+                    return;
+                }
+
                 const payload: UpdateGuardPayload = {
                     ...(restValues as unknown as UpdateGuardPayload),
                     guardId: values.guardId || guardId || guardData?._id || "",
@@ -474,7 +494,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     civilId: values.civilId?.trim() || undefined,
                     passportExpiryDate: values.passportExpiryDate ?? null,
                     siteId: values.siteId?.trim() || null,
-                    leavePolicyId: values.leavePolicyId?.trim() || null,
+                    leavePolicyId: (appliedPolicyId ?? values.leavePolicyId)?.toString().trim() || null,
                     height: values.height?.trim() || undefined,
                     weight: values.weight?.trim() || undefined,
                     guardNumber:
@@ -1010,6 +1030,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         setFieldTouched("mobile", false, false);
 
         setSameAsCurrent(guardData?.guard?.isPresentSameAsPermanent ?? false);
+        appliedLeavePolicyIdRef.current =
+            guardData?.guard?.leavePolicyId ?? guardData?.leavePolicyDetails?._id ?? null;
 
         setIsDataLoaded(true);
     }, [guardData, guardId, setFieldValue, setFieldError, setFieldTouched, setErrors]);
@@ -1031,6 +1053,50 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     }, [values.dateOfBirth, setFieldError, setFieldTouched, t]);
 
     const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+    const handleLeavePolicyValueChange = async (value: string) => {
+        const currentPolicyId =
+            appliedLeavePolicyIdRef.current ??
+            guardData?.guard?.leavePolicyId ??
+            guardData?.leavePolicyDetails?._id;
+
+        if (!currentPolicyId || String(currentPolicyId) === value) {
+            handleGuardFieldValueChange({
+                field: "leavePolicyId",
+                value,
+                setFieldValue,
+                setFieldError,
+                setErrors,
+                errors,
+                backendErrors: backendErrorsRef.current,
+                setFieldTouched,
+                validateField,
+            });
+            return;
+        }
+
+        if (!guardId) return;
+
+        const canChangeResponse = await canChangeGuardLeavePolicy(guardId);
+        if (canChangeResponse?.status === 2) {
+            handleApiError(canChangeResponse);
+            return;
+        }
+        if (!canChangeResponse?.data?.canChange) {
+            toast.error(t("guard_module.leave_policy_change_blocked"));
+            return;
+        }
+
+        const previewResponse = await previewGuardLeavePolicyChange(guardId, value);
+        if (previewResponse?.status === 2) {
+            handleApiError(previewResponse);
+            return;
+        }
+
+        setFieldValue("leavePolicyId", value);
+        setPolicyChangePreview(previewResponse.data as PolicyChangePreview);
+        setPolicyChangeOpen(true);
+    };
 
     const handleFileChange = async (files: File[]) => {
         if (files.length === 0) return;
@@ -1453,19 +1519,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                           }
                                                         : null
                                                 }
-                                                onValueChange={(value) => {
-                                                    handleGuardFieldValueChange({
-                                                        field: "leavePolicyId",
-                                                        value,
-                                                        setFieldValue,
-                                                        setFieldError,
-                                                        setErrors,
-                                                        errors,
-                                                        backendErrors: backendErrorsRef.current,
-                                                        setFieldTouched,
-                                                        validateField,
-                                                    });
-                                                }}
+                                                onValueChange={handleLeavePolicyValueChange}
                                             />
                                         </div>
 
@@ -1714,6 +1768,25 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             /> */}
                 </Card>
             )}
+            <GuardLeavePolicyChangeModal
+                open={policyChangeOpen}
+                close={() => {
+                    setPolicyChangeOpen(false);
+                    setPolicyChangePreview(null);
+                    const appliedId = appliedLeavePolicyIdRef.current;
+                    if (appliedId) {
+                        setFieldValue("leavePolicyId", String(appliedId));
+                    }
+                }}
+                guardId={guardId}
+                preview={policyChangePreview}
+                t={t}
+                onConfirmed={(newPolicyId) => {
+                    appliedLeavePolicyIdRef.current = newPolicyId;
+                    setFieldValue("leavePolicyId", newPolicyId);
+                    queryClient.invalidateQueries(["get-guard-details", guardId]);
+                }}
+            />
         </>
     );
 };
