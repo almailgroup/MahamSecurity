@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/select";
 import {
     extractApiErrorMessage,
+    createLeaveTypeApi,
     getLeavePolicyByIdApi,
     normalizePolicyDetailsResponse,
     updateLeaveTypeStatusApi,
@@ -517,6 +518,19 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
         }));
     };
 
+    const handleOpenAddModal = () => {
+        setEditingLeaveType(null);
+        setModalSubmitAttempted(false);
+        setSavedNoticeRowErrors({});
+        advanceNoticeDaysRef.current = [];
+        leaveTypeFormik.resetForm({
+            values: defaultLeaveTypeFormValues,
+            touched: {},
+            errors: {},
+        });
+        setEditModalOpen(true);
+    };
+
     const handleOpenEditModal = (leaveType: LeaveTypeRecord) => {
         const values = mapLeaveTypeRecordToFormValues(leaveType);
         setEditingLeaveType(leaveType);
@@ -571,35 +585,51 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
             return;
         }
 
-        if (!editingLeaveType) return;
+        const payload = {
+            leaveName: leaveTypeFormik.values.leaveName.trim(),
+            leaveCode: leaveTypeFormik.values.leaveCode.trim().toUpperCase(),
+            leaveType: Number(leaveTypeFormik.values.leaveType) as CompanyLeavePaidType,
+            eligibleAfterDays: Number(leaveTypeFormik.values.eligibleAfterDays),
+            numberOfDaysPerYear: Number(leaveTypeFormik.values.numberOfDaysPerYear),
+            carryForwardDays: Number(leaveTypeFormik.values.carryForwardDays),
+            medicalDocumentRequired: leaveTypeFormik.values.medicalDocumentRequired === true,
+            advanceNoticeRequired: leaveTypeFormik.values.advanceNoticeRequired === true,
+            advanceNoticeDays: leaveTypeFormik.values.advanceNoticeRequired === true
+                ? (leaveTypeFormik.values.advanceNoticeDays as AdvanceNoticeDayInput[]).map((r) => ({
+                    leaveDays: Number(r.leaveDays),
+                    applyBeforeDays: Number(r.applyBeforeDays),
+                }))
+                : [],
+        };
 
         try {
             setBtnLoading(true);
-            const payload = {
-                leaveName: leaveTypeFormik.values.leaveName.trim(),
-                leaveCode: leaveTypeFormik.values.leaveCode.trim().toUpperCase(),
-                leaveType: Number(leaveTypeFormik.values.leaveType) as CompanyLeavePaidType,
-                eligibleAfterDays: Number(leaveTypeFormik.values.eligibleAfterDays),
-                numberOfDaysPerYear: Number(leaveTypeFormik.values.numberOfDaysPerYear),
-                carryForwardDays: Number(leaveTypeFormik.values.carryForwardDays),
-                medicalDocumentRequired: leaveTypeFormik.values.medicalDocumentRequired === true,
-                advanceNoticeRequired: leaveTypeFormik.values.advanceNoticeRequired === true,
-                advanceNoticeDays: leaveTypeFormik.values.advanceNoticeRequired === true
-                    ? (leaveTypeFormik.values.advanceNoticeDays as AdvanceNoticeDayInput[]).map((r) => ({
-                        leaveDays: Number(r.leaveDays),
-                        applyBeforeDays: Number(r.applyBeforeDays),
-                    }))
-                    : [],
-            };
 
-            const response = await updateLeaveTypeApi(editingLeaveType._id, payload);
-            if (response.status === 2) {
-                const errorMessage = await extractApiErrorMessage(response);
-                toast.error(errorMessage || t("common.failedToUpdate"));
-                return;
+            if (editingLeaveType) {
+                const response = await updateLeaveTypeApi(editingLeaveType._id, payload);
+                if (response.status === 2) {
+                    const errorMessage = await extractApiErrorMessage(response);
+                    toast.error(errorMessage || t("common.failedToUpdate"));
+                    return;
+                }
+
+                toast.success(t("leavePolicy1.leave_type_updated") || "Leave type updated successfully");
+            } else {
+                if (!policyId || !isValidObjectId(policyId)) {
+                    toast.error(t("leavePolicy1.invalid_policy_id"));
+                    return;
+                }
+
+                const response = await createLeaveTypeApi(policyId, payload);
+                if (response.status === 2) {
+                    const errorMessage = await extractApiErrorMessage(response);
+                    toast.error(errorMessage || t("common.failedToUpdate"));
+                    return;
+                }
+
+                toast.success(t("leavePolicy1.leave_type_created"));
             }
 
-            toast.success(t("leavePolicy1.leave_type_updated") || "Leave type updated successfully");
             handleCloseEditModal();
             refetch();
             queryClient.invalidateQueries(["companyLeavePoliciesList"]);
@@ -1008,9 +1038,17 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
                     </div>
 
                     <div>
-                        <h3 className="text-lg font-semibold mb-4">
-                            {t("leavePolicy1.leave_types_in_policy")}
-                        </h3>
+                        <div className="flex items-center justify-between mb-4">
+                            <h3 className="text-lg font-semibold">
+                                {t("leavePolicy1.leave_types_in_policy")}
+                            </h3>
+                            {canEditLeaveType && (
+                                <Button type="button" onClick={handleOpenAddModal}>
+                                    <Plus className="h-4 w-4 mr-1" />
+                                    {t("leavePolicy1.add_leave_type")}
+                                </Button>
+                            )}
+                        </div>
                         <DataTable
                             columns={columns}
                             data={filteredLeaveTypes}
@@ -1121,7 +1159,9 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
                 >
                     <DialogHeader>
                         <DialogTitle>
-                            {t("leavePolicy1.edit_leave_type")}
+                            {editingLeaveType !== null
+                                ? t("leavePolicy1.edit_leave_type")
+                                : t("leavePolicy1.add_leave_type")}
                         </DialogTitle>
                     </DialogHeader>
                     <div className="dialog-body">
@@ -1403,10 +1443,14 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
                                     {btnLoading ? (
                                         <>
                                             <Loader className="h-4 w-4 mr-2 animate-spin" />
-                                            {t("common.update")}
+                                            {editingLeaveType !== null
+                                                ? t("common.update")
+                                                : t("leavePolicy1.add_leave_type")}
                                         </>
-                                    ) : (
+                                    ) : editingLeaveType !== null ? (
                                         t("common.update")
+                                    ) : (
+                                        t("leavePolicy1.add_leave_type")
                                     )}
                                 </Button>
                             </DialogFooter>

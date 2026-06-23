@@ -194,6 +194,25 @@ export async function checkLeaveYearTypeApi(leaveYearType: string) {
     }
 }
 
+export async function createLeaveTypeApi(policyId: string, payload: LeaveTypePayload) {
+    try {
+        const response = await createAxiosPrivate().post(
+            `${ADMIN_API_URL.addCompanyLeaveType}?policyId=${policyId}`,
+            payload
+        );
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+
 export async function updateLeaveTypeApi(leaveTypeId: string, payload: LeaveTypePayload) {
     try {
         const response = await createAxiosPrivate().put(
