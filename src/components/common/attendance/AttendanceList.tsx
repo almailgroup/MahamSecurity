@@ -4,6 +4,7 @@ import clsx from "clsx";
 import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import { useMemo, useState, useEffect } from "react";
 import AttendanceListItem, { AttendanceData } from "./AttendanceListItem";
+import { ATTENDANCE_LIST_GRID_CLASS } from "./attendanceListLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useQuery } from "react-query";
@@ -13,7 +14,6 @@ import Loading2 from "../loader2";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { sitesList } from "@/actions/siteAction";
 import { getGuardList, getProfile } from "@/actions/authAction";
-import AttendanceCreateModal from "@/modals/AttendanceCreateModal";
 import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
@@ -49,8 +49,6 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
   const { permissions } = permissionProvider();
   const companyTimezone = adminData?.attendanceTimezone;
 
-  const [openAttendanceModal, setOpenAttendanceModal] = useState(false);
-  const [editAttendanceData, setEditAttendanceData] = useState<AttendanceData | null>(null);
   const [startYear, setStartYear] = useState<number | null>(null);
   const [startMonthIndex, setStartMonthIndex] = useState(""); // createdAt month (0-indexed)
   const currentYear = moment().year();
@@ -268,10 +266,6 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
     }
   };
 
-  const handleAttendanceModalClose = () => {
-    setOpenAttendanceModal(false);
-    setEditAttendanceData(null);
-  };
 
   // Calculate total pages
   const totalPages = Math.ceil(total / limit);
@@ -477,14 +471,16 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
             <div className="h-full max-w-full overflow-x-auto">
               <div className="h-full flex flex-col min-w-[960px] overflow-x-auto max-w-full">
                 {/* Table Header */}
-                <div className="header w-full flex bg-gray-50 dark:bg-card rounded-md text-gray-700 dark:text-gray-200 font-semibold text-sm py-3 border border-gray-200 dark:border-border">
-                  <div className="w-[24%] px-3.5">{t("attendance.date")}</div>
-                  <div className="w-[18%] px-3.5">{t("attendance.guard_name")}</div>
-                  <div className="w-[15%] px-3.5">{t("attendance.site_name")}</div>
-                  <div className="w-[15%] text-center">{t("attendance.visual")}</div>
-                  <div className="w-[20%] text-center">{t("attendance.effective_hours")}</div>
-                  <div className="w-[20%] text-center">{t("attendance.gross_hours")}</div>
-                  <div className="w-[10%] text-center">{t("attendance.log")}</div>
+                <div
+                  className={`header ${ATTENDANCE_LIST_GRID_CLASS} bg-gray-50 dark:bg-card rounded-md text-gray-700 dark:text-gray-200 font-semibold text-sm py-3 border border-gray-200 dark:border-border`}
+                >
+                  <div className="min-w-0 px-3.5">{t("attendance.date")}</div>
+                  <div className="min-w-0 px-3.5">{t("attendance.guard_name")}</div>
+                  <div className="min-w-0 px-3.5">{t("attendance.site_name")}</div>
+                  <div className="text-center">{t("attendance.visual")}</div>
+                  <div className="text-center">{t("attendance.effective_hours")}</div>
+                  <div className="text-center">{t("attendance.gross_hours")}</div>
+                  <div className="text-center">{t("attendance.log")}</div>
                 </div>
 
                 {/* Table Body */}
@@ -511,15 +507,6 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
 
           {/* Pagination */}
           <Pagination />
-          {openAttendanceModal && (
-            <AttendanceCreateModal
-              open={openAttendanceModal}
-              close={handleAttendanceModalClose}
-              editData={editAttendanceData}
-              t={t}
-              lng={lng}
-            />
-          )}
         </CardContent>
       </div>
     </Card>

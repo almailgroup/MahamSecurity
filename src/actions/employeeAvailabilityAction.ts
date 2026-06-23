@@ -21,7 +21,7 @@ export interface EmployeeAvailabilityItem {
 export interface EmployeeAvailabilityListPayload {
     search?: string;
     daysLeft?: string;
-    exactDaysLeft?: number;
+    exactMatch?: boolean;
     page?: number;
     limit?: number;
 }

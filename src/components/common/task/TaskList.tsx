@@ -22,6 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { convertToArabicNumerals, convertToEnglishNumerals } from "@/utils/numeralUtils";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import DatePickerRange from "@/components/ui/DatePicker";
+import { formatTableRowIndex } from "@/utils/numeralUtils";
 
 type task = {
     _id: string;
@@ -229,7 +230,7 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
             accessorKey: "id",
             header: t("task.id"),
             cell: ({ row }) => (
-                <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
+                <div>{formatTableRowIndex(row.index, limit, currentPage, lng)}</div>
             ),
         },
         // {

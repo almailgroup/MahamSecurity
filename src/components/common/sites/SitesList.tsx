@@ -18,7 +18,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
-import { convertToArabicNumerals } from "@/utils/numeralUtils";
+import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 
 type Sites = {
@@ -208,7 +208,7 @@ const SitesList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
             accessorKey: "id",
             header: t("general_module.id"),
             cell: ({ row }) => (
-                <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
+                <div>{formatTableRowIndex(row.index, limit, currentPage, lng)}</div>
             ),
         },
         // {

@@ -16,7 +16,6 @@ import { ModeSwitch } from "@/components/common/moodSwitch";
 
 export const languages = [
     { code: "en", title: "English", flag: "/public/assets/images/flags/en-flag.svg" },
-    // { code: "de", title: "German", flag: "/flags/de.svg" },
     { code: "ar", title: "Arabic", flag: "/flags/ar.svg" },
     { code: "hi", title: "Hindi", flag: "/flags/in.svg" },
     { code: "ur", title: "Urdu", flag: "/flags/pk.svg" },

@@ -152,13 +152,28 @@ export const routeArray = [
    },
    {
       routeName: "/scheduling/employee-availability",
-      permissionName: [{ company: ["scheduling_list"] }],
+      permissionName: [{ company: ["employee_availability_list"] }],
       userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
    },
    {
       routeName: "/leave-policy",
       permissionName: [{ company: ["leave_policy_list"] }],
       userType: [UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/leave-policy/list",
+      permissionName: [{ company: ["leave_policy_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD],
+   },
+   {
+      routeName: "/leave-policy/add",
+      permissionName: [{ company: ["leave_policy_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/leave-policy/view",
+      permissionName: [{ company: ["leave_policy_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD],
    },
    {
       routeName: "/leave",
@@ -227,6 +242,26 @@ export const routeArray = [
    },
    {
       routeName: "/attendance",
+      permissionName: [{ company: ["attendance_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/attendance-approval",
+      permissionName: [{ company: ["attendance_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/attendance-approval/details",
+      permissionName: [{ company: ["attendance_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/manual-entry",
+      permissionName: [{ company: ["attendance_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/manual-entry/details",
       permissionName: [{ company: ["attendance_list"] }],
       userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
    },
@@ -304,5 +339,35 @@ export const routeArray = [
       routeName: "/profile-update-requests",
       permissionName: [{ company: ["view_request_profile_list"] }],
       userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/incident-reports",
+      permissionName: [],
+      userType: [UserType.SITES],
+   },
+   {
+      routeName: "/incident-reports/site",
+      permissionName: [],
+      userType: [UserType.SITES],
+   },
+   {
+      routeName: "/incident-reports/guard",
+      permissionName: [],
+      userType: [UserType.SITES],
+   },
+   {
+      routeName: "/incident-reports",
+      permissionName: [{ company: ["incident_report_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/incident-reports/site",
+      permissionName: [{ company: ["incident_report_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/incident-reports/guard",
+      permissionName: [{ company: ["incident_report_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR],
    }
 ];

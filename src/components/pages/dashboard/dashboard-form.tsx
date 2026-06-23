@@ -17,7 +17,7 @@ import { handleApiError } from "@/lib/validation";
 import permissionProvider from "@/context/PermissionProvider";
 import GuardTable from "@/components/common/dashboard/guardTable";
 import GuardAvailabilityTable from "@/components/common/dashboard/GuardAvailabilityTable";
-import { convertToArabicNumerals } from "@/utils/numeralUtils";
+import { formatLocalizedNumber } from "@/utils/numeralUtils";
 
 import DashboardSosAlerts from "@/components/common/dashboard/DashboardSosAlerts";
 
@@ -94,8 +94,8 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
               iconClassName={"bg-primary/20 text-primary dark:bg-white/10 dark:text-white"}
               icon={<Building2 size={28} />}
               title={t("dashboard.total_companies")}
-              count={convertToArabicNumerals(String(cardData?.company?.totalCompanies ?? 0), lng)}
-              badgeCount={`${convertToArabicNumerals(String(cardData?.company?.todayCompanies ?? 0), lng)} ${t(
+              count={formatLocalizedNumber(cardData?.company?.totalCompanies ?? 0, lng)}
+              badgeCount={`${formatLocalizedNumber(cardData?.company?.todayCompanies ?? 0, lng)} ${t(
                 "dashboard.today"
               )}`}
               badgeVariant={"lightPrimary"}
@@ -107,8 +107,8 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
               iconClassName={"bg-primary/20 text-primary dark:bg-white/10 dark:text-white"}
               icon={<MapPin size={28} />}
               title={t("dashboard.total_sites")}
-              count={convertToArabicNumerals(String(cardData?.sites?.totalSites ?? 0), lng)}
-              badgeCount={`${convertToArabicNumerals(String(cardData?.sites?.todaySites ?? 0), lng)} ${t(
+              count={formatLocalizedNumber(cardData?.sites?.totalSites ?? 0, lng)}
+              badgeCount={`${formatLocalizedNumber(cardData?.sites?.todaySites ?? 0, lng)} ${t(
                 "dashboard.today"
               )}`}
               badgeVariant={"lightPrimary"}
@@ -120,8 +120,8 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
               iconClassName={"bg-primary/20 text-primary dark:bg-white/10 dark:text-white"}
               icon={<Users size={28} />}
               title={t("dashboard.total_guards")}
-              count={convertToArabicNumerals(String(cardData?.guard?.totalGuards ?? 0), lng)}
-              badgeCount={`${convertToArabicNumerals(String(cardData?.guard?.todayGuards ?? 0), lng)} ${t(
+              count={formatLocalizedNumber(cardData?.guard?.totalGuards ?? 0, lng)}
+              badgeCount={`${formatLocalizedNumber(cardData?.guard?.todayGuards ?? 0, lng)} ${t(
                 "dashboard.today"
               )}`}
               badgeVariant={"lightPrimary"}
@@ -139,8 +139,8 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
               iconClassName={"bg-primary/20 text-primary dark:bg-white/10 dark:text-white"}
               icon={<MapPin size={28} />}
               title={t("dashboard.total_sites")}
-              count={convertToArabicNumerals(String(cardData?.sites?.totalSites ?? 0), lng)}
-              badgeCount={`${convertToArabicNumerals(String(cardData?.sites?.todaySites ?? 0), lng)} ${t(
+              count={formatLocalizedNumber(cardData?.sites?.totalSites ?? 0, lng)}
+              badgeCount={`${formatLocalizedNumber(cardData?.sites?.todaySites ?? 0, lng)} ${t(
                 "dashboard.today"
               )}`}
               badgeVariant={"lightPrimary"}
@@ -152,8 +152,8 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
               iconClassName={"bg-primary/20 text-primary dark:bg-white/10 dark:text-white"}
               icon={<Users size={28} />}
               title={t("dashboard.total_guards")}
-              count={convertToArabicNumerals(String(cardData?.guard?.totalGuards ?? 0), lng)}
-              badgeCount={`${convertToArabicNumerals(String(cardData?.guard?.todayGuards ?? 0), lng)} ${t(
+              count={formatLocalizedNumber(cardData?.guard?.totalGuards ?? 0, lng)}
+              badgeCount={`${formatLocalizedNumber(cardData?.guard?.todayGuards ?? 0, lng)} ${t(
                 "dashboard.today"
               )}`}
               badgeVariant={"lightPrimary"}
@@ -168,7 +168,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                   iconClassName={"bg-green-100 text-green-600"}
                   icon={<Clock size={28} />}
                   title={t("dashboard.on_time_guards")}
-                  count={convertToArabicNumerals(String(attendanceCountData?.onTime ?? 0), lng)}
+                  count={formatLocalizedNumber(attendanceCountData?.onTime ?? 0, lng)}
                   badgeVariant={"lightPrimary"}
                 />
                 <ProjectInfoCard
@@ -177,7 +177,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                   iconClassName={"bg-red-100 text-red-600"}
                   icon={<UserX size={28} />}
                   title={t("dashboard.not_in_guards")}
-                  count={convertToArabicNumerals(String(attendanceCountData?.notIn ?? 0), lng)}
+                  count={formatLocalizedNumber(attendanceCountData?.notIn ?? 0, lng)}
                   badgeVariant={"lightPrimary"}
                 />
                 <ProjectInfoCard
@@ -186,7 +186,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                   iconClassName={"bg-orange-100 text-orange-600"}
                   icon={<Timer size={28} />}
                   title={t("dashboard.late_guards")}
-                  count={convertToArabicNumerals(String(attendanceCountData?.late ?? 0), lng)}
+                  count={formatLocalizedNumber(attendanceCountData?.late ?? 0, lng)}
                   badgeVariant={"lightPrimary"}
                 />
                 <ProjectInfoCard
@@ -195,7 +195,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                   iconClassName={"bg-blue-100 text-blue-600"}
                   icon={<CalendarOff size={28} />}
                   title={t("dashboard.leave_guards")}
-                  count={convertToArabicNumerals(String(attendanceCountData?.onLeave ?? 0), lng)}
+                  count={formatLocalizedNumber(attendanceCountData?.onLeave ?? 0, lng)}
                   badgeVariant={"lightPrimary"}
                 />
               </div>
@@ -211,8 +211,8 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
               iconClassName={"bg-primary/20 text-primary dark:bg-white/10 dark:text-white"}
               icon={<Users size={28} />}
               title={t("dashboard.total_guards")}
-              count={convertToArabicNumerals(String(cardData?.guard?.totalGuards ?? 0), lng)}
-              badgeCount={`${convertToArabicNumerals(String(cardData?.guard?.todayGuards ?? 0), lng)} ${t(
+              count={formatLocalizedNumber(cardData?.guard?.totalGuards ?? 0, lng)}
+              badgeCount={`${formatLocalizedNumber(cardData?.guard?.todayGuards ?? 0, lng)} ${t(
                 "dashboard.today"
               )}`}
               badgeVariant={"lightPrimary"}
@@ -224,8 +224,8 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
               iconClassName={"bg-primary/20 text-primary dark:bg-white/10 dark:text-white"}
               icon={<UserRound size={28} />}
               title={t("dashboard.total_visitors")}
-              count={convertToArabicNumerals(String(cardData?.visitor?.totalVisitors ?? 0), lng)}
-              badgeCount={`${convertToArabicNumerals(String(cardData?.visitor?.todayVisitors ?? 0), lng)} ${t(
+              count={formatLocalizedNumber(cardData?.visitor?.totalVisitors ?? 0, lng)}
+              badgeCount={`${formatLocalizedNumber(cardData?.visitor?.todayVisitors ?? 0, lng)} ${t(
                 "dashboard.today"
               )}`}
               badgeVariant={"lightPrimary"}
@@ -237,8 +237,8 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
               iconClassName={"bg-primary/20 text-primary dark:bg-white/10 dark:text-white"}
               icon={<ClipboardList size={28} />}
               title={t("dashboard.total_tasks")}
-              count={convertToArabicNumerals(String(cardData?.task?.totalTasks ?? 0), lng)}
-              badgeCount={`${convertToArabicNumerals(String(cardData?.task?.todayTasks ?? 0), lng)} ${t(
+              count={formatLocalizedNumber(cardData?.task?.totalTasks ?? 0, lng)}
+              badgeCount={`${formatLocalizedNumber(cardData?.task?.todayTasks ?? 0, lng)} ${t(
                 "dashboard.today"
               )}`}
               badgeVariant={"lightPrimary"}
@@ -253,7 +253,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                   iconClassName={"bg-green-100 text-green-600"}
                   icon={<Clock size={28} />}
                   title={t("dashboard.on_time_guards")}
-                  count={convertToArabicNumerals(String(attendanceCountData?.onTime ?? 0), lng)}
+                  count={formatLocalizedNumber(attendanceCountData?.onTime ?? 0, lng)}
                   badgeVariant={"lightPrimary"}
                 />
                 <ProjectInfoCard
@@ -262,7 +262,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                   iconClassName={"bg-red-100 text-red-600"}
                   icon={<UserX size={28} />}
                   title={t("dashboard.not_in_guards")}
-                  count={convertToArabicNumerals(String(attendanceCountData?.notIn ?? 0), lng)}
+                  count={formatLocalizedNumber(attendanceCountData?.notIn ?? 0, lng)}
                   badgeVariant={"lightPrimary"}
                 />
                 <ProjectInfoCard
@@ -271,7 +271,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                   iconClassName={"bg-orange-100 text-orange-600"}
                   icon={<Timer size={28} />}
                   title={t("dashboard.late_guards")}
-                  count={convertToArabicNumerals(String(attendanceCountData?.late ?? 0), lng)}
+                  count={formatLocalizedNumber(attendanceCountData?.late ?? 0, lng)}
                   badgeVariant={"lightPrimary"}
                 />
                 <ProjectInfoCard
@@ -280,7 +280,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                   iconClassName={"bg-blue-100 text-blue-600"}
                   icon={<CalendarOff size={28} />}
                   title={t("dashboard.leave_guards")}
-                  count={convertToArabicNumerals(String(attendanceCountData?.onLeave ?? 0), lng)}
+                  count={formatLocalizedNumber(attendanceCountData?.onLeave ?? 0, lng)}
                   badgeVariant={"lightPrimary"}
                 />
               </div>
@@ -359,7 +359,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
           tableClass="md:max-h-[440px] theme-scrollbar md:overflow-y-auto"
         />
       )}
-      {[UserType.SUPERVISOR].includes(userType) && permissions.includes("guard_list") && (
+      {[UserType.SUPERVISOR].includes(userType) && permissions.includes("employee_availability_list") && (
         <GuardAvailabilityTable
           t={t}
           lng={lng}

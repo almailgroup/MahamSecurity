@@ -13,6 +13,7 @@ type GuardJoinWeekoffRowProps = {
     t: (key: string) => string;
     weekOffDays: number[];
     onWeekOffDaysChange: (next: number[]) => void;
+    layoutClassName?: string;
     // weekoffDateKeys: string[];
     // onWeekoffDateKeysChange: (next: string[]) => void;
     // attendanceTimezone?: string;
@@ -22,8 +23,9 @@ export const GuardJoinWeekoffRow = ({
     t,
     weekOffDays,
     onWeekOffDaysChange,
+    layoutClassName = GUARD_FULL_WIDTH_ROW_CLASS,
 }: GuardJoinWeekoffRowProps) => (
-    <div className={GUARD_FULL_WIDTH_ROW_CLASS}>
+    <div className={layoutClassName}>
         <label className={GUARD_PAIRED_FIELD_LABEL_CLASS}>{t("guard_module.weekoff_dates")}</label>
         <p className={GUARD_PAIRED_FIELD_HINT_CLASS}>{t("guard_module.weekoff_days_hint")}</p>
         <WeekOffDaysField value={weekOffDays} onChange={onWeekOffDaysChange} t={t} />

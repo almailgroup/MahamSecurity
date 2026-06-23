@@ -1,6 +1,7 @@
 "use client";
 
-import { NotificationType, UserType } from "@/actions/clientCommon";
+import { NotificationType, UserType, resolveNotificationType } from "@/actions/clientCommon";
+import { getNotificationDescription } from "@/helpers/notificationMessageHelper";
 import moment from "moment";
 import { FC } from "react";
 import { useParams } from "next/navigation";
@@ -28,7 +29,7 @@ interface NotificationDescriptionProps {
 const NotificationDescription: FC<NotificationDescriptionProps> = ({ notification, userType }) => {
   const params = useParams() as { lng: string };
   const { lng } = params;
-  const { t } = useTranslation(lng, "validations");
+  const { t } = useTranslation(lng, ["validations", "translation"]);
 
   const getDescription = () => {
     if (!notification) return "";
@@ -43,8 +44,21 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({ notificatio
                          "Unknown";
     
     const message = notification?.message || "";
+    const notificationType = resolveNotificationType(notification.notificationType);
+    const incidentReport =
+      notification?.incidentReports ||
+      notification?.incidentReportDetails ||
+      notification?.incidentReport;
 
-    switch (notification.notificationType) {
+    if (incidentReport) {
+      const title = incidentReport.title || incidentReport.subject || t("incident_report.title");
+      return t("notification.incidentReport", {
+        sender: senderName,
+        title,
+      });
+    }
+
+    switch (notificationType) {
       case NotificationType.SOS_NOTIFICATION: {
         const address = notification.address?.fullAddress || "Unknown location";
         return t("notification.sos", { sender: senderName, message, location: address });
@@ -183,13 +197,30 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({ notificatio
       }
 
       case NotificationType.SOS_RESPONSE: {
-        // Fallback text if the translation for `notification.sosResponse` doesn't exist yet
         const defaultText = `${senderName} replied to your SOS: ${notification?.message || ""}`;
-        const translatedText = t("notification.sosResponse", { sender: senderName, message: notification?.message || "" });
+        const translatedText = t("notification.sosResponse", {
+          sender: senderName,
+          message: notification?.message || "",
+        });
         return translatedText !== "notification.sosResponse" ? translatedText : defaultText;
       }
 
-      case NotificationType.PROFILE_UPDATE_REQUESTED:
+      case NotificationType.PROFILE_UPDATE_REQUESTED: {
+        const senderName = notification?.sender?.name || "Someone";
+        if (notification?.senderType === UserType.GUARD) {
+          return t("notification.profileUpdateRequestedGuard", { guard: senderName });
+        } else if (notification?.senderType === UserType.SITES) {
+          const guard = notification?.guardDetails?.name || "Guard";
+          return t("notification.profileUpdateRequestedSite", { guard });
+        }
+      }
+      case NotificationType.ATTENDANCE_APPROVAL_REQUEST:
+      case NotificationType.ATTENDANCE_APPROVAL_GRANTED:
+      case NotificationType.MANUAL_ENTRY_REQUEST:
+      case NotificationType.MANUAL_ENTRY_APPROVED:
+      case NotificationType.MANUAL_ENTRY_REJECTED:
+        return getNotificationDescription(notification, t, userType);
+
       case NotificationType.PROFILE_UPDATE_APPROVED:
       case NotificationType.PROFILE_UPDATE_REJECTED:
       case NotificationType.PROFILE_UPDATE_ESCALATED:
@@ -197,8 +228,46 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({ notificatio
         return notification?.message || "";
       }
 
+      case NotificationType.INCIDENT_REPORT_CREATED: {
+        const report =
+          notification?.incidentReports ||
+          notification?.incidentReportDetails ||
+          notification?.incidentReport;
+        return t("notification.incidentReportCreated", {
+          sender: senderName,
+          title: report?.title || report?.subject || "",
+        });
+      }
+
+      case NotificationType.INCIDENT_REPORT_SITE_RESPONSE: {
+        const report =
+          notification?.incidentReports ||
+          notification?.incidentReportDetails ||
+          notification?.incidentReport;
+        return t("notification.incidentReportSiteResponse", {
+          sender: senderName,
+          title: report?.title || report?.subject || "",
+        });
+      }
+
+      case NotificationType.INCIDENT_REPORT_COMPANY_RESPONSE: {
+        const report =
+          notification?.incidentReports ||
+          notification?.incidentReportDetails ||
+          notification?.incidentReport;
+        return t("notification.incidentReportCompanyResponse", {
+          sender: senderName,
+          title: report?.title || report?.subject || "",
+        });
+      }
+      
+      case NotificationType.PROFILE_UPDATE_ESCALATED: {
+        const guard = notification?.guardDetails?.name || "Guard";
+        return t("notification.profileUpdateEscalated", { guard });
+      }
+
       default:
-        return "";
+        return message;
     }
   };
 

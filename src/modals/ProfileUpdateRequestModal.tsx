@@ -17,7 +17,7 @@ import permissionProvider from "@/context/PermissionProvider";
 import { UserType, ProfileUpdateStatus } from "@/actions/clientCommon";
 import moment from "moment";
 import Image from "next/image";
-import { z } from "zod";
+import { profileUpdateRequestValidationSchema } from "@/validation/validations";
 import Swal from "sweetalert2";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
@@ -87,17 +87,7 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
     }
   );
 
-  const schema = z.object({
-    action: z.number(),
-    rejectionReason: z.string().trim().optional().refine((val) => {
-      if (formik.values.action === 2) {
-        return val && val.length > 0;
-      }
-      return true;
-    }, {
-      message: t("profile_request.rejection_reason_required"),
-    }),
-  });
+  const schema = useMemo(() => profileUpdateRequestValidationSchema(t), [t]);
 
   const formik = useFormik({
     enableReinitialize: true,

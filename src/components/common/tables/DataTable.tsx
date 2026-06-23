@@ -25,7 +25,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useParams } from "next/navigation";
 import { useTranslation } from "@/i18n/client";
 import { cn } from "@/lib/utils";
-import { convertToArabicNumerals } from "@/utils/numeralUtils";
+import { formatLocalizedNumber } from "@/utils/numeralUtils";
 
 interface DataTableProps<TData, TValue> {
     title?: string;
@@ -45,6 +45,7 @@ interface DataTableProps<TData, TValue> {
     headerActions?: React.ReactNode;
     headerFilters?: React.ReactNode; // New prop for filters
     headerDatePicker?: React.ReactNode; // New prop for date picker
+    inlineHeaderFilters?: boolean;
     isLoading?: boolean;
     loadingComponent?: React.ReactNode;
     emptyState?: React.ReactNode;
@@ -70,6 +71,7 @@ export function DataTable<TData, TValue>({
     headerActions,
     headerFilters, // New prop
     headerDatePicker, // New prop
+    inlineHeaderFilters = false,
     isLoading = false,
     loadingComponent,
     emptyState,
@@ -204,8 +206,8 @@ export function DataTable<TData, TValue>({
                         <div className="flex flex-col gap-4 w-full">
                             {/* Top row: Search and Actions */}
                             {/* Top row: Search/DatePicker + Actions */}
-                            <div className="flex flex-wrap items-start justify-between gap-4 w-full">
-                                <div className="flex-shrink-0"> 
+                            <div className="flex flex-wrap items-center justify-between gap-4 w-full">
+                                <div className="flex flex-wrap items-center gap-3 min-w-0">
                                     {searchKey && (
                                         <div className="relative flex items-center w-full max-w-[200px]">
                                             <div className="relative w-full">
@@ -247,8 +249,13 @@ export function DataTable<TData, TValue>({
                                         </div>
                                     )}
                                     {headerDatePicker && (
-                                        <div className="flex-shrink-0 w-fit">
+                                        <div className="w-[220px] shrink-0">
                                             {headerDatePicker}
+                                        </div>
+                                    )}
+                                    {inlineHeaderFilters && headerFilters && (
+                                        <div className="flex flex-wrap items-center gap-3">
+                                            {headerFilters}
                                         </div>
                                     )}
                                 </div>
@@ -261,8 +268,8 @@ export function DataTable<TData, TValue>({
                             </div>
 
                             {/* Bottom row: Filters */}
-                            {headerFilters && (
-                                <div className="flex flex-wrap items-center gap-2 w-full">
+                            {headerFilters && !inlineHeaderFilters && (
+                                <div className="flex flex-wrap items-center gap-3 w-full justify-start">
                                     {headerFilters}
                                 </div>
                             )}
@@ -326,12 +333,12 @@ export function DataTable<TData, TValue>({
                                 <span className="text-sm font-medium text-gray-900 dark:text-gray-100">{t("common.rows_per_page")}</span>
                                 <Select value={String(internalPageSize)} onValueChange={handlePageSizeChange}>
                                     <SelectTrigger className="w-[100px]">
-                                        <SelectValue placeholder={convertToArabicNumerals(String(internalPageSize), lng)} />
+                                        <SelectValue placeholder={formatLocalizedNumber(internalPageSize, lng)} />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {[10, 20, 30, 40, 50].map((size) => (
                                             <SelectItem key={size} value={String(size)}>
-                                                {convertToArabicNumerals(String(size), lng)}
+                                                {formatLocalizedNumber(size, lng)}
                                             </SelectItem>
                                         ))}
                                     </SelectContent>
