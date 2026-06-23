@@ -464,6 +464,95 @@ async function checkLeaveYearType(req: Request, res: Response) {
     }
 }
 
+async function updateLeaveType(req: Request, res: Response) {
+    try {
+        const leaveTypeId = (req.query.leaveTypeId as string)?.trim();
+
+        if (!leaveTypeId || !mongoose.Types.ObjectId.isValid(leaveTypeId)) {
+            return throwError("leavePolicy1.leave_type_id_invalid", StatusCodes.BAD_REQUEST);
+        }
+
+        const companyId = await getCompanyId(req);
+
+        const leaveType = await CompanyLeaveType.findOne({
+            _id: new Types.ObjectId(leaveTypeId),
+            companyId: companyId,
+        });
+
+        if (!leaveType) {
+            return throwError("leavePolicy1.leave_type_not_found", StatusCodes.NOT_FOUND);
+        }
+
+        const {
+            leaveName,
+            leaveCode,
+            leaveType: paidType,
+            eligibleAfterDays,
+            numberOfDaysPerYear,
+            carryForwardDays,
+            medicalDocumentRequired,
+            advanceNoticeRequired,
+            advanceNoticeDays,
+        } = req.body;
+
+        const normalizedName = String(leaveName ?? "").trim().toLowerCase();
+        const normalizedCode = String(leaveCode ?? "").trim().toUpperCase();
+
+        const duplicate = await CompanyLeaveType.findOne({
+            _id: { $ne: new Types.ObjectId(leaveTypeId) },
+            policyId: leaveType.policyId,
+            $or: [
+                { leaveName: { $regex: `^${normalizedName}$`, $options: "i" } },
+                { leaveCode: normalizedCode },
+            ],
+        });
+
+        if (duplicate) {
+            const isDuplicateName =
+                duplicate.leaveName.trim().toLowerCase() === normalizedName;
+            return throwError(
+                isDuplicateName
+                    ? "leavePolicy1.leave_name_duplicate"
+                    : "leavePolicy1.leave_code_duplicate",
+                StatusCodes.CONFLICT
+            );
+        }
+
+        leaveType.leaveName = String(leaveName).trim();
+        leaveType.leaveCode = String(leaveCode).trim().toUpperCase();
+        leaveType.leaveType = Number(paidType) as CompanyLeavePaidType;
+        leaveType.eligibleAfterDays = Number(eligibleAfterDays);
+        leaveType.numberOfDaysPerYear = Number(numberOfDaysPerYear);
+        leaveType.carryForwardDays = Number(carryForwardDays ?? 0);
+        leaveType.medicalDocumentRequired =
+            medicalDocumentRequired === true || medicalDocumentRequired === "true";
+        const isAdvanceRequired =
+            advanceNoticeRequired === true || advanceNoticeRequired === "true";
+        leaveType.advanceNoticeRequired = isAdvanceRequired;
+        leaveType.advanceNoticeDays = isAdvanceRequired
+            ? (advanceNoticeDays as { leaveDays: number; applyBeforeDays: number }[]) ?? []
+            : [];
+
+        await leaveType.save();
+
+        return await prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            "leavePolicy1.leave_type_updated",
+            { leaveType }
+        );
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+}
+
+
 async function updateLeaveTypeStatus(req: Request, res: Response) {
     try {
         const leaveTypeId = (req.query.leaveTypeId as string)?.trim();
@@ -511,5 +600,6 @@ export default {
     getPolicies,
     getLeaveTypes,
     checkLeaveYearType,
+    updateLeaveType,
     updateLeaveTypeStatus,
 };

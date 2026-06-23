@@ -175,6 +175,13 @@ export const companyLeavePolicyValidator = (req: Request) =>
             }
         });
 
+export const updateLeaveTypeValidator = (req: Request) =>
+    z.preprocess(
+        normalizeLeaveTypePayload,
+        buildLeaveTypeFieldsSchema(req).superRefine(leaveTypeAdvanceNoticeRefine(req))
+    );
+
 export default {
     companyLeavePolicyValidator,
+    updateLeaveTypeValidator,
 };
