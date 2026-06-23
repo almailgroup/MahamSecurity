@@ -4,6 +4,7 @@ import {
     DailyAttendanceType,
     LeaveDurationType,
     LeaveStatus,
+    ManualEntryActionType,
 } from "../../utils/enum";
 import moment from "moment-timezone";
 import { Scheduling } from "../../models/schedulingModel";
@@ -25,8 +26,8 @@ import { User } from "../../models/userModel";
 
 /** `guardId` is the guard User id (same as `Guard.user`). */
 async function isDailyDateAllowedForJoin(
-    guardUserId: string | mongoose.ObjectId,
-    companyId: string | mongoose.ObjectId,
+    guardUserId: string | mongoose.Types.ObjectId,
+    companyId: string | mongoose.Types.ObjectId,
     dateUtcStart: Date,
     session?: mongoose.ClientSession
 ): Promise<boolean> {
@@ -41,8 +42,8 @@ async function isDailyDateAllowedForJoin(
 }
 
 export const getAutoAttendanceStatus = async (
-    guardId: mongoose.ObjectId | string,
-    companyId: mongoose.ObjectId | string,
+    guardId: mongoose.Types.ObjectId | string,
+    companyId: mongoose.Types.ObjectId | string,
     date: Date,
     session?: mongoose.ClientSession
 ) => {
@@ -144,7 +145,7 @@ export async function createDailyAttendanceRecord(
 
 interface CreateDailyAttendanceOptions {
     guardId: string;
-    companyId: string | mongoose.ObjectId;
+    companyId: string | mongoose.Types.ObjectId;
     date: Date;
     status: DailyAttendanceStatus;
     scheduleId?: string | null;
@@ -377,8 +378,8 @@ export const updateDailyAttendanceForGuardStatus = async (guardId: string, isAct
 export const updateDailyAttendanceForCheckIn = async (
     guardId: string,
     schedulingId: string,
-    companyId: string | mongoose.ObjectId,
-    attendanceId: string | mongoose.ObjectId | any,
+    companyId: string | mongoose.Types.ObjectId,
+    attendanceId: string | mongoose.Types.ObjectId | any,
     startOfDay: Date,
     endOfDay: Date
 ) => {
@@ -422,8 +423,38 @@ export const updateDailyAttendanceForCheckIn = async (
     }
 };
 
+/** Mark guard absent for the day when a late/early approval request is rejected. */
+export const markDailyAttendanceAbsentForDate = async (
+    guardId: string | mongoose.Types.ObjectId,
+    companyId: string | mongoose.Types.ObjectId,
+    startOfDay: Date,
+    endOfDay: Date,
+    schedulingId?: string | mongoose.Types.ObjectId | null
+) => {
+    const dailyAttendance = await DailyAttendance.findOne({
+        guardId,
+        companyId,
+        date: { $gte: startOfDay, $lte: endOfDay },
+        isDeleted: 0,
+    });
+
+    if (dailyAttendance) {
+        dailyAttendance.status = DailyAttendanceStatus.ABSENT;
+        await dailyAttendance.save();
+        return dailyAttendance;
+    }
+
+    return createDailyAttendanceIfNotExists({
+        guardId: String(guardId),
+        companyId,
+        date: startOfDay,
+        status: DailyAttendanceStatus.ABSENT,
+        scheduleId: schedulingId ? String(schedulingId) : null,
+    });
+};
+
 export const updateDailyAttendanceForCheckOut = async (
-    attendanceId: string | mongoose.ObjectId | any,
+    attendanceId: string | mongoose.Types.ObjectId | any,
     startOfDay: Date,
     endOfDay: Date
 ) => {
@@ -507,39 +538,230 @@ export const calculateDailyAttendanceHours = async (
     }
 };
 
+async function sumActiveSessionEffectiveMinutes(
+    attendanceIds: mongoose.Types.ObjectId[] | undefined
+): Promise<number> {
+    if (!attendanceIds?.length) {
+        return 0;
+    }
+
+    const attendances = await Attendance.find({
+        _id: { $in: attendanceIds },
+        isDeleted: 0,
+    });
+
+    let totalEffectiveMinutes = 0;
+    for (const session of attendances) {
+        if (session.checkIn && session.checkOut) {
+            totalEffectiveMinutes += calculateMinutes(session.checkIn, session.checkOut);
+        }
+    }
+
+    return Math.max(0, totalEffectiveMinutes);
+}
+
+async function countActiveAttendanceSessionsForGuardDay(
+    guardId: mongoose.Types.ObjectId | string,
+    companyId: mongoose.Types.ObjectId | string,
+    startOfDay: Date,
+    endOfDay: Date
+): Promise<number> {
+    const sessions = await Attendance.find({
+        userId: guardId,
+        isDeleted: 0,
+        checkIn: { $gte: startOfDay, $lte: endOfDay },
+    })
+        .select("schedulingId")
+        .lean();
+
+    if (!sessions.length) {
+        return 0;
+    }
+
+    const schedulingIds = [
+        ...new Set(
+            sessions
+                .map((session) => session.schedulingId)
+                .filter(Boolean)
+                .map((id) => String(id))
+        ),
+    ];
+
+    if (!schedulingIds.length) {
+        return 0;
+    }
+
+    const companySchedulings = await Scheduling.find({
+        _id: { $in: schedulingIds },
+        companyId,
+        isDeleted: 0,
+    })
+        .select("_id")
+        .lean();
+
+    const companySchedulingIds = new Set(companySchedulings.map((row) => String(row._id)));
+
+    return sessions.filter((session) =>
+        companySchedulingIds.has(String(session.schedulingId))
+    ).length;
+}
+
+async function resolveCompanyIdFromAttendance(attendance: {
+    schedulingId?: unknown;
+}): Promise<string | null> {
+    const schedulingRef = attendance.schedulingId;
+
+    if (
+        schedulingRef &&
+        typeof schedulingRef === "object" &&
+        schedulingRef !== null &&
+        "companyId" in schedulingRef &&
+        (schedulingRef as { companyId?: unknown }).companyId
+    ) {
+        return String((schedulingRef as { companyId: unknown }).companyId);
+    }
+
+    if (!schedulingRef) {
+        return null;
+    }
+
+    const scheduling = await Scheduling.findById(schedulingRef).select("companyId").lean();
+    return scheduling?.companyId ? String(scheduling.companyId) : null;
+}
+
+function resolveSchedulingIdFromAttendance(attendance: { schedulingId?: unknown }): string | null {
+    const schedulingRef = attendance.schedulingId;
+
+    if (!schedulingRef) {
+        return null;
+    }
+
+    if (typeof schedulingRef === "object" && schedulingRef !== null && "_id" in schedulingRef) {
+        return String((schedulingRef as { _id: unknown })._id);
+    }
+
+    return String(schedulingRef);
+}
+
 // Helper function to update daily attendance minutes when an attendance is deleted
 export const updateDailyAttendanceMinutesOnDelete = async (
     attendance: any,
     startOfDay: Date,
-    endOfDay: Date
+    endOfDay: Date,
+    companyIdOverride?: string
 ): Promise<void> => {
     try {
-        // Find the daily attendance record
+        const companyId = companyIdOverride ?? (await resolveCompanyIdFromAttendance(attendance));
+
+        if (!companyId) {
+            throw new Error("attendance.attendance_not_found");
+        }
+
         const dailyAttendance = await DailyAttendance.findOne({
             guardId: attendance.userId,
-            companyId: (attendance.schedulingId as any).companyId,
+            companyId,
             date: { $gte: startOfDay, $lte: endOfDay },
             isDeleted: 0,
         });
+
         if (dailyAttendance) {
-            // Calculate minutes to subtract
-            let minutesToSubtract = 0;
-            if (attendance.checkIn && attendance.checkOut) {
-                const diffInMs = attendance.checkOut.getTime() - attendance.checkIn.getTime();
-                minutesToSubtract = Math.round(diffInMs / (1000 * 60));
+            await DailyAttendance.updateOne(
+                { _id: dailyAttendance._id },
+                { $pull: { attendanceIds: attendance._id } }
+            );
+        }
+
+        const activeSessionCount = await countActiveAttendanceSessionsForGuardDay(
+            attendance.userId,
+            companyId,
+            startOfDay,
+            endOfDay
+        );
+
+        if (activeSessionCount === 0) {
+            const schedulingId = resolveSchedulingIdFromAttendance(attendance);
+
+            if (!dailyAttendance) {
+                await markDailyAttendanceAbsentForDate(
+                    attendance.userId,
+                    companyId,
+                    startOfDay,
+                    endOfDay,
+                    schedulingId
+                );
+                return;
             }
 
-            // Subtract the minutes from effectiveMinutes, ensuring it doesn't go below 0
-            const newEffectiveMinutes = dailyAttendance.effectiveMinutes - minutesToSubtract;
-            dailyAttendance.effectiveMinutes = Math.max(0, newEffectiveMinutes);
+            if (
+                dailyAttendance.hasManualEntryAction &&
+                dailyAttendance.manualEntryActionType === ManualEntryActionType.ABSENT
+            ) {
+                await DailyAttendance.updateOne(
+                    { _id: dailyAttendance._id },
+                    {
+                        $set: {
+                            effectiveMinutes: 0,
+                            grossMinutes: 0,
+                        },
+                    }
+                );
+                return;
+            }
 
-            // For grossMinutes, we'll recalculate based on shift timing
-            if (dailyAttendance.scheduleId) {
+            await DailyAttendance.updateOne(
+                { _id: dailyAttendance._id },
+                {
+                    $set: {
+                        status: DailyAttendanceStatus.ABSENT,
+                        autoAttendanceStatus: DailyAttendanceStatus.ABSENT,
+                        effectiveMinutes: 0,
+                        grossMinutes: 0,
+                        type: DailyAttendanceType.AUTO,
+                    },
+                }
+            );
+            return;
+        }
+
+        if (!dailyAttendance) {
+            return;
+        }
+
+        const refreshedDailyAttendance = await DailyAttendance.findById(dailyAttendance._id);
+        if (!refreshedDailyAttendance) {
+            return;
+        }
+
+        const updatePayload: Record<string, unknown> = {};
+
+        if (refreshedDailyAttendance.hasManualEntryAction) {
+            const manualActionType = refreshedDailyAttendance.manualEntryActionType;
+
+            if (manualActionType === ManualEntryActionType.ABSENT) {
+                return;
+            }
+
+            if (manualActionType === ManualEntryActionType.HALF_DAY) {
+                updatePayload.effectiveMinutes =
+                    refreshedDailyAttendance.grossMinutes > 0
+                        ? Math.round(refreshedDailyAttendance.grossMinutes / 2)
+                        : refreshedDailyAttendance.effectiveMinutes;
+            } else {
+                updatePayload.effectiveMinutes = await sumActiveSessionEffectiveMinutes(
+                    refreshedDailyAttendance.attendanceIds
+                );
+            }
+        } else {
+            updatePayload.effectiveMinutes = await sumActiveSessionEffectiveMinutes(
+                refreshedDailyAttendance.attendanceIds
+            );
+
+            if (refreshedDailyAttendance.scheduleId) {
                 const scheduling = await mongoose
                     .model("Scheduling")
-                    .findById(dailyAttendance.scheduleId)
+                    .findById(refreshedDailyAttendance.scheduleId)
                     .populate("shiftId");
-                if (scheduling && scheduling.shiftId) {
+                if (scheduling?.shiftId) {
                     const shift = scheduling.shiftId;
                     const [startHour, startMinute] = shift.startTime.split(":").map(Number);
                     const [endHour, endMinute] = shift.endTime.split(":").map(Number);
@@ -553,20 +775,31 @@ export const updateDailyAttendanceMinutesOnDelete = async (
                         .utc()
                         .toDate();
 
-                    // If end time is before start time, it means the shift goes to next day
                     if (endTime < startTime) {
                         endTime.setDate(endTime.getDate() + 1);
                     }
 
                     const diffInMs = endTime.getTime() - startTime.getTime();
-                    const calculatedGrossMinutes = Math.round(diffInMs / (1000 * 60));
-                    // Ensure grossMinutes doesn't go below 0
-                    dailyAttendance.grossMinutes = Math.max(0, calculatedGrossMinutes);
+                    updatePayload.grossMinutes = Math.max(0, Math.round(diffInMs / (1000 * 60)));
                 }
             }
 
-            // Save without triggering pre-save middleware
-            await dailyAttendance.save({ validateBeforeSave: false });
+            if (updatePayload.effectiveMinutes === 0) {
+                const { autoAttendanceStatus } = await getAutoAttendanceStatus(
+                    refreshedDailyAttendance.guardId,
+                    refreshedDailyAttendance.companyId,
+                    refreshedDailyAttendance.date
+                );
+                updatePayload.status = autoAttendanceStatus;
+                updatePayload.autoAttendanceStatus = autoAttendanceStatus;
+            }
+        }
+
+        if (Object.keys(updatePayload).length > 0) {
+            await DailyAttendance.updateOne(
+                { _id: refreshedDailyAttendance._id },
+                { $set: updatePayload }
+            );
         }
     } catch (error) {
         console.error("Error updating daily attendance minutes:", error);

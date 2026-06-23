@@ -36,9 +36,11 @@ export interface guardModelDoc {
     experience?: number;
     /** Optional default/home site assignment at time of guard creation */
     siteId?: mongoose.ObjectId;
+    leavePolicyId?: mongoose.ObjectId;
     selfieReminderInterval?: number;
     /** Recurring week-off days: 0=Sunday … 6=Saturday */
     weekOffDays?: number[];
+    companyId?: mongoose.ObjectId;
 }
 
 const guardModelSchema = new Schema<guardModelDoc>(
@@ -131,6 +133,14 @@ const guardModelSchema = new Schema<guardModelDoc>(
             type: mongoose.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
         },
+        companyId: {
+            type: mongoose.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+        },
+        leavePolicyId: {
+            type: mongoose.Types.ObjectId,
+            ref: AppStatic.modelConstants.CompanyLeavePolicyModel,
+        },
         selfieReminderInterval: {
             type: Number,
             default: null,
@@ -143,7 +153,7 @@ const guardModelSchema = new Schema<guardModelDoc>(
                     return (
                         arr.every((v) => Number.isInteger(v) && v >= 0 && v <= 6) &&
                         arr.length === new Set(arr).size &&
-                        arr.length <= 7
+                        arr.length <= 5
                     );
                 },
                 message:
@@ -151,6 +161,7 @@ const guardModelSchema = new Schema<guardModelDoc>(
             },
         },
     },
+    
     { timestamps: true }
 );
 

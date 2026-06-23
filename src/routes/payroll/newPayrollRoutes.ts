@@ -66,6 +66,16 @@ const payrollRoutes = [
   },
   {
     method: "post",
+    path: "/calculate-salary",
+    handler: newPayrollController.calculateSalaryForGuards,
+    validation: validation("calculateSalaryValidator"),
+    middleware: [
+      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["payroll_setting_list", "payroll_release"] }),
+    ],
+  },
+  {
+    method: "post",
     path: "/release-bulk",
     handler: newPayrollController.releaseBulkSalary,
     validation: validation("ReleaseBulkSalaryValidator"),

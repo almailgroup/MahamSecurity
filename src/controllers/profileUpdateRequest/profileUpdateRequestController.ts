@@ -594,12 +594,17 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
             return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
         }
 
-        if (![ProfileUpdateStatus.APPROVED, ProfileUpdateStatus.REJECTED].includes(action)) {
-            return throwError("validation.invalid_action", StatusCodes.BAD_REQUEST);
-        }
-
-        if (action === ProfileUpdateStatus.REJECTED && !rejectionReason?.trim()) {
-            return throwError("validation.rejection_reason_required", StatusCodes.BAD_REQUEST);
+        if (action === ProfileUpdateStatus.REJECTED) {
+            const reason = rejectionReason?.trim();
+            if (!reason) {
+                return throwError("validation.rejection_reason_required", StatusCodes.BAD_REQUEST);
+            }
+            if (reason.length < 10) {
+                return throwError("validation.rejectionReason_too_short", StatusCodes.BAD_REQUEST);
+            }
+            if (reason.length > 250) {
+                return throwError("validation.rejectionReason_too_long", StatusCodes.BAD_REQUEST);
+            }
         }
 
         const request = await ProfileUpdateRequest.findById(requestId);

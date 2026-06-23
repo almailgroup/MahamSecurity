@@ -28,7 +28,12 @@ const modelConstants = {
   HolidaySettingModal: "HolidaySetting",
   AvailabilitySettingModal: "AvailabilitySetting",
   LeavePolicyModal: "LeavePolicy",
+  CompanyLeavePolicyModel: "companyleavepolicies",
+  CompanyLeaveTypeModel: "companyleavetypes",
   AttendanceModel: "Attendance",
+  AttendanceApprovalModel: "AttendanceApproval",
+  AttendanceShiftRejectionModel: "AttendanceShiftRejection",
+  AttendanceShiftActionHistoryModel: "AttendanceShiftActionHistory",
   LeaveModel: "Leave",
   DailyAttendance: "DailyAttendance",
   WeekoffPlanModel: "WeekoffPlan",
@@ -45,6 +50,9 @@ const modelConstants = {
   CmsModel: "Cms",
   CompnaySetting: "CompnaySetting",
   ProfileUpdateRequestModel: "ProfileUpdateRequest",
+  IncidentReportModel: "IncidentReport",
+  ManualEntryRequestModel: "ManualEntryRequest",
+  PayrollHistoryModel: "PayrollHistory",
 };
 
 export default { modelConstants };

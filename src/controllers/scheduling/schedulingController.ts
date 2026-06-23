@@ -57,7 +57,7 @@ async function createScheduling(req: Request, res: Response) {
     // Fetch shift details
     const shift = await Shifting.findById(shiftId);
     // Check if scheduling is for today
-    const now = moment.tz(companyTimezone);    
+    const now = moment.tz(companyTimezone);
     const today = now.clone().startOf("day");
     const schedulingDate = moment.tz(fromDate, companyTimezone).startOf("day");
     if (schedulingDate.isSame(today, "day")) {
@@ -1093,7 +1093,7 @@ async function getRunningScheduleDetails(req: Request, res: Response) {
                 mobile: 1,
                 profileImage: 1,
                 address: 1,
-                allowedRadius:1
+                allowedRadius: 1
               },
             },
           ],
@@ -1255,26 +1255,30 @@ async function getEmployeeAvailability(req: Request, res: Response) {
     const companyTimezone = await getCompanyAttendanceTimezone(companyId);
     const search = (req.query.search as string)?.trim();
     const daysLeftParam = (req.query.daysLeft as string)?.trim();
-    const exactDaysLeftParam = (req.query.exactDaysLeft as string)?.trim();
+    // const exactDaysLeftParam = (req.query.exactDaysLeft as string)?.trim();
     const page = parseInt(req.query.page as string);
     const limit = parseInt(req.query.limit as string);
 
-    const parsedExactDaysLeft = exactDaysLeftParam
-      ? parseInt(exactDaysLeftParam, 10)
-      : NaN;
-    const hasExactDaysLeft =
-      exactDaysLeftParam !== undefined &&
-      exactDaysLeftParam !== "" &&
-      !isNaN(parsedExactDaysLeft);
+    // const parsedExactDaysLeft = exactDaysLeftParam
+    //   ? parseInt(exactDaysLeftParam, 10)
+    //   : NaN;
+    // const hasExactDaysLeft = 
+    //   exactDaysLeftParam !== undefined &&
+    //   exactDaysLeftParam !== "" &&
+    //   !isNaN(parsedExactDaysLeft);
 
     // daysLeft and exactDaysLeft both filter expiring/gap rows by days remaining (<= N).
     // exactDaysLeft is kept for portal compatibility; exact-day matching is applied client-side.
-    const effectiveDaysLeftFilter = daysLeftParam
-      ? daysLeftParam
-      : hasExactDaysLeft
-        ? String(parsedExactDaysLeft)
-        : undefined;
-    const useExactDaysMatch = false;
+    // const effectiveDaysLeftFilter = daysLeftParam
+    //   ? daysLeftParam
+    //   : hasExactDaysLeft
+    //     ? String(parsedExactDaysLeft)
+    //     : undefined;
+    // const useExactDaysMatch = hasExactDaysLeft;
+
+    const exactMatchParam = (req.query.exactMatch as string)?.trim();
+    const effectiveDaysLeftFilter = daysLeftParam || undefined;
+    const useExactDaysMatch = exactMatchParam === "true";
 
     const guards = await User.find({
       companyId,
@@ -1285,11 +1289,11 @@ async function getEmployeeAvailability(req: Request, res: Response) {
       .lean();
 
     const guardUserIds = guards.map((guard) => guard._id);
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
+    const todayStart = moment.tz(companyTimezone).startOf("day").toDate();
 
     const [schedules, guardProfiles, approvedLeaves] = await Promise.all([
       Scheduling.find({
+        guardId: { $in: guardUserIds },
         companyId,
         isDeleted: 0,
         isCancel: 1,
@@ -1306,6 +1310,7 @@ async function getEmployeeAvailability(req: Request, res: Response) {
         userId: { $in: guardUserIds },
         status: LeaveStatus.APPROVED,
         isDeleted: 0,
+        "leaveDate.date": { $gte: todayStart },
       })
         .select("userId status leaveDate")
         .lean(),
@@ -1316,8 +1321,8 @@ async function getEmployeeAvailability(req: Request, res: Response) {
         profile.user.toString(),
         Array.isArray(profile.weekOffDays)
           ? profile.weekOffDays.filter(
-              (day) => Number.isInteger(day) && day >= 0 && day <= 6
-            )
+            (day) => Number.isInteger(day) && day >= 0 && day <= 6
+          )
           : [],
       ])
     );
@@ -1341,11 +1346,11 @@ async function getEmployeeAvailability(req: Request, res: Response) {
     const sites =
       siteIds.length > 0
         ? await User.find({
-            _id: { $in: siteIds },
-            isDeleted: 0,
-          })
-            .select("_id name")
-            .lean()
+          _id: { $in: siteIds },
+          isDeleted: 0,
+        })
+          .select("_id name")
+          .lean()
         : [];
 
     const siteMap = new Map(sites.map((site) => [site._id.toString(), site.name]));

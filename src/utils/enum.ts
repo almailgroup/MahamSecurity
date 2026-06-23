@@ -97,6 +97,60 @@ export enum NotificationType {
   PROFILE_UPDATE_REJECTED = 21,
   PROFILE_UPDATE_ESCALATED = 22,
   TASK_REMINDER = 26,
+  INCIDENT_REPORT_SITE_RESPONSE = 25,
+  INCIDENT_REPORT_CREATED = 33,
+  INCIDENT_REPORT_COMPANY_RESPONSE = 34,
+  ATTENDANCE_APPROVAL_REQUEST = 23,
+  ATTENDANCE_APPROVAL_GRANTED = 24,
+  MANUAL_ENTRY_REQUEST = 30,
+  MANUAL_ENTRY_APPROVED = 31,
+  MANUAL_ENTRY_REJECTED = 32,
+}
+
+export enum AttendanceApprovalType {
+  LATE_CHECK_IN = 1,
+  EARLY_CHECK_OUT = 2,
+}
+
+export enum AttendanceApprovalStatus {
+  PENDING = 1,
+  APPROVED = 2,
+  REJECTED = 3,
+}
+
+/** Action taken when a late check-in or early check-out approval is rejected. */
+export enum AttendanceRejectionActionType {
+  FULL_DAY_ABSENT = 1,
+  HALF_DAY_LEAVE = 2,
+  PENALTY_DEDUCTION = 3,
+}
+
+/** Manual entry day-level action (separate from attendance approval). */
+export enum ManualEntryActionType {
+  PENALTY_DEDUCTION = 1,
+  HALF_DAY = 2,
+  ABSENT = 3,
+  DELETE_ATTENDANCE = 4,
+}
+
+export enum ManualEntryRequestStatus {
+  PENDING = 1,
+  APPLIED = 2,
+  REJECTED = 3,
+  CANCELLED = 4,
+  SUPERSEDED = 5,
+}
+
+export enum ManualEntrySource {
+  SITE_REQUEST = 1,
+  COMPANY_DIRECT = 2,
+}
+
+/** Audit event types for shift / approval action history. */
+export enum AttendanceShiftHistoryEventType {
+  APPROVED = 1,
+  SHIFT_REJECTED = 2,
+  SHIFT_ACTION_UPDATED = 3,
 }
 
 export enum TaskType {
@@ -191,3 +245,23 @@ export enum TaskApprovedStatus {
   REJECTED = 2,
 }
 
+export enum IncidentActionStatus {
+  PENDING = "pending",
+  UNDER_INVESTIGATION = "underInvestigation",
+  CLOSE = "close",
+}
+export enum CompanyLeaveTypeStatus {
+  INACTIVE = 0,
+  ACTIVE = 1,
+}
+
+export enum CompanyLeavePaidType {
+  UNPAID = 0,
+  PAID = 1,
+}
+
+export enum CompanyLeaveYearType {
+  CALENDAR = "calendar",
+  FINANCIAL = "financial",
+  ANNIVERSARY = "anniversary",
+}

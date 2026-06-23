@@ -43,6 +43,8 @@ interface EnvConfig {
     FFMPEG_PATH: string;
     FFPROBE_PATH: string;
     AWS_REKOGNITION_SIMILARITY_THRESHOLD: string;
+
+    QR_HMAC_SECRET: string;
 }
 
 const getEnv = <T extends keyof EnvConfig>(key: T): EnvConfig[T] => {

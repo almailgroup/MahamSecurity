@@ -361,6 +361,50 @@ export async function removeDocuments(docIds: string[], userId: string, type: nu
     await Document.updateMany({ _id: { $in: docIds } }, { $set: { isDeleted: 1 } });
 }
 
+// remove guard documents with transaction session
+export async function removeDocumentsWithSession(docIds: string[], userId: string, type: number, session: mongoose.ClientSession) {
+    const documents = await Document.find({
+        _id: { $in: docIds },
+        user: userId,
+        type: type,
+        isDeleted: 0,
+    });
+
+    for (const doc of documents) {
+        try {
+            if (doc.fileUrl) {
+                if (isS3StorageEnabled()) {
+                    const { key } = resolveS3Location(doc.fileUrl);
+                    if (key) {
+                        await deleteImageS3BucketHelper({ fileKey: key });
+                    }
+                }
+            }
+
+            if (doc.thumbnail) {
+                if (isS3StorageEnabled()) {
+                    const { key } = resolveS3Location(doc.thumbnail);
+                    if (key) {
+                        await deleteImageS3BucketHelper({ fileKey: key });
+                    }
+                } else {
+                    const thumbPath = path.join(process.cwd(), "uploads", doc.thumbnail);
+                    if (fs.existsSync(thumbPath)) fs.unlinkSync(thumbPath);
+                }
+            }
+        } catch (err) {
+            console.error(`Failed to delete S3/local file for document ${doc._id}:`, err);
+        }
+    }
+
+    // ✅ session only on the write operation
+    await Document.updateMany(
+        { _id: { $in: docIds } },
+        { $set: { isDeleted: 1 } },
+        { session }
+    );
+}
+
 export const getUploadSignedUrl = async (req: Request, res: Response) => {
     try {
         const { files } = req.body;
@@ -611,9 +655,9 @@ export const generateS3Thumbnail = async (req: Request, res: Response): Promise<
             res,
             error.message || "Failed to generate thumbnail",
             StatusCodes.INTERNAL_SERVER_ERROR
-        );
+        );  
     }
 };
 
-export default { uploadFiles, removeFile, createDocuments, createDocumentsWithSession, removeDocuments, getUploadSignedUrl, deleteS3File, generateS3Thumbnail };
+export default { uploadFiles, removeFile, createDocuments, createDocumentsWithSession, removeDocuments, removeDocumentsWithSession, getUploadSignedUrl, deleteS3File, generateS3Thumbnail };
 
