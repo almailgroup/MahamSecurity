@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
@@ -38,88 +38,83 @@ type NoteItem = {
     _id: string;
     title: string;
     description: string;
-    createdAt: string;
+    createdAt?: string;
+    created_at?: string;
     userId?: NoteUser;
 };
 
+const resolveNoteCreatedAt = (note: NoteItem): string =>
+    note.createdAt || note.created_at || "";
+
 // ─── View Details ─────────────────────────────────────────────────────────────
+
+const NoteDetailRow = ({
+    icon,
+    label,
+    value,
+}: {
+    icon: ReactNode;
+    label: string;
+    value: ReactNode;
+}) => (
+    <div className="flex items-start gap-3">
+        <span className="mt-0.5 flex-shrink-0 w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+            {icon}
+        </span>
+        <div className="min-w-0 flex-1">
+            <p className="text-xs text-muted-foreground">{label}</p>
+            <div className="text-sm font-semibold break-words whitespace-pre-wrap">{value}</div>
+        </div>
+    </div>
+);
 
 const NoteViewDetails = ({
     note,
     t,
     companyTimezone,
+    noteApiUserType,
 }: {
     note: NoteItem;
     t: (key: string) => string;
     companyTimezone: string;
+    noteApiUserType: number;
 }) => {
-    const [showFull, setShowFull] = useState(false);
+    const createdAt = resolveNoteCreatedAt(note);
+    const showEmployeeName =
+        noteApiUserType !== UserType.ADMIN && Boolean(note.userId?.name);
 
     return (
-        <div className="space-y-4">
-            <div className="bg-white dark:bg-card border border-border rounded-xl p-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
-                    {note.userId?.name && (
-                        <div className="flex items-start gap-3 sm:col-span-2">
-                            <span className="mt-0.5 flex-shrink-0 w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
-                                <User className="w-4 h-4 text-slate-500 dark:text-slate-400" />
-                            </span>
-                            <div>
-                                <p className="text-xs text-muted-foreground">{t("notes.employee_name")}</p>
-                                <p className="text-sm font-semibold">{note.userId.name}</p>
-                            </div>
-                        </div>
-                    )}
+        <div className="bg-white dark:bg-card border border-border rounded-xl p-4">
+            <div className="space-y-4">
+                {showEmployeeName && (
+                    <NoteDetailRow
+                        icon={<User className="w-4 h-4 text-slate-500 dark:text-slate-400" />}
+                        label={t("notes.employee_name")}
+                        value={note.userId?.name ?? "-"}
+                    />
+                )}
 
-                    <div className="flex items-start gap-3">
-                        <span className="mt-0.5 flex-shrink-0 w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
-                            <CalendarDays className="w-4 h-4 text-slate-500 dark:text-slate-400" />
-                        </span>
-                        <div>
-                            <p className="text-xs text-muted-foreground">{t("notes.date_created")}</p>
-                            <p className="text-sm font-semibold">
-                                {note.createdAt
-                                    ? formatDateInTimezone(note.createdAt, companyTimezone, "DD MMM YYYY, hh:mm A")
-                                    : "-"}
-                            </p>
-                        </div>
-                    </div>
+                <NoteDetailRow
+                    icon={<CalendarDays className="w-4 h-4 text-slate-500 dark:text-slate-400" />}
+                    label={t("notes.date_created")}
+                    value={
+                        createdAt
+                            ? formatDateInTimezone(createdAt, companyTimezone, "DD MMM YYYY, hh:mm A")
+                            : "-"
+                    }
+                />
 
-                    <div className="flex items-start gap-3 sm:col-span-2">
-                        <span className="mt-0.5 flex-shrink-0 w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
-                            <FileText className="w-4 h-4 text-slate-500 dark:text-slate-400" />
-                        </span>
-                        <div>
-                            <p className="text-xs text-muted-foreground">{t("notes.title")}</p>
-                            <p className="text-sm font-semibold truncate max-w-full">{note.title || "-"}</p>
-                        </div>
-                    </div>
+                <NoteDetailRow
+                    icon={<FileText className="w-4 h-4 text-slate-500 dark:text-slate-400" />}
+                    label={t("notes.title")}
+                    value={note.title?.trim() ? note.title : "-"}
+                />
 
-                    <div className="flex items-start gap-3 sm:col-span-2">
-                        <span className="mt-0.5 flex-shrink-0 w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
-                            <AlignLeft className="w-4 h-4 text-slate-500 dark:text-slate-400" />
-                        </span>
-                        <div className="flex-1 min-w-0">
-                            <p className="text-xs text-muted-foreground">{t("notes.description")}</p>
-                            <p
-                                className={`w-full text-sm font-semibold break-words whitespace-pre-wrap ${
-                                    !showFull ? "line-clamp-2" : ""
-                                }`}
-                            >
-                                {note.description || "-"}
-                            </p>
-                            {note.description && note.description.length > 120 && (
-                                <button
-                                    type="button"
-                                    onClick={() => setShowFull(!showFull)}
-                                    className="mt-1 text-sm text-blue-600 dark:text-blue-400 font-medium hover:underline"
-                                >
-                                    {showFull ? "Show Less" : "Show More"}
-                                </button>
-                            )}
-                        </div>
-                    </div>
-                </div>
+                <NoteDetailRow
+                    icon={<AlignLeft className="w-4 h-4 text-slate-500 dark:text-slate-400" />}
+                    label={t("notes.description")}
+                    value={note.description?.trim() ? note.description : "-"}
+                />
             </div>
         </div>
     );
@@ -133,18 +128,20 @@ const NoteViewModal = ({
     note,
     t,
     companyTimezone,
+    noteApiUserType,
 }: {
     open: boolean;
     close: () => void;
     note: NoteItem | null;
     t: (key: string) => string;
     companyTimezone: string;
+    noteApiUserType: number;
 }) => {
     if (!open || !note) return null;
     return (
         <Dialog open={open} onOpenChange={close}>
-            <DialogContent className="max-h-[100dvh] sm:max-h-[90vh] flex flex-col overflow-hidden p-0 sm:max-w-2xl">
-                <div className="flex items-center justify-between px-4 py-4 bg-background border-b shrink-0">
+            <DialogContent className="max-h-[100dvh] sm:max-h-[90vh] flex flex-col overflow-hidden p-0 sm:max-w-lg">
+                <div className="flex items-center justify-between px-4 py-4 bg-white dark:bg-background border-b shrink-0">
                     <Button variant="ghost" size="icon-sm" onClick={close} className="-ml-1">
                         <ChevronLeft size={20} />
                     </Button>
@@ -152,7 +149,12 @@ const NoteViewModal = ({
                     <div className="w-8" />
                 </div>
                 <div className="overflow-y-auto flex-1 px-4 pb-4 pt-3 custom-scrollbar">
-                    <NoteViewDetails note={note} t={t} companyTimezone={companyTimezone} />
+                    <NoteViewDetails
+                        note={note}
+                        t={t}
+                        companyTimezone={companyTimezone}
+                        noteApiUserType={noteApiUserType}
+                    />
                 </div>
             </DialogContent>
         </Dialog>
@@ -278,7 +280,7 @@ export default function NotesList({
             accessorKey: "createdAt",
             header: t("notes.created_at"),
             cell: ({ row }: any) => {
-                const value = row.original.createdAt;
+                const value = resolveNoteCreatedAt(row.original);
                 return value ? formatDateInTimezone(value, companyTimezone, "DD MMM YYYY, hh:mm A") : "-";
             },
         },
@@ -380,6 +382,7 @@ export default function NotesList({
                 note={viewNote}
                 t={t}
                 companyTimezone={companyTimezone}
+                noteApiUserType={noteApiUserType}
             />
         </>
     );
