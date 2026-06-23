@@ -32,6 +32,7 @@ import {
 } from "@/validation/companyLeavePolicyValidation";
 import { handleApiError } from "@/lib/validation";
 import {
+    buildLeaveTypePayload,
     checkLeaveYearTypeApi,
     createLeavePolicyApi,
     extractApiErrorMessage,
@@ -561,20 +562,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
     };
 
     const buildLeaveTypeItem = (values: LeaveTypeFormValues): LeaveTypeItem => ({
-        leaveName: values.leaveName.trim(),
-        leaveCode: values.leaveCode.trim().toUpperCase(),
-        leaveType: Number(values.leaveType) as CompanyLeavePaidType,
-        eligibleAfterDays: Number(values.eligibleAfterDays),
-        numberOfDaysPerYear: Number(values.numberOfDaysPerYear),
-        carryForwardDays: Number(values.carryForwardDays),
-        medicalDocumentRequired: values.medicalDocumentRequired === true,
-        advanceNoticeRequired: values.advanceNoticeRequired === true,
-        advanceNoticeDays: values.advanceNoticeRequired === true
-            ? (values.advanceNoticeDays as AdvanceNoticeDayInput[]).map((r) => ({
-                leaveDays: Number(r.leaveDays),
-                applyBeforeDays: Number(r.applyBeforeDays),
-            }))
-            : [],
+        ...buildLeaveTypePayload(values),
         status: CompanyLeaveTypeStatus.ACTIVE,
     });
 
@@ -792,17 +780,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                 ...(policyFormik.values.leaveYearType === CompanyLeaveYearType.FINANCIAL && policyFormik.values.financialYearStart
                     ? { financialYearStart: formatDateAsYmd(policyFormik.values.financialYearStart) }
                     : {}),
-                leaveTypes: leaveTypes.map((leaveType) => ({
-                    leaveName: leaveType.leaveName,
-                    leaveCode: leaveType.leaveCode,
-                    leaveType: leaveType.leaveType,
-                    eligibleAfterDays: leaveType.eligibleAfterDays,
-                    numberOfDaysPerYear: leaveType.numberOfDaysPerYear,
-                    carryForwardDays: leaveType.carryForwardDays,
-                    medicalDocumentRequired: leaveType.medicalDocumentRequired,
-                    advanceNoticeRequired: leaveType.advanceNoticeRequired,
-                    advanceNoticeDays: leaveType.advanceNoticeRequired ? leaveType.advanceNoticeDays : [],
-                })),
+                leaveTypes: leaveTypes.map(({ status: _status, ...leaveTypePayload }) => leaveTypePayload),
             };
 
             const policyResponse = await createPolicyMutation.mutateAsync(policyPayload);

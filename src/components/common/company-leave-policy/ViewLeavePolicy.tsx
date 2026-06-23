@@ -17,6 +17,7 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import {
+    buildLeaveTypePayload,
     extractApiErrorMessage,
     createLeaveTypeApi,
     getLeavePolicyByIdApi,
@@ -585,22 +586,7 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
             return;
         }
 
-        const payload = {
-            leaveName: leaveTypeFormik.values.leaveName.trim(),
-            leaveCode: leaveTypeFormik.values.leaveCode.trim().toUpperCase(),
-            leaveType: Number(leaveTypeFormik.values.leaveType) as CompanyLeavePaidType,
-            eligibleAfterDays: Number(leaveTypeFormik.values.eligibleAfterDays),
-            numberOfDaysPerYear: Number(leaveTypeFormik.values.numberOfDaysPerYear),
-            carryForwardDays: Number(leaveTypeFormik.values.carryForwardDays),
-            medicalDocumentRequired: leaveTypeFormik.values.medicalDocumentRequired === true,
-            advanceNoticeRequired: leaveTypeFormik.values.advanceNoticeRequired === true,
-            advanceNoticeDays: leaveTypeFormik.values.advanceNoticeRequired === true
-                ? (leaveTypeFormik.values.advanceNoticeDays as AdvanceNoticeDayInput[]).map((r) => ({
-                    leaveDays: Number(r.leaveDays),
-                    applyBeforeDays: Number(r.applyBeforeDays),
-                }))
-                : [],
-        };
+        const payload = buildLeaveTypePayload(leaveTypeFormik.values);
 
         try {
             setBtnLoading(true);
@@ -1038,17 +1024,9 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
                     </div>
 
                     <div>
-                        <div className="flex items-center justify-between mb-4">
-                            <h3 className="text-lg font-semibold">
-                                {t("leavePolicy1.leave_types_in_policy")}
-                            </h3>
-                            {canEditLeaveType && (
-                                <Button type="button" onClick={handleOpenAddModal}>
-                                    <Plus className="h-4 w-4 mr-1" />
-                                    {t("leavePolicy1.add_leave_type")}
-                                </Button>
-                            )}
-                        </div>
+                        <h3 className="text-lg font-semibold mb-4">
+                            {t("leavePolicy1.leave_types_in_policy")}
+                        </h3>
                         <DataTable
                             columns={columns}
                             data={filteredLeaveTypes}
@@ -1103,6 +1081,12 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
                                                 </SelectGroup>
                                             </SelectContent>
                                         </Select>
+                                        {canEditLeaveType && (
+                                            <Button type="button" onClick={handleOpenAddModal}>
+                                                <Plus className="h-4 w-4 mr-1" />
+                                                {t("leavePolicy1.add_leave_type")}
+                                            </Button>
+                                        )}
                                     </div>
                                 </div>
                             }
