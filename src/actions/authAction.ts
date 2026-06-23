@@ -997,6 +997,16 @@ export async function getNotesApi(params: GetNotesParams) {
     }
 }
 
+export interface NoteDocumentPayload {
+    name: string;
+    description?: string;
+    type?: string;
+    fileUrl: string;
+    url: string;
+    size?: number;
+    _id?: string;
+}
+
 export interface AddNotePayload {
     title: string;
     description: string;
@@ -1005,11 +1015,13 @@ export interface AddNotePayload {
     companyId?: string;
     createdByType: number;
     createdById: string;
+    document?: NoteDocumentPayload[];
+    isDeleted?: number;
 }
 
 export async function addNoteApi(payload: AddNotePayload) {
     try {
-        const response = await createAxiosPrivate().post(ADMIN_API_URL.addNote, payload);
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.noteAddUpdate, payload);
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;
     } catch (error: any) {
