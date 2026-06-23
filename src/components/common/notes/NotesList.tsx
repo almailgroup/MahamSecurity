@@ -3,228 +3,230 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import type { ColumnDef } from "@tanstack/react-table";
-import {
-    EyeIcon,
-    User,
-    CalendarDays,
-    FileText,
-    AlignLeft,
-    ChevronLeft,
-} from "lucide-react";
+import { EyeIcon, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { DataTable } from "@/components/common/tables/DataTable";
 import Loading from "@/components/common/loader";
-import { getNotesApi } from "@/actions/authAction";
+import { GuardSearchSelect } from "@/components/common/guard/GuardSearchSelect";
+import { listNotesApi } from "@/actions/noteAction";
+import {
+    NoteType,
+    canAddNoteForType,
+    getAddNoteButtonLabelKey,
+    type NotePayload,
+} from "@/actions/noteTypes";
+import { getGuardList, getProfile } from "@/actions/authAction";
+import { getOneSite } from "@/actions/siteAction";
+import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
+import permissionProvider from "@/context/PermissionProvider";
 import { handleApiError } from "@/lib/validation";
-import { convertToArabicNumerals } from "@/utils/numeralUtils";
+import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { NoteFormModal } from "./NoteFormModal";
+import {
+    buildNoteListRequestParams,
+    resolveNoteListContext,
+} from "@/lib/noteListModel";
+import { resolveSiteCompanyId } from "@/components/common/incident-report/incidentReportAddress";
 
-// ─── Types ────────────────────────────────────────────────────────────────────
-
-type NoteUser = {
-    _id: string;
-    name: string;
-    email?: string;
-    mobile?: string;
-};
-
-type NoteItem = {
-    _id: string;
-    title: string;
-    description: string;
-    createdAt: string;
-    userId?: NoteUser;
-};
-
-// ─── View Details ─────────────────────────────────────────────────────────────
-
-const NoteViewDetails = ({
-    note,
-    t,
-    companyTimezone,
-}: {
-    note: NoteItem;
-    t: (key: string) => string;
-    companyTimezone: string;
-}) => {
-    const [showFull, setShowFull] = useState(false);
-
-    return (
-        <div className="space-y-4">
-            <div className="bg-white dark:bg-card border border-border rounded-xl p-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
-                    {note.userId?.name && (
-                        <div className="flex items-start gap-3 sm:col-span-2">
-                            <span className="mt-0.5 flex-shrink-0 w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
-                                <User className="w-4 h-4 text-slate-500 dark:text-slate-400" />
-                            </span>
-                            <div>
-                                <p className="text-xs text-muted-foreground">{t("notes.employee_name")}</p>
-                                <p className="text-sm font-semibold">{note.userId.name}</p>
-                            </div>
-                        </div>
-                    )}
-
-                    <div className="flex items-start gap-3">
-                        <span className="mt-0.5 flex-shrink-0 w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
-                            <CalendarDays className="w-4 h-4 text-slate-500 dark:text-slate-400" />
-                        </span>
-                        <div>
-                            <p className="text-xs text-muted-foreground">{t("notes.date_created")}</p>
-                            <p className="text-sm font-semibold">
-                                {note.createdAt
-                                    ? formatDateInTimezone(note.createdAt, companyTimezone, "DD MMM YYYY, hh:mm A")
-                                    : "-"}
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="flex items-start gap-3 sm:col-span-2">
-                        <span className="mt-0.5 flex-shrink-0 w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
-                            <FileText className="w-4 h-4 text-slate-500 dark:text-slate-400" />
-                        </span>
-                        <div>
-                            <p className="text-xs text-muted-foreground">{t("notes.title")}</p>
-                            <p className="text-sm font-semibold truncate max-w-full">{note.title || "-"}</p>
-                        </div>
-                    </div>
-
-                    <div className="flex items-start gap-3 sm:col-span-2">
-                        <span className="mt-0.5 flex-shrink-0 w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
-                            <AlignLeft className="w-4 h-4 text-slate-500 dark:text-slate-400" />
-                        </span>
-                        <div className="flex-1 min-w-0">
-                            <p className="text-xs text-muted-foreground">{t("notes.description")}</p>
-                            <p
-                                className={`w-full text-sm font-semibold break-words whitespace-pre-wrap ${
-                                    !showFull ? "line-clamp-2" : ""
-                                }`}
-                            >
-                                {note.description || "-"}
-                            </p>
-                            {note.description && note.description.length > 120 && (
-                                <button
-                                    type="button"
-                                    onClick={() => setShowFull(!showFull)}
-                                    className="mt-1 text-sm text-blue-600 dark:text-blue-400 font-medium hover:underline"
-                                >
-                                    {showFull ? "Show Less" : "Show More"}
-                                </button>
-                            )}
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
-};
-
-// ─── View Modal ───────────────────────────────────────────────────────────────
-
-const NoteViewModal = ({
-    open,
-    close,
-    note,
-    t,
-    companyTimezone,
-}: {
-    open: boolean;
-    close: () => void;
-    note: NoteItem | null;
-    t: (key: string) => string;
-    companyTimezone: string;
-}) => {
-    if (!open || !note) return null;
-    return (
-        <Dialog open={open} onOpenChange={close}>
-            <DialogContent className="max-h-[100dvh] sm:max-h-[90vh] flex flex-col overflow-hidden p-0 sm:max-w-2xl">
-                <div className="flex items-center justify-between px-4 py-4 bg-background border-b shrink-0">
-                    <Button variant="ghost" size="icon-sm" onClick={close} className="-ml-1">
-                        <ChevronLeft size={20} />
-                    </Button>
-                    <span className="font-bold text-lg">{t("notes.note_details")}</span>
-                    <div className="w-8" />
-                </div>
-                <div className="overflow-y-auto flex-1 px-4 pb-4 pt-3 custom-scrollbar">
-                    <NoteViewDetails note={note} t={t} companyTimezone={companyTimezone} />
-                </div>
-            </DialogContent>
-        </Dialog>
-    );
-};
-
-// ─── Main Component ────────────────────────────────────────────────────────────
-// noteApiUserType: the userType number to pass to the API (e.g. UserType.GUARD = 5)
-
-export default function NotesList({
-    t,
-    lng,
-    noteApiUserType,
-}: {
+interface NotesListProps {
     t: (key: string) => string;
     lng: string;
-    noteApiUserType: number;
-}) {
-    const useStore = useAuthStore();
-    const { adminData } = useStore();
-    const isAuthReady = !!adminData;
-    const companyTimezone = adminData?.attendanceTimezone ?? "";
+    noteType?: NoteType;
+}
 
+const resolveNoteEmployeeName = (note: NotePayload): string =>
+    note.guard?.name ||
+    (typeof note.guardId === "object" ? note.guardId?.name : undefined) ||
+    (typeof note.userId === "object" ? note.userId?.name : undefined) ||
+    note.user?.name ||
+    "-";
+
+const resolveNoteSiteName = (note: NotePayload): string =>
+    note.site?.name || (typeof note.siteId === "object" ? note.siteId?.name : undefined) || "-";
+
+export default function NotesList({ t, lng, noteType = NoteType.GUARD }: NotesListProps) {
     const [searchText, setSearchText] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [total, setTotal] = useState(0);
+    const [guardId, setGuardId] = useState("");
+    const [selectedNote, setSelectedNote] = useState<NotePayload | null>(null);
+    const [isViewOpen, setIsViewOpen] = useState(false);
+    const [openNoteModal, setOpenNoteModal] = useState(false);
 
-    const [viewNote, setViewNote] = useState<NoteItem | null>(null);
-    const [openViewModal, setOpenViewModal] = useState(false);
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    const { permissions } = permissionProvider();
+    const companyTimezone = adminData?.attendanceTimezone ?? "";
+    const { contextOwner, contextId, isSiteUser } = resolveNoteListContext(adminData);
+    const siteId = isSiteUser ? contextId : adminData?.siteId || adminData?.site?._id || "";
+    const userId = adminData?._id || adminData?.id || "";
+    const showGuardFilter = noteType === NoteType.GUARD;
+    const showEmployeeNameColumn = noteType === NoteType.GUARD;
+    const showSiteNameColumn = !isSiteUser && noteType !== NoteType.ADMIN;
+    const canAddNote = canAddNoteForType(adminData?.userType, noteType);
 
-    const { data: listData, isFetching, isError } = useQuery(
-        useMemo(
-            () => ["notes-list", noteApiUserType, currentPage, limit, searchText],
-            [noteApiUserType, currentPage, limit, searchText]
-        ),
+    const { data: siteDetails, isFetching: isSiteDetailsFetching } = useQuery(
+        useMemo(() => ["site-details-for-notes", siteId], [siteId]),
         async () => {
-            const response = await getNotesApi({
-                page: currentPage,
-                limit,
-                search: searchText || undefined,
-                userType: noteApiUserType,
-            });
+            const response = await getOneSite(siteId);
             if (response?.status === 2) {
-                handleApiError(response);
-                setTotal(0);
-                return [];
+                return undefined;
             }
-            setTotal(response?.meta?.total ?? 0);
-            return (response?.data as NoteItem[]) ?? [];
+            return response?.data;
         },
         {
-            enabled: isAuthReady,
+            enabled: isSiteUser && !!siteId,
+            refetchOnWindowFocus: false,
+        }
+    );
+
+    const { data: profileData, isFetching: isProfileFetching } = useQuery(
+        useMemo(() => ["profile-for-notes"], []),
+        async () => {
+            const response = await getProfile();
+            if (response?.status === 2) {
+                return undefined;
+            }
+            return response?.data;
+        },
+        {
+            enabled: isSiteUser,
+            refetchOnWindowFocus: false,
+        }
+    );
+
+    const companyId = resolveSiteCompanyId(adminData, siteDetails, null, profileData);
+    const isCompanyContextLoading = isSiteUser && (isSiteDetailsFetching || isProfileFetching) && !companyId;
+
+    const { data: guardData } = useQuery(
+        useMemo(() => ["guard-list-for-notes", contextOwner, contextId], [contextOwner, contextId]),
+        async () => {
+            const response = await getGuardList(isSiteUser ? { siteId: contextId } : {});
+            if (response?.status === 2) {
+                return [];
+            }
+            return response?.data;
+        },
+        {
+            enabled:
+                showGuardFilter &&
+                !!contextId &&
+                (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("guard_list")),
+            refetchOnWindowFocus: false,
+        }
+    );
+
+    const listRequestParams = useMemo(
+        () =>
+            buildNoteListRequestParams({
+                contextOwner,
+                contextId,
+                currentPage,
+                limit,
+                searchText,
+                guardId,
+                noteType,
+            }),
+        [contextOwner, contextId, currentPage, limit, searchText, guardId, noteType]
+    );
+
+    const {
+        data: listData,
+        isFetching,
+        isError,
+        refetch,
+    } = useQuery(
+        useMemo(
+            () => [
+                "notes-list",
+                contextOwner,
+                contextId,
+                currentPage,
+                limit,
+                searchText,
+                guardId,
+                noteType,
+            ],
+            [contextOwner, contextId, currentPage, limit, searchText, guardId, noteType]
+        ),
+        async () => {
+            const response = await listNotesApi(listRequestParams);
+
+            if (response?.status === 2) {
+                if (response?.errorCode === 406) {
+                    return [];
+                }
+                handleApiError(response);
+                throw new Error("notes-list-failed");
+            }
+
+            setTotal(response?.meta?.total || 0);
+            return response?.data || [];
+        },
+        {
+            enabled: !!contextId,
             refetchOnWindowFocus: false,
             keepPreviousData: true,
         }
     );
 
-    const columns: ColumnDef<NoteItem>[] = [
+    const handleSearch = (value: string) => {
+        setSearchText(value);
+        setCurrentPage(1);
+    };
+
+    const handlePageChange = (page: number) => {
+        setCurrentPage(page);
+    };
+
+    const handleLimitChange = (newLimit: number) => {
+        setLimit(newLimit);
+        setCurrentPage(1);
+    };
+
+    const handleViewNote = (note: NotePayload) => {
+        setSelectedNote(note);
+        setIsViewOpen(true);
+    };
+
+    const columns: ColumnDef<NotePayload>[] = [
         {
             accessorKey: "id",
             header: t("general_module.id"),
-            cell: ({ row }: any) => (
-                <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
+            cell: ({ row }) => (
+                <div>{formatTableRowIndex(row.index, limit, currentPage, lng)}</div>
             ),
         },
-        {
-            accessorKey: "userId.name",
-            header: t("notes.employee_name"),
-            cell: ({ row }: any) => <div>{row.original.userId?.name ?? "-"}</div>,
-        },
+        ...(showSiteNameColumn
+            ? [
+                  {
+                      accessorKey: "site.name",
+                      header: t("site.site_name"),
+                      cell: ({ row }: { row: { original: NotePayload } }) => (
+                          <div>{resolveNoteSiteName(row.original)}</div>
+                      ),
+                  } as ColumnDef<NotePayload>,
+              ]
+            : []),
+        ...(showEmployeeNameColumn
+            ? [
+                  {
+                      accessorKey: "guard.name",
+                      header: t("notes.employee_name"),
+                      cell: ({ row }: { row: { original: NotePayload } }) => (
+                          <div>{resolveNoteEmployeeName(row.original)}</div>
+                      ),
+                  } as ColumnDef<NotePayload>,
+              ]
+            : []),
         {
             accessorKey: "title",
             header: t("notes.title"),
-            cell: ({ row }: any) => {
+            cell: ({ row }) => {
                 const value = row.original.title || "-";
                 const truncated = value.length > 30 ? `${value.slice(0, 30)}...` : value;
                 return <div title={value}>{truncated}</div>;
@@ -233,7 +235,7 @@ export default function NotesList({
         {
             accessorKey: "description",
             header: t("notes.description"),
-            cell: ({ row }: any) => {
+            cell: ({ row }) => {
                 const value = row.original.description || "-";
                 const truncated = value.length > 50 ? `${value.slice(0, 50)}...` : value;
                 return <div title={value}>{truncated}</div>;
@@ -241,40 +243,36 @@ export default function NotesList({
         },
         {
             accessorKey: "createdAt",
-            header: t("ticket.created_at"),
-            cell: ({ row }: any) => {
+            header: t("notes.date_created"),
+            cell: ({ row }) => {
                 const value = row.original.createdAt;
-                return value ? formatDateInTimezone(value, companyTimezone, "DD MMM YYYY, hh:mm A") : "-";
+                return value
+                    ? formatDateInTimezone(value, companyTimezone, "DD MMM YYYY, hh:mm A")
+                    : "-";
             },
         },
         {
             id: "actions",
             header: t("general_module.action"),
-            cell: ({ row }: any) => (
-                <TooltipProvider>
-                    <div className="flex items-center gap-2">
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <Button
-                                    size="icon-sm"
-                                    variant="lightSecondary"
-                                    onClick={() => {
-                                        setViewNote(row.original);
-                                        setOpenViewModal(true);
-                                    }}
-                                >
-                                    <EyeIcon size={20} />
-                                </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                                <p>{t("general_module.view")}</p>
-                            </TooltipContent>
-                        </Tooltip>
-                    </div>
-                </TooltipProvider>
+            cell: ({ row }) => (
+                <Button
+                    size="icon-sm"
+                    variant="lightSecondary"
+                    onClick={() => handleViewNote(row.original)}
+                >
+                    <EyeIcon size={20} />
+                </Button>
             ),
         },
     ];
+
+    if (!contextId) {
+        return (
+            <div className="flex items-center justify-center min-h-[300px] text-muted-foreground">
+                {t("notes.missing_context")}
+            </div>
+        );
+    }
 
     return (
         <>
@@ -284,21 +282,15 @@ export default function NotesList({
                 <DataTable
                     columns={columns}
                     data={listData || []}
-                    searchKey="title"
+                    searchKey="title description"
                     searchPlaceholder={t("notes.search_notes")}
-                    onSearch={(val) => {
-                        setSearchText(val);
-                        setCurrentPage(1);
-                    }}
+                    onSearch={handleSearch}
                     totalCount={total}
                     currentPage={currentPage}
                     limit={limit}
                     totalPages={Math.ceil(total / limit) || 1}
-                    onPageChange={(page) => setCurrentPage(page)}
-                    handleLimitChange={(newLimit) => {
-                        setLimit(newLimit);
-                        setCurrentPage(1);
-                    }}
+                    onPageChange={handlePageChange}
+                    handleLimitChange={handleLimitChange}
                     showCheckbox={false}
                     showPagination
                     isLoading={isFetching}
@@ -308,19 +300,130 @@ export default function NotesList({
                             {isError ? t("notes.load_failed") : t("notes.no_notes_found")}
                         </div>
                     }
+                    headerFilters={
+                        showGuardFilter &&
+                        (adminData?.userType !== UserType.SUPERVISOR ||
+                            permissions.includes("guard_list")) ? (
+                            <GuardSearchSelect
+                                guards={guardData || []}
+                                value={guardId || "all"}
+                                onChange={(value: string) => {
+                                    setGuardId(value === "all" ? "" : value);
+                                    setCurrentPage(1);
+                                }}
+                                placeholder={t("scheduling.select_guard")}
+                                searchPlaceholder={t("guard_module.search_site_here")}
+                                noResultsText={t("general_module.no_guards_found")}
+                                extraOption={{ _id: "all", name: t("common.all") }}
+                                clearSentinelId="all"
+                                triggerClassName="input-class text-muted w-[160px] h-10 text-sm"
+                            />
+                        ) : undefined
+                    }
+                    headerActions={
+                        canAddNote ? (
+                            <Button
+                                type="button"
+                                onClick={() => setOpenNoteModal(true)}
+                                disabled={isCompanyContextLoading}
+                            >
+                                <Plus className="mr-2 h-4 w-4" />
+                                {t(getAddNoteButtonLabelKey(noteType))}
+                            </Button>
+                        ) : undefined
+                    }
                 />
             )}
 
-            <NoteViewModal
-                open={openViewModal}
-                close={() => {
-                    setOpenViewModal(false);
-                    setViewNote(null);
-                }}
-                note={viewNote}
-                t={t}
-                companyTimezone={companyTimezone}
-            />
+            {selectedNote && (
+                <Dialog open={isViewOpen} onOpenChange={setIsViewOpen}>
+                    <DialogContent className="max-w-2xl bg-card rounded-2xl shadow-xl border border-border">
+                        <DialogHeader className="px-6 py-4 border-b border-border">
+                            <DialogTitle className="text-xl font-semibold text-foreground">
+                                {t("notes.note_details")}
+                            </DialogTitle>
+                        </DialogHeader>
+                        <div className="p-6 space-y-6">
+                            {showEmployeeNameColumn && (
+                                <div>
+                                    <span className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">
+                                        {t("notes.employee_name")}
+                                    </span>
+                                    <p className="text-sm font-medium text-foreground">
+                                        {resolveNoteEmployeeName(selectedNote)}
+                                    </p>
+                                </div>
+                            )}
+                            {showSiteNameColumn && (
+                                <div>
+                                    <span className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">
+                                        {t("site.site_name")}
+                                    </span>
+                                    <p className="text-sm font-medium text-foreground">
+                                        {resolveNoteSiteName(selectedNote)}
+                                    </p>
+                                </div>
+                            )}
+                            <div>
+                                <span className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">
+                                    {t("notes.date_created")}
+                                </span>
+                                <p className="text-sm text-foreground">
+                                    {selectedNote.createdAt
+                                        ? formatDateInTimezone(
+                                              selectedNote.createdAt,
+                                              companyTimezone,
+                                              "DD MMM YYYY, hh:mm A"
+                                          )
+                                        : "-"}
+                                </p>
+                            </div>
+                            <div className="border-t border-border pt-4">
+                                <span className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">
+                                    {t("notes.title")}
+                                </span>
+                                <p className="text-sm font-medium text-foreground">
+                                    {selectedNote.title || "-"}
+                                </p>
+                            </div>
+                            <div className="border-t border-border pt-4">
+                                <span className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">
+                                    {t("notes.description")}
+                                </span>
+                                <p className="text-sm text-foreground whitespace-pre-wrap leading-relaxed">
+                                    {selectedNote.description || "-"}
+                                </p>
+                            </div>
+                        </div>
+                    </DialogContent>
+                </Dialog>
+            )}
+
+            {canAddNote && openNoteModal && (
+                <NoteFormModal
+                    open={openNoteModal}
+                    close={() => setOpenNoteModal(false)}
+                    noteType={noteType}
+                    siteId={isSiteUser ? siteId : undefined}
+                    companyId={
+                        noteType === NoteType.COMPANY
+                            ? contextId
+                            : isSiteUser
+                              ? companyId
+                              : adminData?.userType === UserType.COMPANY ||
+                                  adminData?.userType === UserType.SUPERVISOR
+                                ? contextId
+                                : undefined
+                    }
+                    userId={userId}
+                    userType={adminData?.userType}
+                    t={t}
+                    onSuccess={() => {
+                        setOpenNoteModal(false);
+                        refetch();
+                    }}
+                />
+            )}
         </>
     );
 }

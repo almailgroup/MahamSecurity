@@ -2224,9 +2224,22 @@
     "admin_notes": "Admin Notes",
     "select_note_type": "Select Note Type",
     "add_note": "Add Note",
+    "add_site_note": "Add Site Note",
+    "add_company_note": "Add Company Note",
+    "add_admin_note": "Add Admin Note",
+    "add_success": "Note added successfully.",
     "note_details": "Note Details",
     "no_notes_found": "No notes found.",
-    "load_failed": "Failed to load notes. Please try again."
+    "load_failed": "Failed to load notes. Please try again.",
+    "missing_context": "Unable to load notes. Company or site context is missing.",
+    "enter_title": "Enter title",
+    "enter_description": "Enter description",
+    "title_required": "Title is required",
+    "title_min": "Title must be at least 2 characters",
+    "title_max": "Title must not exceed 200 characters",
+    "description_required": "Description is required",
+    "description_min": "Description must be at least 5 characters",
+    "description_max": "Description must not exceed 2000 characters"
   },
   "incident_report": {
     "incident_reports": "Incident Reports",

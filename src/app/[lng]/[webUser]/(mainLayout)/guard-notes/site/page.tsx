@@ -4,7 +4,7 @@ import NotesList from "@/components/common/notes/NotesList";
 import { ContentLayout } from "@/components/layout/contentLayout";
 import { useTranslation } from "@/i18n/client";
 import { useParams } from "next/navigation";
-import { UserType } from "@/actions/clientCommon";
+import { NoteType } from "@/actions/noteTypes";
 
 export default function SiteNotesPage() {
     const params = useParams() as { lng: string };
@@ -13,7 +13,7 @@ export default function SiteNotesPage() {
 
     return (
         <ContentLayout title={t("notes.site_notes")}>
-            <NotesList t={t} lng={lng} noteApiUserType={UserType.SITES} />
+            <NotesList t={t} lng={lng} noteType={NoteType.SITE} />
         </ContentLayout>
     );
 }

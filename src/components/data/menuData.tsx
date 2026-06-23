@@ -13,6 +13,7 @@ import SettingsIcon from "../icons/sidebar/SettingsIcon";
 import VisitorsIcon from "../icons/sidebar/VisitorsIcon";
 import AttendanceIcon from "../icons/sidebar/AttendanceIcon";
 import { UserType } from "@/actions/clientCommon";
+import { NoteType, getNoteTypeTitleKey, getVisibleNoteTypes } from "@/actions/noteTypes";
 import LeaveIcon from "../icons/sidebar/LeaveIcon";
 import PayrollIcon from "../icons/sidebar/PayrollIcon";
 import TaskIcon from "../icons/sidebar/TaskIcon";
@@ -161,6 +162,13 @@ export function useMenuList(pathname: string): Group[] {
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("incident_report_list"));
 
+  const buildNotesSubmenus = (visibleTypes: NoteType[]): Submenu[] =>
+    visibleTypes.map((noteType) => ({
+      href: `/${lng}/${webUser}/guard-notes/${noteType}`,
+      label: t(getNoteTypeTitleKey(noteType)),
+      active: pathname.includes(`guard-notes/${noteType}`),
+    }));
+
   return [
     {
       groupLabel: "",
@@ -288,6 +296,23 @@ export function useMenuList(pathname: string): Group[] {
               active: pathname.includes("/cms"),
               icon: <LeavePolicyIcon className="size-5" />,
               submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
+
+    ...(adminNotesList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: "",
+              label: t("notes.notes_list") || "Notes",
+              active: pathname.includes("guard-notes"),
+              icon: <NotebookTabs className="size-5" />,
+              submenus: buildNotesSubmenus(getVisibleNoteTypes(adminData.userType)),
             },
           ],
         },
@@ -542,37 +567,7 @@ export function useMenuList(pathname: string): Group[] {
               label: t("notes.notes_list") || "Notes",
               active: pathname.includes("guard-notes"),
               icon: <NotebookTabs className="size-5" />,
-              submenus: [
-                {
-                  href: `/${lng}/${webUser}/guard-notes/guard`,
-                  label: t("notes.guard_notes"),
-                  active: pathname.includes("guard-notes/guard"),
-                },
-                {
-                  href: `/${lng}/${webUser}/guard-notes/site`,
-                  label: t("notes.site_notes"),
-                  active: pathname.includes("guard-notes/site"),
-                },
-                ...([UserType.COMPANY].includes(adminData.userType) ||
-                  ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("employee_list_notes"))
-                  ? [
-                    {
-                      href: `/${lng}/${webUser}/guard-notes/company`,
-                      label: t("notes.company_notes"),
-                      active: pathname.includes("guard-notes/company"),
-                    },
-                  ]
-                  : []),
-                ...([UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData.userType)
-                  ? [
-                    {
-                      href: `/${lng}/${webUser}/guard-notes/admin`,
-                      label: t("notes.admin_notes"),
-                      active: pathname.includes("guard-notes/admin"),
-                    },
-                  ]
-                  : []),
-              ],
+              submenus: buildNotesSubmenus(getVisibleNoteTypes(adminData.userType)),
             },
           ],
         },
@@ -1059,18 +1054,7 @@ export function useMenuList(pathname: string): Group[] {
               label: t("notes.notes_list") || "Notes",
               active: pathname.includes("guard-notes"),
               icon: <NotebookTabs className="size-5" />,
-              submenus: [
-                {
-                  href: `/${lng}/${webUser}/guard-notes/guard`,
-                  label: t("notes.guard_notes"),
-                  active: pathname.includes("guard-notes/guard"),
-                },
-                {
-                  href: `/${lng}/${webUser}/guard-notes/site`,
-                  label: t("notes.site_notes"),
-                  active: pathname.includes("guard-notes/site"),
-                },
-              ],
+              submenus: buildNotesSubmenus(getVisibleNoteTypes(UserType.SITES)),
             },
           ],
         },
