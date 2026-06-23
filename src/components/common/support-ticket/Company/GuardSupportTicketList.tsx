@@ -1,6 +1,6 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { CheckCircle2, MessagesSquare, Eye } from "lucide-react";
+import { CheckCircle2, MessagesSquare, History } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import Loading from "../../loader";
@@ -34,7 +34,7 @@ const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
     const { adminData } = useStore();
     const companyTimezone = adminData?.attendanceTimezone;
     const isCompanyUser = adminData?.userType === UserType.COMPANY;
-    const [reviewStatusFilter, setReviewStatusFilter] = useState(isCompanyUser ? "0" : "");
+    const [reviewStatusFilter, setReviewStatusFilter] = useState("");
     const { permissions } = permissionProvider();
     const router = useRouter();
 
@@ -189,18 +189,34 @@ const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
                                         </TooltipContent>
                                     </Tooltip>
                                 )}
+                                {isCompany && (
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button
+                                                size="icon-sm"
+                                                variant="lightPrimary"
+                                                onClick={() => setHistoryTicket(data)}
+                                            >
+                                                <History size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("ticket.history_title")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                )}
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <Button
                                             size="icon-sm"
                                             variant="lightPrimary"
-                                            onClick={() => isCompany ? setHistoryTicket(data) : handleMessageData(row.original)}
+                                            onClick={() => handleMessageData(row.original)}
                                         >
-                                            {isCompany ? <Eye size={20} /> : <MessagesSquare size={20} />}
+                                            <MessagesSquare size={20} />
                                         </Button>
                                     </TooltipTrigger>
                                     <TooltipContent>
-                                        <p>{isCompany ? t("general_module.view") : t("general_module.message")}</p>
+                                        <p>{t("general_module.message")}</p>
                                     </TooltipContent>
                                 </Tooltip>
                             </div>

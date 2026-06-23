@@ -13,11 +13,13 @@ import {
     assignSupportTicket,
     fetchGuardDefaultSite,
     fetchSupportTicketRoles,
+    fetchSupportTicketRoleUsers,
     ticketDetails,
     type ApproveTicketPayload,
     type AssignTicketPayload,
     type TicketDetailsPayload,
 } from "@/actions/supportTicketAction";
+import { MultiSelect } from "@/components/ui/multi-select";
 import { UserType } from "@/actions/clientCommon";
 import { handleApiError } from "@/lib/validation";
 
@@ -32,7 +34,7 @@ interface Props {
 const ASSIGN_TYPE_ROLE = UserType.SUPERVISOR;
 const ASSIGN_TYPE_SITE = UserType.SITES;
 
-type RoleOption = { _id: string; roleName: string };
+type RoleOption = { _id: string; roleName: string; hasSupportPermission?: boolean };
 
 const resolveDefaultRoleId = (
     ticket: TicketDetailsPayload | null | undefined,
@@ -51,6 +53,9 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
     const queryClient = useQueryClient();
     const [assignType, setAssignType] = useState<string>(String(ASSIGN_TYPE_ROLE));
     const [assignToRoleId, setAssignToRoleId] = useState("");
+    const [assignToUserIds, setAssignToUserIds] = useState<string[]>([]);
+    const [roleUsers, setRoleUsers] = useState<{ _id: string; name: string }[]>([]);
+    const [isFetchingUsers, setIsFetchingUsers] = useState(false);
     const [defaultSite, setDefaultSite] = useState<{ _id: string; name: string } | null>(null);
     const [assignmentNotes, setAssignmentNotes] = useState("");
     const isSiteTicket = ticket?.userType === UserType.SITES;
@@ -107,15 +112,45 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
     );
 
     useEffect(() => {
+        if (!assignToRoleId) {
+            setRoleUsers([]);
+            setAssignToUserIds([]);
+            return;
+        }
+
+        let active = true;
+        setIsFetchingUsers(true);
+        fetchSupportTicketRoleUsers(assignToRoleId).then((res) => {
+            if (!active) return;
+            setIsFetchingUsers(false);
+            if (res && res.status === 2) {
+                handleApiError(res);
+                setRoleUsers([]);
+            } else if (res) {
+                setRoleUsers(res.data ?? []);
+            } else {
+                setRoleUsers([]);
+            }
+        }).catch(() => {
+            if (active) setIsFetchingUsers(false);
+        });
+
+        return () => {
+            active = false;
+        };
+    }, [assignToRoleId]);
+
+    useEffect(() => {
         if (!open || !activeTicket) return;
 
         setAssignType(String(ASSIGN_TYPE_ROLE));
         setDefaultSite(null);
         setAssignmentNotes("");
+        setAssignToUserIds(activeTicket.assignToUserIds ?? []);
 
         const defaultRoleId = resolveDefaultRoleId(activeTicket, roles);
         setAssignToRoleId(defaultRoleId);
-    }, [open, activeTicket?.ticketId, activeTicket?.assignToRoleId, activeTicket?.assignToRoleData?.roleName, roles]);
+    }, [open, activeTicket?.ticketId, activeTicket?.assignToRoleId, activeTicket?.assignToRoleData?.roleName, activeTicket?.assignToUserIds, roles]);
 
     const handleAssignTypeChange = (value: string) => {
         setAssignType(value);
@@ -144,6 +179,7 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
                 }
                 toast.success(data?.message || t("ticket.approve_success"));
                 queryClient.invalidateQueries([listQueryKey]);
+                queryClient.invalidateQueries(["ticketDetails", ticket?.ticketId || ticket?._id]);
                 handleClose();
             },
             onError: () => {
@@ -162,6 +198,7 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
                 }
                 toast.success(data?.message || t("ticket.approve_success"));
                 queryClient.invalidateQueries([listQueryKey]);
+                queryClient.invalidateQueries(["ticketDetails", ticket?.ticketId || ticket?._id]);
                 handleClose();
             },
             onError: () => {
@@ -173,13 +210,33 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
     const handleClose = () => {
         setAssignType(String(ASSIGN_TYPE_ROLE));
         setAssignToRoleId("");
+        setAssignToUserIds([]);
+        setRoleUsers([]);
         setDefaultSite(null);
         setAssignmentNotes("");
         close();
     };
 
+    const needsRole = isSiteTicket || (isGuardTicket && Number(assignType) === ASSIGN_TYPE_ROLE);
+
+    const selectedRoleId = getSelectedRoleId();
+    const selectedRole = roles.find((role) => role._id === selectedRoleId);
+    const isSelectedRoleInvalid = !!(needsRole && selectedRole && selectedRole.hasSupportPermission === false);
+
+    const hasNoUsersForRole = !!(needsRole && getSelectedRoleId() && roleUsers.length === 0 && !isFetchingUsers && !isSelectedRoleInvalid);
+
     const handleSubmit = async () => {
         if (!activeTicket) return;
+
+        // Block assignment if the selected role has no users
+        if (hasNoUsersForRole) {
+            toast.error(
+                t("ticket.no_users_for_role_warning") !== "ticket.no_users_for_role_warning"
+                    ? t("ticket.no_users_for_role_warning")
+                    : "No users found for this role. Please choose another role or add a user for this role."
+            );
+            return;
+        }
 
         const isEscalatedTicket = isEscalated;
 
@@ -199,6 +256,7 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
                 }
                 payload.assignType = ASSIGN_TYPE_ROLE;
                 payload.assignTo = roleId;
+                payload.assignToUserIds = assignToUserIds;
             } else if (isGuardTicket) {
                 if (Number(assignType) === ASSIGN_TYPE_ROLE) {
                     const roleId = getSelectedRoleId();
@@ -207,6 +265,7 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
                         return;
                     }
                     payload.assignTo = roleId;
+                    payload.assignToUserIds = assignToUserIds;
                 }
                 if (Number(assignType) === ASSIGN_TYPE_SITE) {
                     if (!defaultSite?._id) {
@@ -233,6 +292,7 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
                 }
                 payload.assignType = ASSIGN_TYPE_ROLE;
                 payload.assignTo = roleId;
+                payload.assignToUserIds = assignToUserIds;
             } else if (isGuardTicket) {
                 payload.assignType = Number(assignType);
                 if (Number(assignType) === ASSIGN_TYPE_ROLE) {
@@ -242,6 +302,7 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
                         return;
                     }
                     payload.assignTo = roleId;
+                    payload.assignToUserIds = assignToUserIds;
                 }
                 if (Number(assignType) === ASSIGN_TYPE_SITE) {
                     if (!defaultSite?._id) {
@@ -256,25 +317,89 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
         }
     };
 
-    const renderRoleSelect = () => (
-        <div>
-            <label className="block text-sm font-medium mb-2">{t("ticket.assign_to_supervisor")}</label>
-            <Select value={assignToRoleId} onValueChange={setAssignToRoleId}>
-                <SelectTrigger>
-                    <SelectValue placeholder={t("ticket.select_supervisor_role")} />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectGroup>
-                        {roles.map((role) => (
-                            <SelectItem key={role._id} value={role._id}>
-                                {role.roleName}
-                            </SelectItem>
-                        ))}
-                    </SelectGroup>
-                </SelectContent>
-            </Select>
-        </div>
-    );
+    const renderRoleSelect = () => {
+        const labelAssignToSpecificUsers = t("ticket.assign_to_specific_users") !== "ticket.assign_to_specific_users" ? t("ticket.assign_to_specific_users") : "Assign to Specific Users";
+        const labelOptional = t("common.optional") !== "common.optional" ? t("common.optional") : "Optional";
+        const labelLoading = t("common.loading") !== "common.loading" ? t("common.loading") : "Loading...";
+        const placeholderSelectUsers = t("ticket.select_specific_users_placeholder") !== "ticket.select_specific_users_placeholder" ? t("ticket.select_specific_users_placeholder") : "Select specific users...";
+        const labelNoUsers = t("ticket.no_users_for_this_role") !== "ticket.no_users_for_this_role" ? t("ticket.no_users_for_this_role") : "No users found for this role";
+        const labelMultiUserHint = t("ticket.multi_user_assignment_hint") !== "ticket.multi_user_assignment_hint" ? t("ticket.multi_user_assignment_hint") : "Leave empty to assign to all users of this role.";
+
+        return (
+            <div className="space-y-4">
+                <div>
+                    <label className="block text-sm font-medium mb-2">{t("ticket.assign_to_supervisor")} <span className="text-red-500">*</span></label>
+                    {roles.length > 0 ? (
+                        <>
+                            <Select value={assignToRoleId} onValueChange={setAssignToRoleId}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder={t("ticket.select_supervisor_role")} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        {roles.map((role) => (
+                                            <SelectItem key={role._id} value={role._id}>
+                                                {role.roleName} {role.hasSupportPermission === false && `(${t("ticket.no_support_permission") !== "ticket.no_support_permission" ? t("ticket.no_support_permission") : "No support permission"})`}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                            {isSelectedRoleInvalid && (
+                                <p className="text-red-500 text-xs mt-1">
+                                    {t("ticket.role_no_support_permission_warning") !== "ticket.role_no_support_permission_warning"
+                                        ? t("ticket.role_no_support_permission_warning")
+                                        : "This role does not have support ticket permissions."}
+                                </p>
+                            )}
+                        </>
+                    ) : (
+                        <div className="p-3 border border-red-500/25 bg-red-500/10 text-red-600 dark:text-red-400 rounded-md text-xs">
+                            {t("ticket.no_roles_found") !== "ticket.no_roles_found"
+                                ? t("ticket.no_roles_found")
+                                : "No roles found. Please create a role in Role Settings first."}
+                        </div>
+                    )}
+                </div>
+                {assignToRoleId && !isSelectedRoleInvalid && (
+                    <div>
+                        <label className="block text-sm font-medium mb-2">
+                            {labelAssignToSpecificUsers} ({labelOptional})
+                        </label>
+                        {isFetchingUsers ? (
+                            <>
+                                <p className="text-xs text-muted-foreground flex items-center gap-1">
+                                    <Loader className="w-3 h-3 animate-spin" />
+                                    {labelLoading}
+                                </p>
+                                <p className="text-[10px] text-muted-foreground mt-1">
+                                    {labelMultiUserHint}
+                                </p>
+                            </>
+                        ) : roleUsers.length > 0 ? (
+                            <>
+                                <MultiSelect
+                                    options={roleUsers.map((u) => ({ _id: u._id, title: u.name }))}
+                                    value={assignToUserIds}
+                                    onChange={setAssignToUserIds}
+                                    placeholder={placeholderSelectUsers}
+                                />
+                                <p className="text-[10px] text-muted-foreground mt-1">
+                                    {labelMultiUserHint}
+                                </p>
+                            </>
+                        ) : (
+                            <div className="p-3 border border-red-500/25 bg-red-500/10 text-red-600 dark:text-red-400 rounded-md text-xs mt-1">
+                                {t("ticket.no_users_for_role_warning") !== "ticket.no_users_for_role_warning"
+                                    ? t("ticket.no_users_for_role_warning")
+                                    : "No users found for this role. Please choose another role or add a user for this role."}
+                            </div>
+                        )}
+                    </div>
+                )}
+            </div>
+        );
+    };
 
     const isEscalated = activeTicket?.reviewStatus === 2;
 
@@ -361,7 +486,7 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
                             <Button type="button" variant="outline" onClick={handleClose}>
                                 {t("common.cancel")}
                             </Button>
-                            <Button type="button" onClick={handleSubmit} disabled={isLoading || isAssigning || isLoadingTicket}>
+                            <Button type="button" onClick={handleSubmit} disabled={isLoading || isAssigning || isLoadingTicket || hasNoUsersForRole || isSelectedRoleInvalid}>
                                 {(isLoading || isAssigning) ? <Loader className="w-4 h-4 animate-spin" /> : (isEscalated ? t("ticket.assign_ticket") : t("ticket.approve_ticket"))}
                             </Button>
                         </DialogFooter>

@@ -1,7 +1,7 @@
 "use client";
 import ProjectInfoCard from "@/components/common/dashboard/ProjectInfoCard";
 import { ContentLayout } from "@/components/layout/contentLayout";
-import { Building2, Users, MapPin, ClipboardList, UserRound, Clock, UserX, Timer, CalendarOff } from "lucide-react";
+import { Building2, Users, MapPin, ClipboardList, UserRound, Clock, UserX, Timer, CalendarOff, AlertTriangle } from "lucide-react";
 import { useQuery } from "react-query";
 import { useMemo, useState } from "react";
 import { dashboardCards, packageRevenue, attendanceCounts } from "@/actions/authAction";
@@ -292,10 +292,25 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     }
   };
 
+  const showCeoWarning = userType === UserType.COMPANY && cardData && cardData.isCeoAssigned === false;
+
   return (
     <ContentLayout title={t("general_module.dashboard")}>
       {/* Real-Time SOS Alerts on Dashboard */}
       {canViewSosAlerts && <DashboardSosAlerts />}
+
+      {showCeoWarning && (
+        <div className="mb-6 p-4 border border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300 rounded-lg flex items-start gap-3 shadow-sm">
+          <AlertTriangle className="w-5 h-5 mt-0.5 shrink-0 text-amber-500" />
+          <div>
+            <p className="font-semibold text-sm">
+              {t("ticket.no_ceo_user_assigned_warning") !== "ticket.no_ceo_user_assigned_warning"
+                ? t("ticket.no_ceo_user_assigned_warning")
+                : "Action Required: No user is currently assigned to the CEO role. Please assign a user to the CEO role to ensure support tickets can escalate correctly."}
+            </p>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xxl:grid-cols-4 gap-4 2xl:gap-6 mb-6">
         {renderDashboardCards()}

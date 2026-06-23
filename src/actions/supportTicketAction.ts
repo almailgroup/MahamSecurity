@@ -43,6 +43,7 @@ export interface TicketDetailsPayload {
     assignType?: number;
     assignToRoleId?: string;
     assignToSiteId?: string;
+    assignToUserIds?: string[];
     assignmentNotes?: string;
     isEscalated?: boolean;
     isResolved?: boolean;
@@ -50,6 +51,7 @@ export interface TicketDetailsPayload {
     assignedTo?: string;
     assignToRoleData?: { roleName?: string };
     assignToSiteData?: { name?: string };
+    assignToUserData?: { name?: string }[];
 }
 
 export interface CompanyRoleOption {
@@ -61,6 +63,7 @@ export interface ApproveTicketPayload {
     ticketId: string;
     assignType?: number;
     assignTo?: string;
+    assignToUserIds?: string[];
     assignmentNotes?: string;
 }
 
@@ -68,6 +71,7 @@ export interface AssignTicketPayload {
     ticketId: string;
     assignType: number;
     assignTo?: string;
+    assignToUserIds?: string[];
     assignmentNotes?: string;
 }
 
@@ -192,6 +196,24 @@ export async function closeTicketApi(id: string) {
 export async function fetchSupportTicketRoles() {
     try {
         const response = await createAxiosPrivate().get(ADMIN_API_URL.supportTicketRolesList);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+
+export async function fetchSupportTicketRoleUsers(roleId: string) {
+    try {
+        const response = await createAxiosPrivate().get(
+            `${ADMIN_API_URL.supportTicketRoleUsersList}?roleId=${roleId}`
+        );
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;
     } catch (error: any) {

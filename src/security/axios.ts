@@ -199,6 +199,7 @@ const ADMIN_API_URL = {
    supportChatList: path(BASE_URL, "/support/chat-list"),
    closeTicket: path(BASE_URL, "/support/close-ticket"),
    supportTicketRolesList: path(BASE_URL, "/support/roles-list"),
+   supportTicketRoleUsersList: path(BASE_URL, "/support/role-users-list"),
    guardDefaultSite: path(BASE_URL, "/support/guard-default-site"),
    approveSupportTicket: path(BASE_URL, "/support/approve-ticket"),
    assignSupportTicket: path(BASE_URL, "/support/assign-ticket"),
