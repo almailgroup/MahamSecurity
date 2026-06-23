@@ -283,6 +283,18 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
         leaveTypeFormik.setErrors(nextErrors);
     };
 
+    const applySchemaFieldError = (
+        nextErrors: Record<string, string | undefined>,
+        fieldName: string,
+        schemaErrors: Record<string, string>
+    ) => {
+        if (schemaErrors[fieldName]) {
+            nextErrors[fieldName] = schemaErrors[fieldName];
+        } else {
+            delete nextErrors[fieldName];
+        }
+    };
+
     const validateFieldKeepingDuplicateErrors = async (
         fieldName: string,
         values: LeaveTypeFormValues
@@ -290,32 +302,34 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
         const schemaErrors = await createLeavePolicyZodValidator(leaveTypeSchema)(
             values as Record<string, unknown>
         );
-        mergeLeaveTypeDuplicateFieldErrors(values, {
+        const nextErrors = {
             ...(leaveTypeFormik.errors as Record<string, string | undefined>),
-            [fieldName]: schemaErrors[fieldName] ?? undefined,
-        });
+        };
+        applySchemaFieldError(nextErrors, fieldName, schemaErrors);
+        mergeLeaveTypeDuplicateFieldErrors(values, nextErrors);
     };
 
     const applyLeaveTypeDuplicateFieldErrors = async (
         values: LeaveTypeFormValues,
         fields: Array<"leaveName" | "leaveCode"> = ["leaveName", "leaveCode"]
     ) => {
-        mergeLeaveTypeDuplicateFieldErrors(values);
         const duplicateErrors = getLocalLeaveTypeDuplicateErrors(values, editingLeaveType?._id ?? null);
         const schemaErrors = await createLeavePolicyZodValidator(leaveTypeSchema)(
             values as Record<string, unknown>
         );
+        const nextErrors = {
+            ...(leaveTypeFormik.errors as Record<string, string | undefined>),
+        };
 
         for (const field of fields) {
             if (duplicateErrors[field]) {
+                nextErrors[field] = duplicateErrors[field];
                 continue;
             }
-
-            mergeLeaveTypeDuplicateFieldErrors(values, {
-                ...(leaveTypeFormik.errors as Record<string, string | undefined>),
-                [field]: schemaErrors[field] ?? undefined,
-            });
+            applySchemaFieldError(nextErrors, field, schemaErrors);
         }
+
+        mergeLeaveTypeDuplicateFieldErrors(values, nextErrors);
     };
 
     const preserveLeaveTypeDuplicateErrors = (values: LeaveTypeFormValues) => {
@@ -352,6 +366,10 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
         const updatedValues = { ...leaveTypeFormik.values, [fieldName]: value } as LeaveTypeFormValues;
         leaveTypeFormik.setFieldValue(fieldName, value, false);
         const typedFieldName = fieldName as keyof LeaveTypeFormValues;
+
+        if (modalSubmitAttempted) {
+            leaveTypeFormik.setFieldTouched(fieldName, true, false);
+        }
 
         if (fieldName === "leaveName" || fieldName === "leaveCode") {
             if (shouldValidateTypedFieldOnChange(typedFieldName)) {
