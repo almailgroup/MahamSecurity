@@ -646,7 +646,21 @@ export const createCompanySettigs = async (req: Request, res: Response) => {
             clientNumberPrefix,
             logo,
             attendanceTimezone,
+            leavePendingReminderIntervalMinutes,
         } = req.body;
+
+        if (
+            leavePendingReminderIntervalMinutes !== undefined &&
+            leavePendingReminderIntervalMinutes !== null &&
+            Number(leavePendingReminderIntervalMinutes) < 1
+        ) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "company.leave_reminder_interval_invalid",
+                StatusCodes.BAD_REQUEST
+            );
+        }
         const findData = await Company.findOne({ company: companyId });
         if (countryId) await countriesController.getCountryById(countryId);
         if (stateId) await countriesController.getStateById(countryId, stateId);
@@ -680,6 +694,9 @@ export const createCompanySettigs = async (req: Request, res: Response) => {
                 typeof finalAttendanceTimezone === "string" && finalAttendanceTimezone.trim()
                     ? finalAttendanceTimezone.trim()
                     : null;
+        }
+        if (leavePendingReminderIntervalMinutes !== undefined && leavePendingReminderIntervalMinutes !== null) {
+            setDoc.leavePendingReminderIntervalMinutes = Number(leavePendingReminderIntervalMinutes);
         }
 
         const update = await Company.findOneAndUpdate(

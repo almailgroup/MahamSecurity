@@ -29,7 +29,10 @@ const leaveRoutesArray: RouteProps[] = [
         path: "/update-leave-status",
         handler: leaveController.handleLeaveApproval,
         validation: validation("approveLeaveValidator"),
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]), checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["leave_status_update"] })],
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["leave_status_update"] }),
+        ],
     },
     {
         method: "post",
@@ -51,6 +54,23 @@ const leaveRoutesArray: RouteProps[] = [
         method: "patch",
         path: "/close-leave",
         handler: leaveController.leaveClose,
+        middleware: [JwtAuth([UserType.GUARD])],
+    },
+    {
+        method: "put",
+        path: "/:leaveId/cancel",
+        handler: leaveController.cancelLeaveHandler,
+        validation: validation("leaveCancelValidator"),
+        middleware: [
+            JwtAuth([UserType.GUARD, UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["leave_list", "leave_update"] }),
+        ],
+    },
+    {
+        method: "put",
+        path: "/:leaveId/edit",
+        handler: leaveController.editLeaveHandler,
+        validation: validation("leaveEditValidator"),
         middleware: [JwtAuth([UserType.GUARD])],
     },
     {

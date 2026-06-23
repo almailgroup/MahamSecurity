@@ -207,6 +207,8 @@ const updateGuardTypeValidator = (req: Request) =>
     }
   });
 
+// @deprecated WeekoffPlan removed — use guard.weekOffDays instead.
+/*
 const yearWiseWeekoffDatesValidator = (req: Request) =>
   z.object({
     year: z
@@ -223,6 +225,7 @@ const yearWiseWeekoffDatesValidator = (req: Request) =>
       )
       .default([]),
   });
+*/
 
 const weekOffDaysValidator = (req: Request) =>
   z
@@ -450,7 +453,7 @@ const guardValidator = (req: Request) =>
 
     notes: notesValidator(req),
 
-    weekoffDates: z.array(yearWiseWeekoffDatesValidator(req)).optional(),
+    // weekoffDates: deprecated — use weekOffDays on Guard profile
 
     weekOffDays: weekOffDaysValidator(req),
 
@@ -713,7 +716,7 @@ const guardupdateValidator = (req: Request) =>
 
       notes: notesValidator(req),
 
-      weekoffDates: z.array(yearWiseWeekoffDatesValidator(req)).optional(),
+      // weekoffDates: deprecated — use weekOffDays on Guard profile
 
       weekOffDays: weekOffDaysValidator(req),
 

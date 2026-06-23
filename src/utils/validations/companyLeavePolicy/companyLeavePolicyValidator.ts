@@ -26,34 +26,6 @@ const normalizeLeaveTypePayload = (val: unknown) => {
     return data;
 };
 
-const leaveTypeAdvanceNoticeRefine = (req: Request) => (data: {
-    advanceNoticeRequired: boolean;
-    advanceNoticeDays: { leaveDays: number; applyBeforeDays: number }[];
-}, ctx: z.RefinementCtx) => {
-    if (data.advanceNoticeRequired) {
-        if (!data.advanceNoticeDays || data.advanceNoticeDays.length === 0) {
-            ctx.addIssue({
-                code: z.ZodIssueCode.custom,
-                message: req.t("leavePolicy1.notice_rules_min_one"),
-                path: ["advanceNoticeDays"],
-            });
-        } else {
-            const seenLeaveDays = new Set<number>();
-            data.advanceNoticeDays.forEach((rule, index) => {
-                const leaveDaysKey = Number(rule.leaveDays);
-                if (seenLeaveDays.has(leaveDaysKey)) {
-                    ctx.addIssue({
-                        code: z.ZodIssueCode.custom,
-                        message: req.t("leavePolicy1.leave_days_duplicate"),
-                        path: ["advanceNoticeDays", index],
-                    });
-                }
-                seenLeaveDays.add(leaveDaysKey);
-            });
-        }
-    }
-};
-
 const buildLeaveTypeFieldsSchema = (req: Request) =>
     z.object({
         leaveName: z.preprocess(
@@ -121,7 +93,31 @@ const buildLeaveTypeFieldsSchema = (req: Request) =>
             )
             .optional()
             .default([]),
-    });
+    })
+        .superRefine((data, ctx) => {
+            if (data.advanceNoticeRequired) {
+                if (!data.advanceNoticeDays || data.advanceNoticeDays.length === 0) {
+                    ctx.addIssue({
+                        code: z.ZodIssueCode.custom,
+                        message: req.t("leavePolicy1.notice_rules_min_one"),
+                        path: ["advanceNoticeDays"],
+                    });
+                } else {
+                    const seenLeaveDays = new Set<number>();
+                    data.advanceNoticeDays.forEach((rule, index) => {
+                        const leaveDaysKey = Number(rule.leaveDays);
+                        if (seenLeaveDays.has(leaveDaysKey)) {
+                            ctx.addIssue({
+                                code: z.ZodIssueCode.custom,
+                                message: req.t("leavePolicy1.leave_days_duplicate"),
+                                path: ["advanceNoticeDays", index],
+                            });
+                        }
+                        seenLeaveDays.add(leaveDaysKey);
+                    });
+                }
+            }
+        });
 
 export const companyLeavePolicyValidator = (req: Request) =>
     z
@@ -148,7 +144,7 @@ export const companyLeavePolicyValidator = (req: Request) =>
                 .array(
                     z.preprocess(
                         normalizeLeaveTypePayload,
-                        buildLeaveTypeFieldsSchema(req).superRefine(leaveTypeAdvanceNoticeRefine(req))
+                        buildLeaveTypeFieldsSchema(req)
                     )
                 )
                 .min(1, req.t("leavePolicy1.at_least_one_leave_type")),

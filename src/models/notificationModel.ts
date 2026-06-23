@@ -94,6 +94,7 @@ const notificationSchema = new Schema<INotification>(
     guardId: {
       type: mongoose.Types.ObjectId,
       ref: AppStatic.modelConstants.UserModel,
+    },
     manualEntryRequestId: {
       type: mongoose.Types.ObjectId,
       ref: AppStatic.modelConstants.ManualEntryRequestModel,
@@ -140,12 +141,11 @@ const notificationSchema = new Schema<INotification>(
     isRead: {
       type: Boolean,
       default: false,
-    },}
+    },
   },
   {
     timestamps: true,
   }
-  
 );
 notificationSchema.index({ location: "2dsphere" });
 

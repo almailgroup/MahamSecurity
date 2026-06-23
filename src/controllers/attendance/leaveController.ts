@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { Leave } from "../../models/leaveModel";
 import mongoose, { Types } from "mongoose";
-import { LeaveDurationType, LeaveStatus, LeaveType, SalaryStatus, UserType } from "../../utils/enum";
+import { LeaveDurationType, LeaveStatus, LeaveType, SalaryStatus, UserType, LeaveApprovalStatus } from "../../utils/enum";
 import { UserPayload } from "../../utils/interface/user";
 import {
   prepareErrorResponse,
@@ -16,7 +16,8 @@ import {
   normalizeJoinDateToStoredInstant,
   resolveAttendanceZone,
 } from "../../utils/helper/attendanceDateHelper";
-import { LeaveSetting } from "../../models/leaveSettingModel";
+// Legacy annual leave settings model — replaced by guard leave policy snapshot.
+// import { LeaveSetting } from "../../models/leaveSettingModel";
 import { User } from "../../models/userModel";
 import { updateDailyAttendanceForLeave } from "../../utils/helper/dailyAttendanceHelper";
 import { UserDocumentType } from "../../models/documentModel";
@@ -29,23 +30,38 @@ import { HolidaySetting } from "../../models/holidaySettingModel";
 import { AvailabilitySetting } from "../../models/availabilitySettingModel";
 import moment from "moment-timezone";
 import { Guard } from "../../models/guardModel";
-import { WeekoffPlan } from "../../models/weekoffPlanModel";
+import { normalizeWeekOffDays } from "../../utils/helper/weekOffDaysHelper";
 import {
   sendLeaveDecisionNotifications,
   sendLeaveNotifications,
 } from "../../utils/helper/notificationHelper";
 import { checkUserPermission } from "../../middlewares/userPermission";
-import newPayrollController from "../../controllers/payroll/newPayrollController";
 import { isEmpty } from "lodash";
 import { Salary } from "../../models/salaryModel";
 import { removeDocuments as removeDocumentsUploadHelper } from "../../utils/helper/uploadHelper";
+import { getActiveAssignment } from "../../services/guardLeavePolicyService";
+import {
+  applyCompanyAction,
+  applyCompanyApprovedLeaveSideEffects,
+  applySiteAction,
+  buildInitialApprovalState,
+  resolveSnapshotLeaveFields,
+} from "../../services/leaveApprovalService";
+import { cancelLeaveByActor } from "../../services/leaveCancelService";
+import { editGuardLeave } from "../../services/leaveEditService";
+import { acquireLock, releaseLock } from "../../utils/redisLock";
+import {
+  buildLeaveActionLockKey,
+  buildLeaveGuardMutationLockKey,
+} from "../../utils/helper/leaveRedisLockHelper";
 
 const applyLeave = async (req: Request, res: Response) => {
+  let leaveGuardLock: Awaited<ReturnType<typeof acquireLock>> = null;
   try {
     const {
       _id,
       guardId,
-      leaveType,
+      companyLeaveTypeId,
       leaveDate = [],
       reason,
       attachments = [],
@@ -62,6 +78,11 @@ const applyLeave = async (req: Request, res: Response) => {
       ? guardId
       : loginUserID;
 
+    leaveGuardLock = await acquireLock(buildLeaveGuardMutationLockKey(String(userId)));
+    if (!leaveGuardLock) {
+      return prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
+    }
+
     const companyId: any = await getCompanyId(req);
     const findGuard = await User.findOne({ _id: guardId, isDeleted: 0 });
 
@@ -69,6 +90,8 @@ const applyLeave = async (req: Request, res: Response) => {
     if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType) && isEmpty(_id)) {
       initialStatus = LeaveStatus.APPROVED;
     }
+
+    const approvalState = buildInitialApprovalState(userType, isEmpty(_id), loginUserID);
 
     if (
       [UserType.COMPANY, UserType.SUPERVISOR].includes(userType) &&
@@ -234,27 +257,16 @@ const applyLeave = async (req: Request, res: Response) => {
       }
     }
 
-    // Guard cannot apply leave on configured weekoff dates.
-    const guardDoc = await Guard.findOne({ user: new mongoose.Types.ObjectId(userId) }, { _id: 1 }).lean();
-    if (guardDoc?._id) {
-      const leaveYears = [
-        ...new Set(finalValidDates.map((entry) => moment.tz(entry.date, attendanceZone).year())),
-      ];
-      const weekoffPlans = await WeekoffPlan.find({
-        guard: guardDoc._id,
-        year: { $in: leaveYears },
-      }).select("weekoffDates");
-
-      const weekoffDateSet = new Set<string>();
-      for (const plan of weekoffPlans) {
-        for (const date of plan.weekoffDates || []) {
-          weekoffDateSet.add(calendarDateKeyInZone(new Date(date), attendanceZone));
-        }
-      }
-
+    // Guard cannot apply leave on configured week-off weekdays (0=Sun … 6=Sat).
+    const guardDoc = await Guard.findOne(
+      { user: new mongoose.Types.ObjectId(userId) },
+      { weekOffDays: 1 }
+    ).lean();
+    const weekOffDaySet = new Set(normalizeWeekOffDays(guardDoc?.weekOffDays));
+    if (weekOffDaySet.size > 0) {
       const weekoffConflicts = finalValidDates
-        .map((entry) => calendarDateKeyInZone(entry.date, attendanceZone))
-        .filter((date) => weekoffDateSet.has(date));
+        .filter((entry) => weekOffDaySet.has(moment.tz(entry.date, attendanceZone).day()))
+        .map((entry) => calendarDateKeyInZone(entry.date, attendanceZone));
 
       if (weekoffConflicts.length > 0) {
         return prepareErrorResponse(
@@ -285,10 +297,17 @@ const applyLeave = async (req: Request, res: Response) => {
       const existingLeave = await Leave.findOne({
         userId: new mongoose.Types.ObjectId(userId),
         isDeleted: 0,
+        isCancelled: { $ne: true },
         "leaveDate.date": {
           $in: leaveDates,
         },
-        status: { $in: [LeaveStatus.PENDING, LeaveStatus.APPROVED] },
+        $or: [
+          { companyStatus: { $in: [LeaveApprovalStatus.PENDING, LeaveApprovalStatus.APPROVED] } },
+          {
+            companyStatus: { $exists: false },
+            status: { $in: [LeaveStatus.PENDING, LeaveStatus.APPROVED] },
+          },
+        ],
       });
 
       if (existingLeave) {
@@ -301,74 +320,57 @@ const applyLeave = async (req: Request, res: Response) => {
       }
     }
 
-    const leaveSetting = await LeaveSetting.findOne({ user: companyId });
-    if (!leaveSetting && leaveType !== LeaveType.UNPAID) {
+    const activeAssignment = await getActiveAssignment(String(userId));
+    let snapshotLeaveFields: Awaited<ReturnType<typeof resolveSnapshotLeaveFields>> | null = null;
+    let resolvedLeaveType: LeaveType;
+
+    if (!activeAssignment) {
       return prepareErrorResponse(
         req,
         res,
-        req.t("leaveSetting.Not_found"),
+        req.t("guard.leave_assignment_not_found"),
         StatusCodes.BAD_REQUEST
       );
     }
 
-    let alreadyUsed = 0;
-    if (leaveType !== LeaveType.UNPAID) {
-      const usedLeave = await Leave.aggregate([
-        {
-          $match: {
-            userId: new mongoose.Types.ObjectId(userId),
-            leaveType,
-            status: { $in: [LeaveStatus.PENDING, LeaveStatus.APPROVED] },
-            isDeleted: 0,
-            ...(!!_id && { _id: { $ne: new mongoose.Types.ObjectId(_id) } }),
-          },
-        },
-        {
-          $group: {
-            _id: null,
-            total: { $sum: "$totalDays" },
-          },
-        },
-      ]);
-      alreadyUsed = usedLeave.length > 0 ? usedLeave[0].total : 0;
-    }
-
-    let allowedLeave = Infinity;
-    switch (leaveType) {
-      case LeaveType.PAID:
-        allowedLeave = leaveSetting.annualPaidLeave || 0;
-        break;
-      case LeaveType.COMP_OFFS:
-        allowedLeave = leaveSetting.annualCompOffsLeave || 0;
-        break;
-      case LeaveType.FLOATER:
-        allowedLeave = leaveSetting.annualFloaterLeave || 0;
-        break;
-      case LeaveType.UNPAID:
-        allowedLeave = Infinity;
-        break;
-      default:
-        allowedLeave = 0;
-    }
-
-    if (leaveType !== LeaveType.UNPAID && alreadyUsed + totalDays > allowedLeave) {
-      const remaining = Math.max(allowedLeave - alreadyUsed, 0);
+    if (!companyLeaveTypeId) {
       return prepareErrorResponse(
         req,
         res,
-        req.t("leave.Exceeds_limit", { totalDays, remaining }),
+        req.t("validation.companyLeaveTypeId_required"),
         StatusCodes.BAD_REQUEST
       );
     }
+
+    snapshotLeaveFields = await resolveSnapshotLeaveFields(userId, companyLeaveTypeId, totalDays);
+    resolvedLeaveType = snapshotLeaveFields.leaveType;
+
+    /*
+    Legacy annual leave settings balance check (annualPaidLeave, annualCompOffsLeave, annualFloaterLeave)
+    removed — guards must use leave policy snapshot balances via active assignment.
+    if (!activeAssignment) {
+      const leaveSetting = await LeaveSetting.findOne({ user: companyId });
+      ...
+    }
+    */
 
     let leave;
-    let isUpdate = false;
 
     if (_id) {
+      if (userType !== UserType.GUARD) {
+        return prepareErrorResponse(
+          req,
+          res,
+          req.t("leave.Only_guard_can_edit_leave"),
+          StatusCodes.FORBIDDEN
+        );
+      }
+
       const existingLeave = await Leave.findOne({
         _id: new mongoose.Types.ObjectId(_id),
         userId: new mongoose.Types.ObjectId(userId),
         isDeleted: 0,
+        isCancelled: { $ne: true },
       });
 
       if (!existingLeave) {
@@ -380,62 +382,56 @@ const applyLeave = async (req: Request, res: Response) => {
         );
       }
 
-      if (existingLeave.status !== LeaveStatus.PENDING) {
-        return prepareErrorResponse(
-          req,
-          res,
-          req.t("leave.Only_pending_can_be_updated"),
-          StatusCodes.BAD_REQUEST
-        );
-      }
-
-      const updateFields: any = {
-        leaveType,
-        leaveDate: finalValidDates,
-        totalDays,
+      const editResult = await editGuardLeave(_id, userId, {
+        companyLeaveTypeId,
+        leaveDate: finalValidDates.map((entry) => ({
+          date: entry.date,
+          durationType: entry.durationType,
+        })),
         reason,
-        status: initialStatus,
-      };
-      if (initialStatus === LeaveStatus.APPROVED) {
-        updateFields.approvedBy = loginUserID;
-        updateFields.approvedAt = moment().utc().toDate();
-        updateFields.rejectionReason = null;
-      }
-
-      leave = await Leave.findOneAndUpdate(
-        {
-          _id: new mongoose.Types.ObjectId(_id),
-          userId: new mongoose.Types.ObjectId(userId),
-          isDeleted: 0,
-          status: LeaveStatus.PENDING,
-        },
-        updateFields,
-        { new: true }
-      );
+      });
 
       if (attachments.length > 0) {
-        await createDocuments(attachments, userId, _id);
+        await createDocuments(attachments, userId, editResult.leave._id);
       }
 
       if (removeAttachments && Array.isArray(removeAttachments) && removeAttachments.length > 0) {
         await removeDocuments(removeAttachments, userId.toString());
       }
 
-      isUpdate = true;
-    } else {
-      const leaveFields: any = {
+      const message = editResult.isReplacement
+        ? req.t("leave.Leave_edited_replacement")
+        : req.t("leave.Leave_updated");
+
+      return prepareSuccessResponse(StatusCodes.OK, req, res, message, {
+        leaveId: editResult.leave._id,
+        isReplacement: editResult.isReplacement,
+        oldLeaveId: editResult.oldLeaveId ?? null,
+      });
+    }
+
+    const leaveFields: any = {
         userId: new mongoose.Types.ObjectId(userId),
-        leaveType,
+        leaveType: resolvedLeaveType,
         leaveDate: finalValidDates,
         totalDays,
         reason,
-        status: initialStatus,
+        status: approvalState.status,
+        siteStatus: approvalState.siteStatus,
+        companyStatus: approvalState.companyStatus,
+        appliedBy: loginUserID,
+        appliedByType: userType,
+        ...(snapshotLeaveFields ?? {}),
       };
 
-      if (initialStatus === LeaveStatus.APPROVED) {
+      if (approvalState.status === LeaveStatus.APPROVED) {
         leaveFields.approvedBy = loginUserID;
         leaveFields.approvedAt = moment().utc().toDate();
         leaveFields.rejectionReason = null;
+        leaveFields.siteActionBy = approvalState.siteActionBy;
+        leaveFields.siteActionAt = approvalState.siteActionAt;
+        leaveFields.companyActionBy = approvalState.companyActionBy;
+        leaveFields.companyActionAt = approvalState.companyActionAt;
       }
 
       leave = new Leave(leaveFields);
@@ -444,32 +440,14 @@ const applyLeave = async (req: Request, res: Response) => {
       if (attachments.length > 0) {
         await createDocuments(attachments, userId, leave._id);
       }
+
+    // Update attendance and balances when company auto-approves on apply
+    if (approvalState.companyStatus === LeaveApprovalStatus.APPROVED) {
+      await applyCompanyApprovedLeaveSideEffects(leave, userId);
     }
 
-    // Update attendance for past leave dates (company-local calendar)
-    if (initialStatus === LeaveStatus.APPROVED) {
-      const todayKey = calendarDateKeyInZone(new Date(), attendanceZone);
-      const pastLeaveDates = finalValidDates.filter(
-        (entry) => calendarDateKeyInZone(entry.date, attendanceZone) <= todayKey
-      );
-
-      if (pastLeaveDates.length > 0) {
-        for (const leaveEntry of pastLeaveDates) {
-          await updateDailyAttendanceForLeave(
-            userId,
-            leave._id,
-            leaveEntry.date,
-            leaveEntry.date,
-            true,
-            leaveEntry.durationType
-          );
-        }
-      }
-    }
-
-    const message = isUpdate
-      ? req.t("leave.Leave_updated")
-      : leaveType === LeaveType.UNPAID
+    const message =
+      resolvedLeaveType === LeaveType.UNPAID
         ? req.t("leave.Unpaid_leave_applied", { totalDays })
         : req.t("leave.Leave_applied");
 
@@ -490,7 +468,6 @@ const applyLeave = async (req: Request, res: Response) => {
         createdByType: userType,
         senderId: loginUserID.toString(),
       });
-      await newPayrollController.updateSalaryForLeave(leave);
     }
 
     return prepareSuccessResponse(StatusCodes.OK, req, res, message);
@@ -502,6 +479,8 @@ const applyLeave = async (req: Request, res: Response) => {
       error?.message || req.t("error.internal_server_error"),
       error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
     );
+  } finally {
+    await releaseLock(leaveGuardLock);
   }
 };
 
@@ -654,7 +633,17 @@ const getLeaveList = async (req: Request, res: Response) => {
           ],
         },
       },
-      { $unwind: { path: "$approvedBy", preserveNullAndEmptyArrays: true } }
+      { $unwind: { path: "$approvedBy", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: "users",
+          localField: "appliedBy",
+          foreignField: "_id",
+          as: "appliedByUser",
+          pipeline: [{ $project: { name: 1, email: 1 } }],
+        },
+      },
+      { $unwind: { path: "$appliedByUser", preserveNullAndEmptyArrays: true } }
     );
 
     // If search is present, filter by user name/email inside aggregation
@@ -693,6 +682,25 @@ const getLeaveList = async (req: Request, res: Response) => {
               totalDays: 1,
               reason: 1,
               status: 1,
+              leaveCode: 1,
+              companyLeaveTypeId: 1,
+              siteStatus: 1,
+              companyStatus: 1,
+              siteRejectionReason: 1,
+              companyRejectionReason: 1,
+              isCancelled: 1,
+              appliedByType: 1,
+              appliedBy: {
+                $cond: {
+                  if: { $ifNull: ["$appliedByUser._id", false] },
+                  then: {
+                    _id: "$appliedByUser._id",
+                    name: "$appliedByUser.name",
+                    email: "$appliedByUser.email",
+                  },
+                  else: {},
+                },
+              },
               userId: {
                 _id: "$userId._id",
                 name: "$userId.name",
@@ -756,89 +764,68 @@ const getLeaveList = async (req: Request, res: Response) => {
 };
 
 const handleLeaveApproval = async (req: Request, res: Response) => {
+  const { leaveId } = req.body;
+  const leaveLock = await acquireLock(buildLeaveActionLockKey(String(leaveId)));
+  if (!leaveLock) {
+    return prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
+  }
+
   try {
-    const { leaveId, status, rejectionReason } = req.body;
-    const approvedBy = req.user._id;
-    const approver = req.user;
-    const leave = await Leave.findOne({
-      _id: new mongoose.Types.ObjectId(leaveId),
-      isDeleted: 0,
-    }).populate("userId", "companyId name userType");
-    if (!leave) return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
+    const { status, rejectionReason } = req.body;
+    const approver = req.user as UserPayload;
 
-    const guard: any = leave.userId;
-
-    // Handle rejection
-    if (status === LeaveStatus.REJECTED) {
-      if (leave.status === LeaveStatus.REJECTED) {
-        return prepareSuccessResponse(StatusCodes.OK, req, res, "leave.Leave_already_rejected");
-      }
-
-      leave.status = LeaveStatus.REJECTED;
-      leave.approvedBy = approvedBy;
-      leave.approvedAt = moment().utc().toDate();
-      leave.rejectionReason = rejectionReason;
-      await leave.save();
-
-      // Update attendance for each leave date
-      for (const leaveDay of leave.leaveDate) {
-        await updateDailyAttendanceForLeave(
-          leave.userId?._id,
-          leaveId,
-          leaveDay.date,
-          leaveDay.date,
-          false,
-          leaveDay.durationType
-        );
-      }
-
-      // Send rejection notification
-      await sendLeaveDecisionNotifications({
-        guard,
-        leave,
-        decisionBy: approver,
-        isApproved: false,
-      });
-
-      return prepareSuccessResponse(StatusCodes.OK, req, res, "leave.Leave_rejected");
+    if (status === LeaveStatus.PENDING) {
+      return throwError("leave.Invalid_status_value", StatusCodes.BAD_REQUEST);
     }
 
-    // Handle approval
-    if (status === LeaveStatus.APPROVED) {
-      if (leave.status === LeaveStatus.APPROVED) {
-        return prepareSuccessResponse(StatusCodes.OK, req, res, "leave.Leave_already_approved");
+    const action =
+      status === LeaveStatus.APPROVED
+        ? LeaveApprovalStatus.APPROVED
+        : LeaveApprovalStatus.REJECTED;
+
+    if ([UserType.COMPANY, UserType.SUPERVISOR].includes(approver.userType)) {
+      const companyId: any = await getCompanyId(req);
+      const leaveRecord = await Leave.findOne({
+        _id: new mongoose.Types.ObjectId(leaveId),
+        isDeleted: 0,
+      }).populate("userId", "companyId");
+
+      const guard: any = leaveRecord?.userId;
+      if (!leaveRecord || String(guard?.companyId) !== String(companyId)) {
+        return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
       }
 
-      leave.status = LeaveStatus.APPROVED;
-      leave.approvedBy = approvedBy;
-      leave.approvedAt = moment().utc().toDate();
-      leave.rejectionReason = null;
-      await leave.save();
+      const { leave, alreadyProcessed } = await applyCompanyAction(
+        leaveId,
+        action,
+        approver,
+        rejectionReason
+      );
 
-      // Update attendance for each leave date
-      for (const leaveDay of leave.leaveDate) {
-        await updateDailyAttendanceForLeave(
-          leave.userId?._id,
-          leaveId,
-          leaveDay.date,
-          leaveDay.date,
-          true,
-          leaveDay.durationType
-        );
+      if (alreadyProcessed) {
+        const msg =
+          action === LeaveApprovalStatus.APPROVED
+            ? "leave.Leave_already_approved"
+            : "leave.Leave_already_rejected";
+        return prepareSuccessResponse(StatusCodes.OK, req, res, msg);
       }
 
-      // Update salary
-      await newPayrollController.updateSalaryForLeave(leave);
+      const msg =
+        action === LeaveApprovalStatus.APPROVED ? "leave.Leave_approved" : "leave.Leave_rejected";
+      return prepareSuccessResponse(StatusCodes.OK, req, res, msg, { leaveId: leave._id });
+    }
 
-      // Send approval notification
-      await sendLeaveDecisionNotifications({
-        guard,
-        leave,
-        decisionBy: approver,
-        isApproved: true,
+    if (approver.userType === UserType.SITES) {
+      const leave = await applySiteAction(leaveId, action, approver._id, rejectionReason);
+      const msg =
+        action === LeaveApprovalStatus.APPROVED
+          ? "leave.Leave_site_approved"
+          : "leave.Leave_site_rejected";
+      return prepareSuccessResponse(StatusCodes.OK, req, res, msg, {
+        leaveId: leave._id,
+        siteStatus: leave.siteStatus,
+        companyStatus: leave.companyStatus,
       });
-
-      return prepareSuccessResponse(StatusCodes.OK, req, res, "leave.Leave_approved");
     }
 
     return throwError("leave.Invalid_status_value", StatusCodes.BAD_REQUEST);
@@ -849,6 +836,8 @@ const handleLeaveApproval = async (req: Request, res: Response) => {
       error?.message || "error.internal_server_error",
       error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
     );
+  } finally {
+    await releaseLock(leaveLock);
   }
 };
 
@@ -857,104 +846,87 @@ export const bulkLeaveApproval = async (req: Request, res: Response) => {
   try {
     const companyId: any = await getCompanyId(req);
     const { leaves } = req.body;
-    const approvedBy = req.user._id;
-    const approver = req.user;
+    const approver = req.user as UserPayload;
 
     const results = [];
 
     for (const leaveItem of leaves) {
       const { leaveId, status, rejectionReason } = leaveItem;
 
-      const leave = await Leave.findOne({
+      const leaveRecord = await Leave.findOne({
         _id: new mongoose.Types.ObjectId(leaveId),
         isDeleted: 0,
       }).populate("userId", "companyId name userType");
 
-      if (!leave) {
+      if (!leaveRecord) {
         results.push({ leaveId, message: req.t("leave.Leave_not_found") });
         continue;
       }
 
-      const guard: any = leave.userId;
+      const guard: any = leaveRecord.userId;
       if (String(guard?.companyId) !== String(companyId)) {
         results.push({ leaveId, message: req.t("leave.Leave_not_found") });
         continue;
       }
 
-      // Reject
-      if (status === LeaveStatus.REJECTED) {
-        if (leave.status === LeaveStatus.REJECTED) {
-          results.push({ leaveId, message: req.t("leave.Leave_already_rejected") });
+      try {
+        const leaveLock = await acquireLock(buildLeaveActionLockKey(String(leaveId)));
+        if (!leaveLock) {
+          results.push({ leaveId, message: req.t("error.request_in_progress") });
           continue;
         }
 
-        leave.status = LeaveStatus.REJECTED;
-        leave.approvedBy = approvedBy;
-        leave.approvedAt = moment().utc().toDate();
-        leave.rejectionReason = rejectionReason;
-        await leave.save();
+        try {
+        const action =
+          status === LeaveStatus.APPROVED
+            ? LeaveApprovalStatus.APPROVED
+            : LeaveApprovalStatus.REJECTED;
 
-        for (const leaveDay of leave.leaveDate) {
-          await updateDailyAttendanceForLeave(
-            leave.userId,
+        if ([UserType.COMPANY, UserType.SUPERVISOR].includes(approver.userType)) {
+          const { alreadyProcessed } = await applyCompanyAction(
             leaveId,
-            leaveDay.date,
-            leaveDay.date,
-            false,
-            leaveDay.durationType
+            action,
+            approver,
+            rejectionReason
           );
-        }
-
-        await sendLeaveDecisionNotifications({
-          guard,
-          leave,
-          decisionBy: approver,
-          isApproved: false,
-        });
-
-        results.push({ leaveId, message: req.t("leave.Reject_successful") });
-        continue;
-      }
-
-      // Approve
-      if (status === LeaveStatus.APPROVED) {
-        if (leave.status === LeaveStatus.APPROVED) {
-          results.push({ leaveId, message: req.t("leave.Leave_already_approved") });
-          continue;
-        }
-
-        leave.status = LeaveStatus.APPROVED;
-        leave.approvedBy = approvedBy;
-        leave.approvedAt = moment().utc().toDate();
-        leave.rejectionReason = null;
-        await leave.save();
-
-        for (const leaveDay of leave.leaveDate) {
-          await updateDailyAttendanceForLeave(
-            leave.userId,
+          if (alreadyProcessed) {
+            results.push({
+              leaveId,
+              message: req.t(
+                action === LeaveApprovalStatus.APPROVED
+                  ? "leave.Leave_already_approved"
+                  : "leave.Leave_already_rejected"
+              ),
+            });
+            continue;
+          }
+          results.push({
             leaveId,
-            leaveDay.date,
-            leaveDay.date,
-            true,
-            leaveDay.durationType
-          );
+            message: req.t(
+              action === LeaveApprovalStatus.APPROVED
+                ? "leave.Approve_successful"
+                : "leave.Reject_successful"
+            ),
+          });
+        } else if (approver.userType === UserType.SITES) {
+          await applySiteAction(leaveId, action, approver._id, rejectionReason);
+          results.push({
+            leaveId,
+            message: req.t(
+              action === LeaveApprovalStatus.APPROVED
+                ? "leave.Leave_site_approved"
+                : "leave.Leave_site_rejected"
+            ),
+          });
+        } else {
+          results.push({ leaveId, message: req.t("leave.Invalid_status_value") });
         }
-
-        // Update salary
-        await newPayrollController.updateSalaryForLeave(leave);
-
-        await sendLeaveDecisionNotifications({
-          guard,
-          leave,
-          decisionBy: approver,
-          isApproved: true,
-        });
-
-        results.push({ leaveId, message: req.t("leave.Approve_successful") });
-        continue;
+        } finally {
+          await releaseLock(leaveLock);
+        }
+      } catch (itemError: any) {
+        results.push({ leaveId, message: itemError?.message || req.t("error.internal_server_error") });
       }
-
-      results.push({ leaveId, message: req.t("leave.Invalid_status_value") });
     }
 
     return prepareSuccessResponse(
@@ -1054,10 +1026,41 @@ const getLeaveDetails = async (req: Request, res: Response) => {
         },
       },
       {
+        $lookup: {
+          from: "users",
+          localField: "appliedBy",
+          foreignField: "_id",
+          as: "appliedByUser",
+          pipeline: [{ $project: { name: 1, email: 1 } }],
+        },
+      },
+      {
+        $unwind: {
+          path: "$appliedByUser",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $addFields: {
+          appliedBy: {
+            $cond: {
+              if: { $ifNull: ["$appliedByUser._id", false] },
+              then: {
+                _id: "$appliedByUser._id",
+                name: "$appliedByUser.name",
+                email: "$appliedByUser.email",
+              },
+              else: {},
+            },
+          },
+        },
+      },
+      {
         $project: {
           isDeleted: 0,
           __v: 0,
           updatedAt: 0,
+          appliedByUser: 0,
         },
       },
       {
@@ -1108,9 +1111,17 @@ const getLeaveDetails = async (req: Request, res: Response) => {
 };
 
 const leaveClose = async (req: Request, res: Response) => {
+  const leaveId = (req.query.leaveId as string) || (req.params.leaveId as string);
+  const leaveLock = leaveId
+    ? await acquireLock(buildLeaveActionLockKey(String(leaveId)))
+    : null;
+  if (leaveId && !leaveLock) {
+    return prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
+  }
+
   try {
     const userId = req.user?._id;
-    const leaveId = req.query.leaveId as string;
+    const userType = (req.user as UserPayload).userType;
 
     if (!leaveId || !mongoose.Types.ObjectId.isValid(leaveId)) {
       return await prepareErrorResponse(
@@ -1121,34 +1132,11 @@ const leaveClose = async (req: Request, res: Response) => {
       );
     }
 
-    const leave = await Leave.findOne({
-      _id: new mongoose.Types.ObjectId(leaveId),
-      userId: new mongoose.Types.ObjectId(userId),
-      isDeleted: 0,
+    const leave = await cancelLeaveByActor(leaveId, { _id: userId, userType });
+
+    return await prepareSuccessResponse(StatusCodes.OK, req, res, "leave.Leave_closed", {
+      leaveId: leave._id,
     });
-
-    if (!leave) {
-      return await prepareErrorResponse(
-        req,
-        res,
-        "leave.Leave_not_found",
-        StatusCodes.NOT_FOUND
-      );
-    }
-
-    if (leave.status === LeaveStatus.CANCELED) {
-      return await prepareErrorResponse(
-        req,
-        res,
-        "leave.Leave_already_cancelled",
-        StatusCodes.BAD_REQUEST
-      );
-    }
-
-    leave.status = LeaveStatus.CANCELED;
-    await leave.save();
-
-    return await prepareSuccessResponse(StatusCodes.OK, req, res, "leave.Leave_closed");
   } catch (error: any) {
     return await prepareErrorResponse(
       req,
@@ -1156,6 +1144,81 @@ const leaveClose = async (req: Request, res: Response) => {
       error?.message || "error.internal_server_error",
       error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
     );
+  } finally {
+    await releaseLock(leaveLock);
+  }
+};
+
+const cancelLeaveHandler = async (req: Request, res: Response) => {
+  const { leaveId } = req.params;
+  const leaveLock = await acquireLock(buildLeaveActionLockKey(String(leaveId)));
+  if (!leaveLock) {
+    return prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
+  }
+
+  try {
+    const actor = req.user as UserPayload;
+
+    const leave = await cancelLeaveByActor(leaveId, {
+      _id: actor._id,
+      userType: actor.userType,
+    });
+
+    return prepareSuccessResponse(StatusCodes.OK, req, res, "leave.Leave_closed", {
+      leaveId: leave._id,
+    });
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  } finally {
+    await releaseLock(leaveLock);
+  }
+};
+
+const editLeaveHandler = async (req: Request, res: Response) => {
+  const { leaveId } = req.params;
+  const leaveLock = await acquireLock(buildLeaveActionLockKey(String(leaveId)));
+  if (!leaveLock) {
+    return prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
+  }
+
+  const session = await mongoose.startSession();
+  session.startTransaction();
+
+  try {
+    const { companyLeaveTypeId, leaveDate, reason } = req.body;
+    const guardId = (req.user as UserPayload)._id;
+
+    const result = await editGuardLeave(
+      leaveId,
+      guardId,
+      { companyLeaveTypeId, leaveDate, reason },
+      session
+    );
+
+    await session.commitTransaction();
+
+    const message = result.isReplacement ? "leave.Leave_edited_replacement" : "leave.Leave_updated";
+    return prepareSuccessResponse(StatusCodes.OK, req, res, message, {
+      leaveId: result.leave._id,
+      isReplacement: result.isReplacement,
+      oldLeaveId: result.oldLeaveId ?? null,
+    });
+  } catch (error: any) {
+    if (session.inTransaction()) await session.abortTransaction();
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  } finally {
+    session.endSession();
+    await releaseLock(leaveLock);
   }
 };
 
@@ -1172,6 +1235,7 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
     const schedulingData = await Scheduling.find({
       siteId: siteId,
       isDeleted: 0,
+      isCancel: 1,
     }).select("guardId fromDate toDate");
 
     if (!schedulingData.length) {
@@ -1265,6 +1329,31 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
         },
       },
       { $unwind: { path: "$approvedBy", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: "users",
+          localField: "appliedBy",
+          foreignField: "_id",
+          as: "appliedByUser",
+          pipeline: [{ $project: { name: 1, email: 1 } }],
+        },
+      },
+      { $unwind: { path: "$appliedByUser", preserveNullAndEmptyArrays: true } },
+      {
+        $addFields: {
+          appliedBy: {
+            $cond: {
+              if: { $ifNull: ["$appliedByUser._id", false] },
+              then: {
+                _id: "$appliedByUser._id",
+                name: "$appliedByUser.name",
+                email: "$appliedByUser.email",
+              },
+              else: {},
+            },
+          },
+        },
+      },
       // Join with scheduling and filter by site and guard
       {
         $lookup: {
@@ -1276,6 +1365,7 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
                 $expr: {
                   $and: [
                     { $eq: ["$isDeleted", 0] },
+                    { $eq: ["$isCancel", 1] },
                     { $eq: ["$siteId", siteId] },
                     { $eq: ["$guardId", "$$guardId"] },
                   ],
@@ -1292,40 +1382,45 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
           as: "schedules",
         },
       },
-      // Filter leaves with any leaveDate inside scheduling range
+      // Guard-applied: leave day must fall in an active schedule. Company/supervisor on-behalf: any guard scheduled at site.
       {
         $match: {
-          $expr: {
-            $gt: [
-              {
-                $size: {
-                  $filter: {
-                    input: {
-                      $map: {
-                        input: "$leaveDate",
-                        as: "ld",
-                        in: {
-                          $filter: {
-                            input: "$schedules",
-                            as: "sch",
-                            cond: {
-                              $and: [
-                                { $lte: ["$$ld.date", "$$sch.toDate"] },
-                                { $gte: ["$$ld.date", "$$sch.fromDate"] },
-                              ],
+          $or: [
+            { appliedByType: { $in: [UserType.COMPANY, UserType.SUPERVISOR] } },
+            {
+              $expr: {
+                $gt: [
+                  {
+                    $size: {
+                      $filter: {
+                        input: {
+                          $map: {
+                            input: "$leaveDate",
+                            as: "ld",
+                            in: {
+                              $filter: {
+                                input: "$schedules",
+                                as: "sch",
+                                cond: {
+                                  $and: [
+                                    { $lte: ["$$ld.date", "$$sch.toDate"] },
+                                    { $gte: ["$$ld.date", "$$sch.fromDate"] },
+                                  ],
+                                },
+                              },
                             },
                           },
                         },
+                        as: "matchedDates",
+                        cond: { $gt: [{ $size: "$$matchedDates" }, 0] },
                       },
                     },
-                    as: "matchedDates",
-                    cond: { $gt: [{ $size: "$$matchedDates" }, 0] },
                   },
-                },
+                  0,
+                ],
               },
-              0,
-            ],
-          },
+            },
+          ],
         },
       },
       {
@@ -1405,6 +1500,8 @@ export default {
   applyLeave,
   getLeaveList,
   handleLeaveApproval,
+  cancelLeaveHandler,
+  editLeaveHandler,
   bulkLeaveApproval,
   getLeaveDetails,
   leaveClose,

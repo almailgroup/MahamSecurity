@@ -217,8 +217,8 @@ export const sendNotification = async (data: any) => {
       title = isOnBehalf ? "Leave Assigned on Your Behalf" : "New Leave Request Received";
       body = isOnBehalf
         ? `${senderData?.name} has applied leave on ${receiverData?.userType == UserType.GUARD ? "Your" : leaveData?.userId?.name
-        } behalf for ${leaveData?.totalDays} days.`
-        : `${senderData?.name} has submitted a leave request for ${leaveData?.totalDays} days.` +
+        } behalf for ${leaveData?.totalDays ?? 0} days.`
+        : `${senderData?.name} has submitted a leave request for ${leaveData?.totalDays ?? 0} days.` +
         ([UserType.COMPANY, UserType.SUPERVISOR].includes(receiverData?.userType)
           ? " Please review the request and take appropriate action."
           : "");
@@ -264,6 +264,58 @@ export const sendNotification = async (data: any) => {
         senderId,
         message: body,
         notificationType: NotificationType.REJECT_LEAVE,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        leaveId,
+      });
+      break;
+    }
+
+    case NotificationType.LEAVE_PENDING_REMINDER: {
+      const leaveData: any = await Leave.findOne({ _id: leaveId }).populate("userId", "name");
+      title = "Pending Leave Reminder";
+      body = `${leaveData?.userId?.name || "An employee"} has a pending leave request for ${leaveData?.totalDays ?? 0} day(s). Please review and take action.`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        message: body,
+        notificationType: NotificationType.LEAVE_PENDING_REMINDER,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        leaveId,
+      });
+      break;
+    }
+
+    case NotificationType.LEAVE_CANCELLED: {
+      const leaveData: any = await Leave.findOne({ _id: leaveId }).populate("userId", "name");
+      title = "Leave Cancelled";
+      body = `${senderData?.name} cancelled ${receiverData?.userType === UserType.GUARD ? "your" : `${leaveData?.userId?.name}'s`
+        } leave request.`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        message: body,
+        notificationType: NotificationType.LEAVE_CANCELLED,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        leaveId,
+      });
+      break;
+    }
+
+    case NotificationType.LEAVE_EDITED_REPLACEMENT: {
+      const leaveData: any = await Leave.findOne({ _id: leaveId }).populate("userId", "name");
+      title = "Leave Updated";
+      body = `${leaveData?.userId?.name || "An employee"} updated an approved leave. A new pending request for ${leaveData?.totalDays ?? 0} day(s) requires approval.`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        message: body,
+        notificationType: NotificationType.LEAVE_EDITED_REPLACEMENT,
         userType: receiverData?.userType,
         senderType: senderData?.userType,
         leaveId,

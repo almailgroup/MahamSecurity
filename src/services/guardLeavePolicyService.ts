@@ -1,0 +1,410 @@
+import mongoose, { ClientSession, Types } from "mongoose";
+import { StatusCodes } from "http-status-codes";
+import { CompanyLeavePolicy } from "../models/companyLeavePolicyModel";
+import { CompanyLeaveType } from "../models/companyLeaveTypeModel";
+import {
+    GuardLeavePolicyAssignment,
+    GuardLeaveBalanceSnapshot,
+    GuardLeavePolicyAssignmentDoc,
+} from "../models/guardLeavePolicyAssignmentModel";
+import {
+    GuardLeavePolicyTransition,
+    LeaveSummaryItem,
+} from "../models/guardLeavePolicyTransitionModel";
+import { Guard } from "../models/guardModel";
+import { Leave } from "../models/leaveModel";
+import { throwError } from "../utils/handler/errorHandler";
+import {
+    CompanyLeaveTypeStatus,
+    CompanyLeaveYearType,
+    GuardLeavePolicyTransitionStatus,
+    LeaveApprovalStatus,
+    LeaveStatus,
+} from "../utils/enum";
+import { computeAssignmentEffectiveTo } from "./leaveYearResetService";
+
+export type LeaveBalanceOverride = {
+    leaveCode: string;
+    allocatedDays: number;
+};
+
+const toObjectId = (id: string | Types.ObjectId) =>
+    id instanceof Types.ObjectId ? id : new Types.ObjectId(String(id));
+
+const buildLeaveSummary = (balances: GuardLeaveBalanceSnapshot[]): LeaveSummaryItem[] =>
+    balances.map((balance) => ({
+        leaveCode: balance.leaveCode,
+        leaveName: balance.leaveName,
+        allocated: balance.allocatedDays,
+        taken: balance.takenDays,
+        remaining: Math.max(0, balance.allocatedDays - balance.takenDays),
+    }));
+
+export const buildLeaveBalancesFromPolicyTypes = (
+    leaveTypes: Array<{
+        _id: Types.ObjectId;
+        leaveName: string;
+        leaveCode: string;
+        leaveType: number;
+        numberOfDaysPerYear: number;
+        carryForwardDays: number;
+        eligibleAfterDays: number;
+        medicalDocumentRequired: boolean;
+        advanceNoticeRequired: boolean;
+        advanceNoticeDays: GuardLeaveBalanceSnapshot["advanceNoticeDays"];
+    }>,
+    overrides?: LeaveBalanceOverride[]
+): GuardLeaveBalanceSnapshot[] => {
+    const overrideMap = new Map(
+        (overrides ?? []).map((item) => [item.leaveCode.toUpperCase(), item.allocatedDays])
+    );
+
+    return leaveTypes.map((leaveType) => ({
+        companyLeaveTypeId: leaveType._id,
+        leaveName: leaveType.leaveName,
+        leaveCode: leaveType.leaveCode,
+        leaveType: leaveType.leaveType,
+        allocatedDays:
+            overrideMap.get(leaveType.leaveCode.toUpperCase()) ?? leaveType.numberOfDaysPerYear,
+        takenDays: 0,
+        carryForwardDays: leaveType.carryForwardDays ?? 0,
+        eligibleAfterDays: leaveType.eligibleAfterDays ?? 0,
+        medicalDocumentRequired: Boolean(leaveType.medicalDocumentRequired),
+        advanceNoticeRequired: Boolean(leaveType.advanceNoticeRequired),
+        advanceNoticeDays: leaveType.advanceNoticeDays ?? [],
+    }));
+};
+
+export const hasPendingLeaves = async (guardId: string | Types.ObjectId): Promise<boolean> => {
+    const guardObjectId = toObjectId(guardId);
+    const pendingCount = await Leave.countDocuments({
+        userId: guardObjectId,
+        isDeleted: 0,
+        isCancelled: { $ne: true },
+        $or: [
+            { companyStatus: LeaveApprovalStatus.PENDING },
+            {
+                companyStatus: { $exists: false },
+                status: LeaveStatus.PENDING,
+            },
+        ],
+    });
+    return pendingCount > 0;
+};
+
+export const getActiveAssignment = async (
+    guardId: string | Types.ObjectId
+): Promise<GuardLeavePolicyAssignmentDoc | null> =>
+    GuardLeavePolicyAssignment.findOne({
+        guardId: toObjectId(guardId),
+        isActive: true,
+    }).lean<GuardLeavePolicyAssignmentDoc>();
+
+export const createAssignmentFromPolicy = async (
+    guardId: string | Types.ObjectId,
+    companyId: string | Types.ObjectId,
+    policyId: string | Types.ObjectId,
+    session?: ClientSession,
+    overrides?: LeaveBalanceOverride[],
+    options?: { deactivateExisting?: boolean; previousAssignmentId?: Types.ObjectId | null }
+): Promise<GuardLeavePolicyAssignmentDoc> => {
+    const guardObjectId = toObjectId(guardId);
+    const companyObjectId = toObjectId(companyId);
+    const policyObjectId = toObjectId(policyId);
+    const now = new Date();
+
+    const policy = await CompanyLeavePolicy.findOne({
+        _id: policyObjectId,
+        companyId: companyObjectId,
+    })
+        .session(session ?? null)
+        .lean();
+
+    if (!policy) {
+        throwError("leavePolicy1.policy_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    const leaveTypes = await CompanyLeaveType.find({
+        policyId: policyObjectId,
+        companyId: companyObjectId,
+        status: CompanyLeaveTypeStatus.ACTIVE,
+    })
+        .session(session ?? null)
+        .lean();
+
+    if (!leaveTypes.length) {
+        throwError("leavePolicy1.leave_types_required", StatusCodes.UNPROCESSABLE_ENTITY);
+    }
+
+    if (options?.deactivateExisting !== false) {
+        await GuardLeavePolicyAssignment.updateMany(
+            { guardId: guardObjectId, isActive: true },
+            { $set: { isActive: false, effectiveTo: now } },
+            { session }
+        );
+    }
+
+    const leaveBalances = buildLeaveBalancesFromPolicyTypes(leaveTypes, overrides);
+
+    let joinDate: Date | undefined;
+    if (policy!.leaveYearType === CompanyLeaveYearType.ANNIVERSARY) {
+        const guardProfile = await Guard.findOne({ user: guardObjectId })
+            .select("joinDate")
+            .session(session ?? null)
+            .lean();
+        joinDate = guardProfile?.joinDate;
+    }
+
+    const effectiveTo = computeAssignmentEffectiveTo({
+        leaveYearType: policy!.leaveYearType,
+        effectiveFrom: now,
+        financialYearStart: policy!.financialYearStart,
+        joinDate,
+    });
+
+    const [assignment] = await GuardLeavePolicyAssignment.create(
+        [
+            {
+                guardId: guardObjectId,
+                companyId: companyObjectId,
+                policyId: policyObjectId,
+                policyName: policy!.policyName,
+                leaveYearType: policy!.leaveYearType,
+                financialYearStart: policy!.financialYearStart,
+                financialYearEnd: policy!.financialYearEnd,
+                effectiveFrom: now,
+                effectiveTo,
+                isActive: true,
+                leaveBalances,
+                previousAssignmentId: options?.previousAssignmentId ?? null,
+            },
+        ],
+        { session }
+    );
+
+    await Guard.findOneAndUpdate(
+        { user: guardObjectId },
+        {
+            $set: {
+                leavePolicyId: policyObjectId,
+                activeLeaveAssignmentId: assignment._id,
+            },
+        },
+        { session }
+    );
+
+    return assignment.toObject() as unknown as GuardLeavePolicyAssignmentDoc;
+};
+
+export const buildPolicyChangePreview = async (
+    guardId: string | Types.ObjectId,
+    companyId: string | Types.ObjectId,
+    newPolicyId: string | Types.ObjectId
+) => {
+    if (await hasPendingLeaves(guardId)) {
+        throwError("guard.leave_policy_change_blocked_pending", StatusCodes.CONFLICT);
+    }
+
+    const guardObjectId = toObjectId(guardId);
+    const companyObjectId = toObjectId(companyId);
+    const newPolicyObjectId = toObjectId(newPolicyId);
+
+    const [currentAssignment, newPolicy, newLeaveTypes] = await Promise.all([
+        getActiveAssignment(guardObjectId),
+        CompanyLeavePolicy.findOne({ _id: newPolicyObjectId, companyId: companyObjectId }).lean(),
+        CompanyLeaveType.find({
+            policyId: newPolicyObjectId,
+            companyId: companyObjectId,
+            status: CompanyLeaveTypeStatus.ACTIVE,
+        }).lean(),
+    ]);
+
+    if (!newPolicy) {
+        throwError("leavePolicy1.policy_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    if (!newLeaveTypes.length) {
+        throwError("leavePolicy1.leave_types_required", StatusCodes.UNPROCESSABLE_ENTITY);
+    }
+
+    const oldLeaveSummary = currentAssignment
+        ? buildLeaveSummary(currentAssignment.leaveBalances)
+        : [];
+
+    const newBalances = buildLeaveBalancesFromPolicyTypes(newLeaveTypes);
+    const newLeaveSummary = buildLeaveSummary(newBalances);
+
+    return {
+        currentPolicyId: currentAssignment?.policyId ?? null,
+        newPolicyId: newPolicyObjectId,
+        newPolicyName: newPolicy.policyName,
+        oldLeaveSummary,
+        newLeaveSummary,
+        newLeaveBalances: newBalances,
+    };
+};
+
+export const confirmPolicyChange = async (
+    guardId: string | Types.ObjectId,
+    companyId: string | Types.ObjectId,
+    newPolicyId: string | Types.ObjectId,
+    confirmedBy: string | Types.ObjectId,
+    overrides?: LeaveBalanceOverride[],
+    session?: ClientSession
+) => {
+    if (await hasPendingLeaves(guardId)) {
+        throwError("guard.leave_policy_change_blocked_pending", StatusCodes.CONFLICT);
+    }
+
+    const guardObjectId = toObjectId(guardId);
+    const companyObjectId = toObjectId(companyId);
+    const newPolicyObjectId = toObjectId(newPolicyId);
+    const now = new Date();
+
+    const currentAssignment = await GuardLeavePolicyAssignment.findOne({
+        guardId: guardObjectId,
+        isActive: true,
+    }).session(session ?? null);
+
+    if (
+        currentAssignment &&
+        currentAssignment.policyId.toString() === newPolicyObjectId.toString()
+    ) {
+        throwError("guard.leave_policy_already_assigned", StatusCodes.CONFLICT);
+    }
+
+    const preview = await buildPolicyChangePreview(guardObjectId, companyObjectId, newPolicyObjectId);
+
+    const newAssignment = await createAssignmentFromPolicy(
+        guardObjectId,
+        companyObjectId,
+        newPolicyObjectId,
+        session,
+        overrides ?? preview.newLeaveBalances.map((b) => ({
+            leaveCode: b.leaveCode,
+            allocatedDays: b.allocatedDays,
+        })),
+        {
+            deactivateExisting: true,
+            previousAssignmentId: currentAssignment?._id ?? null,
+        }
+    );
+
+    await GuardLeavePolicyTransition.create(
+        [
+            {
+                guardId: guardObjectId,
+                companyId: companyObjectId,
+                oldAssignmentId: currentAssignment?._id ?? null,
+                newAssignmentId: newAssignment._id,
+                oldLeaveSummary: preview.oldLeaveSummary,
+                newLeaveSummary: buildLeaveSummary(newAssignment.leaveBalances),
+                effectiveFrom: now,
+                status: GuardLeavePolicyTransitionStatus.CONFIRMED,
+                confirmedBy: toObjectId(confirmedBy),
+                confirmedAt: now,
+            },
+        ],
+        { session }
+    );
+
+    return {
+        assignment: newAssignment,
+        oldLeaveSummary: preview.oldLeaveSummary,
+        newLeaveSummary: buildLeaveSummary(newAssignment.leaveBalances),
+    };
+};
+
+export const incrementTakenDays = async (
+    guardId: string | Types.ObjectId,
+    leaveCode: string,
+    days: number,
+    session?: ClientSession
+) => {
+    const assignment = await GuardLeavePolicyAssignment.findOne({
+        guardId: toObjectId(guardId),
+        isActive: true,
+    }).session(session ?? null);
+
+    if (!assignment) return;
+
+    const normalizedCode = leaveCode.toUpperCase();
+    const balance = assignment.leaveBalances.find((b) => b.leaveCode === normalizedCode);
+    if (!balance) return;
+
+    balance.takenDays = (balance.takenDays ?? 0) + days;
+    assignment.markModified("leaveBalances");
+    await assignment.save({ session });
+};
+
+export const decrementTakenDays = async (
+    guardId: string | Types.ObjectId,
+    leaveCode: string,
+    days: number,
+    session?: ClientSession
+) => {
+    const assignment = await GuardLeavePolicyAssignment.findOne({
+        guardId: toObjectId(guardId),
+        isActive: true,
+    }).session(session ?? null);
+
+    if (!assignment) return;
+
+    const normalizedCode = leaveCode.toUpperCase();
+    const balance = assignment.leaveBalances.find((b) => b.leaveCode === normalizedCode);
+    if (!balance) return;
+
+    balance.takenDays = Math.max(0, (balance.takenDays ?? 0) - days);
+    assignment.markModified("leaveBalances");
+    await assignment.save({ session });
+};
+
+export const validateLeaveBalanceByTypeId = async (
+    guardId: string | Types.ObjectId,
+    companyLeaveTypeId: string | Types.ObjectId,
+    requestedDays: number
+) => {
+    const assignment = await getActiveAssignment(guardId);
+    if (!assignment) {
+        throwError("guard.leave_assignment_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    const typeObjectId = toObjectId(companyLeaveTypeId);
+    const balance = assignment!.leaveBalances.find(
+        (b) => b.companyLeaveTypeId?.toString() === typeObjectId.toString()
+    );
+    if (!balance) {
+        throwError("leave.invalid_leave_type", StatusCodes.BAD_REQUEST);
+    }
+
+    const remaining = balance!.allocatedDays - (balance!.takenDays ?? 0);
+    if (requestedDays > remaining) {
+        throwError("leave.insufficient_leave_balance", StatusCodes.BAD_REQUEST);
+    }
+
+    return { assignment: assignment!, balance: balance! };
+};
+
+export const validateLeaveBalance = async (
+    guardId: string | Types.ObjectId,
+    leaveCode: string,
+    requestedDays: number
+) => {
+    const assignment = await getActiveAssignment(guardId);
+    if (!assignment) {
+        throwError("guard.leave_assignment_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    const normalizedCode = leaveCode.toUpperCase();
+    const balance = assignment!.leaveBalances.find((b) => b.leaveCode === normalizedCode);
+    if (!balance) {
+        throwError("leave.invalid_leave_type", StatusCodes.BAD_REQUEST);
+    }
+
+    const remaining = balance!.allocatedDays - (balance!.takenDays ?? 0);
+    if (requestedDays > remaining) {
+        throwError("leave.insufficient_leave_balance", StatusCodes.BAD_REQUEST);
+    }
+
+    return { assignment: assignment!, balance: balance! };
+};

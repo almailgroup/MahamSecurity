@@ -7,6 +7,8 @@ import { initializeTaskSchedulerCron } from "./taskScheduler";
 import { initializeComplainEscalationCron } from "./complainEscalationCron";
 import { initializeUnsubscribeExpiredTokensCron } from "./unsubscribeExpiredTokens";
 import { initializeProfileUpdateRequestCron } from "./profileUpdateRequestCron";
+import { initializeLeavePendingReminderCron } from "./leavePendingReminderCron";
+import { initializeLeaveYearResetCron } from "./leaveYearResetCron";
 
 export const initializeCronJobs = () => {
     // Start the auto checkout job
@@ -19,6 +21,8 @@ export const initializeCronJobs = () => {
     initializeSelfieReminderCron();
     initializeSelfieAbsentCron();
     initializeProfileUpdateRequestCron();
+    initializeLeavePendingReminderCron();
+    initializeLeaveYearResetCron();
 };
 
 export const stopCronJobs = () => {
