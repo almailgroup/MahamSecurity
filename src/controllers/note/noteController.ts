@@ -13,44 +13,87 @@ import { Note } from "../../models/noteModel";
 import { isEmpty } from "lodash";
 import { getCompanyAttendanceTimezone, getCompanyId } from "../../utils/helper/userHelper";
 import { normalizeJoinDateToStoredInstant } from "../../utils/helper/attendanceDateHelper";
+import { Guard } from "../../models/guardModel";
 
 // CREATE NOTE
 export const createAndUpdateNote = async (req: Request, res: Response) => {
     try {
         const { userType, _id: loginUserId } = req.user as UserPayload;
-        const { noteId, title, description, date } = req.body;
+        const { noteId, title, description, date, document } = req.body;
+
+        let guardId = null;
+        let siteId = null;
+        let companyId = null;
+        let adminId = null;
+
+        if (userType === UserType.GUARD) {
+            const guardData = await Guard.findOne({ user: new mongoose.Types.ObjectId(loginUserId) }).select("_id siteId companyId user");
+            console.log("guardData", guardData);
+            if (!guardData) { return await prepareErrorResponse(req, res, "guard.guard_not_found", StatusCodes.NOT_FOUND); }
+            guardId = guardData.user;
+            siteId = guardData.siteId;
+            companyId = guardData.companyId;
+        } else if (userType === UserType.SITES) {
+            const siteUser: any = await User.findById(loginUserId).select("_id companyId");
+            if (!siteUser) { return await prepareErrorResponse(req, res, "user.User_not_found", StatusCodes.NOT_FOUND); }
+            siteId = loginUserId;
+            companyId = siteUser.companyId;
+        } else if (userType === UserType.COMPANY) {
+            const companyData = await User.findOne({ _id: new mongoose.Types.ObjectId(loginUserId), }).select("_id");
+            if (!companyData) { return await prepareErrorResponse(req, res, "user.User_not_found", StatusCodes.NOT_FOUND); }
+            companyId = companyData._id;
+        } else if (userType === UserType.ADMIN) {
+            const adminData = await User.findOne({ _id: new mongoose.Types.ObjectId(loginUserId), }).select("_id");
+            if (!adminData) { return await prepareErrorResponse(req, res, "user.User_not_found", StatusCodes.NOT_FOUND); }
+            adminId = adminData._id;
+        }
 
         let normalizedDate = date;
         if (date !== undefined && date !== null && date !== "") {
-            const companyIdFromUser = await getCompanyId(req);
-            const attendanceTz = await getCompanyAttendanceTimezone(companyIdFromUser.toString());
-            normalizedDate = normalizeJoinDateToStoredInstant(date, attendanceTz);
+            if (companyId) {
+                const attendanceTz = await getCompanyAttendanceTimezone(companyId.toString());
+                normalizedDate = normalizeJoinDateToStoredInstant(date, attendanceTz);
+            }
         }
 
         if (noteId) {
             const existingNote = await Note.findOne({
                 _id: noteId,
-                userId: loginUserId,
+                createdBy: loginUserId,
+                createdByType: userType,
                 isDeleted: 0,
             });
-            if (!existingNote) {
-                return await prepareErrorResponse(req, res, "note.note_not_found", StatusCodes.NOT_FOUND);
-            }
+            if (!existingNote) { return await prepareErrorResponse(req, res, "note.note_not_found", StatusCodes.NOT_FOUND); }
+
             existingNote.title = title;
             existingNote.description = description;
+
             if (date !== undefined && date !== null && date !== "") {
                 existingNote.date = normalizedDate;
             }
+
+            if (document !== undefined) {
+                existingNote.document = document;
+            }
             await existingNote.save();
+
             return await prepareSuccessResponse(StatusCodes.OK, req, res, "note.note_updated");
         } else {
             const newNote = new Note({
-                userId: loginUserId,
+                guardId,
+                siteId,
+                companyId,
+                adminId,
                 title,
                 description,
                 date: normalizedDate,
+                document: document || [],
+                createdBy: loginUserId,
+                createdByType: userType,
             });
+
             await newNote.save();
+
             return await prepareSuccessResponse(StatusCodes.CREATED, req, res, "note.note_added");
         }
     } catch (error: any) {
@@ -70,28 +113,44 @@ export const getNotes = async (req: Request, res: Response) => {
         const limit = parseInt(req.query.limit as string);
         const skip = page && limit ? (page - 1) * limit : 0;
         const search = req.query.search as string;
-        const { userType, _id: loginUserId } = req.user as UserPayload;
+        const userType : any  = req.query.userType;
+        console.log("userType", userType);
 
         const query: any = {
             isDeleted: 0,
-            userId: loginUserId,
         };
+
+        // createdByType match
+        if (userType) {
+            query.createdByType = Number(userType);
+        }
 
         if (search) {
             query.title = { $regex: search, $options: "i" };
         }
 
-        const projection = "title description date";
-
         const [notes, total] = await Promise.all([
             Note.find(query)
-                .select(projection)
+                .populate({ path: "siteId",    select: "name companyName" })
+                .populate({ path: "companyId", select: "name companyName" })
+                .populate({ path: "guardId",   select: "name" })
+                .populate({ path: "adminId",   select: "name" })
                 .skip(skip)
                 .limit(limit)
                 .sort({ createdAt: -1 })
-                .collation({ locale: "en", strength: 2 }),
+                .collation({ locale: "en", strength: 2 })
+                .lean(),
             Note.countDocuments(query),
         ]);
+
+        // Extract names from populated fields
+        const formattedNotes = notes.map((note: any) => ({
+            ...note,
+            siteName:    (note.siteId as any)?.name || (note.siteId as any)?.companyName || null,
+            companyName: (note.companyId as any)?.name || (note.companyId as any)?.companyName || null,
+            guardName:   (note.guardId as any)?.name || null,
+            adminName:   (note.adminId as any)?.name || null,
+        }));
 
         const meta = {
             total,
@@ -99,7 +158,7 @@ export const getNotes = async (req: Request, res: Response) => {
             limit: limit || total,
         };
 
-        return await preparePaginationResponse(StatusCodes.OK, req, res, notes, meta);
+        return await preparePaginationResponse(StatusCodes.OK, req, res, formattedNotes, meta);
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -124,7 +183,8 @@ export const deleteNote = async (req: Request, res: Response) => {
         }
         const existingNote = await Note.findOne({
             _id: noteId,
-            userId: loginUserId,
+            createdBy: loginUserId,
+            createdByType: userType,
             isDeleted: 0,
         });
         if (!existingNote) {
@@ -211,3 +271,4 @@ export default {
     deleteNote,
     companyGetNotes,
 };
+
