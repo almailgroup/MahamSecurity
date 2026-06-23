@@ -10,6 +10,7 @@ import {
     FileText,
     AlignLeft,
     ChevronLeft,
+    Plus,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -17,10 +18,12 @@ import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/comp
 import { DataTable } from "@/components/common/tables/DataTable";
 import Loading from "@/components/common/loader";
 import { getNotesApi } from "@/actions/authAction";
+import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { handleApiError } from "@/lib/validation";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { NoteFormModal } from "./NoteFormModal";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -157,7 +160,26 @@ const NoteViewModal = ({
 };
 
 // ─── Main Component ────────────────────────────────────────────────────────────
-// noteApiUserType: the userType number to pass to the API (e.g. UserType.GUARD = 5)
+
+const getAddButtonLabelKey = (noteApiUserType: number): string => {
+    if (noteApiUserType === UserType.SITES) return "notes.add_site_note";
+    if (noteApiUserType === UserType.COMPANY) return "notes.add_company_note";
+    if (noteApiUserType === UserType.ADMIN) return "notes.add_admin_note";
+    return "notes.add_note";
+};
+
+const canAddNoteForList = (userType: number | undefined, noteApiUserType: number): boolean => {
+    if (noteApiUserType === UserType.ADMIN) {
+        return userType === UserType.ADMIN || userType === UserType.SUB_ADMIN;
+    }
+    if (noteApiUserType === UserType.SITES) {
+        return userType === UserType.SITES;
+    }
+    if (noteApiUserType === UserType.COMPANY) {
+        return userType === UserType.COMPANY || userType === UserType.SUPERVISOR;
+    }
+    return false;
+};
 
 export default function NotesList({
     t,
@@ -180,8 +202,21 @@ export default function NotesList({
 
     const [viewNote, setViewNote] = useState<NoteItem | null>(null);
     const [openViewModal, setOpenViewModal] = useState(false);
+    const [openNoteModal, setOpenNoteModal] = useState(false);
 
-    const { data: listData, isFetching, isError } = useQuery(
+    const userId = adminData?._id || adminData?.id || "";
+    const canAddNote = canAddNoteForList(adminData?.userType, noteApiUserType);
+    const siteId =
+        noteApiUserType === UserType.SITES && adminData?.userType === UserType.SITES
+            ? userId
+            : undefined;
+    const companyId =
+        noteApiUserType === UserType.COMPANY &&
+        (adminData?.userType === UserType.COMPANY || adminData?.userType === UserType.SUPERVISOR)
+            ? adminData?.companyId || adminData?.company?._id || userId
+            : undefined;
+
+    const { data: listData, isFetching, isError, refetch } = useQuery(
         useMemo(
             () => ["notes-list", noteApiUserType, currentPage, limit, searchText],
             [noteApiUserType, currentPage, limit, searchText]
@@ -241,7 +276,7 @@ export default function NotesList({
         },
         {
             accessorKey: "createdAt",
-            header: t("ticket.created_at"),
+            header: t("notes.created_at"),
             cell: ({ row }: any) => {
                 const value = row.original.createdAt;
                 return value ? formatDateInTimezone(value, companyTimezone, "DD MMM YYYY, hh:mm A") : "-";
@@ -308,6 +343,31 @@ export default function NotesList({
                             {isError ? t("notes.load_failed") : t("notes.no_notes_found")}
                         </div>
                     }
+                    headerActions={
+                        canAddNote ? (
+                            <Button type="button" onClick={() => setOpenNoteModal(true)}>
+                                <Plus className="mr-2 h-4 w-4" />
+                                {t(getAddButtonLabelKey(noteApiUserType))}
+                            </Button>
+                        ) : undefined
+                    }
+                />
+            )}
+
+            {canAddNote && openNoteModal && (
+                <NoteFormModal
+                    open={openNoteModal}
+                    close={() => setOpenNoteModal(false)}
+                    noteApiUserType={noteApiUserType}
+                    siteId={siteId}
+                    companyId={companyId}
+                    userId={userId}
+                    userType={adminData?.userType}
+                    t={t}
+                    onSuccess={() => {
+                        setOpenNoteModal(false);
+                        refetch();
+                    }}
                 />
             )}
 

@@ -996,3 +996,29 @@ export async function getNotesApi(params: GetNotesParams) {
         );
     }
 }
+
+export interface AddNotePayload {
+    title: string;
+    description: string;
+    noteType: number;
+    siteId?: string;
+    companyId?: string;
+    createdByType: number;
+    createdById: string;
+}
+
+export async function addNoteApi(payload: AddNotePayload) {
+    try {
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.addNote, payload);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
