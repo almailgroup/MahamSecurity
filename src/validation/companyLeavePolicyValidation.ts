@@ -28,11 +28,17 @@ export const createLeavePolicyZodValidator = (schema: ZodSchema) => {
 export const leavePolicyValidationSchema = (t: (key: string) => string) =>
     z
         .object({
-            policyName: z
-                .string({ required_error: t("leavePolicy1.policy_name_required") })
-                .trim()
-                .min(2, { message: t("leavePolicy1.policy_name_required") })
-                .max(100, { message: t("leavePolicy1.policy_name_required") }),
+            policyName: z.preprocess(
+                (val) => {
+                    if (val === "" || val === undefined || val === null) return undefined;
+                    const trimmed = String(val).trim();
+                    return trimmed === "" ? undefined : trimmed;
+                },
+                z
+                    .string({ required_error: t("leavePolicy1.policy_name_required") })
+                    .min(2, { message: t("leavePolicy1.policy_name_required") })
+                    .max(100, { message: t("leavePolicy1.policy_name_required") })
+            ),
             leaveYearType: z.preprocess(
                 (val) => (val === "" ? undefined : val),
                 z.enum(leaveYearTypes, {
@@ -55,10 +61,16 @@ export const leavePolicyValidationSchema = (t: (key: string) => string) =>
 export const leaveTypeValidationSchema = (t: (key: string) => string) =>
     z
         .object({
-            leaveName: z
-                .string({ required_error: t("leavePolicy1.leave_name_required") })
-                .trim()
-                .min(1, { message: t("leavePolicy1.leave_name_required") }),
+            leaveName: z.preprocess(
+                (val) => {
+                    if (val === "" || val === undefined || val === null) return undefined;
+                    const trimmed = String(val).trim();
+                    return trimmed === "" ? undefined : trimmed;
+                },
+                z
+                    .string({ required_error: t("leavePolicy1.leave_name_required") })
+                    .min(2, { message: t("leavePolicy1.leave_name_min") })
+            ),
             leaveCode: z.preprocess(
                 (val) => {
                     if (val === "" || val === undefined || val === null) return undefined;
@@ -67,7 +79,7 @@ export const leaveTypeValidationSchema = (t: (key: string) => string) =>
                 },
                 z
                     .string({ required_error: t("leavePolicy1.leave_code_required") })
-                    .min(1, { message: t("leavePolicy1.leave_code_required") })
+                    .min(2, { message: t("leavePolicy1.leave_code_min") })
                     .max(10, { message: t("leavePolicy1.leave_code_invalid") })
                     .regex(/^[A-Z]+$/, { message: t("leavePolicy1.leave_code_invalid") })
             ),

@@ -361,7 +361,7 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
                     }
 
                     return (
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center justify-center gap-1">
                             <TooltipProvider>
                                 <Tooltip>
                                     <TooltipTrigger asChild>
