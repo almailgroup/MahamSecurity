@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { Request } from "express";
-import { CompanyLeavePaidType } from "../../enum";
+import { CompanyLeavePaidType, CompanyLeaveYearType } from "../../enum";
 
 const preprocessTrimmedString = (val: unknown) =>
     typeof val === "string" ? val.trim() : val;
@@ -27,11 +27,12 @@ const normalizeLeaveTypePayload = (val: unknown) => {
 };
 
 const leaveTypeAdvanceNoticeRefine = (req: Request) => (data: {
-    advanceNoticeRequired: boolean;
-    advanceNoticeDays: { leaveDays: number; applyBeforeDays: number }[];
+    advanceNoticeRequired?: boolean;
+    advanceNoticeDays?: { leaveDays?: number; applyBeforeDays?: number }[];
 }, ctx: z.RefinementCtx) => {
     if (data.advanceNoticeRequired) {
-        if (!data.advanceNoticeDays || data.advanceNoticeDays.length === 0) {
+        const days = data.advanceNoticeDays ?? [];
+        if (days.length === 0) {
             ctx.addIssue({
                 code: z.ZodIssueCode.custom,
                 message: req.t("leavePolicy1.notice_rules_min_one"),
@@ -39,8 +40,8 @@ const leaveTypeAdvanceNoticeRefine = (req: Request) => (data: {
             });
         } else {
             const seenLeaveDays = new Set<number>();
-            data.advanceNoticeDays.forEach((rule, index) => {
-                const leaveDaysKey = Number(rule.leaveDays);
+            days.forEach((rule, index) => {
+                const leaveDaysKey = Number(rule.leaveDays ?? 0);
                 if (seenLeaveDays.has(leaveDaysKey)) {
                     ctx.addIssue({
                         code: z.ZodIssueCode.custom,
@@ -135,10 +136,13 @@ export const companyLeavePolicyValidator = (req: Request) =>
                     .min(2, req.t("leavePolicy1.policy_name_required"))
                     .max(100, req.t("leavePolicy1.policy_name_required"))
             ),
-            leaveYearType: z.enum(["calendar", "financial", "anniversary"], {
-                required_error: req.t("leavePolicy1.leave_year_type_required"),
-                invalid_type_error: req.t("leavePolicy1.leave_year_type_required"),
-            }),
+            leaveYearType: z.preprocess(
+                (val) => (val === "" || val === undefined || val === null ? undefined : Number(val)),
+                z.nativeEnum(CompanyLeaveYearType, {
+                    required_error: req.t("leavePolicy1.leave_year_type_required"),
+                    invalid_type_error: req.t("leavePolicy1.leave_year_type_required"),
+                })
+            ),
             financialYearStart: z
                 .union([z.string(), z.date()])
                 .optional()
@@ -154,7 +158,7 @@ export const companyLeavePolicyValidator = (req: Request) =>
                 .min(1, req.t("leavePolicy1.at_least_one_leave_type")),
         })
         .superRefine((data, ctx) => {
-            if (data.leaveYearType === "financial") {
+            if (data.leaveYearType === CompanyLeaveYearType.FINANCIAL) {
                 const start = data.financialYearStart;
                 if (
                     start === undefined ||

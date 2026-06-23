@@ -206,7 +206,8 @@ async function getPolicies(req: Request, res: Response) {
         const limit = parseInt(req.query.limit as string);
         const skip = page && limit ? (page - 1) * limit : 0;
         const search = (req.query.search as string)?.trim();
-        const leaveYearType = (req.query.leaveYearType as string)?.trim();
+        const leaveYearTypeRaw = (req.query.leaveYearType as string)?.trim();
+        const leaveYearType = leaveYearTypeRaw ? parseInt(leaveYearTypeRaw, 10) : undefined;
 
         const matchQuery: Record<string, unknown> = {
             companyId: new Types.ObjectId(String(companyId)),
@@ -217,9 +218,9 @@ async function getPolicies(req: Request, res: Response) {
         }
 
         if (
-            leaveYearType &&
-            leaveYearType !== "all" &&
-            [CompanyLeaveYearType.CALENDAR, CompanyLeaveYearType.FINANCIAL, CompanyLeaveYearType.ANNIVERSARY].includes(leaveYearType as CompanyLeaveYearType)
+            leaveYearType !== undefined &&
+            !Number.isNaN(leaveYearType) &&
+            (Object.values(CompanyLeaveYearType) as number[]).includes(leaveYearType)
         ) {
             matchQuery.leaveYearType = leaveYearType;
         }
@@ -229,9 +230,9 @@ async function getPolicies(req: Request, res: Response) {
             countQuery.policyName = { $regex: search, $options: "i" };
         }
         if (
-            leaveYearType &&
-            leaveYearType !== "all" &&
-            [CompanyLeaveYearType.CALENDAR, CompanyLeaveYearType.FINANCIAL, CompanyLeaveYearType.ANNIVERSARY].includes(leaveYearType as CompanyLeaveYearType)
+            leaveYearType !== undefined &&
+            !Number.isNaN(leaveYearType) &&
+            (Object.values(CompanyLeaveYearType) as number[]).includes(leaveYearType)
         ) {
             countQuery.leaveYearType = leaveYearType;
         }
@@ -432,11 +433,12 @@ async function getLeaveTypes(req: Request, res: Response) {
 async function checkLeaveYearType(req: Request, res: Response) {
     try {
         const companyId = await getCompanyId(req);
-        const leaveYearType = (req.query.leaveYearType as CompanyLeaveYearType)?.trim();
+        const leaveYearTypeRaw = (req.query.leaveYearType as string)?.trim();
+        const leaveYearType = leaveYearTypeRaw ? parseInt(leaveYearTypeRaw, 10) : NaN;
 
         if (
-            !leaveYearType ||
-            ![CompanyLeaveYearType.CALENDAR, CompanyLeaveYearType.FINANCIAL, CompanyLeaveYearType.ANNIVERSARY].includes(leaveYearType as CompanyLeaveYearType)
+            Number.isNaN(leaveYearType) ||
+            !(Object.values(CompanyLeaveYearType) as number[]).includes(leaveYearType)
         ) {
             return throwError(
                 "leavePolicy1.leave_year_type_required",
