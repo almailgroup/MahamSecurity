@@ -227,7 +227,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         initialValues: defaultLeaveTypeFormValues,
         validateOnMount: false,
         validateOnBlur: true,
-        validateOnChange: true,
+        validateOnChange: false,
         validate: createLeavePolicyZodValidator(leaveTypeSchema),
         onSubmit: () => {},
     });
@@ -371,59 +371,55 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         }
     };
 
-    const shouldValidateLeaveTypeField = (fieldName: keyof LeaveTypeFormValues) =>
-        modalSubmitAttempted ||
-        Boolean(leaveTypeFormik.touched[fieldName]) ||
-        Boolean(leaveTypeFormik.errors[fieldName]);
+    const shouldValidateTypedFieldOnChange = (fieldName: keyof LeaveTypeFormValues) =>
+        modalSubmitAttempted || Boolean(leaveTypeFormik.touched[fieldName]);
 
     const handleFieldChange = (fieldName: string, value: unknown) => {
         leaveTypeFormik.setFieldValue(fieldName, value, false);
         const updatedValues = { ...leaveTypeFormik.values, [fieldName]: value } as LeaveTypeFormValues;
         const typedFieldName = fieldName as keyof LeaveTypeFormValues;
+
+        const afterFieldValidation = () => preserveLeaveTypeDuplicateErrors(updatedValues);
+
         if (fieldName === "leaveName" || fieldName === "leaveCode") {
-            if (shouldValidateLeaveTypeField(typedFieldName)) {
-                leaveTypeFormik.setFieldTouched(fieldName, true);
+            if (shouldValidateTypedFieldOnChange(typedFieldName)) {
                 void leaveTypeFormik.validateField(fieldName).then(async () => {
                     await applyLeaveTypeDuplicateFieldErrors(updatedValues, [
                         fieldName as "leaveName" | "leaveCode",
                     ]);
                 });
-            }
-        } else if (fieldName === "eligibleAfterDays") {
-            const num = Number(value);
-            const exceedsMax = value !== "" && !Number.isNaN(num) && num > 732;
-            if (exceedsMax || shouldValidateLeaveTypeField(typedFieldName)) {
-                leaveTypeFormik.setFieldTouched(fieldName, true);
-                void leaveTypeFormik.validateField(fieldName).then(() =>
-                    preserveLeaveTypeDuplicateErrors(updatedValues)
-                );
             } else {
                 void preserveLeaveTypeDuplicateErrors(updatedValues);
             }
-        } else if (fieldName === "numberOfDaysPerYear" || fieldName === "carryForwardDays") {
-            if (shouldValidateLeaveTypeField(typedFieldName)) {
-                leaveTypeFormik.setFieldTouched(fieldName, true);
-            }
-            if (
-                shouldValidateLeaveTypeField("carryForwardDays") ||
-                shouldValidateLeaveTypeField("numberOfDaysPerYear")
-            ) {
-                void leaveTypeFormik.validateField("carryForwardDays").then(() =>
-                    preserveLeaveTypeDuplicateErrors(updatedValues)
-                );
+        } else if (fieldName === "eligibleAfterDays" || fieldName === "numberOfDaysPerYear") {
+            if (shouldValidateTypedFieldOnChange(typedFieldName)) {
+                void leaveTypeFormik.validateField(fieldName).then(() => {
+                    if (
+                        fieldName === "numberOfDaysPerYear" &&
+                        shouldValidateTypedFieldOnChange("carryForwardDays")
+                    ) {
+                        void leaveTypeFormik.validateField("carryForwardDays").then(afterFieldValidation);
+                    } else {
+                        afterFieldValidation();
+                    }
+                });
             } else {
                 void preserveLeaveTypeDuplicateErrors(updatedValues);
             }
-            if (shouldValidateLeaveTypeField(typedFieldName)) {
-                void leaveTypeFormik.validateField(fieldName).then(() =>
-                    preserveLeaveTypeDuplicateErrors(updatedValues)
-                );
+        } else if (fieldName === "carryForwardDays") {
+            const shouldValidateCarryForward =
+                modalSubmitAttempted || Boolean(leaveTypeFormik.touched.carryForwardDays);
+            if (shouldValidateCarryForward) {
+                void leaveTypeFormik.validateField("carryForwardDays").then(() => {
+                    if (shouldValidateTypedFieldOnChange("numberOfDaysPerYear")) {
+                        void leaveTypeFormik.validateField("numberOfDaysPerYear").then(afterFieldValidation);
+                    } else {
+                        afterFieldValidation();
+                    }
+                });
+            } else {
+                void preserveLeaveTypeDuplicateErrors(updatedValues);
             }
-        } else if (shouldValidateLeaveTypeField(typedFieldName)) {
-            leaveTypeFormik.setFieldTouched(fieldName, true);
-            void leaveTypeFormik.validateField(fieldName).then(() =>
-                preserveLeaveTypeDuplicateErrors(updatedValues)
-            );
         } else {
             void preserveLeaveTypeDuplicateErrors(updatedValues);
         }
@@ -470,11 +466,13 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                 if (!isRequired) {
                     leaveTypeFormik.setFieldError("advanceNoticeDays", undefined);
                 }
-                await preserveLeaveTypeDuplicateErrors({
-                    ...leaveTypeFormik.values,
-                    advanceNoticeRequired: isRequired,
-                    advanceNoticeDays: newDays,
-                });
+                void leaveTypeFormik.validateField("advanceNoticeRequired").then(() =>
+                    preserveLeaveTypeDuplicateErrors({
+                        ...leaveTypeFormik.values,
+                        advanceNoticeRequired: isRequired,
+                        advanceNoticeDays: newDays,
+                    })
+                );
             });
     };
 
