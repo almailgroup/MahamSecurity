@@ -16,8 +16,8 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
+import { buildLeaveTypePayload } from "@/utils/leavePolicyUtils";
 import {
-    buildLeaveTypePayload,
     extractApiErrorMessage,
     createLeaveTypeApi,
     getLeavePolicyByIdApi,
@@ -290,7 +290,7 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
         const fieldError = await leaveTypeFormik.validateField(fieldName);
         mergeLeaveTypeDuplicateFieldErrors(values, {
             ...(leaveTypeFormik.errors as Record<string, string | undefined>),
-            [fieldName]: fieldError,
+            [fieldName]: fieldError ?? undefined,
         });
     };
 
@@ -309,7 +309,7 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
             const fieldError = await leaveTypeFormik.validateField(field);
             mergeLeaveTypeDuplicateFieldErrors(values, {
                 ...(leaveTypeFormik.errors as Record<string, string | undefined>),
-                [field]: fieldError,
+                [field]: fieldError ?? undefined,
             });
         }
     };

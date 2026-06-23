@@ -31,8 +31,8 @@ import {
     leaveTypeValidationSchema,
 } from "@/validation/companyLeavePolicyValidation";
 import { handleApiError } from "@/lib/validation";
+import { buildLeaveTypePayload } from "@/utils/leavePolicyUtils";
 import {
-    buildLeaveTypePayload,
     checkLeaveYearTypeApi,
     createLeavePolicyApi,
     extractApiErrorMessage,
@@ -361,7 +361,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         const fieldError = await leaveTypeFormik.validateField(fieldName);
         mergeLeaveTypeDuplicateFieldErrors(values, {
             ...(leaveTypeFormik.errors as Record<string, string | undefined>),
-            [fieldName]: fieldError,
+            [fieldName]: fieldError ?? undefined,
         });
     };
 
@@ -380,7 +380,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
             const fieldError = await leaveTypeFormik.validateField(field);
             mergeLeaveTypeDuplicateFieldErrors(values, {
                 ...(leaveTypeFormik.errors as Record<string, string | undefined>),
-                [field]: fieldError,
+                [field]: fieldError ?? undefined,
             });
         }
     };
