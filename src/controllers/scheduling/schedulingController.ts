@@ -1,5 +1,8 @@
 import { Request, Response } from "express";
 import { Scheduling } from "../../models/schedulingModel";
+import { Task } from "../../models/taskModel";
+import { ScheduledTask } from "../../models/scheduledTaskModel";
+import { TaskStatus, TaskActiveStatus } from "../../utils/enum";
 import { StatusCodes } from "http-status-codes";
 import mongoose, { Types } from "mongoose";
 import {
@@ -799,6 +802,11 @@ async function cancelScheduling(req: Request, res: Response) {
     });
     if (!scheduling) return throwError("scheduling.Scheduling_Not_found", StatusCodes.NOT_FOUND);
 
+    // If schedule is already inactive/cancelled, prevent activating it back
+    if (scheduling.isCancel === 2) {
+      return throwError("scheduling.Cannot_reactivate_cancelled_scheduling", StatusCodes.BAD_REQUEST);
+    }
+
     // Toggle isCancel status
     const newIsCancelStatus = scheduling.isCancel === 1 ? 2 : 1;
 
@@ -835,6 +843,10 @@ async function cancelScheduling(req: Request, res: Response) {
         scheduling.fromDate,
         scheduling.toDate
       );
+      await Task.updateMany(
+        { scheduleId: scheduling._id, userType: UserType.GUARD },
+        { status: TaskActiveStatus.ACTIVE }
+      );
     } else {
       // Check if guard has already checked in and out for this scheduling
       if (await hasSameDayCheckIn(scheduling._id.toString(), companyTimezone)) {
@@ -851,6 +863,22 @@ async function cancelScheduling(req: Request, res: Response) {
         scheduling.fromDate,
         scheduling.toDate,
         newIsCancelStatus === 2 // isCancelled = true
+      );
+
+      // Cancel associated tasks and scheduled tasks since the schedule is cancelled/inactive
+      await Task.updateMany(
+        { scheduleId: scheduling._id, userType: UserType.GUARD },
+        { status: TaskActiveStatus.INACTIVE }
+      );
+      await ScheduledTask.updateMany(
+        {
+          scheduleId: scheduling._id,
+          userType: UserType.GUARD,
+          status: { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] }
+        },
+        {
+          status: TaskStatus.CANCELED
+        }
       );
     }
 
@@ -915,6 +943,22 @@ async function deleteScheduling(req: Request, res: Response) {
       scheduling.fromDate,
       scheduling.toDate,
       true // isCancelled = true
+    );
+
+    // Cancel associated tasks and scheduled tasks since the schedule is deleted
+    await Task.updateMany(
+      { scheduleId: scheduling._id, userType: UserType.GUARD },
+      { status: TaskActiveStatus.INACTIVE }
+    );
+    await ScheduledTask.updateMany(
+      {
+        scheduleId: scheduling._id,
+        userType: UserType.GUARD,
+        status: { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] }
+      },
+      {
+        status: TaskStatus.CANCELED
+      }
     );
 
     return prepareSuccessResponse(StatusCodes.OK, req, res, "scheduling.Deleted_successfully");

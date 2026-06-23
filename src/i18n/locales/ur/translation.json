@@ -159,6 +159,7 @@
     "weight_required": "وزن درکار ہے۔",
     "user_already_exists": "صارف پہلے سے موجود ہے۔",
     "invalid_user_type": "غلط صارف کی قسم",
+    "priority_invalid": "غلط ترجیحی قدر",
     "user_type_required": "صارف کی قسم درکار ہے۔",
     "role_required": "منتخب صارف کی قسم کے لیے کردار درکار ہے۔",
     "full_address_required": "مکمل پتہ درکار ہے۔",
@@ -795,7 +796,7 @@
     "Cannot_cancel_past_scheduling": "پہلے سے مکمل ہونے والی شیڈولنگ کو منسوخ نہیں کیا جا سکتا۔",
     "Cannot_active_past_scheduling": "پہلے سے مکمل ہونے والی شیڈولنگ کو چالو نہیں کیا جا سکتا۔",
     "Cannot_delete_past_scheduling": "پہلے سے مکمل ہونے والی شیڈولنگ کو حذف نہیں کیا جا سکتا۔",
-    "Scheduling_cancelled_successfully": "شیڈولنگ کامیابی سے منسوخ ہو گئی۔",
+    "Scheduling_cancelled_successfully": "یہ شیڈول منسوخ کر دیا گیا ہے۔ آپ اسے بعد میں دوبارہ فعال کر سکتے ہیں۔ تمام منسلک کاموں اور شیڈول شدہ کاموں کو غیر فعال کے طور پر نشان زد کیا جائے گا جبکہ شیڈول غیر فعال رہے گا۔",
     "Scheduling_activated_successfully": "شیڈولنگ کامیابی سے چالو ہو گئی۔",
     "Deleted_successfully": "شیڈولنگ کامیابی کے ساتھ حذف ہو گئی۔",
     "Cannot_schedule_before_join_date": "ملازم کی شمولیت کی تاریخ سے پہلے شفٹ شیڈول نہیں کر سکتے۔",
@@ -944,7 +945,8 @@
     "read_notification_success": "اطلاع کامیابی سے پڑھی گئی۔",
     "read_all_notification_success": "تمام اطلاعات کامیابی سے پڑھی گئیں۔",
     "delete_notification_success": "اطلاع کامیابی سے حذف کر دی گئی۔",
-    "delete_all_notification_success": "تمام اطلاعات کامیابی کے ساتھ حذف ہو گئیں۔"
+    "delete_all_notification_success": "تمام اطلاعات کامیابی کے ساتھ حذف ہو گئیں۔",
+    "task_reminder_details": "ٹاسک یاد دہانی"
   },
   "salary": {
     "Month_year_required": "مہینہ اور سال درکار ہیں۔",
@@ -1013,6 +1015,8 @@
     "end_date_cannot_be_past": "اختتامی تاریخ ماضی میں نہیں ہو سکتی۔",
     "guard_required": "ملازم کی شناخت درکار ہے۔",
     "guard_invalid": "ملازم غلط ہے۔",
+    "site_required": "سائٹ کی شناخت درکار ہے۔",
+    "site_invalid": "سائٹ غلط ہے",
     "Invalid_Task_Id": "غلط ٹاسک آئی ڈی۔",
     "Task_Details_Fetched": "کام کی تفصیلات کامیابی سے حاصل کی گئیں۔",
     "Task_Status_Updated": "کام کی حیثیت کامیابی کے ساتھ اپ ڈیٹ ہو گئی۔",
@@ -1030,7 +1034,21 @@
     "Task_already_exists_for_guard_in_same_timeframe": "اسی ٹائم فریم میں اس ملازم کے لیے ایک کام پہلے سے موجود ہے۔",
     "Guard_schedule_required": "براہ کرم اس ملازم کے لیے شیڈول شامل کریں اس سے پہلے کہ آپ ٹاسک تفویض کریں۔",
     "description_required": "تفصیل درکار ہے۔",
-    "description_min_length": "تفصیل کم از کم 2 حروف کی ہونی چاہیے۔"
+    "description_min_length": "تفصیل کم از کم 2 حروف کی ہونی چاہیے۔",
+    "No_active_schedule": "منتخب ملازم کے لیے کوئی فعال شیڈول دستیاب نہیں ہے۔",
+    "Task_dates_must_be_within_schedule": "ٹاسک کی تاریخیں منتخب کردہ شیڈول کی مدت کے اندر ہونی چاہئیں۔",
+    "Task_cannot_span_multiple_schedules": "ٹاسک متعدد شیڈولز پر محیط نہیں ہو سکتا۔",
+    "Active_schedules_fetched": "فعال شیڈول کامیابی کے ساتھ حاصل کر لیے گئے۔",
+    "schedule_required": "شیڈول درکار ہے",
+    "schedule_invalid": "غلط شیڈول",
+    "cannot_modify_immutable_fields": "ایک بار عمل درآمد شروع ہونے کے بعد تفویض کردہ قسم، تفویض کنندہ اور شیڈول میں ترمیم نہیں کی جا سکتی۔ براہ کرم اس کے بجائے کام کو حذف کریں اور دوبارہ تخلیق کریں۔",
+    "site_cannot_create_task_for_itself": "کوئی سائٹ اپنے لیے کوئی کام نہیں بنا سکتی۔",
+    "only_creator_can_approve": "صرف اس کام کا خالق ہی اسے منظور یا مسترد کر سکتا ہے۔",
+    "scheduled_task_approved": "شیڈول کردہ کام کی منظوری کی حیثیت کامیابی کے ساتھ اپ ڈیٹ ہو گئی۔",
+    "existing_images": "موجودہ تصاویر",
+    "days_of_week_required": "Days of the week are required for weekly tasks.",
+    "invalid_days_of_week": "Invalid days of the week provided.",
+    "not_completed_cannot_approve": "In-progress or pending tasks cannot be approved."
   },
   "permission": {
     "permissionName_required": "اجازت نام کی ضرورت ہے!",

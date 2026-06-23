@@ -159,6 +159,7 @@
     "weight_required": "Weight is required.",
     "user_already_exists": "User already exists",
     "invalid_user_type": "Invalid User type",
+    "priority_invalid": "Invalid priority value",
     "user_type_required": "User type is required",
     "role_required": "Role is required for selected user type",
     "full_address_required": "Full address is required",
@@ -825,7 +826,7 @@
     "Cannot_cancel_past_scheduling": "Cannot cancel scheduling that has already completed.",
     "Cannot_active_past_scheduling": "Cannot activate scheduling that has already completed.",
     "Cannot_delete_past_scheduling": "Cannot delete scheduling that has already completed.",
-    "Scheduling_cancelled_successfully": "Scheduling cancelled successfully.",
+    "Scheduling_cancelled_successfully": "This schedule has been cancelled. You can enable it again later. All associated tasks and scheduled tasks will be marked as inactive while the schedule remains inactive.",
     "Scheduling_activated_successfully": "Scheduling activated successfully.",
     "Deleted_successfully": "Scheduling deleted successfully.",
     "Cannot_schedule_before_join_date": "Cannot schedule a shift before the employee's join date.",
@@ -834,7 +835,8 @@
     "Cannot_schedule_for_today": "Cannot schedule a shift that has already started.",
     "Cannot_delete_same_day_checkin_checkout": "Cannot delete today's scheduling if employee already checked in.",
     "Cannot_deactive_same_day_checkin_checkout": "Cannot deactive today's scheduling if employee already checked in.",
-    "Cannot_update_running_scheduling": "You can change only instructions and todate because this schedule is already in progress (the employee has checked in)."
+    "Cannot_update_running_scheduling": "You can change only instructions and todate because this schedule is already in progress (the employee has checked in).",
+    "Cannot_reactivate_cancelled_scheduling": "Cannot reactivate schedule once it is canceled."
   },
   "leavePolicy": {
     "Leave_policy_created": "Leave policy has been successfully added.",
@@ -974,7 +976,8 @@
     "read_notification_success": "Notification read successfully.",
     "read_all_notification_success": "All notifications read successfully.",
     "delete_notification_success": "Notification deleted successfully.",
-    "delete_all_notification_success": "All notifications deleted successfully."
+    "delete_all_notification_success": "All notifications deleted successfully.",
+    "task_reminder_details": "Task reminder"
   },
   "salary": {
     "Month_year_required": "Month and year are required.",
@@ -1043,6 +1046,8 @@
     "end_date_cannot_be_past": "End date cannot be in the past.",
     "guard_required": "Employee Id required",
     "guard_invalid": "Employee is invalid",
+    "site_required": "Site Id required",
+    "site_invalid": "Site is invalid",
     "Invalid_Task_Id": "Invalid task id.",
     "Task_Details_Fetched": "Task details fetched successfully.",
     "Task_Status_Updated": "Task status updated successfully.",
@@ -1060,7 +1065,22 @@
     "Task_already_exists_for_guard_in_same_timeframe": "A task already exists for this employee in the same timeframe.",
     "Guard_schedule_required": "Please add a schedule for this employee before assigning the task.",
     "description_required": "Description is required.",
-    "description_min_length": "Description must be at least 2 characters long."
+    "description_min_length": "Description must be at least 2 characters long.",
+    "No_active_schedule": "No active schedule available for the selected employee.",
+    "Task_dates_must_be_within_schedule": "Task dates must be within the selected schedule period.",
+    "Task_cannot_span_multiple_schedules": "Task cannot span across multiple schedules.",
+    "Active_schedules_fetched": "Active schedules fetched successfully.",
+    "schedule_required": "Schedule is required",
+    "schedule_invalid": "Invalid schedule",
+    "cannot_modify_immutable_fields": "The assigned Type, Assignee, and Schedule cannot be modified once execution has started. Please delete and recreate the task instead.",
+    "guard_shift_has_started": "Guard shift has started, so you cannot assign task for today.",
+    "site_cannot_create_task_for_itself": "A Site cannot create a task for itself.",
+    "only_creator_can_approve": "Only the creator of this task can approve or reject it.",
+    "scheduled_task_approved": "Scheduled task approval status updated successfully.",
+    "existing_images": "Existing images",
+    "days_of_week_required": "Days of the week are required for weekly tasks.",
+    "invalid_days_of_week": "Invalid days of the week provided.",
+    "not_completed_cannot_approve": "In-progress or pending tasks cannot be approved."
   },
   "permission": {
     "permissionName_required": "Permission name is required!",

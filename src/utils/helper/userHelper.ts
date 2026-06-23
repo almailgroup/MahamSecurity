@@ -751,3 +751,25 @@ export function isChangingOwnPassword(
     String(loggedInUserId) === String(targetUserId)
   );
 }
+
+/**
+ * Construct and return the shift start time as a moment object for a specific day in the company's timezone.
+ * Returns null if startTime is missing or invalid.
+ */
+export function getShiftStartTimeForDay(
+  startTime: string,
+  dayDate: Date | moment.Moment,
+  timezone: string
+): moment.Moment | null {
+  if (!startTime || !startTime.includes(":")) return null;
+  
+  const dayStart = moment.tz(dayDate, timezone).startOf("day");
+  const [hours, minutes] = startTime.split(":").map(Number);
+  
+  return dayStart.clone().set({
+    hour: hours,
+    minute: minutes,
+    second: 0,
+    millisecond: 0,
+  });
+}

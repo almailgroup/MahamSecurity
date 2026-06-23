@@ -159,6 +159,7 @@
     "weight_required": "वज़न आवश्यक है।",
     "user_already_exists": "उपयोगकर्ता पहले से मौजूद है",
     "invalid_user_type": "अमान्य उपयोगकर्ता प्रकार",
+    "priority_invalid": "अमान्य प्राथमिकता मान",
     "user_type_required": "उपयोगकर्ता प्रकार आवश्यक है",
     "role_required": "चयनित उपयोगकर्ता प्रकार के लिए भूमिका आवश्यक है",
     "full_address_required": "पूरा पता आवश्यक है",
@@ -798,7 +799,7 @@
     "Cannot_cancel_past_scheduling": "जो शेड्यूल पहले ही पूरा हो चुका है उसे रद्द नहीं किया जा सकता।",
     "Cannot_active_past_scheduling": "वह शेड्यूल सक्रिय नहीं किया जा सकता जो पहले ही पूरा हो चुका है।",
     "Cannot_delete_past_scheduling": "जो शेड्यूल पहले ही पूरा हो चुका है उसे हटाया नहीं जा सकता.",
-    "Scheduling_cancelled_successfully": "शेड्यूलिंग सफलतापूर्वक रद्द कर दी गई.",
+    "Scheduling_cancelled_successfully": "यह शेड्यूल रद्द कर दिया गया है। आप इसे बाद में फिर से सक्षम कर सकते हैं। जब तक शेड्यूल निष्क्रिय रहेगा, सभी संबंधित कार्यों और अनुसूचित कार्यों को निष्क्रिय चिह्नित किया जाएगा।",
     "Scheduling_activated_successfully": "शेड्यूलिंग सफलतापूर्वक सक्रिय हो गई.",
     "Deleted_successfully": "शेड्यूलिंग सफलतापूर्वक हटा दी गई.",
     "Cannot_schedule_before_join_date": "कर्मचारी की कार्यभार ग्रहण तिथि से पहले शिफ्ट शेड्यूल नहीं किया जा सकता।",
@@ -947,7 +948,8 @@
     "read_notification_success": "अधिसूचना सफलतापूर्वक पढ़ी गई.",
     "read_all_notification_success": "सभी सूचनाएं सफलतापूर्वक पढ़ी गईं.",
     "delete_notification_success": "अधिसूचना सफलतापूर्वक हटा दी गई.",
-    "delete_all_notification_success": "सभी सूचनाएं सफलतापूर्वक हटा दी गईं."
+    "delete_all_notification_success": "सभी सूचनाएं सफलतापूर्वक हटा दी गईं.",
+    "task_reminder_details": "कार्य अनुस्मारक"
   },
   "salary": {
     "Month_year_required": "महीना और वर्ष आवश्यक है.",
@@ -1016,6 +1018,8 @@
     "end_date_cannot_be_past": "समाप्ति तिथि अतीत की नहीं हो सकती.",
     "guard_required": "कर्मचारी आईडी आवश्यक है",
     "guard_invalid": "कर्मचारी अमान्य है",
+    "site_required": "साइट आईडी आवश्यक है",
+    "site_invalid": "साइट अमान्य है",
     "Invalid_Task_Id": "अमान्य कार्य आईडी.",
     "Task_Details_Fetched": "कार्य विवरण सफलतापूर्वक लाया गया।",
     "Task_Status_Updated": "कार्य स्थिति सफलतापूर्वक अपडेट की गई.",
@@ -1033,7 +1037,21 @@
     "Task_already_exists_for_guard_in_same_timeframe": "इस कर्मचारी के लिए समान समय सीमा में एक कार्य पहले से मौजूद है।",
     "Guard_schedule_required": "कृपया इस कर्मचारी के लिए कार्य निर्धारित करने से पहले शेड्यूल जोड़ें।",
     "description_required": "विवरण आवश्यक है.",
-    "description_min_length": "विवरण कम से कम 2 अक्षर लंबा होना चाहिए."
+    "description_min_length": "विवरण कम से कम 2 अक्षर लंबा होना चाहिए.",
+    "No_active_schedule": "चयनित कर्मचारी के लिए कोई सक्रिय शेड्यूल उपलब्ध नहीं है।",
+    "Task_dates_must_be_within_schedule": "कार्य की तिथियां चयनित शेड्यूल अवधि के भीतर होनी चाहिए।",
+    "Task_cannot_span_multiple_schedules": "कार्य एक से अधिक शेड्यूल में नहीं फैल सकता।",
+    "Active_schedules_fetched": "सक्रिय शेड्यूल सफलतापूर्वक प्राप्त किए गए।",
+    "schedule_required": "शेड्यूल आवश्यक है",
+    "schedule_invalid": "अमान्य शेड्यूल",
+    "cannot_modify_immutable_fields": "एक बार निष्पादन शुरू होने के बाद असाइनी प्रकार, असाइनी और शेड्यूल को संशोधित नहीं किया जा सकता है। कृपया इसके बजाय कार्य को हटाएं और फिर से बनाएं।",
+    "site_cannot_create_task_for_itself": "साइट अपने लिए कार्य नहीं बना सकती।",
+    "only_creator_can_approve": "केवल इस कार्य का निर्माता ही इसे स्वीकृत या अस्वीकृत कर सकता है।",
+    "scheduled_task_approved": "शेड्यूल किए गए कार्य की स्वीकृति स्थिति सफलतापूर्वक अपडेट की गई।",
+    "existing_images": "मौजूदा चित्र",
+    "days_of_week_required": "Days of the week are required for weekly tasks.",
+    "invalid_days_of_week": "Invalid days of the week provided.",
+    "not_completed_cannot_approve": "In-progress or pending tasks cannot be approved."
   },
   "permission": {
     "permissionName_required": "अनुमति नाम आवश्यक है!",

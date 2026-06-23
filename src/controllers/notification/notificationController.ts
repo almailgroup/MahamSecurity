@@ -55,7 +55,7 @@ export const sendNotification = async (data: any) => {
   let apns;
   let android;
   const receiverData = await User.findOne({ _id: recipientId });
-  const senderData = await User.findOne({ _id: senderId });
+  const senderData = senderId ? await User.findOne({ _id: senderId }) : null;
   switch (Number(notificationType)) {
     case NotificationType.SOS_NOTIFICATION: {
       title = "SOS Alert Triggered!";
@@ -119,7 +119,8 @@ export const sendNotification = async (data: any) => {
     case NotificationType.TASK_SCHEDULED: {
       const findTaskScheduled: any = await ScheduledTask.findOne({ _id: taskMongoId })
         .populate("taskId", "title description")
-        .populate("guardId", "name email");
+        .populate("guardId", "name email")
+        .populate("siteId", "name email");
       const companyUserId =
         senderData?.userType === UserType.COMPANY
           ? senderData?._id
@@ -131,9 +132,13 @@ export const sendNotification = async (data: any) => {
       const schedulingDate = moment
         .tz(findTaskScheduled.startDate, attendanceZone)
         .format("DD-MM-YYYY");
+
+      const assigneeName = findTaskScheduled?.userType === UserType.SITES
+        ? (findTaskScheduled?.siteId?.name || "the site")
+        : (findTaskScheduled?.guardId?.name || "the guard");
+
       title = "Task Scheduled";
-      body = `${senderData?.name} has assigned the task "${findTaskScheduled?.taskId?.title}" to ${receiverData?.userType == UserType.GUARD ? "you" : findTaskScheduled?.guardId?.name
-        } — ${findTaskScheduled?.taskId?.description} on ${schedulingDate}.`;
+      body = `${senderData?.name} has assigned the task "${findTaskScheduled?.taskId?.title}" to ${assigneeName} — ${findTaskScheduled?.taskId?.description} on ${schedulingDate}.`;
 
       notification = await createNotification({
         userId: recipientId,
@@ -172,6 +177,22 @@ export const sendNotification = async (data: any) => {
         notificationType: NotificationType.TASK_STATUS_UPDATE,
         taskId: taskMongoId,
         taskStatus,
+      });
+      break;
+    }
+
+    case NotificationType.TASK_REMINDER: {
+      const findTask: any = await ScheduledTask.findOne({ _id: taskMongoId })
+        .populate("taskId", "title description");
+      title = "Task Reminder";
+      body = `Reminder: Please perform your task "${findTask?.taskId?.title}"`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        userType: receiverData?.userType,
+        message: body,
+        notificationType: NotificationType.TASK_REMINDER,
+        taskId: taskMongoId,
       });
       break;
     }
@@ -613,6 +634,27 @@ async function notificationList(req: Request, res: Response) {
               },
             },
             {
+              $lookup: {
+                from: "users",
+                localField: "siteId",
+                foreignField: "_id",
+                pipeline: [
+                  {
+                    $project: {
+                      name: 1,
+                    },
+                  },
+                ],
+                as: "site",
+              },
+            },
+            {
+              $unwind: {
+                path: "$site",
+                preserveNullAndEmptyArrays: true,
+              },
+            },
+            {
               $project: {
                 _id: 1,
                 startDate: 1,
@@ -620,6 +662,7 @@ async function notificationList(req: Request, res: Response) {
                 status: 1,
                 task: 1,
                 guard: 1,
+                site: 1,
               },
             },
           ],

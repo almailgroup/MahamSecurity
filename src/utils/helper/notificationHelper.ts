@@ -191,6 +191,27 @@ const getNotification = async (notificationId: any) => {
                         },
                     },
                     {
+                        $lookup: {
+                            from: "users",
+                            localField: "siteId",
+                            foreignField: "_id",
+                            pipeline: [
+                                {
+                                    $project: {
+                                        name: 1,
+                                    },
+                                },
+                            ],
+                            as: "site",
+                        },
+                    },
+                    {
+                        $unwind: {
+                            path: "$site",
+                            preserveNullAndEmptyArrays: true,
+                        },
+                    },
+                    {
                         $project: {
                             _id: 1,
                             startDate: 1,
@@ -198,6 +219,7 @@ const getNotification = async (notificationId: any) => {
                             status: 1,
                             task: 1,
                             guard: 1,
+                            site: 1,
                         },
                     },
                 ],

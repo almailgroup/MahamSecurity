@@ -96,11 +96,13 @@ export enum NotificationType {
   PROFILE_UPDATE_APPROVED = 20,
   PROFILE_UPDATE_REJECTED = 21,
   PROFILE_UPDATE_ESCALATED = 22,
+  TASK_REMINDER = 26,
 }
 
 export enum TaskType {
   DAILY = 1,
   WEEKLY = 2,
+  ONE_TIME = 3
 }
 
 export enum TaskStatus {
@@ -108,6 +110,11 @@ export enum TaskStatus {
   IN_PROGRESS = 2,
   COMPLETED = 3,
   CANCELED = 4,
+}
+
+export enum TaskActiveStatus {
+  ACTIVE = 1,
+  INACTIVE = 2,
 }
 
 export enum RolePermissionType {
@@ -170,3 +177,17 @@ export enum IsSiteTransfer {
   NO = 0,
   YES = 1,
 }
+
+export enum TaskPriority {
+  LOW = 1,
+  MEDIUM = 2,
+  HIGH = 3,
+  URGENT = 4,
+}
+
+export enum TaskApprovedStatus {
+  PENDING = 0,
+  APPROVED = 1,
+  REJECTED = 2,
+}
+

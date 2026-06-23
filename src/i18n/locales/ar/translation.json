@@ -159,6 +159,7 @@
     "weight_required": "الوزن مطلوب.",
     "user_already_exists": "المستخدم موجود مسبقاً",
     "invalid_user_type": "نوع المستخدم غير صالح",
+    "priority_invalid": "قيمة أولوية غير صالحة",
     "user_type_required": "نوع المستخدم مطلوب",
     "role_required": "الدور مطلوب لنوع المستخدم المحدد",
     "full_address_required": "العنوان الكامل مطلوب",
@@ -796,7 +797,7 @@
     "Cannot_cancel_past_scheduling": "ما تقدر تلغي جدولة مكتملة",
     "Cannot_active_past_scheduling": "ما تقدر تفعّل جدولة مكتملة",
     "Cannot_delete_past_scheduling": "ما تقدر تحذف جدولة مكتملة",
-    "Scheduling_cancelled_successfully": "تم إلغاء الجدولة بنجاح",
+    "Scheduling_cancelled_successfully": "تم إلغاء هذا الجدول. يمكنك تمكينه مرة أخرى لاحقًا. سيتم تمييز جميع المهام المرتبطة والمهام المجدولة على أنها غير نشطة طالما ظل الجدول غير نشط.",
     "Scheduling_activated_successfully": "تم تفعيل الجدولة بنجاح",
     "Deleted_successfully": "تم حذف الجدولة بنجاح",
     "Cannot_schedule_before_join_date": "ما تقدر تجدول وردية قبل تاريخ التحاق الموظف",
@@ -945,7 +946,8 @@
     "read_notification_success": "تم تعليم الإشعار كمقروء",
     "read_all_notification_success": "تم تعليم كل الإشعارات كمقروءة",
     "delete_notification_success": "تم حذف الإشعار بنجاح",
-    "delete_all_notification_success": "تم حذف كل الإشعارات بنجاح"
+    "delete_all_notification_success": "تم حذف كل الإشعارات بنجاح",
+    "task_reminder_details": "تذكير بالمهمة"
   },
   "salary": {
     "Month_year_required": "الشهر والسنة مطلوبين",
@@ -1014,6 +1016,8 @@
     "end_date_cannot_be_past": "تاريخ النهاية ما يصير بالماضي",
     "guard_required": "معرّف الموظف مطلوب",
     "guard_invalid": "الموظف غير صالح",
+    "site_required": "معرّف الموقع مطلوب",
+    "site_invalid": "الموقع غير صالح",
     "Invalid_Task_Id": "معرّف المهمة غير صالح",
     "Task_Details_Fetched": "تم جلب تفاصيل المهمة بنجاح",
     "Task_Status_Updated": "تم تحديث حالة المهمة بنجاح",
@@ -1031,7 +1035,21 @@
     "Task_already_exists_for_guard_in_same_timeframe": "في مهمة موجودة لهالموظف بنفس الفترة",
     "Guard_schedule_required": "يرجى إضافة جدول لهذا الموظف قبل تعيين المهمة.",
     "description_required": "الوصف مطلوب",
-    "description_min_length": "الوصف لازم يكون حرفين على الأقل"
+    "description_min_length": "الوصف لازم يكون حرفين على الأقل",
+    "No_active_schedule": "لا يوجد جدول نشط متاح للموظف المختار.",
+    "Task_dates_must_be_within_schedule": "يجب أن تكون تواريخ المهمة ضمن فترة الجدول المحددة.",
+    "Task_cannot_span_multiple_schedules": "لا يمكن أن تمتد المهمة عبر جداول متعددة.",
+    "Active_schedules_fetched": "تم جلب الجداول النشطة بنجاح.",
+    "schedule_required": "الجدول مطلوب",
+    "schedule_invalid": "جدول غير صالح",
+    "cannot_modify_immutable_fields": "لا يمكن تعديل نوع المكلف، والمكلف، والجدول الزمني بمجرد بدء التنفيذ. يرجى حذف المهمة وإعادة إنشائها بدلاً من ذلك.",
+    "site_cannot_create_task_for_itself": "لا يمكن للموقع إنشاء مهمة لنفسه.",
+    "only_creator_can_approve": "فقط منشئ هذه المهمة يمكنه الموافقة عليها أو رفضها.",
+    "scheduled_task_approved": "تم تحديث حالة الموافقة على المهمة المجدولة بنجاح.",
+    "existing_images": "الصور الموجودة",
+    "days_of_week_required": "Days of the week are required for weekly tasks.",
+    "invalid_days_of_week": "Invalid days of the week provided.",
+    "not_completed_cannot_approve": "In-progress or pending tasks cannot be approved."
   },
   "permission": {
     "permissionName_required": "اسم الصلاحية مطلوب",
