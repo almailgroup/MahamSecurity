@@ -320,14 +320,17 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         }
     };
 
+    const shouldValidateLeaveTypeField = (fieldName: keyof LeaveTypeFormValues) =>
+        modalSubmitAttempted ||
+        Boolean(leaveTypeFormik.touched[fieldName]) ||
+        Boolean(leaveTypeFormik.errors[fieldName]);
+
     const handleFieldChange = (fieldName: string, value: unknown) => {
         leaveTypeFormik.setFieldValue(fieldName, value);
         const updatedValues = { ...leaveTypeFormik.values, [fieldName]: value } as LeaveTypeFormValues;
+        const typedFieldName = fieldName as keyof LeaveTypeFormValues;
         if (fieldName === "leaveName" || fieldName === "leaveCode") {
-            const shouldCheckDuplicates =
-                modalSubmitAttempted ||
-                Boolean(leaveTypeFormik.touched[fieldName as keyof LeaveTypeFormValues]);
-            if (shouldCheckDuplicates) {
+            if (shouldValidateLeaveTypeField(typedFieldName)) {
                 leaveTypeFormik.setFieldTouched(fieldName, true);
                 void leaveTypeFormik.validateField(fieldName).then(async () => {
                     await applyLeaveTypeDuplicateFieldErrors(updatedValues, [
@@ -338,29 +341,33 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         } else if (fieldName === "eligibleAfterDays") {
             const num = Number(value);
             const exceedsMax = value !== "" && !Number.isNaN(num) && num > 732;
-            if (exceedsMax || modalSubmitAttempted) {
+            if (exceedsMax || shouldValidateLeaveTypeField(typedFieldName)) {
                 leaveTypeFormik.setFieldTouched(fieldName, true);
-            }
-            if (exceedsMax || modalSubmitAttempted || Boolean(leaveTypeFormik.errors.eligibleAfterDays)) {
                 void leaveTypeFormik.validateField(fieldName);
             }
         } else if (fieldName === "numberOfDaysPerYear" || fieldName === "carryForwardDays") {
-            if (modalSubmitAttempted) {
+            if (shouldValidateLeaveTypeField(typedFieldName)) {
                 leaveTypeFormik.setFieldTouched(fieldName, true);
             }
-            leaveTypeFormik.validateField("carryForwardDays");
-            if (modalSubmitAttempted) {
-                leaveTypeFormik.validateField(fieldName);
+            if (
+                shouldValidateLeaveTypeField("carryForwardDays") ||
+                shouldValidateLeaveTypeField("numberOfDaysPerYear")
+            ) {
+                void leaveTypeFormik.validateField("carryForwardDays");
             }
-        } else if (modalSubmitAttempted) {
+            if (shouldValidateLeaveTypeField(typedFieldName)) {
+                void leaveTypeFormik.validateField(fieldName);
+            }
+        } else if (shouldValidateLeaveTypeField(typedFieldName)) {
             leaveTypeFormik.setFieldTouched(fieldName, true);
-            leaveTypeFormik.validateField(fieldName);
+            void leaveTypeFormik.validateField(fieldName);
         }
     };
 
     const handleSelectFieldChange = (fieldName: string, value: unknown) => {
         leaveTypeFormik.setFieldValue(fieldName, value, true);
         leaveTypeFormik.setFieldTouched(fieldName, true, false);
+        void leaveTypeFormik.validateField(fieldName);
     };
 
     const handleAdvanceNoticeSelectChange = (value: string) => {
@@ -790,7 +797,12 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                 className="text-md"
                                 placeholder={t("leavePolicy1.enter_policy_name")}
                                 value={policyFormik.values.policyName}
-                                onChange={policyFormik.handleChange}
+                                onChange={(e) => {
+                                    policyFormik.handleChange(e);
+                                    if (e.target.value.length > 0) {
+                                        policyFormik.setFieldTouched("policyName", true, false);
+                                    }
+                                }}
                                 onBlur={policyFormik.handleBlur}
                             />
                             <ErrorMessage name="policyName" component="div" className="text-red-500 text-sm mt-1" />
@@ -839,13 +851,15 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                             <>
                                 <div>
                                     <FieldLabel>{t("leavePolicy1.financial_year_start")}</FieldLabel>
-                                    <AdvanceDatePicker
-                                        date={policyFormik.values.financialYearStart}
-                                        minDate={new Date(new Date().getFullYear(), 0, 1)}
-                                        onDateChange={(date) =>
-                                            policyFormik.setFieldValue("financialYearStart", date)
-                                        }
-                                    />
+                                    <div className="[&_input]:text-md">
+                                        <AdvanceDatePicker
+                                            date={policyFormik.values.financialYearStart}
+                                            minDate={new Date(new Date().getFullYear(), 0, 1)}
+                                            onDateChange={(date) =>
+                                                policyFormik.setFieldValue("financialYearStart", date)
+                                            }
+                                        />
+                                    </div>
                                     <ErrorMessage
                                         name="financialYearStart"
                                         component="div"
