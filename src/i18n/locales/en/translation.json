@@ -2217,7 +2217,16 @@
     "employee_name": "Employee Name",
     "title": "Title",
     "description": "Description",
-    "notes_list": "Notes List"
+    "notes_list": "Notes",
+    "guard_notes": "Guard Notes",
+    "site_notes": "Site Notes",
+    "company_notes": "Company Notes",
+    "admin_notes": "Admin Notes",
+    "select_note_type": "Select Note Type",
+    "add_note": "Add Note",
+    "note_details": "Note Details",
+    "no_notes_found": "No notes found.",
+    "load_failed": "Failed to load notes. Please try again."
   },
   "incident_report": {
     "incident_reports": "Incident Reports",

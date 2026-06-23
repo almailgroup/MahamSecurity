@@ -94,6 +94,8 @@ export function useMenuList(pathname: string): Group[] {
   const cmpNotesList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("employee_list_notes"));
+  const adminNotesList =
+    [UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData.userType);
   const cmpEmployeeAvailabilityList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("employee_availability_list"));
@@ -536,11 +538,41 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: `${webUser}/guard-notes`,
-              label: t("notes.employee_notes") || "Employee Notes",
+              href: "",
+              label: t("notes.notes_list") || "Notes",
               active: pathname.includes("guard-notes"),
               icon: <NotebookTabs className="size-5" />,
-              submenus: [],
+              submenus: [
+                {
+                  href: `/${lng}/${webUser}/guard-notes/guard`,
+                  label: t("notes.guard_notes"),
+                  active: pathname.includes("guard-notes/guard"),
+                },
+                {
+                  href: `/${lng}/${webUser}/guard-notes/site`,
+                  label: t("notes.site_notes"),
+                  active: pathname.includes("guard-notes/site"),
+                },
+                ...([UserType.COMPANY].includes(adminData.userType) ||
+                  ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("employee_list_notes"))
+                  ? [
+                    {
+                      href: `/${lng}/${webUser}/guard-notes/company`,
+                      label: t("notes.company_notes"),
+                      active: pathname.includes("guard-notes/company"),
+                    },
+                  ]
+                  : []),
+                ...([UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData.userType)
+                  ? [
+                    {
+                      href: `/${lng}/${webUser}/guard-notes/admin`,
+                      label: t("notes.admin_notes"),
+                      active: pathname.includes("guard-notes/admin"),
+                    },
+                  ]
+                  : []),
+              ],
             },
           ],
         },
@@ -1016,6 +1048,29 @@ export function useMenuList(pathname: string): Group[] {
               active: pathname.includes("/sos"),
               icon: <SupportTicketIcon className="size-5" />,
               submenus: [],
+            },
+          ],
+        },
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: "",
+              label: t("notes.notes_list") || "Notes",
+              active: pathname.includes("guard-notes"),
+              icon: <NotebookTabs className="size-5" />,
+              submenus: [
+                {
+                  href: `/${lng}/${webUser}/guard-notes/guard`,
+                  label: t("notes.guard_notes"),
+                  active: pathname.includes("guard-notes/guard"),
+                },
+                {
+                  href: `/${lng}/${webUser}/guard-notes/site`,
+                  label: t("notes.site_notes"),
+                  active: pathname.includes("guard-notes/site"),
+                },
+              ],
             },
           ],
         },

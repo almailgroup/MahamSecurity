@@ -2217,7 +2217,16 @@
     "employee_name": "اسم الموظف",
     "title": "العنوان",
     "description": "الوصف",
-    "notes_list": "قائمة الملاحظات"
+    "notes_list": "الملاحظات",
+    "guard_notes": "ملاحظات الحارس",
+    "site_notes": "ملاحظات الموقع",
+    "company_notes": "ملاحظات الشركة",
+    "admin_notes": "ملاحظات المشرف",
+    "select_note_type": "اختر نوع الملاحظة",
+    "add_note": "إضافة ملاحظة",
+    "note_details": "تفاصيل الملاحظة",
+    "no_notes_found": "لم يتم العثور على ملاحظات.",
+    "load_failed": "فشل تحميل الملاحظات. يرجى المحاولة مرة أخرى."
   },
   "incident_report": {
     "incident_reports": "تقارير الحوادث",

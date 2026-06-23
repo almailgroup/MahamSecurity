@@ -973,3 +973,26 @@ export async function getCompanyNotesList(params: CompanyNotesPayload) {
         );
     }
 }
+
+export interface GetNotesParams {
+    page?: number;
+    limit?: number;
+    search?: string;
+    userType?: number;
+}
+
+export async function getNotesApi(params: GetNotesParams) {
+    try {
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.getNotes, { params });
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}

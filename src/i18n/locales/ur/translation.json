@@ -2217,7 +2217,16 @@
     "employee_name": "ملازم کا نام",
     "title": "عنوان",
     "description": "تفصیل",
-    "notes_list": "نوٹس کی فہرست"
+    "notes_list": "نوٹس",
+    "guard_notes": "گارڈ نوٹس",
+    "site_notes": "سائٹ نوٹس",
+    "company_notes": "کمپنی نوٹس",
+    "admin_notes": "ایڈمن نوٹس",
+    "select_note_type": "نوٹ کی قسم منتخب کریں",
+    "add_note": "نوٹ شامل کریں",
+    "note_details": "نوٹ کی تفصیلات",
+    "no_notes_found": "کوئی نوٹس نہیں ملا۔",
+    "load_failed": "نوٹس لوڈ کرنے میں ناکام۔ براہ کرم دوبارہ کوشش کریں۔"
   },
   "incident_report": {
     "incident_reports": "واقعات کی رپورٹس",

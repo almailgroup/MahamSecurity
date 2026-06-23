@@ -333,7 +333,27 @@ export const routeArray = [
    {
       routeName: "/guard-notes",
       permissionName: [{ company: ["employee_list_notes"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/guard-notes/guard",
+      permissionName: [{ company: ["employee_list_notes"] }],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/guard-notes/site",
+      permissionName: [{ company: ["employee_list_notes"] }],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/guard-notes/company",
+      permissionName: [{ company: ["employee_list_notes"] }],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/guard-notes/admin",
+      permissionName: [],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN],
    },
    {
       routeName: "/profile-update-requests",
