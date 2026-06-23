@@ -3,7 +3,6 @@
 import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/search-input";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useMemo, useState, useEffect, useRef, type ComponentType, type ReactNode } from "react";
 import { useQuery, useQueryClient, useMutation } from "react-query";
 import { ArrowLeft, Calendar, FileText, List, Edit, Plus, X, Loader } from "lucide-react";
@@ -118,6 +117,29 @@ const RequiredLabel = ({ children }: { children: ReactNode }) => (
         <span className="text-red-600">*</span>
     </label>
 );
+
+const FieldLabel = ({ children }: { children: ReactNode }) => (
+    <label className="block text-md mb-1.5">{children}</label>
+);
+
+const restrictLeaveDaysToSingleDecimal = (value: string): string => {
+    if (value === "") return "";
+    let sanitized = "";
+    let hasDecimal = false;
+    for (const char of value) {
+        if (char >= "0" && char <= "9") {
+            sanitized += char;
+        } else if (char === "." && !hasDecimal) {
+            sanitized += ".";
+            hasDecimal = true;
+        }
+    }
+    const dotIndex = sanitized.indexOf(".");
+    if (dotIndex !== -1 && sanitized.length - dotIndex > 2) {
+        sanitized = sanitized.slice(0, dotIndex + 2);
+    }
+    return sanitized;
+};
 
 const emptyLeaveTypeForm = (): LeaveTypeFormValues => ({
     leaveName: "",
@@ -444,9 +466,22 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
         field: "leaveDays" | "applyBeforeDays",
         value: string
     ) => {
+        const inputValue =
+            field === "leaveDays" ? restrictLeaveDaysToSingleDecimal(value) : value;
         const updated: AdvanceNoticeDayInput[] = [...advanceNoticeDaysRef.current];
-        const numericValue = field === "leaveDays" ? parseFloat(value) : parseInt(value, 10);
-        updated[index] = { ...updated[index], [field]: value === "" ? "" : isNaN(numericValue) ? 0 : numericValue };
+        if (field === "leaveDays") {
+            updated[index] = {
+                ...updated[index],
+                leaveDays: inputValue === "" ? "" : inputValue,
+            };
+        } else {
+            const numericValue = parseInt(inputValue, 10);
+            updated[index] = {
+                ...updated[index],
+                applyBeforeDays:
+                    inputValue === "" ? "" : isNaN(numericValue) ? 0 : numericValue,
+            };
+        }
         advanceNoticeDaysRef.current = updated;
         leaveTypeFormik.setFieldValue("advanceNoticeDays", updated);
         if (modalSubmitAttempted) {
@@ -1187,7 +1222,7 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
                                         />
                                     </div>
                                     <div>
-                                        <Label>{t("leavePolicy1.carry_forward_days")}</Label>
+                                        <FieldLabel>{t("leavePolicy1.carry_forward_days")}</FieldLabel>
                                         <Input
                                             name="carryForwardDays"
                                             type="number"
@@ -1266,16 +1301,14 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
 
                                 {leaveTypeFormik.values.advanceNoticeRequired && (
                                     <div className="space-y-3 pb-2">
-                                        <Label>{t("leavePolicy1.notice_days_heading")}</Label>
+                                        <FieldLabel>{t("leavePolicy1.notice_days_heading")}</FieldLabel>
                                         {leaveTypeFormik.values.advanceNoticeDays.map((rule, index) => (
                                             <div key={index} className="flex items-start gap-2">
                                                 <div className="flex-1 min-w-0">
                                                     <Input
-                                                        type="number"
-                                                        min={0.5}
-                                                        max={366}
-                                                        step={0.5}
-                                                        className="w-full"
+                                                        type="text"
+                                                        inputMode="decimal"
+                                                        className="w-full text-md"
                                                         placeholder={t("leavePolicy1.enter_leave_days")}
                                                         value={rule.leaveDays}
                                                         onChange={(e) =>

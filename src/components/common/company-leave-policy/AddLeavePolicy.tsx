@@ -38,7 +38,6 @@ import {
 } from "@/actions/companyLeavePolicyAction";
 import { Badge } from "@/components/ui/badge";
 import Swal from "sweetalert2";
-import { Label } from "@/components/ui/label";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import {
@@ -142,6 +141,29 @@ const RequiredLabel = ({ children }: { children: ReactNode }) => (
     </label>
 );
 
+const FieldLabel = ({ children }: { children: ReactNode }) => (
+    <label className="block text-md mb-1.5">{children}</label>
+);
+
+const restrictLeaveDaysToSingleDecimal = (value: string): string => {
+    if (value === "") return "";
+    let sanitized = "";
+    let hasDecimal = false;
+    for (const char of value) {
+        if (char >= "0" && char <= "9") {
+            sanitized += char;
+        } else if (char === "." && !hasDecimal) {
+            sanitized += ".";
+            hasDecimal = true;
+        }
+    }
+    const dotIndex = sanitized.indexOf(".");
+    if (dotIndex !== -1 && sanitized.length - dotIndex > 2) {
+        sanitized = sanitized.slice(0, dotIndex + 2);
+    }
+    return sanitized;
+};
+
 const formatNoticeRulePillLabel = (
     labelTemplate: string,
     leaveDays: number,
@@ -205,7 +227,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         initialValues: defaultLeaveTypeFormValues,
         validateOnMount: false,
         validateOnBlur: true,
-        validateOnChange: modalSubmitAttempted,
+        validateOnChange: true,
         validate: createLeavePolicyZodValidator(leaveTypeSchema),
         onSubmit: () => {},
     });
@@ -552,9 +574,22 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         field: "leaveDays" | "applyBeforeDays",
         value: string
     ) => {
+        const inputValue =
+            field === "leaveDays" ? restrictLeaveDaysToSingleDecimal(value) : value;
         const updated: AdvanceNoticeDayInput[] = [...advanceNoticeDaysRef.current];
-        const numericValue = field === "leaveDays" ? parseFloat(value) : parseInt(value, 10);
-        updated[index] = { ...updated[index], [field]: value === "" ? "" : isNaN(numericValue) ? 0 : numericValue };
+        if (field === "leaveDays") {
+            updated[index] = {
+                ...updated[index],
+                leaveDays: inputValue === "" ? "" : inputValue,
+            };
+        } else {
+            const numericValue = parseInt(inputValue, 10);
+            updated[index] = {
+                ...updated[index],
+                applyBeforeDays:
+                    inputValue === "" ? "" : isNaN(numericValue) ? 0 : numericValue,
+            };
+        }
         advanceNoticeDaysRef.current = updated;
         leaveTypeFormik.setFieldValue("advanceNoticeDays", updated);
         if (modalSubmitAttempted) {
@@ -752,6 +787,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                             <RequiredLabel>{t("leavePolicy1.policy_name")}</RequiredLabel>
                             <Input
                                 name="policyName"
+                                className="text-md"
                                 placeholder={t("leavePolicy1.enter_policy_name")}
                                 value={policyFormik.values.policyName}
                                 onChange={policyFormik.handleChange}
@@ -774,7 +810,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                     await checkLeaveYearType(value);
                                 }}
                             >
-                                <SelectTrigger className="input-class">
+                                <SelectTrigger className="input-class text-md">
                                     {yearTypeCheckLoading ? (
                                         <span className="flex items-center gap-2 text-muted-foreground">
                                             {t("common.loading") || "Loading..."}
@@ -802,7 +838,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                         {showFinancialDatePickers && (
                             <>
                                 <div>
-                                    <Label>{t("leavePolicy1.financial_year_start")}</Label>
+                                    <FieldLabel>{t("leavePolicy1.financial_year_start")}</FieldLabel>
                                     <AdvanceDatePicker
                                         date={policyFormik.values.financialYearStart}
                                         minDate={new Date(new Date().getFullYear(), 0, 1)}
@@ -818,8 +854,8 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                 </div>
                                 {policyFormik.values.financialYearStart && (
                                     <div>
-                                        <Label>{t("leavePolicy1.financial_year_end")}</Label>
-                                        <Input value={financialYearEnd} disabled readOnly />
+                                        <FieldLabel>{t("leavePolicy1.financial_year_end")}</FieldLabel>
+                                        <Input className="text-md" value={financialYearEnd} disabled readOnly />
                                     </div>
                                 )}
                             </>
@@ -972,7 +1008,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                     )}
 
                     <div className="mt-6">
-                        <Button type="button" onClick={handleSavePolicy} disabled={btnLoading || yearTypeExists || yearTypeCheckLoading}>
+                        <Button type="button" onClick={handleSavePolicy} disabled={btnLoading || yearTypeExists || yearTypeCheckLoading || leaveTypes.length === 0}>
                             {btnLoading ? (
                                 <>
                                     <Loader className="h-4 w-4 mr-2 animate-spin" />
@@ -1006,6 +1042,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                         <RequiredLabel>{t("leavePolicy1.leave_name")}</RequiredLabel>
                                         <Input
                                             name="leaveName"
+                                            className="text-md"
                                             placeholder={t("leavePolicy1.enter_leave_name")}
                                             value={leaveTypeFormik.values.leaveName}
                                             onChange={(e) => handleFieldChange("leaveName", e.target.value)}
@@ -1017,6 +1054,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                         <RequiredLabel>{t("leavePolicy1.leave_code")}</RequiredLabel>
                                         <Input
                                             name="leaveCode"
+                                            className="text-md"
                                             maxLength={10}
                                             placeholder={t("leavePolicy1.enter_leave_code")}
                                             value={leaveTypeFormik.values.leaveCode}
@@ -1045,7 +1083,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                                 );
                                             }}
                                         >
-                                            <SelectTrigger className="input-class">
+                                            <SelectTrigger className="input-class text-md">
                                                 <SelectValue placeholder={t("leavePolicy1.select_paid_type")} />
                                             </SelectTrigger>
                                             <SelectContent>
@@ -1065,6 +1103,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                         <RequiredLabel>{t("leavePolicy1.eligible_after_days")}</RequiredLabel>
                                         <Input
                                             name="eligibleAfterDays"
+                                            className="text-md"
                                             type="number"
                                             min={0}
                                             max={732}
@@ -1084,6 +1123,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                         <RequiredLabel>{t("leavePolicy1.number_of_days_per_year")}</RequiredLabel>
                                         <Input
                                             name="numberOfDaysPerYear"
+                                            className="text-md"
                                             type="number"
                                             min={1}
                                             max={100}
@@ -1100,9 +1140,10 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                         />
                                     </div>
                                     <div>
-                                        <Label>{t("leavePolicy1.carry_forward_days")}</Label>
+                                        <FieldLabel>{t("leavePolicy1.carry_forward_days")}</FieldLabel>
                                         <Input
                                             name="carryForwardDays"
+                                            className="text-md"
                                             type="number"
                                             min={0}
                                             step={1}
@@ -1131,7 +1172,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                                 handleSelectFieldChange("medicalDocumentRequired", value === "yes");
                                             }}
                                         >
-                                            <SelectTrigger className="input-class">
+                                            <SelectTrigger className="input-class text-md">
                                                 <SelectValue placeholder={t("leavePolicy1.select_yes_or_no")} />
                                             </SelectTrigger>
                                             <SelectContent>
@@ -1159,7 +1200,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                             }
                                             onValueChange={handleAdvanceNoticeSelectChange}
                                         >
-                                            <SelectTrigger className="input-class">
+                                            <SelectTrigger className="input-class text-md">
                                                 <SelectValue placeholder={t("leavePolicy1.select_yes_or_no")} />
                                             </SelectTrigger>
                                             <SelectContent>
@@ -1179,16 +1220,14 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
 
                                 {leaveTypeFormik.values.advanceNoticeRequired && (
                                     <div className="space-y-3 pb-2">
-                                        <Label>{t("leavePolicy1.notice_days_heading")}</Label>
+                                        <FieldLabel>{t("leavePolicy1.notice_days_heading")}</FieldLabel>
                                         {leaveTypeFormik.values.advanceNoticeDays.map((rule, index) => (
                                             <div key={index} className="flex items-start gap-2">
                                                 <div className="flex-1 min-w-0">
                                                     <Input
-                                                        type="number"
-                                                        min={0.5}
-                                                        max={366}
-                                                        step={0.5}
-                                                        className="w-full"
+                                                        type="text"
+                                                        inputMode="decimal"
+                                                        className="w-full text-md"
                                                         placeholder={t("leavePolicy1.enter_leave_days")}
                                                         value={rule.leaveDays}
                                                         onChange={(e) =>
@@ -1207,7 +1246,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                                         min={1}
                                                         max={366}
                                                         step={1}
-                                                        className="w-full"
+                                                        className="w-full text-md"
                                                         placeholder={t("leavePolicy1.enter_apply_before_days")}
                                                         value={rule.applyBeforeDays}
                                                         onChange={(e) =>

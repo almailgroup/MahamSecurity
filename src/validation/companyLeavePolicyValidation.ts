@@ -35,7 +35,7 @@ export const leavePolicyValidationSchema = (t: (key: string) => string) =>
                 },
                 z
                     .string({ required_error: t("leavePolicy1.policy_name_required") })
-                    .min(2, { message: t("leavePolicy1.policy_name_required") })
+                    .min(2, { message: t("leavePolicy1.policy_name_min") })
                     .max(100, { message: t("leavePolicy1.policy_name_required") })
             ),
             leaveYearType: z.preprocess(
