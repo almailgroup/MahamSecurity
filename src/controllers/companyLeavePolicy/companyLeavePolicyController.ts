@@ -11,6 +11,10 @@ import {
 } from "../../utils/handler/responseHandler";
 import { throwError } from "../../utils/handler/errorHandler";
 import { getCompanyId } from "../../utils/helper/userHelper";
+import {
+    buildCompanyLeaveTypeCreatePayload,
+    createCompanyLeaveType,
+} from "../../utils/helper/companyLeavePolicyHelper";
 import AppStatic from "../../utils/common/AppStatic";
 import { CompanyLeavePaidType, CompanyLeaveTypeStatus, CompanyLeaveYearType } from "../../utils/enum";
 
@@ -131,36 +135,9 @@ async function createPolicy(req: Request, res: Response) {
         );
 
         const createdLeaveTypes = await CompanyLeaveType.insertMany(
-            leaveTypes.map((leaveType) => {
-                const isAdvanceNoticeRequired =
-                    leaveType.advanceNoticeRequired === true ||
-                    leaveType.advanceNoticeRequired === "true";
-                return {
-                    companyId: companyObjectId,
-                    policyId: policy._id,
-                    leaveName: String(leaveType.leaveName).trim(),
-                    leaveCode: String(leaveType.leaveCode).trim().toUpperCase(),
-                    leaveType: Number(leaveType.leaveType),
-                    status: CompanyLeaveTypeStatus.ACTIVE,
-                    eligibleAfterDays: Number(
-                        leaveType.eligibleAfterDays ?? leaveType.eligibleAfterMonths
-                    ),
-                    numberOfDaysPerYear: Number(
-                        leaveType.numberOfDaysPerYear ?? leaveType.daysPerYear
-                    ),
-                    carryForwardDays:
-                        leaveType.carryForwardDays !== undefined
-                            ? Number(leaveType.carryForwardDays)
-                            : 0,
-                    medicalDocumentRequired:
-                        leaveType.medicalDocumentRequired === true ||
-                        leaveType.medicalDocumentRequired === "true",
-                    advanceNoticeRequired: isAdvanceNoticeRequired,
-                    advanceNoticeDays: isAdvanceNoticeRequired
-                        ? (leaveType.advanceNoticeDays as unknown[]) || []
-                        : [],
-                };
-            }),
+            leaveTypes.map((leaveType) =>
+                buildCompanyLeaveTypeCreatePayload(companyObjectId, policy._id, leaveType)
+            ),
             { session }
         );
 
@@ -586,48 +563,21 @@ async function createLeaveType(req: Request, res: Response) {
             advanceNoticeDays,
         } = req.body;
 
-        const normalizedName = String(leaveName ?? "").trim().toLowerCase();
-        const normalizedCode = String(leaveCode ?? "").trim().toUpperCase();
-
-        const duplicate = await CompanyLeaveType.findOne({
-            policyId: policyObjectId,
-            $or: [
-                { leaveName: { $regex: `^${normalizedName}$`, $options: "i" } },
-                { leaveCode: normalizedCode },
-            ],
-        });
-
-        if (duplicate) {
-            const isDuplicateName =
-                duplicate.leaveName.trim().toLowerCase() === normalizedName;
-            return throwError(
-                isDuplicateName
-                    ? "leavePolicy1.leave_name_duplicate"
-                    : "leavePolicy1.leave_code_duplicate",
-                StatusCodes.CONFLICT
-            );
-        }
-
-        const isAdvanceRequired =
-            advanceNoticeRequired === true || advanceNoticeRequired === "true";
-
-        const leaveType = await CompanyLeaveType.create({
-            companyId: companyObjectId,
-            policyId: policyObjectId,
-            leaveName: String(leaveName).trim(),
-            leaveCode: String(leaveCode).trim().toUpperCase(),
-            leaveType: Number(paidType) as CompanyLeavePaidType,
-            status: CompanyLeaveTypeStatus.ACTIVE,
-            eligibleAfterDays: Number(eligibleAfterDays),
-            numberOfDaysPerYear: Number(numberOfDaysPerYear),
-            carryForwardDays: Number(carryForwardDays ?? 0),
-            medicalDocumentRequired:
-                medicalDocumentRequired === true || medicalDocumentRequired === "true",
-            advanceNoticeRequired: isAdvanceRequired,
-            advanceNoticeDays: isAdvanceRequired
-                ? (advanceNoticeDays as { leaveDays: number; applyBeforeDays: number }[]) ?? []
-                : [],
-        });
+        const leaveType = await createCompanyLeaveType(
+            companyObjectId,
+            policyObjectId,
+            {
+                leaveName,
+                leaveCode,
+                leaveType: paidType,
+                eligibleAfterDays,
+                numberOfDaysPerYear,
+                carryForwardDays,
+                medicalDocumentRequired,
+                advanceNoticeRequired,
+                advanceNoticeDays,
+            }
+        );
 
         return await prepareSuccessResponse(
             StatusCodes.CREATED,
