@@ -555,7 +555,7 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
                                 {t("leavePolicy1.view_notice_rules")} — {selectedNoticeLeaveType.leaveName}
                             </DialogTitle>
                         </DialogHeader>
-                        <div className="px-6 pb-6">
+                        <div className="px-6 pb-6 pt-4">
                             {(selectedNoticeLeaveType.advanceNoticeDays ?? []).length > 0 ? (
                                 <div className="border border-border rounded-lg overflow-hidden">
                                     <div className="grid grid-cols-2 gap-4 bg-muted/40 px-4 py-3 text-sm font-semibold text-muted-foreground">
