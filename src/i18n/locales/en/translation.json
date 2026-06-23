@@ -2239,7 +2239,19 @@
     "title_max": "Title must not exceed 200 characters",
     "description_required": "Description is required",
     "description_min": "Description must be at least 5 characters",
-    "description_max": "Description must not exceed 2000 characters"
+    "description_max": "Description must not exceed 2000 characters",
+    "edit_note": "Edit Note",
+    "edit_site_note": "Edit Site Note",
+    "edit_company_note": "Edit Company Note",
+    "edit_admin_note": "Edit Admin Note",
+    "edit_success": "Note updated successfully.",
+    "delete_success": "Note deleted successfully.",
+    "delete_confirm": "Are you sure you want to delete this note?",
+    "delete_title": "Delete Note",
+    "admin_name": "Admin Name",
+    "guard_name": "Guard Name",
+    "site_name": "Site Name",
+    "company_name": "Company Name"
   },
   "incident_report": {
     "incident_reports": "Incident Reports",

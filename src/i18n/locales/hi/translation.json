@@ -2238,7 +2238,19 @@
     "title_max": "शीर्षक 200 अक्षरों से अधिक नहीं हो सकता",
     "description_required": "विवरण आवश्यक है",
     "description_min": "विवरण कम से कम 5 अक्षर का होना चाहिए",
-    "description_max": "विवरण 2000 अक्षरों से अधिक नहीं हो सकता"
+    "description_max": "विवरण 2000 अक्षरों से अधिक नहीं हो सकता",
+    "edit_note": "नोट संपादित करें",
+    "edit_site_note": "साइट नोट संपादित करें",
+    "edit_company_note": "कंपनी नोट संपादित करें",
+    "edit_admin_note": "व्यवस्थापक नोट संपादित करें",
+    "edit_success": "नोट सफलतापूर्वक अपडेट किया गया।",
+    "delete_success": "नोट सफलतापूर्वक हटा दिया गया।",
+    "delete_confirm": "क्या आप वाकई इस नोट को हटाना चाहते हैं?",
+    "delete_title": "नोट हटाएं",
+    "admin_name": "व्यवस्थापक का नाम",
+    "guard_name": "गार्ड का नाम",
+    "site_name": "साइट का नाम",
+    "company_name": "कंपनी का नाम"
   },
   "incident_report": {
     "incident_reports": "घटना रिपोर्ट",

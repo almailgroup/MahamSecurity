@@ -2239,7 +2239,19 @@
     "title_max": "يجب ألا يتجاوز العنوان 200 حرف",
     "description_required": "الوصف مطلوب",
     "description_min": "يجب أن يكون الوصف على الأقل 5 أحرف",
-    "description_max": "يجب ألا يتجاوز الوصف 2000 حرف"
+    "description_max": "يجب ألا يتجاوز الوصف 2000 حرف",
+    "edit_note": "تعديل الملاحظة",
+    "edit_site_note": "تعديل ملاحظة الموقع",
+    "edit_company_note": "تعديل ملاحظة الشركة",
+    "edit_admin_note": "تعديل ملاحظة المسؤول",
+    "edit_success": "تم تحديث الملاحظة بنجاح.",
+    "delete_success": "تم حذف الملاحظة بنجاح.",
+    "delete_confirm": "هل أنت متأكد أنك تريد حذف هذه الملاحظة؟",
+    "delete_title": "حذف الملاحظة",
+    "admin_name": "اسم المشرف",
+    "guard_name": "اسم الحارس",
+    "site_name": "اسم الموقع",
+    "company_name": "اسم الشركة"
   },
   "incident_report": {
     "incident_reports": "تقارير الحوادث",

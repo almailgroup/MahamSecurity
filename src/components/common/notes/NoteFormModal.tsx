@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import FileUploader from "@/components/ui/FileUploader";
 import { cn } from "@/lib/utils";
-import { addNoteApi } from "@/actions/authAction";
+import { addNoteApi, type AddNotePayload } from "@/actions/authAction";
 import { UserType } from "@/actions/clientCommon";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { EmployeeNoteValidationSchema } from "@/validation/validations";
@@ -18,6 +18,13 @@ import { uploadS3File } from "@/helpers/uploadImageHelper";
 import { IncidentReportFormDocuments } from "@/components/common/incident-report/incidentReportDocuments";
 
 export const NOTE_FORM_ID = "note-form";
+
+interface EditNoteData {
+    _id: string;
+    title: string;
+    description: string;
+    document?: any[];
+}
 
 interface NoteFormModalProps {
     open: boolean;
@@ -29,6 +36,7 @@ interface NoteFormModalProps {
     userType?: number;
     t: (key: string) => string;
     onSuccess: () => void;
+    editNote?: EditNoteData | null;
 }
 
 const FIELD_ERROR_CLASS = "text-red-600 text-md mt-1";
@@ -38,6 +46,33 @@ const getAddButtonLabelKey = (noteApiUserType: number): string => {
     if (noteApiUserType === UserType.COMPANY) return "notes.add_company_note";
     if (noteApiUserType === UserType.ADMIN) return "notes.add_admin_note";
     return "notes.add_note";
+};
+
+const getEditButtonLabelKey = (noteApiUserType: number): string => {
+    if (noteApiUserType === UserType.SITES) return "notes.edit_site_note";
+    if (noteApiUserType === UserType.COMPANY) return "notes.edit_company_note";
+    if (noteApiUserType === UserType.ADMIN) return "notes.edit_admin_note";
+    return "notes.edit_note";
+};
+
+// normalize existing document from API into form-compatible shape
+const normalizeExistingDoc = (doc: any) => {
+    const fileUrl = doc.fileUrl || doc.url || "";
+    const resolvedPath = doc.path?.startsWith("http")
+        ? doc.path
+        : fileUrl
+          ? fileUrl  // keep as S3 key, displayPath in IncidentReportFormDocuments handles BASE_URL prefix
+          : "";
+    return {
+        _id: doc._id,
+        name: doc.name || "",
+        size: doc.size || 0,
+        type: doc.type || doc.fileType || "",
+        path: resolvedPath,
+        fileUrl: doc.fileUrl || doc.url || "",
+        url: doc.url || doc.fileUrl || "",
+        thumbnail: null,
+    };
 };
 
 export const NoteFormModal = ({
@@ -50,8 +85,10 @@ export const NoteFormModal = ({
     userType,
     t,
     onSuccess,
+    editNote,
 }: NoteFormModalProps) => {
     const [btnLoading, setBtnLoading] = useState(false);
+    const isEditMode = Boolean(editNote?._id);
     const validationSchema = useMemo(() => EmployeeNoteValidationSchema(t), [t]);
 
     const formik = useFormik({
@@ -65,20 +102,26 @@ export const NoteFormModal = ({
             setBtnLoading(true);
 
             try {
-                let uploadedFileObjects: any[] = [];
-                const newFiles = values.document.filter((item: any) => item.file && item.file instanceof File);
-                const filesToUpload = newFiles.map((item: any) => item.file);
+                // separate new files from already-uploaded ones
+                const existingDocs = values.document.filter(
+                    (item: any) => !(item.file instanceof File)
+                );
+                const newFiles = values.document
+                    .filter((item: any) => item.file instanceof File)
+                    .map((item: any) => item.file);
 
-                if (filesToUpload.length > 0) {
+                let uploadedFileObjects: any[] = [];
+
+                if (newFiles.length > 0) {
                     try {
-                        const uploadedFiles = await uploadS3File(filesToUpload, "document");
+                        const uploadedFiles = await uploadS3File(newFiles, "document");
                         uploadedFileObjects = uploadedFiles.map((uploaded: any, index: number) => ({
-                            name: filesToUpload[index].name,
+                            name: newFiles[index].name,
                             description: "",
-                            type: filesToUpload[index].type,
+                            type: newFiles[index].type,
                             fileUrl: uploaded.path,
                             url: uploaded.path,
-                            size: filesToUpload[index].size,
+                            size: newFiles[index].size,
                         }));
                     } catch (uploadError: any) {
                         toast.error(uploadError.message || t("common.failed_to_upload"));
@@ -87,16 +130,32 @@ export const NoteFormModal = ({
                     }
                 }
 
-                const payload = {
+                // merge existing + newly uploaded docs
+                const allDocuments = [
+                    ...existingDocs.map((d: any) => ({
+                        _id: d._id,
+                        name: d.name,
+                        description: "",
+                        type: d.type,
+                        fileUrl: d.fileUrl || d.url,
+                        url: d.url || d.fileUrl,
+                        size: d.size,
+                    })),
+                    ...uploadedFileObjects,
+                ];
+
+                const payload: AddNotePayload = {
                     title: values.title.trim(),
                     description: values.description.trim(),
                     noteType: noteApiUserType,
                     createdByType: userType ?? UserType.COMPANY,
                     createdById: userId,
-                    document: uploadedFileObjects,
+                    document: allDocuments,
                     isDeleted: 0,
                     ...(siteId ? { siteId } : {}),
                     ...(companyId ? { companyId } : {}),
+                    // noteId pass only for edit - server updates existing record
+                    ...(isEditMode && editNote?._id ? { noteId: editNote._id } : {}),
                 };
 
                 const response = await addNoteApi(payload);
@@ -107,7 +166,7 @@ export const NoteFormModal = ({
                     return;
                 }
 
-                toast.success(t("notes.add_success"));
+                toast.success(isEditMode ? t("notes.edit_success") : t("notes.add_success"));
                 resetForm();
                 onSuccess();
                 close();
@@ -117,11 +176,18 @@ export const NoteFormModal = ({
         },
     });
 
+    // populate form when editNote changes
     useEffect(() => {
-        if (!open) {
+        if (open && editNote) {
+            formik.setValues({
+                title: editNote.title || "",
+                description: editNote.description || "",
+                document: (editNote.document || []).map(normalizeExistingDoc),
+            });
+        } else if (!open) {
             formik.resetForm();
         }
-    }, [open]);
+    }, [open, editNote]);
 
     const handleFileChange = (files: File[]) => {
         if (files.length === 0) return;
@@ -173,6 +239,10 @@ export const NoteFormModal = ({
         return null;
     }
 
+    const titleKey = isEditMode
+        ? getEditButtonLabelKey(noteApiUserType)
+        : getAddButtonLabelKey(noteApiUserType);
+
     return (
         <Dialog open={open} onOpenChange={close}>
             <DialogContent className="max-h-[100dvh] sm:max-h-[90vh] flex flex-col overflow-hidden p-0 sm:max-w-lg">
@@ -180,7 +250,7 @@ export const NoteFormModal = ({
                     <Button variant="ghost" size="icon-sm" onClick={close} className="-ml-1">
                         <ChevronLeft size={20} />
                     </Button>
-                    <span className="font-bold text-lg">{t(getAddButtonLabelKey(noteApiUserType))}</span>
+                    <span className="font-bold text-lg">{t(titleKey)}</span>
                     <div className="w-8" />
                 </div>
 
@@ -260,7 +330,7 @@ export const NoteFormModal = ({
                                 {t("common.submit")}
                             </>
                         ) : (
-                            t(getAddButtonLabelKey(noteApiUserType))
+                            t(titleKey)
                         )}
                     </Button>
                 </div>

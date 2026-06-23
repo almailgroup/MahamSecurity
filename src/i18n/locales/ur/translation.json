@@ -2239,7 +2239,19 @@
     "title_max": "عنوان 200 حروف سے زیادہ نہیں ہو سکتا",
     "description_required": "تفصیل درکار ہے",
     "description_min": "تفصیل کم از کم 5 حروف کی ہونی چاہیے",
-    "description_max": "تفصیل 2000 حروف سے زیادہ نہیں ہو سکتی"
+    "description_max": "تفصیل 2000 حروف سے زیادہ نہیں ہو سکتی",
+    "edit_note": "نوٹ میں ترمیم کریں",
+    "edit_site_note": "سائٹ نوٹ میں ترمیم کریں",
+    "edit_company_note": "کمپنی نوٹ میں ترمیم کریں",
+    "edit_admin_note": "ایڈمن نوٹ میں ترمیم کریں",
+    "edit_success": "نوٹ کامیابی سے اپ ڈیٹ ہو گیا۔",
+    "delete_success": "نوٹ کامیابی سے حذف ہو گیا۔",
+    "delete_confirm": "کیا آپ واقعی اس نوٹ کو حذف کرنا چاہتے ہیں؟",
+    "delete_title": "نوٹ حذف کریں",
+    "admin_name": "ایڈمن کا نام",
+    "guard_name": "گارڈ کا نام",
+    "site_name": "سائٹ کا نام",
+    "company_name": "کمپنی کا نام"
   },
   "incident_report": {
     "incident_reports": "واقعات کی رپورٹس",
