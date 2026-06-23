@@ -66,7 +66,7 @@ const companyLeavePolicyRoutesArray: RouteProps[] = [
     },
     {
         method: "put",
-        path: " ",
+        path: "/company-update-leave-type",
         handler: companyLeavePolicyController.updateLeaveType,
         validation: validation("updateLeaveTypeValidator"),
         middleware: [

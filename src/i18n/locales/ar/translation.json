@@ -855,6 +855,7 @@
     "confirm_no": "رجوع",
     "policy_created": "تم إنشاء سياسة الإجازات بنجاح",
     "leave_type_created": "تمت إضافة نوع الإجازة بنجاح",
+    "leave_type_updated": "تم تحديث نوع الإجازة بنجاح",
     "policy_name_required": "اسم السياسة مطلوب",
     "leave_year_type_required": "نوع سنة الإجازة مطلوب",
     "financial_year_start_required": "تاريخ البداية مطلوب للسنة المالية",

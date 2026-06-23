@@ -800,6 +800,9 @@
     "Leave_policy_not_found": "Urlaubsrichtlinie nicht gefunden.",
     "Leave_policy_retrieved": "Urlaubsrichtlinie erfolgreich abgerufen."
   },
+  "leavePolicy1": {
+    "leave_type_updated": "Urlaubstyp erfolgreich aktualisiert"
+  },
   "leaveSetting": {
     "Missing_required_fields": "Urlaubstyp ist erforderlich.",
     "Leave_setting_created": "Urlaubseinstellung wurde erfolgreich erstellt.",
