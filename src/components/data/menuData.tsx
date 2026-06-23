@@ -513,7 +513,7 @@ export function useMenuList(pathname: string): Group[] {
             {
               href: `${webUser}/task`,
               label: t("task.task"),
-              active: pathname.includes("/task"),
+              active: pathname.includes("/task") && !pathname.includes("/guard-task"),
               icon: <ListTodo className="size-5" />,
               submenus: [],
             },
@@ -840,11 +840,22 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: `${webUser}/guard-task`,
+              href: "",
               label: t("task.task"),
-              active: pathname.includes("/task-detail") || pathname.includes("/guard-task"),
+              active: pathname.includes("/task-detail") || pathname.includes("/guard-task") || pathname.includes("/task"),
               icon: <TaskIcon className="size-5" />,
-              submenus: [],
+              submenus: [
+                {
+                  href: `/${lng}/${webUser}/guard-task`,
+                  label: t("task.site_task") || "Site Task",
+                  active: pathname.includes("/guard-task"),
+                },
+                {
+                  href: `/${lng}/${webUser}/task?userType=5`,
+                  label: t("task.employee_task") || "Employee Task",
+                  active: (pathname.includes("/task") && searchParams?.get("userType") === "5") || pathname.includes("/task-details"),
+                },
+              ],
             },
           ],
         },

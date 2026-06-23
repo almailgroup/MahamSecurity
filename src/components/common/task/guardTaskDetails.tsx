@@ -32,6 +32,8 @@ type task = {
     guard?: {
         name: string;
     };
+    task?: any;
+    userType?: number;
 };
 
 const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
@@ -66,6 +68,18 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
         2: "lightPrimary", // In Progress
         3: "lightSuccess", // Completed
         4: "lightDanger", // Canceled
+    };
+
+    const APPROVAL_STATUS_LABELS: Record<number, string> = {
+        0: t("task.approval_pending"),
+        1: t("task.approval_approved"),
+        2: t("task.approval_rejected"),
+    } as const;
+
+    const APPROVAL_BADGE_VARIANTS: Record<number, "lightWarning" | "lightSuccess" | "lightDanger"> = {
+        0: "lightWarning",  // Pending
+        1: "lightSuccess",  // Approved
+        2: "lightDanger",   // Rejected
     };
 
     const {
@@ -177,8 +191,8 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
             accessorKey: "type",
             header: t("task.type"),
             cell: ({ row }) => {
-                const type = row.original.type;
-                const typeLabel = type === 1 ? "Daily" : type === 2 ? "Weekly" : "Unknown";
+                const type = Number(row.original.type);
+                const typeLabel = type === 1 ? t("task.daily") : type === 2 ? t("task.weekly") : type === 3 ? t("task.one_time") : "Unknown";
                 return <div>{typeLabel}</div>;
             },
         },
@@ -207,6 +221,19 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
                 return (
                     <Badge variant={(STATUS_BADGE_VARIANTS[status] as BadgeProps["variant"]) ?? "default"}>
                         {STATUS_LABELS[status] ?? "Unknown"}
+                    </Badge>
+                );
+            },
+        },
+        {
+            accessorKey: "isApproved",
+            header: t("task.approval_status"),
+            cell: ({ row }) => {
+                const data: any = row.original;
+                const isApproved = data?.isApproved ?? 0;
+                return (
+                    <Badge variant={(APPROVAL_BADGE_VARIANTS[isApproved] as BadgeProps["variant"]) ?? "default"}>
+                        {APPROVAL_STATUS_LABELS[isApproved] ?? t("task.approval_pending")}
                     </Badge>
                 );
             },

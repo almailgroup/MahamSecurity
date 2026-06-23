@@ -36,7 +36,12 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({ notificatio
     const senderName = notification?.sender?.name || "Someone";
     const taskTitle = notification?.scheduledTask?.task?.title || "Unnamed Task";
     const taskDescription = notification?.scheduledTask?.task?.description || "Unnamed Task";
-    const guardName = notification?.scheduledTask?.guard?.name || notification?.leaves?.guard?.name || "Unknown";
+    
+    const assigneeName = notification?.scheduledTask?.guard?.name || 
+                         notification?.scheduledTask?.site?.name || 
+                         notification?.leaves?.guard?.name || 
+                         "Unknown";
+    
     const message = notification?.message || "";
 
     switch (notification.notificationType) {
@@ -50,7 +55,7 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({ notificatio
         return t("notification.taskScheduled", {
           sender: senderName,
           title: taskTitle,
-          guard: guardName,
+          guard: assigneeName,
           description: taskDescription,
           date: schedulingDate,
         });
@@ -59,7 +64,7 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({ notificatio
       case NotificationType.TASK_STATUS_UPDATE: {
         const statusCode = notification?.taskStatus || notification?.scheduledTask?.status;
         const statusText = taskStatusMap[statusCode] || "Updated";
-        return t("notification.taskUpdated", { title: taskTitle, status: statusText, guard: guardName });
+        return t("notification.taskUpdated", { title: taskTitle, status: statusText, guard: assigneeName });
       }
 
       case NotificationType.LEAVE_APPLIED: {
@@ -71,14 +76,14 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({ notificatio
 
       case NotificationType.APPROVE_LEAVE: {
         return t("notification.leaveApproved", {
-          guard: guardName,
+          guard: assigneeName,
           approver: notification?.leaves?.approvedBy?.name || "someone",
         });
       }
 
       case NotificationType.REJECT_LEAVE: {
         return t("notification.leaveRejected", {
-          guard: guardName,
+          guard: assigneeName,
           approver: notification?.leaves?.approvedBy?.name || "someone",
         });
       }
@@ -187,7 +192,8 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({ notificatio
       case NotificationType.PROFILE_UPDATE_REQUESTED:
       case NotificationType.PROFILE_UPDATE_APPROVED:
       case NotificationType.PROFILE_UPDATE_REJECTED:
-      case NotificationType.PROFILE_UPDATE_ESCALATED: {
+      case NotificationType.PROFILE_UPDATE_ESCALATED:
+      case NotificationType.TASK_REMINDER: {
         return notification?.message || "";
       }
 

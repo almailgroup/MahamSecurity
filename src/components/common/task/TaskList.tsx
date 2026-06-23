@@ -13,13 +13,15 @@ import ImagePreviewModal from "../ImagePreviewModal";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
 import moment from "moment";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { UserType } from "@/actions/clientCommon";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { Badge } from "@/components/ui/badge";
-import { convertToArabicNumerals } from "@/utils/numeralUtils";
+import { convertToArabicNumerals, convertToEnglishNumerals } from "@/utils/numeralUtils";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import DatePickerRange from "@/components/ui/DatePicker";
 
 type task = {
     _id: string;
@@ -31,6 +33,7 @@ type task = {
     guard?: {
         name: string;
     };
+    priority?: number;
 };
 
 const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
@@ -46,11 +49,19 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const [imagePreviewLink, setImagePreviewLink] = useState<string | undefined>("");
     const [statusFilter, setStatusFilter] = useState<string>("all");
     const [isInstructionModalOpen, setIsInstructionModalOpen] = useState(false);
+    const [filterUserType, setFilterUserType] = useState<string>("");
+    const [filterStatus, setFilterStatus] = useState<string>("");
+    const [filterType, setFilterType] = useState<string>("");
+    const [startDate, setStartDate] = useState<Date | null>(null);
+    const [endDate, setEndDate] = useState<Date | null>(null);
     const router = useRouter();
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
     const companyTimezone = adminData?.attendanceTimezone ?? "";
+
+    const searchParams = useSearchParams();
+    const userType = searchParams?.get("userType") || "";
 
     const {
         data: taskData,
@@ -59,8 +70,8 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
         refetch,
     } = useQuery(
         useMemo(
-            () => ["task-list", searchText, currentPage, limit, statusFilter],
-            [searchText, currentPage, limit, statusFilter]
+            () => ["task-list", searchText, currentPage, limit, statusFilter, userType, filterUserType, filterStatus, filterType, endDate],
+            [searchText, currentPage, limit, statusFilter, userType, filterUserType, filterStatus, filterType, endDate]
         ),
         async () => {
             const params = {
@@ -68,6 +79,11 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 page: currentPage,
                 limit,
                 isActive: statusFilter,
+                userType: filterUserType || userType || undefined,
+                type: filterType || undefined,
+                status: filterStatus || undefined,
+                startDate: startDate ? convertToEnglishNumerals(startDate.toString(), lng) : undefined,
+                endDate: endDate ? convertToEnglishNumerals(endDate.toString(), lng) : undefined,
             };
             const response = await getTaskList(params);
             setTotal(response.meta.total);
@@ -191,7 +207,7 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                     if (response.status == 2) {
                         Swal.fire(t("common.error"), `${response.error.error}` || t("common.failedToDelete"), "error");
                     } else {
-                        Swal.fire("Success", `${data.title} Task deleted successfully`, "success");
+                        Swal.fire(t("common.success"), `${data.title} ${t("task.deleteSuccess") || "Task deleted successfully"}`, "success");
                         return true;
                     }
                 } catch (error: any) {
@@ -244,14 +260,30 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
             accessorKey: "type",
             header: t("task.type"),
             cell: ({ row }) => {
-                const type = row.original.type;
-                const typeLabel = type === 1 ? "Daily" : type === 2 ? "Weekly" : "Unknown";
+                const type = Number(row.original.type);
+                const typeLabel = type === 1 ? t("task.daily") : type === 2 ? t("task.weekly") : type === 3 ? t("task.one_time") : "Unknown";
                 return <div>{typeLabel}</div>;
             },
         },
         {
             accessorKey: "title",
             header: t("task.title"),
+        },
+        {
+            accessorKey: "priority",
+            header: t("task.priority"),
+            cell: ({ row }) => {
+                const data: any = row.original;
+                const priority = data.priority;
+                const getPriorityLabel = (p: any) => {
+                    const num = Number(p);
+                    if (num === 1) return t("task.low");
+                    if (num === 3) return t("task.high");
+                    if (num === 4) return t("task.urgent");
+                    return t("task.medium");
+                };
+                return <div>{getPriorityLabel(priority)}</div>;
+            },
         },
         {
             accessorKey: "startDate",
@@ -290,7 +322,7 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                 </TooltipContent>
                             </Tooltip>
                             {guardStatus == 1 &&
-                                ([UserType.COMPANY].includes(adminData.userType) ||
+                                ([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
                                     ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                         permissions.includes("task_main_update"))) && (
                                     <>
@@ -312,12 +344,12 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                         )}
                                     </>
                                 )}
-                            {([UserType.COMPANY].includes(adminData.userType) ||
+                            {([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
                                 ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                     permissions.includes("task_main_delete"))) && (
                                     <>
                                         {/* {moment.utc(row.original.startDate).local().isAfter(moment(), "day") && ( */}
-                                            {moment.utc(row.original.startDate).local().isSameOrAfter(moment(), "day") && (
+                                        {moment.utc(row.original.startDate).local().isSameOrAfter(moment(), "day") && (
                                             <Tooltip>
                                                 <TooltipTrigger asChild>
                                                     <Button
@@ -335,7 +367,7 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                         )}
                                     </>
                                 )}
-                            {([UserType.COMPANY].includes(adminData.userType) ||
+                            {([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
                                 ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                     permissions.includes("task_scheduled_list"))) && (
                                     <Tooltip>
@@ -379,29 +411,83 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 showPagination={true}
                 isLoading={isFetching}
                 loadingComponent={<Loading />}
-                // headerFilters={
-                //     < Select
-                //         value={statusFilter}
-                //         onValueChange={(value) => {
-                //             setStatusFilter(value.trim());
-                //             setCurrentPage(1);
-                //         }}
-                //     >
-                //         <SelectTrigger className="input-class text-muted w-[150px]">
-                //             <SelectValue placeholder="Select Status" />
-                //         </SelectTrigger>
-                //         <SelectContent>
-                //             <SelectGroup>
-                //                 <SelectItem value=" ">All</SelectItem>
-                //                 <SelectItem value="1">Active</SelectItem>
-                //                 <SelectItem value="2">Inactive</SelectItem>
-                //             </SelectGroup>
-                //         </SelectContent>
-                //     </Select>
-                // }
+                headerFilters={
+                    <>
+                        {adminData?.userType !== UserType.SITES && (
+                            <Select
+                                value={filterUserType}
+                                onValueChange={(value) => {
+                                    setFilterUserType(value === "all" ? "" : value.trim());
+                                    setCurrentPage(1);
+                                }}
+                            >
+                                <SelectTrigger className="input-class text-muted w-[160px]">
+                                    <SelectValue placeholder={t("task.select_task_for")} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        <SelectItem value="all">{t("common.all")}</SelectItem>
+                                        <SelectItem value="8">{t("task.site_task")}</SelectItem>
+                                        <SelectItem value="5">{t("task.employee_task")}</SelectItem>
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                        )}
+
+                        <Select
+                            value={filterStatus}
+                            onValueChange={(value) => {
+                                setFilterStatus(value === "all" ? "" : value.trim());
+                                setCurrentPage(1);
+                            }}
+                        >
+                            <SelectTrigger className="input-class text-muted w-[160px]">
+                                <SelectValue placeholder={t("common.select_status")} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectItem value="all">{t("common.all")}</SelectItem>
+                                    <SelectItem value="1">{t("common.actived")}</SelectItem>
+                                    <SelectItem value="2">{t("common.inactived")}</SelectItem>
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+
+                        <Select
+                            value={filterType}
+                            onValueChange={(value) => {
+                                setFilterType(value === "all" ? "" : value.trim());
+                                setCurrentPage(1);
+                            }}
+                        >
+                            <SelectTrigger className="input-class text-muted w-[160px]">
+                                <SelectValue placeholder={t("task.select_type")} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectItem value="all">{t("common.all")}</SelectItem>
+                                    <SelectItem value="1">{t("task.daily")}</SelectItem>
+                                    <SelectItem value="2">{t("task.weekly")}</SelectItem>
+                                    <SelectItem value="3">{t("task.one_time")}</SelectItem>
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+
+                        <div>
+                            <DatePickerRange
+                                noMaxDate={true}
+                                startDate={startDate}
+                                endDate={endDate}
+                                setStartDate={setStartDate}
+                                setEndDate={setEndDate}
+                                timezone={companyTimezone}
+                            />
+                        </div>
+                    </>
+                }
                 headerActions={
                     <>
-                        {([UserType.COMPANY].includes(adminData.userType) ||
+                        {([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
                             ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("task_main_add"))) && (
                                 <Button type="button" onClick={() => setTaskModal(true)}>
                                     <Plus className="mr-2 h-4 w-4" />
@@ -428,3 +514,4 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
 };
 
 export default TaskList;
+

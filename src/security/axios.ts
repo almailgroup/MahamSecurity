@@ -167,12 +167,15 @@ const ADMIN_API_URL = {
 
    // Task Module
    taskList: path(BASE_URL, "/task/get-task"),
+   taskActiveSchedules: path(BASE_URL, "/task/active-schedules"),
    addTask: path(BASE_URL, "/task/task-add-update"),
    editTask: path(BASE_URL, "/task/task-add-update"),
    deleteTask: path(BASE_URL, "/task/delete-task"),
    taskDetailsList: path(BASE_URL, "/task/get-task-details"),
    taskDetailsDelete: path(BASE_URL, "/task/delete-scheduled-task"),
    getTaskDetail: path(BASE_URL, "/task/get-scheduled-task"),
+   approveScheduledTask: path(BASE_URL, "/task/approve-scheduled-task"),
+   updateGuardTask: path(BASE_URL, "/task/guard/update-task"),
 
    // Role
    roleList: path(BASE_URL, "/role/list"),

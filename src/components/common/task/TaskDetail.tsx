@@ -5,6 +5,7 @@ import { useQuery } from "react-query";
 import { getTaskDetailList } from "@/actions/taskAction";
 import Loading from "../loader";
 import TaskDetailsModal from "@/modals/TaskDetailsModal";
+import TaskPerformModal from "@/modals/TaskPerformModal";
 import ImagePreviewModal from "../ImagePreviewModal";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
@@ -14,6 +15,11 @@ import DatePickerRange from "@/components/ui/DatePicker";
 import { convertToEnglishNumerals, convertToArabicNumerals } from "@/utils/numeralUtils";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { EyeIcon, CheckCircle, Info } from "lucide-react";
+import TaskModal from "@/modals/TaskModal";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Button } from "@/components/ui/button";
+import { UserType } from "@/actions/clientCommon";
 
 type task = {
     _id: string;
@@ -25,6 +31,8 @@ type task = {
     guard?: {
         name: string;
     };
+    task?: any;
+    userType?: number;
 };
 
 const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
@@ -33,6 +41,9 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
     const companyTimezone = adminData?.attendanceTimezone ?? "";
     const [searchText, setSearchText] = useState("");
     const [taskDetailsModal, setTaskDetailsModal] = useState(false);
+    const [taskPerformModal, setTaskPerformModal] = useState(false);
+    const [baseTaskModal, setBaseTaskModal] = useState(false);
+    const [baseTaskData, setBaseTaskData] = useState(null);
     const [editData, setEditData] = useState(null);
     const [viewMode, setViewMode] = useState(false);
     const [currentPage, setCurrentPage] = useState(1);
@@ -59,7 +70,19 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
         4: "lightDanger", // Canceled
     };
 
-    const { data: taskDetailData, isFetching } = useQuery(
+    const APPROVAL_STATUS_LABELS: Record<number, string> = {
+        0: t("task.approval_pending"),
+        1: t("task.approval_approved"),
+        2: t("task.approval_rejected"),
+    } as const;
+
+    const APPROVAL_BADGE_VARIANTS: Record<number, "lightWarning" | "lightSuccess" | "lightDanger"> = {
+        0: "lightWarning",  // Pending
+        1: "lightSuccess",  // Approved
+        2: "lightDanger",   // Rejected
+    };
+
+    const { data: taskDetailData, isFetching, refetch } = useQuery(
         useMemo(
             () => ["taskdetail-list", searchText, currentPage, limit, filterOption, filterTask, endDate],
             [searchText, currentPage, limit, filterOption, filterTask, endDate]
@@ -98,6 +121,31 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
 
     const totalPages = useMemo(() => Math.ceil(total / limit), [total, limit]);
 
+    const handleViewData = (data: any) => {
+        setTaskDetailsModal(true);
+        setEditData(data);
+        setViewMode(true);
+    };
+
+    const handleViewBaseData = (data: any) => {
+        const baseTask = data?.task ? { ...data.task } : null;
+        if (baseTask && data?.guard) {
+            baseTask.guard = data.guard;
+        }
+        setBaseTaskData(baseTask);
+        setBaseTaskModal(true);
+    };
+
+    const handleBaseModalClose = () => {
+        setBaseTaskModal(false);
+        setBaseTaskData(null);
+    };
+
+    const handlePerformData = (data: any) => {
+        setTaskPerformModal(true);
+        setEditData(data);
+    };
+
     const handlePageChange = (page: number) => {
         setCurrentPage(page);
     };
@@ -120,6 +168,14 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
             ),
         },
         {
+            accessorKey: "task.title",
+            header: t("task.title") || "Task Title",
+            cell: ({ row }) => {
+                const title = row.original?.task?.title || "-";
+                return <div>{title}</div>;
+            }
+        },
+        {
             accessorKey: "guard.name",
             header: t("task.guard_name"),
         },
@@ -127,8 +183,8 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
             accessorKey: "type",
             header: t("task.type"),
             cell: ({ row }) => {
-                const type = row.original.type;
-                const typeLabel = type === 1 ? "Daily" : type === 2 ? "Weekly" : "Unknown";
+                const type = Number(row.original.type);
+                const typeLabel = type === 1 ? t("task.daily") : type === 2 ? t("task.weekly") : type === 3 ? t("task.one_time") : "Unknown";
                 return <div>{typeLabel}</div>;
             },
         },
@@ -158,6 +214,67 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
                     <Badge variant={(STATUS_BADGE_VARIANTS[status] as BadgeProps["variant"]) ?? "default"}>
                         {STATUS_LABELS[status] ?? "Unknown"}
                     </Badge>
+                );
+            },
+        },
+        {
+            accessorKey: "isApproved",
+            header: t("task.approval_status"),
+            cell: ({ row }) => {
+                const data: any = row.original;
+                const isApproved = data?.isApproved ?? 0;
+                return (
+                    <Badge variant={(APPROVAL_BADGE_VARIANTS[isApproved] as BadgeProps["variant"]) ?? "default"}>
+                        {APPROVAL_STATUS_LABELS[isApproved] ?? t("task.approval_pending")}
+                    </Badge>
+                );
+            },
+        },
+        {
+            id: "actions",
+            header: t("task.actions"),
+            cell: ({ row }) => {
+                const data: any = row.original;
+                const isAssignee = adminData?.userType === UserType.SITES && data.userType === UserType.SITES;
+
+                return (
+                    <TooltipProvider>
+                        <div className="flex items-center gap-2">
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button size="icon-sm" variant="lightSecondary" onClick={() => handleViewBaseData(row.original)}>
+                                        <Info size={20} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("task.view_task_info") || "Task Info"}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button size="icon-sm" variant="lightSecondary" onClick={() => handleViewData(row.original)}>
+                                        <EyeIcon size={20} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("task.view")}</p>
+                                </TooltipContent>
+                            </Tooltip>
+
+                            {isAssignee && data.status !== 3 && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button size="icon-sm" variant="lightPrimary" onClick={() => handlePerformData(row.original)}>
+                                            <CheckCircle size={20} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("task.perform_task")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
+                        </div>
+                    </TooltipProvider>
                 );
             },
         },
@@ -205,7 +322,7 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
                         </Select>
 
                         <Select
-                            value={filterOption}
+                            value={filterTask}
                             onValueChange={(value) => {
                                 setFilterTask(value.trim());
                                 setCurrentPage(1);
@@ -219,6 +336,7 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
                                     <SelectItem value=" ">{t("common.all")}</SelectItem>
                                     <SelectItem value="1">{t("task.daily")}</SelectItem>
                                     <SelectItem value="2">{t("task.weekly")}</SelectItem>
+                                    <SelectItem value="3">{t("task.one_time")}</SelectItem>
                                 </SelectGroup>
                             </SelectContent>
                         </Select>
@@ -248,6 +366,25 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
                 />
             )}
 
+            {taskPerformModal && (
+                <TaskPerformModal
+                    open={taskPerformModal}
+                    close={() => setTaskPerformModal(false)}
+                    editData={editData}
+                    t={t}
+                    refetch={refetch}
+                />
+            )}
+
+            {baseTaskModal && (
+                <TaskModal
+                    open={baseTaskModal}
+                    close={handleBaseModalClose}
+                    editData={baseTaskData}
+                    t={t}
+                    viewMode={true}
+                />
+            )}
             {imagePreviewModal && (
                 <ImagePreviewModal
                     modalOpen={imagePreviewModal}

@@ -2116,10 +2116,29 @@ export const applyLeaveValidationSchema = (t: any) =>
 export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>
    z
       .object({
-         guardId: z
-            .string()
-            .trim()
-            .min(1, { message: t("task.guard_required") }),
+         userType: z
+            .preprocess(
+               (val) => (val === undefined || val === null ? 5 : Number(val)),
+               z.number().int()
+            )
+            .optional(),
+         guardId: z.string().trim().optional(),
+         siteId: z.string().trim().optional(),
+         scheduleId: z.string().trim().optional(),
+         priority: z
+            .preprocess(
+               (val) => (val === undefined || val === null ? 2 : Number(val)),
+               z.number().int().min(1).max(4)
+            )
+            .optional()
+            .default(2),
+         daysOfWeek: z
+            .array(z.number().int().min(0).max(6))
+            .max(7)
+            .refine((arr) => arr.length === new Set(arr).size, {
+               message: "daysOfWeek must contain unique integers between 0 and 6 only",
+            })
+            .optional(),
          // guardId: z
          //   .string({
          //     required_error: t("task.guard_required"),
@@ -2165,8 +2184,10 @@ export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>
                   message: t("task.end_date_cannot_be_past"),
                }
             ),
-         // type: z.number().optional(),
-         // type: z.string().nonempty("Type is required"),
+         type: z.preprocess(
+            (val) => (val === undefined || val === null ? 2 : Number(val)),
+            z.number().int()
+         ).optional(),
 
          // description: z.string().optional(),
          description: z
@@ -2275,6 +2296,54 @@ export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>
          {
             message: t("task.end_date_must_be_after_start_date"),
             path: ["endDate"],
+         }
+      )
+      .refine(
+         (data) => {
+            if (data.userType === 8) {
+               return !!data.siteId && data.siteId.trim().length > 0;
+            }
+            return true;
+         },
+         {
+            message: t("task.site_required"),
+            path: ["siteId"],
+         }
+      )
+      .refine(
+         (data) => {
+            if (data.userType === 5) {
+               return !!data.guardId && data.guardId.trim().length > 0;
+            }
+            return true;
+         },
+         {
+            message: t("task.guard_required"),
+            path: ["guardId"],
+         }
+      )
+      .refine(
+         (data) => {
+            if (data.userType === 5 && data.type !== 3) {
+               return !!data.scheduleId && data.scheduleId.trim().length > 0;
+            }
+            return true;
+         },
+         {
+            message: t("task.schedule_required"),
+            path: ["scheduleId"],
+         }
+      )
+      .refine(
+         (data) => {
+            if (data.type === 2) {
+               return !!data.daysOfWeek && data.daysOfWeek.length > 0;
+            }
+            return true;
+         },
+         {
+            message: t("task.days_of_week_required"),
+            path: ["daysOfWeek"],
          }
       );
 

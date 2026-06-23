@@ -34,6 +34,7 @@ export enum NotificationType {
     PROFILE_UPDATE_APPROVED = 20,
     PROFILE_UPDATE_REJECTED = 21,
     PROFILE_UPDATE_ESCALATED = 22,
+    TASK_REMINDER = 26,
 }
 
 export enum WebUserType {

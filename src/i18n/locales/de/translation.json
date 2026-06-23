@@ -588,7 +588,8 @@
     "deleteConfirmText": "Möchten Sie diese Terminplanung löschen?",
     "deleteSuccess": "Diese Terminplanung wurde erfolgreich gelöscht",
     "scheduling_details": "Planungsdetails",
-    "site_locked_active_schedule": "Der Standort kann für einen laufenden Einsatzplan nicht geändert werden."
+    "site_locked_active_schedule": "Der Standort kann für einen laufenden Einsatzplan nicht geändert werden.",
+    "Cannot_reactivate_cancelled_scheduling": "Der Einsatzplan kann nach der Stornierung nicht wieder aktiviert werden."
   },
   "instruction": {
     "instruction_list": "Anweisungsliste",
@@ -983,8 +984,14 @@
     "UPCOMING": "KOMMT"
   },
   "task": {
+    "employee_document": "Mitarbeiterdokument",
+    "max_5_files": "Maximal 5 Dateien",
     "id": "ID",
     "task": "Aufgabe",
+    "site_task": "Standortaufgabe",
+    "employee_task": "Mitarbeiteraufgabe",
+    "scheduled_task_approved": "Geplante Aufgabe erfolgreich genehmigt.",
+    "scheduled_task_rejected": "Geplante Aufgabe erfolgreich abgelehnt.",
     "task_list": "Aufgabenliste",
     "add_task": "Aufgabe hinzufügen",
     "edit_task": "Aufgabe bearbeiten",
@@ -1007,6 +1014,10 @@
     "start_date": "Startdatum",
     "end_date": "Enddatum",
     "guard": "Wachmann",
+    "assignee_type": "Empfängertyp",
+    "employee": "Mitarbeiter",
+    "site": "Standort",
+    "select_site": "Standort auswählen",
     "guard_name": "Wachmann-Name",
     "enter_title": "Titel eingeben",
     "select_guard": "Wachmann auswählen",
@@ -1021,6 +1032,7 @@
     "type": "Typ",
     "select_type": "Typ auswählen",
     "guard_required": "Wachmann ist erforderlich",
+    "site_required": "Standort ist erforderlich",
     "guard_invalid": "Ungültige Wachmann-ID",
     "title_required": "Titel ist erforderlich",
     "title_max": "Titel darf maximal 55 Zeichen haben",
@@ -1030,6 +1042,7 @@
     "end_date_required": "Enddatum ist erforderlich",
     "end_date_cannot_be_past": "Enddatum kann nicht in der Vergangenheit liegen",
     "end_date_must_be_after_start_date": "Enddatum muss nach dem Startdatum liegen",
+    "days_of_week_required": "Days of the week are required for weekly tasks.",
     "document_size_exceeded": "Jedes Dokument muss kleiner als {size} sein",
     "total_documents_size_exceeded": "Dokumentengröße muss kleiner als 5MB sein",
     "task_title": "Aufgabentitel",
@@ -1048,7 +1061,33 @@
     "in_progress": "In Bearbeitung",
     "completed": "Abgeschlossen",
     "cancelled": "Abgebrochen",
-    "invalid_file_type": "Es sind nur PNG-, JPG-, JPEG-, WEBP- und PDF-Dateien zulässig!"
+    "invalid_file_type": "Es sind nur PNG-, JPG-, JPEG-, WEBP- und PDF-Dateien zulässig!",
+    "schedule": "Dienstplan",
+    "select_schedule": "Dienstplan auswählen",
+    "no_schedule_found": "Kein Dienstplan gefunden",
+    "schedule_required": "Ablaufplan ist erforderlich",
+    "cannot_modify_immutable_fields": "Empfängertyp, Empfänger und Ablaufplan können nach dem Start der Ausführung nicht mehr geändert werden. Bitte löschen Sie die Aufgabe und erstellen Sie sie neu.",
+    "priority": "Priorität",
+    "low": "Niedrig",
+    "medium": "Mittel",
+    "high": "Hoch",
+    "urgent": "Dringend",
+    "perform_task": "Aufgabe ausführen",
+    "enter_notes": "Notizen eingeben...",
+    "note_or_document_required": "Bitte fügen Sie eine Notiz hinzu oder laden Sie mindestens ein Dokument hoch, um die Aufgabe als abgeschlossen zu markieren.",
+    "Task_Status_Updated": "Aufgabenstatus erfolgreich aktualisiert.",
+    "status_change_confirm": "Sind Sie sicher, dass Sie den Status auf {{status}} ändern möchten?",
+    "approval_status": "Genehmigungsstatus",
+    "approval_pending": "Ausstehend",
+    "approval_approved": "Genehmigt",
+    "approval_rejected": "Abgelehnt",
+    "existing_images": "Vorhandene Bilder",
+    "new_note_and_document_required": "A note and document are required",
+    "invalid_days_of_week": "Invalid days of the week provided.",
+    "not_completed_cannot_approve": "In-progress or pending tasks cannot be approved.",
+    "repeat_on": "Wiederholen am",
+    "select_all": "Alle auswählen",
+    "deselect_all": "Alle abwählen"
   },
   "holiday": {
     "holidays_calendar": "Feiertagskalender",
@@ -1339,6 +1378,8 @@
     "free_guards_section": "Freie Mitarbeiter"
   },
   "common": {
+    "approve": "Genehmigen",
+    "reject": "Ablehnen",
     "failedToUpdate": "Status-Update fehlgeschlagen",
     "failed_to_upload": "Fehler beim Hochladen der Dateien.",
     "failedToDelete": "Löschen fehlgeschlagen",
@@ -1390,7 +1431,8 @@
     "download_error": "Herunterladen der Excel-Datei fehlgeschlagen",
     "loading": "Wird geladen ...",
     "loading_cities": "Städte werden geladen...",
-    "save": "Speichern"
+    "save": "Speichern",
+    "saving": "Wird gespeichert..."
   },
   "notification": {
     "sos_details": "SOS-Alarmdetails",
@@ -1467,6 +1509,7 @@
     "profile_update_requested_details": "Details zur Profilaktualisierungsanfrage",
     "profile_update_approved_details": "Details zur genehmigten Profilaktualisierung",
     "profile_update_rejected_details": "Details zur abgelehnten Profilaktualisierung",
+    "profile_update_escalated_details": "Details zur eskalierten Profilaktualisierung",
     "profile_update_auto_transferred_details": "Details zur automatisch übertragenen Profilaktualisierung",
     "sos": "SOS-Benachrichtigung von {{sender}}: \"{{message}}\" – Bitte antworten Sie sofort unter {{location}}.",
     "taskScheduled": "{{sender}} hat die Aufgabe \"{{title}}\" an {{guard}} – {{description}} am {{date}} zugewiesen.",
@@ -1488,7 +1531,14 @@
     "complainEscalated": "Die Beschwerde \"{{subject}}\" von {{sender}} wurde eskaliert.",
     "selfieReminder": "Erinnerung: {{sender}} hat kein Selfie-Check-in eingereicht. Bitte nachfassen.",
     "complainReply": "{{sender}} hat auf die Beschwerde \"{{subject}}\" geantwortet.",
-    "complainReplyAndStatus": "{{sender}} hat auf die Beschwerde \"{{subject}}\" geantwortet und den Status auf \"{{status}}\" aktualisiert."
+    "complainReplyAndStatus": "{{sender}} hat auf die Beschwerde \"{{subject}}\" geantwortet und den Status auf \"{{status}}\" aktualisiert.",
+    "profileUpdateRequestedGuard": "Wachmann {{guard}} hat eine Profilaktualisierung beantragt. Bitte überprüfen und genehmigen.",
+    "profileUpdateRequestedSite": "Eine Anfrage zur Profilaktualisierung für Wachmann {{guard}} wurde vom Bauleiter genehmigt und wartet auf Ihre Freigabe.",
+    "profileUpdateApproved": "Ihre Anfrage zur Profilaktualisierung wurde genehmigt und erfolgreich aktualisiert.",
+    "profileUpdateRejectedSite": "Ihre Anfrage zur Profilaktualisierung wurde vom Bauleiter abgelehnt. Grund: {{reason}}",
+    "profileUpdateRejectedCompany": "Ihre Anfrage zur Profilaktualisierung wurde vom Unternehmen abgelehnt. Grund: {{reason}}",
+    "profileUpdateEscalated": "Eine Anfrage zur Profilaktualisierung für Wachmann {{guard}} wurde an das Unternehmen eskaliert.",
+    "task_reminder_details": "Aufgabenerinnerung"
   },
   "package": {
     "package": "Paket",
