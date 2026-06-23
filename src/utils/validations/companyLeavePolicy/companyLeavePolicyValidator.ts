@@ -113,7 +113,14 @@ const buildLeaveTypeFieldsSchema = (req: Request) =>
                 z.object({
                     leaveDays: z.coerce
                         .number()
-                        .min(0.5, req.t("leavePolicy1.leave_days_min")),
+                        .min(0.5, req.t("leavePolicy1.leave_days_min"))
+                        .refine(
+                            (value) => {
+                                const decimalPart = String(value).split(".")[1];
+                                return !decimalPart || decimalPart.length <= 1;
+                            },
+                            req.t("leavePolicy1.leave_days_one_decimal")
+                        ),
                     applyBeforeDays: z.coerce
                         .number()
                         .int(req.t("leavePolicy1.apply_before_days_min"))
@@ -133,7 +140,7 @@ export const companyLeavePolicyValidator = (req: Request) =>
                     .string({
                         required_error: req.t("leavePolicy1.policy_name_required"),
                     })
-                    .min(2, req.t("leavePolicy1.policy_name_required"))
+                    .min(2, req.t("leavePolicy1.policy_name_min"))
                     .max(100, req.t("leavePolicy1.policy_name_required"))
             ),
             leaveYearType: z.preprocess(
