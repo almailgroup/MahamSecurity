@@ -43,7 +43,7 @@ function inferNotificationTypeFromMessage(message: string): number | null {
     return null;
 }
 
-export function resolveNotificationType(notification: Record<string, unknown> | null | undefined): number {
+export function resolveNotificationTypes(notification: Record<string, unknown> | null | undefined): number {
     if (!notification) return NaN;
 
     const raw = notification.notificationType ?? notification.type;
@@ -68,7 +68,7 @@ function buildManualEntryActionSummaryFromNotification(
     const req = notification?.manualEntryRequest as Record<string, unknown> | undefined;
     if (!req) return "";
 
-    const notificationType = resolveNotificationType(notification);
+    const notificationType = resolveNotificationTypes(notification);
     const isApplied = notificationType === NotificationType.MANUAL_ENTRY_APPROVED;
     const isRejected = notificationType === NotificationType.MANUAL_ENTRY_REJECTED;
 
@@ -150,7 +150,7 @@ export function getNotificationDescription(
 
     const senderName = (notification?.sender as { name?: string } | undefined)?.name || "Someone";
 
-    switch (resolveNotificationType(notification)) {
+    switch (resolveNotificationTypes(notification)) {
         case NotificationType.ATTENDANCE_APPROVAL_REQUEST: {
             const approvalType = resolveAttendanceApprovalType(notification);
             if (isCheckOutApprovalType(approvalType)) {
