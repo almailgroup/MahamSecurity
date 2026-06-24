@@ -608,19 +608,17 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 isLoading={isLoading}
                 loadingComponent={<Loading />}
                 headerDatePicker={
-                    <div className="flex flex-col gap-3 w-fit">
-                        {/* Row 1: Search */}
-                        <SearchInput
-                            placeholder={t("common.search")}
-                            value={searchInputValue}
-                            onChange={setSearchInputValue}
-                            onSearch={submitSearch}
-                            onClear={handleClearSearch}
-                            className="w-[260px]"
-                        />
-
-                        {/* Row 2: Filters */}
-                        <div className="flex flex-wrap items-center gap-2">
+                    <SearchInput
+                        placeholder={t("common.search")}
+                        value={searchInputValue}
+                        onChange={setSearchInputValue}
+                        onSearch={submitSearch}
+                        onClear={handleClearSearch}
+                        className="w-[260px]"
+                    />
+                }
+                headerFilters={
+                    <div className="flex flex-wrap items-center gap-2">
                             <Select
                                 value={statusFilter}
                                 onValueChange={(value) => {
@@ -686,7 +684,6 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                     </SelectContent>
                                 </Select>
                             )}
-                        </div>
                     </div>
                 }
                 headerActions={
