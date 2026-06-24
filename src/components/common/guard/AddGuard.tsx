@@ -6,6 +6,7 @@ import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
 import { Loader, X, ArrowLeft, Camera } from "lucide-react";
+import Loading from "../loader";
 import { useRouter } from "next/navigation";
 import { InputPassWord } from "@/components/ui/input-password";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -868,8 +869,8 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
     if (isPrerequisitesLoading || isEmployeeTypesLoading) {
         return (
             <Card className="mb-6">
-                <CardContent className="flex items-center justify-center py-16">
-                    <Loader className="h-6 w-6 animate-spin" />
+                <CardContent className="p-4 xl:p-6">
+                    <Loading />
                 </CardContent>
             </Card>
         );
