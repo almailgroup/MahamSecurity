@@ -15,6 +15,7 @@ import { handleApiError } from "@/lib/validation";
 import {
     ATTENDANCE_CHECK_IN_OUT_DATETIME_FORMAT,
     formatDateInTimezone,
+    parseYmdToLocalDate,
 } from "@/helpers/timezoneHelper";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
@@ -30,7 +31,6 @@ import ManualEntryApproveModal from "@/modals/ManualEntryApproveModal";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { useSearchParams } from "next/navigation";
-import momentTz from "moment-timezone";
 import {
     formatManualEntryShiftTime,
     formatManualEntrySessionTime,
@@ -57,11 +57,11 @@ export default function ManualEntryList({ t, lng }: { t: (key: string) => string
     );
     const [createdStartDate, setCreatedStartDate] = useState<Date | null>(() => {
         const fromDate = searchParams?.get("fromDate");
-        return fromDate ? new Date(fromDate) : null;
+        return fromDate ? parseYmdToLocalDate(fromDate) : null;
     });
     const [createdEndDate, setCreatedEndDate] = useState<Date | null>(() => {
         const toDate = searchParams?.get("toDate");
-        return toDate ? new Date(toDate) : null;
+        return toDate ? parseYmdToLocalDate(toDate) : null;
     });
     const [rejectModalOpen, setRejectModalOpen] = useState(false);
     const [rejectRow, setRejectRow] = useState<ManualEntryRequestPayload | null>(null);
@@ -76,20 +76,13 @@ export default function ManualEntryList({ t, lng }: { t: (key: string) => string
     const canCancel = adminData?.userType === UserType.SITES;
     const queryClient = useQueryClient();
 
-    const toTzDate = (date: Date | null): Date | null => {
-        if (!date) return null;
-        const tz = companyTimezone || momentTz.tz.guess();
-        const ymd = momentTz(date).tz(tz).format("YYYY-MM-DD");
-        return momentTz.tz(ymd, "YYYY-MM-DD", tz).toDate();
-    };
-
     const handleSetCreatedStartDate = (date: Date | null) => {
-        setCreatedStartDate(toTzDate(date));
+        setCreatedStartDate(date);
         setCurrentPage(1);
     };
 
     const handleSetCreatedEndDate = (date: Date | null) => {
-        setCreatedEndDate(toTzDate(date));
+        setCreatedEndDate(date);
         setCurrentPage(1);
     };
 

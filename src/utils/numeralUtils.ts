@@ -63,6 +63,10 @@ export const convertToArabicNumerals = (str: string, lng: string): string => {
  * @returns String with Western numerals if language is Arabic, otherwise original string
  */
 export const convertToEnglishNumerals = (str: string, lng: string): string => {
+   if (lng === "hi") {
+      return str.replace(/[\u0966-\u096f]/g, (ch) => String(ch.charCodeAt(0) - 0x0966));
+   }
+
    if (!EASTERN_ARABIC_NUMERAL_LANGUAGES.has(lng)) return str;
 
    const arabicNumbers = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];

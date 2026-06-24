@@ -50,6 +50,11 @@ export function AdvanceDatePicker({
       return lng === "ar" ? ar : enUS;
    }, [lng]);
 
+   const effectiveToday = useMemo(() => {
+      const base = today ?? new Date();
+      return new Date(base.getFullYear(), base.getMonth(), base.getDate());
+   }, [today?.getTime()]);
+
    const [inputValue, setInputValue] = useState("");
    const [isCalendarVisible, setIsCalendarVisible] = useState(false);
    const [isEditingInput, setIsEditingInput] = useState(false);
@@ -89,17 +94,14 @@ export function AdvanceDatePicker({
          if (!isValid(parsedDate)) return false;
 
          // Check constraints
-         const today = new Date();
-         today.setHours(0, 0, 0, 0);
-
          const isWithinRange =
             (!minDate || parsedDate >= minDate) &&
             (!maxDate || parsedDate <= maxDate) &&
-            (!disabledFuture || parsedDate <= today);
+            (!disabledFuture || parsedDate <= effectiveToday);
 
          return isWithinRange;
       },
-      [minDate, maxDate, disabledFuture, lng]
+      [minDate, maxDate, disabledFuture, lng, effectiveToday]
    );
 
    // Smart positioning calculation with container awareness
@@ -322,9 +324,8 @@ export function AdvanceDatePicker({
    // Set default calendar month
    useEffect(() => {
       if (minDate && maxDate) {
-         const today = new Date();
-         if (today >= minDate && today <= maxDate) {
-            setCalendarMonth(today);
+         if (effectiveToday >= minDate && effectiveToday <= maxDate) {
+            setCalendarMonth(effectiveToday);
          } else {
             setCalendarMonth(minDate);
          }
@@ -335,9 +336,9 @@ export function AdvanceDatePicker({
       } else if (dateObject && isValid(dateObject)) {
          setCalendarMonth(dateObject);
       } else {
-         setCalendarMonth(new Date());
+         setCalendarMonth(effectiveToday);
       }
-   }, [minDate, maxDate, dateObject]);
+   }, [minDate, maxDate, dateObject, effectiveToday]);
 
    const openCalendar = () => {
       if (!disabled) {
@@ -386,10 +387,10 @@ export function AdvanceDatePicker({
       }
 
       if (disabledFuture) {
-         const today = new Date();
-         today.setHours(23, 59, 59, 999);
-         disabledConditions.push({ after: today });
-         disabledConditions.push(today);
+         const endOfToday = new Date(effectiveToday);
+         endOfToday.setHours(23, 59, 59, 999);
+         disabledConditions.push({ after: endOfToday });
+         disabledConditions.push(effectiveToday);
       }
 
       return disabledConditions;
@@ -402,7 +403,7 @@ export function AdvanceDatePicker({
    };
 
    const getYearOptions = () => {
-      const currentYear = new Date().getFullYear();
+      const currentYear = effectiveToday.getFullYear();
       const startYear = minDate ? minDate.getFullYear() : currentYear - 100;
       const endYear = maxDate ? maxDate.getFullYear() : currentYear + 10;
 
@@ -551,7 +552,7 @@ export function AdvanceDatePicker({
                         <DayPicker
                            mode="single"
                            selected={dateObject}
-                           today={today}
+                           today={effectiveToday}
                            onSelect={(newDate) => {
                               if (newDate) {
                                  const correctedDate = new Date(

@@ -97,7 +97,10 @@ import IconPdf from "@/components/icons/IconPdf";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import {
+    getTimezoneTodayLocalDate,
+    toCompanyTimezoneLocalDate,
+} from "@/helpers/timezoneHelper";
 import { cn } from "@/lib/utils";
 import { getAttandanceSettingV2 } from "@/actions/profileAction";
 
@@ -129,17 +132,13 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     const { adminData } = useStore();
     const companyTimezone = adminData?.attendanceTimezone;
 
-    /** Convert a date value to a Date object shifted into the company's attendance timezone for display. */
-    const toCompanyTimezoneDate = (value: Date | string | null | undefined): Date | undefined => {
-        if (!value) return undefined;
-        const tz = adminData?.attendanceTimezone;
-        const formatted = formatDateInTimezone(value, tz, "YYYY-MM-DD");
-        if (!formatted || formatted === "-") return undefined;
-        const parsed = new Date(formatted + "T00:00:00");
-        return isNaN(parsed.getTime()) ? undefined : parsed;
-    };
+    const toCompanyTimezoneDate = (value: Date | string | null | undefined): Date | undefined =>
+        toCompanyTimezoneLocalDate(value, companyTimezone) ?? undefined;
 
-    const todayInCompanyTz = toCompanyTimezoneDate(new Date()) ?? new Date();
+    const todayInCompanyTz = useMemo(
+        () => getTimezoneTodayLocalDate(companyTimezone),
+        [companyTimezone]
+    );
     const queryClient = useQueryClient();
     const [btnLoading, setBtnLoading] = useState(false);
     const [policyChangeOpen, setPolicyChangeOpen] = useState(false);
@@ -346,11 +345,15 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             mobile: guardData?.mobile ?? "",
             guardNumber: guardData?.guard?.guardNumber ?? "",
             gender: guardData?.guard?.gender ?? "",
-            dateOfBirth: guardData?.guard?.dateOfBirth ? new Date(guardData.guard.dateOfBirth) : null,
+            dateOfBirth: guardData?.guard?.dateOfBirth
+                ? toCompanyTimezoneLocalDate(guardData.guard.dateOfBirth, companyTimezone)
+                : null,
             height: guardData?.guard?.height ?? "",
             weight: guardData?.guard?.weight ?? "",
             guardType: guardData?.guardType?._id ?? "",
-            joinDate: guardData?.guard?.joinDate ? new Date(guardData.guard.joinDate) : null,
+            joinDate: guardData?.guard?.joinDate
+                ? toCompanyTimezoneLocalDate(guardData.guard.joinDate, companyTimezone)
+                : null,
             city: guardData?.address?.city ?? "",
             state: guardData?.address?.state ?? "",
             country: guardData?.address?.country ?? "",
@@ -626,7 +629,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     );
     const guardJoinDateMax = useMemo(() => getGuardJoinDateMax(), []);
     const guardJoinDateValue = useMemo(
-        () => toCompanyTimezoneDate(values.joinDate) || parseGuardDate(values.joinDate),
+        () => toCompanyTimezoneDate(values.joinDate) ?? null,
         [values.joinDate, companyTimezone]
     );
     const extendedFormValues = useMemo(
@@ -947,11 +950,17 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         setFieldValue("mobile", site.mobile || "");
         setFieldValue("guardNumber", guard?.guardNumber ?? "");
         setFieldValue("gender", guard?.gender ?? "");
-        setFieldValue("dateOfBirth", guard?.dateOfBirth ? new Date(guard.dateOfBirth) : null);
+        setFieldValue(
+            "dateOfBirth",
+            guard?.dateOfBirth ? toCompanyTimezoneLocalDate(guard.dateOfBirth, companyTimezone) : null
+        );
         setFieldValue("height", guard?.height ?? "");
         setFieldValue("weight", guard?.weight ?? "");
         setFieldValue("guardType", site.guardType?._id ?? "");
-        setFieldValue("joinDate", guard?.joinDate ? new Date(guard.joinDate) : null);
+        setFieldValue(
+            "joinDate",
+            guard?.joinDate ? toCompanyTimezoneLocalDate(guard.joinDate, companyTimezone) : null
+        );
         setFieldValue("address", address.fullAddress || "");
         setFieldValue("city", address.city || "");
         setFieldValue("state", address.state || "");

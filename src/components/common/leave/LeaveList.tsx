@@ -22,7 +22,6 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { convertToEnglishNumerals, formatTableRowIndex } from "@/utils/numeralUtils";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
-import moment from "moment-timezone";
 import {
     canCompanyActOnLeave,
     canSiteActOnLeave,
@@ -60,16 +59,8 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     const [filterLeaveSite, setFilterLeaveSite] = useState("");
     const companyTimezone = adminData?.attendanceTimezone ?? "";
 
-    /** Convert a picker-selected Date to midnight of that calendar date in the company timezone. */
-    const toTzDate = (date: Date | null): Date | null => {
-        if (!date) return null;
-        const tz = companyTimezone;
-        const ymd = moment(date).tz(tz).format("YYYY-MM-DD");
-        return moment.tz(ymd, "YYYY-MM-DD", tz).toDate();
-    };
-
-    const handleSetStartDate = (date: Date | null) => setStartDate(toTzDate(date));
-    const handleSetEndDate = (date: Date | null) => setEndDate(toTzDate(date));
+    const handleSetStartDate = (date: Date | null) => setStartDate(date);
+    const handleSetEndDate = (date: Date | null) => setEndDate(date);
 
     // Fixed regular leave list query
     const {

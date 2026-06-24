@@ -3,7 +3,6 @@ import { Button } from "@/components/ui/button";
 import DatePickerRange from "@/components/ui/DatePicker";
 import { Check, EyeIcon, X } from "lucide-react";
 import { useMemo, useState } from "react";
-import momentTz from "moment-timezone";
 import { useQuery } from "react-query";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
@@ -58,20 +57,13 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
     const companyTimezone = adminData?.attendanceTimezone ?? "";
     const isCompanyView = [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData?.userType);
 
-    const toTzDate = (date: Date | null): Date | null => {
-        if (!date) return null;
-        const tz = companyTimezone || momentTz.tz.guess();
-        const ymd = momentTz(date).tz(tz).format("YYYY-MM-DD");
-        return momentTz.tz(ymd, "YYYY-MM-DD", tz).toDate();
-    };
-
     const handleSetStartDate = (date: Date | null) => {
-        setStartDate(toTzDate(date));
+        setStartDate(date);
         setCurrentPage(1);
     };
 
     const handleSetEndDate = (date: Date | null) => {
-        setEndDate(toTzDate(date));
+        setEndDate(date);
         setCurrentPage(1);
     };
 

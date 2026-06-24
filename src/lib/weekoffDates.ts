@@ -42,7 +42,7 @@ export function normalizeWeekoffDateKey(dateStr: string, timezone?: string): str
   const m = parseWeekoffMoment(trimmed);
   if (!m) return null;
 
-  return m.tz(resolveTimezone(timezone)).format("YYYY-MM-DD");
+  return m.tz(resolveTimezone(timezone)).locale("en").format("YYYY-MM-DD");
 }
 
 /** Start of calendar day in company TZ → UTC ISO for API (reuses existing entry for that day when present). */
