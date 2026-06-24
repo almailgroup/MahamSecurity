@@ -553,7 +553,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                     </div>
                 }
                 headerFilters={
-                    <div className="flex flex-wrap items-center gap-2 m-0 p-0">
+                    <div className="inline-flex flex-wrap items-center gap-2 m-0 p-0 w-fit">
                             <DatePickerRange
                                 compactHeight={true}
                                 className="w-[230px] !px-0"
@@ -572,7 +572,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                     setCurrentPage(1);
                                 }}
                             >
-                                <SelectTrigger className="input-class text-muted w-[160px]">
+                                <SelectTrigger className="input-class text-muted w-[160px] h-10">
                                     <SelectValue placeholder={t("common.select_status")} />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -594,7 +594,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                                 setCurrentPage(1);
                                             }}
                                         >
-                                            <SelectTrigger className="input-class text-muted w-[160px]">
+                                            <SelectTrigger className="input-class text-muted w-[160px] h-10">
                                                 <SelectValue placeholder={t("shifting.select_site")} />
                                             </SelectTrigger>
                                             <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_site") || "Search site..."}>
@@ -618,7 +618,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                                 setCurrentPage(1);
                                             }}
                                         >
-                                            <SelectTrigger className="input-class text-muted w-[160px]">
+                                            <SelectTrigger className="input-class text-muted w-[160px] h-10">
                                                 <SelectValue placeholder={t("scheduling.select_guard")} />
                                             </SelectTrigger>
                                             <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_employee") || "Search employee..."}>
