@@ -801,6 +801,11 @@
     "Leave_policy_not_found": "Urlaubsrichtlinie nicht gefunden.",
     "Leave_policy_retrieved": "Urlaubsrichtlinie erfolgreich abgerufen."
   },
+  "leavePolicy1": {
+    "leave_type_updated": "Urlaubstyp erfolgreich aktualisiert",
+    "policy_name_min": "Mindestens 2 Zeichen erforderlich",
+    "leave_days_one_decimal": "Urlaubstage dürfen maximal eine Dezimalstelle haben"
+  },
   "leaveSetting": {
     "Missing_required_fields": "Urlaubstyp ist erforderlich.",
     "Leave_setting_created": "Urlaubseinstellung wurde erfolgreich erstellt.",

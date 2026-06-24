@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { Request } from "express";
-import { CompanyLeavePaidType } from "../../enum";
+import { CompanyLeavePaidType, CompanyLeaveYearType } from "../../enum";
 
 const preprocessTrimmedString = (val: unknown) =>
     typeof val === "string" ? val.trim() : val;
@@ -24,6 +24,35 @@ const normalizeLeaveTypePayload = (val: unknown) => {
         }
     }
     return data;
+};
+
+const leaveTypeAdvanceNoticeRefine = (req: Request) => (data: {
+    advanceNoticeRequired?: boolean;
+    advanceNoticeDays?: { leaveDays?: number; applyBeforeDays?: number }[];
+}, ctx: z.RefinementCtx) => {
+    if (data.advanceNoticeRequired) {
+        const days = data.advanceNoticeDays ?? [];
+        if (days.length === 0) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: req.t("leavePolicy1.notice_rules_min_one"),
+                path: ["advanceNoticeDays"],
+            });
+        } else {
+            const seenLeaveDays = new Set<number>();
+            days.forEach((rule, index) => {
+                const leaveDaysKey = Number(rule.leaveDays ?? 0);
+                if (seenLeaveDays.has(leaveDaysKey)) {
+                    ctx.addIssue({
+                        code: z.ZodIssueCode.custom,
+                        message: req.t("leavePolicy1.leave_days_duplicate"),
+                        path: ["advanceNoticeDays", index],
+                    });
+                }
+                seenLeaveDays.add(leaveDaysKey);
+            });
+        }
+    }
 };
 
 const buildLeaveTypeFieldsSchema = (req: Request) =>
@@ -84,7 +113,14 @@ const buildLeaveTypeFieldsSchema = (req: Request) =>
                 z.object({
                     leaveDays: z.coerce
                         .number()
-                        .min(0.5, req.t("leavePolicy1.leave_days_min")),
+                        .min(0.5, req.t("leavePolicy1.leave_days_min"))
+                        .refine(
+                            (value) => {
+                                const decimalPart = String(value).split(".")[1];
+                                return !decimalPart || decimalPart.length <= 1;
+                            },
+                            req.t("leavePolicy1.leave_days_one_decimal")
+                        ),
                     applyBeforeDays: z.coerce
                         .number()
                         .int(req.t("leavePolicy1.apply_before_days_min"))
@@ -128,13 +164,16 @@ export const companyLeavePolicyValidator = (req: Request) =>
                     .string({
                         required_error: req.t("leavePolicy1.policy_name_required"),
                     })
-                    .min(2, req.t("leavePolicy1.policy_name_required"))
+                    .min(2, req.t("leavePolicy1.policy_name_min"))
                     .max(100, req.t("leavePolicy1.policy_name_required"))
             ),
-            leaveYearType: z.enum(["calendar", "financial", "anniversary"], {
-                required_error: req.t("leavePolicy1.leave_year_type_required"),
-                invalid_type_error: req.t("leavePolicy1.leave_year_type_required"),
-            }),
+            leaveYearType: z.preprocess(
+                (val) => (val === "" || val === undefined || val === null ? undefined : Number(val)),
+                z.nativeEnum(CompanyLeaveYearType, {
+                    required_error: req.t("leavePolicy1.leave_year_type_required"),
+                    invalid_type_error: req.t("leavePolicy1.leave_year_type_required"),
+                })
+            ),
             financialYearStart: z
                 .union([z.string(), z.date()])
                 .optional()
@@ -150,7 +189,7 @@ export const companyLeavePolicyValidator = (req: Request) =>
                 .min(1, req.t("leavePolicy1.at_least_one_leave_type")),
         })
         .superRefine((data, ctx) => {
-            if (data.leaveYearType === "financial") {
+            if (data.leaveYearType === CompanyLeaveYearType.FINANCIAL) {
                 const start = data.financialYearStart;
                 if (
                     start === undefined ||
@@ -167,6 +206,13 @@ export const companyLeavePolicyValidator = (req: Request) =>
             }
         });
 
+export const updateLeaveTypeValidator = (req: Request) =>
+    z.preprocess(
+        normalizeLeaveTypePayload,
+        buildLeaveTypeFieldsSchema(req).superRefine(leaveTypeAdvanceNoticeRefine(req))
+    );
+
 export default {
     companyLeavePolicyValidator,
+    updateLeaveTypeValidator,
 };
