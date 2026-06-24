@@ -851,13 +851,15 @@ export const getTask = async (req: Request, res: Response) => {
     if (startDate && endDate) {
       const filterStart = normalizeJoinDateToStoredInstant(startDate, companyAttendanceTz);
       const filterEnd = normalizeCompanyLocalDayEndToStoredInstant(endDate, companyAttendanceTz);
-      // Show tasks whose startDate AND endDate both fall within the selected filter range
-      matchStage.startDate = { $gte: filterStart, $lte: filterEnd };
-      matchStage.endDate = { $lte: filterEnd };
+      // Show tasks that overlap with the selected filter range
+      matchStage.startDate = { $lte: filterEnd };
+      matchStage.endDate = { $gte: filterStart };
     } else if (startDate) {
-      matchStage.startDate = { $gte: normalizeJoinDateToStoredInstant(startDate, companyAttendanceTz) };
+      const filterStart = normalizeJoinDateToStoredInstant(startDate, companyAttendanceTz);
+      matchStage.endDate = { $gte: filterStart };
     } else if (endDate) {
-      matchStage.endDate = { $lte: normalizeCompanyLocalDayEndToStoredInstant(endDate, companyAttendanceTz) };
+      const filterEnd = normalizeCompanyLocalDayEndToStoredInstant(endDate, companyAttendanceTz);
+      matchStage.startDate = { $lte: filterEnd };
     }
 
     const pipeline: any = [

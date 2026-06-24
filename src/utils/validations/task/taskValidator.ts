@@ -115,22 +115,6 @@ export const taskCreteAndUpdateValidator = (req: Request) =>
         )
         .refine(
             (data) => {
-                if ((data.type === TaskType.DAILY || data.type === TaskType.WEEKLY) && data.startDate) {
-                    const today = new Date();
-                    today.setHours(0, 0, 0, 0);
-                    const startDate = new Date(data.startDate);
-                    startDate.setHours(0, 0, 0, 0);
-                    return startDate >= today;
-                }
-                return true;
-            },
-            {
-                message: req.t("task.start_date_cannot_be_past"),
-                path: ["startDate"],
-            }
-        )
-        .refine(
-            (data) => {
                 if (data.userType === UserType.SITES) {
                     return !!data.siteId && data.siteId.trim().length > 0;
                 }
