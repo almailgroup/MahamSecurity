@@ -18,12 +18,12 @@ import {
     syncLegacyLeaveStatus,
 } from "./leaveApprovalService";
 import {
-    getLeaveStartDate,
     isBeforeLeaveStartDate,
     isSalaryReleasedForLeaveDates,
     markSalaryLeaveUpdateForLeave,
     resolveGuardAttendanceZone,
 } from "./leaveSalaryGuardService";
+import { isLeaveWithinCancellationWindow } from "../utils/helper/leaveCancellationWindowHelper";
 import { updateDailyAttendanceForLeave } from "../utils/helper/dailyAttendanceHelper";
 import { LeaveDurationType, LeaveType } from "../utils/enum";
 import { sendNotification } from "../controllers/notification/notificationController";
@@ -115,12 +115,13 @@ export const cancelLeave = async (
     const zone = await resolveGuardAttendanceZone(guardId);
     const wasApproved = isLeaveFinalApproved(leave!);
 
+    if (!isLeaveWithinCancellationWindow(leave!, zone)) {
+        throwError("leave.Cannot_cancel_leave_outside_window", StatusCodes.BAD_REQUEST);
+    }
+
     if (actor.userType === UserType.GUARD) {
         if (String(guardId) !== String(actor._id)) {
             throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
-        }
-        if (!isBeforeLeaveStartDate(leave!, zone)) {
-            throwError("leave.Cannot_cancel_after_start_date", StatusCodes.BAD_REQUEST);
         }
     } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(actor.userType)) {
         const guard = await User.findById(guardId).select("companyId").session(session ?? null);

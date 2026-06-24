@@ -376,6 +376,7 @@ const applyLeave = async (req: Request, res: Response) => {
       const removedCount = Array.isArray(removeAttachments) ? removeAttachments.length : 0;
       const newAttachmentCount = Array.isArray(attachments) ? attachments.length : 0;
       const effectiveAttachmentCount = Math.max(0, existingDocCount - removedCount) + newAttachmentCount;
+      const hasAttachmentChanges = newAttachmentCount > 0 || removedCount > 0;
 
       const editResult = await editGuardLeave(_id, userId, {
         companyLeaveTypeId,
@@ -387,6 +388,7 @@ const applyLeave = async (req: Request, res: Response) => {
       }, undefined, {
         attachmentCount: effectiveAttachmentCount,
         attendanceZone,
+        hasAttachmentChanges,
       });
 
       if (attachments.length > 0) {
@@ -397,14 +399,10 @@ const applyLeave = async (req: Request, res: Response) => {
         await removeDocuments(removeAttachments, userId.toString());
       }
 
-      const message = editResult.isReplacement
-        ? req.t("leave.Leave_edited_replacement")
-        : req.t("leave.Leave_updated");
+      const message = req.t("leave.Leave_updated");
 
       return prepareSuccessResponse(StatusCodes.OK, req, res, message, {
         leaveId: editResult.leave._id,
-        isReplacement: editResult.isReplacement,
-        oldLeaveId: editResult.oldLeaveId ?? null,
       });
     }
 
@@ -1123,45 +1121,6 @@ const getLeaveDetails = async (req: Request, res: Response) => {
   }
 };
 
-const leaveClose = async (req: Request, res: Response) => {
-  const leaveId = (req.query.leaveId as string) || (req.params.leaveId as string);
-  const leaveLock = leaveId
-    ? await acquireLock(buildLeaveActionLockKey(String(leaveId)))
-    : null;
-  if (leaveId && !leaveLock) {
-    return prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
-  }
-
-  try {
-    const userId = req.user?._id;
-    const userType = (req.user as UserPayload).userType;
-
-    if (!leaveId || !mongoose.Types.ObjectId.isValid(leaveId)) {
-      return await prepareErrorResponse(
-        req,
-        res,
-        "leave.Invalid_leave_id",
-        StatusCodes.BAD_REQUEST
-      );
-    }
-
-    const leave = await cancelLeaveByActor(leaveId, { _id: userId, userType });
-
-    return await prepareSuccessResponse(StatusCodes.OK, req, res, "leave.Leave_closed", {
-      leaveId: leave._id,
-    });
-  } catch (error: any) {
-    return await prepareErrorResponse(
-      req,
-      res,
-      error?.message || "error.internal_server_error",
-      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-    );
-  } finally {
-    await releaseLock(leaveLock);
-  }
-};
-
 const cancelLeaveHandler = async (req: Request, res: Response) => {
   const { leaveId } = req.params;
   const leaveLock = await acquireLock(buildLeaveActionLockKey(String(leaveId)));
@@ -1477,6 +1436,5 @@ export default {
   cancelLeaveHandler,
   bulkLeaveApproval,
   getLeaveDetails,
-  leaveClose,
   getSiteLeaveList,
 };

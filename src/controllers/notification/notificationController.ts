@@ -308,23 +308,6 @@ export const sendNotification = async (data: any) => {
       break;
     }
 
-    case NotificationType.LEAVE_EDITED_REPLACEMENT: {
-      const leaveData: any = await Leave.findOne({ _id: leaveId }).populate("userId", "name");
-      title = "Leave Updated";
-      body = `${leaveData?.userId?.name || "An employee"} updated an approved leave. A new pending request for ${leaveData?.totalDays ?? 0} day(s) requires approval.`;
-
-      notification = await createNotification({
-        userId: recipientId,
-        senderId,
-        message: body,
-        notificationType: NotificationType.LEAVE_EDITED_REPLACEMENT,
-        userType: receiverData?.userType,
-        senderType: senderData?.userType,
-        leaveId,
-      });
-      break;
-    }
-
     case NotificationType.SCHEDULING_CREATED: {
       const schedulingData: any = await Scheduling.findOne({ _id: schedulingId }).populate(
         "guardId",

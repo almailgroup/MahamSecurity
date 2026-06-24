@@ -1,4 +1,3 @@
-import moment from "moment-timezone";
 import mongoose, { ClientSession, Types } from "mongoose";
 import { StatusCodes } from "http-status-codes";
 import { Leave, leaveModelDoc } from "../models/leaveModel";
@@ -7,29 +6,18 @@ import {
     LeaveApprovalStatus,
     LeaveDurationType,
     LeaveStatus,
-    NotificationType,
-    UserType,
 } from "../utils/enum";
-import {
-    buildInitialApprovalState,
-    isLeaveFinalApproved,
-    resolveSnapshotLeaveFields,
-} from "./leaveApprovalService";
-import {
-    isLeaveDirectEditable,
-    isLeaveEditable,
-} from "./leaveCancelService";
+import { isLeaveCompanyPending, resolveSnapshotLeaveFields } from "./leaveApprovalService";
+import { isLeaveEditable } from "./leaveCancelService";
 import {
     isSalaryReleasedForLeaveDates,
     resolveGuardAttendanceZone,
 } from "./leaveSalaryGuardService";
-import { decrementTakenDays, getActiveAssignment } from "./guardLeavePolicyService";
+import { getActiveAssignment } from "./guardLeavePolicyService";
 import { Guard } from "../models/guardModel";
 import { getEarliestLeaveDate } from "./leavePolicyRulesService";
 import { User } from "../models/userModel";
-import { sendLeaveNotifications } from "../utils/helper/notificationHelper";
-import { sendNotification } from "../controllers/notification/notificationController";
-import { updateDailyAttendanceForLeave } from "../utils/helper/dailyAttendanceHelper";
+import { calendarDateKeyInZone } from "../utils/helper/attendanceDateHelper";
 
 export type EditLeavePayload = {
     companyLeaveTypeId?: string;
@@ -58,44 +46,71 @@ const computeTotalDaysFromLeaveDates = (
 const toObjectId = (id: string | Types.ObjectId) =>
     id instanceof Types.ObjectId ? id : new Types.ObjectId(String(id));
 
-const notifyLeaveEditedReplacement = async (
-    newLeave: leaveModelDoc,
-    guardId: Types.ObjectId,
-    senderId: Types.ObjectId
-) => {
-    const guard = await User.findById(guardId).select("companyId").lean();
-    if (!guard?.companyId) return;
+const serializeLeaveDates = (
+    leaveDate: Array<{ date: Date; durationType: number }>,
+    zone: string
+): string =>
+    [...leaveDate]
+        .map((entry) => `${calendarDateKeyInZone(entry.date, zone)}:${entry.durationType}`)
+        .sort()
+        .join("|");
 
-    await sendNotification({
-        senderId,
-        recipientId: guardId,
-        leaveId: newLeave._id,
-        notificationType: NotificationType.LEAVE_EDITED_REPLACEMENT,
-    });
+const isSameLeaveRequestData = (
+    leave: leaveModelDoc,
+    payload: EditLeavePayload,
+    normalizedLeaveDate: Array<{ date: Date; durationType: number }>,
+    zone: string
+): boolean => {
+    const nextTypeId = payload.companyLeaveTypeId ?? leave.companyLeaveTypeId?.toString();
+    const existingTypeId = leave.companyLeaveTypeId?.toString();
 
-    await sendNotification({
-        senderId,
-        recipientId: guard.companyId,
-        leaveId: newLeave._id,
-        notificationType: NotificationType.LEAVE_EDITED_REPLACEMENT,
-    });
+    if (nextTypeId && existingTypeId && nextTypeId !== existingTypeId) {
+        return false;
+    }
+    if (Boolean(nextTypeId) !== Boolean(existingTypeId)) {
+        return false;
+    }
 
-    const guardUser = await User.findById(guardId);
-    await sendLeaveNotifications({
-        guard: guardUser,
-        companyId: String(guard.companyId),
-        leave: newLeave,
-        createdByType: UserType.GUARD,
-        senderId: String(senderId),
-    });
+    if (serializeLeaveDates(leave.leaveDate, zone) !== serializeLeaveDates(normalizedLeaveDate, zone)) {
+        return false;
+    }
+
+    const existingReason = (leave.reason ?? "").trim();
+    const nextReason = (payload.reason ?? leave.reason ?? "").trim();
+    return existingReason === nextReason;
 };
+
+const findConflictingLeaveForEdit = async (
+    guardId: string | Types.ObjectId,
+    leaveDates: Date[],
+    excludeLeaveId: Types.ObjectId,
+    session?: ClientSession
+) =>
+    Leave.findOne({
+        _id: { $ne: excludeLeaveId },
+        userId: toObjectId(guardId),
+        isDeleted: 0,
+        isCancelled: { $ne: true },
+        "leaveDate.date": { $in: leaveDates },
+        $or: [
+            { companyStatus: { $in: [LeaveApprovalStatus.PENDING, LeaveApprovalStatus.APPROVED] } },
+            {
+                companyStatus: { $exists: false },
+                status: { $in: [LeaveStatus.PENDING, LeaveStatus.APPROVED] },
+            },
+        ],
+    }).session(session ?? null);
 
 export const editGuardLeave = async (
     leaveId: string | Types.ObjectId,
     guardId: string | Types.ObjectId,
     payload: EditLeavePayload,
     session?: ClientSession,
-    options?: { attachmentCount?: number; attendanceZone?: string }
+    options?: {
+        attachmentCount?: number;
+        attendanceZone?: string;
+        hasAttachmentChanges?: boolean;
+    }
 ) => {
     const leave = await Leave.findOne({
         _id: toObjectId(leaveId),
@@ -108,7 +123,11 @@ export const editGuardLeave = async (
         throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
     }
 
-    const zone = await resolveGuardAttendanceZone(guardId);
+    if (!isLeaveCompanyPending(leave!)) {
+        throwError("leave.Cannot_edit_leave", StatusCodes.BAD_REQUEST);
+    }
+
+    const zone = options?.attendanceZone ?? (await resolveGuardAttendanceZone(guardId));
     if (!isLeaveEditable(leave!, zone)) {
         throwError("leave.Cannot_edit_after_start_date", StatusCodes.BAD_REQUEST);
     }
@@ -126,6 +145,25 @@ export const editGuardLeave = async (
 
     if (totalDays <= 0) {
         throwError("leave.No_valid_leave_days", StatusCodes.BAD_REQUEST);
+    }
+
+    const sameLeaveData = isSameLeaveRequestData(leave!, payload, normalizedLeaveDate, zone);
+    if (sameLeaveData && !options?.hasAttachmentChanges) {
+        throwError("leave.Leave_request_data_unchanged", StatusCodes.BAD_REQUEST);
+    }
+
+    if (sameLeaveData && options?.hasAttachmentChanges) {
+        return { leave: leave!, isReplacement: false };
+    }
+
+    const conflictingLeave = await findConflictingLeaveForEdit(
+        guardId,
+        normalizedLeaveDate.map((entry) => entry.date),
+        leave!._id,
+        session
+    );
+    if (conflictingLeave) {
+        throwError("leave.Leave_already_applied_for_date_range", StatusCodes.CONFLICT);
     }
 
     const salaryReleased = await isSalaryReleasedForLeaveDates(
@@ -156,94 +194,27 @@ export const editGuardLeave = async (
         snapshotFields = await resolveSnapshotLeaveFields(guardId, typeId, totalDays, {
             totalDays,
             earliestLeaveDate: getEarliestLeaveDate(normalizedLeaveDate, zone),
-            attendanceZone: options?.attendanceZone ?? zone,
+            attendanceZone: zone,
             joinDate: guardProfile?.joinDate,
             attachmentCount: options?.attachmentCount ?? 0,
         });
         resolvedLeaveType = snapshotFields.leaveType;
     }
 
-    if (isLeaveDirectEditable(leave!)) {
-        leave!.leaveType = resolvedLeaveType;
-        leave!.leaveDate = normalizedLeaveDate;
-        leave!.totalDays = totalDays;
-        if (payload.reason !== undefined) leave!.reason = payload.reason;
-        if (snapshotFields) {
-            leave!.leaveCode = snapshotFields.leaveCode;
-            leave!.companyLeaveTypeId = snapshotFields.companyLeaveTypeId;
-            leave!.guardLeaveAssignmentId = snapshotFields.guardLeaveAssignmentId;
-        }
-        leave!.lastReminderSentAt = null;
-        leave!.reminderCount = 0;
-        await leave!.save({ session });
-
-        const guard = await User.findById(guardId);
-        await sendLeaveNotifications({
-            guard,
-            companyId: String(guardUser.companyId),
-            leave: leave!,
-            createdByType: UserType.GUARD,
-            senderId: String(guardId),
-        });
-
-        return { leave: leave!, isReplacement: false };
+    leave!.leaveType = resolvedLeaveType;
+    leave!.leaveDate = normalizedLeaveDate;
+    leave!.totalDays = totalDays;
+    if (payload.reason !== undefined) leave!.reason = payload.reason;
+    if (snapshotFields) {
+        leave!.leaveCode = snapshotFields.leaveCode;
+        leave!.companyLeaveTypeId = snapshotFields.companyLeaveTypeId;
+        leave!.guardLeaveAssignmentId = snapshotFields.guardLeaveAssignmentId;
     }
+    leave!.lastReminderSentAt = null;
+    leave!.reminderCount = 0;
+    await leave!.save({ session });
 
-    if (isLeaveFinalApproved(leave!)) {
-        const oldLeaveId = leave!._id;
-
-        if (leave!.leaveCode) {
-            await decrementTakenDays(guardId, leave!.leaveCode, leave!.totalDays, session);
-        }
-
-        for (const leaveDay of leave!.leaveDate) {
-            await updateDailyAttendanceForLeave(
-                guardId,
-                oldLeaveId,
-                leaveDay.date,
-                leaveDay.date,
-                false,
-                leaveDay.durationType as LeaveDurationType,
-                { hasLeaveApplied: false, leaveType: null }
-            );
-        }
-
-        const approvalState = buildInitialApprovalState(UserType.GUARD, true, toObjectId(guardId));
-        const [newLeave] = await Leave.create(
-            [
-                {
-                    userId: toObjectId(guardId),
-                    leaveType: resolvedLeaveType,
-                    leaveDate: normalizedLeaveDate,
-                    totalDays,
-                    reason: payload.reason ?? leave!.reason,
-                    status: approvalState.status,
-                    siteStatus: approvalState.siteStatus,
-                    companyStatus: approvalState.companyStatus,
-                    appliedBy: toObjectId(guardId),
-                    appliedByType: UserType.GUARD,
-                    replacedLeaveId: oldLeaveId,
-                    ...(snapshotFields ?? {}),
-                },
-            ],
-            { session }
-        );
-
-        leave!.isCancelled = true;
-        leave!.cancelledBy = toObjectId(guardId);
-        leave!.cancelledAt = moment().utc().toDate();
-        leave!.cancelReason = "Replaced by edited leave request";
-        leave!.status = LeaveStatus.CANCELED;
-        leave!.companyStatus = LeaveApprovalStatus.REJECTED;
-        leave!.replacedByLeaveId = newLeave._id;
-        await leave!.save({ session });
-
-        await notifyLeaveEditedReplacement(newLeave, toObjectId(guardId), toObjectId(guardId));
-
-        return { leave: newLeave, isReplacement: true, oldLeaveId };
-    }
-
-    throwError("leave.Cannot_edit_leave", StatusCodes.BAD_REQUEST);
+    return { leave: leave!, isReplacement: false };
 };
 
 export { cancelLeave as cancelLeaveByActor } from "./leaveCancelService";

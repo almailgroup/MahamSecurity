@@ -51,12 +51,6 @@ const leaveRoutesArray: RouteProps[] = [
         ],
     },
     {
-        method: "patch",
-        path: "/close-leave",
-        handler: leaveController.leaveClose,
-        middleware: [JwtAuth([UserType.GUARD])],
-    },
-    {
         method: "put",
         path: "/:leaveId/cancel",
         handler: leaveController.cancelLeaveHandler,
