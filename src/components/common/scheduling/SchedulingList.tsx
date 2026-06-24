@@ -523,7 +523,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                 onChange={(e) => setSearchInputValue(e.target.value)}
                                 type="text"
                                 value={searchInputValue}
-                                className="pe-10 w-[734px]"
+                                className="pe-10 w-[260px]"
                             />
                             <div className="absolute end-0 top-0 h-full flex items-center">
                                 {searchInputValue && (
