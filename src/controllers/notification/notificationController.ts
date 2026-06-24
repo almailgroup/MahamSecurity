@@ -666,6 +666,52 @@ export const sendNotification = async (data: any) => {
       break;
     }
 
+    case NotificationType.ACCOUNT_DELETE_REQUEST: {
+      title = "Account Deletion Request";
+      body = message || `A guard has requested account deletion.`;
+      
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.ACCOUNT_DELETE_REQUEST,
+      });
+      break;
+    }
+
+    case NotificationType.ACCOUNT_DELETE_APPROVED: {
+      title = "Account Deletion Approved";
+      body = message || `Your account deletion request has been approved.`;
+      
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.ACCOUNT_DELETE_APPROVED,
+      });
+      break;
+    }
+
+    case NotificationType.ACCOUNT_DELETE_REJECTED: {
+      title = "Account Deletion Rejected";
+      body = message || `Your account deletion request has been rejected.`;
+      
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.ACCOUNT_DELETE_REJECTED,
+        rejectionReason,
+      });
+      break;
+    }
+
     case NotificationType.INCIDENT_REPORT_COMPANY_RESPONSE: {
       title = "Incident Report Response Updated";
       body = `Company responded to incident report: "${message || "Response updated"}"`;

@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { prepareErrorResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
+import { prepareErrorResponse, prepareSuccessResponse, preparePaginationResponse } from "../../utils/handler/responseHandler";
 import { User } from "../../models/userModel";
 import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
@@ -20,7 +20,9 @@ import { Salary } from "../../models/salaryModel";
 import { getUnreadNotificationCount } from "../../utils/helper/notificationHelper";
 import { emitForceLogout } from "../../utils/helper/socketHelper";
 import faceRecognitionService from "../../services/faceRecognitionService";
-
+import { AccountDeleteRequest } from "../../models/accountDeleteRequestModel";
+import { AccountDeleteRequestStatus, NotificationType } from "../../utils/enum";
+import { sendNotification } from "../notification/notificationController";
 // Get user profile
 async function getProfile(req: Request, res: Response) {
     try {
@@ -54,12 +56,12 @@ async function getProfile(req: Request, res: Response) {
         // Check if google2faSecret exists (without exposing the actual secret)
         const userWithSecret = await User.findById(_id).select("google2faSecret google2faStatus").lean();
         const has2faSecret = !!(userWithSecret?.google2faSecret && userWithSecret.google2faSecret.trim());
-        
+
         // If 2FA is enabled but secret is missing, it's an inconsistent state
         const is2faInconsistent = userWithSecret?.google2faStatus === 1 && !has2faSecret;
 
-        userData = { 
-            ...user, 
+        userData = {
+            ...user,
             allowedRadius: user.allowedRadius ?? null,
             has2faSecret,
             is2faInconsistent
@@ -96,7 +98,7 @@ async function getProfile(req: Request, res: Response) {
             case UserType.SITES:
                 const siteCompanyId = await getCompanyId(req);
                 userData.attendanceTimezone = await getCompanyAttendanceTimezone(siteCompanyId);
-                break;    
+                break;
         }
 
         const unreadNotificationCount = await getUnreadNotificationCount(_id.toString());
@@ -393,6 +395,299 @@ async function deleteAccount(req: Request, res: Response) {
     }
 }
 
+// delete account request 
+async function accountDeleteRequest(req: Request, res: Response) {
+    try {
+        const user = await User.findOne({ _id: req.user._id, isActive: 1, isDeleted: 0 });
+
+        if (!user) {
+            return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
+        }
+
+        if (user.userType === UserType.GUARD) {
+            const guard = await Guard.findOne({ user: user._id });
+            if (guard) {
+                const { companyId, siteId } = guard;
+
+                if (companyId || siteId) {
+                    const deleteRequest = new AccountDeleteRequest({
+                        userId: user._id,
+                        companyId: companyId || null,
+                        siteId: siteId || null,
+                        companyStatus: AccountDeleteRequestStatus.PENDING,
+                        siteStatus: AccountDeleteRequestStatus.PENDING,
+                        status: AccountDeleteRequestStatus.PENDING,
+                    });
+                    await deleteRequest.save();
+
+                    if (companyId) {
+                        await sendNotification({
+                            title: "Account Deletion Request",
+                            message: `Guard ${user.name || "User"} has requested account deletion.`,
+                            senderId: user._id,
+                            recipientId: companyId,
+                            notificationType: NotificationType.ACCOUNT_DELETE_REQUEST,
+                        });
+                    }
+
+                    if (siteId) {
+                        await sendNotification({
+                            title: "Account Deletion Request",
+                            message: `Guard ${user.name || "User"} has requested account deletion.`,
+                            senderId: user._id,
+                            recipientId: siteId,
+                            notificationType: NotificationType.ACCOUNT_DELETE_REQUEST,
+                        });
+                    }
+                }
+            }
+        }
+
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "user.account_deleted_request");
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+}
+
+// Get list of account delete requests for company/site
+async function getAccountDeleteRequestList(req: Request, res: Response) {
+    try {
+        const { _id: userId, userType } = req.user as UserPayload;
+
+        const page  = parseInt(req.query.page  as string);
+        const limit = parseInt(req.query.limit as string);
+        const skip  = page && limit ? (page - 1) * limit : 0;
+        const search = (req.query.search as string)?.trim();
+
+        // Build base match filter
+        const matchFilter: any = {};
+
+        if (userType === UserType.COMPANY) {
+            matchFilter.companyId = new mongoose.Types.ObjectId(userId.toString());
+        } else if (userType === UserType.SITES) {
+            matchFilter.siteId = new mongoose.Types.ObjectId(userId.toString());
+        } else {
+            return throwError("error.you_are_not_authorized", StatusCodes.FORBIDDEN);
+        }
+
+        const pipeline: any[] = [
+            { $match: matchFilter },
+            {
+                $lookup: {
+                    from: "users",
+                    localField: "userId",
+                    foreignField: "_id",
+                    as: "userInfo",
+                    pipeline: [{ $project: { name: 1, _id: 1 } }],
+                },
+            },
+            { $unwind: { path: "$userInfo", preserveNullAndEmptyArrays: false } },
+            {
+                $lookup: {
+                    from: "users",
+                    localField: "siteId",
+                    foreignField: "_id",
+                    as: "siteInfo",
+                    pipeline: [{ $project: { name: 1, _id: 1 } }],
+                },
+            },
+            { $unwind: { path: "$siteInfo", preserveNullAndEmptyArrays: true } },
+            // Search by guard name or site name
+            ...(search
+                ? [{
+                    $match: {
+                        $or: [
+                            { "userInfo.name": { $regex: search, $options: "i" } },
+                            { "siteInfo.name": { $regex: search, $options: "i" } },
+                        ],
+                    },
+                }]
+                : []),
+            {
+                $facet: {
+                    data: [
+                        { $sort: { createdAt: -1 } },
+                        ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
+                        {
+                            $project: {
+                                _id: 1,
+                                userId: 1,
+                                name: "$userInfo.name",
+                                siteId: 1,
+                                siteName: "$siteInfo.name",
+                                status: 1,
+                                companyStatus: 1,
+                                companyRejectReason: 1,
+                                siteStatus: 1,
+                                siteRejectReason: 1,
+                                createdAt: 1,
+                                canSiteAct: {
+                                    $cond: {
+                                        if: { $ifNull: ["$companyId", false] },
+                                        then: { $eq: ["$companyStatus", 3] }, // REJECTED = 3
+                                        else: true,
+                                    },
+                                },
+                            },
+                        },
+                    ],
+                    total: [{ $count: "count" }],
+                },
+            },
+        ];
+
+        const result = await AccountDeleteRequest.aggregate(pipeline);
+        const data   = result[0]?.data  || [];
+        const total  = result[0]?.total[0]?.count || 0;
+
+        return await preparePaginationResponse(StatusCodes.OK, req, res, data, {
+            total,
+            page:  page  || 1,
+            limit: limit || total,
+        });
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+}
+
+async function accountDeleteRequestApprovalReject( req: Request, res: Response ) {
+    try {
+        const { _id: userId, userType } = req.user as UserPayload;
+        const { requestId, status, rejectReason } = req.body;
+
+        const accountDeleteRequest = await AccountDeleteRequest.findById(requestId);
+
+        if (!accountDeleteRequest) {
+            return throwError("error.account_delete_request_not_found", StatusCodes.NOT_FOUND);
+        }
+
+        if (status === AccountDeleteRequestStatus.REJECTED && !rejectReason?.trim()) {
+            return throwError("error.reject_reason_required", StatusCodes.BAD_REQUEST);
+        }
+
+        const isCompanyActor  = accountDeleteRequest.companyId?.toString() === userId.toString();
+        const isSiteActor     = accountDeleteRequest.siteId?.toString()    === userId.toString();
+
+        if (!isCompanyActor && !isSiteActor) {
+            return throwError("error.you_are_not_authorized", StatusCodes.FORBIDDEN);
+        }
+
+        // ── SITE ACTION RULES ────────────────────────────────────────────────
+        if (isSiteActor) {
+            const companyAlreadyActed =
+                accountDeleteRequest.companyId &&
+                accountDeleteRequest.companyStatus !== AccountDeleteRequestStatus.PENDING;
+
+            if (companyAlreadyActed) {
+                // Company approved → site cannot act anymore
+                if (accountDeleteRequest.companyStatus === AccountDeleteRequestStatus.APPROVED) {
+                    return throwError("error.company_already_approved_cannot_change", StatusCodes.BAD_REQUEST);
+                }
+                // Company rejected → site CAN act (fall through)
+            }
+
+            accountDeleteRequest.siteStatus = status;
+
+            if (status === AccountDeleteRequestStatus.REJECTED) {
+                accountDeleteRequest.siteRejectReason = rejectReason;
+                accountDeleteRequest.status = AccountDeleteRequestStatus.REJECTED;
+            } else {
+                accountDeleteRequest.siteRejectReason = null;
+            }
+        }
+
+        // ── COMPANY ACTION RULES ─────────────────────────────────────────────
+        if (isCompanyActor) {
+            accountDeleteRequest.companyStatus = status;
+
+            if (status === AccountDeleteRequestStatus.REJECTED) {
+                accountDeleteRequest.companyRejectReason = rejectReason;
+                accountDeleteRequest.status = AccountDeleteRequestStatus.REJECTED;
+            } else {
+                accountDeleteRequest.companyRejectReason = null;
+            }
+        }
+
+        // ── FINAL STATUS CHECK ───────────────────────────────────────────────
+        const isCompanyApproved = accountDeleteRequest.companyId
+            ? accountDeleteRequest.companyStatus === AccountDeleteRequestStatus.APPROVED
+            : true;
+        const isSiteApproved = accountDeleteRequest.siteId
+            ? accountDeleteRequest.siteStatus === AccountDeleteRequestStatus.APPROVED
+            : true;
+
+        const actor = isCompanyActor ? "Company" : "Site";
+
+        if (isCompanyApproved) {
+            accountDeleteRequest.status = AccountDeleteRequestStatus.APPROVED;
+
+            const targetUser = await User.findById(accountDeleteRequest.userId);
+            if (targetUser && targetUser.isDeleted === 0) {
+                targetUser.isActive = 2;
+                targetUser.isDeleted = 1;
+                targetUser.deletedAt = new Date();
+                await targetUser.save();
+
+                if (targetUser._id) {
+                    emitForceLogout(targetUser._id.toString());
+                }
+            }
+
+            await sendNotification({
+                title: "Account Deletion Approved",
+                message: `Your account deletion request has been approved by ${actor}. Your account has been deleted.`,
+                senderId: userId,
+                recipientId: accountDeleteRequest.userId,
+                notificationType: NotificationType.ACCOUNT_DELETE_APPROVED,
+            });
+
+        } else if (status === AccountDeleteRequestStatus.APPROVED) {
+            await sendNotification({
+                title: "Account Deletion Approved",
+                message: `Your account deletion request has been approved by ${actor}.`,
+                senderId: userId,
+                recipientId: accountDeleteRequest.userId,
+                notificationType: NotificationType.ACCOUNT_DELETE_APPROVED,
+            });
+        } else if (status === AccountDeleteRequestStatus.REJECTED) {
+            await sendNotification({
+                title: "Account Deletion Rejected",
+                message: `Your account deletion request was rejected by ${actor}. Reason: ${rejectReason}`,
+                senderId: userId,
+                recipientId: accountDeleteRequest.userId,
+                notificationType: NotificationType.ACCOUNT_DELETE_REJECTED,
+                rejectionReason: rejectReason,
+            });
+        }
+
+        await accountDeleteRequest.save();
+
+        return await prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            "user.account_delete_request_updated_successfully"
+        );
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+}
+
 function validateTokenData(
     tokenType: number,
     requestType: number,
@@ -420,4 +715,7 @@ export default {
     sendOtpToOldCredential,
     changeCredential,
     deleteAccount,
+    accountDeleteRequest,
+    accountDeleteRequestApprovalReject,
+    getAccountDeleteRequestList,
 };

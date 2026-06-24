@@ -51,6 +51,7 @@ export default {
   // user validator
   sendOtpToOldCredentialValidator: userValidator.sendOtpToOldCredentialValidator,
   changeCredentialValidator: userValidator.changeCredentialValidator,
+  accountDeleteRequestApprovalRejectValidator: userValidator.accountDeleteRequestApprovalRejectValidator,
 
   // Guard type validator
   guardTypeValidator: guardTypeValidator.guardTypeValidator,
