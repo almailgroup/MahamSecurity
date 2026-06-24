@@ -2301,16 +2301,14 @@ export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>
          //     message: t("task.guard_invalid"),
          //   }),
 
-         title: z.preprocess(
-            (val) => (typeof val === "string" && val.trim() === "" ? undefined : val),
-            z
-               .string({
-                  required_error: t("task.title_required"),
-               })
-               .trim()
-               .min(2, { message: t("task.title_min") })
-               .max(100, { message: t("task.title_max") })
-         ),
+         title: z
+            .string({
+               required_error: t("task.title_required"),
+            })
+            .trim()
+            .min(1, { message: t("task.title_required") })
+            .min(2, { message: t("task.title_min") })
+            .max(100, { message: t("task.title_max") }),
          startDate: z.string().min(1, t("task.start_date_required")),
          // .refine((dateString) => {
          //   if (!dateString) return true;
@@ -2325,19 +2323,19 @@ export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>
          endDate: z
             .string()
             .min(1, t("task.end_date_required")),
-            // .refine(
-            //    (dateString) => {
-            //       if (!dateString) return true;
-            //       const date = parseLocalYYYYMMDD(dateString);
-            //       if (!date) return false;
-            //       const today = getTodayInTimezone(companyTimezone);
-            //       console.log("Validating endDate:", { date, today });
-            //       return date >= today;
-            //    },
-            //    {
-            //       message: t("task.end_date_cannot_be_past"),
-            //    }
-            // ),
+         // .refine(
+         //    (dateString) => {
+         //       if (!dateString) return true;
+         //       const date = parseLocalYYYYMMDD(dateString);
+         //       if (!date) return false;
+         //       const today = getTodayInTimezone(companyTimezone);
+         //       console.log("Validating endDate:", { date, today });
+         //       return date >= today;
+         //    },
+         //    {
+         //       message: t("task.end_date_cannot_be_past"),
+         //    }
+         // ),
          type: z.preprocess(
             (val) => (val === undefined || val === null ? 2 : Number(val)),
             z.number().int()

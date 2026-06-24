@@ -277,6 +277,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
       getFieldProps,
       setFieldError,
       setFieldValue,
+      setFieldTouched,
       handleChange,
       handleBlur,
       values,
@@ -359,8 +360,13 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
 
       if (values?.userType === "5" && selectedSchedule) {
          const schedFrom = toCompanyTimezoneDate(selectedSchedule.fromDate);
-         if (schedFrom) {
-            return schedFrom > minDate ? schedFrom : minDate;
+         if (schedFrom && schedFrom > minDate) {
+            minDate = schedFrom;
+         }
+         // Cap minDate so it doesn't exceed the schedule's end date (maxDate)
+         const schedTo = toCompanyTimezoneDate(selectedSchedule.toDate);
+         if (schedTo && minDate > schedTo) {
+            minDate = schedTo;
          }
       }
       return minDate;
@@ -385,8 +391,13 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
 
       if (values?.userType === "5" && selectedSchedule) {
          const schedFrom = toCompanyTimezoneDate(selectedSchedule.fromDate);
-         if (schedFrom) {
-            return schedFrom > minDate ? schedFrom : minDate;
+         if (schedFrom && schedFrom > minDate) {
+            minDate = schedFrom;
+         }
+         // Cap minDate so it doesn't exceed the schedule's end date (maxDate)
+         const schedTo = toCompanyTimezoneDate(selectedSchedule.toDate);
+         if (schedTo && minDate > schedTo) {
+            minDate = schedTo;
          }
       }
       return minDate;
@@ -432,7 +443,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
    useEffect(() => {
       if (viewMode) return;
       const selected = values.daysOfWeek || [];
-      if (values.type.toString() === "1" && selected.length > 0) {
+      if (values.type.toString() === "2" && selected.length > 0) {
          const filtered = selected.filter((day: number) => allowedDaysOfWeek.includes(day));
          if (filtered.length !== selected.length) {
             setFieldValue("daysOfWeek", filtered);
@@ -445,14 +456,21 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
       if (isTodayShiftPassed) {
          const companyTz = companyTimezone || moment.tz.guess();
          const todayStr = moment.tz(companyTz).format("YYYY-MM-DD");
-         if (values.startDate === todayStr) {
-            setFieldValue("startDate", "");
-         }
-         if (values.endDate === todayStr) {
-            setFieldValue("endDate", "");
+
+         // Do not wipe if it's the last day of the schedule and they have no other choice
+         const isLastDay = selectedSchedule && toCompanyTimezoneDate(selectedSchedule.toDate) &&
+            moment.tz(toCompanyTimezoneDate(selectedSchedule.toDate), companyTz).format("YYYY-MM-DD") === todayStr;
+
+         if (!isLastDay) {
+            if (values.startDate === todayStr) {
+               setFieldValue("startDate", "");
+            }
+            if (values.endDate === todayStr) {
+               setFieldValue("endDate", "");
+            }
          }
       }
-   }, [isTodayShiftPassed, values.startDate, values.endDate, companyTimezone, setFieldValue, viewMode]);
+   }, [isTodayShiftPassed, values.startDate, values.endDate, companyTimezone, setFieldValue, viewMode, selectedSchedule]);
 
    console.log({ values })
    // Helper function to determine if field should be disabled
@@ -883,6 +901,9 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                              setFieldValue("guardId", "");
                                              setFieldValue("siteId", "");
                                              setFieldValue("scheduleId", "");
+                                             setFieldTouched("guardId", false);
+                                             setFieldTouched("siteId", false);
+                                             setFieldTouched("scheduleId", false);
                                              if (values.type.toString() !== "3") {
                                                 setFieldValue("startDate", "");
                                                 setFieldValue("endDate", "");
@@ -902,14 +923,17 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                  )}
 
                                  <div className={adminData?.userType === UserType.SITES ? "md:col-span-2" : ""}>
-                                    <label htmlFor={values.userType === "8" ? "siteId" : "guardId"} className="block text-sm font-medium mb-2">
-                                       {values.userType === "8" ? t("task.site") : t("task.guard")}
+                                    <label htmlFor={values.userType?.toString() === "8" ? "siteId" : "guardId"} className="block text-sm font-medium mb-2">
+                                       {values.userType?.toString() === "8" ? t("task.site") : t("task.guard")}
                                        <span className="text-red-600">*</span>
                                     </label>
-                                    {values.userType === "8" ? (
+                                    {values.userType?.toString() === "8" ? (
                                        <Select
                                           value={values.siteId || ""}
-                                          onValueChange={(value) => setFieldValue("siteId", value)}
+                                          onValueChange={(value) => {
+                                             setFieldTouched("siteId", true);
+                                             setFieldValue("siteId", value);
+                                          }}
                                           disabled={!!editData || siteFetching}
                                        >
                                           <SelectTrigger className="input-class h-10 text-sm">
@@ -928,7 +952,10 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                     ) : (
                                        <Select
                                           value={values.guardId || ""}
-                                          onValueChange={(value) => setFieldValue("guardId", value)}
+                                          onValueChange={(value) => {
+                                             setFieldTouched("guardId", true);
+                                             setFieldValue("guardId", value);
+                                          }}
                                           disabled={!!editData || guardFetching}
                                        >
                                           <SelectTrigger className="input-class h-10 text-sm">
@@ -946,7 +973,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                        </Select>
                                     )}
                                     <ErrorMessage
-                                       name={values.userType === "8" ? "siteId" : "guardId"}
+                                       name={values.userType?.toString() === "8" ? "siteId" : "guardId"}
                                        component="p"
                                        className="text-red-600 text-sm mt-1"
                                     />
@@ -959,17 +986,21 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                     <label className="block text-sm font-medium mb-2">
                                        {t("task.current_schedule")}
                                     </label>
-                                    <div className="input-class h-10 flex items-center bg-gray-50 text-sm overflow-hidden text-ellipsis whitespace-nowrap px-3 text-gray-500">
-                                       {scheduleFetching ? (
-                                          t("common.loading")
-                                       ) : selectedSchedule ? (
-                                          <span title={selectedSchedule.label}>{selectedSchedule.label}</span>
-                                       ) : values.guardId ? (
-                                          <span>{t("task.select_guard_first") || "Select Employee First"}</span>
-                                       ) : (
-                                          t("task.select_guard_first")
-                                       )}
-                                    </div>
+                                    <Select disabled value={selectedSchedule?.scheduleId || ""}>
+                                       <SelectTrigger className="input-class h-10 text-sm">
+                                          <div className="overflow-hidden text-ellipsis whitespace-nowrap">
+                                             {scheduleFetching ? (
+                                                t("common.loading")
+                                             ) : selectedSchedule ? (
+                                                <span title={selectedSchedule.label} className="text-foreground">{selectedSchedule.label}</span>
+                                             ) : values.guardId ? (
+                                                <span className="text-muted-foreground">{t("task.select_guard_first") || "Select Employee First"}</span>
+                                             ) : (
+                                                <span className="text-muted-foreground">{t("task.select_guard_first")}</span>
+                                             )}
+                                          </div>
+                                       </SelectTrigger>
+                                    </Select>
                                     {values.guardId && !scheduleFetching && !selectedSchedule && (
                                        <p className="text-red-500 text-sm mt-1">{t("task.no_active_schedule_for_guard")}</p>
                                     )}
