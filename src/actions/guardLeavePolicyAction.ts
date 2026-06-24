@@ -13,6 +13,10 @@ export interface GuardLeaveBalance {
     takenDays: number;
     remainingDays?: number;
     carryForwardDays?: number;
+    eligibleAfterDays?: number;
+    medicalDocumentRequired?: boolean;
+    advanceNoticeRequired?: boolean;
+    advanceNoticeDays?: Array<{ leaveDays: number; applyBeforeDays: number }>;
 }
 
 export interface GuardLeaveBalancesResponse {
@@ -20,7 +24,7 @@ export interface GuardLeaveBalancesResponse {
         _id: string;
         policyId: string;
         policyName: string;
-        leaveYearType: string;
+        leaveYearType: number;
         effectiveFrom: string;
     } | null;
     leaveBalances: GuardLeaveBalance[];

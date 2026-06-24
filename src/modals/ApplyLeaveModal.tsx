@@ -1,20 +1,20 @@
 "use client";
 
 import type React from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { X, Timer, Loader } from "lucide-react";
 import DateItem, { type LeaveDate } from "../pages/DateItem";
 import { Button } from "@/components/ui/button";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
-import { applyLeave, editLeave, type ApplyLeavePayload, type LeavePayload } from "@/actions/leaveAction";
+import { applyLeave, type ApplyLeavePayload, type LeavePayload } from "@/actions/leaveAction";
 import { getGuardLeaveBalances, type GuardLeaveBalance } from "@/actions/guardLeavePolicyAction";
+import { getGuardList } from "@/actions/authAction";
 import { UserType } from "@/actions/clientCommon";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { toast } from "react-toastify";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
-import { getGuardList } from "@/actions/authAction";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 // Legacy annual leave settings (Paid/Unpaid/Comp/Floater) — use guard leave policy snapshot instead.
 // import { getLeaveSetting } from "@/actions/profileAction";
@@ -30,7 +30,37 @@ import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone, getTimezoneCurrentDate } from "@/helpers/timezoneHelper";
 import FileUploader from "@/components/ui/FileUploader";
+import {
+   isLeaveTypeEligibleByJoinDate,
+   resolveAdvanceNoticeRule,
+   validateLeavePolicyRulesClient,
+} from "@/utils/leavePolicyRulesUtils";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
+
+type LeaveFormAttachment = {
+   file?: File;
+   _id?: string;
+   path?: string;
+   name?: string;
+   size?: number;
+   type?: string;
+   thumbnail?: string | null;
+};
+
+type ApplyLeaveFormValues = {
+   _id: string;
+   guardId: string;
+   companyLeaveTypeId: string;
+   reason: string;
+   leaveDate: LeaveDate[];
+   attachments: LeaveFormAttachment[];
+   removeAttachments: string[];
+   fromDate: string;
+   toDate: string;
+};
+
+const countLeaveAttachments = (attachments: LeaveFormAttachment[]) =>
+   attachments.filter((item) => item.file instanceof File || Boolean(item._id)).length;
 
 type ApplyLeaveModalProps = {
    open: boolean;
@@ -51,8 +81,19 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
    const [toDate, setToDate] = useState<Date | undefined>(undefined);
    const [dateRange, setDateRange] = useState<string[]>([]);
    const [isInitialized, setIsInitialized] = useState(false);
+   const leavePolicyContextRef = useRef({
+      guardJoinDate: undefined as Date | undefined,
+      snapshotBalances: [] as GuardLeaveBalance[],
+      leaveData: [] as LeaveDate[],
+      fromDate: undefined as Date | undefined,
+      daysDifference: 0,
+      isGuardApplicant: false,
+   });
    const pathname = usePathname();
    const router = useRouter();
+   const useStore = useAuthStore();
+   const { adminData } = useStore();
+   const isGuardApplicant = Number(adminData?.userType) === UserType.GUARD;
 
    const isImage = (filename: string) =>
       [".jpeg", ".jpg", ".png", ".gif", ".webp"].some((ext) => filename?.toLowerCase().endsWith(ext));
@@ -99,16 +140,6 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
    );
 
    const snapshotBalances = leaveBalancesResponse?.leaveBalances ?? [];
-
-   const policyLeaveOptions = useMemo(() => {
-      return snapshotBalances.filter((balance) => {
-         const remaining =
-            balance.remainingDays ?? Math.max(0, balance.allocatedDays - (balance.takenDays ?? 0));
-         if (remaining === 0) return false;
-         if (daysDifference > 0 && daysDifference > remaining) return false;
-         return true;
-      });
-   }, [snapshotBalances, daysDifference]);
 
    /*
    const { data: leaveSettingData, isFetching } = useQuery(
@@ -260,30 +291,6 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
       }
    }, [status, dateRange]);
 
-   const { mutateAsync: editLeaveApi } = useMutation(
-      async (data: { leaveId: string; payload: Parameters<typeof editLeave>[1] }) => {
-         return await editLeave(data.leaveId, data.payload);
-      },
-      {
-         onSuccess: (data) => {
-            const errorStatus = data?.status;
-            if (errorStatus == 2) {
-               handleApiError(data?.error, setFieldError);
-            } else {
-               toast.success(data?.message);
-               handleClose();
-               if (pathname?.includes("/leave/details")) {
-                  router.push("/leave");
-               } else {
-                  queryClient.invalidateQueries(["leave-list"]);
-               }
-            }
-            setBtnLoading(false);
-         },
-         onError: () => setBtnLoading(false),
-      }
-   );
-
    const { mutateAsync: applyLeaveApi } = useMutation(
       async (data: ApplyLeavePayload) => {
          return await applyLeave(data);
@@ -314,7 +321,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
    );
 
    const schema = applyLeaveValidationSchema(t);
-   const formik = useFormik({
+   const formik = useFormik<ApplyLeaveFormValues>({
       enableReinitialize: false,
       initialValues: {
          _id: editData?._id ?? "",
@@ -322,7 +329,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
          companyLeaveTypeId: editData?.companyLeaveTypeId ? String(editData.companyLeaveTypeId) : "",
          reason: editData?.reason || "",
          leaveDate: leaveData,
-         attachments: editData?.documents || [],
+         attachments: (editData?.documents as LeaveFormAttachment[] | undefined) ?? [],
          removeAttachments: [],
          fromDate: editData?.leaveDate?.[0]?.date || "",
          toDate: editData?.leaveDate?.[editData.leaveDate.length - 1]?.date || "",
@@ -332,7 +339,45 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
       onSubmit: async (values) => {
          setBtnLoading(true);
          try {
-            setBtnLoading(true);
+            const policyContext = leavePolicyContextRef.current;
+            const earliestLeaveDate =
+               policyContext.leaveData.length > 0
+                  ? policyContext.leaveData
+                       .map((item) => new Date(item.date))
+                       .sort((a, b) => a.getTime() - b.getTime())[0]
+                  : policyContext.fromDate;
+
+            const selectedBalance = policyContext.snapshotBalances.find(
+               (balance) => String(balance.companyLeaveTypeId) === String(values.companyLeaveTypeId)
+            );
+            const attachmentCount = countLeaveAttachments(values.attachments);
+
+            const policyErrors = policyContext.isGuardApplicant
+               ? validateLeavePolicyRulesClient(selectedBalance, {
+                    totalDays: policyContext.daysDifference,
+                    earliestLeaveDate,
+                    joinDate: policyContext.guardJoinDate,
+                    attachmentCount,
+                    t,
+                 })
+               : {};
+
+            if (policyErrors.eligibility) {
+               toast.error(policyErrors.eligibility);
+               setBtnLoading(false);
+               return;
+            }
+            if (policyErrors.advanceNotice) {
+               toast.error(policyErrors.advanceNotice);
+               setBtnLoading(false);
+               return;
+            }
+            if (policyErrors.medicalDocument) {
+               setFieldError("attachments", policyErrors.medicalDocument);
+               toast.error(policyErrors.medicalDocument);
+               setBtnLoading(false);
+               return;
+            }
 
             let uploadedFileObjects: any = [];
 
@@ -361,21 +406,8 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                }
             }
 
-            const isGuardUser = adminData?.userType === UserType.GUARD;
-
-            if (editData?._id && isGuardUser) {
-               await editLeaveApi({
-                  leaveId: editData._id,
-                  payload: {
-                     companyLeaveTypeId: values.companyLeaveTypeId || undefined,
-                     leaveDate: leaveData as import("@/actions/leaveAction").LeaveDate[],
-                     reason: values.reason,
-                  },
-               });
-               return;
-            }
-
             const payload: ApplyLeavePayload = {
+               ...(editData?._id ? { _id: editData._id } : {}),
                guardId: values.guardId || selectedGuardId,
                companyLeaveTypeId: values.companyLeaveTypeId,
                reason: values.reason,
@@ -459,6 +491,65 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
 
    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values, setFieldTouched } = formik;
 
+   const selectedGuardData = useMemo(() => {
+      if (Array.isArray(guardData)) {
+         return guardData.find((guard: any) => guard._id === selectedGuardId);
+      } else if (guardData && guardData._id === selectedGuardId) {
+         return guardData;
+      }
+      return null;
+   }, [guardData, selectedGuardId]);
+
+   const guardJoinDate = useMemo(() => {
+      const joinDate = selectedGuardData?.guard?.joinDate;
+      if (!joinDate) return undefined;
+      return moment(joinDate).startOf("day").toDate();
+   }, [selectedGuardData]);
+
+   const policyLeaveOptions = useMemo(() => {
+      return snapshotBalances.filter((balance) => {
+         const remaining =
+            balance.remainingDays ?? Math.max(0, balance.allocatedDays - (balance.takenDays ?? 0));
+         if (remaining === 0) return false;
+         if (daysDifference > 0 && daysDifference > remaining) return false;
+         if (
+            isGuardApplicant &&
+            guardJoinDate &&
+            balance.eligibleAfterDays &&
+            balance.eligibleAfterDays > 0 &&
+            fromDate &&
+            !isLeaveTypeEligibleByJoinDate(guardJoinDate, balance.eligibleAfterDays, fromDate)
+         ) {
+            return false;
+         }
+         return true;
+      });
+   }, [snapshotBalances, daysDifference, guardJoinDate, fromDate, isGuardApplicant]);
+
+   const selectedLeaveBalance = useMemo(
+      () =>
+         snapshotBalances.find(
+            (balance) => String(balance.companyLeaveTypeId) === String(values.companyLeaveTypeId)
+         ),
+      [snapshotBalances, values.companyLeaveTypeId]
+   );
+
+   const selectedAdvanceNoticeRule = useMemo(() => {
+      if (!selectedLeaveBalance?.advanceNoticeRequired || daysDifference <= 0) {
+         return null;
+      }
+      return resolveAdvanceNoticeRule(selectedLeaveBalance.advanceNoticeDays, daysDifference);
+   }, [selectedLeaveBalance, daysDifference]);
+
+   leavePolicyContextRef.current = {
+      guardJoinDate,
+      snapshotBalances,
+      leaveData,
+      fromDate,
+      daysDifference,
+      isGuardApplicant,
+   };
+
    useEffect(() => {
       if (!editData?.leaveCode || values.companyLeaveTypeId || !snapshotBalances.length) return;
       const match = snapshotBalances.find((b) => b.leaveCode === editData.leaveCode);
@@ -493,23 +584,8 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
       setIsInitialized(false);
    };
 
-   const selectedGuardData = useMemo(() => {
-      if (Array.isArray(guardData)) {
-         return guardData.find((guard: any) => guard._id === selectedGuardId);
-      } else if (guardData && guardData._id === selectedGuardId) {
-         return guardData;
-      }
-      return null;
-   }, [guardData, selectedGuardId]);
-
    const leaveDateWindowMin = useMemo(() => moment().subtract(1, "month").startOf("day").toDate(), [open]);
    const leaveDateWindowMax = useMemo(() => moment().add(3, "months").endOf("day").toDate(), [open]);
-
-   const guardJoinDate = useMemo(() => {
-      const joinDate = selectedGuardData?.guard?.joinDate;
-      if (!joinDate) return undefined;
-      return moment(joinDate).startOf("day").toDate();
-   }, [selectedGuardData]);
 
    // Respect guard join date while enforcing company date window.
    const leaveFromMinDate = useMemo(() => {
@@ -551,8 +627,6 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
 
    useHeadlessDialogEscapeClose(open, handleClose);
 
-   const useStore = useAuthStore();
-   const { adminData } = useStore();
    const companyTimezone = adminData?.attendanceTimezone;
    const todayInCompanyTz = (() => {
       const ymd = formatDateInTimezone(getTimezoneCurrentDate(companyTimezone), companyTimezone, "YYYY-MM-DD");
@@ -691,6 +765,19 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                            </Select>
 
                            <ErrorMessage name="companyLeaveTypeId" component="p" className="text-red-600 text-sm mt-1" />
+                           {isGuardApplicant && selectedLeaveBalance?.medicalDocumentRequired && (
+                              <p className="text-amber-600 dark:text-amber-400 text-xs mt-1">
+                                 {t("leave.document_required_hint")}
+                              </p>
+                           )}
+                           {isGuardApplicant && selectedAdvanceNoticeRule && (
+                              <p className="text-muted-foreground text-xs mt-1">
+                                 {t("leave.advance_notice_rules_hint", {
+                                    leaveDays: selectedAdvanceNoticeRule.leaveDays,
+                                    applyBeforeDays: selectedAdvanceNoticeRule.applyBeforeDays,
+                                 })}
+                              </p>
+                           )}
                         </div>
 
                         <div className="mb-2.5">
@@ -756,7 +843,12 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
 
                         {/* File Upload */}
                         <div className="mt-4">
-                           <label className="block text-sm mb-2">{t("leave.upload_file")}</label>
+                           <label className="block text-sm mb-2">
+                              {t("leave.upload_file")}
+                              {isGuardApplicant && selectedLeaveBalance?.medicalDocumentRequired && (
+                                 <span className="text-red-600">*</span>
+                              )}
+                           </label>
                            {/* <input type="file" accept="image/*,.pdf" multiple onChange={handleFileChange} /> */}
                            <FileUploader
                               onChange={handleFileChange}
@@ -803,6 +895,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                  </div>
                               ))}
                            </div>
+                           <ErrorMessage name="attachments" component="p" className="text-red-600 text-sm mt-1" />
                         </div>
                      </div>
 

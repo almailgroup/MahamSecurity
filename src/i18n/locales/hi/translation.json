@@ -749,7 +749,9 @@
     "leave_year_type_required": "छुट्टी वर्ष प्रकार आवश्यक है",
     "financial_year_start_required": "वित्तीय वर्ष के लिए प्रारंभ तिथि आवश्यक है",
     "leave_name_required": "छुट्टी का नाम आवश्यक है",
+    "leave_name_min": "छुट्टी का नाम कम से कम 2 अक्षरों का होना चाहिए",
     "leave_code_required": "छुट्टी कोड आवश्यक है",
+    "leave_code_min": "छुट्टी कोड कम से कम 2 अक्षरों का होना चाहिए",
     "leave_code_invalid": "केवल अक्षर, संख्या या रिक्त स्थान नहीं",
     "paid_type_required": "वैतनिक/अवैतनिक आवश्यक है",
     "eligible_after_days_required": "पात्रता के बाद (दिन) आवश्यक है",
@@ -915,7 +917,12 @@
     "cancelConfirmTitle": "यह अवकाश रद्द करें?",
     "cancelConfirmText": "यह क्रिया अवकाश शेष बहाल कर सकती है और उपस्थिति अपडेट कर सकती है।",
     "cancelSuccess": "अवकाश सफलतापूर्वक रद्द किया गया।",
-    "failedToCancel": "अवकाश रद्द करने में विफल।"
+    "failedToCancel": "अवकाश रद्द करने में विफल।",
+    "medical_document_required": "इस अवकाश प्रकार के लिए दस्तावेज़ आवश्यक है।",
+    "advance_notice_violation": "इस अवकाश के लिए आरंभ तिथि से कम से कम {{applyBeforeDays}} दिन पहले आवेदन करना होगा ({{leaveDays}} दिन की छुट्टी के लिए नियम)।",
+    "not_eligible_for_leave_type": "आप अभी इस अवकाश प्रकार के लिए पात्र नहीं हैं। शामिल होने के {{days}} दिन बाद पात्र।",
+    "document_required_hint": "चयनित अवकाश प्रकार के लिए दस्तावेज़ अपलोड आवश्यक है।",
+    "advance_notice_rules_hint": "पूर्व सूचना: {{leaveDays}} दिन की छुट्टी के लिए, आरंभ तिथि से कम से कम {{applyBeforeDays}} दिन पहले आवेदन करें।"
   },
   "visitor": {
     "visitor": "आगंतुक",

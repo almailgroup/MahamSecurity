@@ -580,7 +580,7 @@ export function AdvanceDatePicker({
                               today: "rounded-full font-bold",
                            }}
                            modifiersStyles={{
-                              today: { color: "var(--color-primary, #216ba5)", backgroundColor: "rgba(33,107,165,0.15)" },
+                              today: { color: "hsl(var(--primary))", backgroundColor: "hsl(var(--primary) / 0.15)" },
                            }}
                            classNames={classNames}
                            weekStartsOn={isRTL ? 6 : 1}

@@ -917,7 +917,12 @@
     "cancelConfirmTitle": "Cancel this leave?",
     "cancelConfirmText": "This action may restore leave balance and update attendance.",
     "cancelSuccess": "Leave cancelled successfully.",
-    "failedToCancel": "Failed to cancel leave."
+    "failedToCancel": "Failed to cancel leave.",
+    "medical_document_required": "A document is required for this leave type.",
+    "advance_notice_violation": "This leave must be applied at least {{applyBeforeDays}} day(s) before the leave start date (rule for {{leaveDays}} day(s) of leave).",
+    "not_eligible_for_leave_type": "You are not yet eligible for this leave type. Eligible after {{days}} day(s) from joining.",
+    "document_required_hint": "Document upload is required for the selected leave type.",
+    "advance_notice_rules_hint": "Advance notice: for {{leaveDays}} day(s) of leave, apply at least {{applyBeforeDays}} day(s) before the start date."
   },
   "visitor": {
     "visitor": "Visitor",

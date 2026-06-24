@@ -749,7 +749,9 @@
     "leave_year_type_required": "چھٹی کے سال کی قسم درکار ہے",
     "financial_year_start_required": "مالی سال کے لیے شروع کی تاریخ درکار ہے",
     "leave_name_required": "چھٹی کا نام درکار ہے",
+    "leave_name_min": "چھٹی کا نام کم از کم 2 حروف کا ہونا چاہیے",
     "leave_code_required": "چھٹی کوڈ درکار ہے",
+    "leave_code_min": "چھٹی کوڈ کم از کم 2 حروف کا ہونا چاہیے",
     "leave_code_invalid": "صرف حروف، نمبر یا خالی جگہ نہیں",
     "paid_type_required": "بامعاوضہ/بلا معاوضہ درکار ہے",
     "eligible_after_days_required": "اہل ہونے کے بعد (دن) درکار ہے",
@@ -915,7 +917,12 @@
     "cancelConfirmTitle": "یہ چھٹی منسوخ کریں؟",
     "cancelConfirmText": "یہ عمل چھٹی بیلنس بحال کر سکتا ہے اور حاضری اپ ڈیٹ کر سکتا ہے۔",
     "cancelSuccess": "چھٹی کامیابی سے منسوخ ہو گئی۔",
-    "failedToCancel": "چھٹی منسوخ کرنے میں ناکامی۔"
+    "failedToCancel": "چھٹی منسوخ کرنے میں ناکامی۔",
+    "medical_document_required": "اس چھٹی کی قسم کے لیے دستاویز درکار ہے۔",
+    "advance_notice_violation": "اس چھٹی کے لیے شروع کی تاریخ سے کم از کم {{applyBeforeDays}} دن پہلے درخواست دینی ہوگی ({{leaveDays}} دن کی چھٹی کا اصول)۔",
+    "not_eligible_for_leave_type": "آپ ابھی اس چھٹی کی قسم کے لیے اہل نہیں۔ شمولیت کے {{days}} دن بعد اہل ہوں گے۔",
+    "document_required_hint": "منتخب چھٹی کی قسم کے لیے دستاویز اپ لوڈ کرنا ضروری ہے۔",
+    "advance_notice_rules_hint": "پیشگی اطلاع: {{leaveDays}} دن کی چھٹی کے لیے، شروع کی تاریخ سے کم از کم {{applyBeforeDays}} دن پہلے درخواست دیں۔"
   },
   "visitor": {
     "visitor": "وزیٹر",
