@@ -1416,5 +1416,33 @@
     "Qr_code_fetched": "QR कोड सफलतापूर्वक प्राप्त किया गया।",
     "Qr_code_regenerated": "QR कोड सफलतापूर्वक पुनः बनाया गया।",
     "Qr_checkin_successful": "QR चेक-इन सफलतापूर्वक हो गया।"
+  },
+  "incident": {
+    "Incident_created_successfully": "घटना रिपोर्ट सफलतापूर्वक बनाई गई।",
+    "Incident_updated_successfully": "घटना रिपोर्ट सफलतापूर्वक अपडेट की गई।",
+    "Incident_deleted_successfully": "घटना रिपोर्ट सफलतापूर्वक हटाई गई।",
+    "Incident_not_found": "घटना रिपोर्ट नहीं मिली।",
+    "Incident_list_fetched": "घटना रिपोर्ट सफलतापूर्वक प्राप्त की गईं।",
+    "Incident_report_id_required": "घटना रिपोर्ट आईडी आवश्यक है।",
+    "Action_required": "कार्रवाई आवश्यक है।",
+    "Action_invalid": "अमान्य कार्रवाई।",
+    "Action_cannot_be_pending": "कार्रवाई लंबित नहीं हो सकती।",
+    "Response_required": "प्रतिक्रिया आवश्यक है।",
+    "Response_min_length": "प्रतिक्रिया बहुत छोटी है।",
+    "At_least_one_field_required": "अपडेट के लिए कम से कम एक फ़ील्ड आवश्यक है।",
+    "Company_response_already_exists": "कंपनी की प्रतिक्रिया पहले से मौजूद है। कृपया अपडेट API का उपयोग करें।",
+    "Company_response_not_found": "कंपनी की प्रतिक्रिया नहीं मिली। कृपया पहले प्रतिक्रिया जोड़ें।",
+    "Company_response_added_successfully": "कंपनी की प्रतिक्रिया सफलतापूर्वक जोड़ी गई।",
+    "Company_response_updated_successfully": "कंपनी की प्रतिक्रिया सफलतापूर्वक अपडेट की गई।",
+    "Site_response_already_exists": "साइट की प्रतिक्रिया पहले से मौजूद है। कृपया अपडेट API का उपयोग करें।",
+    "Site_response_not_found": "साइट की प्रतिक्रिया नहीं मिली। कृपया पहले प्रतिक्रिया जोड़ें।",
+    "Site_response_added_successfully": "साइट की प्रतिक्रिया सफलतापूर्वक जोड़ी गई।",
+    "Site_response_updated_successfully": "साइट की प्रतिक्रिया सफलतापूर्वक अपडेट की गई।",
+    "Incident_create_in_progress": "इंसिडेंट बनाना पहले से प्रगति में है। कृपया फिर से प्रयास करें।",
+    "Incident_closed_by_company": "यह इंसिडेंट रिपोर्ट कंपनी द्वारा बंद कर दी गई है। अब कोई और प्रतिक्रिया जोड़ी या अपडेट नहीं की जा सकती।",
+    "Invalid_incident_report_id":"अमान्य घटना रिपोर्ट आईडी",
+    "Incident_cannot_be_deleted_after_action_taken":"कार्रवाई होने के बाद घटना को हटाया नहीं जा सकता।",
+    "Incident_cannot_be_updated_after_action_taken":"कार्रवाई होने के बाद घटना को अपडेट नहीं किया जा सकता।"
+
   }
 }

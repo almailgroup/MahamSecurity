@@ -22,6 +22,7 @@ import uploadHelper from "../../utils/helper/uploadHelper";
 import { UserDocumentType } from "../../models/documentModel";
 import { Salary } from "../../models/salaryModel";
 import newPayrollController from "./newPayrollController";
+import moment from "moment";
 
 // Create payroll setting
 async function createPayrollSetting(req: Request, res: Response) {
@@ -632,7 +633,6 @@ async function updatePayrollSetting(req: Request, res: Response) {
     if (!payrollSetting) {
       return throwError("payroll.Payroll_setting_not_found", StatusCodes.NOT_FOUND);
     }
-
     const bankDetails = {
       accountNumber: updateData?.accountNumber || payrollSetting?.bankDetails?.accountNumber,
       accountHolderName:
@@ -680,9 +680,21 @@ async function updatePayrollSetting(req: Request, res: Response) {
         $set: { ...filteredUpdateData, bankDetails },
       });
     }
+    const currentMonth = moment(payrollSetting.effectedDate).month() + 1;
+    const currentYear = moment(payrollSetting.effectedDate).year();
 
-    // Update salary
-    await newPayrollController.updateSalaryOnUpdatePayrollSetting(payrollSetting);
+    const currentSalary = await Salary.findOne({
+      guard: payrollSetting.guard,
+      company: payrollSetting.company,
+      month: currentMonth,
+      year: currentYear,
+      isDeleted: 0,
+    });
+    if (currentSalary) {
+      currentSalary.isSalaryUpdate = true;
+      await currentSalary.save();
+    }
+
     return await prepareSuccessResponse(
       StatusCodes.OK,
       req,
@@ -819,28 +831,28 @@ async function updateMultipleBankDetails(req: Request, res: Response) {
           isDeleted: 0,
         });
 
-        if (!existingSalary) {
-          existingSalary = new Salary({
-            guard: guardId,
-            company: companyIdFromUser,
-            bankDetails: {
-              accountNumber: accountNumber || "",
-              accountHolderName: accountHolderName || "",
-              bankName: bankName || "",
-              swiftCode: swiftCode || "",
-            },
-          });
-          await existingSalary.save();
-        } else {
-          // Update existing payroll setting bank details
-          existingSalary.bankDetails = {
-            accountNumber: accountNumber || existingSalary?.bankDetails?.accountNumber,
-            accountHolderName: accountHolderName || existingSalary?.bankDetails?.accountHolderName,
-            bankName: bankName || existingSalary?.bankDetails?.bankName,
-            swiftCode: swiftCode || existingSalary?.bankDetails?.swiftCode,
-          };
-          await existingSalary.save();
-        }
+        // if (!existingSalary) {
+        //   existingSalary = new Salary({
+        //     guard: guardId,
+        //     company: companyIdFromUser,
+        //     bankDetails: {
+        //       accountNumber: accountNumber || "",
+        //       accountHolderName: accountHolderName || "",
+        //       bankName: bankName || "",
+        //       swiftCode: swiftCode || "",
+        //     },
+        //   });
+        //   await existingSalary.save();
+        // } else {
+        // Update existing payroll setting bank details
+        existingSalary.bankDetails = {
+          accountNumber: accountNumber || existingSalary?.bankDetails?.accountNumber,
+          accountHolderName: accountHolderName || existingSalary?.bankDetails?.accountHolderName,
+          bankName: bankName || existingSalary?.bankDetails?.bankName,
+          swiftCode: swiftCode || existingSalary?.bankDetails?.swiftCode,
+        };
+        await existingSalary.save();
+        // }
       } catch (err: any) {
         results.push({ guardId, error: req.t("payroll.Bank_details_not_updated") });
       }

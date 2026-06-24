@@ -41,6 +41,7 @@ export interface guardModelDoc {
     selfieReminderInterval?: number;
     /** Recurring week-off days: 0=Sunday … 6=Saturday */
     weekOffDays?: number[];
+    companyId?: mongoose.ObjectId;
 }
 
 const guardModelSchema = new Schema<guardModelDoc>(
@@ -133,6 +134,10 @@ const guardModelSchema = new Schema<guardModelDoc>(
             type: mongoose.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
         },
+        companyId: {
+            type: mongoose.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+        },
         leavePolicyId: {
             type: mongoose.Types.ObjectId,
             ref: AppStatic.modelConstants.CompanyLeavePolicyModel,
@@ -162,6 +167,7 @@ const guardModelSchema = new Schema<guardModelDoc>(
             },
         },
     },
+    
     { timestamps: true }
 );
 

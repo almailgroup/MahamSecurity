@@ -96,6 +96,9 @@ export enum NotificationType {
   PROFILE_UPDATE_APPROVED = 20,
   PROFILE_UPDATE_REJECTED = 21,
   PROFILE_UPDATE_ESCALATED = 22,
+  INCIDENT_REPORT_SITE_RESPONSE = 25,
+  INCIDENT_REPORT_CREATED = 33,
+  INCIDENT_REPORT_COMPANY_RESPONSE = 34,
   ATTENDANCE_APPROVAL_REQUEST = 23,
   ATTENDANCE_APPROVAL_GRANTED = 24,
   MANUAL_ENTRY_REQUEST = 30,
@@ -225,6 +228,11 @@ export enum IsSiteTransfer {
   YES = 1,
 }
 
+export enum IncidentActionStatus {
+  PENDING = "pending",
+  UNDER_INVESTIGATION = "underInvestigation",
+  CLOSE = "close",
+}
 export enum CompanyLeaveTypeStatus {
   INACTIVE = 0,
   ACTIVE = 1,

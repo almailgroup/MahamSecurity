@@ -20,6 +20,7 @@ import {
   createNotification,
   deleteAndUnsubscribeNotifcation,
   firebaseNotification,
+  incidentReportNotificationLookupStages,
 } from "../../utils/helper/notificationHelper";
 import { throwError } from "../../utils/handler/errorHandler";
 import mongoose from "mongoose";
@@ -77,6 +78,7 @@ export const sendNotification = async (data: any) => {
     siteId,
     sosId,
     profileRequestId,
+    incidentReportId,
     rejectionReason,
     guardId,
     approvalType,
@@ -699,6 +701,57 @@ export const sendNotification = async (data: any) => {
       break;
     }
 
+    case NotificationType.INCIDENT_REPORT_CREATED: {
+      title = "New Incident Report Created";
+      body = `A new incident report has been created: "${message || 'Incident'}"`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.INCIDENT_REPORT_CREATED,
+        incidentReportId,
+        siteId,
+      });
+      break;
+    }
+
+    case NotificationType.INCIDENT_REPORT_COMPANY_RESPONSE: {
+      title = "Incident Report Response Updated";
+      body = `Company responded to incident report: "${message || "Response updated"}"`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.INCIDENT_REPORT_COMPANY_RESPONSE,
+        incidentReportId,
+        siteId,
+      });
+      break;
+    }
+
+    case NotificationType.INCIDENT_REPORT_SITE_RESPONSE: {
+      title = "Incident Report Site Response Updated";
+      body = `Site responded to incident report: "${message || "Response updated"}"`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.INCIDENT_REPORT_SITE_RESPONSE,
+        incidentReportId,
+        siteId,
+      });
+      break;
+    }
+
     default:
       console.warn("Unknown notification type:", notificationType);
       break;
@@ -1037,6 +1090,7 @@ async function notificationList(req: Request, res: Response) {
           preserveNullAndEmptyArrays: true,
         },
       },
+      ...incidentReportNotificationLookupStages,
       {
          $lookup: {
           from: "users",

@@ -31,6 +31,7 @@ import complainValidator from "./complain/complainValidator";
 import cmsValidator from "./cms/cmsValidator";
 import settingValidator from "./setting/settingValidator";
 import profileUpdateRequestValidator from "./profileUpdateRequest/profileUpdateRequestValidator";
+import incidentReportValidator from "./incidentReport/incidentReportValidator";
 import companyLeavePolicyValidator from "./companyLeavePolicy/companyLeavePolicyValidator";
 
 export default {
@@ -176,6 +177,14 @@ export default {
   // profile update request validator
   createProfileUpdateRequestValidator: profileUpdateRequestValidator.createProfileUpdateRequestValidator,
   actionProfileUpdateRequestValidator: profileUpdateRequestValidator.actionProfileUpdateRequestValidator,
+  
+  // Incident Report validator
+  addIncidentReportValidator: incidentReportValidator.addIncidentReportValidator,
+  updateIncidentReportValidator: incidentReportValidator.updateIncidentReportValidator,
+  addCompanyIncidentResponseValidator: incidentReportValidator.addCompanyIncidentResponseValidator,
+  updateCompanyIncidentResponseValidator: incidentReportValidator.updateCompanyIncidentResponseValidator,
+  addSiteIncidentResponseValidator: incidentReportValidator.addSiteIncidentResponseValidator,
+  updateSiteIncidentResponseValidator: incidentReportValidator.updateSiteIncidentResponseValidator,
 
   // company leave policy validator
   companyLeavePolicyValidator: companyLeavePolicyValidator.companyLeavePolicyValidator,

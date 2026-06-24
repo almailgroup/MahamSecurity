@@ -1,0 +1,146 @@
+import mongoose, { model, Schema } from "mongoose";
+import AppStatic from "../utils/common/AppStatic";
+import { IncidentActionStatus, UserType } from "../utils/enum";
+
+export interface IncidentDocument {
+    name: string;
+    description: string;
+    type: string;
+    fileUrl: string;
+    size: string;
+}
+
+export interface IncidentResponseEntry {
+    action: IncidentActionStatus;
+    response: string;
+    document?: IncidentDocument[] | null;
+    createdAt?: Date;
+    updatedAt?: Date;
+}
+
+export interface incidentReportModelDoc {
+    siteId: mongoose.Schema.Types.ObjectId;
+    companyId: mongoose.Schema.Types.ObjectId;
+    guardId?: mongoose.Schema.Types.ObjectId;
+    createdByType: UserType;
+    createdById?: mongoose.Schema.Types.ObjectId;
+    subject: string;
+    description: string;
+    document?: IncidentDocument[] | null;
+    address: {
+        fullAddress: string;
+        displayAddress: string;
+        street: string;
+        city: string;
+        zipCode: string;
+        state: string;
+        country: string;
+    };
+    location: {
+        type: string;
+        coordinates: [number, number];
+    };
+    siteResponse?: IncidentResponseEntry[] | null;
+    companyResponse?: IncidentResponseEntry[] | null;
+    isDeleted: number;
+}
+
+const incidentDocumentSchema = new Schema<IncidentDocument>(
+    {
+        name: { type: String, required: true, trim: true },
+        description: { type: String, trim: true, default: "" },
+        type: { type: String, required: true, trim: true },
+        fileUrl: { type: String, required: true, trim: true },
+        size: {type: String, required: true, trim: true}
+    },
+    { _id: false }
+);
+
+// Sub-schema for each response entry (one per action/status change)
+const incidentResponseEntrySchema = new Schema<IncidentResponseEntry>(
+    {
+        action: {
+            type: String,
+            enum: Object.values(IncidentActionStatus),
+            default: IncidentActionStatus.PENDING,
+        },
+        response: { type: String, trim: true, default: "" },
+        document: { type: [incidentDocumentSchema], default: [] },
+    },
+    { timestamps: true }
+);
+
+const incidentReportSchema = new Schema<incidentReportModelDoc>(
+    {
+        siteId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+            index: true,
+        },
+        companyId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+            index: true,
+        },
+        guardId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+            default: null,
+            index: true,
+        },
+
+        // Who created the report
+        createdByType: {
+            type: Number,
+            enum: [UserType.GUARD, UserType.SITES],
+            default: UserType.GUARD,
+            index: true,
+        },
+        // Creator user id
+        createdById: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+            default: null,
+            index: true,
+        },
+        subject: { type: String, required: true, trim: true },
+        description: { type: String, required: true, trim: true },
+        document: {
+            type: [incidentDocumentSchema],
+            default: [],
+        },
+        address: {
+            fullAddress: { type: String, trim: true, default: "" },
+            displayAddress: { type: String, trim: true, default: "" },
+            street: { type: String, trim: true, default: "" },
+            city: { type: String, trim: true, default: "" },
+            zipCode: { type: String, trim: true, default: "" },
+            state: { type: String, trim: true, default: "" },
+            country: { type: String, trim: true, default: "" },
+        },
+        location: {
+            type: { default: "Point", type: String },
+            coordinates: { default: [0, 0], type: [Number] },
+        },
+
+        // Array of responses — each entry saved per status change
+        siteResponse: {
+            type: [incidentResponseEntrySchema],
+            default: [],
+        },
+        companyResponse: {
+            type: [incidentResponseEntrySchema],
+            default: [],
+        },
+
+        isDeleted: { type: Number, default: 0 },
+    },
+    { timestamps: true }
+);
+
+incidentReportSchema.index({ location: "2dsphere" });
+
+export const IncidentReport = model<incidentReportModelDoc>(
+    AppStatic.modelConstants.IncidentReportModel,
+    incidentReportSchema
+);
