@@ -128,6 +128,17 @@ const processSupportTicketRemider = async () => {
                         ]
                     }).select("_id");
 
+                    let ceoUser = null;
+                    if (ceoRole) {
+                        ceoUser = await User.findOne({
+                            companyId: new mongoose.Types.ObjectId(companyId),
+                            roleId: ceoRole._id,
+                            userType: UserType.SUPERVISOR,
+                            isDeleted: 0,
+                            isActive: 1
+                        }).select("_id");
+                    }
+
                     const updateFields: any = {
                         escalatedAt: new Date(),
                         reviewStatus: SupportTicketReviewStatus.ESCALATED,
@@ -137,10 +148,14 @@ const processSupportTicketRemider = async () => {
 
                     let assignedRef: any = null;
 
-                    if (ceoRole) {
+                    if (ceoUser) {
                         updateFields.assignType = SupportTicketAssignType.ROLE;
                         updateFields.assignToRoleId = ceoRole._id;
                         assignedRef = { user: ceoRole._id, userType: UserType.SUPERVISOR };
+                    } else {
+                        updateFields.assignType = null;
+                        updateFields.assignToRoleId = null;
+                        updateFields.assignToSiteId = null;
                     }
 
                     await SupportTicket.updateOne(
@@ -171,6 +186,66 @@ const processSupportTicketRemider = async () => {
                             })
                         )
                     );
+                }
+
+                // CEO re-assignment sweep:
+                // If ticket is ESCALATED with no CEO assignment (company fallback),
+                // but a CEO user has since been created, re-assign the ticket to the CEO role.
+                if (
+                    reviewStatus === SupportTicketReviewStatus.ESCALATED &&
+                    ticket.assignType == null
+                ) {
+                    const ceoRole = await Role.findOne({
+                        userId: new mongoose.Types.ObjectId(companyId),
+                        isDeleted: 0,
+                        status: 1,
+                        $or: [
+                            { roleCode: "CEO" },
+                            { roleCode: null, roleName: "CEO" }
+                        ]
+                    }).select("_id");
+
+                    if (ceoRole) {
+                        const ceoUser = await User.findOne({
+                            companyId: new mongoose.Types.ObjectId(companyId),
+                            roleId: ceoRole._id,
+                            userType: UserType.SUPERVISOR,
+                            isDeleted: 0,
+                            isActive: 1
+                        }).select("_id");
+
+                        if (ceoUser) {
+                            // A CEO now exists — re-assign the ticket from company fallback to CEO role
+                            await SupportTicket.updateOne(
+                                { _id: ticket._id },
+                                {
+                                    $set: {
+                                        assignType: SupportTicketAssignType.ROLE,
+                                        assignToRoleId: ceoRole._id,
+                                        assignToSiteId: null,
+                                        lastReminderAt: null,
+                                    },
+                                }
+                            );
+
+                            await addSupportTicketHistoryLog({
+                                ticketId: ticket._id,
+                                actionBy: { user: null, userType: null },
+                                actionAssign: { user: ceoRole._id, userType: UserType.SUPERVISOR },
+                                fromStatus: SupportTicketReviewStatus.ESCALATED,
+                                toStatus: SupportTicketReviewStatus.ESCALATED,
+                                action: SupportTicketHistoryAction.ESCALATED,
+                                notes: `Ticket re-assigned to CEO role after CEO user was added to company.`,
+                            });
+
+                            await sendNotification({
+                                senderId: companyId,
+                                recipientId: ceoUser._id.toString(),
+                                notificationType: NotificationType.SUPPORT_TICKET_ESCALATED,
+                                ticketId: ticket._id.toString(),
+                            });
+                        }
+                    }
                 }
             }
         }

@@ -984,6 +984,8 @@
   },
   "support": {
     "company_cannot_chat_after_approval": "لا يمكنك إرسال رسائل إلى هذه التذكرة بعد الموافقة عليها.",
+    "company_cannot_chat_after_escalation": "لا يمكنك إرسال رسائل إلى هذه التذكرة بعد التصعيد.",
+    "company_cannot_close_approved_ticket": "لا يمكنك إغلاق التذكرة بعد الموافقة عليها.",
     "Ticket_created_successfully": "تم إنشاء التذكرة بنجاح",
     "Tickets_found": "تم جلب التذاكر بنجاح",
     "Ticket_details_found": "تم جلب تفاصيل التذكرة بنجاح",
@@ -997,6 +999,9 @@
     "assigned_role_required": "تعيين الدور مطلوب لهذه التذكرة.",
     "invalid_assigned_role": "الدور المحدد غير صالح.",
     "Roles_found": "تم جلب أدوار الشركة بنجاح.",
+    "Users_found": "تم جلب مستخدمي الدور بنجاح.",
+    "Invalid_role_id": "معرف الدور غير صالح.",
+    "Invalid_role": "الدور المحدد غير صالح.",
     "Sites_found": "تم جلب المواقع بنجاح.",
     "Ticket_approved_successfully": "تمت الموافقة على التذكرة بنجاح.",
     "Ticket_rejected_successfully": "تم رفض التذكرة بنجاح.",
@@ -1024,7 +1029,8 @@
     "cannot_assign_to_ceo_again": "لا يمكن تعيين التذكرة إلى دور الرئيس التنفيذي مرة أخرى.",
     "Guard_default_site_found": "تم جلب الموقع الافتراضي للحارس بنجاح.",
     "no_active_site_for_guard": "لم يتم العثور على جدول موقع نشط لهذا الحارس.",
-    "guard_site_default_not_applicable": "البحث عن الموقع الافتراضي متاح فقط لتذاكر الحراس."
+    "guard_site_default_not_applicable": "البحث عن الموقع الافتراضي متاح فقط لتذاكر الحراس.",
+    "role_no_support_permission": "الدور المحدد لا يملك صلاحيات تذاكر الدعم."
   },
   "taxSetting": {
     "already_exists": "إعداد الضريبة موجود مسبقاً لهالشركة والدولة",

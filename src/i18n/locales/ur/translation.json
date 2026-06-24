@@ -981,7 +981,9 @@
     }
   },
   "support": {
-    "company_cannot_chat_after_approval": "منظوری کے بعد آپ اس ٹکٹ پر پیغامات نہیں بھیج سکتے۔",
+    "company_cannot_chat_after_approval": "منظوری کے بعد آپ اس ٹکٹ پر پیغامات نہیں भीج سکتے۔",
+    "company_cannot_chat_after_escalation": "تصعید کے بعد آپ اس ٹکٹ پر پیغامات نہیں بھیج سکتے۔",
+    "company_cannot_close_approved_ticket": "ٹکٹ منظور ہونے کے بعد آپ اسے بند نہیں کر سکتے۔",
     "Ticket_created_successfully": "ٹکٹ کامیابی کے ساتھ بن گیا۔",
     "Tickets_found": "ٹکٹیں کامیابی سے حاصل کی گئیں۔",
     "Ticket_details_found": "ٹکٹ کی تفصیلات کامیابی سے حاصل کی گئیں۔",
@@ -995,6 +997,9 @@
     "assigned_role_required": "اس ٹکٹ کے لیے رول تفویض کرنا ضروری ہے۔",
     "invalid_assigned_role": "منتخب کردہ رول غلط ہے۔",
     "Roles_found": "کمپنی کے رولز کامیابی سے حاصل کیے گئے۔",
+    "Users_found": "رول کے صارفین کامیابی سے حاصل کیے گئے۔",
+    "Invalid_role_id": "غلط رول آئی ڈی۔",
+    "Invalid_role": "منتخب کردہ رول غلط ہے۔",
     "Sites_found": "سائٹس کامیابی سے حاصل کی گئیں۔",
     "Ticket_approved_successfully": "ٹکٹ کامیابی سے منظور ہو گیا۔",
     "Ticket_rejected_successfully": "ٹکٹ کامیابی سے مسترد ہو گیا۔",
@@ -1021,7 +1026,8 @@
     "ticket_not_assigned_to_your_role": "یہ ٹکٹ آپ کے رول کو تفویض نہیں ہے۔",
     "Guard_default_site_found": "گارڈ کی ڈیفالٹ سائٹ کامیابی سے حاصل کی گئی۔",
     "no_active_site_for_guard": "اس گارڈ کے لیے کوئی فعال سائٹ شیڈول نہیں ملا۔",
-    "guard_site_default_not_applicable": "ڈیفالٹ سائٹ تلاش صرف گارڈ ٹکٹس کے لیے دستیاب ہے۔"
+    "guard_site_default_not_applicable": "ڈیفالٹ سائٹ تلاش صرف گارڈ ٹکٹس کے لیے دستیاب ہے۔",
+    "role_no_support_permission": "منتخب کردہ رول کے پاس سپورٹ ٹکٹ کے اختیارات نہیں ہیں۔"
   },
   "taxSetting": {
     "already_exists": "اس کمپنی اور ملک کے لیے ٹیکس کی ترتیب پہلے سے موجود ہے۔",
