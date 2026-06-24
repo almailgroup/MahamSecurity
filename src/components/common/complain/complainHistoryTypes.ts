@@ -26,6 +26,7 @@ export type ComplainHistoryEntry = {
    toStatus: number | null;
    action: ComplainHistoryAction | string;
    reply?: string | null;
+   assignmentNotes?: string | null;
    createdAt: string;
 };
 

@@ -186,6 +186,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
 
     const handleStatusChange = async (data: ComplainPayload) => {
         const statusOptions: { value: string; label: string }[] = [
+            ...(data?.status === ComplainStatus.PENDING ? [{ value: String(ComplainStatus.PENDING), label: t("complain.pending") }] : []),
             { value: String(ComplainStatus.IN_PROGRESS), label: t("complain.in_progress") },
             { value: String(ComplainStatus.RESOLVED), label: t("complain.resolved") },
             { value: String(ComplainStatus.CLOSED), label: t("complain.closed") },
@@ -492,7 +493,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                                             </TooltipContent>
                                         </Tooltip>
                                     )}
-                                {([UserType.COMPANY].includes(adminData.userType) ||
+                                {/* {([UserType.COMPANY].includes(adminData.userType) ||
                                     ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                         permissions.includes("complaint_delete"))) && (
                                         <Tooltip>
@@ -509,7 +510,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                                                 <p>{t("general_module.delete")}</p>
                                             </TooltipContent>
                                         </Tooltip>
-                                    )}
+                                    )} */}
                             </div>
                         </TooltipProvider>
                     );
@@ -588,7 +589,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                                                 <p>{t("general_module.edit")}</p>
                                             </TooltipContent>
                                         </Tooltip>
-                                        <Tooltip>
+                                        {/* <Tooltip>
                                             <TooltipTrigger asChild>
                                                 <Button
                                                     size="icon-sm"
@@ -601,7 +602,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                                             <TooltipContent>
                                                 <p>{t("general_module.delete")}</p>
                                             </TooltipContent>
-                                        </Tooltip>
+                                        </Tooltip> */}
                                     </>
                                 )}
                             </div>
@@ -643,6 +644,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                             <SelectContent>
                                 <SelectGroup>
                                     <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                    <SelectItem value="0">{t("complain.pending")}</SelectItem>
                                     <SelectItem value="1">{t("complain.in_progress")}</SelectItem>
                                     <SelectItem value="2">{t("complain.resolved")}</SelectItem>
                                     <SelectItem value="3">{t("complain.closed")}</SelectItem>

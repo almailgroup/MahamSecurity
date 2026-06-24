@@ -148,7 +148,7 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
          complainId: editData?._id ?? "",
          subject: editData?.subject ?? "",
          description: editData?.description ?? "",
-         targetRoleId: editData?.targetRoleId?.toString() ?? "",
+         assignToRoleId: editData?.targetRoleId?.toString() ?? "",
          complainDocument: editData?.documents || [],
          removecomplainDocument: [],
       },
@@ -216,8 +216,8 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
             if (editData) {
                await editComplainApi(payload as EditComplainPayload);
             } else {
-               if (!values.targetRoleId) {
-                  setFieldError("targetRoleId", t("complain.target_role_required"));
+               if (!values.assignToRoleId) {
+                  setFieldError("assignToRoleId", t("complain.target_role_required"));
                   setBtnLoading(false);
                   return;
                }
@@ -441,8 +441,8 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
                                        <span className="text-red-600">*</span>
                                     </label>
                                     <Select
-                                       value={values.targetRoleId}
-                                       onValueChange={(value) => setFieldValue("targetRoleId", value)}
+                                       value={values.assignToRoleId}
+                                       onValueChange={(value) => setFieldValue("assignToRoleId", value)}
                                     >
                                        <SelectTrigger>
                                           <SelectValue placeholder={t("complain.select_target_role")} />
@@ -457,7 +457,7 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
                                           </SelectGroup>
                                        </SelectContent>
                                     </Select>
-                                    <ErrorMessage name="targetRoleId" component="span" className="pt-1 text-red-600 text-sm" />
+                                    <ErrorMessage name="assignToRoleId" component="span" className="pt-1 text-red-600 text-sm" />
                                  </div>
                               )}
                               {/* File Upload */}

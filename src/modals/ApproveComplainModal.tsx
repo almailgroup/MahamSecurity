@@ -8,6 +8,7 @@ import { toast } from "react-toastify";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { MultiSelect } from "@/components/ui/multi-select";
+import { Textarea } from "@/components/ui/textarea";
 import {
     approveComplain,
     fetchComplainGuardDefaultSite,
@@ -64,6 +65,7 @@ const ApproveComplainModal: FC<Props> = ({
     const [assignType, setAssignType] = useState<string>(String(ASSIGN_TYPE_ROLE));
     const [assignToRoleId, setAssignToRoleId] = useState("");
     const [assignToUserIds, setAssignToUserIds] = useState<string[]>([]);
+    const [assignmentNotes, setAssignmentNotes] = useState("");
     const [defaultSite, setDefaultSite] = useState<{ _id: string; name: string } | null>(null);
 
     const isSiteComplain = complain?.complainType === ComplainType.SITE;
@@ -143,6 +145,7 @@ const ApproveComplainModal: FC<Props> = ({
         if (!open || !complain) return;
         setAssignType(String(ASSIGN_TYPE_ROLE));
         setDefaultSite(null);
+        setAssignmentNotes("");
         setAssignToUserIds(complain.assignToUserIds ?? []);
         setAssignToRoleId(resolveDefaultRoleId(complain, roles));
     }, [
@@ -220,6 +223,7 @@ const ApproveComplainModal: FC<Props> = ({
         setAssignType(String(ASSIGN_TYPE_ROLE));
         setAssignToRoleId("");
         setAssignToUserIds([]);
+        setAssignmentNotes("");
         setDefaultSite(null);
         close();
     };
@@ -232,34 +236,40 @@ const ApproveComplainModal: FC<Props> = ({
                 complainId: complain._id,
                 assignType: Number(assignType),
             };
+            if (assignmentNotes.trim()) {
+                payload.assignmentNotes = assignmentNotes.trim();
+            }
             if (isSiteComplain || Number(assignType) === ASSIGN_TYPE_ROLE) {
                 const roleId = getSelectedRoleId();
                 if (!roleId) return null;
                 payload.assignType = ASSIGN_TYPE_ROLE;
-                payload.assignToRoleId = roleId;
+                payload.assignTo = roleId;
                 appendAssignToUserIds(payload);
             } else if (defaultSite?._id) {
-                payload.assignToSiteId = defaultSite._id;
+                payload.assignTo = defaultSite._id;
             }
             return payload;
         }
 
         const payload: ApproveComplainPayload = { complainId: complain._id };
+        if (assignmentNotes.trim()) {
+            payload.assignmentNotes = assignmentNotes.trim();
+        }
         if (isSiteComplain) {
             const roleId = getSelectedRoleId();
             if (!roleId) return null;
             payload.assignType = ASSIGN_TYPE_ROLE;
-            payload.assignToRoleId = roleId;
+            payload.assignTo = roleId;
             appendAssignToUserIds(payload);
         } else if (Number(assignType) === ASSIGN_TYPE_SITE) {
             if (!defaultSite?._id) return null;
             payload.assignType = ASSIGN_TYPE_SITE;
-            payload.assignToSiteId = defaultSite._id;
+            payload.assignTo = defaultSite._id;
         } else {
             const roleId = getSelectedRoleId();
             if (!roleId) return null;
             payload.assignType = ASSIGN_TYPE_ROLE;
-            payload.assignToRoleId = roleId;
+            payload.assignTo = roleId;
             appendAssignToUserIds(payload);
         }
         return payload;
@@ -267,20 +277,10 @@ const ApproveComplainModal: FC<Props> = ({
 
     const handleSubmit = async () => {
         if (isSelectedRoleInvalid) {
-            toast.error(
-                t("complain.role_no_complain_permission_warning") !== "complain.role_no_complain_permission_warning"
-                    ? t("complain.role_no_complain_permission_warning")
-                    : t("ticket.role_no_support_permission_warning")
-            );
             return;
         }
 
         if (hasNoUsersForRole) {
-            toast.error(
-                t("ticket.no_users_for_role_warning") !== "ticket.no_users_for_role_warning"
-                    ? t("ticket.no_users_for_role_warning")
-                    : "No users found for this role. Please choose another role or add a user for this role."
-            );
             return;
         }
 
@@ -465,6 +465,17 @@ const ApproveComplainModal: FC<Props> = ({
                                     )}
                                 </>
                             )}
+                            <div>
+                                <label className="block text-sm font-medium mb-2">
+                                    {t("complain.assignment_notes") !== "complain.assignment_notes" ? t("complain.assignment_notes") : "Assignment Notes"} ({(t("common.optional") !== "common.optional" ? t("common.optional") : "Optional")})
+                                </label>
+                                <Textarea
+                                    value={assignmentNotes}
+                                    onChange={(e) => setAssignmentNotes(e.target.value)}
+                                    placeholder={t("complain.assignment_notes_placeholder") !== "complain.assignment_notes_placeholder" ? t("complain.assignment_notes_placeholder") : "Enter assignment notes..."}
+                                    rows={3}
+                                />
+                            </div>
                         </div>
                         <DialogFooter>
                             <Button type="button" variant="outline" onClick={handleClose}>

@@ -115,6 +115,7 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
     }
 
     const statusMap: Record<number, { label: string; variant: any }> = {
+        [ComplainStatus.PENDING]: { label: t("complain.pending"), variant: "lightWarning" },
         [ComplainStatus.IN_PROGRESS]: { label: t("complain.in_progress"), variant: "lightPrimary" },
         [ComplainStatus.RESOLVED]: { label: t("complain.resolved"), variant: "lightSuccess" },
         [ComplainStatus.CLOSED]: { label: t("complain.closed"), variant: "lightSuccess" },

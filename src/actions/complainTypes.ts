@@ -34,10 +34,12 @@ export interface ComplainHistoryItem {
     toStatus: number | null;
     action: string;
     reply?: string | null;
+    assignmentNotes?: string | null;
     createdAt: string;
 }
 
 export enum ComplainStatus {
+    PENDING = 0,
     IN_PROGRESS = 1,
     RESOLVED = 2,
     CLOSED = 3,
@@ -104,7 +106,7 @@ export interface Attachment {
 export interface AddComplainPayload {
     subject: string;
     description: string;
-    targetRoleId: string;
+    assignToRoleId: string;
     complainDocument?: Attachment[];
 }
 
@@ -127,17 +129,17 @@ export interface ReplyComplainPayload {
 export interface ApproveComplainPayload {
     complainId: string;
     assignType?: number;
-    assignToRoleId?: string;
-    assignToSiteId?: string;
+    assignTo?: string;
     assignToUserIds?: string[];
+    assignmentNotes?: string;
 }
 
 export interface ReassignComplainPayload {
     complainId: string;
     assignType: number;
-    assignToRoleId?: string;
-    assignToSiteId?: string;
+    assignTo?: string;
     assignToUserIds?: string[];
+    assignmentNotes?: string;
 }
 
 export interface ComplainRoleOption {

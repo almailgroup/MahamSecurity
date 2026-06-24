@@ -13,6 +13,7 @@ export const hasComplainAssignment = (complain?: ComplainPayload | null) =>
 export const isCompanyComplainViewOnly = (complain?: ComplainPayload | null) => {
     if (!complain) return false;
     const reviewStatus = complain.reviewStatus ?? ComplainReviewStatus.PENDING_REVIEW;
+    if (reviewStatus === ComplainReviewStatus.PENDING_REVIEW) return true;
     if (reviewStatus === ComplainReviewStatus.APPROVED) return true;
     if (reviewStatus === ComplainReviewStatus.ESCALATED && hasComplainAssignment(complain)) return true;
     return false;
@@ -71,6 +72,7 @@ export const canShowComplainReassignButton = (
 
 export const getComplainStatusLabelKey = (status: number): string => {
     const map: Record<number, string> = {
+        [ComplainStatus.PENDING]: "complain.pending",
         [ComplainStatus.IN_PROGRESS]: "complain.in_progress",
         [ComplainStatus.RESOLVED]: "complain.resolved",
         [ComplainStatus.CLOSED]: "complain.closed",
@@ -89,6 +91,7 @@ export const getComplainReviewStatusLabelKey = (reviewStatus: number): string =>
 
 export const getComplainStatusVariant = (status: number): any => {
     const map: Record<number, string> = {
+        [ComplainStatus.PENDING]: "lightWarning",
         [ComplainStatus.IN_PROGRESS]: "lightPrimary",
         [ComplainStatus.RESOLVED]: "lightSuccess",
         [ComplainStatus.CLOSED]: "lightSuccess",
