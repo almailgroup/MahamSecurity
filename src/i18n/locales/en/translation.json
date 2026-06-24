@@ -1142,7 +1142,9 @@
     "joining_date_in_future": "Joining date is in the future relative to the selected month.",
     "payroll_settings_not_found": "Payroll settings not found for this employee.",
     "salary_calculation_completed": "Salary calculation completed successfully.",
-    "salary_already_released": "Salary record already released for this month, update skipped."
+    "salary_already_released": "Salary record already released for this month, update skipped.",
+    "manual_entry_pending_error": "There is a pending manual entry request for this month. Please resolve it before releasing salary.",
+    "attendance_approval_pending_error": "There is a pending attendance approval for this month. Please resolve it before releasing salary."
   },
   "note": {
     "title_required": "Title is required.",

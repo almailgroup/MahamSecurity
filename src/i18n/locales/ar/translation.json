@@ -1142,7 +1142,9 @@
     "joining_date_in_future": "تاريخ الالتحاق في المستقبل بالنسبة للشهر المحدد.",
     "payroll_settings_not_found": "إعدادات الرواتب غير موجودة لهذا الموظف.",
     "salary_calculation_completed": "تم احتساب الراتب بنجاح.",
-    "salary_already_released": "تم إصدار سجل الراتب بالفعل لهذا الشهر، تم تخطي التحديث."
+    "salary_already_released": "تم إصدار سجل الراتب بالفعل لهذا الشهر، تم تخطي التحديث.",
+    "manual_entry_pending_error": "يوجد طلب إدخال يدوي معلق لهذا الشهر. يُرجى حله قبل صرف الراتب.",
+    "attendance_approval_pending_error": "يوجد طلب موافقة حضور معلق لهذا الشهر. يُرجى حله قبل صرف الراتب."
   },
   "note": {
     "title_required": "العنوان مطلوب",
