@@ -24,6 +24,8 @@ import {
     resolveGuardAttendanceZone,
 } from "./leaveSalaryGuardService";
 import { decrementTakenDays, getActiveAssignment } from "./guardLeavePolicyService";
+import { Guard } from "../models/guardModel";
+import { getEarliestLeaveDate } from "./leavePolicyRulesService";
 import { User } from "../models/userModel";
 import { sendLeaveNotifications } from "../utils/helper/notificationHelper";
 import { sendNotification } from "../controllers/notification/notificationController";
@@ -92,7 +94,8 @@ export const editGuardLeave = async (
     leaveId: string | Types.ObjectId,
     guardId: string | Types.ObjectId,
     payload: EditLeavePayload,
-    session?: ClientSession
+    session?: ClientSession,
+    options?: { attachmentCount?: number; attendanceZone?: string }
 ) => {
     const leave = await Leave.findOne({
         _id: toObjectId(leaveId),
@@ -144,7 +147,19 @@ export const editGuardLeave = async (
         if (!typeId) {
             throwError("validation.companyLeaveTypeId_required", StatusCodes.BAD_REQUEST);
         }
-        snapshotFields = await resolveSnapshotLeaveFields(guardId, typeId, totalDays);
+
+        const guardProfile = await Guard.findOne({ user: toObjectId(guardId) })
+            .select("joinDate")
+            .session(session ?? null)
+            .lean();
+
+        snapshotFields = await resolveSnapshotLeaveFields(guardId, typeId, totalDays, {
+            totalDays,
+            earliestLeaveDate: getEarliestLeaveDate(normalizedLeaveDate, zone),
+            attendanceZone: options?.attendanceZone ?? zone,
+            joinDate: guardProfile?.joinDate,
+            attachmentCount: options?.attachmentCount ?? 0,
+        });
         resolvedLeaveType = snapshotFields.leaveType;
     }
 

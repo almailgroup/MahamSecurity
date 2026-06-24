@@ -67,13 +67,6 @@ const leaveRoutesArray: RouteProps[] = [
         ],
     },
     {
-        method: "put",
-        path: "/:leaveId/edit",
-        handler: leaveController.editLeaveHandler,
-        validation: validation("leaveEditValidator"),
-        middleware: [JwtAuth([UserType.GUARD])],
-    },
-    {
         method: "get",
         path: "/get-site-leave-list",
         handler: leaveController.getSiteLeaveList,

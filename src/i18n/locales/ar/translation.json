@@ -1012,7 +1012,12 @@
     "Leave_date_out_of_allowed_range": "تاريخ الإجازة المحدد خارج النطاق المسموح.",
     "Cannot_apply_leave_salary_already_released": "لا يمكن تقديم الإجازة لأن راتب الشهر المحدد تم صرفه بالفعل.",
     "invalid_leave_type": "نوع إجازة غير صالح لهذا الموظف.",
-    "insufficient_leave_balance": "رصيد الإجازة غير كافٍ لنوع الإجازة المحدد."
+    "insufficient_leave_balance": "رصيد الإجازة غير كافٍ لنوع الإجازة المحدد.",
+    "medical_document_required": "مستند مطلوب لهذا النوع من الإجازة.",
+    "advance_notice_violation": "يجب تقديم هذا الطلب قبل {{applyBeforeDays}} يوم/أيام على الأقل من تاريخ بدء الإجازة (قاعدة لـ {{leaveDays}} يوم/أيام إجازة).",
+    "not_eligible_for_leave_type": "أنت غير مؤهل بعد لهذا النوع من الإجازة. الاستحقاق بعد {{days}} يوم/أيام من تاريخ الانضمام.",
+    "attachments_must_be_array": "يجب أن تكون المرفقات مصفوفة.",
+    "remove_attachments_must_be_array": "يجب أن تكون قائمة إزالة المرفقات مصفوفة."
   },
   "attendance": {
     "No_active_scheduling": "الجدولة غير موجودة",
@@ -1404,7 +1409,7 @@
     "Invalid_setting_id": "معرّف الإعداد غير صالح",
     "already_deleted": "الإعداد محذوف مسبقاً",
     "deleted_successfully": "تم حذف الإعداد بنجاح",
-    "autoCheckoutAfterShift_max": "Auto check-out delay must not exceed 480 minutes."
+    "autoCheckoutAfterShift_max": "يجب ألا يتجاوز تأخير تسجيل الخروج التلقائي 480 دقيقة."
   },
   "rate_limit": {
     "too_many_requests": "طلبات رمز التحقق كثيرة، حاول بعدين"

@@ -23,7 +23,7 @@ const companyLeavePolicySchema = new Schema<CompanyLeavePolicyDoc>(
         },
         leaveYearType: {
             type: Number,
-            enum: Object.values(CompanyLeaveYearType).filter((value) => typeof value === "number"),
+            enum: CompanyLeaveYearType,
             required: true,
         },
         financialYearStart: {

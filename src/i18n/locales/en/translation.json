@@ -1012,7 +1012,12 @@
     "Leave_date_out_of_allowed_range": "Selected leave date is outside the allowed range.",
     "Cannot_apply_leave_salary_already_released": "Cannot apply leave because salary is already released for the selected month.",
     "invalid_leave_type": "Invalid leave type for this employee.",
-    "insufficient_leave_balance": "Insufficient leave balance for the selected leave type."
+    "insufficient_leave_balance": "Insufficient leave balance for the selected leave type.",
+    "medical_document_required": "A document is required for this leave type.",
+    "advance_notice_violation": "This leave must be applied at least {{applyBeforeDays}} day(s) before the leave start date (rule for {{leaveDays}} day(s) of leave).",
+    "not_eligible_for_leave_type": "You are not yet eligible for this leave type. Eligible after {{days}} day(s) from joining.",
+    "attachments_must_be_array": "Attachments must be an array.",
+    "remove_attachments_must_be_array": "Remove attachments must be an array."
   },
   "attendance": {
     "No_active_scheduling": "Scheduling not found.",

@@ -103,6 +103,31 @@ export const leaveValidator = (req: Request) =>
         message: req.t("validation.guardId_required")
       });
     }
+
+    const { attachments, removeAttachments } = req.body as {
+      attachments?: unknown;
+      removeAttachments?: unknown;
+    };
+
+    if (attachments !== undefined && attachments !== null && !Array.isArray(attachments)) {
+      ctx.addIssue({
+        path: ["attachments"],
+        code: z.ZodIssueCode.custom,
+        message: req.t("leave.attachments_must_be_array"),
+      });
+    }
+
+    if (
+      removeAttachments !== undefined &&
+      removeAttachments !== null &&
+      !Array.isArray(removeAttachments)
+    ) {
+      ctx.addIssue({
+        path: ["removeAttachments"],
+        code: z.ZodIssueCode.custom,
+        message: req.t("leave.remove_attachments_must_be_array"),
+      });
+    }
   });
 
 

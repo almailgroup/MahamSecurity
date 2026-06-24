@@ -87,8 +87,8 @@ const guardLeavePolicyAssignmentSchema = new Schema<GuardLeavePolicyAssignmentDo
         },
         policyName: { type: String, required: true, trim: true },
         leaveYearType: {
-            type: String,
-            enum: Object.values(CompanyLeaveYearType),
+            type: Number,
+            enum: CompanyLeaveYearType,
             required: true,
         },
         financialYearStart: { type: Date },

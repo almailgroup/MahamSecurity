@@ -249,6 +249,28 @@ export enum CompanyLeaveYearType {
   ANNIVERSARY = 3,
 }
 
+export function isCompanyLeaveYearType(value: unknown): value is CompanyLeaveYearType {
+  const asNumber = typeof value === "number" ? value : Number(value);
+  if (Number.isNaN(asNumber)) {
+    return false;
+  }
+  return (
+    asNumber === CompanyLeaveYearType.CALENDAR ||
+    asNumber === CompanyLeaveYearType.FINANCIAL ||
+    asNumber === CompanyLeaveYearType.ANNIVERSARY
+  );
+}
+
+/** Normalize to numeric CompanyLeaveYearType (coerces numeric strings such as query params). */
+export function normalizeCompanyLeaveYearType(value: unknown): CompanyLeaveYearType | undefined {
+  if (value === undefined || value === null || value === "") {
+    return undefined;
+  }
+
+  const asNumber = typeof value === "number" ? value : Number(value);
+  return isCompanyLeaveYearType(asNumber) ? (asNumber as CompanyLeaveYearType) : undefined;
+}
+
 export enum LeaveApprovalStatus {
   PENDING = 1,
   APPROVED = 2,

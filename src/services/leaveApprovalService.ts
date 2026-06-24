@@ -18,6 +18,10 @@ import {
     decrementTakenDays,
     validateLeaveBalanceByTypeId,
 } from "./guardLeavePolicyService";
+import {
+    LeavePolicyRulesContext,
+    validateLeavePolicyRules,
+} from "./leavePolicyRulesService";
 import { updateDailyAttendanceForLeave } from "../utils/helper/dailyAttendanceHelper";
 import { sendLeaveDecisionNotifications } from "../utils/helper/notificationHelper";
 import { calendarDateKeyInZone, resolveAttendanceZone } from "../utils/helper/attendanceDateHelper";
@@ -214,13 +218,18 @@ export const applyCompanyAction = async (
 export const resolveSnapshotLeaveFields = async (
     guardId: string | Types.ObjectId,
     companyLeaveTypeId: string | Types.ObjectId,
-    totalDays: number
+    totalDays: number,
+    policyRulesContext?: LeavePolicyRulesContext
 ) => {
     const { assignment, balance } = await validateLeaveBalanceByTypeId(
         guardId,
         companyLeaveTypeId,
         totalDays
     );
+
+    if (policyRulesContext) {
+        validateLeavePolicyRules(balance, policyRulesContext);
+    }
 
     return {
         companyLeaveTypeId: balance.companyLeaveTypeId,

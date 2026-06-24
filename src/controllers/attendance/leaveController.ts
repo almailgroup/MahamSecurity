@@ -54,6 +54,7 @@ import {
   buildLeaveActionLockKey,
   buildLeaveGuardMutationLockKey,
 } from "../../utils/helper/leaveRedisLockHelper";
+import { getEarliestLeaveDate } from "../../services/leavePolicyRulesService";
 
 const applyLeave = async (req: Request, res: Response) => {
   let leaveGuardLock: Awaited<ReturnType<typeof acquireLock>> = null;
@@ -321,8 +322,6 @@ const applyLeave = async (req: Request, res: Response) => {
     }
 
     const activeAssignment = await getActiveAssignment(String(userId));
-    let snapshotLeaveFields: Awaited<ReturnType<typeof resolveSnapshotLeaveFields>> | null = null;
-    let resolvedLeaveType: LeaveType;
 
     if (!activeAssignment) {
       return prepareErrorResponse(
@@ -341,20 +340,6 @@ const applyLeave = async (req: Request, res: Response) => {
         StatusCodes.BAD_REQUEST
       );
     }
-
-    snapshotLeaveFields = await resolveSnapshotLeaveFields(userId, companyLeaveTypeId, totalDays);
-    resolvedLeaveType = snapshotLeaveFields.leaveType;
-
-    /*
-    Legacy annual leave settings balance check (annualPaidLeave, annualCompOffsLeave, annualFloaterLeave)
-    removed — guards must use leave policy snapshot balances via active assignment.
-    if (!activeAssignment) {
-      const leaveSetting = await LeaveSetting.findOne({ user: companyId });
-      ...
-    }
-    */
-
-    let leave;
 
     if (_id) {
       if (userType !== UserType.GUARD) {
@@ -382,6 +367,16 @@ const applyLeave = async (req: Request, res: Response) => {
         );
       }
 
+      const existingDocCount = await DocumentModel.countDocuments({
+        userId: new mongoose.Types.ObjectId(String(userId)),
+        leaveId: existingLeave._id,
+        type: UserDocumentType.LEAVE_DOC,
+        isDeleted: 0,
+      });
+      const removedCount = Array.isArray(removeAttachments) ? removeAttachments.length : 0;
+      const newAttachmentCount = Array.isArray(attachments) ? attachments.length : 0;
+      const effectiveAttachmentCount = Math.max(0, existingDocCount - removedCount) + newAttachmentCount;
+
       const editResult = await editGuardLeave(_id, userId, {
         companyLeaveTypeId,
         leaveDate: finalValidDates.map((entry) => ({
@@ -389,6 +384,9 @@ const applyLeave = async (req: Request, res: Response) => {
           durationType: entry.durationType,
         })),
         reason,
+      }, undefined, {
+        attachmentCount: effectiveAttachmentCount,
+        attendanceZone,
       });
 
       if (attachments.length > 0) {
@@ -409,6 +407,22 @@ const applyLeave = async (req: Request, res: Response) => {
         oldLeaveId: editResult.oldLeaveId ?? null,
       });
     }
+
+    const snapshotLeaveFields = await resolveSnapshotLeaveFields(
+      userId,
+      companyLeaveTypeId,
+      totalDays,
+      userType === UserType.GUARD
+        ? {
+            totalDays,
+            earliestLeaveDate: getEarliestLeaveDate(finalValidDates, attendanceZone),
+            attendanceZone,
+            joinDate: guardJoinDetails?.joinDate,
+            attachmentCount: attachments.length,
+          }
+        : undefined
+    );
+    const resolvedLeaveType = snapshotLeaveFields.leaveType;
 
     const leaveFields: any = {
         userId: new mongoose.Types.ObjectId(userId),
@@ -434,12 +448,12 @@ const applyLeave = async (req: Request, res: Response) => {
         leaveFields.companyActionAt = approvalState.companyActionAt;
       }
 
-      leave = new Leave(leaveFields);
-      await leave.save();
+    const leave = new Leave(leaveFields);
+    await leave.save();
 
-      if (attachments.length > 0) {
-        await createDocuments(attachments, userId, leave._id);
-      }
+    if (attachments.length > 0) {
+      await createDocuments(attachments, userId, leave._id);
+    }
 
     // Update attendance and balances when company auto-approves on apply
     if (approvalState.companyStatus === LeaveApprovalStatus.APPROVED) {
@@ -473,12 +487,11 @@ const applyLeave = async (req: Request, res: Response) => {
     return prepareSuccessResponse(StatusCodes.OK, req, res, message);
   } catch (error: any) {
     console.error("applyLeave error:", error);
-    return prepareErrorResponse(
-      req,
-      res,
-      error?.message || req.t("error.internal_server_error"),
-      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-    );
+    const messageKey = error?.message || "error.internal_server_error";
+    const localizedMessage = error?.data ? req.t(messageKey, error.data) : req.t(messageKey);
+    return res
+      .status(error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR)
+      .send({ error: localizedMessage });
   } finally {
     await releaseLock(leaveGuardLock);
   }
@@ -1179,49 +1192,6 @@ const cancelLeaveHandler = async (req: Request, res: Response) => {
   }
 };
 
-const editLeaveHandler = async (req: Request, res: Response) => {
-  const { leaveId } = req.params;
-  const leaveLock = await acquireLock(buildLeaveActionLockKey(String(leaveId)));
-  if (!leaveLock) {
-    return prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
-  }
-
-  const session = await mongoose.startSession();
-  session.startTransaction();
-
-  try {
-    const { companyLeaveTypeId, leaveDate, reason } = req.body;
-    const guardId = (req.user as UserPayload)._id;
-
-    const result = await editGuardLeave(
-      leaveId,
-      guardId,
-      { companyLeaveTypeId, leaveDate, reason },
-      session
-    );
-
-    await session.commitTransaction();
-
-    const message = result.isReplacement ? "leave.Leave_edited_replacement" : "leave.Leave_updated";
-    return prepareSuccessResponse(StatusCodes.OK, req, res, message, {
-      leaveId: result.leave._id,
-      isReplacement: result.isReplacement,
-      oldLeaveId: result.oldLeaveId ?? null,
-    });
-  } catch (error: any) {
-    if (session.inTransaction()) await session.abortTransaction();
-    return prepareErrorResponse(
-      req,
-      res,
-      error?.message || "error.internal_server_error",
-      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-    );
-  } finally {
-    session.endSession();
-    await releaseLock(leaveLock);
-  }
-};
-
 const getSiteLeaveList = async (req: Request, res: Response) => {
   try {
     const page = parseInt(req.query.page as string) || 1;
@@ -1476,6 +1446,10 @@ async function createDocuments(
   userId: Types.ObjectId,
   leaveId: Types.ObjectId
 ): Promise<string[]> {
+  if (!Array.isArray(docs) || docs.length === 0) {
+    return [];
+  }
+
   const documentPromises = docs.map((doc) =>
     UserDocument.create({
       name: doc.name,
@@ -1501,7 +1475,6 @@ export default {
   getLeaveList,
   handleLeaveApproval,
   cancelLeaveHandler,
-  editLeaveHandler,
   bulkLeaveApproval,
   getLeaveDetails,
   leaveClose,

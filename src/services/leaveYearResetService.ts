@@ -7,7 +7,7 @@ import {
     GuardLeavePolicyAssignmentDoc,
 } from "../models/guardLeavePolicyAssignmentModel";
 import { Guard } from "../models/guardModel";
-import { CompanyLeaveYearType } from "../utils/enum";
+import { CompanyLeaveYearType, normalizeCompanyLeaveYearType } from "../utils/enum";
 
 const toObjectId = (id: string | Types.ObjectId) =>
     id instanceof Types.ObjectId ? id : new Types.ObjectId(String(id));
@@ -24,9 +24,10 @@ export const computeAssignmentEffectiveTo = ({
     financialYearStart?: Date | null;
     joinDate?: Date | null;
 }): Date => {
+    const normalizedLeaveYearType = normalizeCompanyLeaveYearType(leaveYearType);
     const from = moment(effectiveFrom);
 
-    if (leaveYearType === CompanyLeaveYearType.CALENDAR) {
+    if (normalizedLeaveYearType === CompanyLeaveYearType.CALENDAR) {
         return from.clone().endOf("year").toDate();
     }
 
@@ -43,7 +44,7 @@ export const computeAssignmentEffectiveTo = ({
         return periodStart.clone().add(1, "year").subtract(1, "day").endOf("day").toDate();
     };
 
-    if (leaveYearType === CompanyLeaveYearType.FINANCIAL) {
+    if (normalizedLeaveYearType === CompanyLeaveYearType.FINANCIAL) {
         if (!financialYearStart) {
             return from.clone().endOf("year").toDate();
         }
@@ -51,7 +52,7 @@ export const computeAssignmentEffectiveTo = ({
         return resolveAnniversaryPeriodEnd(financialYearStart);
     }
 
-    if (leaveYearType === CompanyLeaveYearType.ANNIVERSARY) {
+    if (normalizedLeaveYearType === CompanyLeaveYearType.ANNIVERSARY) {
         if (!joinDate) {
             return from.clone().endOf("year").toDate();
         }
@@ -131,7 +132,7 @@ export const resetGuardLeaveYear = async (
     );
 
     let joinDate: Date | undefined;
-    if (currentAssignment.leaveYearType === CompanyLeaveYearType.ANNIVERSARY) {
+    if (normalizeCompanyLeaveYearType(currentAssignment.leaveYearType) === CompanyLeaveYearType.ANNIVERSARY) {
         const guardProfile = await Guard.findOne({ user: guardObjectId })
             .select("joinDate")
             .session(session ?? null)
@@ -139,8 +140,11 @@ export const resetGuardLeaveYear = async (
         joinDate = guardProfile?.joinDate;
     }
 
+    const assignmentLeaveYearType =
+        normalizeCompanyLeaveYearType(currentAssignment.leaveYearType) ?? CompanyLeaveYearType.CALENDAR;
+
     const effectiveTo = computeAssignmentEffectiveTo({
-        leaveYearType: currentAssignment.leaveYearType,
+        leaveYearType: assignmentLeaveYearType,
         effectiveFrom: now,
         financialYearStart: currentAssignment.financialYearStart,
         joinDate,
@@ -159,7 +163,7 @@ export const resetGuardLeaveYear = async (
                 companyId: currentAssignment.companyId,
                 policyId: currentAssignment.policyId,
                 policyName: currentAssignment.policyName,
-                leaveYearType: currentAssignment.leaveYearType,
+                leaveYearType: assignmentLeaveYearType,
                 financialYearStart: currentAssignment.financialYearStart,
                 financialYearEnd: currentAssignment.financialYearEnd,
                 effectiveFrom: now,
@@ -216,13 +220,14 @@ export const shouldResetAssignmentToday = (
     joinDate?: Date | null
 ): { shouldReset: boolean; periodKey: string | null } => {
     const year = localNow.year();
+    const leaveYearType = normalizeCompanyLeaveYearType(assignment.leaveYearType);
 
-    if (assignment.leaveYearType === CompanyLeaveYearType.CALENDAR) {
+    if (leaveYearType === CompanyLeaveYearType.CALENDAR) {
         if (!isCalendarResetDay(localNow)) return { shouldReset: false, periodKey: null };
         return { shouldReset: true, periodKey: buildCalendarPeriodKey(year) };
     }
 
-    if (assignment.leaveYearType === CompanyLeaveYearType.FINANCIAL) {
+    if (leaveYearType === CompanyLeaveYearType.FINANCIAL) {
         if (!isFinancialResetDay(localNow, assignment.financialYearStart)) {
             return { shouldReset: false, periodKey: null };
         }
@@ -230,7 +235,7 @@ export const shouldResetAssignmentToday = (
         return { shouldReset: true, periodKey: buildFinancialPeriodKey(year, monthDay) };
     }
 
-    if (assignment.leaveYearType === CompanyLeaveYearType.ANNIVERSARY) {
+    if (leaveYearType === CompanyLeaveYearType.ANNIVERSARY) {
         if (!isAnniversaryResetDay(localNow, joinDate)) {
             return { shouldReset: false, periodKey: null };
         }

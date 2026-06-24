@@ -20,6 +20,7 @@ import {
     GuardLeavePolicyTransitionStatus,
     LeaveApprovalStatus,
     LeaveStatus,
+    normalizeCompanyLeaveYearType,
 } from "../utils/enum";
 import { computeAssignmentEffectiveTo } from "./leaveYearResetService";
 
@@ -146,8 +147,10 @@ export const createAssignmentFromPolicy = async (
 
     const leaveBalances = buildLeaveBalancesFromPolicyTypes(leaveTypes, overrides);
 
+    const policyLeaveYearType = normalizeCompanyLeaveYearType(policy!.leaveYearType);
+
     let joinDate: Date | undefined;
-    if (policy!.leaveYearType === CompanyLeaveYearType.ANNIVERSARY) {
+    if (policyLeaveYearType === CompanyLeaveYearType.ANNIVERSARY) {
         const guardProfile = await Guard.findOne({ user: guardObjectId })
             .select("joinDate")
             .session(session ?? null)
@@ -156,7 +159,7 @@ export const createAssignmentFromPolicy = async (
     }
 
     const effectiveTo = computeAssignmentEffectiveTo({
-        leaveYearType: policy!.leaveYearType,
+        leaveYearType: policyLeaveYearType ?? CompanyLeaveYearType.CALENDAR,
         effectiveFrom: now,
         financialYearStart: policy!.financialYearStart,
         joinDate,
@@ -169,7 +172,7 @@ export const createAssignmentFromPolicy = async (
                 companyId: companyObjectId,
                 policyId: policyObjectId,
                 policyName: policy!.policyName,
-                leaveYearType: policy!.leaveYearType,
+                leaveYearType: policyLeaveYearType ?? CompanyLeaveYearType.CALENDAR,
                 financialYearStart: policy!.financialYearStart,
                 financialYearEnd: policy!.financialYearEnd,
                 effectiveFrom: now,
@@ -324,17 +327,23 @@ export const incrementTakenDays = async (
     const assignment = await GuardLeavePolicyAssignment.findOne({
         guardId: toObjectId(guardId),
         isActive: true,
-    }).session(session ?? null);
+    })
+        .select("_id leaveBalances")
+        .lean();
 
     if (!assignment) return;
 
     const normalizedCode = leaveCode.toUpperCase();
-    const balance = assignment.leaveBalances.find((b) => b.leaveCode === normalizedCode);
-    if (!balance) return;
+    const balanceIndex = assignment.leaveBalances.findIndex((b) => b.leaveCode === normalizedCode);
+    if (balanceIndex === -1) return;
 
-    balance.takenDays = (balance.takenDays ?? 0) + days;
-    assignment.markModified("leaveBalances");
-    await assignment.save({ session });
+    const currentTaken = assignment.leaveBalances[balanceIndex].takenDays ?? 0;
+
+    await GuardLeavePolicyAssignment.updateOne(
+        { _id: assignment._id },
+        { $set: { [`leaveBalances.${balanceIndex}.takenDays`]: currentTaken + days } },
+        { session }
+    );
 };
 
 export const decrementTakenDays = async (
@@ -346,17 +355,23 @@ export const decrementTakenDays = async (
     const assignment = await GuardLeavePolicyAssignment.findOne({
         guardId: toObjectId(guardId),
         isActive: true,
-    }).session(session ?? null);
+    })
+        .select("_id leaveBalances")
+        .lean();
 
     if (!assignment) return;
 
     const normalizedCode = leaveCode.toUpperCase();
-    const balance = assignment.leaveBalances.find((b) => b.leaveCode === normalizedCode);
-    if (!balance) return;
+    const balanceIndex = assignment.leaveBalances.findIndex((b) => b.leaveCode === normalizedCode);
+    if (balanceIndex === -1) return;
 
-    balance.takenDays = Math.max(0, (balance.takenDays ?? 0) - days);
-    assignment.markModified("leaveBalances");
-    await assignment.save({ session });
+    const currentTaken = assignment.leaveBalances[balanceIndex].takenDays ?? 0;
+
+    await GuardLeavePolicyAssignment.updateOne(
+        { _id: assignment._id },
+        { $set: { [`leaveBalances.${balanceIndex}.takenDays`]: Math.max(0, currentTaken - days) } },
+        { session }
+    );
 };
 
 export const validateLeaveBalanceByTypeId = async (

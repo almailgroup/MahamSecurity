@@ -1012,7 +1012,12 @@
     "Leave_date_out_of_allowed_range": "चयनित छुट्टी की तारीख अनुमत सीमा से बाहर है।",
     "Cannot_apply_leave_salary_already_released": "चयनित महीने का वेतन पहले ही जारी हो चुका है, इसलिए छुट्टी लागू नहीं की जा सकती।",
     "invalid_leave_type": "इस कर्मचारी के लिए अमान्य अवकाश प्रकार।",
-    "insufficient_leave_balance": "चयनित अवकाश प्रकार के लिए अपर्याप्त अवकाश शेष।"
+    "insufficient_leave_balance": "चयनित अवकाश प्रकार के लिए अपर्याप्त अवकाश शेष।",
+    "medical_document_required": "इस अवकाश प्रकार के लिए दस्तावेज़ आवश्यक है।",
+    "advance_notice_violation": "इस अवकाश के लिए आरंभ तिथि से कम से कम {{applyBeforeDays}} दिन पहले आवेदन करना होगा ({{leaveDays}} दिन की छुट्टी के लिए नियम)।",
+    "not_eligible_for_leave_type": "आप अभी इस अवकाश प्रकार के लिए पात्र नहीं हैं। शामिल होने के {{days}} दिन बाद पात्र।",
+    "attachments_must_be_array": "अटैचमेंट एक सरणी होनी चाहिए।",
+    "remove_attachments_must_be_array": "हटाए गए अटैचमेंट एक सरणी होनी चाहिए।"
   },
   "attendance": {
     "No_active_scheduling": "शेड्यूलिंग नहीं मिली.",
@@ -1404,7 +1409,7 @@
     "Invalid_setting_id": "अमान्य सेटिंग आईडी.",
     "already_deleted": "सेटिंग पहले ही हटा दी गई है.",
     "deleted_successfully": "सेटिंग सफलतापूर्वक हटा दी गई.",
-    "autoCheckoutAfterShift_max": "Auto check-out delay must not exceed 480 minutes."
+    "autoCheckoutAfterShift_max": "स्वचालित चेक-आउट विलंब 480 मिनट से अधिक नहीं होना चाहिए।"
   },
   "rate_limit": {
     "too_many_requests": "बहुत अधिक OTP अनुरोध. कृपया कुछ समय बाद पुनः प्रयास करें."
@@ -1446,6 +1451,5 @@
     "Invalid_incident_report_id":"अमान्य घटना रिपोर्ट आईडी",
     "Incident_cannot_be_deleted_after_action_taken":"कार्रवाई होने के बाद घटना को हटाया नहीं जा सकता।",
     "Incident_cannot_be_updated_after_action_taken":"कार्रवाई होने के बाद घटना को अपडेट नहीं किया जा सकता।"
-
   }
 }

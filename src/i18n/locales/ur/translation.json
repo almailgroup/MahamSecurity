@@ -1012,7 +1012,12 @@
     "Leave_date_out_of_allowed_range": "منتخب کی گئی چھٹی کی تاریخ مقررہ حد سے باہر ہے۔",
     "Cannot_apply_leave_salary_already_released": "منتخب مہینے کی تنخواہ پہلے ہی جاری ہو چکی ہے، اس لیے چھٹی لاگو نہیں کی جا سکتی۔",
     "invalid_leave_type": "اس ملازم کے لیے غلط چھٹی کی قسم۔",
-    "insufficient_leave_balance": "منتخب چھٹی کی قسم کے لیے ناکافی بیلنس۔"
+    "insufficient_leave_balance": "منتخب چھٹی کی قسم کے لیے ناکافی بیلنس۔",
+    "medical_document_required": "اس چھٹی کی قسم کے لیے دستاویز درکار ہے۔",
+    "advance_notice_violation": "اس چھٹی کے لیے شروع کی تاریخ سے کم از کم {{applyBeforeDays}} دن پہلے درخواست دینی ہوگی ({{leaveDays}} دن کی چھٹی کا اصول)۔",
+    "not_eligible_for_leave_type": "آپ ابھی اس چھٹی کی قسم کے لیے اہل نہیں۔ شمولیت کے {{days}} دن بعد اہل ہوں گے۔",
+    "attachments_must_be_array": "منسلکات ایک صف ہونی چاہئیں۔",
+    "remove_attachments_must_be_array": "ہٹائے گئے منسلکات ایک صف ہونی چاہئیں۔"
   },
   "attendance": {
     "No_active_scheduling": "شیڈولنگ نہیں ملی۔",
@@ -1404,7 +1409,7 @@
     "Invalid_setting_id": "غلط ترتیب آئی ڈی۔",
     "already_deleted": "ترتیب پہلے ہی حذف کر دی گئی ہے۔",
     "deleted_successfully": "ترتیب کامیابی کے ساتھ حذف ہو گئی۔",
-    "autoCheckoutAfterShift_max": "Auto check-out delay must not exceed 480 minutes."
+    "autoCheckoutAfterShift_max": "خودکار چیک آؤٹ کی تاخیر 480 منٹ سے زیادہ نہیں ہونی چاہیے۔"
   },
   "rate_limit": {
     "too_many_requests": "بہت زیادہ OTP درخواستیں۔ براہ کرم کچھ دیر بعد دوبارہ کوشش کریں۔"
