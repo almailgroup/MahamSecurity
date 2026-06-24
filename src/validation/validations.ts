@@ -2419,6 +2419,7 @@ export const ComplainValidationSchema = (t: any) =>
          .refine((value) => value.trim().length > 0, {
             message: t("complain.description_required"),
          }),
+      targetRoleId: z.string().optional(),
    });
 
 export const packageValidationSchema = (t: any) => {
@@ -2623,10 +2624,28 @@ export const adminSettingValidationSchema = (t: any) =>
          })
          .min(5, { message: t("common_setting.supportTicketEscalationInterval_min") })
          .max(10080, { message: t("common_setting.supportTicketEscalationInterval_max") }),
+      complaintReminderMinutes: z
+         .number({
+            invalid_type_error: t("common_setting.complaintReminderMinutes_required"),
+         })
+         .min(5, { message: t("common_setting.complaintReminderMinutes_min") })
+         .max(10080, { message: t("common_setting.complaintReminderMinutes_max") }),
+      complaintEscalationMinutes: z
+         .number({
+            invalid_type_error: t("common_setting.complaintEscalationMinutes_required"),
+         })
+         .min(5, { message: t("common_setting.complaintEscalationMinutes_min") })
+         .max(10080, { message: t("common_setting.complaintEscalationMinutes_max") }),
    }).refine(
       (data) => data.supportTicketReminderInterval < data.supportTicketEscalationInterval,
       {
          message: t("common_setting.supportTicketReminderLessThanEscalation"),
          path: ["supportTicketReminderInterval"],
+      }
+   ).refine(
+      (data) => data.complaintReminderMinutes < data.complaintEscalationMinutes,
+      {
+         message: t("common_setting.complaintReminderLessThanEscalation"),
+         path: ["complaintReminderMinutes"],
       }
    );

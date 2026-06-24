@@ -198,8 +198,6 @@ const ADMIN_API_URL = {
    supportTicketList: path(BASE_URL, "/support/list-ticket"),
    supportChatList: path(BASE_URL, "/support/chat-list"),
    closeTicket: path(BASE_URL, "/support/close-ticket"),
-   supportTicketRolesList: path(BASE_URL, "/support/roles-list"),
-   guardDefaultSite: path(BASE_URL, "/support/guard-default-site"),
    approveSupportTicket: path(BASE_URL, "/support/approve-ticket"),
    assignSupportTicket: path(BASE_URL, "/support/assign-ticket"),
    supportTicketEscalationHistory: path(BASE_URL, "/support/escalation-history"),
@@ -219,6 +217,8 @@ const ADMIN_API_URL = {
    complainDelete: path(BASE_URL, "/complain/delete-complain"),
    complainUpdateStatus: path(BASE_URL, "/complain/update-complain-status"),
    complainDetails: path(BASE_URL, "/complain/get-complain-one-details"),
+   complainApprove: path(BASE_URL, "/complain/approve-complain"),
+   complainReassign: path(BASE_URL, "/complain/reassign-complain"),
 
    // sos
    sosHistoryList: path(BASE_URL, "/sos/history"),
@@ -238,6 +238,11 @@ const ADMIN_API_URL = {
    addUpdateAttandanceSetting: path(BASE_URL, "/setting/add-update-setting"),
    getAttandanceSettingList: path(BASE_URL, "/setting/get-setting"),
    getAttandanceSettingV2: path(BASE_URL, "/setting/v2/get-setting"),
+
+   // Shared support/complain role assignment (complain + support ticket)
+   supportRoleCommonRolesList: path(BASE_URL, "/common/roles-list"),
+   supportRoleCommonGuardDefaultSite: path(BASE_URL, "/common/guard-default-site"),
+   supportRoleCommonRoleUsers: path(BASE_URL, "/common/role-users"),
 
    // Notes Module
    companyGetNotesList: path(BASE_URL, "/note/company-get-notes"),

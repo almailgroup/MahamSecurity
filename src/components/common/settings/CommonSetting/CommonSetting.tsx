@@ -89,6 +89,8 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
             profileUpdateThreshold: attendanceSettingData?.[0]?.profileUpdateThreshold ?? "",
             supportTicketReminderInterval: attendanceSettingData?.[0]?.supportTicketReminderInterval ?? "",
             supportTicketEscalationInterval: attendanceSettingData?.[0]?.supportTicketEscalationInterval ?? "",
+            complaintReminderMinutes: attendanceSettingData?.[0]?.complaintReminderMinutes ?? "",
+            complaintEscalationMinutes: attendanceSettingData?.[0]?.complaintEscalationMinutes ?? "",
         },
         validateOnBlur: false,
         validate: createZodValidator(schema),
@@ -276,6 +278,50 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                             />
                                             <p className="text-xs text-gray-500 mt-1">{t("common_setting.support_ticket_escalation_interval_note")}</p>
                                             <ErrorMessage name="supportTicketEscalationInterval" component="span" className="text-red-600 text-sm block mt-1" />
+                                        </div>
+                                        <div>
+                                            <label htmlFor="complaintReminderMinutes" className="block text-md font-medium mb-2">
+                                                {t("common_setting.complaint_reminder_interval")}
+                                            </label>
+                                            <Input
+                                                id="complaintReminderMinutes"
+                                                type="text"
+                                                inputMode="numeric"
+                                                pattern="\d*"
+                                                maxLength={5}
+                                                placeholder={t("common_setting.enter_complaint_reminder_interval")}
+                                                {...getFieldProps("complaintReminderMinutes")}
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    if (/^\d*$/.test(value)) {
+                                                        setFieldValue("complaintReminderMinutes", value === "" ? "" : parseInt(value));
+                                                    }
+                                                }}
+                                            />
+                                            <p className="text-xs text-gray-500 mt-1">{t("common_setting.complaint_reminder_interval_note")}</p>
+                                            <ErrorMessage name="complaintReminderMinutes" component="span" className="text-red-600 text-sm block mt-1" />
+                                        </div>
+                                        <div>
+                                            <label htmlFor="complaintEscalationMinutes" className="block text-md font-medium mb-2">
+                                                {t("common_setting.complaint_escalation_interval")}
+                                            </label>
+                                            <Input
+                                                id="complaintEscalationMinutes"
+                                                type="text"
+                                                inputMode="numeric"
+                                                pattern="\d*"
+                                                maxLength={5}
+                                                placeholder={t("common_setting.enter_complaint_escalation_interval")}
+                                                {...getFieldProps("complaintEscalationMinutes")}
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    if (/^\d*$/.test(value)) {
+                                                        setFieldValue("complaintEscalationMinutes", value === "" ? "" : parseInt(value));
+                                                    }
+                                                }}
+                                            />
+                                            <p className="text-xs text-gray-500 mt-1">{t("common_setting.complaint_escalation_interval_note")}</p>
+                                            <ErrorMessage name="complaintEscalationMinutes" component="span" className="text-red-600 text-sm block mt-1" />
                                         </div>
                                         {([UserType.COMPANY].includes(adminData.userType) ||
                                             ([UserType.SUPERVISOR].includes(adminData.userType) &&

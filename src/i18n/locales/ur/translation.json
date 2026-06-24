@@ -1662,7 +1662,12 @@
       "status_changed": "حیثیت تبدیل ہوئی",
       "reply_added": "جواب شامل کیا گیا",
       "reply_and_status_changed": "جواب شامل ہوا اور حیثیت تبدیل ہوئی",
-      "auto_escalated_to_company": "خودکار طور پر کمپنی کو منتقل کر دی گئی"
+      "auto_escalated_to_company": "خودکار طور پر کمپنی کو منتقل کر دی گئی",
+      "approved": "منظور شدہ",
+      "assigned": "تفویض کیا گیا",
+      "reassigned": "دوبارہ تفویض کیا گیا",
+      "escalated": "ایسکلیٹ ہو گیا",
+      "closed": "بند"
     },
     "history_sentence": {
       "complaint_created": "شکایت درج کی گئی اور جائزے کی منتظر ہے۔",
@@ -1673,8 +1678,30 @@
       "reassigned": "شکایت کو {{name}} کو دوبارہ تفویض کیا گیا۔",
       "reply_added": "ایک نیا جواب شامل کیا گیا۔",
       "reply_and_status_changed": "ایک جواب شامل کیا گیا اور حیثیت {{from}} سے {{to}} میں تبدیل کر دی گئی۔",
-      "auto_escalated_to_company": "شکایت کو خودکار طور پر کمپنی کو منتقل کر دیا گیا۔"
-    }
+      "auto_escalated_to_company": "شکایت کو خودکار طور پر کمپنی کو منتقل کر دیا گیا۔",
+      "approved": "شکایت منظور کر دی گئی۔",
+      "approved_with_assignee": "شکایت منظور کر دی گئی اور {{name}} کو تفویض کر دی گئی۔",
+      "assigned": "شکایت تفویض کر دی گئی۔",
+      "escalated": "شکایت ایسکلیٹ کر دی گئی۔",
+      "escalated_to": "شکایت {{name}} کو ایسکلیٹ کر دی گئی۔",
+      "closed": "شکایت بند کر دی گئی۔"
+    },
+    "pending_review": "جائزہ زیر التواء",
+    "review_status": "جائزہ کی حیثیت",
+    "approved": "منظور شدہ",
+    "reassigned": "دوبارہ تفویض",
+    "closed": "بند",
+    "approve_complaint": "شکایت منظور کریں",
+    "reassign_complaint": "شکایت دوبارہ تفویض کریں",
+    "approve_success": "شکایت کامیابی سے منظور ہو گئی",
+    "reassign_success": "شکایت کامیابی سے دوبارہ تفویض ہو گئی",
+    "target_role": "ہدف کردار",
+    "select_target_role": "ہدف کردار منتخب کریں",
+    "target_role_required": "ہدف کردار درکار ہے",
+    "assign_specific_users": "مخصوص صارفین تفویض کریں (اختیاری)",
+    "no_users_in_role": "اس کردار کے لیے کوئی فعال صارف نہیں ملا",
+    "assigned_to": "تفویض شدہ",
+    "assign_role_required": "براہ کرم شکایت تفویض کرنے کے لیے ایک کردار منتخب کریں"
   },
   "package": {
     "package": "پیکج",
@@ -1720,7 +1747,8 @@
     "pending": "زیر التواء",
     "in_progress": "جاری ہے۔",
     "resolved": "حل ہو گیا۔",
-    "escalated": "اعلیٰ سطح پر بھیجا گیا"
+    "escalated": "اعلیٰ سطح پر بھیجا گیا",
+    "closed": "بند"
   },
   "support_ticket_status": {
     "close": "بند",
@@ -1966,5 +1994,20 @@
     "title": "عنوان",
     "description": "تفصیل",
     "notes_list": "نوٹس کی فہرست"
+  },
+  "setting": {
+    "complaint_reminder_interval": "شکایت یاد دہانی (منٹ)",
+    "enter_complaint_reminder_interval": "شکایت یاد دہانی کا وقت درج کریں",
+    "complaint_reminder_interval_note": "تفویض شدہ شکایات کے لیے یاد دہانی بھیجنے سے پہلے کا وقت (منٹ میں)۔",
+    "complaint_escalation_interval": "شکایت کی توسیع (منٹ)",
+    "enter_complaint_escalation_interval": "شکایت کی توسیع کا وقت درج کریں",
+    "complaint_escalation_interval_note": "غیر حل شدہ شکایت کو خودکار طور پر بڑھانے سے پہلے کا وقت (منٹ میں)۔",
+    "complaintReminderMinutes_required": "شکایت یاد دہانی کا وقت درکار ہے",
+    "complaintReminderMinutes_min": "وقفہ کم از کم 5 منٹ ہونا چاہیے",
+    "complaintReminderMinutes_max": "وقفہ 10080 منٹ (7 دن) سے زیادہ نہیں ہونا چاہیے",
+    "complaintEscalationMinutes_required": "شکایت کی توسیع کا وقت درکار ہے",
+    "complaintEscalationMinutes_min": "وقفہ کم از کم 5 منٹ ہونا چاہیے",
+    "complaintEscalationMinutes_max": "وقفہ 10080 منٹ (7 دن) سے زیادہ نہیں ہونا چاہیے",
+    "complaintReminderLessThanEscalation": "شکایت یاد دہانی کا وقفہ توسیع کے وقفے سے کم ہونا چاہیے"
   }
 }

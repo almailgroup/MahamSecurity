@@ -33,7 +33,20 @@ export interface ComplainHistoryItem {
     fromStatus: number | null;
     toStatus: number | null;
     action: string;
+    reply?: string | null;
     createdAt: string;
+}
+
+export enum ComplainStatus {
+    IN_PROGRESS = 1,
+    RESOLVED = 2,
+    CLOSED = 3,
+}
+
+export enum ComplainReviewStatus {
+    PENDING_REVIEW = 0,
+    APPROVED = 1,
+    ESCALATED = 2,
 }
 
 export interface ComplainPayload {
@@ -41,9 +54,24 @@ export interface ComplainPayload {
     subject: string;
     description: string;
     status: number;
+    reviewStatus?: number;
     reply: string | null;
     createdAt: string;
     updatedAt: string;
+    complainType?: number;
+    targetRoleId?: string | null;
+    assignType?: number | null;
+    assignToRoleId?: string | null;
+    assignToSiteId?: string | null;
+    assignToUserIds?: string[];
+    assignedTo?: string | null;
+    targetRoleData?: { roleName?: string } | null;
+    assignToRoleData?: { roleName?: string } | null;
+    assignToSiteData?: { name?: string } | null;
+    assignToUsersData?: { _id: string; name: string }[];
+    canReply?: boolean;
+    canReassign?: boolean;
+    companyViewOnly?: boolean;
     user: User;
     documents: Document[];
     replyDocuments: Document[];
@@ -55,6 +83,7 @@ export interface ComplainListPayload {
     limit?: number;
     search?: string;
     status?: string;
+    reviewStatus?: string;
     siteId?: string;
     complainType?: number;
 }
@@ -75,6 +104,7 @@ export interface Attachment {
 export interface AddComplainPayload {
     subject: string;
     description: string;
+    targetRoleId: string;
     complainDocument?: Attachment[];
 }
 
@@ -92,4 +122,33 @@ export interface ReplyComplainPayload {
     reply: string;
     replyDocument?: Attachment[];
     removereplyDocument?: string[];
+}
+
+export interface ApproveComplainPayload {
+    complainId: string;
+    assignType?: number;
+    assignToRoleId?: string;
+    assignToSiteId?: string;
+    assignToUserIds?: string[];
+}
+
+export interface ReassignComplainPayload {
+    complainId: string;
+    assignType: number;
+    assignToRoleId?: string;
+    assignToSiteId?: string;
+    assignToUserIds?: string[];
+}
+
+export interface ComplainRoleOption {
+    _id: string;
+    roleName: string;
+}
+
+export interface ComplainRoleUserOption {
+    _id: string;
+    name: string;
+    email?: string;
+    mobile?: string;
+    profileImage?: string | null;
 }

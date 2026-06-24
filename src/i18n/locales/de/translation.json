@@ -1688,7 +1688,12 @@
       "status_changed": "Status geändert",
       "reply_added": "Antwort hinzugefügt",
       "reply_and_status_changed": "Antwort hinzugefügt und Status geändert",
-      "auto_escalated_to_company": "Automatisch an Unternehmen eskaliert"
+      "auto_escalated_to_company": "Automatisch an Unternehmen eskaliert",
+      "approved": "Genehmigt",
+      "assigned": "Zugewiesen",
+      "reassigned": "Neu zugewiesen",
+      "escalated": "Eskaliert",
+      "closed": "Geschlossen"
     },
     "history_sentence": {
       "complaint_created": "Die Beschwerde wurde eingereicht und wartet auf die Überprüfung.",
@@ -1699,8 +1704,30 @@
       "reassigned": "Die Beschwerde wurde {{name}} neu zugewiesen.",
       "reply_added": "Eine neue Antwort wurde hinzugefügt.",
       "reply_and_status_changed": "Eine Antwort wurde hinzugefügt und der Status von {{from}} auf {{to}} geändert.",
-      "auto_escalated_to_company": "Die Beschwerde wurde automatisch an das Unternehmen eskaliert."
-    }
+      "auto_escalated_to_company": "Die Beschwerde wurde automatisch an das Unternehmen eskaliert.",
+      "approved": "Die Beschwerde wurde genehmigt.",
+      "approved_with_assignee": "Die Beschwerde wurde genehmigt und {{name}} zugewiesen.",
+      "assigned": "Die Beschwerde wurde zugewiesen.",
+      "escalated": "Die Beschwerde wurde eskaliert.",
+      "escalated_to": "Die Beschwerde wurde an {{name}} eskaliert.",
+      "closed": "Die Beschwerde wurde geschlossen."
+    },
+    "pending_review": "Ausstehende Überprüfung",
+    "review_status": "Prüfstatus",
+    "approved": "Genehmigt",
+    "reassigned": "Neu zugewiesen",
+    "closed": "Geschlossen",
+    "approve_complaint": "Beschwerde genehmigen",
+    "reassign_complaint": "Beschwerde neu zuweisen",
+    "approve_success": "Beschwerde erfolgreich genehmigt",
+    "reassign_success": "Beschwerde erfolgreich neu zugewiesen",
+    "target_role": "Zielrolle",
+    "select_target_role": "Zielrolle auswählen",
+    "target_role_required": "Zielrolle ist erforderlich",
+    "assign_specific_users": "Bestimmte Benutzer zuweisen (optional)",
+    "no_users_in_role": "Keine aktiven Benutzer für diese Rolle gefunden",
+    "assigned_to": "Zugewiesen an",
+    "assign_role_required": "Bitte wählen Sie eine Rolle aus, der die Beschwerde zugewiesen werden soll."
   },
   "sos": {
     "sos": "SOS-Alarme",
@@ -1770,7 +1797,8 @@
     "pending": "Ausstehend",
     "in_progress": "In Bearbeitung",
     "resolved": "Gelöst",
-    "escalated": "Eskaliert"
+    "escalated": "Eskaliert",
+    "closed": "Geschlossen"
   },
   "support_ticket_status": {
     "close": "Geschlossen",
@@ -1896,5 +1924,20 @@
     "select_company_status": "Unternehmensstatus auswählen",
     "failed_to_action": "Fehler beim Aktualisieren des Profilanfragestatus",
     "profile_image": "Profilbild"
+  },
+  "setting": {
+    "complaint_reminder_interval": "Beschwerde-Erinnerung (Minuten)",
+    "enter_complaint_reminder_interval": "Beschwerde-Erinnerungszeit eingeben",
+    "complaint_reminder_interval_note": "Zeit in Minuten, bevor Erinnerungsbenachrichtigungen für zugewiesene Beschwerden gesendet werden.",
+    "complaint_escalation_interval": "Beschwerde-Eskalation (Minuten)",
+    "enter_complaint_escalation_interval": "Beschwerde-Eskalationszeit eingeben",
+    "complaint_escalation_interval_note": "Zeit in Minuten, bevor eine ungelöste Beschwerde automatisch eskaliert wird.",
+    "complaintReminderMinutes_required": "Beschwerde-Erinnerungszeit ist erforderlich",
+    "complaintReminderMinutes_min": "Intervall muss mindestens 5 Minuten betragen",
+    "complaintReminderMinutes_max": "Intervall darf 10080 Minuten (7 Tage) nicht überschreiten",
+    "complaintEscalationMinutes_required": "Beschwerde-Eskalationszeit ist erforderlich",
+    "complaintEscalationMinutes_min": "Intervall muss mindestens 5 Minuten betragen",
+    "complaintEscalationMinutes_max": "Intervall darf 10080 Minuten (7 Tage) nicht überschreiten",
+    "complaintReminderLessThanEscalation": "Das Beschwerde-Erinnerungsintervall muss kleiner sein als das Eskalationsintervall"
   }
 }

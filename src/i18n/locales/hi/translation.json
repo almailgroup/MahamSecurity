@@ -1664,7 +1664,12 @@
       "status_changed": "स्थिति बदली गई",
       "reply_added": "उत्तर जोड़ा गया",
       "reply_and_status_changed": "उत्तर जोड़ा गया और स्थिति बदली गई",
-      "auto_escalated_to_company": "स्वतः कंपनी को अग्रेषित"
+      "auto_escalated_to_company": "स्वतः कंपनी को अग्रेषित",
+      "approved": "स्वीकृत",
+      "assigned": "असाइन किया गया",
+      "reassigned": "पुनः असाइन किया गया",
+      "escalated": "एस्केलेट किया गया",
+      "closed": "बंद"
     },
     "history_sentence": {
       "complaint_created": "शिकायत दर्ज की गई और समीक्षा की प्रतीक्षा में है।",
@@ -1675,8 +1680,30 @@
       "reassigned": "शिकायत को {{name}} को पुनः सौंपा गया।",
       "reply_added": "एक नया उत्तर जोड़ा गया।",
       "reply_and_status_changed": "एक उत्तर जोड़ा गया और स्थिति {{from}} से {{to}} में बदल दी गई।",
-      "auto_escalated_to_company": "शिकायत स्वतः कंपनी को अग्रेषित कर दी गई।"
-    }
+      "auto_escalated_to_company": "शिकायत स्वतः कंपनी को अग्रेषित कर दी गई।",
+      "approved": "शिकायत स्वीकृत की गई।",
+      "approved_with_assignee": "शिकायत स्वीकृत की गई और {{name}} को सौंपी गई।",
+      "assigned": "शिकायत असाइन की गई।",
+      "escalated": "शिकायत एस्केलेट की गई।",
+      "escalated_to": "शिकायत {{name}} को एस्केलेट की गई।",
+      "closed": "शिकायत बंद कर दी गई।"
+    },
+    "pending_review": "समीक्षा लंबित",
+    "review_status": "समीक्षा स्थिति",
+    "approved": "स्वीकृत",
+    "reassigned": "पुनः असाइन",
+    "closed": "बंद",
+    "approve_complaint": "शिकायत स्वीकृत करें",
+    "reassign_complaint": "शिकायत पुनः असाइन करें",
+    "approve_success": "शिकायत सफलतापूर्वक स्वीकृत की गई",
+    "reassign_success": "शिकायत सफलतापूर्वक पुनः असाइन की गई",
+    "target_role": "लक्ष्य भूमिका",
+    "select_target_role": "लक्ष्य भूमिका चुनें",
+    "target_role_required": "लक्ष्य भूमिका आवश्यक है",
+    "assign_specific_users": "विशिष्ट उपयोगकर्ताओं को असाइन करें (वैकल्पिक)",
+    "no_users_in_role": "इस भूमिका के लिए कोई सक्रिय उपयोगकर्ता नहीं मिला",
+    "assigned_to": "सौंपा गया",
+    "assign_role_required": "कृपया शिकायत असाइन करने के लिए एक भूमिका चुनें"
   },
   "package": {
     "package": "पैकेट",
@@ -1722,7 +1749,8 @@
     "pending": "लंबित",
     "in_progress": "प्रगति पर है",
     "resolved": "हल किया",
-    "escalated": "एस्केलेट किया गया"
+    "escalated": "एस्केलेट किया गया",
+    "closed": "बंद"
   },
   "support_ticket_status": {
     "close": "बंद करना",
@@ -1968,5 +1996,20 @@
     "title": "शीर्षक",
     "description": "विवरण",
     "notes_list": "नोट्स सूची"
+  },
+  "setting": {
+    "complaint_reminder_interval": "शिकायत अनुस्मारक (मिनट)",
+    "enter_complaint_reminder_interval": "शिकायत अनुस्मारक समय दर्ज करें",
+    "complaint_reminder_interval_note": "असाइन की गई शिकायतों के लिए अनुस्मारक सूचनाएँ भेजने से पहले का समय (मिनट में)।",
+    "complaint_escalation_interval": "शिकायत वृद्धि (मिनट)",
+    "enter_complaint_escalation_interval": "शिकायत वृद्धि समय दर्ज करें",
+    "complaint_escalation_interval_note": "अनसुलझी शिकायत को स्वचालित रूप से एस्केलेट करने से पहले का समय (मिनट में)।",
+    "complaintReminderMinutes_required": "शिकायत अनुस्मारक समय आवश्यक है",
+    "complaintReminderMinutes_min": "अंतराल कम से कम 5 मिनट का होना चाहिए",
+    "complaintReminderMinutes_max": "अंतराल 10080 मिनट (7 दिन) से अधिक नहीं होना चाहिए",
+    "complaintEscalationMinutes_required": "शिकायत वृद्धि समय आवश्यक है",
+    "complaintEscalationMinutes_min": "अंतराल कम से कम 5 मिनट का होना चाहिए",
+    "complaintEscalationMinutes_max": "अंतराल 10080 मिनट (7 दिन) से अधिक नहीं होना चाहिए",
+    "complaintReminderLessThanEscalation": "शिकायत अनुस्मारक अंतराल, वृद्धि अंतराल से कम होना चाहिए"
   }
 }

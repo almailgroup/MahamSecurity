@@ -1663,7 +1663,12 @@
       "status_changed": "تم تغيير الحالة",
       "reply_added": "تمت إضافة رد",
       "reply_and_status_changed": "تمت إضافة رد وتغيير الحالة",
-      "auto_escalated_to_company": "تم التصعيد التلقائي إلى الشركة"
+      "auto_escalated_to_company": "تم التصعيد التلقائي إلى الشركة",
+      "approved": "تمت الموافقة",
+      "assigned": "تم التعيين",
+      "reassigned": "تمت إعادة التعيين",
+      "escalated": "تم التصعيد",
+      "closed": "تم الإغلاق"
     },
     "history_sentence": {
       "complaint_created": "تم تقديم الشكوى وهي في انتظار المراجعة.",
@@ -1674,8 +1679,30 @@
       "reassigned": "تمت إعادة إسناد الشكوى إلى {{name}}.",
       "reply_added": "تمت إضافة رد جديد.",
       "reply_and_status_changed": "تمت إضافة رد وتم تغيير الحالة من {{from}} إلى {{to}}.",
-      "auto_escalated_to_company": "تم تصعيد الشكوى تلقائيًا إلى الشركة."
-    }
+      "auto_escalated_to_company": "تم تصعيد الشكوى تلقائيًا إلى الشركة.",
+      "approved": "تمت الموافقة على الشكوى.",
+      "approved_with_assignee": "تمت الموافقة على الشكوى وتعيينها إلى {{name}}.",
+      "assigned": "تم تعيين الشكوى.",
+      "escalated": "تم تصعيد الشكوى.",
+      "escalated_to": "تم تصعيد الشكوى إلى {{name}}.",
+      "closed": "تم إغلاق الشكوى."
+    },
+    "pending_review": "قيد المراجعة",
+    "review_status": "حالة المراجعة",
+    "approved": "موافق عليها",
+    "reassigned": "أعيد التعيين",
+    "closed": "مغلق",
+    "approve_complaint": "الموافقة على الشكوى",
+    "reassign_complaint": "إعادة تعيين الشكوى",
+    "approve_success": "تمت الموافقة على الشكوى بنجاح",
+    "reassign_success": "تمت إعادة تعيين الشكوى بنجاح",
+    "target_role": "الدور المستهدف",
+    "select_target_role": "اختر الدور المستهدف",
+    "target_role_required": "الدور المستهدف مطلوب",
+    "assign_specific_users": "تعيين مستخدمين محددين (اختياري)",
+    "no_users_in_role": "لم يتم العثور على مستخدمين نشطين لهذا الدور",
+    "assigned_to": "مُسند إلى",
+    "assign_role_required": "يرجى اختيار دور لتعيين الشكوى إليه"
   },
   "package": {
     "package": "الباقة",
@@ -1721,7 +1748,8 @@
     "pending": "قيد الانتظار",
     "in_progress": "قيد التنفيذ",
     "resolved": "تم الحل",
-    "escalated": "تمت الإحالة"
+    "escalated": "تمت الإحالة",
+    "closed": "مغلق"
   },
   "support_ticket_status": {
     "close": "إغلاق",
@@ -1967,5 +1995,20 @@
     "title": "العنوان",
     "description": "الوصف",
     "notes_list": "قائمة الملاحظات"
+  },
+  "setting": {
+    "complaint_reminder_interval": "تذكير الشكوى (بالدقائق)",
+    "enter_complaint_reminder_interval": "أدخل وقت تذكير الشكوى",
+    "complaint_reminder_interval_note": "الوقت بالدقائق قبل إرسال إشعارات التذكير للشكاوى المعينة.",
+    "complaint_escalation_interval": "تصعيد الشكوى (بالدقائق)",
+    "enter_complaint_escalation_interval": "أدخل وقت تصعيد الشكوى",
+    "complaint_escalation_interval_note": "الوقت بالدقائق قبل تصعيد الشكوى غير المحلولة تلقائيًا.",
+    "complaintReminderMinutes_required": "وقت تذكير الشكوى مطلوب",
+    "complaintReminderMinutes_min": "يجب أن يكون الفاصل 5 دقائق على الأقل",
+    "complaintReminderMinutes_max": "يجب ألا يتجاوز الفاصل 10080 دقيقة (7 أيام)",
+    "complaintEscalationMinutes_required": "وقت تصعيد الشكوى مطلوب",
+    "complaintEscalationMinutes_min": "يجب أن يكون الفاصل 5 دقائق على الأقل",
+    "complaintEscalationMinutes_max": "يجب ألا يتجاوز الفاصل 10080 دقيقة (7 أيام)",
+    "complaintReminderLessThanEscalation": "يجب أن يكون فاصل تذكير الشكوى أقل من فاصل التصعيد"
   }
 }

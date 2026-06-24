@@ -14,11 +14,22 @@ import Loading2 from "../loader2";
 import { complainDetails } from "@/actions/complainAction";
 import type { ComplainPayload } from "@/actions/complainTypes";
 import ComplainReplayModal from "@/modals/ComplainReplayModal";
+import ApproveComplainModal from "@/modals/ApproveComplainModal";
 import IconPdf from "@/components/icons/IconPdf";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { UserType } from "@/actions/clientCommon";
 import permissionProvider from "@/context/PermissionProvider";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
+import {
+    canShowComplainApproveButton,
+    canShowComplainReassignButton,
+    canShowComplainReplyButton,
+    getComplainReviewStatusLabelKey,
+    getComplainReviewStatusVariant,
+    getComplainStatusLabelKey,
+    getComplainStatusVariant,
+} from "@/helpers/complainHelper";
+import { ComplainReviewStatus, ComplainStatus, ComplainType } from "@/actions/complainTypes";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 // Add these helper functions after the BASE_URL declaration
@@ -39,6 +50,8 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
     const [initialMediaIndex, setInitialMediaIndex] = useState(0);
     const [openReplyModal, setOpenReplyModal] = useState(false);
     const [editReplyData, setEditReplyData] = useState<ComplainPayload | null>(null);
+    const [openApproveModal, setOpenApproveModal] = useState(false);
+    const [approveModalMode, setApproveModalMode] = useState<"approve" | "reassign">("approve");
     const { permissions } = permissionProvider();
 
     useEffect(() => {
@@ -102,11 +115,25 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
     }
 
     const statusMap: Record<number, { label: string; variant: any }> = {
-        1: { label: t("complain.pending"), variant: "lightWarning" },
-        2: { label: t("complain.in_progress"), variant: "lightPrimary" },
-        3: { label: t("complain.resolved"), variant: "lightSuccess" },
-        4: { label: t("complain.escalated"), variant: "lightDanger" },
+        [ComplainStatus.IN_PROGRESS]: { label: t("complain.in_progress"), variant: "lightPrimary" },
+        [ComplainStatus.RESOLVED]: { label: t("complain.resolved"), variant: "lightSuccess" },
+        [ComplainStatus.CLOSED]: { label: t("complain.closed"), variant: "lightSuccess" },
     };
+
+    const reviewStatus = complainData?.reviewStatus ?? ComplainReviewStatus.PENDING_REVIEW;
+
+    const showReply = canShowComplainReplyButton(complainData, adminData.userType, permissions);
+    const showApprove = canShowComplainApproveButton(complainData, adminData.userType);
+    const showReassign = canShowComplainReassignButton(complainData, adminData.userType, permissions);
+
+    const complainListPath =
+        adminData.userType === UserType.SITES
+            ? complainData?.complainType === ComplainType.SITE
+                ? "complain/site"
+                : "complain/guard"
+            : complainData?.complainType === ComplainType.GUARD
+              ? "complain/guard"
+              : "complain/site";
 
     return complainFetching ? (
         <Loading2 />
@@ -116,18 +143,40 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                 <Card className="md:col-span-2 xl:col-span-2">
                     <div className="flex justify-between items-center gap-2 p-4 border-b border-border">
                         <div className="flex gap-2">
-                            {([UserType.COMPANY].includes(adminData.userType) ||
-                                ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                                    permissions.includes("complaint_reply"))) && (
-                                    <Button size="sm" variant="lightPrimary" onClick={() => handleEditReplyData(complainData)}>
-                                        {t("complain.reply")}
-                                    </Button>
-                                )}
+                            {showApprove && (
+                                <Button
+                                    size="sm"
+                                    variant="lightSuccess"
+                                    onClick={() => {
+                                        setApproveModalMode("approve");
+                                        setOpenApproveModal(true);
+                                    }}
+                                >
+                                    {t("complain.approve_complaint")}
+                                </Button>
+                            )}
+                            {showReassign && (
+                                <Button
+                                    size="sm"
+                                    variant="lightWarning"
+                                    onClick={() => {
+                                        setApproveModalMode("reassign");
+                                        setOpenApproveModal(true);
+                                    }}
+                                >
+                                    {t("complain.reassign_complaint")}
+                                </Button>
+                            )}
+                            {showReply && (
+                                <Button size="sm" variant="lightPrimary" onClick={() => handleEditReplyData(complainData)}>
+                                    {t("complain.reply")}
+                                </Button>
+                            )}
                         </div>
                         <Button
                             variant="lightPrimary"
                             size="sm"
-                            onClick={() => navigateTo("complain")}
+                            onClick={() => navigateTo(complainListPath)}
                             className="flex items-center gap-2"
                         >
                             <ArrowLeft className="w-4 h-4" />
@@ -145,6 +194,16 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                                 <div className="flex items-start gap-1.5 border border-border p-4 rounded-sm">
                                     <p className="text-muted-foreground font-medium whitespace-nowrap">{t("ticket.subject")} :</p>
                                     <p className="">{complainData?.subject ?? "-"}</p>
+                                </div>
+                                <div className="flex items-start gap-1.5 border border-border p-4 rounded-sm">
+                                    <p className="text-muted-foreground font-medium whitespace-nowrap">{t("complain.assigned_to")} :</p>
+                                    <p className="">{complainData?.assignedTo ?? "-"}</p>
+                                </div>
+                                <div className="flex items-start gap-1.5 border border-border p-4 rounded-sm">
+                                    <p className="text-muted-foreground font-medium whitespace-nowrap">{t("complain.review_status")} :</p>
+                                    <Badge variant={getComplainReviewStatusVariant(reviewStatus)}>
+                                        {t(getComplainReviewStatusLabelKey(reviewStatus))}
+                                    </Badge>
                                 </div>
                                 <div className="flex items-start gap-1.5 border border-border p-4 rounded-sm">
                                     <p className="text-muted-foreground font-medium whitespace-nowrap">{t("general_module.status")} :</p>
@@ -294,6 +353,19 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                         close={handleReplayModalClose}
                         editData={editReplyData}
                         t={t}
+                    />
+                )}
+                {openApproveModal && complainData && (
+                    <ApproveComplainModal
+                        open={openApproveModal}
+                        close={() => {
+                            setOpenApproveModal(false);
+                            refetch();
+                        }}
+                        complain={complainData}
+                        t={t}
+                        mode={approveModalMode}
+                        listQueryKey="get-complain-details"
                     />
                 )}
             </div>

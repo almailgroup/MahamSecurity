@@ -12,13 +12,16 @@ import { createZodValidator, handleApiError } from "@/lib/validation";
 import "react-time-picker/dist/TimePicker.css";
 import { Textarea } from "@/components/ui/textarea";
 import { ComplainValidationSchema } from "@/validation/validations";
-import { addComplain, editComplain } from "@/actions/complainAction";
-import type { AddComplainPayload, ComplainPayload, EditComplainPayload } from "@/actions/complainTypes";
+import { addComplain, editComplain, fetchComplainRoles } from "@/actions/complainAction";
+import type { AddComplainPayload, ComplainPayload, ComplainRoleOption, EditComplainPayload } from "@/actions/complainTypes";
+import { ComplainStatus } from "@/actions/complainTypes";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
 import Image from "next/image";
 import FileUploader from "@/components/ui/FileUploader";
 import ImagePreviewModal from "@/components/common/ImagePreviewModal";
 import VideoPreviewModal from "@/components/common/VideoPreviewModal";
+import { useQuery } from "react-query";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 interface Props {
@@ -29,7 +32,7 @@ interface Props {
 }
 
 /** Resolved complaints cannot be updated (site list edit flow). */
-const RESOLVED_STATUS = 3;
+const RESOLVED_STATUS = ComplainStatus.RESOLVED;
 
 const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
    const queryClient = useQueryClient();
@@ -37,6 +40,21 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
    const isResolvedEdit = Boolean(editData && Number(editData.status) === RESOLVED_STATUS);
    const [uploadingFiles, setUploadingFiles] = useState(false);
    const schema = ComplainValidationSchema(t);
+   const isCreateMode = !editData;
+
+   const { data: rolesResponse } = useQuery(
+      ["complain-roles-create"],
+      async () => {
+         const response = await fetchComplainRoles();
+         if (response?.status === 2) {
+            handleApiError(response);
+            return [];
+         }
+         return response.data ?? [];
+      },
+      { enabled: open && isCreateMode, refetchOnWindowFocus: false }
+   );
+   const roles = (rolesResponse ?? []) as ComplainRoleOption[];
    const [imagePreviewModal, setImagePreviewModal] = useState(false);
    const [imagePreviewLink, setImagePreviewLink] = useState<string>("");
    const [videoPreviewModal, setVideoPreviewModal] = useState(false);
@@ -130,6 +148,7 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
          complainId: editData?._id ?? "",
          subject: editData?.subject ?? "",
          description: editData?.description ?? "",
+         targetRoleId: editData?.targetRoleId?.toString() ?? "",
          complainDocument: editData?.documents || [],
          removecomplainDocument: [],
       },
@@ -195,9 +214,14 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
             };
 
             if (editData) {
-               await editComplainApi(payload);
+               await editComplainApi(payload as EditComplainPayload);
             } else {
-               await addComplainApi(payload);
+               if (!values.targetRoleId) {
+                  setFieldError("targetRoleId", t("complain.target_role_required"));
+                  setBtnLoading(false);
+                  return;
+               }
+               await addComplainApi(payload as AddComplainPayload);
             }
          } catch (error) {
             setBtnLoading(false);
@@ -410,6 +434,32 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
                                     className="pt-1 text-red-600 text-sm"
                                  />
                               </div>
+                              {isCreateMode && (
+                                 <div>
+                                    <label className="block text-sm font-medium">
+                                       {t("complain.target_role")}
+                                       <span className="text-red-600">*</span>
+                                    </label>
+                                    <Select
+                                       value={values.targetRoleId}
+                                       onValueChange={(value) => setFieldValue("targetRoleId", value)}
+                                    >
+                                       <SelectTrigger>
+                                          <SelectValue placeholder={t("complain.select_target_role")} />
+                                       </SelectTrigger>
+                                       <SelectContent>
+                                          <SelectGroup>
+                                             {roles.map((role) => (
+                                                <SelectItem key={role._id} value={role._id}>
+                                                   {role.roleName}
+                                                </SelectItem>
+                                             ))}
+                                          </SelectGroup>
+                                       </SelectContent>
+                                    </Select>
+                                    <ErrorMessage name="targetRoleId" component="span" className="pt-1 text-red-600 text-sm" />
+                                 </div>
+                              )}
                               {/* File Upload */}
                               <div className="mt-4">
                                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">

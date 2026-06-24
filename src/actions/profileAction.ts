@@ -253,6 +253,8 @@ export interface CreateAttendanceSettingsPayload {
     profileUpdateThreshold?: number;
     supportTicketReminderInterval?: number;
     supportTicketEscalationInterval?: number;
+    complaintReminderMinutes?: number;
+    complaintEscalationMinutes?: number;
     applyTo?: 0 | 1;
 }
 

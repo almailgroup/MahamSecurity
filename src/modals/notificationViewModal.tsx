@@ -27,10 +27,9 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
    const statusText = taskStatusMap[statusCode] || "Updated";
 
    const ComplainStatusMap: Record<number, string> = {
-      1: t("complaint_status.pending"),
-      2: t("complaint_status.in_progress"),
-      3: t("complaint_status.resolved"),
-      4: t("complaint_status.escalated"),
+      1: t("complaint_status.in_progress"),
+      2: t("complaint_status.resolved"),
+      3: t("complaint_status.closed"),
    };
 
    const SupportTicketStatusMap: Record<number, string> = {

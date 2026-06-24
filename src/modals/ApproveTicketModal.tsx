@@ -7,16 +7,19 @@ import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import {
     approveSupportTicket,
     assignSupportTicket,
     fetchGuardDefaultSite,
+    fetchSupportTicketRoleUsers,
     fetchSupportTicketRoles,
     ticketDetails,
     type ApproveTicketPayload,
     type AssignTicketPayload,
     type TicketDetailsPayload,
+    type TicketRoleUserOption,
 } from "@/actions/supportTicketAction";
 import { UserType } from "@/actions/clientCommon";
 import { handleApiError } from "@/lib/validation";
@@ -51,6 +54,7 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
     const queryClient = useQueryClient();
     const [assignType, setAssignType] = useState<string>(String(ASSIGN_TYPE_ROLE));
     const [assignToRoleId, setAssignToRoleId] = useState("");
+    const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
     const [defaultSite, setDefaultSite] = useState<{ _id: string; name: string } | null>(null);
     const [assignmentNotes, setAssignmentNotes] = useState("");
     const isSiteTicket = ticket?.userType === UserType.SITES;
@@ -88,6 +92,24 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
 
     const isSiteAssignment = isGuardTicket && Number(assignType) === ASSIGN_TYPE_SITE;
 
+    const { data: roleUsersResponse, isFetching: isLoadingRoleUsers } = useQuery(
+        ["support-ticket-role-users", assignToRoleId],
+        async () => {
+            const response = await fetchSupportTicketRoleUsers(assignToRoleId);
+            if (response?.status === 2) {
+                handleApiError(response);
+                return [];
+            }
+            return response.data ?? [];
+        },
+        { enabled: open && !!assignToRoleId && !isSiteAssignment, refetchOnWindowFocus: false }
+    );
+
+    const roleUsers = useMemo(
+        () => (roleUsersResponse ?? []) as TicketRoleUserOption[],
+        [roleUsersResponse]
+    );
+
     const { isFetching: isLoadingDefaultSite } = useQuery(
         ["guard-default-site", activeTicket?.ticketId, assignType],
         async () => {
@@ -112,6 +134,7 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
         setAssignType(String(ASSIGN_TYPE_ROLE));
         setDefaultSite(null);
         setAssignmentNotes("");
+        setSelectedUserIds([]);
 
         const defaultRoleId = resolveDefaultRoleId(activeTicket, roles);
         setAssignToRoleId(defaultRoleId);
@@ -119,6 +142,7 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
 
     const handleAssignTypeChange = (value: string) => {
         setAssignType(value);
+        setSelectedUserIds([]);
         if (value === String(ASSIGN_TYPE_ROLE)) {
             const defaultRoleId = resolveDefaultRoleId(activeTicket, roles);
             if (defaultRoleId) setAssignToRoleId(defaultRoleId);
@@ -132,6 +156,18 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
     const getSelectedRoleId = () => {
         if (assignToRoleId) return assignToRoleId;
         return resolveDefaultRoleId(activeTicket, roles);
+    };
+
+    const toggleUserSelection = (userId: string) => {
+        setSelectedUserIds((prev) =>
+            prev.includes(userId) ? prev.filter((id) => id !== userId) : [...prev, userId]
+        );
+    };
+
+    const appendAssignToUserIds = (payload: ApproveTicketPayload | AssignTicketPayload) => {
+        if (selectedUserIds.length) {
+            payload.assignToUserIds = selectedUserIds;
+        }
     };
 
     const { mutateAsync: approveTicket, isLoading } = useMutation(
@@ -173,6 +209,7 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
     const handleClose = () => {
         setAssignType(String(ASSIGN_TYPE_ROLE));
         setAssignToRoleId("");
+        setSelectedUserIds([]);
         setDefaultSite(null);
         setAssignmentNotes("");
         close();
@@ -199,6 +236,7 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
                 }
                 payload.assignType = ASSIGN_TYPE_ROLE;
                 payload.assignTo = roleId;
+                appendAssignToUserIds(payload);
             } else if (isGuardTicket) {
                 if (Number(assignType) === ASSIGN_TYPE_ROLE) {
                     const roleId = getSelectedRoleId();
@@ -207,6 +245,7 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
                         return;
                     }
                     payload.assignTo = roleId;
+                    appendAssignToUserIds(payload);
                 }
                 if (Number(assignType) === ASSIGN_TYPE_SITE) {
                     if (!defaultSite?._id) {
@@ -233,6 +272,7 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
                 }
                 payload.assignType = ASSIGN_TYPE_ROLE;
                 payload.assignTo = roleId;
+                appendAssignToUserIds(payload);
             } else if (isGuardTicket) {
                 payload.assignType = Number(assignType);
                 if (Number(assignType) === ASSIGN_TYPE_ROLE) {
@@ -242,6 +282,7 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
                         return;
                     }
                     payload.assignTo = roleId;
+                    appendAssignToUserIds(payload);
                 }
                 if (Number(assignType) === ASSIGN_TYPE_SITE) {
                     if (!defaultSite?._id) {
@@ -276,6 +317,35 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
         </div>
     );
 
+    const renderRoleUsers = () => {
+        if (isSiteAssignment || !assignToRoleId) return null;
+        return (
+            <div>
+                <label className="block text-sm font-medium mb-2">{t("complain.assign_specific_users")}</label>
+                {isLoadingRoleUsers ? (
+                    <p className="text-sm text-muted-foreground flex items-center gap-2">
+                        <Loader className="w-4 h-4 animate-spin" />
+                        {t("common.loading")}
+                    </p>
+                ) : roleUsers.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">{t("complain.no_users_in_role")}</p>
+                ) : (
+                    <div className="max-h-40 overflow-y-auto space-y-2 rounded-md border p-3">
+                        {roleUsers.map((user) => (
+                            <label key={user._id} className="flex items-center gap-2 text-sm cursor-pointer">
+                                <Checkbox
+                                    checked={selectedUserIds.includes(user._id)}
+                                    onCheckedChange={() => toggleUserSelection(user._id)}
+                                />
+                                <span>{user.name}</span>
+                            </label>
+                        ))}
+                    </div>
+                )}
+            </div>
+        );
+    };
+
     const isEscalated = activeTicket?.reviewStatus === 2;
 
     return (
@@ -298,6 +368,7 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
                                 <>
                                     <p className="text-sm text-muted-foreground">{t("ticket.site_assign_supervisor_hint")}</p>
                                     {renderRoleSelect()}
+                                    {renderRoleUsers()}
                                 </>
                             )}
 
@@ -322,7 +393,12 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
                                             </SelectContent>
                                         </Select>
                                     </div>
-                                    {Number(assignType) === ASSIGN_TYPE_ROLE && renderRoleSelect()}
+                                    {Number(assignType) === ASSIGN_TYPE_ROLE && (
+                                        <>
+                                            {renderRoleSelect()}
+                                            {renderRoleUsers()}
+                                        </>
+                                    )}
                                     {Number(assignType) === ASSIGN_TYPE_SITE && (
                                         <div>
                                             <label className="block text-sm font-medium mb-2">{t("ticket.assign_to_site")}</label>

@@ -2,6 +2,7 @@
 
 import { ADMIN_API_URL } from "@/security/axios";
 import { createAxiosPrivate } from "@/security/useAxios";
+import { fetchSupportRoleCommonGuardDefaultSite, fetchSupportRoleCommonRoles, fetchSupportRoleCommonRoleUsers } from "@/actions/supportRoleCommonAction";
 
 export interface DataResponse {
     data?: any;
@@ -57,10 +58,19 @@ export interface CompanyRoleOption {
     roleName: string;
 }
 
+export interface TicketRoleUserOption {
+    _id: string;
+    name: string;
+    email?: string;
+    mobile?: string;
+    profileImage?: string;
+}
+
 export interface ApproveTicketPayload {
     ticketId: string;
     assignType?: number;
     assignTo?: string;
+    assignToUserIds?: string[];
     assignmentNotes?: string;
 }
 
@@ -68,6 +78,7 @@ export interface AssignTicketPayload {
     ticketId: string;
     assignType: number;
     assignTo?: string;
+    assignToUserIds?: string[];
     assignmentNotes?: string;
 }
 
@@ -190,37 +201,15 @@ export async function closeTicketApi(id: string) {
 }
 
 export async function fetchSupportTicketRoles() {
-    try {
-        const response = await createAxiosPrivate().get(ADMIN_API_URL.supportTicketRolesList);
-        const responseDataObject: DataResponse = response.data;
-        return responseDataObject;
-    } catch (error: any) {
-        return JSON.parse(
-            JSON.stringify({
-                error: error.response?.data,
-                status: 2,
-                errorCode: error.response?.status,
-            })
-        );
-    }
+    return fetchSupportRoleCommonRoles("support");
+}
+
+export async function fetchSupportTicketRoleUsers(roleId: string) {
+    return fetchSupportRoleCommonRoleUsers("support", roleId);
 }
 
 export async function fetchGuardDefaultSite(ticketId: string) {
-    try {
-        const response = await createAxiosPrivate().get(
-            `${ADMIN_API_URL.guardDefaultSite}?ticketId=${ticketId}`
-        );
-        const responseDataObject: DataResponse = response.data;
-        return responseDataObject;
-    } catch (error: any) {
-        return JSON.parse(
-            JSON.stringify({
-                error: error.response?.data,
-                status: 2,
-                errorCode: error.response?.status,
-            })
-        );
-    }
+    return fetchSupportRoleCommonGuardDefaultSite({ ticketId });
 }
 
 export async function approveSupportTicket(payload: ApproveTicketPayload) {

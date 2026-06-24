@@ -4,11 +4,14 @@ import { ADMIN_API_URL } from "@/security/axios";
 import { createAxiosPrivate } from "@/security/useAxios";
 import type {
     AddComplainPayload,
+    ApproveComplainPayload,
     ComplainListPayload,
     DataResponse,
     EditComplainPayload,
+    ReassignComplainPayload,
     ReplyComplainPayload,
 } from "@/actions/complainTypes";
+import { fetchSupportRoleCommonGuardDefaultSite, fetchSupportRoleCommonRoles, fetchSupportRoleCommonRoleUsers } from "@/actions/supportRoleCommonAction";
 
 export async function complainListApi(params: ComplainListPayload) {
     try {
@@ -95,6 +98,48 @@ export async function complainDetails(id: string) {
         const response = await createAxiosPrivate().get(`${ADMIN_API_URL.complainDetails}?complainId=${id}`);
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+
+export async function fetchComplainRoles() {
+    return fetchSupportRoleCommonRoles("complain");
+}
+
+export async function fetchComplainRoleUsers(roleId: string) {
+    return fetchSupportRoleCommonRoleUsers("complain", roleId);
+}
+
+export async function fetchComplainGuardDefaultSite(complainId: string) {
+    return fetchSupportRoleCommonGuardDefaultSite({ complainId });
+}
+
+export async function approveComplain(payload: ApproveComplainPayload) {
+    try {
+        const response = await createAxiosPrivate().put(ADMIN_API_URL.complainApprove, payload);
+        return response.data as DataResponse;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+
+export async function reassignComplain(payload: ReassignComplainPayload) {
+    try {
+        const response = await createAxiosPrivate().put(ADMIN_API_URL.complainReassign, payload);
+        return response.data as DataResponse;
     } catch (error: any) {
         return JSON.parse(
             JSON.stringify({
