@@ -276,7 +276,7 @@ export enum CompanyLeavePaidType {
 }
 
 export enum CompanyLeaveYearType {
-  CALENDAR = "calendar",
-  FINANCIAL = "financial",
-  ANNIVERSARY = "anniversary",
+  CALENDAR = 1,
+  FINANCIAL = 2,
+  ANNIVERSARY = 3,
 }
