@@ -386,6 +386,11 @@ export const routeArray = [
       userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
    },
    {
+      routeName: "/employee-activation-requests",
+      permissionName: [],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
       routeName: "/incident-reports",
       permissionName: [],
       userType: [UserType.SITES],

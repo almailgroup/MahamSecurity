@@ -2920,3 +2920,13 @@ export const FeedbackValidationSchema = (t: any) =>
          .refine((val) => val !== "", { message: t("feedback.description_required") })
          .refine((val) => val.length >= 5, { message: t("feedback.description_min") }),
    });
+
+export const employeeActivationRejectValidationSchema = (t: any) =>
+   z.object({
+      rejectReason: z
+         .string()
+         .trim()
+         .min(1, { message: t("employee_activation_request.reject_reason_required") })
+         .min(3, { message: t("employee_activation_request.reject_reason_min") })
+         .max(500, { message: t("employee_activation_request.reject_reason_max") }),
+   });

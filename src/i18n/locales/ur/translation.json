@@ -2369,5 +2369,33 @@
     "guard_optional": "اختیاری",
     "guard_required": "گارڈ درکار ہے",
     "previous_responses":"پچھلے جوابات"
+  },
+  "employee_activation_request": {
+    "employee_activation_requests": "ملازم ایکٹیویشن درخواستیں",
+    "employee_activation_request_list": "ملازم ایکٹیویشن درخواست فہرست",
+    "request_details": "ملازم ایکٹیویشن درخواست کی تفصیلات",
+    "employee_info": "ملازم کی معلومات",
+    "employee_name": "ملازم کا نام",
+    "employee_email": "ملازم کی ای میل",
+    "employee_mobile": "ملازم کا موبائل",
+    "requested_on": "درخواست کی تاریخ",
+    "pending": "زیر التواء",
+    "approved": "منظور شدہ",
+    "rejected": "مسترد",
+    "approve_confirm_title": "کیا آپ یقین رکھتے ہیں؟",
+    "approve_confirm_text": "کیا آپ اس ایکٹیویشن درخواست کو منظور کرنا چاہتے ہیں؟",
+    "approve_success": "ایکٹیویشن درخواست کامیابی سے منظور ہو گئی۔",
+    "approve_failed": "ایکٹیویشن درخواست منظور کرنے میں ناکامی۔",
+    "reject_reason": "مسترد کرنے کی وجہ",
+    "enter_reject_reason": "مسترد کرنے کی وجہ درج کریں",
+    "reject_reason_required": "مسترد کرنے کی وجہ ضروری ہے۔",
+    "reject_reason_min": "وجہ کم از کم 3 حروف کی ہونی چاہیے۔",
+    "reject_reason_max": "وجہ 500 حروف سے زیادہ نہیں ہونی چاہیے۔",
+    "reject_success": "ایکٹیویشن درخواست کامیابی سے مسترد ہو گئی۔",
+    "reject_failed": "ایکٹیویشن درخواست مسترد کرنے میں ناکامی۔",
+    "site_status": "سائٹ اسٹیٹس",
+    "company_status": "کمپنی اسٹیٹس",
+    "site_reject_reason": "سائٹ مسترد کرنے کی وجہ",
+    "company_reject_reason": "کمپنی مسترد کرنے کی وجہ"
   }
 }

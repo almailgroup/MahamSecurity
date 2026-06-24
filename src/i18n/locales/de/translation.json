@@ -1984,5 +1984,33 @@
     "guard_optional": "Optional",
     "guard_required": "Wächter ist erforderlich",
     "previous_responses":"frühere Antworten"
+  },
+  "employee_activation_request": {
+    "employee_activation_requests": "Mitarbeiter-Aktivierungsanfragen",
+    "employee_activation_request_list": "Mitarbeiter-Aktivierungsanfragen Liste",
+    "request_details": "Mitarbeiter-Aktivierungsanfrage Details",
+    "employee_info": "Mitarbeiterinformationen",
+    "employee_name": "Mitarbeitername",
+    "employee_email": "Mitarbeiter-E-Mail",
+    "employee_mobile": "Mitarbeiter-Mobil",
+    "requested_on": "Angefordert am",
+    "pending": "Ausstehend",
+    "approved": "Genehmigt",
+    "rejected": "Abgelehnt",
+    "approve_confirm_title": "Sind Sie sicher?",
+    "approve_confirm_text": "Möchten Sie diese Aktivierungsanfrage genehmigen?",
+    "approve_success": "Aktivierungsanfrage erfolgreich genehmigt.",
+    "approve_failed": "Aktivierungsanfrage konnte nicht genehmigt werden.",
+    "reject_reason": "Ablehnungsgrund",
+    "enter_reject_reason": "Ablehnungsgrund eingeben",
+    "reject_reason_required": "Ablehnungsgrund ist erforderlich.",
+    "reject_reason_min": "Ablehnungsgrund muss mindestens 3 Zeichen lang sein.",
+    "reject_reason_max": "Ablehnungsgrund darf 500 Zeichen nicht überschreiten.",
+    "reject_success": "Aktivierungsanfrage erfolgreich abgelehnt.",
+    "reject_failed": "Aktivierungsanfrage konnte nicht abgelehnt werden.",
+    "site_status": "Standort-Status",
+    "company_status": "Unternehmensstatus",
+    "site_reject_reason": "Ablehnungsgrund (Standort)",
+    "company_reject_reason": "Ablehnungsgrund (Unternehmen)"
   }
 }

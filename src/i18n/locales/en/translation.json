@@ -2369,5 +2369,33 @@
     "guard_optional": "Optional",
     "guard_required": "Guard is required",
     "previous_responses":"previous responses"
+  },
+  "employee_activation_request": {
+    "employee_activation_requests": "Employee Activation Requests",
+    "employee_activation_request_list": "Employee Activation Request List",
+    "request_details": "Employee Activation Request Details",
+    "employee_info": "Employee Information",
+    "employee_name": "Employee Name",
+    "employee_email": "Employee Email",
+    "employee_mobile": "Employee Mobile",
+    "requested_on": "Requested On",
+    "pending": "Pending",
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "approve_confirm_title": "Are you sure?",
+    "approve_confirm_text": "Do you want to approve this activation request?",
+    "approve_success": "Activation request approved successfully.",
+    "approve_failed": "Failed to approve activation request.",
+    "reject_reason": "Reject Reason",
+    "enter_reject_reason": "Enter reject reason",
+    "reject_reason_required": "Reject reason is required.",
+    "reject_reason_min": "Reject reason must be at least 3 characters.",
+    "reject_reason_max": "Reject reason must not exceed 500 characters.",
+    "reject_success": "Activation request rejected successfully.",
+    "reject_failed": "Failed to reject activation request.",
+    "site_status": "Site Status",
+    "company_status": "Company Status",
+    "site_reject_reason": "Site Reject Reason",
+    "company_reject_reason": "Company Reject Reason"
   }
 }

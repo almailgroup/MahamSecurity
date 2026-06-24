@@ -162,6 +162,9 @@ export function useMenuList(pathname: string): Group[] {
   const cmpProfileRequestList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("view_request_profile_list"));
+  const cmpEmployeeActivationRequestList =
+    [UserType.COMPANY].includes(adminData.userType) ||
+    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("employee_activation_request_list"));
   const cmpIncidentReportList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("incident_report_list"));
@@ -423,6 +426,23 @@ export function useMenuList(pathname: string): Group[] {
               href: `${webUser}/profile-update-requests`,
               label: t("profile_request.profile_update_requests"),
               active: pathname.includes("profile-update-requests"),
+              icon: <GuardIcon className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
+
+    ...(cmpEmployeeActivationRequestList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/employee-activation-requests`,
+              label: t("employee_activation_request.employee_activation_requests"),
+              active: pathname.includes("employee-activation-requests"),
               icon: <GuardIcon className="size-5" />,
               submenus: [],
             },
@@ -1005,6 +1025,19 @@ export function useMenuList(pathname: string): Group[] {
               href: `${webUser}/profile-update-requests`,
               label: t("profile_request.profile_update_requests"),
               active: pathname.includes("profile-update-requests"),
+              icon: <GuardIcon className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/employee-activation-requests`,
+              label: t("employee_activation_request.employee_activation_requests"),
+              active: pathname.includes("employee-activation-requests"),
               icon: <GuardIcon className="size-5" />,
               submenus: [],
             },

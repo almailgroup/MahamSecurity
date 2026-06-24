@@ -2367,5 +2367,33 @@
     "guard_optional": "वैकल्पिक",
     "guard_required": "गार्ड आवश्यक है",
     "previous_responses":"पिछले जवाब"
+  },
+  "employee_activation_request": {
+    "employee_activation_requests": "कर्मचारी सक्रियण अनुरोध",
+    "employee_activation_request_list": "कर्मचारी सक्रियण अनुरोध सूची",
+    "request_details": "कर्मचारी सक्रियण अनुरोध विवरण",
+    "employee_info": "कर्मचारी जानकारी",
+    "employee_name": "कर्मचारी का नाम",
+    "employee_email": "कर्मचारी का ईमेल",
+    "employee_mobile": "कर्मचारी का मोबाइल",
+    "requested_on": "अनुरोध की तिथि",
+    "pending": "लंबित",
+    "approved": "स्वीकृत",
+    "rejected": "अस्वीकृत",
+    "approve_confirm_title": "क्या आप सुनिश्चित हैं?",
+    "approve_confirm_text": "क्या आप इस सक्रियण अनुरोध को स्वीकृत करना चाहते हैं?",
+    "approve_success": "सक्रियण अनुरोध सफलतापूर्वक स्वीकृत हो गया।",
+    "approve_failed": "सक्रियण अनुरोध स्वीकृत करने में विफल।",
+    "reject_reason": "अस्वीकार करने का कारण",
+    "enter_reject_reason": "अस्वीकार करने का कारण दर्ज करें",
+    "reject_reason_required": "अस्वीकार करने का कारण आवश्यक है।",
+    "reject_reason_min": "कारण कम से कम 3 अक्षर होना चाहिए।",
+    "reject_reason_max": "कारण 500 अक्षरों से अधिक नहीं होना चाहिए।",
+    "reject_success": "सक्रियण अनुरोध सफलतापूर्वक अस्वीकृत हो गया।",
+    "reject_failed": "सक्रियण अनुरोध अस्वीकृत करने में विफल।",
+    "site_status": "साइट स्थिति",
+    "company_status": "कंपनी स्थिति",
+    "site_reject_reason": "साइट अस्वीकार कारण",
+    "company_reject_reason": "कंपनी अस्वीकार कारण"
   }
 }
