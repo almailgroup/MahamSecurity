@@ -88,7 +88,10 @@
     "state_id_required": "State id required.",
     "City_not_found": "Cities not found.",
     "Cities_retrieved": "Cities retrieved successfully.",
-    "invalid_request_id": "Invalid profile request ID."
+    "invalid_request_id": "Invalid profile request ID.",
+    "support_role_common_module_required": "Module is required. Use module=complain or module=support.",
+    "guard_default_site_source_required": "Either ticketId or complainId is required.",
+    "guard_default_site_single_source": "Provide only one of ticketId or complainId."
   },
   "error": {
     "unauthorized_access": "You are not authorized to perform this action.",
@@ -1039,6 +1042,9 @@
     "ticket_must_be_approved_before_assign": "Ticket must be approved before assignment.",
     "assign_role_required": "Role assignment is required.",
     "assign_site_required": "Site assignment is required.",
+    "invalid_assigned_users": "One or more assigned users are invalid.",
+    "role_id_required": "Role id is required.",
+    "Role_users_found": "Role users found successfully.",
     "invalid_assign_type": "Assignment type must be supervisor role or site.",
     "invalid_assign_site": "Selected site is invalid.",
     "resolve_not_applicable": "Resolve is not applicable for this ticket.",
@@ -1218,13 +1224,33 @@
     "reply_string": "Reply must be a string.",
     "reply_min": "Reply must be at least 2 characters long.",
     "reply_max": "Reply cannot exceed 255 characters.",
-    "reply_required_for_resolved_status": "Reply is required when status is 3 (RESOLVED) or 4 (CLOSED).",
+    "reply_required_for_resolved_status": "Reply is required when status is resolved or closed.",
     "Unauthorized_to_update_status": "You are not authorized to update the status of this complaint.",
-    "status_invalid": "Invalid status value. Status must be a number between 1 and 4.",
+    "status_invalid": "Invalid status value. Status must be 1 (In Progress), 2 (Resolved), or 3 (Closed).",
     "Complaint_details_fetched_successfully": "Complaint details fetched successfully.",
     "Invalid_complaint_id": "Invalid complaint id.",
     "Unauthorized_to_view_complaint": "You are not authorized to view this complaint.",
-    "Unauthorized_user": "Unauthorized user."
+    "Unauthorized_user": "Unauthorized user.",
+    "target_role_required": "Target role is required.",
+    "target_role_string": "Target role must be a string.",
+    "company_not_found": "Company not found.",
+    "Roles_found": "Roles found successfully.",
+    "role_id_required": "Role id is required.",
+    "Role_users_found": "Role users found successfully.",
+    "guard_site_default_not_applicable": "Default site is not applicable for site complaints.",
+    "no_active_site_for_guard": "No active site found for this guard.",
+    "Guard_default_site_found": "Guard default site found successfully.",
+    "Unauthorized_to_approve_complaint": "You are not authorized to approve this complaint.",
+    "complaint_cannot_be_approved": "This complaint cannot be approved.",
+    "assign_role_required": "Role assignment is required.",
+    "site_assignment_not_allowed": "Site assignment is not allowed for site complaints.",
+    "assign_site_required": "Site assignment is required.",
+    "invalid_assign_site": "Invalid site for assignment.",
+    "invalid_assign_type": "Invalid assignment type.",
+    "invalid_assigned_users": "One or more assigned users are invalid.",
+    "Complaint_approved_successfully": "Complaint approved successfully.",
+    "Unauthorized_to_reassign_complaint": "You are not authorized to reassign this complaint.",
+    "Complaint_reassigned_successfully": "Complaint reassigned successfully."
   },
   "pushToken": {
     "add_push_token_success": "Push token added successfully.",
@@ -1256,7 +1282,12 @@
     "fetched_successfully": "Settings fetched successfully",
     "Invalid_setting_id": "Invalid setting id.",
     "already_deleted": "Setting already deleted.",
-    "deleted_successfully": "Setting deleted successfully."
+    "deleted_successfully": "Setting deleted successfully.",
+    "complaintReminderMinutes_min": "Complaint reminder interval must be at least 5 minutes.",
+    "complaintReminderMinutes_max": "Complaint reminder interval must not exceed 10080 minutes (7 Days).",
+    "complaintEscalationMinutes_min": "Complaint escalation interval must be at least 5 minutes.",
+    "complaintEscalationMinutes_max": "Complaint escalation interval must not exceed 10080 minutes (7 Days).",
+    "complaintReminderLessThanEscalation": "Complaint Reminder (Minutes) must be less than Complaint Escalation (Minutes)."
   },
   "rate_limit": {
     "too_many_requests": "Too many OTP requests. Please try again after some time."

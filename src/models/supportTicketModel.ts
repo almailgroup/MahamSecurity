@@ -33,6 +33,7 @@ interface SupportTicketSchemaTypes {
     assignType?: number | null;
     assignToRoleId?: mongoose.Schema.Types.ObjectId | null;
     assignToSiteId?: mongoose.Schema.Types.ObjectId | null;
+    assignToUserIds?: mongoose.Schema.Types.ObjectId[];
     defaultSiteId?: mongoose.Schema.Types.ObjectId | null;
     assignmentNotes?: string | null;
     reminderCount?: number;
@@ -114,6 +115,10 @@ const supportTicketSchema = new Schema<SupportTicketSchemaTypes>(
             type: mongoose.Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
             default: null,
+        },
+        assignToUserIds: {
+            type: [{ type: mongoose.Schema.Types.ObjectId, ref: AppStatic.modelConstants.UserModel }],
+            default: [],
         },
         defaultSiteId: {
             type: mongoose.Schema.Types.ObjectId,

@@ -153,6 +153,8 @@ export default {
   complainValidator: complainValidator.complainValidator,
   updateComplainValidator: complainValidator.updateComplainValidator,
   statusUpdateComplainValidator: complainValidator.statusUpdateComplainValidator,
+  approveComplainValidator: complainValidator.approveComplainValidator,
+  reassignComplainValidator: complainValidator.reassignComplainValidator,
 
   //term and condition validator
   cmsValidator: cmsValidator.cmsValidator,

@@ -12,6 +12,8 @@ export interface Setting extends Document {
     profileUpdateThreshold: number;
     supportTicketReminderInterval: number;
     supportTicketEscalationInterval: number;
+    complaintReminderMinutes: number;
+    complaintEscalationMinutes: number;
 }
 
 const SettingSchema: Schema = new Schema(
@@ -49,6 +51,14 @@ const SettingSchema: Schema = new Schema(
             default: 1440,
         },
         supportTicketEscalationInterval: {
+            type: Number,
+            default: 2880,
+        },
+        complaintReminderMinutes: {
+            type: Number,
+            default: 1440,
+        },
+        complaintEscalationMinutes: {
             type: Number,
             default: 2880,
         },

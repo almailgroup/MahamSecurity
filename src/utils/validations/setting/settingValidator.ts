@@ -19,6 +19,8 @@ export const settingValidator = (req: Request) =>
         profileUpdateThreshold: z.number().min(30, { message: req.t("setting.profileUpdateThreshold_min") }).max(10080, { message: req.t("setting.profileUpdateThreshold_max") }).optional(),
         supportTicketReminderInterval: z.number().min(5, { message: req.t("setting.supportTicketReminderInterval_min") }).max(10080, { message: req.t("setting.supportTicketReminderInterval_max") }).optional(),
         supportTicketEscalationInterval: z.number().min(5, { message: req.t("setting.supportTicketEscalationInterval_min") }).max(10080, { message: req.t("setting.supportTicketEscalationInterval_max") }).optional(),
+        complaintReminderMinutes: z.number().min(5, { message: req.t("setting.complaintReminderMinutes_min") }).max(10080, { message: req.t("setting.complaintReminderMinutes_max") }).optional(),
+        complaintEscalationMinutes: z.number().min(5, { message: req.t("setting.complaintEscalationMinutes_min") }).max(10080, { message: req.t("setting.complaintEscalationMinutes_max") }).optional(),
         applyTo: z.union([z.literal(0), z.literal(1)]).optional(),
     }).refine(
         (data) => {
@@ -30,6 +32,17 @@ export const settingValidator = (req: Request) =>
         {
             message: req.t("setting.supportTicketReminderLessThanEscalation"),
             path: ["supportTicketReminderInterval"]
+        }
+    ).refine(
+        (data) => {
+            if (data.complaintReminderMinutes !== undefined && data.complaintEscalationMinutes !== undefined) {
+                return data.complaintReminderMinutes < data.complaintEscalationMinutes;
+            }
+            return true;
+        },
+        {
+            message: req.t("setting.complaintReminderLessThanEscalation"),
+            path: ["complaintReminderMinutes"]
         }
     );
 

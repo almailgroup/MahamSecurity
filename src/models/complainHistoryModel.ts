@@ -11,6 +11,9 @@ export interface complainHistoryUserRef {
 export interface complainHistoryEntry {
   actionBy: complainHistoryUserRef;
   actionAssign: complainHistoryUserRef;
+  assignToRoleId?: mongoose.Types.ObjectId | null;
+  assignToSiteId?: mongoose.Types.ObjectId | null;
+  assignToUserIds?: mongoose.Types.ObjectId[];
   fromStatus: number | null;
   toStatus: number;
   action: ComplainHistoryAction;
@@ -52,6 +55,20 @@ const complainHistoryEntrySchema = new Schema<complainHistoryEntry>(
     actionAssign: {
       type: userRefSubSchema,
       default: () => ({ user: null, userType: null, name: null }),
+    },
+    assignToRoleId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: AppStatic.modelConstants.RoleModel,
+      default: null,
+    },
+    assignToSiteId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: AppStatic.modelConstants.UserModel,
+      default: null,
+    },
+    assignToUserIds: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: AppStatic.modelConstants.UserModel }],
+      default: [],
     },
     fromStatus: { type: Number, default: null },
     toStatus: { type: Number, required: true },

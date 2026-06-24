@@ -88,7 +88,10 @@
     "state_id_required": "राज्य आईडी आवश्यक है.",
     "City_not_found": "शहर नहीं मिले.",
     "Cities_retrieved": "शहरों को सफलतापूर्वक पुनर्प्राप्त किया गया.",
-    "invalid_request_id": "अमान्य प्रोफ़ाइल अनुरोध आईडी।"
+    "invalid_request_id": "अमान्य प्रोफ़ाइल अनुरोध आईडी।",
+    "support_role_common_module_required": "मॉड्यूल आवश्यक है। module=complain या module=support का उपयोग करें।",
+    "guard_default_site_source_required": "ticketId या complainId आवश्यक है।",
+    "guard_default_site_single_source": "ticketId या complainId में से केवल एक प्रदान करें।"
   },
   "error": {
     "unauthorized_access": "आप इस कार्रवाई को करने के लिए अधिकृत नहीं हैं।",
@@ -1012,6 +1015,9 @@
     "ticket_must_be_approved_before_assign": "असाइन करने से पहले टिकट स्वीकृत होना चाहिए।",
     "assign_role_required": "भूमिका असाइनमेंट आवश्यक है।",
     "assign_site_required": "साइट असाइनमेंट आवश्यक है।",
+    "invalid_assigned_users": "एक या अधिक असाइन किए गए उपयोगकर्ता अमान्य हैं।",
+    "role_id_required": "भूमिका आईडी आवश्यक है।",
+    "Role_users_found": "भूमिका उपयोगकर्ता सफलतापूर्वक मिले।",
     "invalid_assign_type": "असाइनमेंट प्रकार सुपरवाइज़र भूमिका या साइट होना चाहिए।",
     "invalid_assign_site": "चयनित साइट अमान्य है।",
     "resolve_not_applicable": "इस टिकट के लिए समाधान लागू नहीं होता।",
@@ -1191,13 +1197,33 @@
     "reply_string": "उत्तर एक स्ट्रिंग होना चाहिए.",
     "reply_min": "उत्तर कम से कम 2 अक्षर लंबा होना चाहिए।",
     "reply_max": "उत्तर 255 अक्षरों से अधिक नहीं हो सकता.",
-    "reply_required_for_resolved_status": "स्थिति 3 (समाधान) या 4 (बंद) होने पर उत्तर देना आवश्यक है।",
+    "reply_required_for_resolved_status": "स्थिति हल या बंद होने पर उत्तर आवश्यक है।",
     "Unauthorized_to_update_status": "आप इस शिकायत की स्थिति अद्यतन करने के लिए अधिकृत नहीं हैं।",
-    "status_invalid": "अमान्य स्थिति मान. स्थिति 1 और 4 के बीच की कोई संख्या होनी चाहिए.",
+    "status_invalid": "अमान्य स्थिति मान। स्थिति 1 (प्रगति पर), 2 (हल), या 3 (बंद) होनी चाहिए।",
     "Complaint_details_fetched_successfully": "शिकायत विवरण सफलतापूर्वक लाया गया।",
     "Invalid_complaint_id": "अमान्य शिकायत आईडी.",
     "Unauthorized_to_view_complaint": "आप इस शिकायत को देखने के लिए अधिकृत नहीं हैं.",
-    "Unauthorized_user": "अनधिकृत उपयोगकर्ता."
+    "Unauthorized_user": "अनधिकृत उपयोगकर्ता.",
+    "target_role_required": "लक्ष्य भूमिका आवश्यक है।",
+    "target_role_string": "लक्ष्य भूमिका एक स्ट्रिंग होनी चाहिए।",
+    "company_not_found": "कंपनी नहीं मिली।",
+    "Roles_found": "भूमिकाएँ सफलतापूर्वक मिलीं।",
+    "role_id_required": "भूमिका आईडी आवश्यक है।",
+    "Role_users_found": "भूमिका उपयोगकर्ता सफलतापूर्वक मिले।",
+    "guard_site_default_not_applicable": "साइट शिकायतों के लिए डिफ़ॉल्ट साइट लागू नहीं है।",
+    "no_active_site_for_guard": "इस गार्ड के लिए कोई सक्रिय साइट नहीं मिली।",
+    "Guard_default_site_found": "गार्ड की डिफ़ॉल्ट साइट सफलतापूर्वक मिली।",
+    "Unauthorized_to_approve_complaint": "आप इस शिकायत को स्वीकृत करने के लिए अधिकृत नहीं हैं।",
+    "complaint_cannot_be_approved": "इस शिकायत को स्वीकृत नहीं किया जा सकता।",
+    "assign_role_required": "भूमिका असाइनमेंट आवश्यक है।",
+    "site_assignment_not_allowed": "साइट शिकायतों के लिए साइट असाइनमेंट की अनुमति नहीं है।",
+    "assign_site_required": "साइट असाइनमेंट आवश्यक है।",
+    "invalid_assign_site": "असाइनमेंट के लिए अमान्य साइट।",
+    "invalid_assign_type": "अमान्य असाइनमेंट प्रकार।",
+    "invalid_assigned_users": "एक या अधिक असाइन किए गए उपयोगकर्ता अमान्य हैं।",
+    "Complaint_approved_successfully": "शिकायत सफलतापूर्वक स्वीकृत की गई।",
+    "Unauthorized_to_reassign_complaint": "आप इस शिकायत को पुनः असाइन करने के लिए अधिकृत नहीं हैं।",
+    "Complaint_reassigned_successfully": "शिकायत सफलतापूर्वक पुनः असाइन की गई।"
   },
   "pushToken": {
     "add_push_token_success": "पुश टोकन सफलतापूर्वक जोड़ा गया.",
@@ -1229,7 +1255,12 @@
     "fetched_successfully": "सेटिंग्स सफलतापूर्वक लाई गईं",
     "Invalid_setting_id": "अमान्य सेटिंग आईडी.",
     "already_deleted": "सेटिंग पहले ही हटा दी गई है.",
-    "deleted_successfully": "सेटिंग सफलतापूर्वक हटा दी गई."
+    "deleted_successfully": "सेटिंग सफलतापूर्वक हटा दी गई.",
+    "complaintReminderMinutes_min": "शिकायत अनुस्मारक अंतराल कम से कम 5 मिनट का होना चाहिए।",
+    "complaintReminderMinutes_max": "शिकायत अनुस्मारक अंतराल 10080 मिनट (7 दिन) से अधिक नहीं होना चाहिए।",
+    "complaintEscalationMinutes_min": "शिकायत वृद्धि अंतराल कम से कम 5 मिनट का होना चाहिए।",
+    "complaintEscalationMinutes_max": "शिकायत वृद्धि अंतराल 10080 मिनट (7 दिन) से अधिक नहीं होना चाहिए।",
+    "complaintReminderLessThanEscalation": "शिकायत अनुस्मारक अंतराल, शिकायत वृद्धि अंतराल से कम होना चाहिए।"
   },
   "rate_limit": {
     "too_many_requests": "बहुत अधिक OTP अनुरोध. कृपया कुछ समय बाद पुनः प्रयास करें."

@@ -153,6 +153,27 @@ export const getUsersByRoleId = async (roleId: string, companyId: string) => {
     return users.map((u) => ({ id: u._id.toString(), type: u.userType }));
 };
 
+export const validateSupportAssignToUserIds = async (
+    userIds: string[] | undefined,
+    roleId: string,
+    companyId: string
+) => {
+    if (!userIds?.length) return [];
+    const validUsers = await User.find({
+        _id: { $in: userIds.map((id) => new mongoose.Types.ObjectId(id)) },
+        companyId,
+        roleId: new mongoose.Types.ObjectId(roleId),
+        isActive: 1,
+        isDeleted: 0,
+        userType: UserType.SUPERVISOR,
+    }).select("_id");
+
+    if (validUsers.length !== userIds.length) {
+        throwError("support.invalid_assigned_users", StatusCodes.BAD_REQUEST);
+    }
+    return validUsers.map((u) => u._id);
+};
+
 export const getActiveGuardForSite = async (siteId: string) => {
     const activeSchedule = await Scheduling.findOne({
         siteId,
@@ -198,16 +219,23 @@ export const getAssignmentRecipients = async (params: {
     assignType?: number | null;
     assignToRoleId?: mongoose.Types.ObjectId | string | null;
     assignToSiteId?: mongoose.Types.ObjectId | string | null;
+    assignToUserIds?: mongoose.Types.ObjectId[] | string[] | null;
     companyId: string;
 }) => {
     const recipients: { id: string; type: number }[] = [];
 
     if (params.assignType === SupportTicketAssignType.ROLE && params.assignToRoleId) {
-        const roleUsers = await getUsersByRoleId(
-            params.assignToRoleId.toString(),
-            params.companyId
-        );
-        recipients.push(...roleUsers);
+        if (params.assignToUserIds?.length) {
+            for (const userId of params.assignToUserIds) {
+                recipients.push({ id: userId.toString(), type: UserType.SUPERVISOR });
+            }
+        } else {
+            const roleUsers = await getUsersByRoleId(
+                params.assignToRoleId.toString(),
+                params.companyId
+            );
+            recipients.push(...roleUsers);
+        }
     }
 
     if (params.assignType === SupportTicketAssignType.SITE && params.assignToSiteId) {
@@ -225,6 +253,7 @@ export const buildGuardSiteTicketProjectionFields = () => ({
     assignType: 1,
     assignToRoleId: 1,
     assignToSiteId: 1,
+    assignToUserIds: 1,
     assignmentNotes: 1,
     firstReminderSentAt: 1,
     finalReminderSentAt: 1,
@@ -313,18 +342,42 @@ export const buildSupervisorRoleTicketFilter = (
     reviewStatus: { $in: POST_APPROVAL_REVIEW_STATUSES },
 });
 
+export const buildSupervisorTicketAccessFilter = (
+    roleId: mongoose.Types.ObjectId | string | mongoose.Schema.Types.ObjectId,
+    userId: mongoose.Types.ObjectId | string
+) => ({
+    $or: [
+        {
+            ...buildSupervisorRoleTicketFilter(roleId),
+            $or: [{ assignToUserIds: { $size: 0 } }, { assignToUserIds: { $exists: false } }],
+        },
+        {
+            assignToUserIds: new mongoose.Types.ObjectId(String(userId)),
+            reviewStatus: { $in: POST_APPROVAL_REVIEW_STATUSES },
+        },
+    ],
+});
+
 export const supervisorHasRoleAccessToTicket = (
     ticket: {
         assignToRoleId?: mongoose.Types.ObjectId | string | null;
+        assignToUserIds?: mongoose.Types.ObjectId[] | string[] | null;
         assignType?: number | null;
         reviewStatus?: number | null;
     },
+    userId: string,
     roleId?: mongoose.Types.ObjectId | string | null
 ) => {
-    if (!roleId || ticket.reviewStatus == null) return false;
+    if (ticket.reviewStatus == null) return false;
     if (!POST_APPROVAL_REVIEW_STATUSES.includes(ticket.reviewStatus)) return false;
     if (ticket.assignType !== SupportTicketAssignType.ROLE) return false;
-    return ticket.assignToRoleId?.toString() === roleId.toString();
+
+    if (ticket.assignToUserIds?.length) {
+        return ticket.assignToUserIds.some((id) => id.toString() === userId);
+    }
+
+    if (!roleId || !ticket.assignToRoleId) return false;
+    return ticket.assignToRoleId.toString() === roleId.toString();
 };
 
 export const canApproveTicket = (ticket: {
@@ -359,6 +412,7 @@ export const applyTicketAssignment = async (params: {
     assignType: number;
     assignToRoleId?: string | null;
     assignToSiteId?: string | null;
+    assignToUserIds?: string[];
     assignmentNotes?: string | null;
     companyId: string;
     actionBy: { user: mongoose.Types.ObjectId | string; userType: number };
@@ -370,6 +424,7 @@ export const applyTicketAssignment = async (params: {
         assignmentNotes: params.assignmentNotes?.trim() || null,
         assignToRoleId: null,
         assignToSiteId: null,
+        assignToUserIds: [],
         reviewStatus: SupportTicketReviewStatus.APPROVED,
         assignedAt: new Date(),
         lastReminderAt: null,
@@ -377,6 +432,7 @@ export const applyTicketAssignment = async (params: {
     };
 
     let actionAssign: SupportTicketAuditUserRef = { user: null, userType: null };
+    let assignToUserIds: mongoose.Types.ObjectId[] = [];
 
     if (params.assignType === SupportTicketAssignType.ROLE) {
         if (!params.assignToRoleId || !mongoose.Types.ObjectId.isValid(params.assignToRoleId)) {
@@ -386,7 +442,13 @@ export const applyTicketAssignment = async (params: {
         if (!role) {
             throwError("support.invalid_assigned_role", StatusCodes.BAD_REQUEST);
         }
+        assignToUserIds = await validateSupportAssignToUserIds(
+            params.assignToUserIds,
+            params.assignToRoleId,
+            params.companyId
+        );
         updatePayload.assignToRoleId = params.assignToRoleId;
+        updatePayload.assignToUserIds = assignToUserIds;
         actionAssign = { user: params.assignToRoleId, userType: UserType.SUPERVISOR };
     } else if (params.assignType === SupportTicketAssignType.SITE) {
         if (!params.assignToSiteId || !mongoose.Types.ObjectId.isValid(params.assignToSiteId)) {
@@ -427,6 +489,7 @@ export const applyTicketAssignment = async (params: {
         assignType: params.assignType,
         assignToRoleId: updatePayload.assignToRoleId as string,
         assignToSiteId: updatePayload.assignToSiteId as string,
+        assignToUserIds: updatePayload.assignToUserIds as mongoose.Types.ObjectId[],
         companyId: params.companyId,
     });
 

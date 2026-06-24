@@ -25,6 +25,9 @@ export const addComplainAuditLog = async (params: {
   complainId: mongoose.Types.ObjectId | string;
   actionBy?: ComplainAuditUserRef;
   actionAssign?: ComplainAuditUserRef;
+  assignToRoleId?: mongoose.Types.ObjectId | string | null;
+  assignToSiteId?: mongoose.Types.ObjectId | string | null;
+  assignToUserIds?: mongoose.Types.ObjectId[] | string[];
   fromStatus?: number | null;
   toStatus: number;
   action: ComplainHistoryAction;
@@ -45,6 +48,15 @@ export const addComplainAuditLog = async (params: {
   const entry = {
     actionBy,
     actionAssign,
+    assignToRoleId: params.assignToRoleId
+      ? new mongoose.Types.ObjectId(String(params.assignToRoleId))
+      : null,
+    assignToSiteId: params.assignToSiteId
+      ? new mongoose.Types.ObjectId(String(params.assignToSiteId))
+      : null,
+    assignToUserIds: (params.assignToUserIds ?? []).map(
+      (id) => new mongoose.Types.ObjectId(String(id))
+    ),
     fromStatus: params.fromStatus ?? null,
     toStatus: params.toStatus,
     action: params.action,

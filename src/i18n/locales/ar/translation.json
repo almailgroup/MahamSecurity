@@ -88,7 +88,10 @@
     "state_id_required": "معرّف المنطقة مطلوب.",
     "City_not_found": "المدن غير موجودة.",
     "Cities_retrieved": "تم جلب المدن بنجاح.",
-    "invalid_request_id": "معرف طلب ملف شخصي غير صالح."
+    "invalid_request_id": "معرف طلب ملف شخصي غير صالح.",
+    "support_role_common_module_required": "الوحدة مطلوبة. استخدم module=complain أو module=support.",
+    "guard_default_site_source_required": "مطلوب ticketId أو complainId.",
+    "guard_default_site_single_source": "قدّم ticketId أو complainId فقط، وليس كليهما."
   },
   "error": {
     "unauthorized_access": "أنت غير مصرح لك بتنفيذ هذا الإجراء.",
@@ -1010,6 +1013,9 @@
     "ticket_must_be_approved_before_assign": "يجب الموافقة على التذكرة قبل التعيين.",
     "assign_role_required": "تعيين الدور مطلوب.",
     "assign_site_required": "تعيين الموقع مطلوب.",
+    "invalid_assigned_users": "واحد أو أكثر من المستخدمين المعينين غير صالحين.",
+    "role_id_required": "معرّف الدور مطلوب.",
+    "Role_users_found": "تم العثور على مستخدمي الدور بنجاح.",
     "invalid_assign_type": "يجب أن يكون نوع التعيين دور المشرف أو الموقع.",
     "invalid_assign_site": "الموقع المحدد غير صالح.",
     "resolve_not_applicable": "الحل غير قابل للتطبيق على هذه التذكرة.",
@@ -1189,13 +1195,33 @@
     "reply_string": "الرد لازم يكون نص",
     "reply_min": "الرد لازم يكون حرفين على الأقل",
     "reply_max": "الرد ما يتجاوز 255 حرف",
-    "reply_required_for_resolved_status": "الرد مطلوب لما الحالة 3 أو 4",
+    "reply_required_for_resolved_status": "الرد مطلوب عندما تكون الحالة محلولة أو مغلقة.",
     "Unauthorized_to_update_status": "غير مصرح لك تحديث حالة الشكوى",
-    "status_invalid": "قيمة حالة غير صالحة",
+    "status_invalid": "قيمة حالة غير صالحة. يجب أن تكون الحالة 1 (قيد التنفيذ) أو 2 (تم الحل) أو 3 (مغلق).",
     "Complaint_details_fetched_successfully": "تم جلب تفاصيل الشكوى بنجاح",
     "Invalid_complaint_id": "معرّف الشكوى غير صالح",
     "Unauthorized_to_view_complaint": "غير مصرح لك عرض هالشكوى",
-    "Unauthorized_user": "مستخدم غير مصرح"
+    "Unauthorized_user": "مستخدم غير مصرح",
+    "target_role_required": "الدور المستهدف مطلوب.",
+    "target_role_string": "يجب أن يكون الدور المستهدف نصًا.",
+    "company_not_found": "الشركة غير موجودة.",
+    "Roles_found": "تم العثور على الأدوار بنجاح.",
+    "role_id_required": "معرّف الدور مطلوب.",
+    "Role_users_found": "تم العثور على مستخدمي الدور بنجاح.",
+    "guard_site_default_not_applicable": "الموقع الافتراضي غير قابل للتطبيق على شكاوى المواقع.",
+    "no_active_site_for_guard": "لم يتم العثور على موقع نشط لهذا الحارس.",
+    "Guard_default_site_found": "تم العثور على الموقع الافتراضي للحارس بنجاح.",
+    "Unauthorized_to_approve_complaint": "غير مصرح لك بالموافقة على هذه الشكوى.",
+    "complaint_cannot_be_approved": "لا يمكن الموافقة على هذه الشكوى.",
+    "assign_role_required": "تعيين الدور مطلوب.",
+    "site_assignment_not_allowed": "تعيين الموقع غير مسموح لشكاوى المواقع.",
+    "assign_site_required": "تعيين الموقع مطلوب.",
+    "invalid_assign_site": "موقع غير صالح للتعيين.",
+    "invalid_assign_type": "نوع تعيين غير صالح.",
+    "invalid_assigned_users": "واحد أو أكثر من المستخدمين المعينين غير صالحين.",
+    "Complaint_approved_successfully": "تمت الموافقة على الشكوى بنجاح.",
+    "Unauthorized_to_reassign_complaint": "غير مصرح لك بإعادة تعيين هذه الشكوى.",
+    "Complaint_reassigned_successfully": "تمت إعادة تعيين الشكوى بنجاح."
   },
   "pushToken": {
     "add_push_token_success": "تمت إضافة رمز الإشعارات بنجاح",
@@ -1227,7 +1253,12 @@
     "fetched_successfully": "تم جلب الإعدادات بنجاح",
     "Invalid_setting_id": "معرّف الإعداد غير صالح",
     "already_deleted": "الإعداد محذوف مسبقاً",
-    "deleted_successfully": "تم حذف الإعداد بنجاح"
+    "deleted_successfully": "تم حذف الإعداد بنجاح",
+    "complaintReminderMinutes_min": "يجب أن تكون فترة تذكير الشكوى 5 دقائق على الأقل.",
+    "complaintReminderMinutes_max": "يجب ألا تتجاوز فترة تذكير الشكوى 10080 دقيقة (7 أيام).",
+    "complaintEscalationMinutes_min": "يجب أن تكون فترة تصعيد الشكوى 5 دقائق على الأقل.",
+    "complaintEscalationMinutes_max": "يجب ألا تتجاوز فترة تصعيد الشكوى 10080 دقيقة (7 أيام).",
+    "complaintReminderLessThanEscalation": "يجب أن تكون فترة تذكير الشكوى أقل من فترة تصعيد الشكوى."
   },
   "rate_limit": {
     "too_many_requests": "طلبات رمز التحقق كثيرة، حاول بعدين"

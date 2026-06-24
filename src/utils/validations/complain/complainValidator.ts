@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Request } from "express";
+import { ComplainStatus } from "../../enum";
 
 const complainValidator = (req: Request) =>
   z.object({
@@ -20,6 +21,12 @@ const complainValidator = (req: Request) =>
       .trim()
       .min(5, req.t("complain.description_min"))
       .max(255, req.t("complain.description_max")),
+    targetRoleId: z
+      .string({
+        required_error: req.t("complain.target_role_required"),
+        invalid_type_error: req.t("complain.target_role_string"),
+      })
+      .min(1, req.t("complain.target_role_required")),
   });
 
 const updateComplainValidator = (req: Request) =>
@@ -58,14 +65,20 @@ const statusUpdateComplainValidator = (req: Request) =>
       })
       .min(1, req.t("complain.complaint_id_required")),
     status: z.preprocess(
-      (val) => val === "" ? undefined : Number(val),
-      z.number({
-        required_error: req.t("complain.status_required"),
-        invalid_type_error: req.t("complain.status_number"),
-      })
+      (val) => (val === "" ? undefined : Number(val)),
+      z
+        .number({
+          required_error: req.t("complain.status_required"),
+          invalid_type_error: req.t("complain.status_number"),
+        })
         .int(req.t("complain.status_invalid"))
         .refine(
-          (val) => [1, 2, 3].includes(val),
+          (val) =>
+            [
+              ComplainStatus.IN_PROGRESS,
+              ComplainStatus.RESOLVED,
+              ComplainStatus.CLOSED,
+            ].includes(val),
           { message: req.t("complain.status_invalid") }
         )
     ),
@@ -73,20 +86,40 @@ const statusUpdateComplainValidator = (req: Request) =>
       .string({
         invalid_type_error: req.t("complain.reply_string"),
       })
-      .transform((val) => val.trim() === "" ? undefined : val.trim())
+      .transform((val) => (val.trim() === "" ? undefined : val.trim()))
       .optional()
-      .refine(
-        (val) => val === undefined || val.length >= 2,
-        { message: req.t("complain.reply_min") }
-      )
-      .refine(
-        (val) => val === undefined || val.length <= 255,
-        { message: req.t("complain.reply_max") }
-      )
+      .refine((val) => val === undefined || val.length >= 2, {
+        message: req.t("complain.reply_min"),
+      })
+      .refine((val) => val === undefined || val.length <= 255, {
+        message: req.t("complain.reply_max"),
+      }),
+  });
+
+const approveComplainValidator = (req: Request) =>
+  z.object({
+    complainId: z.string().min(1, req.t("complain.complaint_id_required")),
+    assignType: z
+      .preprocess((val) => (val === "" || val == null ? undefined : Number(val)), z.number().optional())
+      .optional(),
+    assignToRoleId: z.string().optional(),
+    assignToSiteId: z.string().optional(),
+    assignToUserIds: z.array(z.string()).optional(),
+  });
+
+const reassignComplainValidator = (req: Request) =>
+  z.object({
+    complainId: z.string().min(1, req.t("complain.complaint_id_required")),
+    assignType: z.preprocess((val) => Number(val), z.number()),
+    assignToRoleId: z.string().optional(),
+    assignToSiteId: z.string().optional(),
+    assignToUserIds: z.array(z.string()).optional(),
   });
 
 export default {
   complainValidator,
   updateComplainValidator,
-  statusUpdateComplainValidator
+  statusUpdateComplainValidator,
+  approveComplainValidator,
+  reassignComplainValidator,
 };

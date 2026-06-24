@@ -71,20 +71,6 @@ const supportTicketRoutesArray: RouteProps[] = [
         ],
     },
     {
-        method: "get",
-        path: "/roles-list",
-        handler: supportChatController.listCompanyRoles,
-        middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES]),
-        ],
-    },
-    {
-        method: "get",
-        path: "/guard-default-site",
-        handler: supportChatController.getGuardDefaultSite,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
-    },
-    {
         method: "post",
         path: "/approve-ticket",
         handler: supportChatController.approveTicket,

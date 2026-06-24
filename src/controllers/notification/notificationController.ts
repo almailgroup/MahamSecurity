@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { Notification } from "../../models/notificationModel";
-import { ComplainStatus, NotificationType, TaskStatus, UserType } from "../../utils/enum";
+import { ComplainReviewStatus, ComplainStatus, NotificationType, TaskStatus, UserType } from "../../utils/enum";
 import { UserPayload } from "../../utils/interface/user";
 import {
   prepareErrorResponse,
@@ -285,13 +285,13 @@ export const sendNotification = async (data: any) => {
     case NotificationType.COMPLAIN_STATUS_UPDATE: {
       const complainData = await complain.findOne({ _id: complainId });
       const statusText =
-        complainData?.status === ComplainStatus.PENDING
-          ? "Pending"
-          : complainData?.status === ComplainStatus.IN_PROGRESS
-            ? "In Progress"
-            : complainData?.status === ComplainStatus.RESOLVED
-              ? "Resolved"
-              : "Escalated";
+        complainData?.status === ComplainStatus.IN_PROGRESS
+          ? "In Progress"
+          : complainData?.status === ComplainStatus.RESOLVED
+            ? "Resolved"
+            : complainData?.status === ComplainStatus.CLOSED
+              ? "Closed"
+              : "In Progress";
 
       const senderName = senderData?.name || "Someone";
       const subject = complainData?.subject || complainData?.complainNumber || "your complaint";
@@ -354,13 +354,13 @@ export const sendNotification = async (data: any) => {
     case NotificationType.COMPLAIN_REPLY_AND_STATUS_UPDATE: {
       const complainData = await complain.findOne({ _id: complainId });
       const statusText =
-        complainData?.status === ComplainStatus.PENDING
-          ? "Pending"
-          : complainData?.status === ComplainStatus.IN_PROGRESS
-            ? "In Progress"
-            : complainData?.status === ComplainStatus.RESOLVED
-              ? "Resolved"
-              : "Escalated";
+        complainData?.status === ComplainStatus.IN_PROGRESS
+          ? "In Progress"
+          : complainData?.status === ComplainStatus.RESOLVED
+            ? "Resolved"
+            : complainData?.status === ComplainStatus.CLOSED
+              ? "Closed"
+              : "In Progress";
 
       const senderName = senderData?.name || "Someone";
       const subject = complainData?.subject || complainData?.complainNumber || "your complaint";
@@ -480,6 +480,25 @@ export const sendNotification = async (data: any) => {
         message: body,
         notificationType: NotificationType.SUPPORT_TICKET_REMINDER,
         ticketId,
+      });
+      break;
+    }
+
+    case NotificationType.COMPLAIN_REMINDER: {
+      const complainData = await complain.findOne({ _id: complainId });
+      title = "Complaint Reminder";
+      body =
+        message ||
+        `Please check the complaint "${complainData?.subject || complainData?.complainNumber || "Details"}".`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.COMPLAIN_REMINDER,
+        complainId,
       });
       break;
     }

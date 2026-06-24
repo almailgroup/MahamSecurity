@@ -72,6 +72,7 @@ const approveTicketValidator = (req: Request) =>
       ])
       .optional(),
     assignTo: z.string().optional(),
+    assignToUserIds: z.array(z.string()).optional(),
     assignmentNotes: z.string().max(500).optional(),
   });
 
@@ -89,6 +90,7 @@ const assignTicketValidator = (req: Request) =>
     assignTo: z.string({
       required_error: req.t("validation.assignTo_required"),
     }),
+    assignToUserIds: z.array(z.string()).optional(),
     assignmentNotes: z.string().max(500).optional(),
   });
 

@@ -118,7 +118,8 @@ export enum NotificationType {
   PROFILE_UPDATE_ESCALATED = 22,
   SUPPORT_TICKET_ASSIGNED = 27,
   SUPPORT_TICKET_ESCALATED = 28,
-  SUPPORT_TICKET_REMINDER = 29
+  SUPPORT_TICKET_REMINDER = 29,
+  COMPLAIN_REMINDER = 30,
 }
 
 export enum TaskType {
@@ -139,10 +140,15 @@ export enum RolePermissionType {
 }
 
 export enum ComplainStatus {
-  PENDING = 1,
-  IN_PROGRESS = 2,
-  RESOLVED = 3,
-  ESCALATE = 4,
+  IN_PROGRESS = 1,
+  RESOLVED = 2,
+  CLOSED = 3,
+}
+
+export enum ComplainReviewStatus {
+  PENDING_REVIEW = 0,
+  APPROVED = 1,
+  ESCALATED = 2,
 }
 
 export enum ComplainType {
@@ -159,6 +165,11 @@ export enum ComplainHistoryAction {
   REPLY_ADDED = "REPLY_ADDED",
   /** Reply and status updated in the same request */
   REPLY_AND_STATUS_CHANGED = "REPLY_AND_STATUS_CHANGED",
+  APPROVED = "APPROVED",
+  ASSIGNED = "ASSIGNED",
+  REASSIGNED = "REASSIGNED",
+  ESCALATED = "ESCALATED",
+  CLOSED = "CLOSED",
   AUTO_ESCALATED_TO_COMPANY = "AUTO_ESCALATED_TO_COMPANY",
 }
 

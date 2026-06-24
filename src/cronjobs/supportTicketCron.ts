@@ -93,6 +93,7 @@ const processSupportTicketRemider = async () => {
                         assignType: ticket.assignType,
                         assignToRoleId: ticket.assignToRoleId?.toString(),
                         assignToSiteId: ticket.assignToSiteId?.toString(),
+                        assignToUserIds: (ticket.assignToUserIds ?? []) as unknown as mongoose.Types.ObjectId[],
                         companyId,
                     });
                     await Promise.all(
