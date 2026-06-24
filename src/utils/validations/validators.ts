@@ -32,6 +32,7 @@ import settingValidator from "./setting/settingValidator";
 import profileUpdateRequestValidator from "./profileUpdateRequest/profileUpdateRequestValidator";
 import incidentReportValidator from "./incidentReport/incidentReportValidator";
 import companyLeavePolicyValidator from "./companyLeavePolicy/companyLeavePolicyValidator";
+import feedbackValidator from "./feedback/feedback.validation";
 
 export default {
   // User auth validator
@@ -96,6 +97,9 @@ export default {
 
   //note create and update validator
   noteValidator: noteValidator.noteCreteAndUpdateValidator,
+
+  //feedback create and update validator
+  feedbackValidator: feedbackValidator.feedbackCreteAndUpdateValidator,
 
   //leave validator
   leaveValidator: leaveValidator.leaveValidator,

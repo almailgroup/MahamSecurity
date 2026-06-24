@@ -10,6 +10,7 @@ const modelConstants = {
   GuardTypeModel: "GuardType",
   GuardModel: "Guard",
   Note: "Note",
+  Feedback: "Feedback",
   ContactDiaryModel: "ContactDiary",
   CompanyModel: "Company",
   TimezoneModel: "Timezone",
