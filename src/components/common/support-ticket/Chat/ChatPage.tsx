@@ -724,7 +724,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                             userData?.userType !== UserType.SUPERVISOR &&
                                             !(adminData?.userType === UserType.SITES && userData?.userType === UserType.GUARD)) ||
                                             ([1, 2].includes(adminData?.userType) && userData?.userType === 4)) &&
-                                        ([UserType.COMPANY, UserType.ADMIN].includes(adminData?.userType) ||
+                                        (([UserType.ADMIN].includes(adminData?.userType) || (adminData?.userType === UserType.COMPANY && !(userData?.reviewStatus === 1 || (userData?.reviewStatus === 2 && (userData?.assignToRoleId || userData?.assignToSiteId))))) ||
                                             (adminData?.userType === UserType.SUB_ADMIN &&
                                                 permissions.includes("admin_support_ticket_close")) ||
                                             (adminData?.userType === UserType.SUPERVISOR &&
@@ -1031,7 +1031,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                         {t("ticket.ticket_has_closed")}
                                     </p>
                                 </div>
-                            ) : [UserType.GUARD, UserType.SITES].includes(userData?.userType) && [1, 2].includes(userData?.reviewStatus) && adminData?.userType === UserType.COMPANY ? (
+                            ) : (adminData?.userType === UserType.COMPANY && (userData?.reviewStatus === 1 || (userData?.reviewStatus === 2 && (userData?.assignToRoleId || userData?.assignToSiteId)))) ? (
                                 <div className="p-4 text-center border-t bg-muted/10">
                                     <p className="text-base font-medium text-secondary-foreground">
                                         {t("ticket.ticket_has_approved_view_only")}

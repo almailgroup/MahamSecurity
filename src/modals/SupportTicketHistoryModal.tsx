@@ -20,6 +20,7 @@ interface HistoryEntry {
         name?: string;
         type?: "site" | "role";
         profileImage?: string;
+        specificUserName?: string | null;
     } | null;
     fromStatus: number | null;
     toStatus: number;
@@ -103,6 +104,10 @@ const SupportTicketHistoryModal: FC<Props> = ({ open, close, ticketId, ticketSub
                 ? ` ${t("ticket.history_assignee_suffix_site")}`
                 : ` ${t("ticket.history_assignee_suffix_role")}`;
             assignee = `${assignee}${suffix}`;
+            // Append specific person name if selected within a role
+            if (entry.actionAssign.type === "role" && entry.actionAssign.specificUserName) {
+                assignee = `${assignee} - ${entry.actionAssign.specificUserName}`;
+            }
         }
         switch (entry.action) {
             case "TICKET_CREATED":

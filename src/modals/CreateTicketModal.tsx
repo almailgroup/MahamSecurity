@@ -256,23 +256,31 @@ const CreateTicketModal: FC<Props> = ({ open, close, t, requireAssignTo = false 
                                        {t("ticket.assign_to")}
                                        <span className="text-red-600">*</span>
                                     </label>
-                                    <Select
-                                       value={values.assignToRoleId}
-                                       onValueChange={(value) => formik.setFieldValue("assignToRoleId", value)}
-                                    >
-                                       <SelectTrigger id="assignToRoleId">
-                                          <SelectValue placeholder={t("ticket.select_role")} />
-                                       </SelectTrigger>
-                                       <SelectContent>
-                                          <SelectGroup>
-                                             {(rolesResponse ?? []).map((role: { _id: string; roleName: string }) => (
-                                                <SelectItem key={role._id} value={role._id}>
-                                                   {role.roleName}
-                                                </SelectItem>
-                                             ))}
-                                          </SelectGroup>
-                                       </SelectContent>
-                                    </Select>
+                                    {(rolesResponse ?? []).length > 0 ? (
+                                       <Select
+                                          value={values.assignToRoleId}
+                                          onValueChange={(value) => formik.setFieldValue("assignToRoleId", value)}
+                                       >
+                                          <SelectTrigger id="assignToRoleId">
+                                             <SelectValue placeholder={t("ticket.select_role")} />
+                                          </SelectTrigger>
+                                          <SelectContent>
+                                             <SelectGroup>
+                                                {(rolesResponse ?? []).map((role: { _id: string; roleName: string }) => (
+                                                   <SelectItem key={role._id} value={role._id}>
+                                                      {role.roleName}
+                                                   </SelectItem>
+                                                ))}
+                                             </SelectGroup>
+                                          </SelectContent>
+                                       </Select>
+                                    ) : (
+                                       <div className="p-3 border border-red-500/25 bg-red-500/10 text-red-600 dark:text-red-400 rounded-md text-xs">
+                                          {t("ticket.no_roles_found") !== "ticket.no_roles_found"
+                                             ? t("ticket.no_roles_found")
+                                             : "No roles found. Please create a role in Role Settings first."}
+                                       </div>
+                                    )}
                                     <ErrorMessage name="assignToRoleId" component="span" className="pt-1 text-red-600 text-sm" />
                                  </div>
                               )}

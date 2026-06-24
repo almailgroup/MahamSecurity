@@ -2283,7 +2283,7 @@ export const roleValidationSchema = (t: any) =>
       roleName: z
          .string()
          .trim()
-         .min(5, { message: t("role.name.min") })
+         .min(2, { message: t("role.name.min") })
          .max(100, { message: t("role.name.max") })
          .regex(/^[a-zA-Z0-9 ]+$/, {
             message: t("role.name.invalid_format"), // Only letters, numbers, and spaces allowed

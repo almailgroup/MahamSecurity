@@ -162,7 +162,7 @@
   },
   "role": {
     "name": {
-      "min": "Role name must have at least 5 characters.",
+      "min": "Role name must have at least 2 characters.",
       "max": "Role name cannot exceed 100 characters.",
       "required": "Role name is required.",
       "invalid_format": "Only letters and numbers are allowed.",
