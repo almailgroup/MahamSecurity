@@ -37,7 +37,7 @@ export const taskCreteAndUpdateValidator = (req: Request) =>
                     invalid_type_error: req.t("validation.title_string"),
                 })
                 .min(2, req.t("validation.title_min"))
-                .max(55, req.t("validation.title_max"))
+                .max(100, req.t("validation.title_max"))
                 .transform((val) => val.trim()),
             description: z
                 .string({
@@ -45,6 +45,7 @@ export const taskCreteAndUpdateValidator = (req: Request) =>
                     invalid_type_error: req.t("task.description_string"),
                 })
                 .min(2, req.t("task.description_min_length"))
+                .max(1000, req.t("task.description_max_length"))
                 .transform((val) => val.trim()),
             startDate: dateStringOrDate.optional(),
             // .refine(
@@ -58,17 +59,18 @@ export const taskCreteAndUpdateValidator = (req: Request) =>
             //         message: req.t("task.start_date_cannot_be_past"),
             //     }
             // ),
-            endDate: dateStringOrDate.optional().refine(
-                (date) => {
-                    if (!date) return true; // allow undefined
-                    const today = new Date();
-                    today.setHours(0, 0, 0, 0);
-                    return date >= today;
-                },
-                {
-                    message: req.t("task.end_date_cannot_be_past"),
-                }
-            ),
+            endDate: dateStringOrDate.optional(),
+            // .refine(
+            //     (date) => {
+            //         if (!date) return true; // allow undefined
+            //         const today = new Date();
+            //         today.setHours(0, 0, 0, 0);
+            //         return date >= today;
+            //     },
+            //     {
+            //         message: req.t("task.end_date_cannot_be_past"),
+            //     }
+            // ),
             type: z
                 .number({ required_error: req.t("validation.type_required") })
                 .int()
@@ -99,13 +101,32 @@ export const taskCreteAndUpdateValidator = (req: Request) =>
         .refine(
             (data) => {
                 if (data.startDate && data.endDate) {
-                    return data.endDate >= data.startDate;
+                    if (data.type === TaskType.DAILY || data.type === TaskType.WEEKLY) {
+                        return data.endDate.getTime() > data.startDate.getTime();
+                    }
+                    return data.endDate.getTime() >= data.startDate.getTime();
                 }
                 return true;
             },
             {
                 message: req.t("task.end_date_must_be_after_start_date"),
                 path: ["endDate"],
+            }
+        )
+        .refine(
+            (data) => {
+                if ((data.type === TaskType.DAILY || data.type === TaskType.WEEKLY) && data.startDate) {
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    const startDate = new Date(data.startDate);
+                    startDate.setHours(0, 0, 0, 0);
+                    return startDate >= today;
+                }
+                return true;
+            },
+            {
+                message: req.t("task.start_date_cannot_be_past"),
+                path: ["startDate"],
             }
         )
         .refine(

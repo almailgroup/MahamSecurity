@@ -169,7 +169,7 @@
     "title_required": "Title is required.",
     "title_string": "Title must be a string.",
     "title_min": "Title must be at least 2 characters long",
-    "title_max": "Title cannot exceed 50 characters",
+    "title_max": "Title must not exceed 100 characters",
     "title_invalid_chars": "Title Special characters are not allowed.",
     "user_id_invalid": "Invalid user id.",
     "name_required": "Name is required.",
@@ -1224,13 +1224,16 @@
     "schedule_invalid": "Invalid schedule",
     "cannot_modify_immutable_fields": "The assigned Type, Assignee, and Schedule cannot be modified once execution has started. Please delete and recreate the task instead.",
     "guard_shift_has_started": "Guard shift has started, so you cannot assign task for today.",
+    "guard_shift_has_ended": "Guard shift has ended, so you cannot assign a one-time task for today.",
     "site_cannot_create_task_for_itself": "A Site cannot create a task for itself.",
     "only_creator_can_approve": "Only the creator of this task can approve or reject it.",
     "scheduled_task_approved": "Scheduled task approval status updated successfully.",
     "existing_images": "Existing images",
     "days_of_week_required": "Days of the week are required for weekly tasks.",
     "invalid_days_of_week": "Invalid days of the week provided.",
-    "not_completed_cannot_approve": "In-progress or pending tasks cannot be approved."
+    "not_completed_cannot_approve": "In-progress or pending tasks cannot be approved.",
+    "delete_scheduled_task_first": "Please delete the scheduled task first, then update the task date.",
+    "description_max_length": "Description must not exceed 1000 characters."
   },
   "permission": {
     "permissionName_required": "Permission name is required!",

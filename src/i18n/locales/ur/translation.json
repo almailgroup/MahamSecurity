@@ -169,7 +169,7 @@
     "title_required": "عنوان درکار ہے۔",
     "title_string": "عنوان ایک تار ہونا چاہیے۔",
     "title_min": "عنوان کم از کم 2 حروف کا ہونا چاہیے۔",
-    "title_max": "عنوان 50 حروف سے زیادہ نہیں ہو سکتا",
+    "title_max": "عنوان 100 حروف سے زیادہ نہیں ہونا چاہیے",
     "title_invalid_chars": "عنوان خصوصی حروف کی اجازت نہیں ہے۔",
     "user_id_invalid": "غلط یوزر آئی ڈی۔",
     "name_required": "نام درکار ہے۔",
@@ -1214,7 +1214,7 @@
     "Task_already_exists_for_guard_in_same_timeframe": "اسی ٹائم فریم میں اس ملازم کے لیے ایک کام پہلے سے موجود ہے۔",
     "Guard_schedule_required": "براہ کرم اس ملازم کے لیے شیڈول شامل کریں اس سے پہلے کہ آپ ٹاسک تفویض کریں۔",
     "description_required": "تفصیل درکار ہے۔",
-    "description_min_length": "تفصیل کم از کم 2 حروف کی ہونی چاہیے۔",
+    "description_min_length": "تفصیل کم از کم 2 حروف پر مشتمل ہونی چاہیے۔",
     "No_active_schedule": "منتخب ملازم کے لیے کوئی فعال شیڈول دستیاب نہیں ہے۔",
     "Task_dates_must_be_within_schedule": "ٹاسک کی تاریخیں منتخب کردہ شیڈول کی مدت کے اندر ہونی چاہئیں۔",
     "Task_cannot_span_multiple_schedules": "ٹاسک متعدد شیڈولز پر محیط نہیں ہو سکتا۔",
@@ -1226,9 +1226,13 @@
     "only_creator_can_approve": "صرف اس کام کا خالق ہی اسے منظور یا مسترد کر سکتا ہے۔",
     "scheduled_task_approved": "شیڈول کردہ کام کی منظوری کی حیثیت کامیابی کے ساتھ اپ ڈیٹ ہو گئی۔",
     "existing_images": "موجودہ تصاویر",
-    "days_of_week_required": "Days of the week are required for weekly tasks.",
-    "invalid_days_of_week": "Invalid days of the week provided.",
-    "not_completed_cannot_approve": "In-progress or pending tasks cannot be approved."
+    "days_of_week_required": "ہفتہ وار کاموں کے لیے ہفتے کے دن درکار ہیں۔",
+    "invalid_days_of_week": "فراہم کردہ ہفتے کے غلط دن۔",
+    "not_completed_cannot_approve": "جاری یا زیر التواء کاموں کو منظور نہیں کیا جا سکتا۔",
+    "delete_scheduled_task_first": "براہ کرم پہلے شیڈول کردہ ٹاسک کو حذف کریں، پھر ٹاسک کی تاریخ اپ ڈیٹ کریں۔",
+    "description_max_length": "تفصیل 1000 حروف سے زیادہ نہیں ہونی چاہیے۔",
+    "guard_shift_has_started": "گارڈ شفٹ شروع ہو گئی ہے، اس لیے آپ آج کے لیے کام تفویض نہیں کر سکتے۔",
+    "guard_shift_has_ended": "گارڈ کی شفٹ ختم ہو گئی ہے، اس لیے آپ آج کے لیے ایک بار کا کام تفویض نہیں کر سکتے۔"
   },
   "permission": {
     "permissionName_required": "اجازت نام کی ضرورت ہے!",
@@ -1428,8 +1432,8 @@
     "Site_response_updated_successfully": "سائٹ کا جواب کامیابی سے اپ ڈیٹ ہو گیا۔",
     "Incident_create_in_progress": "واقعے کی رپورٹ بنانا پہلے سے جاری ہے۔ براہ کرم دوبارہ کوشش کریں۔",
     "Incident_closed_by_company": "یہ واقعے کی رپورٹ کمپنی نے بند کر دی ہے۔ مزید کوئی جواب شامل یا اپ ڈیٹ نہیں کیا جا سکتا۔",
-    "Invalid_incident_report_id":"رپورٹ",
-    "Incident_cannot_be_deleted_after_action_taken":"کارروائی_کے_بعد_واقعہ_نہیں_ہٹایا جا سکتا",
-    "Incident_cannot_be_updated_after_action_taken":"کارروائی_کے_بعد_واقعہ_نہیں_ہو سکتا_اپ ڈیٹ کیا جا سکتا ہے۔"
+    "Invalid_incident_report_id": "رپورٹ",
+    "Incident_cannot_be_deleted_after_action_taken": "کارروائی_کے_بعد_واقعہ_نہیں_ہٹایا جا سکتا",
+    "Incident_cannot_be_updated_after_action_taken": "کارروائی_کے_بعد_واقعہ_نہیں_ہو سکتا_اپ ڈیٹ کیا جا سکتا ہے۔"
   }
 }

@@ -187,6 +187,75 @@ async function processDailyTasks(companyId: mongoose.Types.ObjectId, timezone: s
   }
 }
 
+// Function to process one-time tasks for a specific company timezone
+async function processOneTimeTasks(companyId: mongoose.Types.ObjectId, timezone: string, company: any) {
+  try {
+    const today = moment.tz(timezone).startOf("day").toDate();
+    const endOfDay = moment.tz(timezone).clone().endOf("day").toDate();
+
+    console.log(`Processing one-time tasks for company ${companyId} in timezone ${timezone}: ${today} to ${endOfDay}`);
+
+    const companyAssignees = await User.find({
+      companyId: company,
+      userType: { $in: [UserType.GUARD, UserType.SITES] },
+      isDeleted: 0,
+    })
+      .select("_id")
+      .lean();
+
+    const assigneeIds = companyAssignees.map((assignee) => assignee._id);
+
+    if (!assigneeIds.length) {
+      console.log(`No guards or sites found for company ${companyId}`);
+      return;
+    }
+
+    const activeTasks = await Task.find({
+      type: TaskType.ONE_TIME,
+      $or: [
+        { guardId: { $in: assigneeIds } },
+        { siteId: { $in: assigneeIds } },
+      ],
+      startDate: { $lte: endOfDay },
+      endDate: { $gte: today },
+      status: TaskActiveStatus.ACTIVE,
+      isDeleted: 0,
+    }).sort({ startDate: 1 });
+
+    console.log(`Found ${activeTasks.length} active one-time tasks for company ${companyId}`);
+
+    for (const task of activeTasks) {
+      if (task.userType !== UserType.SITES) {
+        if (!task.scheduleId) {
+          console.log(`Task ${task._id} does not have a scheduleId, skipping.`);
+          continue;
+        }
+        const schedule = await Scheduling.findOne({
+          _id: task.scheduleId,
+          isDeleted: 0,
+          isCancel: 1,
+        });
+        if (!schedule) {
+          console.log(`Schedule ${task.scheduleId} for task ${task._id} is inactive, cancelled, or deleted. Skipping ScheduledTask generation.`);
+          continue;
+        }
+      }
+
+      const taskStart = task.startDate;
+      const taskEnd = task.endDate;
+
+      const exists = await scheduledTaskExists(task._id, task.type, taskStart, taskEnd);
+
+      if (!exists) {
+        await createScheduledTask(task, taskStart, taskEnd);
+        console.log(`Created execution for one-time task ${task._id} starting ${taskStart} in ${timezone}`);
+      }
+    }
+  } catch (error) {
+    console.error(`Error processing one-time tasks for company ${companyId}:`, error);
+  }
+}
+
 // Function to process weekly tasks for a specific company timezone
 async function processWeeklyTasks(companyId: mongoose.Types.ObjectId, timezone: string) {
   try {
@@ -345,6 +414,7 @@ async function processTasks() {
       if (hour === 0 && minute === 0) {
         console.log(`It's midnight in ${timezone} for company ${company._id}`);
         await processDailyTasks(company._id, timezone, company.company);
+        await processOneTimeTasks(company._id, timezone, company.company);
       }
 
       // Check if it's exactly Saturday midnight in the company's timezone

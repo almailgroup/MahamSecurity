@@ -169,7 +169,7 @@
     "title_required": "العنوان مطلوب.",
     "title_string": "العنوان يجب أن يكون نصاً.",
     "title_min": "العنوان يجب ألا يقل عن حرفين",
-    "title_max": "العنوان لا يمكن أن يتجاوز 50 حرفاً",
+    "title_max": "يجب ألا يتجاوز العنوان 100 حرف",
     "title_invalid_chars": "العنوان لا يسمح بالرموز الخاصة.",
     "user_id_invalid": "معرّف المستخدم غير صالح.",
     "name_required": "الاسم مطلوب.",
@@ -1214,7 +1214,7 @@
     "Task_already_exists_for_guard_in_same_timeframe": "في مهمة موجودة لهالموظف بنفس الفترة",
     "Guard_schedule_required": "يرجى إضافة جدول لهذا الموظف قبل تعيين المهمة.",
     "description_required": "الوصف مطلوب",
-    "description_min_length": "الوصف لازم يكون حرفين على الأقل",
+    "description_min_length": "يجب أن يتكون الوصف من حرفين على الأقل.",
     "No_active_schedule": "لا يوجد جدول نشط متاح للموظف المختار.",
     "Task_dates_must_be_within_schedule": "يجب أن تكون تواريخ المهمة ضمن فترة الجدول المحددة.",
     "Task_cannot_span_multiple_schedules": "لا يمكن أن تمتد المهمة عبر جداول متعددة.",
@@ -1226,9 +1226,13 @@
     "only_creator_can_approve": "فقط منشئ هذه المهمة يمكنه الموافقة عليها أو رفضها.",
     "scheduled_task_approved": "تم تحديث حالة الموافقة على المهمة المجدولة بنجاح.",
     "existing_images": "الصور الموجودة",
-    "days_of_week_required": "Days of the week are required for weekly tasks.",
-    "invalid_days_of_week": "Invalid days of the week provided.",
-    "not_completed_cannot_approve": "In-progress or pending tasks cannot be approved."
+    "days_of_week_required": "أيام الأسبوع مطلوبة للمهام الأسبوعية.",
+    "invalid_days_of_week": "تم تقديم أيام غير صالحة من الأسبوع.",
+    "not_completed_cannot_approve": "لا يمكن الموافقة على المهام الجارية أو المعلقة.",
+    "delete_scheduled_task_first": "يرجى حذف المهمة المجدولة أولاً ، ثم تحديث تاريخ المهمة.",
+    "description_max_length": "يجب ألا يتجاوز الوصف 1000 حرف.",
+    "guard_shift_has_started": "لقد بدأ تغيير الحراسة، لذا لا يمكنك تعيين مهمة لهذا اليوم.",
+    "guard_shift_has_ended": "انتهت وردية الحارس، لذا لا يمكنك تعيين مهمة لمرة واحدة لهذا اليوم."
   },
   "permission": {
     "permissionName_required": "اسم الصلاحية مطلوب",
@@ -1428,8 +1432,8 @@
     "Site_response_updated_successfully": "تم تحديث رد الموقع بنجاح.",
     "Incident_create_in_progress": "إنشاء بلاغ الحادث قيد التنفيذ بالفعل. يرجى المحاولة مرة أخرى.",
     "Incident_closed_by_company": "تم إغلاق تقرير الحادث من قبل الشركة. لا يمكن إضافة أو تعديل أي رد آخر.",
-    "Invalid_incident_report_id":"معرّف تقرير الحادثة غير صالح",
-    "Incident_cannot_be_deleted_after_action_taken":"لا يمكن حذف الحادثة بعد اتخاذ إجراء بشأنها.",
-    "Incident_cannot_be_updated_after_action_taken":"لا يمكن تحديث الحادثة بعد اتخاذ إجراء بشأنها."
+    "Invalid_incident_report_id": "معرّف تقرير الحادثة غير صالح",
+    "Incident_cannot_be_deleted_after_action_taken": "لا يمكن حذف الحادثة بعد اتخاذ إجراء بشأنها.",
+    "Incident_cannot_be_updated_after_action_taken": "لا يمكن تحديث الحادثة بعد اتخاذ إجراء بشأنها."
   }
 }

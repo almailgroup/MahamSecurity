@@ -152,7 +152,7 @@
     "title_required": "Titel ist erforderlich.",
     "title_string": "Titel muss ein String sein.",
     "title_min": "Titel muss mindestens 2 Zeichen lang sein.",
-    "title_max": "Titel darf maximal 50 Zeichen lang sein.",
+    "title_max": "Der Titel darf 100 Zeichen nicht überschreiten",
     "title_invalid_chars": "Titel darf keine Sonderzeichen enthalten.",
     "user_id_invalid": "Ungültige Benutzer-ID.",
     "name_required": "Name ist erforderlich.",
@@ -1022,7 +1022,7 @@
     "Task_already_exists_for_guard_in_same_timeframe": "Für diesen Wachmann existiert bereits eine Aufgabe im gleichen Zeitraum.",
     "Guard_schedule_required": "Bitte fügen Sie für diesen Mitarbeiter einen Dienstplan hinzu, bevor Sie die Aufgabe zuweisen.",
     "description_required": "Beschreibung ist erforderlich.",
-    "description_min_length": "Beschreibung muss mindestens 2 Zeichen lang sein.",
+    "description_min_length": "Die Beschreibung muss mindestens 2 Zeichen lang sein.",
     "No_active_schedule": "Kein aktiver Zeitplan für den ausgewählten Mitarbeiter verfügbar.",
     "Task_dates_must_be_within_schedule": "Aufgabendaten müssen innerhalb des ausgewählten Zeitplanzeitraums liegen.",
     "Task_cannot_span_multiple_schedules": "Die Aufgabe darf sich nicht über mehrere Zeitpläne erstrecken.",
@@ -1034,9 +1034,13 @@
     "only_creator_can_approve": "Nur der Ersteller dieser Aufgabe kann sie genehmigen oder ablehnen.",
     "scheduled_task_approved": "Der Genehmigungsstatus der geplanten Aufgabe wurde erfolgreich aktualisiert.",
     "existing_images": "Vorhandene Bilder",
-    "days_of_week_required": "Days of the week are required for weekly tasks.",
-    "invalid_days_of_week": "Invalid days of the week provided.",
-    "not_completed_cannot_approve": "In-progress or pending tasks cannot be approved."
+    "days_of_week_required": "Für wöchentliche Aufgaben sind Wochentage erforderlich.",
+    "invalid_days_of_week": "Ungültige Wochentage angegeben.",
+    "not_completed_cannot_approve": "Laufende oder ausstehende Aufgaben können nicht genehmigt werden.",
+    "delete_scheduled_task_first": "Bitte löschen Sie zuerst die geplante Aufgabe und aktualisieren Sie dann das Aufgabendatum.",
+    "description_max_length": "Die Beschreibung darf 1000 Zeichen nicht überschreiten.",
+    "guard_shift_has_started": "Die Wachschicht hat begonnen, daher können Sie für heute keine Aufgabe zuweisen.",
+    "guard_shift_has_ended": "Die Schicht des Wachmanns ist beendet, daher können Sie heute keine einmalige Aufgabe mehr zuweisen."
   },
   "permission": {
     "permissionName_required": "Berechtigungsname ist erforderlich!",
@@ -1252,8 +1256,8 @@
     "Site_response_updated_successfully": "Standortantwort erfolgreich aktualisiert.",
     "Incident_create_in_progress": "Die Erstellung des Vorfallberichts laeuft bereits. Bitte versuchen Sie es erneut.",
     "Incident_closed_by_company": "Dieser Vorfallbericht wurde von der Firma geschlossen. Es koennen keine weiteren Antworten hinzugefuegt oder bearbeitet werden.",
-    "Invalid_incident_report_id":"Ungültige ID des Vorfallberichts",
-    "Incident_cannot_be_deleted_after_action_taken":"Vorfall kann nach Durchführung einer Maßnahme nicht gelöscht werden.",
-    "Incident_cannot_be_updated_after_action_taken":"Vorfall kann nach Durchführung einer Maßnahme nicht mehr aktualisiert werden."
+    "Invalid_incident_report_id": "Ungültige ID des Vorfallberichts",
+    "Incident_cannot_be_deleted_after_action_taken": "Vorfall kann nach Durchführung einer Maßnahme nicht gelöscht werden.",
+    "Incident_cannot_be_updated_after_action_taken": "Vorfall kann nach Durchführung einer Maßnahme nicht mehr aktualisiert werden."
   }
 }

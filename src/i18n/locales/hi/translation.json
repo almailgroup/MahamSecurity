@@ -169,7 +169,7 @@
     "title_required": "शीर्षक आवश्यक है.",
     "title_string": "शीर्षक एक स्ट्रिंग होना चाहिए.",
     "title_min": "शीर्षक कम से कम 2 अक्षर लंबा होना चाहिए",
-    "title_max": "शीर्षक 50 अक्षरों से अधिक नहीं हो सकता",
+    "title_max": "शीर्षक 100 वर्णों से अधिक नहीं होना चाहिए",
     "title_invalid_chars": "शीर्षक विशेष वर्णों की अनुमति नहीं है.",
     "user_id_invalid": "अमान्य उपयोगकर्ता आइ डी।",
     "name_required": "नाम आवश्यक है।",
@@ -1214,7 +1214,7 @@
     "Task_already_exists_for_guard_in_same_timeframe": "इस कर्मचारी के लिए समान समय सीमा में एक कार्य पहले से मौजूद है।",
     "Guard_schedule_required": "कृपया इस कर्मचारी के लिए कार्य निर्धारित करने से पहले शेड्यूल जोड़ें।",
     "description_required": "विवरण आवश्यक है.",
-    "description_min_length": "विवरण कम से कम 2 अक्षर लंबा होना चाहिए.",
+    "description_min_length": "विवरण कम से कम 2 वर्णों का होना चाहिए।",
     "No_active_schedule": "चयनित कर्मचारी के लिए कोई सक्रिय शेड्यूल उपलब्ध नहीं है।",
     "Task_dates_must_be_within_schedule": "कार्य की तिथियां चयनित शेड्यूल अवधि के भीतर होनी चाहिए।",
     "Task_cannot_span_multiple_schedules": "कार्य एक से अधिक शेड्यूल में नहीं फैल सकता।",
@@ -1226,9 +1226,13 @@
     "only_creator_can_approve": "केवल इस कार्य का निर्माता ही इसे स्वीकृत या अस्वीकृत कर सकता है।",
     "scheduled_task_approved": "शेड्यूल किए गए कार्य की स्वीकृति स्थिति सफलतापूर्वक अपडेट की गई।",
     "existing_images": "मौजूदा चित्र",
-    "days_of_week_required": "Days of the week are required for weekly tasks.",
-    "invalid_days_of_week": "Invalid days of the week provided.",
-    "not_completed_cannot_approve": "In-progress or pending tasks cannot be approved."
+    "days_of_week_required": "साप्ताहिक कार्यों के लिए सप्ताह के दिनों की आवश्यकता होती है।",
+    "invalid_days_of_week": "सप्ताह के अमान्य दिन प्रदान किये गये।",
+    "not_completed_cannot_approve": "प्रगतिरत या लंबित कार्यों को मंजूरी नहीं दी जा सकती।",
+    "delete_scheduled_task_first": "कृपया पहले शेड्यूल्ड कार्य को हटाएं, फिर कार्य की तिथि अपडेट करें।",
+    "description_max_length": "विवरण 1000 वर्णों से अधिक नहीं होना चाहिए।",
+    "guard_shift_has_started": "गार्ड शिफ्ट शुरू हो गई है, इसलिए आप आज के लिए कार्य नहीं सौंप सकते।",
+    "guard_shift_has_ended": "गार्ड की शिफ्ट समाप्त हो गई है, इसलिए आप आज के लिए एक बार का कार्य असाइन नहीं कर सकते हैं।"
   },
   "permission": {
     "permissionName_required": "अनुमति नाम आवश्यक है!",
@@ -1428,9 +1432,8 @@
     "Site_response_updated_successfully": "साइट की प्रतिक्रिया सफलतापूर्वक अपडेट की गई।",
     "Incident_create_in_progress": "इंसिडेंट बनाना पहले से प्रगति में है। कृपया फिर से प्रयास करें।",
     "Incident_closed_by_company": "यह इंसिडेंट रिपोर्ट कंपनी द्वारा बंद कर दी गई है। अब कोई और प्रतिक्रिया जोड़ी या अपडेट नहीं की जा सकती।",
-    "Invalid_incident_report_id":"अमान्य घटना रिपोर्ट आईडी",
-    "Incident_cannot_be_deleted_after_action_taken":"कार्रवाई होने के बाद घटना को हटाया नहीं जा सकता।",
-    "Incident_cannot_be_updated_after_action_taken":"कार्रवाई होने के बाद घटना को अपडेट नहीं किया जा सकता।"
-
+    "Invalid_incident_report_id": "अमान्य घटना रिपोर्ट आईडी",
+    "Incident_cannot_be_deleted_after_action_taken": "कार्रवाई होने के बाद घटना को हटाया नहीं जा सकता।",
+    "Incident_cannot_be_updated_after_action_taken": "कार्रवाई होने के बाद घटना को अपडेट नहीं किया जा सकता।"
   }
 }

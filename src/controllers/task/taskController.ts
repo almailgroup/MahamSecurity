@@ -14,6 +14,7 @@ import {
   getCompanyAttendanceTimezone,
   getCompanyId,
   getShiftStartTimeForDay,
+  getShiftEndTimeForDay,
 } from "../../utils/helper/userHelper";
 import {
   calendarDateKeyInZone,
@@ -23,7 +24,7 @@ import {
   resolveAttendanceZone,
 } from "../../utils/helper/attendanceDateHelper";
 import { User } from "../../models/userModel";
-import { NotificationType, UserType, TaskType, TaskStatus, TaskActiveStatus } from "../../utils/enum";
+import { NotificationType, UserType, TaskType, TaskStatus, TaskActiveStatus, TaskPriority } from "../../utils/enum";
 import moment from "moment-timezone";
 import { ScheduledTask } from "../../models/scheduledTaskModel";
 import { Scheduling } from "../../models/schedulingModel";
@@ -245,10 +246,16 @@ const scheduleImmediateTaskIfNeeded = async (
       }
     }
 
-    if (task.type === TaskType.ONE_TIME && !isUpdate) {
-      const existingScheduledTask = await ScheduledTask.exists({ taskId: task._id, isDeleted: 0 });
-      if (!existingScheduledTask) {
-        await createScheduledTask(task, task.startDate, task.endDate);
+    if (task.type === TaskType.ONE_TIME) {
+      const isTodayActive =
+        taskStartDate.isSameOrBefore(today, "day") &&
+        taskEndDate.isSameOrAfter(today, "day");
+
+      if (isTodayActive) {
+        const existingScheduledTask = await ScheduledTask.exists({ taskId: task._id, isDeleted: 0 });
+        if (!existingScheduledTask) {
+          await createScheduledTask(task, task.startDate, task.endDate);
+        }
       }
     }
   } catch (error) {
@@ -400,6 +407,10 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
         return prepareErrorResponse(req, res, "auth.unauthorized_access", StatusCodes.FORBIDDEN);
       }
 
+      if (task.status === TaskActiveStatus.INACTIVE) {
+        return prepareErrorResponse(req, res, "task.inactive_task_cannot_be_updated", StatusCodes.BAD_REQUEST);
+      }
+
       // Immutable check: type, userType, guardId, siteId, scheduleId are ALWAYS immutable on edit.
       // We will simply ignore those fields from the request payload and keep the existing values.
       // We will also keep startDate and endDate immutable if it is a ONE_TIME task.
@@ -487,15 +498,30 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
       taskEndDateToSave = taskStartDateToSave;
     }
 
+    if (!taskId) {
+      if (taskStartDateToSave) {
+        const targetStartDate = normalizeJoinDateToStoredInstant(taskStartDateToSave, companyAttendanceTz);
+        const taskStartDate = moment.tz(targetStartDate, companyAttendanceTz).startOf("day");
+        const todayStart = moment.tz(companyAttendanceTz).startOf("day");
+        if (taskStartDate.isBefore(todayStart)) {
+          return prepareErrorResponse(req, res, "task.start_date_cannot_be_past", StatusCodes.BAD_REQUEST);
+        }
+      }
+      if (taskEndDateToSave) {
+        const targetEndDate = normalizeCompanyLocalDayEndToStoredInstant(taskEndDateToSave, companyAttendanceTz);
+        const taskEndDate = moment.tz(targetEndDate, companyAttendanceTz).startOf("day");
+        const todayStart = moment.tz(companyAttendanceTz).startOf("day");
+        if (taskEndDate.isBefore(todayStart)) {
+          return prepareErrorResponse(req, res, "task.end_date_cannot_be_past", StatusCodes.BAD_REQUEST);
+        }
+      }
+    }
+
+
     if (taskId) {
       // Assignee and type are strictly immutable, so we do not overwrite them.
-      // If task is ONE_TIME, dates are also immutable.
-      const newStartDate = type === TaskType.ONE_TIME
-        ? task.startDate
-        : (taskStartDateToSave ? normalizeJoinDateToStoredInstant(taskStartDateToSave, companyAttendanceTz) : task.startDate);
-      const newEndDate = type === TaskType.ONE_TIME
-        ? task.endDate
-        : (taskEndDateToSave ? normalizeCompanyLocalDayEndToStoredInstant(taskEndDateToSave, companyAttendanceTz) : task.endDate);
+      const newStartDate = taskStartDateToSave ? normalizeJoinDateToStoredInstant(taskStartDateToSave, companyAttendanceTz) : task.startDate;
+      const newEndDate = taskEndDateToSave ? normalizeCompanyLocalDayEndToStoredInstant(taskEndDateToSave, companyAttendanceTz) : task.endDate;
 
       // We skip schedule overlap checks on edit because assignment (and therefore schedule) is immutable.
       // But we still validate that the new date range doesn't completely violate the originally assigned schedule.
@@ -528,18 +554,25 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
         );
       }
 
-      // Only allow startDate update if existing startDate is today or future, OR if it's ONE_TIME (which means it's ignored anyway)
+      // Only allow startDate update if existing startDate is today or future
       const existingStartDate = normalizeJoinDateToStoredInstant(task.startDate, companyAttendanceTz);
       const existingEndDate = companyLocalDayEndContainingInstant(task.endDate, companyAttendanceTz);
 
-      if (type !== TaskType.ONE_TIME) {
-        if (existingStartDate.getTime() >= todayStartCompany.getTime() && newStartDate.getTime() >= todayStartCompany.getTime()) {
-          task.startDate = newStartDate;
+      const isDateChanging = existingStartDate.getTime() !== newStartDate.getTime() || existingEndDate.getTime() !== newEndDate.getTime();
+
+      if (isDateChanging) {
+        const existingScheduledTask = await ScheduledTask.exists({ taskId: task._id, isDeleted: 0 });
+        if (existingScheduledTask) {
+          return prepareErrorResponse(req, res, "task.delete_scheduled_task_first", StatusCodes.BAD_REQUEST);
         }
-        // Always update valid endDate
-        if (existingEndDate.getTime() >= todayStartCompany.getTime() && newEndDate.getTime() >= todayStartCompany.getTime()) {
-          task.endDate = newEndDate;
-        }
+      }
+
+      if (existingStartDate.getTime() >= todayStartCompany.getTime() && newStartDate.getTime() >= todayStartCompany.getTime()) {
+        task.startDate = newStartDate;
+      }
+      // Always update valid endDate
+      if (existingEndDate.getTime() >= todayStartCompany.getTime() && newEndDate.getTime() >= todayStartCompany.getTime()) {
+        task.endDate = newEndDate;
       }
 
       // Other field updates
@@ -557,9 +590,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
       await task.save();
 
       // Schedule immediately if needed after update
-      if (task.type !== TaskType.ONE_TIME) {
-        await scheduleImmediateTaskIfNeeded(task, attendanceZone, true);
-      }
+      await scheduleImmediateTaskIfNeeded(task, attendanceZone, true);
 
       if (Array.isArray(removeTaskDocument) && removeTaskDocument.length > 0) {
         await uploadHelper.removeDocuments(
@@ -569,8 +600,6 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
         );
       }
     } else {
-      // Prevent duplicate task: same guard, overlapping date, same title
-      const normalizedTitle = title.trim().toLowerCase();
 
       const rangeStart = normalizeJoinDateToStoredInstant(
         taskStartDateToSave,
@@ -652,35 +681,48 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
         }
 
         // Check if daily task is being assigned, priority is not URGENT, and shift has already started today
-        if (type === TaskType.DAILY) {
-          const populatedSchedule = await Scheduling.findById(selectedSchedule._id).populate("shiftId");
-          if (populatedSchedule && populatedSchedule.shiftId) {
-            const shift = populatedSchedule.shiftId as any;
-            if (shift.startTime) {
-              const currentLocalTime = moment.tz(companyAttendanceTz);
+        // Check if task is being assigned and shift has already started today
+        const populatedSchedule = await Scheduling.findById(selectedSchedule._id).populate("shiftId");
+        if (populatedSchedule && populatedSchedule.shiftId) {
+          const shift = populatedSchedule.shiftId as any;
+          if (shift.startTime) {
+            const currentLocalTime = moment.tz(companyAttendanceTz);
 
-              const targetStartDate = taskStartDateToSave ? normalizeJoinDateToStoredInstant(taskStartDateToSave, companyAttendanceTz) : (task ? task.startDate : new Date());
-              const targetEndDate = taskEndDateToSave ? normalizeCompanyLocalDayEndToStoredInstant(taskEndDateToSave, companyAttendanceTz) : (task ? task.endDate : new Date());
+            const targetStartDate = taskStartDateToSave ? normalizeJoinDateToStoredInstant(taskStartDateToSave, companyAttendanceTz) : (task ? task.startDate : new Date());
+            const targetEndDate = taskEndDateToSave ? normalizeCompanyLocalDayEndToStoredInstant(taskEndDateToSave, companyAttendanceTz) : (task ? task.endDate : new Date());
 
-              // Check if today falls within task's active date range
-              const todayStart = moment.tz(companyAttendanceTz).startOf("day");
-              const taskStartDate = moment.tz(targetStartDate, companyAttendanceTz).startOf("day");
-              const taskEndDate = moment.tz(targetEndDate, companyAttendanceTz).endOf("day");
+            // Check if today falls within task's active date range
+            const todayStart = moment.tz(companyAttendanceTz).startOf("day");
+            const taskStartDate = moment.tz(targetStartDate, companyAttendanceTz).startOf("day");
+            const taskEndDate = moment.tz(targetEndDate, companyAttendanceTz).endOf("day");
 
-              const isWithinRange = todayStart.isSameOrAfter(taskStartDate) && todayStart.isSameOrBefore(taskEndDate);
+            const isWithinRange = todayStart.isSameOrAfter(taskStartDate) && todayStart.isSameOrBefore(taskEndDate);
 
-              // Check if today is one of the days of week
-              const currentDayOfWeek = todayStart.day();
-              const isTodayActive = !daysOfWeek || daysOfWeek.length === 0 || daysOfWeek.includes(currentDayOfWeek);
+            // Check if today is one of the days of week
+            const currentDayOfWeek = todayStart.day();
+            const isTodayActive = !daysOfWeek || daysOfWeek.length === 0 || daysOfWeek.includes(currentDayOfWeek);
 
-              if (isWithinRange && isTodayActive) {
-                const shiftStartToday = getShiftStartTimeForDay(shift.startTime, todayStart, companyAttendanceTz);
+            if (isWithinRange && isTodayActive) {
+              const shiftStartToday = getShiftStartTimeForDay(shift.startTime, todayStart, companyAttendanceTz);
+              const shiftEndToday = getShiftEndTimeForDay(shift.startTime, shift.endTime, todayStart, companyAttendanceTz);
 
-                if (shiftStartToday && currentLocalTime.isAfter(shiftStartToday)) {
+              if (shiftStartToday && currentLocalTime.isAfter(shiftStartToday)) {
+                if (type !== TaskType.ONE_TIME) {
                   return prepareErrorResponse(
                     req,
                     res,
                     "task.guard_shift_has_started",
+                    StatusCodes.BAD_REQUEST
+                  );
+                }
+              }
+
+              if (shiftEndToday && currentLocalTime.isAfter(shiftEndToday)) {
+                if (type === TaskType.ONE_TIME) {
+                  return prepareErrorResponse(
+                    req,
+                    res,
+                    "task.guard_shift_has_ended",
                     StatusCodes.BAD_REQUEST
                   );
                 }
@@ -690,28 +732,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
         }
       }
 
-      const queryFilter: any = {
-        isDeleted: 0,
-        title: new RegExp(`^${normalizedTitle}$`, "i"), // case-insensitive match
-        startDate: { $lte: rangeEnd },
-        endDate: { $gte: rangeStart },
-      };
-      if (assignedUserType === UserType.SITES) {
-        queryFilter.siteId = siteId;
-      } else {
-        queryFilter.guardId = guardId;
-      }
 
-      const existingTask = await Task.findOne(queryFilter);
-
-      if (existingTask) {
-        return prepareErrorResponse(
-          req,
-          res,
-          "task.Task_already_exists_for_guard_in_same_timeframe",
-          StatusCodes.CONFLICT
-        );
-      }
       // Creating new task
       task = await Task.create({
         guardId: assignedUserType === UserType.GUARD ? guardId : null,

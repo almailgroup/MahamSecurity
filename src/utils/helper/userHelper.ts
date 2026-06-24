@@ -749,3 +749,29 @@ export function getShiftStartTimeForDay(
     millisecond: 0,
   });
 }
+
+/**
+ * Construct and return the shift end time as a moment object for a specific day in the company's timezone.
+ * Handles shifts that cross midnight by adding 1 day to the end time.
+ */
+export function getShiftEndTimeForDay(
+  startTime: string,
+  endTime: string,
+  dayDate: Date | moment.Moment,
+  timezone: string
+): moment.Moment | null {
+  if (!startTime || !startTime.includes(":") || !endTime || !endTime.includes(":")) return null;
+  
+  const dayStart = moment.tz(dayDate, timezone).startOf("day");
+  const [startHours, startMinutes] = startTime.split(":").map(Number);
+  const [endHours, endMinutes] = endTime.split(":").map(Number);
+  
+  const startMoment = dayStart.clone().set({ hour: startHours, minute: startMinutes, second: 0, millisecond: 0 });
+  const endMoment = dayStart.clone().set({ hour: endHours, minute: endMinutes, second: 0, millisecond: 0 });
+
+  if (endMoment.isBefore(startMoment) || endMoment.isSame(startMoment)) {
+    endMoment.add(1, 'day');
+  }
+
+  return endMoment;
+}
