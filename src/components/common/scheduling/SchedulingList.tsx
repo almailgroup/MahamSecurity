@@ -513,7 +513,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                 isLoading={isLoading}
                 loadingComponent={<Loading />}
                 headerDatePicker={
-                    <div className="flex items-center">
+                    <div className="flex items-center m-0 p-0">
                         <div className="relative">
                             <Input
                                 placeholder={t("general_module.search")}
@@ -553,10 +553,11 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                     </div>
                 }
                 headerFilters={
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2 m-0 p-0">
                             <DatePickerRange
                                 compactHeight={true}
-                                className="w-[230px]"
+                                className="w-[230px] !px-0"
+                                inputClassName="h-9 w-full text-sm px-4"
                                 noMaxDate={true}
                                 startDate={startDate}
                                 endDate={endDate}

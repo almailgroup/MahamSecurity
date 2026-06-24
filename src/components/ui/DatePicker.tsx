@@ -27,6 +27,7 @@ interface DatePickerProps {
    isRange?: boolean;
    placeholderText?: string;
    compactHeight?: boolean;
+   inputClassName?: string;
 }
 
 const DatePickerRage = ({
@@ -43,6 +44,7 @@ const DatePickerRage = ({
    isRange = true,
    placeholderText,
    compactHeight = false,
+   inputClassName,
 }: DatePickerProps) => {
    const datePickerRef = useRef<ReactDatePicker>(null);
 
@@ -110,7 +112,7 @@ const DatePickerRage = ({
                isClearable={isClearable !== 1}
                dateFormat="yyyy-MM-dd"
                placeholderText={resolvedPlaceholder}
-               customInput={<Input className={`${compactHeight ? "h-9" : "h-10"} w-full text-sm px-4`} />}
+               customInput={<Input className={inputClassName ?? "h-10 w-full text-sm px-4"} />}
                maxDate={resolvedMaxDate}
                highlightDates={highlightDates}
             />
@@ -125,7 +127,7 @@ const DatePickerRage = ({
                isClearable={isClearable !== 1}
                dateFormat="yyyy-MM-dd"
                placeholderText={resolvedPlaceholder}
-               customInput={<Input className={`${compactHeight ? "h-9" : "h-10"} w-full text-sm px-4 pe-10`} />}
+               customInput={<Input className={inputClassName ?? "h-10 w-full text-sm px-4 pe-10"} />}
                maxDate={resolvedMaxDate}
                highlightDates={highlightDates}
             />
