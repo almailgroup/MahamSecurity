@@ -172,7 +172,14 @@ async function buildTicketSearchQuery(req: Request, userType: UserType, userId: 
         if (!currentUser?.roleId) {
             searchQuery._id = new mongoose.Types.ObjectId("000000000000000000000000");
         } else {
-            searchQuery = buildSupervisorTicketAccessFilter(currentUser.roleId, userId);
+            const isCeo = await checkIfRoleIsCeo(currentUser.roleId);
+            const accessFilter = buildSupervisorTicketAccessFilter(currentUser.roleId, userId, isCeo);
+            searchQuery = {
+                $or: [
+                    { userId: new mongoose.Types.ObjectId(userId) },
+                    accessFilter,
+                ],
+            };
         }
     }
 
@@ -981,15 +988,7 @@ async function approveTicket(req: Request, res: Response) {
             return throwError("support.ticket_cannot_be_approved", StatusCodes.BAD_REQUEST);
         }
 
-        await SupportTicket.updateOne(
-            { _id: ticketId },
-            {
-                $set: {
-                    reviewStatus: SupportTicketReviewStatus.APPROVED,
-                    approvedAt: new Date(),
-                },
-            }
-        );
+
 
         let assignmentRecipients: { id: string; type: number }[] = [];
         const defaultRoleId = findTicket.assignToRoleId?.toString();

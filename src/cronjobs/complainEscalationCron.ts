@@ -7,8 +7,13 @@ import {
     ComplainStatus,
     NotificationType,
     UserType,
+    ComplainHistoryAction
 } from "../utils/enum";
 import { sendNotification } from "../controllers/notification/notificationController";
+import { Role } from "../models/roleModel";
+import { User } from "../models/userModel";
+import mongoose from "mongoose";
+import { addComplainAuditLog } from "../utils/helper/complainHistoryHelper";
 import {
     escalateComplainToCeoOrCompany,
     getComplainAssignmentRecipients,
@@ -74,16 +79,16 @@ const processComplainRemindersAndEscalation = async () => {
             if (lastReminderTime <= reminderCutoff) {
                 const recipients =
                     reviewStatus === ComplainReviewStatus.ESCALATED &&
-                    !complaintDoc.assignToRoleId &&
-                    !complaintDoc.assignToSiteId
+                        !complaintDoc.assignToRoleId &&
+                        !complaintDoc.assignToSiteId
                         ? [{ id: companyId, type: UserType.COMPANY }]
                         : await getComplainAssignmentRecipients({
-                              assignType: complaintDoc.assignType,
-                              assignToRoleId: complaintDoc.assignToRoleId as any,
-                              assignToSiteId: complaintDoc.assignToSiteId as any,
-                              assignToUserIds: complaintDoc.assignToUserIds as any,
-                              companyId,
-                          });
+                            assignType: complaintDoc.assignType,
+                            assignToRoleId: complaintDoc.assignToRoleId as any,
+                            assignToSiteId: complaintDoc.assignToSiteId as any,
+                            assignToUserIds: complaintDoc.assignToUserIds as any,
+                            companyId,
+                        });
 
                 await Promise.all(
                     recipients.map((rec) =>
@@ -123,6 +128,67 @@ const processComplainRemindersAndEscalation = async () => {
                         })
                     )
                 );
+            }
+
+            // CEO re-assignment sweep:
+            // If complaint is ESCALATED with no CEO assignment (company fallback),
+            // but a CEO user has since been created, re-assign the complaint to the CEO role.
+            if (
+                reviewStatus === ComplainReviewStatus.ESCALATED &&
+                complaintDoc.assignType == null
+            ) {
+                const ceoRole = await Role.findOne({
+                    userId: new mongoose.Types.ObjectId(companyId),
+                    isDeleted: 0,
+                    status: 1,
+                    $or: [
+                        { roleCode: "CEO" },
+                        { roleCode: null, roleName: "CEO" }
+                    ]
+                }).select("_id");
+
+                if (ceoRole) {
+                    const ceoUser = await User.findOne({
+                        companyId: new mongoose.Types.ObjectId(companyId),
+                        roleId: ceoRole._id,
+                        userType: UserType.SUPERVISOR,
+                        isDeleted: 0,
+                        isActive: 1
+                    }).select("_id");
+
+                    if (ceoUser) {
+                        // A CEO now exists — re-assign the complaint from company fallback to CEO role
+                        await complain.updateOne(
+                            { _id: complaintDoc._id },
+                            {
+                                $set: {
+                                    assignType: UserType.SUPERVISOR,
+                                    assignToRoleId: ceoRole._id,
+                                    assignToSiteId: null,
+                                    lastReminderAt: null,
+                                },
+                            }
+                        );
+
+                        await addComplainAuditLog({
+                            complainId: complaintDoc._id,
+                            actionBy: { user: null, userType: null },
+                            actionAssign: { user: ceoRole._id, userType: UserType.SUPERVISOR },
+                            assignToRoleId: ceoRole._id,
+                            fromStatus: ComplainReviewStatus.ESCALATED,
+                            toStatus: ComplainReviewStatus.ESCALATED,
+                            action: ComplainHistoryAction.ESCALATED,
+                            assignmentNotes: `Complaint re-assigned to CEO role after CEO user was added to company.`,
+                        });
+
+                        await sendNotification({
+                            senderId: companyId,
+                            recipientId: ceoUser._id.toString(),
+                            notificationType: NotificationType.COMPLAIN_ESCALATED,
+                            complainId: complaintDoc._id.toString(),
+                        });
+                    }
+                }
             }
         }
     } catch (error) {

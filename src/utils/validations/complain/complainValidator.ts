@@ -21,7 +21,7 @@ const complainValidator = (req: Request) =>
       .trim()
       .min(5, req.t("complain.description_min"))
       .max(255, req.t("complain.description_max")),
-    targetRoleId: z
+    assignToRoleId: z
       .string({
         required_error: req.t("complain.target_role_required"),
         invalid_type_error: req.t("complain.target_role_string"),
@@ -102,18 +102,18 @@ const approveComplainValidator = (req: Request) =>
     assignType: z
       .preprocess((val) => (val === "" || val == null ? undefined : Number(val)), z.number().optional())
       .optional(),
-    assignToRoleId: z.string().optional(),
-    assignToSiteId: z.string().optional(),
+    assignTo: z.string().optional(),
     assignToUserIds: z.array(z.string()).optional(),
+    assignmentNotes: z.string().optional(),
   });
 
 const reassignComplainValidator = (req: Request) =>
   z.object({
     complainId: z.string().min(1, req.t("complain.complaint_id_required")),
     assignType: z.preprocess((val) => Number(val), z.number()),
-    assignToRoleId: z.string().optional(),
-    assignToSiteId: z.string().optional(),
+    assignTo: z.string().optional(),
     assignToUserIds: z.array(z.string()).optional(),
+    assignmentNotes: z.string().optional(),
   });
 
 export default {

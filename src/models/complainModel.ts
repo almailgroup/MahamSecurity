@@ -24,6 +24,7 @@ export interface complainModelDoc {
     approvedAt?: Date | null;
     assignedAt?: Date | null;
     lastReminderAt?: Date | null;
+    assignmentNotes?: string | null;
 }
 
 const complainModelSchema = new Schema<complainModelDoc>(
@@ -87,7 +88,7 @@ const complainModelSchema = new Schema<complainModelDoc>(
         lastReminderAt: { type: Date, default: null },
         subject: { type: String, required: true, trim: true },
         description: { type: String, required: true, trim: true },
-        status: { type: Number, enum: ComplainStatus, default: ComplainStatus.IN_PROGRESS },
+        status: { type: Number, enum: ComplainStatus, default: ComplainStatus.PENDING },
         reviewStatus: {
             type: Number,
             default: ComplainReviewStatus.PENDING_REVIEW,
@@ -95,6 +96,7 @@ const complainModelSchema = new Schema<complainModelDoc>(
         },
         isDeleted: { type: Number, default: 0, comment: "0 -> No | 1 -> Yes" },
         reply: { type: String, default: null },
+        assignmentNotes: { type: String, default: null, trim: true },
     },
     { timestamps: true }
 );

@@ -19,6 +19,7 @@ import {
     GUARD_SITE_USER_TYPES,
     isGuardOrSiteTicket,
     getAssignmentRecipients,
+    validateCompanyRoleSupportPermission,
 } from "../utils/helper/supportTicketHelper";
 import { SupportTicketHistoryAction } from "../utils/enum";
 
@@ -130,13 +131,16 @@ const processSupportTicketRemider = async () => {
 
                     let ceoUser = null;
                     if (ceoRole) {
-                        ceoUser = await User.findOne({
-                            companyId: new mongoose.Types.ObjectId(companyId),
-                            roleId: ceoRole._id,
-                            userType: UserType.SUPERVISOR,
-                            isDeleted: 0,
-                            isActive: 1
-                        }).select("_id");
+                        const hasPermission = await validateCompanyRoleSupportPermission(companyId, ceoRole._id.toString());
+                        if (hasPermission) {
+                            ceoUser = await User.findOne({
+                                companyId: new mongoose.Types.ObjectId(companyId),
+                                roleId: ceoRole._id,
+                                userType: UserType.SUPERVISOR,
+                                isDeleted: 0,
+                                isActive: 1
+                            }).select("_id");
+                        }
                     }
 
                     const updateFields: any = {
@@ -144,6 +148,7 @@ const processSupportTicketRemider = async () => {
                         reviewStatus: SupportTicketReviewStatus.ESCALATED,
                         assignedAt: new Date(),
                         lastReminderAt: null,
+                        assignToUserIds: [],
                     };
 
                     let assignedRef: any = null;
@@ -151,6 +156,7 @@ const processSupportTicketRemider = async () => {
                     if (ceoUser) {
                         updateFields.assignType = SupportTicketAssignType.ROLE;
                         updateFields.assignToRoleId = ceoRole._id;
+                        updateFields.assignToSiteId = null;
                         assignedRef = { user: ceoRole._id, userType: UserType.SUPERVISOR };
                     } else {
                         updateFields.assignType = null;
@@ -206,13 +212,15 @@ const processSupportTicketRemider = async () => {
                     }).select("_id");
 
                     if (ceoRole) {
-                        const ceoUser = await User.findOne({
-                            companyId: new mongoose.Types.ObjectId(companyId),
-                            roleId: ceoRole._id,
-                            userType: UserType.SUPERVISOR,
-                            isDeleted: 0,
-                            isActive: 1
-                        }).select("_id");
+                        const hasPermission = await validateCompanyRoleSupportPermission(companyId, ceoRole._id.toString());
+                        if (hasPermission) {
+                            const ceoUser = await User.findOne({
+                                companyId: new mongoose.Types.ObjectId(companyId),
+                                roleId: ceoRole._id,
+                                userType: UserType.SUPERVISOR,
+                                isDeleted: 0,
+                                isActive: 1
+                            }).select("_id");
 
                         if (ceoUser) {
                             // A CEO now exists — re-assign the ticket from company fallback to CEO role
@@ -246,6 +254,7 @@ const processSupportTicketRemider = async () => {
                             });
                         }
                     }
+                    }
                 }
             }
         }
@@ -256,7 +265,7 @@ const processSupportTicketRemider = async () => {
 
 export const initializeSupportTicketRemiderCron = () => {
     cron.schedule(
-        "*/30 * * * *",
+        "* * * * *",
         async () => {
             await processSupportTicketRemider();
         },

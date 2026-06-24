@@ -194,6 +194,7 @@ export enum RolePermissionType {
 }
 
 export enum ComplainStatus {
+  PENDING = 0,
   IN_PROGRESS = 1,
   RESOLVED = 2,
   CLOSED = 3,

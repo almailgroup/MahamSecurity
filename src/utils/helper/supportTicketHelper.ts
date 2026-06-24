@@ -407,28 +407,40 @@ export const POST_APPROVAL_REVIEW_STATUSES = [
 ];
 
 export const buildSupervisorRoleTicketFilter = (
-    roleId: mongoose.Types.ObjectId | string | mongoose.Schema.Types.ObjectId
+    roleId: mongoose.Types.ObjectId | string | mongoose.Schema.Types.ObjectId,
+    isCeo: boolean = false
 ) => ({
     assignToRoleId: new mongoose.Types.ObjectId(String(roleId)),
     assignType: SupportTicketAssignType.ROLE,
-    reviewStatus: { $in: POST_APPROVAL_REVIEW_STATUSES },
+    reviewStatus: {
+        $in: isCeo
+            ? [SupportTicketReviewStatus.APPROVED, SupportTicketReviewStatus.ESCALATED]
+            : [SupportTicketReviewStatus.APPROVED],
+    },
 });
 
 export const buildSupervisorTicketAccessFilter = (
     roleId: mongoose.Types.ObjectId | string | mongoose.Schema.Types.ObjectId,
-    userId: mongoose.Types.ObjectId | string
-) => ({
-    $or: [
-        {
-            ...buildSupervisorRoleTicketFilter(roleId),
-            $or: [{ assignToUserIds: { $size: 0 } }, { assignToUserIds: { $exists: false } }],
-        },
-        {
-            assignToUserIds: new mongoose.Types.ObjectId(String(userId)),
-            reviewStatus: { $in: POST_APPROVAL_REVIEW_STATUSES },
-        },
-    ],
-});
+    userId: mongoose.Types.ObjectId | string,
+    isCeo: boolean = false
+) => {
+    const statuses = isCeo
+        ? [SupportTicketReviewStatus.APPROVED, SupportTicketReviewStatus.ESCALATED]
+        : [SupportTicketReviewStatus.APPROVED];
+
+    return {
+        $or: [
+            {
+                ...buildSupervisorRoleTicketFilter(roleId, isCeo),
+                $or: [{ assignToUserIds: { $size: 0 } }, { assignToUserIds: { $exists: false } }],
+            },
+            {
+                assignToUserIds: new mongoose.Types.ObjectId(String(userId)),
+                reviewStatus: { $in: statuses },
+            },
+        ],
+    };
+};
 
 export const supervisorHasRoleAccessToTicket = (
     ticket: {
@@ -514,6 +526,10 @@ export const applyTicketAssignment = async (params: {
         lastReminderAt: null,
         escalatedAt: null,
     };
+
+    if (params.isApprove) {
+        updatePayload.approvedAt = new Date();
+    }
 
     let actionAssign: SupportTicketAuditUserRef = { user: null, userType: null };
     let assignToUserIds: mongoose.Types.ObjectId[] = [];

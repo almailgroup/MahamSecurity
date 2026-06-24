@@ -32,6 +32,7 @@ export const addComplainAuditLog = async (params: {
   toStatus: number;
   action: ComplainHistoryAction;
   reply?: string | null;
+  assignmentNotes?: string | null;
 }) => {
   const complainObjectId = new mongoose.Types.ObjectId(String(params.complainId));
 
@@ -61,6 +62,7 @@ export const addComplainAuditLog = async (params: {
     toStatus: params.toStatus,
     action: params.action,
     reply: trimmedReply,
+    assignmentNotes: params.assignmentNotes ?? null,
     createdAt: new Date(),
   };
 

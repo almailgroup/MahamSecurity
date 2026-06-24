@@ -26,6 +26,7 @@ export type ComplainAssignmentParams = {
     assignToRoleId?: string | null;
     assignToSiteId?: string | null;
     assignToUserIds?: string[];
+    assignmentNotes?: string | null;
 };
 
 const roleHasComplainPermission = (permissionNames: string[]) =>
@@ -171,6 +172,7 @@ export const isCompanyComplainViewOnly = (complainDoc: {
     assignToSiteId?: mongoose.Types.ObjectId | string | null;
 }) => {
     const reviewStatus = complainDoc.reviewStatus ?? ComplainReviewStatus.PENDING_REVIEW;
+    if (reviewStatus === ComplainReviewStatus.PENDING_REVIEW) return true;
     if (reviewStatus === ComplainReviewStatus.APPROVED) return true;
     if (reviewStatus === ComplainReviewStatus.ESCALATED && hasComplainAssignment(complainDoc)) return true;
     return false;
@@ -455,6 +457,7 @@ export const applyComplainAssignment = async (params: {
         lastReminderAt: null,
         reviewStatus: params.toReviewStatus,
         escalatedAt: params.isReassign ? null : undefined,
+        assignmentNotes: assignment.assignmentNotes ?? null,
     };
 
     if (params.toReviewStatus === ComplainReviewStatus.APPROVED) {
@@ -526,6 +529,7 @@ export const applyComplainAssignment = async (params: {
         fromStatus: params.fromReviewStatus,
         toStatus: params.toReviewStatus,
         action: historyAction,
+        assignmentNotes: assignment.assignmentNotes ?? null,
     });
 
     return getComplainAssignmentRecipients({
