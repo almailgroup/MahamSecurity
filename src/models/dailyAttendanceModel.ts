@@ -1,6 +1,6 @@
 import mongoose, { Schema, Document, model } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
-import { DailyAttendanceStatus, DailyAttendanceType } from "../utils/enum";
+import { DailyAttendanceStatus, DailyAttendanceType, AttendanceRejectionActionType, ManualEntryActionType, LeaveDurationType, LeaveType } from "../utils/enum";
 import moment from "moment";
 import { getAutoAttendanceStatus } from "../utils/helper/dailyAttendanceHelper";
 
@@ -9,18 +9,35 @@ interface IDailyAttendanceDocument extends Document {
 }
 
 export interface IDailyAttendance extends IDailyAttendanceDocument {
-  guardId: mongoose.ObjectId;
-  companyId: mongoose.ObjectId;
+  guardId: mongoose.Types.ObjectId;
+  companyId: mongoose.Types.ObjectId;
   date: Date;
   status: DailyAttendanceStatus;
   autoAttendanceStatus: DailyAttendanceStatus;
   type: DailyAttendanceType;
-  attendanceIds: mongoose.ObjectId[]; // Array of attendance IDs for the day
-  leaveId?: mongoose.ObjectId;
-  holidayId?: mongoose.ObjectId;
-  scheduleId?: mongoose.ObjectId;
-  availabilityId?: mongoose.ObjectId;
+  attendanceIds: mongoose.Types.ObjectId[]; // Array of attendance IDs for the day
+  leaveId?: mongoose.Types.ObjectId;
+  /** True when leave applies to this day. */
+  hasLeaveApplied?: boolean;
+  /** First half, second half, or full day. */
+  leaveDurationType?: LeaveDurationType | null;
+  /** Paid, unpaid, comp-off, or floater (from leave record). */
+  leaveType?: LeaveType | null;
+  holidayId?: mongoose.Types.ObjectId;
+  scheduleId?: mongoose.Types.ObjectId;
+  availabilityId?: mongoose.Types.ObjectId;
   notes?: string;
+  /** True when late/early approval was rejected with a guard action on this day. */
+  hasApprovalRejection?: boolean;
+  /** AttendanceRejectionActionType when hasApprovalRejection is true. */
+  approvalRejectionActionType?: AttendanceRejectionActionType | null;
+  /** True when a manual entry action was applied for this day (takes priority over approval rejection). */
+  hasManualEntryAction?: boolean;
+  manualEntryActionType?: ManualEntryActionType | null;
+  manualEntryPenaltyAmount?: number | null;
+  manualEntryRequestId?: mongoose.Types.ObjectId | null;
+  manualEntryAppliedBy?: mongoose.Types.ObjectId | null;
+  manualEntryAppliedAt?: Date | null;
   grossMinutes: number;
   effectiveMinutes: number;
   isActive: number;
@@ -71,6 +88,20 @@ const dailyAttendanceSchema = new Schema<IDailyAttendance>(
       type: mongoose.Schema.Types.ObjectId,
       ref: AppStatic.modelConstants.LeaveModel,
     },
+    hasLeaveApplied: {
+      type: Boolean,
+      default: false,
+    },
+    leaveDurationType: {
+      type: Number,
+      enum: LeaveDurationType,
+      default: null,
+    },
+    leaveType: {
+      type: Number,
+      enum: LeaveType,
+      default: null,
+    },
     holidayId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: AppStatic.modelConstants.HolidaySettingModal,
@@ -85,6 +116,41 @@ const dailyAttendanceSchema = new Schema<IDailyAttendance>(
     },
     notes: {
       type: String,
+    },
+    hasApprovalRejection: {
+      type: Boolean,
+      default: false,
+    },
+    approvalRejectionActionType: {
+      type: Number,
+      default: null,
+    },
+    hasManualEntryAction: {
+      type: Boolean,
+      default: false,
+    },
+    manualEntryActionType: {
+      type: Number,
+      enum: ManualEntryActionType,
+      default: null,
+    },
+    manualEntryPenaltyAmount: {
+      type: Number,
+      default: null,
+    },
+    manualEntryRequestId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: AppStatic.modelConstants.ManualEntryRequestModel,
+      default: null,
+    },
+    manualEntryAppliedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: AppStatic.modelConstants.UserModel,
+      default: null,
+    },
+    manualEntryAppliedAt: {
+      type: Date,
+      default: null,
     },
     grossMinutes: {
       type: Number,
@@ -159,6 +225,22 @@ dailyAttendanceSchema.methods.calculateAndUpdateHours = async function (): Promi
       }
     }
 
+    if (
+      this.hasManualEntryAction &&
+      this.manualEntryActionType === ManualEntryActionType.ABSENT
+    ) {
+      return;
+    }
+
+    if (
+      this.hasManualEntryAction &&
+      this.manualEntryActionType === ManualEntryActionType.HALF_DAY &&
+      this.grossMinutes > 0
+    ) {
+      this.effectiveMinutes = Math.round(this.grossMinutes / 2);
+      return;
+    }
+
     // Calculate effective minutes from attendances
     if (this.attendanceIds && this.attendanceIds.length > 0) {
       const attendances = await mongoose.model(AppStatic.modelConstants.AttendanceModel).find({
@@ -181,7 +263,7 @@ dailyAttendanceSchema.methods.calculateAndUpdateHours = async function (): Promi
       }
 
       this.effectiveMinutes = Math.max(0, totalEffectiveMinutes);
-      if (this.effectiveMinutes == 0) {
+      if (this.effectiveMinutes == 0 && !this.hasManualEntryAction) {
         const { autoAttendanceStatus } = await getAutoAttendanceStatus(
           this.guardId,
           this.companyId,

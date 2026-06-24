@@ -1284,5 +1284,32 @@
     "Qr_code_fetched": "QR-Code erfolgreich abgerufen.",
     "Qr_code_regenerated": "QR-Code erfolgreich neu generiert.",
     "Qr_checkin_successful": "QR-Check-in erfolgreich."
+  },
+  "incident": {
+    "Incident_created_successfully": "Vorfallbericht erfolgreich erstellt.",
+    "Incident_updated_successfully": "Vorfallbericht erfolgreich aktualisiert.",
+    "Incident_deleted_successfully": "Vorfallbericht erfolgreich gelöscht.",
+    "Incident_not_found": "Vorfallbericht nicht gefunden.",
+    "Incident_list_fetched": "Vorfallberichte erfolgreich abgerufen.",
+    "Incident_report_id_required": "Vorfallbericht-ID ist erforderlich.",
+    "Action_required": "Aktion ist erforderlich.",
+    "Action_invalid": "Ungültige Aktion.",
+    "Action_cannot_be_pending": "Aktion darf nicht ausstehend sein.",
+    "Response_required": "Antwort ist erforderlich.",
+    "Response_min_length": "Antwort ist zu kurz.",
+    "At_least_one_field_required": "Mindestens ein Feld ist zum Aktualisieren erforderlich.",
+    "Company_response_already_exists": "Unternehmensantwort existiert bereits. Bitte Update-API verwenden.",
+    "Company_response_not_found": "Unternehmensantwort nicht gefunden. Bitte zuerst eine Antwort hinzufügen.",
+    "Company_response_added_successfully": "Unternehmensantwort erfolgreich hinzugefügt.",
+    "Company_response_updated_successfully": "Unternehmensantwort erfolgreich aktualisiert.",
+    "Site_response_already_exists": "Standortantwort existiert bereits. Bitte Update-API verwenden.",
+    "Site_response_not_found": "Standortantwort nicht gefunden. Bitte zuerst eine Antwort hinzufügen.",
+    "Site_response_added_successfully": "Standortantwort erfolgreich hinzugefügt.",
+    "Site_response_updated_successfully": "Standortantwort erfolgreich aktualisiert.",
+    "Incident_create_in_progress": "Die Erstellung des Vorfallberichts laeuft bereits. Bitte versuchen Sie es erneut.",
+    "Incident_closed_by_company": "Dieser Vorfallbericht wurde von der Firma geschlossen. Es koennen keine weiteren Antworten hinzugefuegt oder bearbeitet werden.",
+    "Invalid_incident_report_id":"Ungültige ID des Vorfallberichts",
+    "Incident_cannot_be_deleted_after_action_taken":"Vorfall kann nach Durchführung einer Maßnahme nicht gelöscht werden.",
+    "Incident_cannot_be_updated_after_action_taken":"Vorfall kann nach Durchführung einer Maßnahme nicht mehr aktualisiert werden."
   }
 }

@@ -1,7 +1,6 @@
 import mongoose, { Schema, model } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
 import { NotificationType, UserType } from "../utils/enum";
-
 export interface INotification {
   userId: String;
   senderId: String;
@@ -31,8 +30,12 @@ export interface INotification {
   siteId?: string | mongoose.ObjectId;
   sosId?: string | mongoose.ObjectId;
   profileRequestId?: string | mongoose.ObjectId;
+  incidentReportId?: string | mongoose.ObjectId;
+  guardId?: string | mongoose.ObjectId;
+  manualEntryRequestId?: string | mongoose.ObjectId;
   taskStatus?: number;
   complainStatus?: number;
+  rejectionReason?: String;
   isRead?: Boolean;
 }
 
@@ -88,11 +91,26 @@ const notificationSchema = new Schema<INotification>(
       type: mongoose.Types.ObjectId,
       ref: AppStatic.modelConstants.ProfileUpdateRequestModel,
     },
+    incidentReportId: {
+      type: mongoose.Types.ObjectId,
+      ref: AppStatic.modelConstants.IncidentReportModel,
+    },
+    guardId: {
+      type: mongoose.Types.ObjectId,
+      ref: AppStatic.modelConstants.UserModel,
+    },
+    manualEntryRequestId: {
+      type: mongoose.Types.ObjectId,
+      ref: AppStatic.modelConstants.ManualEntryRequestModel,
+    },
     taskStatus: {
       type: Number,
     },
     complainStatus: {
       type: Number,
+    },
+    rejectionReason: {
+      type: String,
     },
     notificationType: {
       type: Number,
@@ -132,6 +150,7 @@ const notificationSchema = new Schema<INotification>(
   {
     timestamps: true,
   }
+  
 );
 notificationSchema.index({ location: "2dsphere" });
 

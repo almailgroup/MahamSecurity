@@ -53,8 +53,16 @@ export interface attendanceModelDoc {
         longitude: number;
         capturedAt: Date;
     };
+    checkOutSelfieVerifications?: {
+        imageUrl: string;
+        latitude: number;
+        longitude: number;
+        capturedAt: Date;
+    };
     selfieReminderSentAt?: Date | null;
     selfieAbsentMarkedAt?: Date | null;
+    checkInApprovalStatus?: number | null;
+    checkOutApprovalStatus?: number | null;
     isDeleted: number;
 }
 
@@ -186,11 +194,33 @@ const attendanceModelSchema = new Schema<attendanceModelDoc>(
                 type: Date,
             },
         },
+        checkOutSelfieVerifications: {
+            imageUrl: {
+                type: String,
+            },
+            latitude: {
+                type: Number,
+            },
+            longitude: {
+                type: Number,
+            },
+            capturedAt: {
+                type: Date,
+            },
+        },
         selfieReminderSentAt: {
             type: Date,
         },
         selfieAbsentMarkedAt: {
             type: Date,
+        },
+        checkInApprovalStatus: {
+            type: Number,
+            default: null,
+        },
+        checkOutApprovalStatus: {
+            type: Number,
+            default: null,
         },
         isDeleted: {
             type: Number,

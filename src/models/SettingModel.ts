@@ -8,7 +8,9 @@ export interface Setting extends Document {
     isDeleted: number;
     selfieReminderInterval: number;
     lateCheckInTime: number;
+    earlyCheckInTime: number;
     earlyCheckOutTime: number;
+    autoCheckoutAfterShiftMinutes: number;
     profileUpdateThreshold: number;
     supportTicketReminderInterval: number;
     supportTicketEscalationInterval: number;
@@ -38,9 +40,17 @@ const SettingSchema: Schema = new Schema(
             type: Number,
             default: 15,
         },
+        earlyCheckInTime: {
+            type: Number,
+            default: 30,
+        },
         earlyCheckOutTime: {
             type: Number,
             default: 15,
+        },
+        autoCheckoutAfterShiftMinutes: {
+            type: Number,
+            default: 120,
         },
         profileUpdateThreshold: {
             type: Number,

@@ -5,7 +5,8 @@
   "main": "index.ts",
   "scripts": {
     "start": "cross-env tsx watch src/server.ts",
-    "start:prod": "cross-env tsx src/server.ts"
+    "start:prod": "cross-env tsx src/server.ts",
+    "build": "tsc -b"
   },
   "keywords": [],
   "author": "",

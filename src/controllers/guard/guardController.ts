@@ -51,6 +51,7 @@ import faceRecognitionService from "../../services/faceRecognitionService";
 import { acquireLock, releaseLock } from "../../utils/redisLock";
 import { Mongoose } from "mongoose";
 import { requiresCivilIdExpiryDate } from "../../utils/validations/common/commonValidator";
+import AppStatic from "../../utils/common/AppStatic";
 
 const CLEARED_SITE_FILTER_VALUES = new Set(["", "all", "null", "undefined", "none"]);
 
@@ -132,6 +133,7 @@ async function createGuard(req: Request, res: Response) {
       qualification,
       experience,
       siteId,
+      leavePolicyId,
       selfieReminderInterval,
       weekOffDays,
       // Present address location IDs
@@ -275,6 +277,7 @@ async function createGuard(req: Request, res: Response) {
       qualification: qualification?.trim() || undefined,
       experience: experience !== undefined && experience !== null && experience !== "" ? Number(experience) : undefined,
       siteId: siteId || null,
+      leavePolicyId: leavePolicyId || null,
       selfieReminderInterval: resolvedSelfieReminderInterval,
       weekOffDays: normalizeWeekOffDays(weekOffDays),
     };
@@ -290,8 +293,6 @@ async function createGuard(req: Request, res: Response) {
       basicWage: 0,
       grossWage: 0,
       netWage: 0,
-      hourlyWage: 0,
-      overTimeWage: 0,
       pfContribution: 0,
       pfContributionType: 2, // 1=percentage, 2=fixed
       bankDetails: {
@@ -822,6 +823,16 @@ async function getGuardById(req: Request, res: Response) {
 
       {
         $lookup: {
+          from: AppStatic.modelConstants.CompanyLeavePolicyModel,
+          localField: "guard.leavePolicyId",
+          foreignField: "_id",
+          as: "leavePolicyDetails",
+        },
+      },
+      { $unwind: { path: "$leavePolicyDetails", preserveNullAndEmptyArrays: true } },
+
+      {
+        $lookup: {
           from: "weekoffplans",
           localField: "guard._id",
           foreignField: "guard",
@@ -896,6 +907,7 @@ async function getGuardById(req: Request, res: Response) {
             qualification: "$guard.qualification",
             experience: "$guard.experience",
             siteId: "$guard.siteId",
+            leavePolicyId: "$guard.leavePolicyId",
             selfieReminderInterval: "$guard.selfieReminderInterval",
             weekOffDays: "$guard.weekOffDays",
           },
@@ -905,6 +917,10 @@ async function getGuardById(req: Request, res: Response) {
           },
           guardDocuments: 1,
           siteDetails: 1,
+          leavePolicyDetails: {
+            _id: "$leavePolicyDetails._id",
+            policyName: "$leavePolicyDetails.policyName",
+          },
           // Present address location IDs stored on guard document
           presentAddressCountryId: "$guard.presentAddressCountryId",
           presentAddressStateId: "$guard.presentAddressStateId",
@@ -1015,6 +1031,7 @@ async function updateGuard(req: Request, res: Response) {
       qualification,
       experience,
       siteId,
+      leavePolicyId,
       selfieReminderInterval,
       weekOffDays,
       presentAddressCountryId,
@@ -1134,6 +1151,7 @@ async function updateGuard(req: Request, res: Response) {
           : null;
     }
     if (siteId !== undefined) guardUpdateData.siteId = siteId || null;
+    if (leavePolicyId !== undefined) guardUpdateData.leavePolicyId = leavePolicyId || null;
 
     if (guardNumber !== undefined && guardNumber !== null && String(guardNumber).trim() !== "") {
       const trimmedGuardNumber = String(guardNumber).trim();
@@ -1174,8 +1192,6 @@ async function updateGuard(req: Request, res: Response) {
             basicWage: 0,
             grossWage: 0,
             netWage: 0,
-            hourlyWage: 0,
-            overTimeWage: 0,
             pfContribution: 0,
             pfContributionType: 2,
             bankDetails: {
@@ -1379,7 +1395,7 @@ function normalizePresentAddressFields(
 function resolvePresentAddress(
   body: Record<string, unknown>
 ): GuardPresentAddressPayload | null | undefined {
-  
+
   if (body.presentAddress === undefined) return undefined;
 
   const nested = body.presentAddress;
