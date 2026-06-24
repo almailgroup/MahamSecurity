@@ -123,6 +123,8 @@ const ADMIN_API_URL = {
    getCompanyLeaveTypes: path(BASE_URL, "/company-leave-policy/company-get-leave-types"),
    updateCompanyLeaveTypeStatus: path(BASE_URL, "/company-leave-policy/company-update-leave-type-status"),
    checkCompanyLeaveYearType: path(BASE_URL, "/company-leave-policy/company-check-leave-year-type"),
+   updateCompanyLeaveType: path(BASE_URL, "/company-leave-policy/company-update-leave-type"),
+   addCompanyLeaveType: path(BASE_URL, "/company-leave-policy/company-add-leave-type"),
 
    // holiday setting
    holidaySetting: path(BASE_URL, "/holiday-setting/add-holiday-setting"),
