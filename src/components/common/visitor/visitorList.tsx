@@ -20,7 +20,7 @@ import VisitorModel from "@/modals/visitorModel";
 import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
-import { convertToArabicNumerals, convertToEnglishNumerals } from "@/utils/numeralUtils";
+import { convertToEnglishNumerals, formatTableRowIndex } from "@/utils/numeralUtils";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import momentTz from "moment-timezone";
 
@@ -177,7 +177,7 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
       accessorKey: "id",
       header: t("general_module.id"),
       cell: ({ row }) => (
-        <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
+        <div>{formatTableRowIndex(row.index, limit, currentPage, lng)}</div>
       ),
     },
     {

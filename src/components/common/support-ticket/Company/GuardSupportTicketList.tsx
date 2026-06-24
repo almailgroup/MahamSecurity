@@ -21,6 +21,7 @@ import { convertToArabicNumerals } from "@/utils/numeralUtils";
 import ApproveTicketModal from "@/modals/ApproveTicketModal";
 import { getTicketAssignedToLabel, getTicketAssignmentNotesLabel, REVIEW_STATUS_LABELS } from "@/helpers/supportTicketHelper";
 import SupportTicketHistoryModal from "@/modals/SupportTicketHistoryModal";
+import { formatTableRowIndex } from "@/utils/numeralUtils";
 
 const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const [searchText, setSearchText] = useState("");
@@ -95,7 +96,7 @@ const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
             accessorKey: "id",
             header: t("general_module.id"),
             cell: ({ row }) => (
-                <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
+                <div>{formatTableRowIndex(row.index, limit, currentPage, lng)}</div>
             ),
         },
         {

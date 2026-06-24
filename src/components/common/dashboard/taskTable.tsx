@@ -8,7 +8,7 @@ import { DataTable } from "../tables/DataTable";
 import { Badge } from "@/components/ui/badge";
 import { handleApiError } from "@/lib/validation";
 import moment from "moment";
-import { convertToArabicNumerals } from "@/utils/numeralUtils";
+import { formatTableRowIndex } from "@/utils/numeralUtils";
 
 type Sites = {
     _id: string;
@@ -72,7 +72,7 @@ const TaskTable = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
             accessorKey: "id",
             header: t("general_module.id"),
             cell: ({ row }) => (
-                <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
+                <div>{formatTableRowIndex(row.index, limit, currentPage, lng)}</div>
             ),
         },
         {

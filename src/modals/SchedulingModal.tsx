@@ -10,7 +10,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { sitesList } from "@/actions/siteAction";
-import "react-time-picker/dist/TimePicker.css";
 import { shiftingList } from "@/actions/shiftingAction";
 import { schedulingEditValidationSchema, schedulingValidationSchema } from "@/validation/validations";
 import {
@@ -108,7 +107,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
 
    const isSiteSelectDisabled = isScheduleCurrentlyRunning;
 
-   const schema = editData ? schedulingEditValidationSchema(t) : schedulingValidationSchema(t);
+   const schema = editData ? schedulingEditValidationSchema(t) : schedulingValidationSchema(t, companyTimezone);
 
    const {
       data: siteData,
@@ -319,13 +318,10 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
       setFieldValue("fromDate", dateString);
       setFieldError("fromDate", ""); // Clear error when date is selected or cleared
 
-      // Clear toDate if fromDate is changed and toDate exists
+      // Clear toDate when it falls before the new from date or before today
       if (values.toDate && date) {
-         const toDate = new Date(values.toDate);
-         const fromDate = new Date(date);
-
-         // If fromDate is after toDate, clear toDate
-         if (fromDate > toDate) {
+         const toDate = parseLocalYYYYMMDD(values.toDate);
+         if (toDate && (date > toDate || toDate < todayInCompanyTz)) {
             setFieldValue("toDate", "");
             setFieldError("toDate", "");
          }

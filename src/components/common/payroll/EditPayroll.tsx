@@ -67,6 +67,7 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
             accountHolderName: payrollData?.bankDetails?.accountHolderName || "",
             bankName: payrollData?.bankDetails?.bankName || "",
             swiftCode: payrollData?.bankDetails?.swiftCode || "",
+            effectedDate: payrollData?.effectedDate ? new Date(payrollData.effectedDate).toISOString().substring(0, 7) : "",
             attachments: [],
             removeDocument: [],
         },
@@ -306,42 +307,20 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                                         </div>
 
                                         <div>
-                                            <label htmlFor="hourlyWage" className="block text-md mb-2">
-                                                {t("payroll.hourlywage")}
+                                            <label htmlFor="effectedDate" className="block text-md mb-2">
+                                                {t("payroll.effectedDate") || "Effective Date"}
+                                                <span className="text-red-600">*</span>
                                             </label>
                                             <Input
-                                                id="hourlyWage"
-                                                type="number"
-                                                placeholder={t("payroll.enter_hourlywage")}
-                                                onKeyDown={preventPlusMinus}
-                                                onInput={limitToTwoDecimalPlaces}
-                                                {...getFieldProps("hourlyWage")}
+                                                id="effectedDate"
+                                                type="month"
+                                                min={(() => {
+                                                    const d = new Date();
+                                                    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+                                                })()}
+                                                {...getFieldProps("effectedDate")}
                                             />
-                                            <ErrorMessage
-                                                name="hourlyWage"
-                                                component="span"
-                                                className="pt-1 text-red-500 text-sm"
-                                            />
-                                        </div>
-
-                                        <div>
-                                            <label htmlFor="overTimeWage" className="block text-sm mb-2">
-                                                {t("payroll.overTimewage")} (HourlyWage Multiplier for overtime, e.g., 1.5 means
-                                                150%)
-                                            </label>
-                                            <Input
-                                                id="overTimeWage"
-                                                type="number"
-                                                placeholder={t("payroll.enter_overTimewage")}
-                                                onKeyDown={preventPlusMinus}
-                                                onInput={limitToTwoDecimalPlaces}
-                                                {...getFieldProps("overTimeWage")}
-                                            />
-                                            <ErrorMessage
-                                                name="overTimeWage"
-                                                component="span"
-                                                className="pt-1 text-red-500 text-sm"
-                                            />
+                                            <ErrorMessage name="effectedDate" component="span" className="pt-1 text-red-500 text-sm" />
                                         </div>
 
                                         <div>

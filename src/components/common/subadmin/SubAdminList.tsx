@@ -19,7 +19,7 @@ import { deleteSubadmin, subadminList, SubadminPayload, updateSubadminStatus } f
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { UserType } from "@/actions/clientCommon";
-import { convertToArabicNumerals } from "@/utils/numeralUtils";
+import { formatTableRowIndex } from "@/utils/numeralUtils";
 
 const SubadminList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
     const [searchText, setSearchText] = useState("");
@@ -186,7 +186,7 @@ const SubadminList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
             accessorKey: "id",
             header: t("general_module.id"),
             cell: ({ row }) => (
-                <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
+                <div>{formatTableRowIndex(row.index, limit, currentPage, lng)}</div>
             ),
         },
         {

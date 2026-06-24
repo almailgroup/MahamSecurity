@@ -1,4 +1,5 @@
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
+console.log("API Base URL:", BASE_URL);
 
 function path(root: any, sublink: any) {
    return `${root}${sublink}`;
@@ -113,8 +114,17 @@ const ADMIN_API_URL = {
    updateInstructionStatus: path(BASE_URL, "/instruction/update-instruction-status"),
 
    // leave-policy
-   listLeavePolicy: path(BASE_URL, "/leave-policy/get-leave-policy"),
-   addLeavePolicy: path(BASE_URL, "/leave-policy/add-leave-policy"),
+   listLeavePolicy: path(BASE_URL, "/leave-policy/get-leave-policy1"),
+   addLeavePolicy: path(BASE_URL, "/leave-policy/add-leave-policy1"),
+
+   // company leave policy
+   addCompanyLeavePolicy: path(BASE_URL, "/company-leave-policy/company-add-leave-policy"),
+   getCompanyLeavePolicies: path(BASE_URL, "/company-leave-policy/company-get-leave-policies"),
+   getCompanyLeaveTypes: path(BASE_URL, "/company-leave-policy/company-get-leave-types"),
+   updateCompanyLeaveTypeStatus: path(BASE_URL, "/company-leave-policy/company-update-leave-type-status"),
+   checkCompanyLeaveYearType: path(BASE_URL, "/company-leave-policy/company-check-leave-year-type"),
+   updateCompanyLeaveType: path(BASE_URL, "/company-leave-policy/company-update-leave-type"),
+   addCompanyLeaveType: path(BASE_URL, "/company-leave-policy/company-add-leave-type"),
 
    // holiday setting
    holidaySetting: path(BASE_URL, "/holiday-setting/add-holiday-setting"),
@@ -145,7 +155,18 @@ const ADMIN_API_URL = {
    attendanceList: path(BASE_URL, "/attendance/daily-attendance/list"),
    manualAttendanceUpdate: path(BASE_URL, "/attendance/manual/update"),
    manualAttendanceCreate: path(BASE_URL, "/attendance/manual/create"),
+   manualAttendanceTimes: path(BASE_URL, "/attendance/manual/times"),
    deleteAttendance: path(BASE_URL, "/attendance/delete_attendance"),
+   attendanceApprovalList: path(BASE_URL, "/attendance/approval/list"),
+   attendanceApprovalDetail: path(BASE_URL, "/attendance/approval/detail"),
+   attendanceApprovalApprove: path(BASE_URL, "/attendance/approval/approve"),
+   attendanceApprovalReject: path(BASE_URL, "/attendance/approval/reject"),
+   manualEntryList: path(BASE_URL, "/attendance/manual/list"),
+   manualEntryDetail: path(BASE_URL, "/attendance/manual/detail"),
+   manualEntryShiftContext: path(BASE_URL, "/attendance/manual/shift-context"),
+   manualEntryApprove: path(BASE_URL, "/attendance/manual/approve"),
+   manualEntryReject: path(BASE_URL, "/attendance/manual/reject"),
+   manualEntryCancel: path(BASE_URL, "/attendance/manual/cancel"),
 
    // PayRoll Module
    payrollList: path(BASE_URL, "/payroll/payroll-setting/list"),
@@ -164,6 +185,7 @@ const ADMIN_API_URL = {
    sendPayslipByEmail: path(BASE_URL, "/payroll/send-payslip-email"),
    updateBonusOvertime: path(BASE_URL, "/payroll/update-overtime-bonus"),
    updateSalary: path(BASE_URL, "/payroll/update-salary"),
+   calculateSalary: path(BASE_URL, "/payroll/calculate-salary"),
 
    // Task Module
    taskList: path(BASE_URL, "/task/get-task"),
@@ -246,6 +268,17 @@ const ADMIN_API_URL = {
 
    // Notes Module
    companyGetNotesList: path(BASE_URL, "/note/company-get-notes"),
+
+   // Incident Report Module
+   listIncidentReports: path(BASE_URL, "/incident-report/list-incident-reports"),
+   createIncidentReport: path(BASE_URL, "/incident-report/create-incident-report"),
+   addIncidentReport: path(BASE_URL, "/incident-report/add-incident-report"),
+   updateIncidentReport: path(BASE_URL, "/incident-report/update-incident-report"),
+   deleteIncidentReport: path(BASE_URL, "/incident-report/delete-incident-report"),
+   addSiteIncidentReportResponse: path(BASE_URL, "/incident-report/add-site-incident-response"),
+   addCompanyIncidentReportResponse: path(BASE_URL, "/incident-report/add-company-incident-response"),
+   updateSiteIncidentReportResponse: path(BASE_URL, "/incident-report/update-site-incident-response"),
+   updateCompanyIncidentReportResponse: path(BASE_URL, "/incident-report/update-company-incident-response"),
 };
 
 export { ADMIN_API_URL, AUTH_API_URL };

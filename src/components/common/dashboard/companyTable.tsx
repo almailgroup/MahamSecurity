@@ -9,7 +9,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
 import { Badge } from "@/components/ui/badge";
 import { handleApiError } from "@/lib/validation";
-import { convertToArabicNumerals } from "@/utils/numeralUtils";
+import { formatTableRowIndex } from "@/utils/numeralUtils";
 
 type Company = {
     _id: string;
@@ -73,7 +73,7 @@ const CompanyTable = ({ t, tableClass, lng }: CompanyTableProps) => {
             accessorKey: "id",
             header: t("company_module.id"),
             cell: ({ row }) => (
-                <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
+                <div>{formatTableRowIndex(row.index, limit, currentPage, lng)}</div>
             ),
         },
         {

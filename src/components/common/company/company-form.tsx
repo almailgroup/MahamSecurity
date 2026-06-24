@@ -27,7 +27,7 @@ import { useRouter } from "next/navigation";
 import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
-import { convertToArabicNumerals } from "@/utils/numeralUtils";
+import { formatTableRowIndex } from "@/utils/numeralUtils";
 
 type Company = {
     _id: string;
@@ -245,7 +245,7 @@ const CompanyList = ({ t, webUser, lng }: { t: (key: string) => string; webUser:
             accessorKey: "id",
             header: t("company_module.id"),
             cell: ({ row }) => (
-                <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
+                <div>{formatTableRowIndex(row.index, limit, currentPage, lng)}</div>
             ),
         },
         {

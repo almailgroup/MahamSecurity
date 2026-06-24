@@ -32,7 +32,7 @@ import {
 } from "@/helpers/complainHelper";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
-import { convertToArabicNumerals } from "@/utils/numeralUtils";
+import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 
 type ComplainListProps = {
@@ -308,7 +308,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
             accessorKey: "id",
             header: t("general_module.id"),
             cell: ({ row }) => (
-                <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
+                <div>{formatTableRowIndex(row.index, limit, currentPage, lng)}</div>
             ),
         },
         ...(adminData?.userType !== UserType.SITES || complainType === ComplainType.GUARD

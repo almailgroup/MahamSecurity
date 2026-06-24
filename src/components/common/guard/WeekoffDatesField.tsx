@@ -18,7 +18,7 @@ import {
   sortWeekoffDateValues,
   toWeekoffApiDateString,
 } from "@/lib/weekoffDates";
-import { convertToArabicNumerals } from "@/utils/numeralUtils";
+import { formatLocalizedNumber } from "@/utils/numeralUtils";
 import { cn } from "@/lib/utils";
 import {
   GUARD_PAIRED_FIELD_CONTROL_CLASS,
@@ -231,7 +231,7 @@ export function WeekoffDatesField({
                 className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-[22px] font-bold tracking-tight text-center"
                 dir="ltr"
               >
-                {lng === "ar" ? convertToArabicNumerals(String(displayYear), "ar") : displayYear}
+                {formatLocalizedNumber(displayYear, lng)}
               </div>
               <Button
                 type="button"
@@ -285,9 +285,7 @@ export function WeekoffDatesField({
                               : "text-foreground hover:bg-transparent"
                           )}
                         >
-                          {lng === "ar"
-                            ? convertToArabicNumerals(String(cell.day), "ar")
-                            : cell.day}
+                          {formatLocalizedNumber(cell.day, lng)}
                         </button>
                       ) : (
                         <span key={`pad-${monthIndex}-${idx}`} className="max-h-8" />

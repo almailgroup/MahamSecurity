@@ -6,7 +6,9 @@ import { X } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { formatTime } from "@/components/common/NotificationDropdown";
-import { NotificationType, UserType } from "@/actions/clientCommon";
+import { NotificationType, UserType, resolveNotificationType } from "@/actions/clientCommon";
+import { getNotificationDescription } from "@/helpers/notificationMessageHelper";
+import { useAuthStore } from "@/hooks/useAuthStore";
 
 const taskStatusMap: Record<number, string> = {
    1: "Pending",
@@ -18,11 +20,14 @@ interface Props {
    open: boolean;
    close: () => void;
    notificationData: any | null;
-   t: (key: string) => string;
+   t: (key: string, options?: any) => string;
 }
 
 const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) => {
+   const useStore = useAuthStore();
+   const { adminData } = useStore();
    // console.log({ notificationData });
+   const notificationType = resolveNotificationType(notificationData?.notificationType);
    const statusCode = notificationData?.taskStatus || notificationData?.scheduledTask?.status;
    const statusText = taskStatusMap[statusCode] || "Updated";
 
@@ -55,6 +60,24 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
       2: t("leave_type.unpaid"),
       3: t("leave_type.comp_offs"),
       4: t("leave_type.floater"),
+   };
+
+   const getIncidentReportData = () =>
+      notificationData?.incidentReports ||
+      notificationData?.incidentReportDetails ||
+      notificationData?.incidentReport ||
+      null;
+
+   const getIncidentReportStatusLabel = (status?: string | number) => {
+      const normalized = String(status ?? "").toLowerCase();
+      const statusMap: Record<string, string> = {
+         pending: t("incident_report.status_pending"),
+         open: t("incident_report.status_open"),
+         underinvestigation: t("incident_report.status_under_investigation"),
+         close: t("incident_report.status_close"),
+      };
+
+      return statusMap[normalized] || status || "-";
    };
 
    const renderSOSContent = () => (
@@ -222,7 +245,7 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
             <div className="w-1/2">{notificationData?.sender?.name ?? "-"}</div>
          </div>
 
-         {notificationData?.notificationType === NotificationType.LEAVE_APPLIED_ON_BEHALF &&
+         {notificationType === NotificationType.LEAVE_APPLIED_ON_BEHALF &&
             [UserType.SITES].includes(notificationData?.userType) && (
                <>
                   <div className="flex">
@@ -443,12 +466,58 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
       );
    };
 
+   const getProfileUpdateMessage = () => {
+      if (!notificationData) return "";
+      const senderName = notificationData?.sender?.name || "Someone";
+
+      switch (notificationData.notificationType) {
+         case NotificationType.PROFILE_UPDATE_REQUESTED: {
+            if (notificationData?.senderType === UserType.GUARD) {
+               return t("notification.profileUpdateRequestedGuard", { guard: senderName });
+            } else if (notificationData?.senderType === UserType.SITES) {
+               const guard = notificationData?.guardDetails?.name || "Guard";
+               return t("notification.profileUpdateRequestedSite", { guard });
+            }
+            return notificationData?.message || "";
+         }
+
+          case NotificationType.PROFILE_UPDATE_ESCALATED: {
+             const guard = notificationData?.guardDetails?.name || "Guard";
+             return t("notification.profileUpdateEscalated", { guard });
+          }
+
+         default:
+            return notificationData?.message || "";
+      }
+   };
+
+   const renderAttendanceApprovalContent = () => (
+      <>
+         <div className="flex">
+            <div className="text-sm font-medium w-1/2 text-muted">{t("notification.sender")}</div>
+            <div className="w-1/2">{notificationData?.sender?.name ?? "-"}</div>
+         </div>
+         <div className="flex">
+            <div className="text-sm font-medium w-1/2 text-muted">{t("notification.message")}</div>
+            <div className="w-1/2">
+               {getNotificationDescription(notificationData, t, adminData?.userType) || notificationData?.message || "-"}
+            </div>
+         </div>
+         <div className="flex">
+            <div className="text-sm font-medium w-1/2 text-muted">{t("notification.createdAt")}</div>
+            <div className="w-1/2">
+               {formatTime(notificationData?.createdAt)}{" "}
+               <span>{moment(notificationData?.createdAt).format("MMMM D, YYYY")}</span>
+            </div>
+         </div>
+      </>
+   );
    const renderProfileUpdateContent = () => {
       return (
          <>
             <div className="flex">
                <div className="text-sm font-medium w-1/2 text-muted">{t("notification.message")}</div>
-               <div className="w-1/2">{notificationData?.message ?? "-"}</div>
+               <div className="w-1/2">{getProfileUpdateMessage() || "-"}</div>
             </div>
             {notificationData?.sender?.name && (
                <div className="flex">
@@ -467,18 +536,104 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
       );
    };
 
+   const renderGenericNotificationContent = () => (
+      <>
+         {notificationData?.sender?.name && (
+            <div className="flex">
+               <div className="text-sm font-medium w-1/2 text-muted">{t("notification.sender")}</div>
+               <div className="w-1/2">{notificationData.sender.name}</div>
+            </div>
+         )}
+         <div className="flex">
+            <div className="text-sm font-medium w-1/2 text-muted">{t("notification.message")}</div>
+            <div className="w-1/2">{notificationData?.message ?? "-"}</div>
+         </div>
+         <div className="flex">
+            <div className="text-sm font-medium w-1/2 text-muted">{t("notification.createdAt")}</div>
+            <div className="w-1/2">
+               {formatTime(notificationData?.createdAt)}{" "}
+               <span>{moment(notificationData?.createdAt).format("MMMM D, YYYY")}</span>
+            </div>
+         </div>
+      </>
+   );
+
+   const renderIncidentReportContent = () => {
+      const report = getIncidentReportData() || {};
+      const title = report.title || report.subject || "-";
+      const guardName = report.guard?.name || report.user?.name || "-";
+
+      return (
+         <>
+            <div className="flex">
+               <div className="text-sm font-medium w-1/2 text-muted">{t("notification.sender")}</div>
+               <div className="w-1/2">{notificationData?.sender?.name ?? "-"}</div>
+            </div>
+            {report.site?.name && (
+               <div className="flex">
+                  <div className="text-sm font-medium w-1/2 text-muted">{t("site.site_name")}</div>
+                  <div className="w-1/2">{report.site.name}</div>
+               </div>
+            )}
+            <div className="flex">
+               <div className="text-sm font-medium w-1/2 text-muted">{t("guard_module.guard_name")}</div>
+               <div className="w-1/2">{guardName}</div>
+            </div>
+            <div className="flex">
+               <div className="text-sm font-medium w-1/2 text-muted">{t("incident_report.title")}</div>
+               <div className="w-1/2">{title}</div>
+            </div>
+            <div className="flex">
+               <div className="text-sm font-medium w-1/2 text-muted">{t("shifting.description")}</div>
+               <div className="w-1/2">{report.description || "-"}</div>
+            </div>
+            {(report.status || report.action) && (
+               <div className="flex">
+                  <div className="text-sm font-medium w-1/2 text-muted">{t("general_module.status")}</div>
+                  <div className="w-1/2">{getIncidentReportStatusLabel(report.status || report.action)}</div>
+               </div>
+            )}
+            {report.response && (
+               <div className="flex">
+                  <div className="text-sm font-medium w-1/2 text-muted">{t("incident_report.response")}</div>
+                  <div className="w-1/2">{report.response}</div>
+               </div>
+            )}
+            {notificationData?.message && (
+               <div className="flex">
+                  <div className="text-sm font-medium w-1/2 text-muted">{t("notification.message")}</div>
+                  <div className="w-1/2">{notificationData.message}</div>
+               </div>
+            )}
+            <div className="flex">
+               <div className="text-sm font-medium w-1/2 text-muted">{t("notification.createdAt")}</div>
+               <div className="w-1/2">
+                  {formatTime(notificationData?.createdAt)}{" "}
+                  <span>{moment(notificationData?.createdAt).format("MMMM D, YYYY")}</span>
+               </div>
+            </div>
+         </>
+      );
+   };
+
    const getModalTitle = () => {
-      switch (notificationData?.notificationType) {
+      if (getIncidentReportData()) {
+         return t("notification.incident_report_details");
+      }
+
+      switch (notificationType) {
          case NotificationType.SOS_NOTIFICATION:
             return t("notification.sos_details");
+         case NotificationType.SOS_RESPONSE:
+            return t("notification.sos_response_details");
          case NotificationType.TASK_SCHEDULED:
             return t("notification.task_scheduled_details");
          case NotificationType.TASK_STATUS_UPDATE:
             return t("notification.task_status_details");
          case NotificationType.LEAVE_APPLIED:
+         case NotificationType.LEAVE_APPLIED_ON_BEHALF:
             return t("notification.leave_applied_details");
          case NotificationType.APPROVE_LEAVE:
-            return t("notification.leave_status_update_details");
          case NotificationType.REJECT_LEAVE:
             return t("notification.leave_status_update_details");
          case NotificationType.SCHEDULING_CREATED:
@@ -486,9 +641,14 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
          case NotificationType.COMPLAIN:
             return t("notification.complain_raised_details");
          case NotificationType.COMPLAIN_STATUS_UPDATE:
+         case NotificationType.COMPLAIN_ESCALATED:
+         case NotificationType.COMPLAIN_REPLY:
+         case NotificationType.COMPLAIN_REPLY_AND_STATUS_UPDATE:
             return t("notification.complain_status_updated_details");
          case NotificationType.SUPPORT_TICKET_CREATED:
             return t("notification.support_ticket_created_details");
+         case NotificationType.SUPPORT_TICKET_REPLY:
+            return t("notification.support_ticket_reply_details");
          case NotificationType.SUPPORT_TICKET_CLOSED:
             return t("notification.support_ticket_closed_details");
          case NotificationType.SUPPORT_TICKET_ASSIGNED:
@@ -497,6 +657,22 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
             return t("notification.support_ticket_escalated_details");
          case NotificationType.SUPPORT_TICKET_REMINDER:
             return t("notification.support_ticket_reminder_details");
+         case NotificationType.SELFIE_REMINDER:
+            return t("notification.selfie_reminder_details");
+         case NotificationType.INCIDENT_REPORT_CREATED:
+         case NotificationType.INCIDENT_REPORT_SITE_RESPONSE:
+         case NotificationType.INCIDENT_REPORT_COMPANY_RESPONSE:
+            return t("notification.incident_report_details");
+         case NotificationType.ATTENDANCE_APPROVAL_REQUEST:
+            return t("notification.attendance_approval_request_details");
+         case NotificationType.ATTENDANCE_APPROVAL_GRANTED:
+            return t("notification.attendance_approval_granted_details");
+         case NotificationType.MANUAL_ENTRY_REQUEST:
+            return t("notification.manual_entry_request_details");
+         case NotificationType.MANUAL_ENTRY_APPROVED:
+            return t("notification.manual_entry_approved_details");
+         case NotificationType.MANUAL_ENTRY_REJECTED:
+            return t("notification.manual_entry_rejected_details");
          case NotificationType.PROFILE_UPDATE_REQUESTED:
             return t("notification.profile_update_requested_details");
          case NotificationType.PROFILE_UPDATE_APPROVED:
@@ -511,8 +687,14 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
    };
 
    const renderContent = () => {
-      switch (notificationData?.notificationType) {
+      if (getIncidentReportData()) {
+         return renderIncidentReportContent();
+      }
+
+      switch (notificationType) {
          case NotificationType.SOS_NOTIFICATION:
+            return renderSOSContent();
+         case NotificationType.SOS_RESPONSE:
             return renderSOSContent();
          case NotificationType.TASK_SCHEDULED:
             return renderTaskScheduledContent();
@@ -522,7 +704,6 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
          case NotificationType.LEAVE_APPLIED_ON_BEHALF:
             return renderLeaveAppliedContent();
          case NotificationType.APPROVE_LEAVE:
-            return renderLeaveStatusUpdateContent();
          case NotificationType.REJECT_LEAVE:
             return renderLeaveStatusUpdateContent();
          case NotificationType.SCHEDULING_CREATED:
@@ -530,14 +711,31 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
          case NotificationType.COMPLAIN:
             return renderComplainRaisedContent();
          case NotificationType.COMPLAIN_STATUS_UPDATE:
+         case NotificationType.COMPLAIN_ESCALATED:
+         case NotificationType.COMPLAIN_REPLY:
+         case NotificationType.COMPLAIN_REPLY_AND_STATUS_UPDATE:
             return renderComplainStatusUpdatedContent();
          case NotificationType.SUPPORT_TICKET_CREATED:
          case NotificationType.SUPPORT_TICKET_ASSIGNED:
          case NotificationType.SUPPORT_TICKET_ESCALATED:
          case NotificationType.SUPPORT_TICKET_REMINDER:
+         case NotificationType.SUPPORT_TICKET_REPLY:
             return renderSupportTicketCreatedContent();
          case NotificationType.SUPPORT_TICKET_CLOSED:
             return renderSupportTicketClosedContent();
+         case NotificationType.SELFIE_REMINDER:
+            return renderGenericNotificationContent();
+         case NotificationType.INCIDENT_REPORT_CREATED:
+         case NotificationType.INCIDENT_REPORT_SITE_RESPONSE:
+         case NotificationType.INCIDENT_REPORT_COMPANY_RESPONSE:
+            return renderIncidentReportContent();
+         case NotificationType.ATTENDANCE_APPROVAL_REQUEST:
+         case NotificationType.ATTENDANCE_APPROVAL_GRANTED:
+            return renderAttendanceApprovalContent();
+         case NotificationType.MANUAL_ENTRY_REQUEST:
+         case NotificationType.MANUAL_ENTRY_APPROVED:
+         case NotificationType.MANUAL_ENTRY_REJECTED:
+            return renderAttendanceApprovalContent();
          case NotificationType.PROFILE_UPDATE_REQUESTED:
          case NotificationType.PROFILE_UPDATE_APPROVED:
          case NotificationType.PROFILE_UPDATE_REJECTED:
@@ -545,7 +743,7 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
             return renderProfileUpdateContent();
 
          default:
-            return <div>Unknown notification type</div>;
+            return renderGenericNotificationContent();
       }
    };
 

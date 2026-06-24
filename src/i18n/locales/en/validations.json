@@ -125,7 +125,9 @@
     "shift_required": "Shift is required",
     "guard_required": "Guard is required",
     "from_date_required": "From date is required",
-    "to_date_required": "To date is required"
+    "to_date_required": "To date is required",
+    "from_date_cannot_be_past": "From date cannot be in the past",
+    "to_date_cannot_be_past": "To date cannot be in the past"
   },
   "leavesetting": {
     "annualpaidleave_required": "Annual paid leave is required",

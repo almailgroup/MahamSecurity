@@ -9,7 +9,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import { convertToArabicNumerals } from "@/utils/numeralUtils";
+import { localizeDigitString } from "@/utils/numeralUtils";
 import { cn } from "@/lib/utils";
 
 type GuardAvailabilityFiltersProps = {
@@ -69,7 +69,7 @@ const GuardAvailabilityFilters = ({
                                     </SelectItem>
                                 ) : (
                                     <SelectItem key={day} value={String(day)} className="text-sm">
-                                        {convertToArabicNumerals(
+                                        {localizeDigitString(
                                             day === 1
                                                 ? t("dashboard.filter_days_option_one")
                                                 : t("dashboard.filter_days_option_other", { count: day }),
