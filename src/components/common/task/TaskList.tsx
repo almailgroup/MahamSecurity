@@ -35,6 +35,7 @@ type task = {
         name: string;
     };
     priority?: number;
+    status: number;
 };
 
 const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
@@ -276,14 +277,14 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
             cell: ({ row }) => {
                 const data: any = row.original;
                 const priority = data.priority;
-                const getPriorityLabel = (p: any) => {
+                const getPriorityBadge = (p: any) => {
                     const num = Number(p);
-                    if (num === 1) return t("task.low");
-                    if (num === 3) return t("task.high");
-                    if (num === 4) return t("task.urgent");
-                    return t("task.medium");
+                    if (num === 1) return <Badge variant="lightSuccess">{t("task.low")}</Badge>;
+                    if (num === 3) return <Badge variant="lightOrange">{t("task.high")}</Badge>;
+                    if (num === 4) return <Badge variant="lightDanger">{t("task.urgent")}</Badge>;
+                    return <Badge variant="lightPrimary">{t("task.medium")}</Badge>;
                 };
-                return <div>{getPriorityLabel(priority)}</div>;
+                return <div>{getPriorityBadge(priority)}</div>;
             },
         },
         {
@@ -300,6 +301,18 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
             cell: ({ getValue }) => {
                 const value = getValue() as string | undefined;
                 return formatDateInTimezone(value, companyTimezone);
+            },
+        },
+        {
+            accessorKey: "status",
+            header: t("common.status"),
+            cell: ({ row }) => {
+                const status = row.original.status;
+                return (
+                    <Badge variant={status === 1 ? "lightSuccess" : "lightDanger"}>
+                        {status === 1 ? t("common.actived") : t("common.inactived")}
+                    </Badge>
+                );
             },
         },
         {
@@ -467,9 +480,9 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                             <SelectContent>
                                 <SelectGroup>
                                     <SelectItem value="all">{t("common.all")}</SelectItem>
+                                    <SelectItem value="3">{t("task.one_time")}</SelectItem>
                                     <SelectItem value="1">{t("task.daily")}</SelectItem>
                                     <SelectItem value="2">{t("task.weekly")}</SelectItem>
-                                    <SelectItem value="3">{t("task.one_time")}</SelectItem>
                                 </SelectGroup>
                             </SelectContent>
                         </Select>

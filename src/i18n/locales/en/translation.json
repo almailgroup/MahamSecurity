@@ -1395,6 +1395,7 @@
     "schedule": "Schedule",
     "select_schedule": "Select Schedule",
     "no_schedule_found": "No Schedule Found",
+    "No_active_schedule": "No active schedule found for this employee",
     "schedule_required": "Schedule is required",
     "cannot_modify_immutable_fields": "Assignee type, assignee, and schedule cannot be modified once execution has started. Please delete and recreate the task instead.",
     "priority": "Priority",
@@ -1418,7 +1419,9 @@
     "existing_images": "Existing Images",
     "new_note_and_document_required": "A note and document are required",
     "invalid_days_of_week": "Invalid days of the week provided.",
-    "not_completed_cannot_approve": "In-progress or pending tasks cannot be approved."
+    "not_completed_cannot_approve": "In-progress or pending tasks cannot be approved.",
+    "no_active_schedule_for_guard": "No active schedule found for this guard",
+    "date_required": "Date is required"
   },
   "holiday": {
     "holidays_calendar": "Holidays Calendar",
@@ -1796,7 +1799,9 @@
     "switch_theme": "Switch Theme",
     "created": "Created",
     "updating": "Updating...",
-    "verify": "Verify"
+    "verify": "Verify",
+    "status": "Status",
+    "date": "Date"
   },
   "validation": {
     "password_min": "Password must be at least 8 characters",
@@ -2355,6 +2360,6 @@
     "guard_information": "Guard Information",
     "guard_optional": "Optional",
     "guard_required": "Guard is required",
-    "previous_responses":"previous responses"
+    "previous_responses": "previous responses"
   }
 }

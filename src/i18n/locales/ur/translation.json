@@ -1391,6 +1391,7 @@
     "schedule": "شیڈول",
     "select_schedule": "شیڈول کو منتخب کریں۔",
     "no_schedule_found": "کوئی شیڈول نہیں ملا",
+    "No_active_schedule": "اس ملازم کے لیے کوئی فعال شیڈول نہیں ملا",
     "schedule_required": "شیڈول درکار ہے",
     "cannot_modify_immutable_fields": "ایک بار عمل درآمد شروع ہونے کے بعد تفویض کردہ قسم، تفویض کنندہ اور شیڈول میں ترمیم نہیں کی جا سکتی۔ براہ کرم اس کے بجائے کام کو حذف کریں اور دوبارہ تخلیق کریں۔",
     "priority": "ترجیح",
@@ -1410,7 +1411,12 @@
     "not_completed_cannot_approve": "In-progress or pending tasks cannot be approved.",
     "repeat_on": "پر دہرائیں",
     "select_all": "سب منتخب کریں",
-    "deselect_all": "سب کو غیر منتخب کریں"
+    "deselect_all": "سب کو غیر منتخب کریں",
+    "no_active_schedule_for_guard": "No active schedule found for this guard",
+    "date_required": "تاریخ درکار ہے",
+    "one_time": "ایک بار",
+    "current_schedule": "موجودہ شیڈول",
+    "select_guard_first": "پہلے ملازم کو منتخب کریں"
   },
   "holiday": {
     "holidays_calendar": "تعطیلات کا کیلنڈر",
@@ -1781,7 +1787,9 @@
     "switch_theme": "تھیم سوئچ کریں۔",
     "created": "بنایا",
     "updating": "اپ ڈیٹ ہو رہا ہے...",
-    "verify": "تصدیق کریں"
+    "verify": "تصدیق کریں",
+    "status": "Status",
+    "date": "تاریخ"
   },
   "validation": {
     "password_min": "پاس ورڈ کم از کم 8 حروف کا ہونا چاہیے",
@@ -2340,6 +2348,6 @@
     "guard_information": "گارڈ کی معلومات",
     "guard_optional": "اختیاری",
     "guard_required": "گارڈ درکار ہے",
-    "previous_responses":"پچھلے جوابات"
+    "previous_responses": "پچھلے جوابات"
   }
 }

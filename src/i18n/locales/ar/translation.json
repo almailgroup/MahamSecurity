@@ -1391,6 +1391,7 @@
     "schedule": "الجدول",
     "select_schedule": "اختر الجدول",
     "no_schedule_found": "ما فيه جدول",
+    "No_active_schedule": "لم يتم العثور على جدول نشط لهذا الموظف",
     "schedule_required": "الجدول الزمني مطلوب",
     "cannot_modify_immutable_fields": "لا يمكن تعديل نوع المكلف، والمكلف، والجدول الزمني بمجرد بدء التنفيذ. يرجى حذف المهمة وإعادة إنشائها بدلاً من ذلك.",
     "priority": "الأولوية",
@@ -1414,7 +1415,12 @@
     "not_completed_cannot_approve": "In-progress or pending tasks cannot be approved.",
     "repeat_on": "تكرار في",
     "select_all": "تحديد الكل",
-    "deselect_all": "إلغاء تحديد الكل"
+    "deselect_all": "إلغاء تحديد الكل",
+    "no_active_schedule_for_guard": "No active schedule found for this guard",
+    "date_required": "التاريخ مطلوب",
+    "one_time": "مرة واحدة",
+    "current_schedule": "الجدول الحالي",
+    "select_guard_first": "اختر الموظف أولاً"
   },
   "holiday": {
     "holidays_calendar": "تقويم العطل",
@@ -1785,7 +1791,9 @@
     "switch_theme": "تغيير الوضع",
     "created": "مخلوق",
     "updating": "جاري التحديث...",
-    "verify": "تحقق"
+    "verify": "تحقق",
+    "status": "Status",
+    "date": "التاريخ"
   },
   "validation": {
     "password_min": "يجب أن تكون كلمة المرور 8 أحرف على الأقل",
@@ -2344,6 +2352,6 @@
     "guard_information": "معلومات الحارس",
     "guard_optional": "اختياري",
     "guard_required": "الحارس مطلوب",
-    "previous_responses":"الردود السابقة"
+    "previous_responses": "الردود السابقة"
   }
 }

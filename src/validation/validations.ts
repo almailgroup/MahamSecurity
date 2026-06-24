@@ -2302,11 +2302,12 @@ export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>
          //   }),
 
          title: z.preprocess(
-            (val) => (val === "" ? undefined : val),
+            (val) => (typeof val === "string" && val.trim() === "" ? undefined : val),
             z
                .string({
                   required_error: t("task.title_required"),
                })
+               .trim()
                .min(2, { message: t("task.title_min") })
                .max(55, { message: t("task.title_max") })
          ),

@@ -1066,6 +1066,7 @@
     "schedule": "Dienstplan",
     "select_schedule": "Dienstplan auswählen",
     "no_schedule_found": "Kein Dienstplan gefunden",
+    "No_active_schedule": "Für diesen Mitarbeiter wurde kein aktiver Dienstplan gefunden",
     "schedule_required": "Ablaufplan ist erforderlich",
     "cannot_modify_immutable_fields": "Empfängertyp, Empfänger und Ablaufplan können nach dem Start der Ausführung nicht mehr geändert werden. Bitte löschen Sie die Aufgabe und erstellen Sie sie neu.",
     "priority": "Priorität",
@@ -1088,7 +1089,11 @@
     "not_completed_cannot_approve": "In-progress or pending tasks cannot be approved.",
     "repeat_on": "Wiederholen am",
     "select_all": "Alle auswählen",
-    "deselect_all": "Alle abwählen"
+    "deselect_all": "Alle abwählen",
+    "date_required": "Datum ist erforderlich",
+    "one_time": "Einmalig",
+    "current_schedule": "Aktueller Zeitplan",
+    "select_guard_first": "Zuerst Mitarbeiter auswählen"
   },
   "holiday": {
     "holidays_calendar": "Feiertagskalender",
@@ -1436,7 +1441,8 @@
     "loading": "Wird geladen ...",
     "loading_cities": "Städte werden geladen...",
     "save": "Speichern",
-    "saving": "Wird gespeichert..."
+    "saving": "Wird gespeichert...",
+    "date": "Datum"
   },
   "notification": {
     "sos_details": "SOS-Alarmdetails",
@@ -1958,6 +1964,6 @@
     "guard_information": "Wächterinformationen",
     "guard_optional": "Optional",
     "guard_required": "Wächter ist erforderlich",
-    "previous_responses":"frühere Antworten"
+    "previous_responses": "frühere Antworten"
   }
 }

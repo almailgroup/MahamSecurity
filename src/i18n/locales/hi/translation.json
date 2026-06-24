@@ -1391,6 +1391,7 @@
     "schedule": "अनुसूची",
     "select_schedule": "शेड्यूल चुनें",
     "no_schedule_found": "कोई शेड्यूल नहीं मिला",
+    "No_active_schedule": "इस कर्मचारी के लिए कोई सक्रिय शेड्यूल नहीं मिला",
     "schedule_required": "अनुसूची आवश्यक है",
     "cannot_modify_immutable_fields": "एक बार निष्पादन शुरू होने के बाद असाइनी प्रकार, असाइनी और शेड्यूल को संशोधित नहीं किया जा सकता है। कृपया इसके बजाय कार्य को हटाएं और फिर से बनाएं।",
     "priority": "प्राथमिकता",
@@ -1414,7 +1415,12 @@
     "not_completed_cannot_approve": "In-progress or pending tasks cannot be approved.",
     "repeat_on": "पर दोहराएं",
     "select_all": "सभी चुनें",
-    "deselect_all": "सभी से चुनाव हटाएं"
+    "deselect_all": "सभी से चुनाव हटाएं",
+    "no_active_schedule_for_guard": "No active schedule found for this guard",
+    "date_required": "दिनांक आवश्यक है",
+    "one_time": "एक बार",
+    "current_schedule": "वर्तमान अनुसूची",
+    "select_guard_first": "पहले कर्मचारी चुनें"
   },
   "holiday": {
     "holidays_calendar": "छुट्टियाँ कैलेंडर",
@@ -1785,7 +1791,9 @@
     "switch_theme": "थीम स्विच करें",
     "created": "बनाया था",
     "updating": "अपडेट हो रहा है...",
-    "verify": "सत्यापित करें"
+    "verify": "सत्यापित करें",
+    "status": "Status",
+    "date": "दिनांक"
   },
   "validation": {
     "password_min": "पासवर्ड कम से कम 8 अक्षरों का होना चाहिए",
@@ -2344,6 +2352,6 @@
     "guard_information": "गार्ड की जानकारी",
     "guard_optional": "वैकल्पिक",
     "guard_required": "गार्ड आवश्यक है",
-    "previous_responses":"पिछले जवाब"
+    "previous_responses": "पिछले जवाब"
   }
 }

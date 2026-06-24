@@ -406,3 +406,68 @@ html.dark .pac-item-selected {
 .dark .ql-snow .ql-picker-item.ql-selected {
   color: hsl(var(--primary)) !important;
 }
+
+/* Custom DatePicker styles to match AdvanceDatePicker */
+.react-datepicker__day--selected,
+.react-datepicker__day--keyboard-selected,
+.react-datepicker__day--range-start,
+.react-datepicker__day--range-end,
+.react-datepicker__day--selecting-range-start {
+    background-color: #1a1a1a !important;
+    color: #fff !important;
+    border-radius: 9999px !important;
+}
+
+.react-datepicker__day--in-range,
+.react-datepicker__day--in-selecting-range {
+    background-color: #3d3d3d !important; /* dark in light mode */
+    color: #fff !important;
+    border-radius: 9999px !important;
+}
+
+.dark .react-datepicker__day--selected,
+.dark .react-datepicker__day--keyboard-selected,
+.dark .react-datepicker__day--range-start,
+.dark .react-datepicker__day--range-end,
+.dark .react-datepicker__day--selecting-range-start {
+    background-color: #999999 !important; /* lighter grey for start/end in dark mode */
+    color: #fff !important;
+    border-radius: 9999px !important;
+}
+
+.dark .react-datepicker__day--in-range,
+.dark .react-datepicker__day--in-selecting-range {
+    background-color: #555555 !important; /* grey in dark mode */
+    color: #fff !important;
+    border-radius: 9999px !important;
+}
+
+.react-datepicker__day--today.react-datepicker__day--selected,
+.react-datepicker__day--today.react-datepicker__day--keyboard-selected,
+.react-datepicker__day--today.react-datepicker__day--range-start,
+.react-datepicker__day--today.react-datepicker__day--range-end,
+.react-datepicker__day--today.react-datepicker__day--selecting-range-start {
+    background-color: #1a1a1a !important;
+    color: #fff !important;
+}
+
+.dark .react-datepicker__day--today.react-datepicker__day--selected,
+.dark .react-datepicker__day--today.react-datepicker__day--keyboard-selected,
+.dark .react-datepicker__day--today.react-datepicker__day--range-start,
+.dark .react-datepicker__day--today.react-datepicker__day--range-end,
+.dark .react-datepicker__day--today.react-datepicker__day--selecting-range-start {
+    background-color: #666666 !important;
+    color: #fff !important;
+}
+
+.react-datepicker__day--today {
+    background-color: rgba(33, 107, 165, 0.15) !important;
+    color: var(--color-primary, #216ba5) !important;
+    border-radius: 9999px !important;
+    font-weight: bold !important;
+}
+
+.dark .react-datepicker__day--today {
+    background-color: #216ba5 !important;
+    color: #ffffff !important;
+}
