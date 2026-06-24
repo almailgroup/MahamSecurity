@@ -555,6 +555,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                 headerFilters={
                     <div className="flex flex-wrap items-center gap-2">
                             <DatePickerRange
+                                compactHeight={true}
                                 className="w-[230px]"
                                 noMaxDate={true}
                                 startDate={startDate}
