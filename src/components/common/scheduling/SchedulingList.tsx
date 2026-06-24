@@ -513,7 +513,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                 isLoading={isLoading}
                 loadingComponent={<Loading />}
                 headerDatePicker={
-                    <div className="flex items-center px-2">
+                    <div className="flex items-center">
                         <div className="relative">
                             <Input
                                 placeholder={t("general_module.search")}
