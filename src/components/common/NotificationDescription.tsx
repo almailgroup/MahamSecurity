@@ -3,7 +3,7 @@
 import { NotificationType, UserType } from "@/actions/clientCommon";
 import {
   getNotificationDescription,
-  resolveNotificationType,
+  resolveNotificationTypes,
   translateNotification,
 } from "@/helpers/notificationMessageHelper";
 import { normalizeAppLanguage } from "@/i18n/settings";
@@ -30,6 +30,12 @@ interface NotificationDescriptionProps {
   userType?: UserType;
 }
 
+const getIncidentReportData = (notification: any) =>
+  notification?.incidentReports ||
+  notification?.incidentReportDetails ||
+  notification?.incidentReport ||
+  null;
+
 const NotificationDescription: FC<NotificationDescriptionProps> = ({ notification, userType }) => {
   const params = useParams() as { lng: string };
   const lng = normalizeAppLanguage(params.lng);
@@ -42,7 +48,7 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({ notificatio
     const taskDescription = notification?.scheduledTask?.task?.description || "Unnamed Task";
     const guardName = notification?.scheduledTask?.guard?.name || notification?.leaves?.guard?.name || "Unknown";
     const message = notification?.message || "";
-    const notificationType = resolveNotificationType(notification);
+    const notificationType = resolveNotificationTypes(notification);
 
     switch (notificationType) {
       case NotificationType.SOS_NOTIFICATION: {
@@ -174,13 +180,57 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({ notificatio
       }
 
       case NotificationType.PROFILE_UPDATE_APPROVED:
-      case NotificationType.PROFILE_UPDATE_REJECTED:
-      case NotificationType.PROFILE_UPDATE_ESCALATED: {
+      case NotificationType.PROFILE_UPDATE_REJECTED: {
         return notification?.message || "";
       }
 
-      default:
-        return getNotificationDescription(notification, userType, lng);
+      case NotificationType.PROFILE_UPDATE_ESCALATED: {
+        const guard = notification?.guardDetails?.name || "Guard";
+        return translateNotification("notification.profileUpdateEscalated", { guard }, lng);
+      }
+
+      case NotificationType.INCIDENT_REPORT_CREATED: {
+        const report = getIncidentReportData(notification);
+        return translateNotification(
+          "notification.incidentReportCreated",
+          { sender: senderName, title: report?.title || report?.subject || "" },
+          lng
+        );
+      }
+
+      case NotificationType.INCIDENT_REPORT_SITE_RESPONSE: {
+        const report = getIncidentReportData(notification);
+        return translateNotification(
+          "notification.incidentReportSiteResponse",
+          { sender: senderName, title: report?.title || report?.subject || "" },
+          lng
+        );
+      }
+
+      case NotificationType.INCIDENT_REPORT_COMPANY_RESPONSE: {
+        const report = getIncidentReportData(notification);
+        return translateNotification(
+          "notification.incidentReportCompanyResponse",
+          { sender: senderName, title: report?.title || report?.subject || "" },
+          lng
+        );
+      }
+
+      default: {
+        const translated = getNotificationDescription(notification, userType, lng);
+        if (translated) return translated;
+
+        const report = getIncidentReportData(notification);
+        if (report) {
+          return translateNotification(
+            "notification.incidentReport",
+            { sender: senderName, title: report.title || report.subject || "" },
+            lng
+          );
+        }
+
+        return message;
+      }
     }
   };
 

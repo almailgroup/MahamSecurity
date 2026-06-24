@@ -1,0 +1,328 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import Image from "next/image";
+import { Download, Loader2, X } from "lucide-react";
+import IconPdf from "@/components/icons/IconPdf";
+import SwiperSupportImagePreviewModal from "@/components/common/SwiperImagePreviewModal";
+import type { IncidentReportDocument } from "@/actions/incidentReportTypes";
+
+const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
+
+export interface IncidentReportFormDocument {
+    name: string;
+    path: string;
+    _id?: string;
+    url?: string;
+    fileUrl?: string;
+    type?: string;
+    file?: File;
+}
+
+export const IncidentReportDetailRow = ({ label, children }: { label: string; children: ReactNode }) => (
+    <div className="flex flex-col gap-1 py-3 border-b border-border/50 last:border-0 sm:flex-row sm:gap-4">
+        <p className="text-sm font-medium text-muted-foreground sm:w-[38%] sm:shrink-0">{label}</p>
+        <div className="text-sm text-foreground whitespace-pre-wrap break-words sm:flex-1">{children}</div>
+    </div>
+);
+
+const isFormPdf = (file: IncidentReportFormDocument) => {
+    const fileName = file?.name || file?.path || "";
+    return file?.type === "application/pdf" || fileName.toLowerCase().endsWith(".pdf");
+};
+
+export const IncidentReportFormDocuments = ({
+    documents,
+    onRemove,
+    t,
+}: {
+    documents: IncidentReportFormDocument[];
+    onRemove: (index: number) => void;
+    t: (key: string) => string;
+}) => {
+    const [downloadingIndex, setDownloadingIndex] = useState<number | null>(null);
+
+    const handleDownload = async (file: IncidentReportFormDocument, index: number) => {
+        setDownloadingIndex(index);
+
+        try {
+            if (file.file instanceof File) {
+                const objectUrl = URL.createObjectURL(file.file);
+                const link = document.createElement("a");
+                link.href = objectUrl;
+                link.download = file.name;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(objectUrl);
+                return;
+            }
+
+            const fileKey = file.url || file.fileUrl;
+            const fullUrl = file.path?.startsWith("http")
+                ? file.path
+                : fileKey
+                  ? `${BASE_URL}/${fileKey}`
+                  : file.path;
+
+            if (!fullUrl) return;
+
+            const response = await fetch(fullUrl);
+            if (!response.ok) {
+                throw new Error("Download failed");
+            }
+
+            const blob = await response.blob();
+            const objectUrl = window.URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = objectUrl;
+            link.download = file.name;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(objectUrl);
+        } catch {
+            const fileKey = file.url || file.fileUrl;
+            const fallbackUrl = file.path?.startsWith("http")
+                ? file.path
+                : fileKey
+                  ? `${BASE_URL}/${fileKey}`
+                  : file.path;
+
+            if (fallbackUrl) {
+                window.open(fallbackUrl, "_blank", "noopener,noreferrer");
+            }
+        } finally {
+            setDownloadingIndex(null);
+        }
+    };
+
+    if (!documents.length) return null;
+
+    return (
+        <div className="flex flex-wrap p-2 gap-2">
+            {documents.map((file, idx) => {
+                const isDownloading = downloadingIndex === idx;
+
+                return (
+                    <div
+                        key={`${file._id || file.name}-${idx}`}
+                        className="relative w-24 h-24 border border-input rounded overflow-hidden"
+                    >
+                        {isFormPdf(file) ? (
+                            <button
+                                type="button"
+                                className="w-full h-full flex items-center justify-center"
+                                onClick={() => handleDownload(file, idx)}
+                            >
+                                <IconPdf />
+                            </button>
+                        ) : (
+                            <Image
+                                src={file.path}
+                                alt={`preview-${idx}`}
+                                className="object-cover"
+                                fill
+                                unoptimized
+                            />
+                        )}
+
+                        <button
+                            type="button"
+                            onClick={() => handleDownload(file, idx)}
+                            disabled={isDownloading}
+                            className="absolute bottom-1 left-1 bg-white rounded-full p-1 shadow"
+                            title={t("common.download")}
+                        >
+                            {isDownloading ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
+                            ) : (
+                                <Download className="w-3.5 h-3.5 text-primary" />
+                            )}
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => onRemove(idx)}
+                            className="absolute top-1 right-1 bg-white rounded-full p-1 shadow"
+                        >
+                            <X className="w-4 h-4 text-red-600" />
+                        </button>
+                    </div>
+                );
+            })}
+        </div>
+    );
+};
+
+const IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+const VIDEO_TYPES = [
+    "video/mp4",
+    "video/mov",
+    "video/avi",
+    "video/mkv",
+    "video/webm",
+    "video/quicktime",
+    "video/x-msvideo",
+];
+
+const isImagePath = (filePath: string) => /\.(jpg|jpeg|png|gif|webp)$/i.test(filePath);
+const isVideoPath = (filePath: string) => /\.(mp4|webm|ogg|mov|avi|mkv)$/i.test(filePath);
+const isPdfPath = (filePath: string) => /\.(pdf)$/i.test(filePath);
+
+const normalizeViewDocument = (document: IncidentReportDocument | string) => {
+    if (typeof document === "string") {
+        return {
+            fileUrl: document,
+            fileType: isImagePath(document)
+                ? "image/jpeg"
+                : isVideoPath(document)
+                  ? "video/mp4"
+                  : isPdfPath(document)
+                    ? "application/pdf"
+                    : "application/octet-stream",
+            name: document.split("/").pop() || document,
+        };
+    }
+
+    const fileUrl = document.fileUrl || document.path || document.url || "";
+    const fileType =
+        document.fileType ||
+        document.type ||
+        (isImagePath(fileUrl)
+            ? "image/jpeg"
+            : isVideoPath(fileUrl)
+              ? "video/mp4"
+              : isPdfPath(fileUrl)
+                ? "application/pdf"
+                : "application/octet-stream");
+
+    return {
+        fileUrl,
+        fileType,
+        name: document.name || fileUrl.split("/").pop() || fileUrl,
+    };
+};
+
+export const IncidentReportViewAttachments = ({
+    documents,
+    t,
+    inline = false,
+}: {
+    documents?: IncidentReportDocument[] | string[];
+    t: (key: string) => string;
+    inline?: boolean;
+}) => {
+    const [mediaPreviewModal, setMediaPreviewModal] = useState(false);
+    const [mediaItems, setMediaItems] = useState<string[]>([]);
+    const [initialMediaIndex, setInitialMediaIndex] = useState(0);
+
+    if (!documents || documents.length === 0) {
+        return <p className="text-sm text-muted-foreground">{t("incident_report.no_documents")}</p>;
+    }
+
+    const normalizedDocuments = documents.map(normalizeViewDocument).filter((doc) => !!doc.fileUrl);
+
+    if (normalizedDocuments.length === 0) {
+        return <p className="text-sm text-muted-foreground">{t("incident_report.no_documents")}</p>;
+    }
+
+    const mediaDocuments = normalizedDocuments.filter((attachment) => {
+        const isImageFile = IMAGE_TYPES.includes(attachment.fileType) || isImagePath(attachment.fileUrl);
+        const isVideoFile = VIDEO_TYPES.includes(attachment.fileType) || isVideoPath(attachment.fileUrl);
+        return isImageFile || isVideoFile;
+    });
+
+    const handleMediaClick = (fileUrl: string) => {
+        const mediaUrls = mediaDocuments.map((item) => item.fileUrl);
+        const clickedIndex = mediaUrls.indexOf(fileUrl);
+
+        if (clickedIndex === -1) {
+            return;
+        }
+
+        setMediaItems(mediaUrls);
+        setInitialMediaIndex(clickedIndex);
+        setMediaPreviewModal(true);
+    };
+
+    const handleMediaModalClose = () => {
+        setMediaItems([]);
+        setInitialMediaIndex(0);
+        setMediaPreviewModal(false);
+    };
+
+    const handleDownload = (fileUrl: string, fileName: string) => {
+        const link = document.createElement("a");
+        link.href = `${BASE_URL}/${fileUrl}`;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.download = fileName;
+        link.click();
+    };
+
+    return (
+        <>
+            <div className={inline
+                ? "flex flex-row gap-2 overflow-x-auto pb-1"
+                : "grid grid-cols-1 xsm:grid-cols-2 md:grid-cols-3 gap-2"
+            }>
+                {normalizedDocuments.map((attachment, idx) => {
+                    const isImageFile = IMAGE_TYPES.includes(attachment.fileType) || isImagePath(attachment.fileUrl);
+                    const isVideoFile = VIDEO_TYPES.includes(attachment.fileType) || isVideoPath(attachment.fileUrl);
+
+                    return (
+                        <div
+                            key={`${attachment.fileUrl}-${idx}`}
+                            className={`border border-border p-2 rounded-lg bg-background flex flex-col items-center justify-center gap-2 ${inline ? "flex-shrink-0 w-24 min-h-[96px]" : "min-h-[160px] p-4"}`}
+                        >
+                            {isImageFile ? (
+                                <Image
+                                    onClick={() => handleMediaClick(attachment.fileUrl)}
+                                    src={`${BASE_URL}/${attachment.fileUrl}`}
+                                    alt={attachment.name}
+                                    height={inline ? 72 : 140}
+                                    width={inline ? 72 : 140}
+                                    className={`object-cover cursor-pointer rounded-md ${inline ? "max-h-[72px]" : "max-h-[140px]"}`}
+                                />
+                            ) : isVideoFile ? (
+                                <video
+                                    onClick={() => handleMediaClick(attachment.fileUrl)}
+                                    className={`object-cover w-full rounded-md cursor-pointer ${inline ? "max-h-[72px]" : "max-h-[140px]"}`}
+                                    controls
+                                >
+                                    <source src={`${BASE_URL}/${attachment.fileUrl}`} />
+                                </video>
+                            ) : (
+                                <button
+                                    type="button"
+                                    className={`w-full flex flex-col items-center justify-center cursor-pointer ${inline ? "h-[72px]" : "h-[120px]"}`}
+                                    onClick={() => handleDownload(attachment.fileUrl, attachment.name)}
+                                >
+                                    <IconPdf className={inline ? "w-8 h-8" : "w-[40%]"} />
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                onClick={() => handleDownload(attachment.fileUrl, attachment.name)}
+                                className="text-xs text-primary hover:underline truncate max-w-full"
+                                title={attachment.name}
+                            >
+                                {attachment.name}
+                            </button>
+                        </div>
+                    );
+                })}
+            </div>
+
+            {mediaPreviewModal && (
+                <SwiperSupportImagePreviewModal
+                    modalOpen={mediaPreviewModal}
+                    modelClose={handleMediaModalClose}
+                    mediaItems={mediaItems}
+                    initialIndex={initialMediaIndex}
+                />
+            )}
+        </>
+    );
+};

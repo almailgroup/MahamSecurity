@@ -1715,7 +1715,7 @@ export const instructionEditValidationSchema = (t: any) =>
          }),
    });
 
-export const schedulingValidationSchema = (t: any) =>
+export const schedulingValidationSchema = (t: any, companyTimezone?: string) =>
    z.object({
       guardId: z
          .string()
@@ -1732,11 +1732,29 @@ export const schedulingValidationSchema = (t: any) =>
       fromDate: z
          .string()
          .trim()
-         .min(1, { message: t("scheduling.from_date_required") }),
+         .min(1, { message: t("scheduling.from_date_required") })
+         .refine(
+            (dateString) => {
+               const date = parseLocalYYYYMMDD(dateString);
+               if (!date) return false;
+               const today = getTodayInTimezone(companyTimezone);
+               return date >= today;
+            },
+            { message: t("scheduling.from_date_cannot_be_past") }
+         ),
       toDate: z
          .string()
          .trim()
-         .min(1, { message: t("scheduling.to_date_required") }),
+         .min(1, { message: t("scheduling.to_date_required") })
+         .refine(
+            (dateString) => {
+               const date = parseLocalYYYYMMDD(dateString);
+               if (!date) return false;
+               const today = getTodayInTimezone(companyTimezone);
+               return date >= today;
+            },
+            { message: t("scheduling.to_date_cannot_be_past") }
+         ),
       instructions: z.array(z.string().trim()).optional(),
       // .min(1, { message: t("scheduling.instruction_required") })
    });
@@ -2641,6 +2659,78 @@ export const ComplainReplyValidationSchema = (t: any) =>
          })
          .optional(),
    });
+
+export const IncidentReportResponseValidationSchema = (t: any) =>
+   z.object({
+      action: z
+         .string()
+         .trim()
+         .min(1, { message: t("incident_report.action_required") }),
+      response: z
+         .string()
+         .trim()
+         .min(5, { message: t("incident_report.response_min") })
+         .max(1000, { message: t("incident_report.response_max") }),
+   });
+
+export const IncidentReportValidationSchema = (t: any) =>
+   z
+      .object({
+         guardId: z.string().trim().optional(),
+         subject: z
+            .string()
+            .trim()
+            .max(200, { message: t("incident_report.subject_max") })
+            .refine((val) => val !== "", { message: t("incident_report.subject_required") })
+            .refine((val) => val.length >= 2, { message: t("incident_report.subject_min") }),
+         description: z
+            .string()
+            .trim()
+            .max(2000, { message: t("incident_report.description_max") })
+            .refine((val) => val !== "", { message: t("incident_report.description_required") })
+            .refine((val) => val.length >= 5, { message: t("incident_report.description_min") }),
+         address: z.string().trim().optional(),
+         latitude: z.string().optional(),
+         longitude: z.string().optional(),
+      })
+      .superRefine((data, ctx) => {
+         const latStr = (data.latitude ?? "").trim();
+         const lngStr = (data.longitude ?? "").trim();
+         const hasLat = latStr !== "";
+         const hasLng = lngStr !== "";
+         if (hasLat !== hasLng) {
+            const message = t("site.latitude_longitude_both");
+            ctx.addIssue({
+               code: z.ZodIssueCode.custom,
+               message,
+               path: ["latitude"],
+            });
+            ctx.addIssue({
+               code: z.ZodIssueCode.custom,
+               message,
+               path: ["longitude"],
+            });
+            return;
+         }
+         if (hasLat && hasLng) {
+            const lat = Number(latStr.replace(",", "."));
+            const lng = Number(lngStr.replace(",", "."));
+            if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
+               ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  message: t("site.latitude_invalid"),
+                  path: ["latitude"],
+               });
+            }
+            if (!Number.isFinite(lng) || lng < -180 || lng > 180) {
+               ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  message: t("site.longitude_invalid"),
+                  path: ["longitude"],
+               });
+            }
+         }
+      });
 
 export const backDetailsUpdateValidationSchema = (t: any) =>
    z.object({

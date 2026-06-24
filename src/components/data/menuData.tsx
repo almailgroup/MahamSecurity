@@ -19,7 +19,7 @@ import TaskIcon from "../icons/sidebar/TaskIcon";
 import SupportTicketIcon from "../icons/sidebar/SupportTicketIcon";
 import RolePermissionIcon from "../icons/sidebar/RolePermissionIcon";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { NotebookTabs, ListTodo } from "lucide-react";
+import { NotebookTabs, ListTodo, FileWarning } from "lucide-react";
 
 type Submenu = {
   href: string;
@@ -155,6 +155,9 @@ export function useMenuList(pathname: string): Group[] {
   const cmpProfileRequestList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("view_request_profile_list"));
+  const cmpIncidentReportList =
+    [UserType.COMPANY].includes(adminData.userType) ||
+    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("incident_report_list"));
 
   return [
     {
@@ -544,6 +547,36 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
+
+    ...(cmpIncidentReportList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: "",
+              label: t("incident_report.incident_reports"),
+              active:
+                pathname.includes("incident-reports/site") ||
+                pathname.includes("incident-reports/guard"),
+              icon: <FileWarning className="size-5" />,
+              submenus: [
+                {
+                  href: `/${lng}/${webUser}/incident-reports/site`,
+                  label: t("incident_report.site_incident_reports"),
+                  active: pathname.includes("incident-reports/site"),
+                },
+                {
+                  href: `/${lng}/${webUser}/incident-reports/guard`,
+                  label: t("incident_report.guard_incident_reports"),
+                  active: pathname.includes("incident-reports/guard"),
+                },
+              ],
+            },
+          ],
+        },
+      ]
+      : []),
 
     ...(cmpSettingList
       ? [
@@ -985,6 +1018,38 @@ export function useMenuList(pathname: string): Group[] {
               active: pathname.includes("/sos"),
               icon: <SupportTicketIcon className="size-5" />,
               submenus: [],
+            },
+          ],
+        },
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: "",
+              label: t("incident_report.incident_reports"),
+              active:
+                pathname.includes("incident-reports/site") ||
+                pathname.includes("incident-reports/guard") ||
+                (pathname.includes("incident-reports") &&
+                  !pathname.includes("incident-reports/site") &&
+                  !pathname.includes("incident-reports/guard")),
+              icon: <FileWarning className="size-5" />,
+              submenus: [
+                {
+                  href: `/${lng}/${webUser}/incident-reports/site`,
+                  label: t("incident_report.site_incident_reports"),
+                  active:
+                    pathname.includes("incident-reports/site") ||
+                    (pathname.includes("incident-reports") &&
+                      !pathname.includes("incident-reports/site") &&
+                      !pathname.includes("incident-reports/guard")),
+                },
+                {
+                  href: `/${lng}/${webUser}/incident-reports/guard`,
+                  label: t("incident_report.guard_incident_reports"),
+                  active: pathname.includes("incident-reports/guard"),
+                },
+              ],
             },
           ],
         },
