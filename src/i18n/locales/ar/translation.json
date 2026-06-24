@@ -1210,6 +1210,8 @@
     "Unauthorized_user": "مستخدم غير مصرح",
     "target_role_required": "الدور المستهدف مطلوب.",
     "target_role_string": "يجب أن يكون الدور المستهدف نصًا.",
+    "invalid_target_role": "الدور المستهدف المحدد غير صالح.",
+    "role_no_complain_permission": "الدور المحدد لا يمتلك صلاحيات الشكاوى.",
     "company_not_found": "الشركة غير موجودة.",
     "Roles_found": "تم العثور على الأدوار بنجاح.",
     "role_id_required": "معرّف الدور مطلوب.",

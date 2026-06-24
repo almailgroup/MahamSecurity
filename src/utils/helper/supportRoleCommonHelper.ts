@@ -5,17 +5,23 @@ import { SupportTicket } from "../../models/supportTicketModel";
 import { User } from "../../models/userModel";
 import { ComplainType, UserType } from "../enum";
 import { throwError } from "../handler/errorHandler";
-import { getCompanyRolesForComplain, validateComplainRole } from "./complainHelper";
+import { getAllCompanyRolesForComplain, getCompanyRolesForComplain, validateComplainRole } from "./complainHelper";
 import { getActiveSiteForGuard, getCompanyRolesForTicket, validateCompanyRole } from "./supportTicketHelper";
 
 export type SupportRoleCommonModule = "complain" | "support";
+export type SupportRoleCommonListType = "target" | "assign";
 
 export const getSupportRoleCommonRoles = async (
     companyId: string,
-    module: SupportRoleCommonModule
+    module: SupportRoleCommonModule,
+    listType: SupportRoleCommonListType = "assign"
 ) => {
     if (module === "complain") {
-        return getCompanyRolesForComplain(companyId);
+        if (listType === "target") {
+            const all = await getAllCompanyRolesForComplain(companyId);
+            return all.map(({ _id, roleName }) => ({ _id, roleName }));
+        }
+        return getAllCompanyRolesForComplain(companyId);
     }
     return getCompanyRolesForTicket(companyId);
 };

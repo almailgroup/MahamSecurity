@@ -1212,6 +1212,8 @@
     "Unauthorized_user": "अनधिकृत उपयोगकर्ता.",
     "target_role_required": "लक्ष्य भूमिका आवश्यक है।",
     "target_role_string": "लक्ष्य भूमिका एक स्ट्रिंग होनी चाहिए।",
+    "invalid_target_role": "चयनित लक्ष्य भूमिका अमान्य है।",
+    "role_no_complain_permission": "चयनित भूमिका में शिकायत अनुमतियाँ नहीं हैं।",
     "company_not_found": "कंपनी नहीं मिली।",
     "Roles_found": "भूमिकाएँ सफलतापूर्वक मिलीं।",
     "role_id_required": "भूमिका आईडी आवश्यक है।",

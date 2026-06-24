@@ -28,7 +28,10 @@ export type ComplainAssignmentParams = {
     assignToUserIds?: string[];
 };
 
-export const getCompanyRolesForComplain = async (companyId: string) => {
+const roleHasComplainPermission = (permissionNames: string[]) =>
+    REQUIRED_COMPLAIN_PERMISSIONS.every((perm) => permissionNames.includes(perm));
+
+export const getAllCompanyRolesForComplain = async (companyId: string) => {
     const roles = await Role.find({
         userId: new mongoose.Types.ObjectId(companyId),
         isDeleted: 0,
@@ -39,19 +42,52 @@ export const getCompanyRolesForComplain = async (companyId: string) => {
         .sort({ roleName: 1 })
         .lean();
 
-    return roles.filter((role) => {
-        const permissionNames = (role.permissionIds as { permissionName?: string }[] | undefined)?.map(
-            (p) => p.permissionName
-        ) ?? [];
-        return REQUIRED_COMPLAIN_PERMISSIONS.every((perm) => permissionNames.includes(perm));
+    return roles.map((role) => {
+        const permissionNames =
+            (role.permissionIds as { permissionName?: string }[] | undefined)?.map(
+                (p) => p.permissionName
+            ) ?? [];
+
+        return {
+            _id: role._id.toString(),
+            roleName: role.roleName ?? "",
+            hasComplainPermission: roleHasComplainPermission(permissionNames),
+        };
     });
+};
+
+export const getCompanyRolesForComplain = async (companyId: string) => {
+    const all = await getAllCompanyRolesForComplain(companyId);
+    return all
+        .filter((role) => role.hasComplainPermission)
+        .map(({ _id, roleName }) => ({ _id, roleName }));
+};
+
+/** @deprecated Use getAllCompanyRolesForComplain with listType=target */
+export const getAllCompanyRolesForComplainCreate = async (companyId: string) => {
+    const all = await getAllCompanyRolesForComplain(companyId);
+    return all.map(({ _id, roleName }) => ({ _id, roleName }));
+};
+
+export const validateComplainTargetRole = async (roleId: string, companyId: string) => {
+    const role = await Role.findOne({
+        _id: roleId,
+        userId: new mongoose.Types.ObjectId(companyId),
+        isDeleted: 0,
+        status: 1,
+    }).select("_id roleName");
+
+    if (!role) {
+        throwError("complain.invalid_target_role", StatusCodes.BAD_REQUEST);
+    }
+    return role;
 };
 
 export const validateComplainRole = async (roleId: string, companyId: string) => {
     const roles = await getCompanyRolesForComplain(companyId);
     const role = roles.find((r) => r._id.toString() === roleId);
     if (!role) {
-        throwError("support.role_no_support_permission", StatusCodes.BAD_REQUEST);
+        throwError("complain.role_no_complain_permission", StatusCodes.BAD_REQUEST);
     }
     return role;
 };

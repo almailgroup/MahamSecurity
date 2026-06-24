@@ -1207,6 +1207,8 @@
     "Unauthorized_user": "غیر مجاز صارف۔",
     "target_role_required": "ہدف کردار درکار ہے۔",
     "target_role_string": "ہدف کردار ایک سٹرنگ ہونا چاہیے۔",
+    "invalid_target_role": "منتخب کردہ ہدف کردار غلط ہے۔",
+    "role_no_complain_permission": "منتخب کردار میں شکایت کی اجازتیں نہیں ہیں۔",
     "company_not_found": "کمپنی نہیں ملی۔",
     "Roles_found": "کردار کامیابی سے مل گئے۔",
     "role_id_required": "کردار کی شناخت درکار ہے۔",

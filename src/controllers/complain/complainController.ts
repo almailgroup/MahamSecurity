@@ -42,7 +42,7 @@ import {
     resolveComplainHistoryEntries,
     supervisorHasRoleAccessToComplain,
     siteHasAccessToComplain,
-    validateComplainRole,
+    validateComplainTargetRole,
     applyComplainAssignment,
 } from "../../utils/helper/complainHelper";
 
@@ -173,7 +173,7 @@ export const createComplain = async (req: Request, res: Response) => {
             );
         }
 
-        await validateComplainRole(targetRoleId, companyId.toString());
+        await validateComplainTargetRole(targetRoleId, companyId.toString());
 
         let complainData: HydratedDocument<complainModelDoc> | null = null;
         for (let attempt = 0; attempt < 12; attempt++) {

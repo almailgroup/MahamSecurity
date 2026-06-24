@@ -12,6 +12,7 @@ import {
     resolveGuardDefaultSiteFromComplain,
     resolveGuardDefaultSiteFromTicket,
     type SupportRoleCommonModule,
+    type SupportRoleCommonListType,
 } from "../../utils/helper/supportRoleCommonHelper";
 
 const parseSupportRoleCommonModule = (value: unknown): SupportRoleCommonModule | null => {
@@ -19,6 +20,11 @@ const parseSupportRoleCommonModule = (value: unknown): SupportRoleCommonModule |
         return value;
     }
     return null;
+};
+
+const parseSupportRoleCommonListType = (value: unknown): SupportRoleCommonListType => {
+    if (value === "target") return "target";
+    return "assign";
 };
 
 export const listSupportRoleCommonRoles = async (req: Request, res: Response) => {
@@ -34,7 +40,8 @@ export const listSupportRoleCommonRoles = async (req: Request, res: Response) =>
         }
 
         const companyId = await getCompanyId(req);
-        const roles = await getSupportRoleCommonRoles(companyId.toString(), module);
+        const listType = module === "complain" ? parseSupportRoleCommonListType(req.query.listType) : "assign";
+        const roles = await getSupportRoleCommonRoles(companyId.toString(), module, listType);
         const messageKey = module === "complain" ? "complain.Roles_found" : "support.Roles_found";
 
         return await prepareSuccessResponse(StatusCodes.OK, req, res, messageKey, roles);

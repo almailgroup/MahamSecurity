@@ -1197,6 +1197,8 @@
     "Unauthorized_user": "Unberechtigter Benutzer.",
     "target_role_required": "Zielrolle ist erforderlich.",
     "target_role_string": "Zielrolle muss eine Zeichenkette sein.",
+    "invalid_target_role": "Die ausgewählte Zielrolle ist ungültig.",
+    "role_no_complain_permission": "Die ausgewählte Rolle hat keine Beschwerdeberechtigungen.",
     "company_not_found": "Unternehmen nicht gefunden.",
     "Roles_found": "Rollen erfolgreich gefunden.",
     "role_id_required": "Rollen-ID ist erforderlich.",
