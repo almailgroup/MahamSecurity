@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
+import { MultiSelect } from "@/components/ui/multi-select";
 import {
     approveComplain,
     fetchComplainGuardDefaultSite,
@@ -15,7 +15,13 @@ import {
     fetchComplainRoles,
     reassignComplain,
 } from "@/actions/complainAction";
-import type { ApproveComplainPayload, ComplainPayload, ComplainRoleOption, ComplainRoleUserOption, ReassignComplainPayload } from "@/actions/complainTypes";
+import type {
+    ApproveComplainPayload,
+    ComplainPayload,
+    ComplainRoleOption,
+    ComplainRoleUserOption,
+    ReassignComplainPayload,
+} from "@/actions/complainTypes";
 import { ComplainType } from "@/actions/complainTypes";
 import { UserType } from "@/actions/clientCommon";
 import { handleApiError } from "@/lib/validation";
@@ -32,6 +38,20 @@ interface Props {
 const ASSIGN_TYPE_ROLE = UserType.SUPERVISOR;
 const ASSIGN_TYPE_SITE = UserType.SITES;
 
+const resolveDefaultRoleId = (
+    complain: ComplainPayload | null | undefined,
+    roles: ComplainRoleOption[]
+): string => {
+    if (!complain) return "";
+    if (complain.assignToRoleId) return String(complain.assignToRoleId);
+    if (complain.targetRoleId) return String(complain.targetRoleId);
+    if (complain.targetRoleData?.roleName) {
+        const matchedRole = roles.find((role) => role.roleName === complain.targetRoleData?.roleName);
+        if (matchedRole) return matchedRole._id;
+    }
+    return "";
+};
+
 const ApproveComplainModal: FC<Props> = ({
     open,
     close,
@@ -43,7 +63,7 @@ const ApproveComplainModal: FC<Props> = ({
     const queryClient = useQueryClient();
     const [assignType, setAssignType] = useState<string>(String(ASSIGN_TYPE_ROLE));
     const [assignToRoleId, setAssignToRoleId] = useState("");
-    const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
+    const [assignToUserIds, setAssignToUserIds] = useState<string[]>([]);
     const [defaultSite, setDefaultSite] = useState<{ _id: string; name: string } | null>(null);
 
     const isSiteComplain = complain?.complainType === ComplainType.SITE;
@@ -65,8 +85,14 @@ const ApproveComplainModal: FC<Props> = ({
 
     const roles = useMemo(() => (rolesResponse ?? []) as ComplainRoleOption[], [rolesResponse]);
     const isSiteAssignment = isGuardComplain && Number(assignType) === ASSIGN_TYPE_SITE;
+    const needsRole = isSiteComplain || (isGuardComplain && Number(assignType) === ASSIGN_TYPE_ROLE);
+    const needsRoleUsers = open && !!assignToRoleId && !isSiteAssignment;
 
-    const { data: roleUsersResponse, isFetching: isLoadingRoleUsers } = useQuery(
+    const selectedRoleId = assignToRoleId || resolveDefaultRoleId(complain, roles);
+    const selectedRole = roles.find((role) => role._id === selectedRoleId);
+    const isSelectedRoleInvalid = !!(needsRole && selectedRole && selectedRole.hasComplainPermission === false);
+
+    const { data: roleUsersResponse, isFetching: isFetchingUsers } = useQuery(
         ["complain-role-users", assignToRoleId],
         async () => {
             const response = await fetchComplainRoleUsers(assignToRoleId);
@@ -76,12 +102,23 @@ const ApproveComplainModal: FC<Props> = ({
             }
             return response.data ?? [];
         },
-        { enabled: open && !!assignToRoleId && !isSiteAssignment, refetchOnWindowFocus: false }
+        {
+            enabled: needsRoleUsers && !isSelectedRoleInvalid,
+            refetchOnWindowFocus: false,
+        }
     );
 
     const roleUsers = useMemo(
         () => (roleUsersResponse ?? []) as ComplainRoleUserOption[],
         [roleUsersResponse]
+    );
+
+    const hasNoUsersForRole = !!(
+        needsRole &&
+        selectedRoleId &&
+        roleUsers.length === 0 &&
+        !isFetchingUsers &&
+        !isSelectedRoleInvalid
     );
 
     const { isFetching: isLoadingDefaultSite } = useQuery(
@@ -106,20 +143,47 @@ const ApproveComplainModal: FC<Props> = ({
         if (!open || !complain) return;
         setAssignType(String(ASSIGN_TYPE_ROLE));
         setDefaultSite(null);
-        setSelectedUserIds([]);
-        const defaultRoleId =
-            complain.targetRoleId?.toString() ||
-            complain.assignToRoleId?.toString() ||
-            complain.targetRoleData?.roleName
-                ? roles.find((role) => role.roleName === complain.targetRoleData?.roleName)?._id ?? ""
-                : "";
-        setAssignToRoleId(defaultRoleId);
-    }, [open, complain?._id, complain?.targetRoleId, roles]);
+        setAssignToUserIds(complain.assignToUserIds ?? []);
+        setAssignToRoleId(resolveDefaultRoleId(complain, roles));
+    }, [
+        open,
+        complain?._id,
+        complain?.targetRoleId,
+        complain?.assignToRoleId,
+        complain?.assignToUserIds,
+        complain?.targetRoleData?.roleName,
+        roles,
+    ]);
 
-    const toggleUserSelection = (userId: string) => {
-        setSelectedUserIds((prev) =>
-            prev.includes(userId) ? prev.filter((id) => id !== userId) : [...prev, userId]
-        );
+    const handleAssignTypeChange = (value: string) => {
+        setAssignType(value);
+        setAssignToUserIds([]);
+        if (value === String(ASSIGN_TYPE_ROLE)) {
+            const defaultRoleId = resolveDefaultRoleId(complain, roles);
+            if (defaultRoleId) setAssignToRoleId(defaultRoleId);
+            setDefaultSite(null);
+        }
+        if (value === String(ASSIGN_TYPE_SITE)) {
+            setDefaultSite(null);
+        }
+    };
+
+    const handleRoleChange = (roleId: string) => {
+        setAssignToRoleId(roleId);
+        setAssignToUserIds([]);
+    };
+
+    const getSelectedRoleId = () => {
+        if (assignToRoleId) return assignToRoleId;
+        return resolveDefaultRoleId(complain, roles);
+    };
+
+    const appendAssignToUserIds = (
+        payload: ApproveComplainPayload | ReassignComplainPayload
+    ) => {
+        if (assignToUserIds.length) {
+            payload.assignToUserIds = assignToUserIds;
+        }
     };
 
     const { mutateAsync: submitApproval, isLoading: isApproving } = useMutation(
@@ -155,7 +219,7 @@ const ApproveComplainModal: FC<Props> = ({
     const handleClose = () => {
         setAssignType(String(ASSIGN_TYPE_ROLE));
         setAssignToRoleId("");
-        setSelectedUserIds([]);
+        setAssignToUserIds([]);
         setDefaultSite(null);
         close();
     };
@@ -169,10 +233,11 @@ const ApproveComplainModal: FC<Props> = ({
                 assignType: Number(assignType),
             };
             if (isSiteComplain || Number(assignType) === ASSIGN_TYPE_ROLE) {
-                if (!assignToRoleId) return null;
+                const roleId = getSelectedRoleId();
+                if (!roleId) return null;
                 payload.assignType = ASSIGN_TYPE_ROLE;
-                payload.assignToRoleId = assignToRoleId;
-                if (selectedUserIds.length) payload.assignToUserIds = selectedUserIds;
+                payload.assignToRoleId = roleId;
+                appendAssignToUserIds(payload);
             } else if (defaultSite?._id) {
                 payload.assignToSiteId = defaultSite._id;
             }
@@ -181,24 +246,44 @@ const ApproveComplainModal: FC<Props> = ({
 
         const payload: ApproveComplainPayload = { complainId: complain._id };
         if (isSiteComplain) {
-            if (!assignToRoleId) return null;
+            const roleId = getSelectedRoleId();
+            if (!roleId) return null;
             payload.assignType = ASSIGN_TYPE_ROLE;
-            payload.assignToRoleId = assignToRoleId;
-            if (selectedUserIds.length) payload.assignToUserIds = selectedUserIds;
+            payload.assignToRoleId = roleId;
+            appendAssignToUserIds(payload);
         } else if (Number(assignType) === ASSIGN_TYPE_SITE) {
             if (!defaultSite?._id) return null;
             payload.assignType = ASSIGN_TYPE_SITE;
             payload.assignToSiteId = defaultSite._id;
         } else {
-            if (!assignToRoleId) return null;
+            const roleId = getSelectedRoleId();
+            if (!roleId) return null;
             payload.assignType = ASSIGN_TYPE_ROLE;
-            payload.assignToRoleId = assignToRoleId;
-            if (selectedUserIds.length) payload.assignToUserIds = selectedUserIds;
+            payload.assignToRoleId = roleId;
+            appendAssignToUserIds(payload);
         }
         return payload;
     };
 
     const handleSubmit = async () => {
+        if (isSelectedRoleInvalid) {
+            toast.error(
+                t("complain.role_no_complain_permission_warning") !== "complain.role_no_complain_permission_warning"
+                    ? t("complain.role_no_complain_permission_warning")
+                    : t("ticket.role_no_support_permission_warning")
+            );
+            return;
+        }
+
+        if (hasNoUsersForRole) {
+            toast.error(
+                t("ticket.no_users_for_role_warning") !== "ticket.no_users_for_role_warning"
+                    ? t("ticket.no_users_for_role_warning")
+                    : "No users found for this role. Please choose another role or add a user for this role."
+            );
+            return;
+        }
+
         const payload = buildPayload();
         if (!payload) {
             toast.error(t("complain.assign_role_required"));
@@ -211,49 +296,100 @@ const ApproveComplainModal: FC<Props> = ({
         }
     };
 
-    const renderRoleSelect = () => (
-        <div>
-            <label className="block text-sm font-medium mb-2">{t("ticket.assign_to_supervisor")}</label>
-            <Select value={assignToRoleId} onValueChange={setAssignToRoleId}>
-                <SelectTrigger>
-                    <SelectValue placeholder={t("ticket.select_supervisor_role")} />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectGroup>
-                        {roles.map((role) => (
-                            <SelectItem key={role._id} value={role._id}>
-                                {role.roleName}
-                            </SelectItem>
-                        ))}
-                    </SelectGroup>
-                </SelectContent>
-            </Select>
-        </div>
-    );
+    const renderRoleSelect = () => {
+        const labelAssignToSpecificUsers =
+            t("ticket.assign_to_specific_users") !== "ticket.assign_to_specific_users"
+                ? t("ticket.assign_to_specific_users")
+                : "Assign to Specific Users";
+        const labelOptional =
+            t("common.optional") !== "common.optional" ? t("common.optional") : "Optional";
+        const labelLoading =
+            t("common.loading") !== "common.loading" ? t("common.loading") : "Loading...";
+        const placeholderSelectUsers =
+            t("ticket.select_specific_users_placeholder") !== "ticket.select_specific_users_placeholder"
+                ? t("ticket.select_specific_users_placeholder")
+                : "Select specific users...";
+        const labelMultiUserHint =
+            t("ticket.multi_user_assignment_hint") !== "ticket.multi_user_assignment_hint"
+                ? t("ticket.multi_user_assignment_hint")
+                : "Leave empty to assign to all users of this role.";
 
-    const renderRoleUsers = () => {
-        if (isSiteAssignment || !assignToRoleId) return null;
         return (
-            <div>
-                <label className="block text-sm font-medium mb-2">{t("complain.assign_specific_users")}</label>
-                {isLoadingRoleUsers ? (
-                    <p className="text-sm text-muted-foreground flex items-center gap-2">
-                        <Loader className="w-4 h-4 animate-spin" />
-                        {t("common.loading")}
-                    </p>
-                ) : roleUsers.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">{t("complain.no_users_in_role")}</p>
-                ) : (
-                    <div className="max-h-40 overflow-y-auto space-y-2 rounded-md border p-3">
-                        {roleUsers.map((user) => (
-                            <label key={user._id} className="flex items-center gap-2 text-sm cursor-pointer">
-                                <Checkbox
-                                    checked={selectedUserIds.includes(user._id)}
-                                    onCheckedChange={() => toggleUserSelection(user._id)}
+            <div className="space-y-4">
+                <div>
+                    <label className="block text-sm font-medium mb-2">
+                        {t("ticket.assign_to_supervisor")} <span className="text-red-500">*</span>
+                    </label>
+                    {roles.length > 0 ? (
+                        <>
+                            <Select value={assignToRoleId} onValueChange={handleRoleChange}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder={t("ticket.select_supervisor_role")} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        {roles.map((role) => (
+                                            <SelectItem key={role._id} value={role._id}>
+                                                {role.roleName}
+                                                {role.hasComplainPermission === false &&
+                                                    ` (${
+                                                        t("complain.no_complain_permission") !==
+                                                        "complain.no_complain_permission"
+                                                            ? t("complain.no_complain_permission")
+                                                            : "No complain permission"
+                                                    })`}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                            {isSelectedRoleInvalid && (
+                                <p className="text-red-500 text-xs mt-1">
+                                    {t("complain.role_no_complain_permission_warning") !==
+                                    "complain.role_no_complain_permission_warning"
+                                        ? t("complain.role_no_complain_permission_warning")
+                                        : "This role does not have complaint permissions."}
+                                </p>
+                            )}
+                        </>
+                    ) : (
+                        <div className="p-3 border border-red-500/25 bg-red-500/10 text-red-600 dark:text-red-400 rounded-md text-xs">
+                            {t("complain.no_roles_found") !== "complain.no_roles_found"
+                                ? t("complain.no_roles_found")
+                                : "No roles found. Please create a role in Role Settings first."}
+                        </div>
+                    )}
+                </div>
+                {assignToRoleId && !isSelectedRoleInvalid && (
+                    <div>
+                        <label className="block text-sm font-medium mb-2">
+                            {labelAssignToSpecificUsers} ({labelOptional})
+                        </label>
+                        {isFetchingUsers ? (
+                            <>
+                                <p className="text-xs text-muted-foreground flex items-center gap-1">
+                                    <Loader className="w-3 h-3 animate-spin" />
+                                    {labelLoading}
+                                </p>
+                                <p className="text-[10px] text-muted-foreground mt-1">{labelMultiUserHint}</p>
+                            </>
+                        ) : roleUsers.length > 0 ? (
+                            <>
+                                <MultiSelect
+                                    options={roleUsers.map((u) => ({ _id: u._id, title: u.name }))}
+                                    value={assignToUserIds}
+                                    onChange={setAssignToUserIds}
+                                    placeholder={placeholderSelectUsers}
                                 />
-                                <span>{user.name}</span>
-                            </label>
-                        ))}
+                                <p className="text-[10px] text-muted-foreground mt-1">{labelMultiUserHint}</p>
+                            </>
+                        ) : (
+                            <div className="p-3 border border-red-500/25 bg-red-500/10 text-red-600 dark:text-red-400 rounded-md text-xs mt-1">
+                                {t("ticket.no_users_for_role_warning") !== "ticket.no_users_for_role_warning"
+                                    ? t("ticket.no_users_for_role_warning")
+                                    : "No users found for this role. Please choose another role or add a user for this role."}
+                            </div>
+                        )}
                     </div>
                 )}
             </div>
@@ -270,70 +406,84 @@ const ApproveComplainModal: FC<Props> = ({
                         {isReassign ? t("complain.reassign_complaint") : t("complain.approve_complaint")}
                     </DialogTitle>
                 </DialogHeader>
-                <div className="space-y-4 px-1">
-                    {isSiteComplain && (
-                        <>
-                            <p className="text-sm text-muted-foreground">{t("ticket.site_assign_supervisor_hint")}</p>
-                            {renderRoleSelect()}
-                            {renderRoleUsers()}
-                        </>
-                    )}
-
-                    {isGuardComplain && (
-                        <>
-                            <p className="text-sm text-muted-foreground">{t("ticket.guard_assign_hint")}</p>
-                            <div>
-                                <label className="block text-sm font-medium mb-2">{t("ticket.assign_type")}</label>
-                                <Select value={assignType} onValueChange={setAssignType}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder={t("ticket.select_assign_type")} />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectGroup>
-                                            <SelectItem value={String(ASSIGN_TYPE_ROLE)}>
-                                                {t("ticket.assign_to_supervisor_role")}
-                                            </SelectItem>
-                                            <SelectItem value={String(ASSIGN_TYPE_SITE)}>
-                                                {t("ticket.assign_to_site")}
-                                            </SelectItem>
-                                        </SelectGroup>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            {Number(assignType) === ASSIGN_TYPE_ROLE && (
+                <div className="dialog-body">
+                    <div className="flex flex-col">
+                        <div className="px-6 pt-5 pb-4 space-y-4">
+                            {isSiteComplain && (
                                 <>
+                                    <p className="text-sm text-muted-foreground">
+                                        {t("ticket.site_assign_supervisor_hint")}
+                                    </p>
                                     {renderRoleSelect()}
-                                    {renderRoleUsers()}
                                 </>
                             )}
-                            {Number(assignType) === ASSIGN_TYPE_SITE && (
-                                <div>
-                                    <label className="block text-sm font-medium mb-2">{t("ticket.assign_to_site")}</label>
-                                    {isLoadingDefaultSite ? (
-                                        <p className="text-sm text-muted-foreground flex items-center gap-2">
-                                            <Loader className="w-4 h-4 animate-spin" />
-                                            {t("common.loading")}
-                                        </p>
-                                    ) : defaultSite?.name ? (
-                                        <div className="rounded-md border px-3 py-2 text-sm bg-muted/30">
-                                            {defaultSite.name}
+
+                            {isGuardComplain && (
+                                <>
+                                    <p className="text-sm text-muted-foreground">{t("ticket.guard_assign_hint")}</p>
+                                    <div>
+                                        <label className="block text-sm font-medium mb-2">
+                                            {t("ticket.assign_type")}
+                                        </label>
+                                        <Select value={assignType} onValueChange={handleAssignTypeChange}>
+                                            <SelectTrigger>
+                                                <SelectValue placeholder={t("ticket.select_assign_type")} />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectGroup>
+                                                    <SelectItem value={String(ASSIGN_TYPE_ROLE)}>
+                                                        {t("ticket.assign_to_supervisor_role")}
+                                                    </SelectItem>
+                                                    <SelectItem value={String(ASSIGN_TYPE_SITE)}>
+                                                        {t("ticket.assign_to_site")}
+                                                    </SelectItem>
+                                                </SelectGroup>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    {Number(assignType) === ASSIGN_TYPE_ROLE && renderRoleSelect()}
+                                    {Number(assignType) === ASSIGN_TYPE_SITE && (
+                                        <div>
+                                            <label className="block text-sm font-medium mb-2">
+                                                {t("ticket.assign_to_site")}
+                                            </label>
+                                            {isLoadingDefaultSite ? (
+                                                <p className="text-sm text-muted-foreground flex items-center gap-2">
+                                                    <Loader className="w-4 h-4 animate-spin" />
+                                                    {t("common.loading")}
+                                                </p>
+                                            ) : defaultSite?.name ? (
+                                                <div className="rounded-md border px-3 py-2 text-sm bg-muted/30">
+                                                    {defaultSite.name}
+                                                </div>
+                                            ) : (
+                                                <p className="text-sm text-red-500">
+                                                    {t("ticket.no_active_site_for_guard")}
+                                                </p>
+                                            )}
                                         </div>
-                                    ) : (
-                                        <p className="text-sm text-red-500">{t("ticket.no_active_site_for_guard")}</p>
                                     )}
-                                </div>
+                                </>
                             )}
-                        </>
-                    )}
+                        </div>
+                        <DialogFooter>
+                            <Button type="button" variant="outline" onClick={handleClose}>
+                                {t("common.cancel")}
+                            </Button>
+                            <Button
+                                type="button"
+                                onClick={handleSubmit}
+                                disabled={isLoading || hasNoUsersForRole || isSelectedRoleInvalid}
+                            >
+                                {isLoading ? (
+                                    <Loader className="w-4 h-4 animate-spin" />
+                                ) : (
+                                    t("common.submit")
+                                )}
+                            </Button>
+                        </DialogFooter>
+                    </div>
                 </div>
-                <DialogFooter>
-                    <Button variant="outline" onClick={handleClose}>
-                        {t("common.cancel")}
-                    </Button>
-                    <Button onClick={handleSubmit} disabled={isLoading}>
-                        {isLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("common.submit")}
-                    </Button>
-                </DialogFooter>
             </DialogContent>
         </Dialog>
     );

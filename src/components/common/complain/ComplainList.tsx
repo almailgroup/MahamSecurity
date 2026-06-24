@@ -407,43 +407,6 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                     return (
                         <TooltipProvider>
                             <div className="flex items-center gap-2">
-                                {([UserType.COMPANY].includes(adminData.userType) ||
-                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                                        permissions.includes("complaint_view_details"))) && (
-                                        <Tooltip>
-                                            <TooltipTrigger asChild>
-                                                <Button
-                                                    size="icon-sm"
-                                                    variant="lightPrimary"
-                                                    onClick={() => handleViewData(row.original)}
-                                                >
-                                                    <EyeIcon size={20} />
-                                                </Button>
-                                            </TooltipTrigger>
-                                            <TooltipContent>
-                                                <p>{t("general_module.view")}</p>
-                                            </TooltipContent>
-                                        </Tooltip>
-                                    )}
-                                {([UserType.COMPANY].includes(adminData.userType) ||
-                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                                        (permissions.includes("complaint_view_details") ||
-                                            permissions.includes("complaint_reply")))) && (
-                                        <Tooltip>
-                                            <TooltipTrigger asChild>
-                                                <Button
-                                                    size="icon-sm"
-                                                    variant="lightSecondary"
-                                                    onClick={() => handleOpenHistory(row.original)}
-                                                >
-                                                    <History size={20} />
-                                                </Button>
-                                            </TooltipTrigger>
-                                            <TooltipContent>
-                                                <p>{t("complain.history_title")}</p>
-                                            </TooltipContent>
-                                        </Tooltip>
-                                    )}
                                 {canShowComplainApproveButton(row.original, adminData.userType) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
@@ -494,6 +457,43 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                                     )}
                                 {([UserType.COMPANY].includes(adminData.userType) ||
                                     ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        permissions.includes("complaint_view_details"))) && (
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightPrimary"
+                                                    onClick={() => handleViewData(row.original)}
+                                                >
+                                                    <EyeIcon size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("general_module.view")}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    )}
+                                {([UserType.COMPANY].includes(adminData.userType) ||
+                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        (permissions.includes("complaint_view_details") ||
+                                            permissions.includes("complaint_reply")))) && (
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightSecondary"
+                                                    onClick={() => handleOpenHistory(row.original)}
+                                                >
+                                                    <History size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("complain.history_title")}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    )}
+                                {([UserType.COMPANY].includes(adminData.userType) ||
+                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                         permissions.includes("complaint_delete"))) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
@@ -528,6 +528,22 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                     return (
                         <TooltipProvider>
                             <div className="flex items-center gap-2">
+                                {canReply && (
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button
+                                                size="icon-sm"
+                                                variant="lightPrimary"
+                                                onClick={() => handleEditReplyData(row.original)}
+                                            >
+                                                <Reply size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("complain.reply")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                )}
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <Button
@@ -556,22 +572,6 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                                         <p>{t("complain.history_title")}</p>
                                     </TooltipContent>
                                 </Tooltip>
-                                {canReply && (
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <Button
-                                                size="icon-sm"
-                                                variant="lightPrimary"
-                                                onClick={() => handleEditReplyData(row.original)}
-                                            >
-                                                <Reply size={20} />
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            <p>{t("complain.reply")}</p>
-                                        </TooltipContent>
-                                    </Tooltip>
-                                )}
                                 {isSiteOwnTab && (
                                     <>
                                         <Tooltip>

@@ -12,7 +12,7 @@ import { createZodValidator, handleApiError } from "@/lib/validation";
 import "react-time-picker/dist/TimePicker.css";
 import { Textarea } from "@/components/ui/textarea";
 import { ComplainValidationSchema } from "@/validation/validations";
-import { addComplain, editComplain, fetchComplainRoles } from "@/actions/complainAction";
+import { addComplain, editComplain, fetchComplainTargetRoles } from "@/actions/complainAction";
 import type { AddComplainPayload, ComplainPayload, ComplainRoleOption, EditComplainPayload } from "@/actions/complainTypes";
 import { ComplainStatus } from "@/actions/complainTypes";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
@@ -45,7 +45,7 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
    const { data: rolesResponse } = useQuery(
       ["complain-roles-create"],
       async () => {
-         const response = await fetchComplainRoles();
+         const response = await fetchComplainTargetRoles();
          if (response?.status === 2) {
             handleApiError(response);
             return [];

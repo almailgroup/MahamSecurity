@@ -5,11 +5,15 @@ import { createAxiosPrivate } from "@/security/useAxios";
 import type { DataResponse } from "@/actions/complainTypes";
 
 export type SupportRoleCommonModule = "complain" | "support";
+export type SupportRoleCommonListType = "target" | "assign";
 
-export async function fetchSupportRoleCommonRoles(module: SupportRoleCommonModule) {
+export async function fetchSupportRoleCommonRoles(
+    module: SupportRoleCommonModule,
+    listType: SupportRoleCommonListType = "assign"
+) {
     try {
         const response = await createAxiosPrivate().get(ADMIN_API_URL.supportRoleCommonRolesList, {
-            params: { module },
+            params: { module, ...(module === "complain" ? { listType } : {}) },
         });
         return response.data as DataResponse;
     } catch (error: any) {

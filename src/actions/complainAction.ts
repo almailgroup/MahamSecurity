@@ -109,8 +109,12 @@ export async function complainDetails(id: string) {
     }
 }
 
+export async function fetchComplainTargetRoles() {
+    return fetchSupportRoleCommonRoles("complain", "target");
+}
+
 export async function fetchComplainRoles() {
-    return fetchSupportRoleCommonRoles("complain");
+    return fetchSupportRoleCommonRoles("complain", "assign");
 }
 
 export async function fetchComplainRoleUsers(roleId: string) {

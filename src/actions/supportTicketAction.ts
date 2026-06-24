@@ -210,24 +210,6 @@ export async function fetchSupportTicketRoleUsers(roleId: string) {
     return fetchSupportRoleCommonRoleUsers("support", roleId);
 }
 
-export async function fetchSupportTicketRoleUsers(roleId: string) {
-    try {
-        const response = await createAxiosPrivate().get(
-            `${ADMIN_API_URL.supportTicketRoleUsersList}?roleId=${roleId}`
-        );
-        const responseDataObject: DataResponse = response.data;
-        return responseDataObject;
-    } catch (error: any) {
-        return JSON.parse(
-            JSON.stringify({
-                error: error.response?.data,
-                status: 2,
-                errorCode: error.response?.status,
-            })
-        );
-    }
-}
-
 export async function fetchGuardDefaultSite(ticketId: string) {
     return fetchSupportRoleCommonGuardDefaultSite({ ticketId });
 }

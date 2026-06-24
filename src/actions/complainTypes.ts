@@ -143,6 +143,7 @@ export interface ReassignComplainPayload {
 export interface ComplainRoleOption {
     _id: string;
     roleName: string;
+    hasComplainPermission?: boolean;
 }
 
 export interface ComplainRoleUserOption {
