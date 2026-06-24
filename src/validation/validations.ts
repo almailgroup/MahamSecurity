@@ -2309,7 +2309,7 @@ export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>
                })
                .trim()
                .min(2, { message: t("task.title_min") })
-               .max(55, { message: t("task.title_max") })
+               .max(100, { message: t("task.title_max") })
          ),
          startDate: z.string().min(1, t("task.start_date_required")),
          // .refine((dateString) => {
@@ -2324,20 +2324,20 @@ export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>
 
          endDate: z
             .string()
-            .min(1, t("task.end_date_required"))
-            .refine(
-               (dateString) => {
-                  if (!dateString) return true;
-                  const date = parseLocalYYYYMMDD(dateString);
-                  if (!date) return false;
-                  const today = getTodayInTimezone(companyTimezone);
-                  console.log("Validating endDate:", { date, today });
-                  return date >= today;
-               },
-               {
-                  message: t("task.end_date_cannot_be_past"),
-               }
-            ),
+            .min(1, t("task.end_date_required")),
+            // .refine(
+            //    (dateString) => {
+            //       if (!dateString) return true;
+            //       const date = parseLocalYYYYMMDD(dateString);
+            //       if (!date) return false;
+            //       const today = getTodayInTimezone(companyTimezone);
+            //       console.log("Validating endDate:", { date, today });
+            //       return date >= today;
+            //    },
+            //    {
+            //       message: t("task.end_date_cannot_be_past"),
+            //    }
+            // ),
          type: z.preprocess(
             (val) => (val === undefined || val === null ? 2 : Number(val)),
             z.number().int()
@@ -2349,7 +2349,8 @@ export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>
                required_error: t("task.description_required"),
             })
             .trim()
-            .min(1, t("task.description_required")),
+            .min(2, { message: t("task.description_min") })
+            .max(1000, { message: t("task.description_max") }),
 
          // taskDocument: z.array(z.any()).optional(),
          //   taskDocument: z.array(
@@ -2445,11 +2446,30 @@ export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>
             if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return true;
             start.setHours(0, 0, 0, 0);
             end.setHours(0, 0, 0, 0);
+
+            if (data.type === 1 || data.type === 2) {
+               return end.getTime() > start.getTime();
+            }
             return end.getTime() >= start.getTime();
          },
          {
             message: t("task.end_date_must_be_after_start_date"),
             path: ["endDate"],
+         }
+      )
+      .refine(
+         (data) => {
+            if ((data.type === 1 || data.type === 2) && data.startDate?.trim()) {
+               const date = parseLocalYYYYMMDD(data.startDate);
+               if (!date) return true;
+               const today = getTodayInTimezone(companyTimezone);
+               return date >= today;
+            }
+            return true;
+         },
+         {
+            message: t("task.start_date_cannot_be_past"),
+            path: ["startDate"],
          }
       )
       .refine(

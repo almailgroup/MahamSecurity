@@ -1365,7 +1365,7 @@
     "site_required": "Site is required",
     "guard_invalid": "Invalid employee ID",
     "title_required": "Title is required",
-    "title_max": "Title must not exceed 55 characters",
+    "title_max": "Title must not exceed 100 characters",
     "title_min": "Title must be at least 2 characters",
     "start_date_required": "Start date is required",
     "start_date_cannot_be_past": "Start date cannot be in the past",
@@ -1421,7 +1421,11 @@
     "invalid_days_of_week": "Invalid days of the week provided.",
     "not_completed_cannot_approve": "In-progress or pending tasks cannot be approved.",
     "no_active_schedule_for_guard": "No active schedule found for this guard",
-    "date_required": "Date is required"
+    "date_required": "Date is required",
+    "delete_scheduled_task_first": "Please delete the scheduled task first, then update the task date.",
+    "select_employee_first": "Select Employee First",
+    "description_min": "Description must be at least 2 characters long.",
+    "description_max": "Description must not exceed 1000 characters."
   },
   "holiday": {
     "holidays_calendar": "Holidays Calendar",

@@ -339,7 +339,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
 
 
 
-            <DialogContent>
+            <DialogContent onInteractOutside={(e) => e.preventDefault()}>
                <DialogHeader><DialogTitle>
                   {getModalTitle()}
                </DialogTitle></DialogHeader>

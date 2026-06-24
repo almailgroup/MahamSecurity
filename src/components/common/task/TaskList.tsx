@@ -12,7 +12,7 @@ import Swal from "sweetalert2";
 import ImagePreviewModal from "../ImagePreviewModal";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
-import moment from "moment";
+import moment from "moment-timezone";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
@@ -335,12 +335,12 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                     <p>{t("task.view")}</p>
                                 </TooltipContent>
                             </Tooltip>
-                            {guardStatus == 1 &&
+                            {row.original.status === 1 && guardStatus == 1 &&
                                 ([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
                                     ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                         permissions.includes("task_main_update"))) && (
                                     <>
-                                        {moment.utc(row.original.endDate).local().isSameOrAfter(moment(), "day") && (
+                                        {moment(row.original.endDate).tz(companyTimezone || moment.tz.guess()).isSameOrAfter(moment.tz(companyTimezone || moment.tz.guess()).startOf("day")) && (
                                             <Tooltip>
                                                 <TooltipTrigger asChild>
                                                     <Button
@@ -363,7 +363,7 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                     permissions.includes("task_main_delete"))) && (
                                     <>
                                         {/* {moment.utc(row.original.startDate).local().isAfter(moment(), "day") && ( */}
-                                        {moment.utc(row.original.startDate).local().isSameOrAfter(moment(), "day") && (
+                                        {moment(row.original.startDate).tz(companyTimezone || moment.tz.guess()).isSameOrAfter(moment.tz(companyTimezone || moment.tz.guess()).startOf("day")) && (
                                             <Tooltip>
                                                 <TooltipTrigger asChild>
                                                     <Button

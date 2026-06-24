@@ -459,8 +459,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
    const isFieldDisabled = (fieldName?: string) => {
       if (viewMode) return true;
       if (editData && (fieldName === "guardId" || fieldName === "siteId" || fieldName === "userType" || fieldName === "type")) return true;
-      if (editData && values.type.toString() === "3" && (fieldName === "startDate" || fieldName === "endDate")) return true;
-      if (editData && values.startDate && new Date(values.startDate) < new Date(todayDate)) {
+      if (editData && values.startDate && new Date(values.startDate) < new Date(todayDate) && values.type.toString() !== "3") {
          return fieldName === "startDate";
       }
       return false;
@@ -469,8 +468,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
    const isEndDateDisabled = (fieldName?: string) => {
       if (viewMode) return true;
       if (editData && (fieldName === "guardId" || fieldName === "siteId" || fieldName === "userType" || fieldName === "type")) return true;
-      if (editData && values.type.toString() === "3" && (fieldName === "startDate" || fieldName === "endDate")) return true;
-      if (editData && values.endDate && new Date(values.endDate) < new Date(todayDate)) {
+      if (editData && values.endDate && new Date(values.endDate) < new Date(todayDate) && values.type.toString() !== "3") {
          return fieldName === "startDate" || fieldName === "endDate";
       }
       return false;
@@ -661,7 +659,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
 
 
 
-            <DialogContent>
+            <DialogContent onInteractOutside={(e) => e.preventDefault()}>
                <DialogHeader><DialogTitle>
                   {getModalTitle()}
                </DialogTitle></DialogHeader>
@@ -743,16 +741,6 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                               </div>
                            )}
 
-                           {/* Task Type */}
-                           <div>
-                              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
-                                 {t("task.type")}
-                              </span>
-                              <span className="text-base font-medium text-foreground break-words">
-                                 {getTypeLabel()}
-                              </span>
-                           </div>
-
                            {/* Start Date */}
                            <div>
                               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
@@ -772,19 +760,19 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                  {values.endDate || "N/A"}
                               </span>
                            </div>
-                        </div>
 
-                        {/* Description */}
-                        {values.description && (
-                           <div className="bg-card rounded-xl border border-border shadow-sm p-5">
-                              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-2">
-                                 {t("task.description")}
-                              </span>
-                              <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">
-                                 {values.description}
-                              </p>
-                           </div>
-                        )}
+                           {/* Description */}
+                           {values.description && (
+                              <div className="sm:col-span-2">
+                                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
+                                    {t("task.description")}
+                                 </span>
+                                 <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">
+                                    {values.description}
+                                 </p>
+                              </div>
+                           )}
+                        </div>
 
                         {/* Images Gallery */}
                         {values.taskDocument && values.taskDocument.length > 0 && (
@@ -971,17 +959,20 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                     <label className="block text-sm font-medium mb-2">
                                        {t("task.current_schedule")}
                                     </label>
-                                    <div className={`input-class h-10 flex items-center bg-gray-50 text-sm overflow-hidden text-ellipsis whitespace-nowrap px-3 ${values.guardId && !scheduleFetching && !selectedSchedule ? "text-red-500 border border-red-500" : "text-gray-500"}`}>
+                                    <div className="input-class h-10 flex items-center bg-gray-50 text-sm overflow-hidden text-ellipsis whitespace-nowrap px-3 text-gray-500">
                                        {scheduleFetching ? (
                                           t("common.loading")
                                        ) : selectedSchedule ? (
                                           <span title={selectedSchedule.label}>{selectedSchedule.label}</span>
                                        ) : values.guardId ? (
-                                          <span>{t("task.no_active_schedule_for_guard")}</span>
+                                          <span>{t("task.select_guard_first") || "Select Employee First"}</span>
                                        ) : (
                                           t("task.select_guard_first")
                                        )}
                                     </div>
+                                    {values.guardId && !scheduleFetching && !selectedSchedule && (
+                                       <p className="text-red-500 text-sm mt-1">{t("task.no_active_schedule_for_guard")}</p>
+                                    )}
                                  </div>
                               )}
 
@@ -1196,9 +1187,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                     maxFiles={5}
                                     accept="image/*"
                                     className="my-custom-class"
-                                    selectedFiles={values.taskDocument
-                                       .filter((file: any) => file?.file instanceof File)
-                                       .map((doc: any) => doc.file)} // Extract the File objects
+                                    selectedFiles={values.taskDocument || []}
                                     selectFileText={t("common.select_image")}
                                     selectedFilesText={t("common.image_selected")}
                                     fileTypeText={t("common.supported_guard_file_types")}

@@ -334,9 +334,9 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
                             <SelectContent>
                                 <SelectGroup>
                                     <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                    <SelectItem value="3">{t("task.one_time")}</SelectItem>
                                     <SelectItem value="1">{t("task.daily")}</SelectItem>
                                     <SelectItem value="2">{t("task.weekly")}</SelectItem>
-                                    <SelectItem value="3">{t("task.one_time")}</SelectItem>
                                 </SelectGroup>
                             </SelectContent>
                         </Select>
