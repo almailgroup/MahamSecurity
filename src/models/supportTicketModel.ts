@@ -156,6 +156,9 @@ const supportTicketSchema = new Schema<SupportTicketSchemaTypes>(
 
 supportTicketSchema.index({ userType: 1 });
 supportTicketSchema.index({ reviewStatus: 1 });
+supportTicketSchema.index({ userId: 1 });
+supportTicketSchema.index({ assignToRoleId: 1 });
+supportTicketSchema.index({ assignToSiteId: 1 }); 
 
 export const SupportTicket = model<SupportTicketSchemaTypes>(
     AppStatic.modelConstants.SupportTicketModel,

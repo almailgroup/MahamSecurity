@@ -99,6 +99,10 @@ const complainModelSchema = new Schema<complainModelDoc>(
     { timestamps: true }
 );
 
+complainModelSchema.index({ assignTo: 1 });
+complainModelSchema.index({ userId: 1 });
+complainModelSchema.index({ status: 1 });
+
 export const complain = model<complainModelDoc>(
     AppStatic.modelConstants.ComplainModel,
     complainModelSchema

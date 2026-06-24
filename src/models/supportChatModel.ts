@@ -33,6 +33,8 @@ const supportChatSchema = new Schema<SupportChatSchemaTypes>(
     { timestamps: true }
 );
 
+supportChatSchema.index({ ticketId: 1, createdAt: -1 });
+
 export const SupportChat = model<SupportChatSchemaTypes>(
     AppStatic.modelConstants.SupportChatModel,
     supportChatSchema
