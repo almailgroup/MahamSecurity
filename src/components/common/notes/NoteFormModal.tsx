@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, useRef, type FormEvent } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { Loader, ChevronLeft } from "lucide-react";
 import { toast } from "react-toastify";
@@ -15,6 +15,7 @@ import { UserType } from "@/actions/clientCommon";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { EmployeeNoteValidationSchema } from "@/validation/validations";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
+import { deleteImageS3Bucket } from "@/aws/fileUpload";
 import { IncidentReportFormDocuments } from "@/components/common/incident-report/incidentReportDocuments";
 
 export const NOTE_FORM_ID = "note-form";
@@ -61,8 +62,8 @@ const normalizeExistingDoc = (doc: any) => {
     const resolvedPath = doc.path?.startsWith("http")
         ? doc.path
         : fileUrl
-          ? fileUrl  // keep as S3 key, displayPath in IncidentReportFormDocuments handles BASE_URL prefix
-          : "";
+            ? fileUrl  // keep as S3 key, displayPath in IncidentReportFormDocuments handles BASE_URL prefix
+            : "";
     return {
         _id: doc._id,
         name: doc.name || "",
@@ -90,6 +91,15 @@ export const NoteFormModal = ({
     const [btnLoading, setBtnLoading] = useState(false);
     const isEditMode = Boolean(editNote?._id);
     const validationSchema = useMemo(() => EmployeeNoteValidationSchema(t), [t]);
+    const pendingDeletionsRef = useRef<string[]>([]);
+    const newlyUploadedFilesRef = useRef<string[]>([]);
+
+    useEffect(() => {
+        if (!open) {
+            pendingDeletionsRef.current = [];
+            newlyUploadedFilesRef.current = [];
+        }
+    }, [open]);
 
     const formik = useFormik({
         initialValues: {
@@ -115,14 +125,17 @@ export const NoteFormModal = ({
                 if (newFiles.length > 0) {
                     try {
                         const uploadedFiles = await uploadS3File(newFiles, "document");
-                        uploadedFileObjects = uploadedFiles.map((uploaded: any, index: number) => ({
-                            name: newFiles[index].name,
-                            description: "",
-                            type: newFiles[index].type,
-                            fileUrl: uploaded.path,
-                            url: uploaded.path,
-                            size: newFiles[index].size,
-                        }));
+                        uploadedFileObjects = uploadedFiles.map((uploaded: any, index: number) => {
+                            newlyUploadedFilesRef.current.push(uploaded.path);
+                            return {
+                                name: newFiles[index].name,
+                                description: "",
+                                type: newFiles[index].type,
+                                fileUrl: uploaded.path,
+                                url: uploaded.path,
+                                size: newFiles[index].size,
+                            };
+                        });
                     } catch (uploadError: any) {
                         toast.error(uploadError.message || t("common.failed_to_upload"));
                         setBtnLoading(false);
@@ -163,7 +176,32 @@ export const NoteFormModal = ({
                 if (response?.status === 2) {
                     handleApiError(response);
                     setBtnLoading(false);
+                    if (newlyUploadedFilesRef.current.length > 0) {
+                        await Promise.all(
+                            newlyUploadedFilesRef.current.map(async (fileKey) => {
+                                try {
+                                    await deleteImageS3Bucket({ fileKey });
+                                } catch (e) {
+                                    console.error("Failed to delete orphaned file from S3:", e);
+                                }
+                            })
+                        );
+                        newlyUploadedFilesRef.current = [];
+                    }
                     return;
+                }
+
+                if (pendingDeletionsRef.current.length > 0) {
+                    await Promise.all(
+                        pendingDeletionsRef.current.map(async (fileKey) => {
+                            try {
+                                await deleteImageS3Bucket({ fileKey });
+                            } catch (e) {
+                                console.error("Failed to delete from S3:", e);
+                            }
+                        })
+                    );
+                    pendingDeletionsRef.current = [];
                 }
 
                 toast.success(isEditMode ? t("notes.edit_success") : t("notes.add_success"));
@@ -226,6 +264,13 @@ export const NoteFormModal = ({
     };
 
     const handleRemoveImage = (removeIndex: number) => {
+        const removedItem = formik.values.document[removeIndex];
+        if (removedItem && (removedItem.fileUrl || removedItem.url)) {
+            const fileKey = removedItem.fileUrl || removedItem.url;
+            if (fileKey && !fileKey.startsWith("blob:")) {
+                pendingDeletionsRef.current.push(fileKey);
+            }
+        }
         const updatedDocs = formik.values.document.filter((_: any, index: number) => index !== removeIndex);
         formik.setFieldValue("document", updatedDocs);
     };

@@ -260,6 +260,11 @@ const ADMIN_API_URL = {
    noteAddUpdate: path(BASE_URL, "/note/note-add-update"),
    deleteNote: path(BASE_URL, "/note/delete-note"),
 
+   // Feedback Module
+   getFeedbacks: path(BASE_URL, "/feedback/get-feedbacks"),
+   feedbackAddUpdate: path(BASE_URL, "/feedback/add-update-feedback"),
+   deleteFeedback: path(BASE_URL, "/feedback/delete-feedback"),
+
    // Incident Report Module
    listIncidentReports: path(BASE_URL, "/incident-report/list-incident-reports"),
    createIncidentReport: path(BASE_URL, "/incident-report/create-incident-report"),

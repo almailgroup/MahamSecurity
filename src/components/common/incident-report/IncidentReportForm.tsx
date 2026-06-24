@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, useRef, type FormEvent } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation } from "react-query";
 import { Loader } from "lucide-react";
@@ -26,6 +26,7 @@ import type {
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { IncidentReportValidationSchema } from "@/validation/validations";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
+import { deleteImageS3Bucket } from "@/aws/fileUpload";
 import { UserType } from "@/actions/clientCommon";
 import {
     buildIncidentReportAddressPayload,
@@ -107,6 +108,8 @@ const IncidentReportForm = ({
     const [submitAttempted, setSubmitAttempted] = useState(false);
     const isEditing = Boolean(editData?._id);
     const isSubmitDisabled = btnLoading || guardsLoading || !companyId;
+    const pendingDeletionsRef = useRef<string[]>([]);
+    const newlyUploadedFilesRef = useRef<string[]>([]);
 
     useEffect(() => {
         onSubmitStateChange?.({
@@ -175,14 +178,17 @@ const IncidentReportForm = ({
                     try {
                         const uploadedFiles = await uploadS3File(filesToUpload, "document");
 
-                        uploadedFileObjects = uploadedFiles.map((uploaded: any, index: number) => ({
-                            name: filesToUpload[index].name,
-                            description: "",
-                            type: filesToUpload[index].type,
-                            fileUrl: uploaded.path,
-                            url: uploaded.path,
-                            size: filesToUpload[index].size,
-                        }));
+                        uploadedFileObjects = uploadedFiles.map((uploaded: any, index: number) => {
+                            newlyUploadedFilesRef.current.push(uploaded.path);
+                            return {
+                                name: filesToUpload[index].name,
+                                description: "",
+                                type: filesToUpload[index].type,
+                                fileUrl: uploaded.path,
+                                url: uploaded.path,
+                                size: filesToUpload[index].size,
+                            };
+                        });
                     } catch (uploadError: any) {
                         toast.error(uploadError.message || t("common.failed_to_upload"));
                         setBtnLoading(false);
@@ -244,7 +250,32 @@ const IncidentReportForm = ({
                     if (data?.status === 2) {
                         toast.error(resolveIncidentReportMutationErrorMessage(data, t));
                         setBtnLoading(false);
+                        if (newlyUploadedFilesRef.current.length > 0) {
+                            await Promise.all(
+                                newlyUploadedFilesRef.current.map(async (fileKey) => {
+                                    try {
+                                        await deleteImageS3Bucket({ fileKey });
+                                    } catch (e) {
+                                        console.error("Failed to delete orphaned file from S3:", e);
+                                    }
+                                })
+                            );
+                            newlyUploadedFilesRef.current = [];
+                        }
                         return;
+                    }
+
+                    if (pendingDeletionsRef.current.length > 0) {
+                        await Promise.all(
+                            pendingDeletionsRef.current.map(async (fileKey) => {
+                                try {
+                                    await deleteImageS3Bucket({ fileKey });
+                                } catch (e) {
+                                    console.error("Failed to delete from S3:", e);
+                                }
+                            })
+                        );
+                        pendingDeletionsRef.current = [];
                     }
 
                     toast.success(data?.message || t("incident_report.update_success"));
@@ -268,7 +299,32 @@ const IncidentReportForm = ({
                     if (data?.status === 2) {
                         handleApiError(data?.error, setFieldError);
                         setBtnLoading(false);
+                        if (newlyUploadedFilesRef.current.length > 0) {
+                            await Promise.all(
+                                newlyUploadedFilesRef.current.map(async (fileKey) => {
+                                    try {
+                                        await deleteImageS3Bucket({ fileKey });
+                                    } catch (e) {
+                                        console.error("Failed to delete orphaned file from S3:", e);
+                                    }
+                                })
+                            );
+                            newlyUploadedFilesRef.current = [];
+                        }
                         return;
+                    }
+
+                    if (pendingDeletionsRef.current.length > 0) {
+                        await Promise.all(
+                            pendingDeletionsRef.current.map(async (fileKey) => {
+                                try {
+                                    await deleteImageS3Bucket({ fileKey });
+                                } catch (e) {
+                                    console.error("Failed to delete from S3:", e);
+                                }
+                            })
+                        );
+                        pendingDeletionsRef.current = [];
                     }
 
                     toast.success(data?.message || t("incident_report.add_success"));
@@ -327,6 +383,13 @@ const IncidentReportForm = ({
                 ...(formik.values.removeDocument || []),
                 removedItem._id,
             ]);
+        }
+
+        if (removedItem && (removedItem.fileUrl || removedItem.url)) {
+            const fileKey = removedItem.fileUrl || removedItem.url;
+            if (fileKey && !fileKey.startsWith("blob:")) {
+                pendingDeletionsRef.current.push(fileKey);
+            }
         }
 
         const updatedDocs = formik.values.document.filter((_: any, index: number) => index !== removeIndex);
