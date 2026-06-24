@@ -33,6 +33,7 @@ import {
     getLeaveDisplayLabel,
     getAppliedByName,
     getAppliedByTypeLabel,
+    canCancelLeave,
     isLeaveCompanyPending,
 } from "@/helpers/leaveApprovalStatusHelper";
 import {
@@ -264,14 +265,8 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
         }
     };
 
-    const canCancelLeaveRow = (row: LeavePayload) => {
-        if (row.isCancelled || row.status === 4) return false;
-        if ([UserType.COMPANY, UserType.GUARD].includes(adminData.userType)) return true;
-        if ([UserType.SUPERVISOR].includes(adminData.userType)) {
-            return permissions.includes("leave_list") && permissions.includes("leave_update");
-        }
-        return false;
-    };
+    const canCancelLeaveRow = (row: LeavePayload) =>
+        canCancelLeave(row, adminData?.userType, permissions, companyTimezone);
 
     const userNameColumn =
         adminData?.userType !== UserType.SITES

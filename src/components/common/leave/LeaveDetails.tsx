@@ -16,7 +16,7 @@ import Swal from "sweetalert2";
 import LeaveRejectedModal from "@/modals/LeaveRejectModal";
 import ApplyLeaveModal from "@/modals/ApplyLeaveModal";
 import permissionProvider from "@/context/PermissionProvider";
-import { UserType } from "@/actions/clientCommon";
+import { UserType, LeaveStatus } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
@@ -29,6 +29,7 @@ import {
     getLeaveDisplayLabel,
     getAppliedByName,
     getAppliedByTypeLabel,
+    canCancelLeave,
     isLeaveCompanyPending,
 } from "@/helpers/leaveApprovalStatusHelper";
 import {
@@ -44,13 +45,6 @@ export enum LeaveType {
     UNPAID = 2,
     COMP_OFFS = 3,
     FLOATER = 4,
-}
-
-export enum LeaveStatus {
-    PENDING = 1,
-    APPROVED = 2,
-    REJECTED = 3,
-    CANCELLED = 4,
 }
 
 const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
@@ -264,7 +258,7 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
                                         </Button>
                                     </>
                                 )}
-                            {[UserType.GUARD, UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType) && (
+                            {canCancelLeave(leaveData, adminData.userType, permissions, companyTimezone) && (
                                 <Button size="sm" variant="outline" onClick={() => handleCancelLeave(leaveData)}>
                                     {t("leave.cancel_leave")}
                                 </Button>

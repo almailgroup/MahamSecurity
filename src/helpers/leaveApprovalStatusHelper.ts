@@ -1,5 +1,9 @@
 import { LeavePayload } from "@/actions/leaveAction";
-import { AttendanceApprovalStatus, UserType } from "@/actions/clientCommon";
+import { AttendanceApprovalStatus, LeaveStatus, UserType } from "@/actions/clientCommon";
+import { isLeaveWithinCancellationWindow } from "@/helpers/leaveCancellationDateHelper";
+
+const isLeaveCancelledRow = (row: Pick<LeavePayload, "status" | "isCancelled">) =>
+    Boolean(row.isCancelled) || row.status === LeaveStatus.CANCELLED;
 
 export function getLeaveApprovalActorStatus(
     row: Pick<LeavePayload, "siteStatus" | "companyStatus" | "status">
@@ -11,13 +15,13 @@ export function getLeaveApprovalActorStatus(
         };
     }
 
-    if (row.status === 2) {
+    if (row.status === LeaveStatus.APPROVED) {
         return {
             siteStatus: AttendanceApprovalStatus.APPROVED,
             companyStatus: AttendanceApprovalStatus.APPROVED,
         };
     }
-    if (row.status === 3 || row.status === 4) {
+    if (row.status === LeaveStatus.REJECTED || row.status === LeaveStatus.CANCELLED) {
         return {
             siteStatus: AttendanceApprovalStatus.REJECTED,
             companyStatus: AttendanceApprovalStatus.REJECTED,
@@ -31,13 +35,53 @@ export function getLeaveApprovalActorStatus(
 }
 
 export function isLeaveCompanyPending(row: Pick<LeavePayload, "siteStatus" | "companyStatus" | "status" | "isCancelled">) {
-    if (row.isCancelled || row.status === 4) return false;
+    if (isLeaveCancelledRow(row)) return false;
     const { companyStatus } = getLeaveApprovalActorStatus(row);
     return companyStatus === AttendanceApprovalStatus.PENDING;
 }
 
+export function isLeaveFinalApproved(
+    row: Pick<LeavePayload, "siteStatus" | "companyStatus" | "status" | "isCancelled">
+) {
+    if (isLeaveCancelledRow(row)) return false;
+    const { companyStatus } = getLeaveApprovalActorStatus(row);
+    return companyStatus === AttendanceApprovalStatus.APPROVED;
+}
+
+export function canCancelLeave(
+    row: Pick<LeavePayload, "siteStatus" | "companyStatus" | "status" | "isCancelled" | "leaveDate">,
+    userType?: number,
+    permissions: string[] = [],
+    timezone?: string
+) {
+    if (isLeaveCancelledRow(row)) return false;
+
+    const { companyStatus } = getLeaveApprovalActorStatus(row);
+    if (companyStatus === AttendanceApprovalStatus.REJECTED) return false;
+
+    if (!isLeaveWithinCancellationWindow(row.leaveDate, timezone)) return false;
+
+    if (userType === UserType.GUARD) {
+        return true;
+    }
+
+    if (userType === UserType.COMPANY) {
+        return isLeaveFinalApproved(row);
+    }
+
+    if (userType === UserType.SUPERVISOR) {
+        return (
+            permissions.includes("leave_list") &&
+            permissions.includes("leave_update") &&
+            isLeaveFinalApproved(row)
+        );
+    }
+
+    return false;
+}
+
 export function canSiteActOnLeave(row: Pick<LeavePayload, "siteStatus" | "companyStatus" | "status" | "isCancelled">) {
-    if (row.isCancelled || row.status === 4) return false;
+    if (isLeaveCancelledRow(row)) return false;
     const { siteStatus, companyStatus } = getLeaveApprovalActorStatus(row);
     return (
         siteStatus === AttendanceApprovalStatus.PENDING &&
@@ -46,7 +90,7 @@ export function canSiteActOnLeave(row: Pick<LeavePayload, "siteStatus" | "compan
 }
 
 export function canCompanyActOnLeave(row: Pick<LeavePayload, "siteStatus" | "companyStatus" | "status" | "isCancelled">) {
-    if (row.isCancelled || row.status === 4) return false;
+    if (isLeaveCancelledRow(row)) return false;
     const { companyStatus } = getLeaveApprovalActorStatus(row);
     return companyStatus === AttendanceApprovalStatus.PENDING;
 }

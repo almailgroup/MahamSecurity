@@ -38,7 +38,6 @@ function inferNotificationTypeFromMessage(message: string): number | null {
     if (text.includes("leave has been rejected")) return NotificationType.REJECT_LEAVE;
     if (text.includes("cancelled") && text.includes("leave request")) return NotificationType.LEAVE_CANCELLED;
     if (text.includes("pending leave request")) return NotificationType.LEAVE_PENDING_REMINDER;
-    if (text.includes("updated an approved leave")) return NotificationType.LEAVE_EDITED_REPLACEMENT;
 
     return null;
 }
@@ -268,15 +267,6 @@ export function getNotificationDescription(
             return translateNotification(
                 "notification.leaveCancelledOther",
                 { sender: senderName, guard: guardName || translateNotification("leave.user_name", undefined, lng) },
-                lng
-            );
-        }
-
-        case NotificationType.LEAVE_EDITED_REPLACEMENT: {
-            const guardName = resolveLeaveGuardName(notification) || senderName;
-            return translateNotification(
-                "notification.leaveEditedReplacement",
-                { guard: guardName, days: resolveLeaveTotalDays(notification) },
                 lng
             );
         }
