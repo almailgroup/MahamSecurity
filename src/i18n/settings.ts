@@ -1,5 +1,11 @@
 export const fallbackLng = "en";
-export const languages: string[] = [fallbackLng, "de", "ar", "hi", "ur"];
+export const languages: string[] = [fallbackLng, "ar", "hi", "ur"];
+
+/** Resolve URL/cookie language to a supported locale (unsupported codes → `en`). */
+export function normalizeAppLanguage(lng?: string | null): string {
+   if (!lng) return fallbackLng;
+   return languages.includes(lng) ? lng : fallbackLng;
+}
 
 /** Locales that use RTL layout (document `dir`, mirrored chrome, pickers). */
 const RTL_LANGUAGE_CODES = new Set(["ar", "ur"]);

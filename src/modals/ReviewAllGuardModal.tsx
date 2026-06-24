@@ -132,17 +132,10 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({
                `$${guard.payrollSummary?.perDayWage?.toLocaleString() || 0}`,
             [t("payroll.present_days_wage") || "Present Days Wage"]:
                `$${guard.payrollSummary?.presentDaysWage?.toLocaleString() || 0}`,
-            [t("payroll.overtime_amount") || "Overtime Amount"]:
-               `$${guard.payrollSummary?.overTimeAmount?.toLocaleString() || 0}`,
-            [t("payroll.overtime_hours") || "Overtime Hours"]: (() => {
-               const minutes = guard.summary?.overtimeMinutes || 0;
-               const hrs = Math.floor(minutes / 60);
-               const mins = minutes % 60;
-               return `${hrs > 0 ? `${hrs} hr${hrs > 1 ? "s" : ""} ` : ""}${mins} min${mins !== 1 ? "s" : ""}`;
-            })(),
             [t("payroll.bonus") || "Bonus"]: `$${guard.bonus?.toLocaleString() || 0}`,
-            [t("payroll.deductions") || "Deductions"]:
-               `$${guard.payrollSummary?.unpaidLeaveCut?.toLocaleString() || 0}`,
+            [t("payroll.leave_deductions") || "Leave Deductions"]: `$${guard.payrollSummary?.leaveDeductions?.toLocaleString() || 0}`,
+            [t("payroll.absent_deductions") || "Absent Deductions"]: `$${guard.payrollSummary?.absentDeductions?.toLocaleString() || 0}`,
+            [t("payroll.penalty_deductions") || "Penalty Deductions"]: `$${guard.payrollSummary?.penaltyDeductions?.toLocaleString() || 0}`,
             [t("payroll.net_salary") || "Net Salary"]: `$${guard.payrollSummary?.netSalary?.toLocaleString() || 0}`,
             [t("payroll.salary_status") || "Salary Status"]: guard.isSalaryGiven
                ? t("payroll.paid") || "Paid"
@@ -238,70 +231,6 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({
          ),
       },
       {
-         accessorKey: "summary.totalWorkingDays",
-         header: t("payroll.attendance"),
-         cell: ({ row }) => (
-            <div className="flex flex-col gap-1">
-               <div className="flex items-center gap-1 text-xs">
-                  <Calendar className="h-3 w-3" />
-                  <span>
-                     {row.original.summary?.totalPresentDays || 0}/{row.original.summary?.totalWorkingDays || 0}
-                  </span>
-               </div>
-               <span className="text-xs text-gray-400">
-                  {row.original.summary?.totalWorkingDays > 0
-                     ? `${((row.original.summary?.totalPresentDays / row.original.summary?.totalWorkingDays) * 100).toFixed(1)}%`
-                     : "0%"}
-               </span>
-            </div>
-         ),
-      },
-      {
-         accessorKey: "summary.leaves",
-         header: t("payroll.leaves"),
-         cell: ({ row }) => {
-            const leaves = row.original.summary?.leaves || {};
-            const totalLeaves = row.original.summary?.totalLeaves || 0;
-
-            return (
-               <div className="flex flex-col gap-1">
-                  <div className="flex items-center gap-1 text-xs">
-                     <span className="font-medium">{t("payroll.total")}:</span>
-                     <span className="bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded text-xs font-medium">
-                        {totalLeaves} {t("payroll.days")}
-                     </span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-1 text-xs">
-                     <div className="flex items-center gap-1">
-                        <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                        <span>
-                           {t("payroll.paid")}: {leaves.paid || 0}
-                        </span>
-                     </div>
-                     <div className="flex items-center gap-1">
-                        <div className="w-2 h-2 bg-red-500 rounded-full"></div>
-                        <span>
-                           {t("payroll.unpaid")}: {leaves.unpaid || 0}
-                        </span>
-                     </div>
-                     <div className="flex items-center gap-1">
-                        <div className="w-2 h-2 bg-primary rounded-full"></div>
-                        <span>
-                           {t("payroll.comp_offs")}: {leaves.compOffs || 0}
-                        </span>
-                     </div>
-                     <div className="flex items-center gap-1">
-                        <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
-                        <span>
-                           {t("payroll.floater_leaves")}: {leaves.floater || 0}
-                        </span>
-                     </div>
-                  </div>
-               </div>
-            );
-         },
-      },
-      {
          accessorKey: "payrollSetting.basicWage",
          header: t("payroll.basic_wage"),
          cell: ({ row }) => (
@@ -333,25 +262,6 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({
          ),
       },
       {
-         accessorKey: "payrollSummary.overTimeAmount",
-         header: t("payroll.overtime"),
-         cell: ({ row }) => (
-            <div className="flex flex-col gap-1">
-               <span className="font-medium text-secondary/90 dark:text-gray-200">
-                  ${row.original.payrollSummary?.overTimeAmount?.toLocaleString() || 0}
-               </span>
-               <span className="text-xs text-gray-400">
-                  {(() => {
-                     const minutes = row.original.summary?.overtimeMinutes || 0;
-                     const hrs = Math.floor(minutes / 60);
-                     const mins = minutes % 60;
-                     return `${hrs > 0 ? `${hrs} ${t("payroll.hr")}${hrs > 1 ? "s" : ""} ` : ""}${mins} ${t("payroll.min")}${mins !== 1 ? "s" : ""}`;
-                  })()}
-               </span>
-            </div>
-         ),
-      },
-      {
          accessorKey: "payrollSummary.bonus",
          header: t("payroll.bonus"),
          cell: ({ row }) => (
@@ -363,16 +273,39 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({
          ),
       },
       {
-         accessorKey: "payrollSummary.unpaidLeaveCut",
-         header: t("payroll.deductions"),
+         accessorKey: "payrollSummary.leaveDeductions",
+         header: t("payroll.leave_deductions") || "Leave Deductions",
          cell: ({ row }) => (
             <div className="flex flex-col">
                <span className="font-medium text-red-500">
-                  ${row.original.payrollSummary?.unpaidLeaveCut?.toLocaleString() || 0}
+                  ${row.original.payrollSummary?.leaveDeductions?.toLocaleString() || 0}
                </span>
             </div>
          ),
       },
+      {
+         accessorKey: "payrollSummary.absentDeductions",
+         header: t("payroll.absent_deductions") || "Absent Deductions",
+         cell: ({ row }) => (
+            <div className="flex flex-col">
+               <span className="font-medium text-red-500">
+                  ${row.original.payrollSummary?.absentDeductions?.toLocaleString() || 0}
+               </span>
+            </div>
+         ),
+      },
+      {
+         accessorKey: "payrollSummary.penaltyDeductions",
+         header: t("payroll.penalty_deductions") || "Penalty Deductions",
+         cell: ({ row }) => (
+            <div className="flex flex-col">
+               <span className="font-medium text-red-500">
+                  ${row.original.payrollSummary?.penaltyDeductions?.toLocaleString() || 0}
+               </span>
+            </div>
+         ),
+      },
+
       {
          accessorKey: "payrollSummary.netSalary",
          header: t("payroll.net_salary"),
@@ -434,88 +367,88 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({
       <Dialog
          open={isOpen}
          onOpenChange={v => { if (!v) { handleClose(); } }}>
-            <DialogContent className="max-w-[100vw] w-full h-[100vh] !rounded-none border-0 p-0 overflow-hidden flex flex-col">
-               <Card className="h-full w-full border-0 shadow-none rounded-none flex flex-col">
-                  <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
-                     <CardTitle className="flex items-center gap-2">
-                        <Building className="h-5 w-5" />
-                        {t("payroll.monthly_salary_summury")} -{" "}
-                        {moment()
-                           .month(selectedMonth - 1)
-                           .format("MMMM")}
-                        , {formatYear(selectedYear)}
-                     </CardTitle>
-                     <div className="flex items-center gap-4">
-                        {paySlipData && paySlipData.length > 0 && (
-                           <div className="flex items-center justify-end">
-                              <Button
-                                 onClick={handleDownloadExcel}
-                                 variant="outline"
-                                 disabled={btnLoading}
-                                 className="w-12 h-8 p-0 rounded-lg"
-                              >
-                                 {btnLoading ? <Loader className="w-4 h-4 animate-spin mr-2" /> : null}
-                                 <Download className="h-4 w-4" />
-                              </Button>
-                           </div>
-                        )}
-                        <Button onClick={handleClose} variant="outline" className="w-8 h-8 p-0 rounded-lg">
-                           <X className="h-4 w-4" />
-                        </Button>
-                     </div>
-                  </CardHeader>
-
-                  <div className="flex-1 overflow-auto">
-                     {/* Data Table */}
-                     <div className="p-4 xl:p-6">
-                        {isFetching ? (
-                           <Loading2 />
-                        ) : (
-                           <>
-                              {moment()
-                                 .month(selectedMonth - 1)
-                                 .month() === moment().month() && (
-                                    <div className="p-4 flex flex-col items-end justify-between space-y-3">
-                                       <Button
-                                          size="sm"
-                                          onClick={handleProcessPayroll}
-                                          disabled={updatwSalarybtnLoading}
-                                       >
-                                          {updatwSalarybtnLoading ? (
-                                             <Loader className="w-4 h-4 animate-spin mr-2" />
-                                          ) : null}
-                                          {t("payroll.process_payroll")}
-                                       </Button>
-                                       {salaryUpdateAt && (
-                                          <span className="text-md font-semibold text-primary">
-                                             {t("payroll.last_processed")} :{" "}
-                                             {moment(salaryUpdateAt).format("MMMM D, YYYY, h:mm A")}
-                                          </span>
-                                       )}
-                                    </div>
-                                 )}
-                              <DataTable
-                                 columns={columns}
-                                 data={paySlipData || []}
-                                 showCheckbox={false}
-                                 showPagination={true}
-                                 className="[&_>div]:overflow-x-auto"
-                                 tableClass="[&_>div]:min-w-[1700px]"
-                                 totalCount={total}
-                                 currentPage={currentPage}
-                                 limit={limit}
-                                 totalPages={Math.ceil(total / limit)}
-                                 onPageChange={handlePageChange}
-                                 handleLimitChange={handleLimitChange}
-                                 loadingComponent={<Loading />}
-                                 isLoading={isFetching}
-                              />
-                           </>
-                        )}
-                     </div>
+         <DialogContent className="max-w-[100vw] w-full h-[100vh] !rounded-none border-0 p-0 overflow-hidden flex flex-col">
+            <Card className="h-full w-full border-0 shadow-none rounded-none flex flex-col">
+               <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
+                  <CardTitle className="flex items-center gap-2">
+                     <Building className="h-5 w-5" />
+                     {t("payroll.monthly_salary_summury")} -{" "}
+                     {moment()
+                        .month(selectedMonth - 1)
+                        .format("MMMM")}
+                     , {formatYear(selectedYear)}
+                  </CardTitle>
+                  <div className="flex items-center gap-4">
+                     {paySlipData && paySlipData.length > 0 && (
+                        <div className="flex items-center justify-end">
+                           <Button
+                              onClick={handleDownloadExcel}
+                              variant="outline"
+                              disabled={btnLoading}
+                              className="w-12 h-8 p-0 rounded-lg"
+                           >
+                              {btnLoading ? <Loader className="w-4 h-4 animate-spin mr-2" /> : null}
+                              <Download className="h-4 w-4" />
+                           </Button>
+                        </div>
+                     )}
+                     <Button onClick={handleClose} variant="outline" className="w-8 h-8 p-0 rounded-lg">
+                        <X className="h-4 w-4" />
+                     </Button>
                   </div>
-               </Card>
-            </DialogContent>
+               </CardHeader>
+
+               <div className="flex-1 overflow-auto">
+                  {/* Data Table */}
+                  <div className="p-4 xl:p-6">
+                     {isFetching ? (
+                        <Loading2 />
+                     ) : (
+                        <>
+                           {moment()
+                              .month(selectedMonth - 1)
+                              .month() === moment().month() && (
+                                 <div className="p-4 flex flex-col items-end justify-between space-y-3">
+                                    <Button
+                                       size="sm"
+                                       onClick={handleProcessPayroll}
+                                       disabled={updatwSalarybtnLoading}
+                                    >
+                                       {updatwSalarybtnLoading ? (
+                                          <Loader className="w-4 h-4 animate-spin mr-2" />
+                                       ) : null}
+                                       {t("payroll.process_payroll")}
+                                    </Button>
+                                    {salaryUpdateAt && (
+                                       <span className="text-md font-semibold text-primary">
+                                          {t("payroll.last_processed")} :{" "}
+                                          {moment(salaryUpdateAt).format("MMMM D, YYYY, h:mm A")}
+                                       </span>
+                                    )}
+                                 </div>
+                              )}
+                           <DataTable
+                              columns={columns}
+                              data={paySlipData || []}
+                              showCheckbox={false}
+                              showPagination={true}
+                              className="[&_>div]:overflow-x-auto"
+                              tableClass="[&_>div]:min-w-[1700px]"
+                              totalCount={total}
+                              currentPage={currentPage}
+                              limit={limit}
+                              totalPages={Math.ceil(total / limit)}
+                              onPageChange={handlePageChange}
+                              handleLimitChange={handleLimitChange}
+                              loadingComponent={<Loading />}
+                              isLoading={isFetching}
+                           />
+                        </>
+                     )}
+                  </div>
+               </div>
+            </Card>
+         </DialogContent>
       </Dialog>
    );
 };

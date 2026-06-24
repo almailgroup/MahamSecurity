@@ -13,6 +13,7 @@ import { useParams, usePathname, useRouter } from "next/navigation";
 import { changeLanguage } from "i18next";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { languages } from "@/components/common/LanguageDropdown";
+import { syncMomentLocale } from "@/i18n/client";
 import { isRtlLanguage } from "@/i18n/settings";
 
 export function SwitchLanguage({ t }: { t: TranslationFunction }) {
@@ -23,6 +24,7 @@ export function SwitchLanguage({ t }: { t: TranslationFunction }) {
     const [currentLang, setCurrentLang] = React.useState<string>((params?.lng as string) || "en");
     const handleLanguageChange = (langCode: string) => {
         setCurrentLang(langCode);
+        syncMomentLocale(langCode);
         changeLanguage(langCode).catch((e) => console.error(e));
         // document.cookie = `preferred_language=${langCode}; path=/; max-age=31536000`; // 1 year
         document.cookie = `${webUser}-i18next=${langCode}; path=/; max-age=31536000`; // 1 year

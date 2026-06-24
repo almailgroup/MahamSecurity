@@ -42,7 +42,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
             const month = moment().year(year).month(i);
             const monthData = salaryStatusByMonth.find((m) => m.month === i + 1); // month is 1-indexed in API
             let status: PayrollStatus = PayrollStatus.UPCOMING;
-
+            // status = PayrollStatus.PENDING;
             if (month.isBefore(today, "month")) {
                 if (!monthData || monthData?.paid === 0 || monthData.totalGuards === 0) {
                     status = PayrollStatus.PENDING;

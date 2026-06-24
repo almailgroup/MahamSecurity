@@ -62,6 +62,7 @@ const AddPayroll = ({ t }: { t: (key: string) => string }) => {
             accountHolderName: "",
             bankName: "",
             swiftCode: "",
+            effectedDate: "",
             attachments: [],
             removeDocument: [],
         },
@@ -298,43 +299,23 @@ const AddPayroll = ({ t }: { t: (key: string) => string }) => {
                                         </div>
 
                                         <div>
-                                            <label htmlFor="hourlyWage" className="block text-md">
-                                                {t("payroll.hourlywage")}
+                                            <label htmlFor="effectedDate" className="block text-md">
+                                                {t("payroll.effectedDate") || "Effective Date"}
+                                                <span className="text-red-600">*</span>
                                             </label>
                                             <Input
-                                                id="hourlyWage"
-                                                type="number"
-                                                placeholder={t("payroll.enter_hourlywage")}
-                                                {...getFieldProps("hourlyWage")}
-                                                onKeyDown={preventPlusMinus}
-                                                onInput={limitToTwoDecimalPlaces}
+                                                id="effectedDate"
+                                                type="month"
+                                                min={(() => {
+                                                    const d = new Date();
+                                                    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+                                                })()}
+                                                {...getFieldProps("effectedDate")}
                                             />
-                                            <ErrorMessage
-                                                name="hourlyWage"
-                                                component="span"
-                                                className="pt-1 text-red-500 text-sm"
-                                            />
+                                            <ErrorMessage name="effectedDate" component="span" className="pt-1 text-red-500 text-sm" />
                                         </div>
 
-                                        <div>
-                                            <label htmlFor="overTimeWage" className="block text-sm">
-                                                {t("payroll.overTimewage")} (HourlyWage Multiplier for overtime, e.g., 1.5 means
-                                                150%)
-                                            </label>
-                                            <Input
-                                                id="overTimeWage"
-                                                type="number"
-                                                placeholder={t("payroll.enter_overTimewage")}
-                                                {...getFieldProps("overTimeWage")}
-                                                onKeyDown={preventPlusMinus}
-                                                onInput={limitToTwoDecimalPlaces}
-                                            />
-                                            <ErrorMessage
-                                                name="overTimeWage"
-                                                component="span"
-                                                className="pt-1 text-red-500 text-sm"
-                                            />
-                                        </div>
+
 
                                         {/* <div>
                                     <label htmlFor="taxDeductions" className="block text-sm">{t("payroll.taxDeductions")}</label>

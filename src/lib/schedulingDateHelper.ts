@@ -17,6 +17,10 @@ export const formatScheduleDateYmd = (date: string | Date, timezone?: string | n
     return formatDateInTimezone(date, timezone as any, "YYYY-MM-DD");
 };
 
+export const isCompanyDateToday = (date: string | Date, timezone?: string | null): boolean => {
+    return formatScheduleDateYmd(date, timezone) === getCurrentDateInCompanyTimezone(timezone);
+};
+
 export const isValidSchedulingRecord = (schedule: SchedulingDateRecord): boolean => {
     return schedule.isDeleted !== 1 && schedule.isCancel !== 2;
 };

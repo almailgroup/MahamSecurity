@@ -1,0 +1,388 @@
+"use client";
+
+import { manualEntryList, cancelManualEntryRequest, ManualEntryRequestPayload } from "@/actions/manualEntryAction";
+import { ManualEntryRequestStatus, UserType } from "@/actions/clientCommon";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/common/tables/DataTable";
+import {
+    DATA_TABLE_TRUNCATABLE_CLASS,
+    TableTruncatedCell,
+} from "@/components/common/tables/TableTruncatedCell";
+import Loading from "@/components/common/loader";
+import DatePickerRange from "@/components/ui/DatePicker";
+import { handleApiError } from "@/lib/validation";
+import {
+    ATTENDANCE_CHECK_IN_OUT_DATETIME_FORMAT,
+    formatDateInTimezone,
+} from "@/helpers/timezoneHelper";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import type { ColumnDef } from "@tanstack/react-table";
+import { Check, X, Ban, Eye } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "react-query";
+import { toast } from "react-toastify";
+import Swal from "sweetalert2";
+import ManualEntryRejectModal from "@/modals/ManualEntryRejectModal";
+import ManualEntryApproveModal from "@/modals/ManualEntryApproveModal";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useAppNavigation } from "@/hooks/useAppNavigation";
+import { useSearchParams } from "next/navigation";
+import momentTz from "moment-timezone";
+import {
+    formatManualEntryShiftTime,
+    formatManualEntrySessionTime,
+    formatManualEntryListActionLabel,
+    formatManualEntryRequestStatusLabel,
+    getManualEntryStatusBadgeVariant,
+    resolveManualEntryRequestDisplayStatus,
+} from "@/helpers/manualEntryShiftHelper";
+
+const getStatusLabel = (t: (key: string) => string, row: { status?: number; displayStatus?: number }) =>
+    formatManualEntryRequestStatusLabel(t, resolveManualEntryRequestDisplayStatus(row));
+
+const getStatusVariant = (row: { status?: number; displayStatus?: number }) =>
+    getManualEntryStatusBadgeVariant(resolveManualEntryRequestDisplayStatus(row));
+
+export default function ManualEntryList({ t, lng }: { t: (key: string) => string; lng: string }) {
+    const searchParams = useSearchParams();
+    const [currentPage, setCurrentPage] = useState(1);
+    const [limit, setLimit] = useState(10);
+    const [total, setTotal] = useState(0);
+    const [searchText, setSearchText] = useState("");
+    const [statusFilter, setStatusFilter] = useState(
+        () => searchParams?.get("status") ?? "all"
+    );
+    const [createdStartDate, setCreatedStartDate] = useState<Date | null>(() => {
+        const fromDate = searchParams?.get("fromDate");
+        return fromDate ? new Date(fromDate) : null;
+    });
+    const [createdEndDate, setCreatedEndDate] = useState<Date | null>(() => {
+        const toDate = searchParams?.get("toDate");
+        return toDate ? new Date(toDate) : null;
+    });
+    const [rejectModalOpen, setRejectModalOpen] = useState(false);
+    const [rejectRow, setRejectRow] = useState<ManualEntryRequestPayload | null>(null);
+    const [approveModalOpen, setApproveModalOpen] = useState(false);
+    const [approveRow, setApproveRow] = useState<ManualEntryRequestPayload | null>(null);
+    const { navigateTo } = useAppNavigation();
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    const companyTimezone = adminData?.attendanceTimezone ?? "";
+    const canApprove = [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData?.userType);
+    const canCancel = adminData?.userType === UserType.SITES;
+    const queryClient = useQueryClient();
+
+    const toTzDate = (date: Date | null): Date | null => {
+        if (!date) return null;
+        const tz = companyTimezone || momentTz.tz.guess();
+        const ymd = momentTz(date).tz(tz).format("YYYY-MM-DD");
+        return momentTz.tz(ymd, "YYYY-MM-DD", tz).toDate();
+    };
+
+    const handleSetCreatedStartDate = (date: Date | null) => {
+        setCreatedStartDate(toTzDate(date));
+        setCurrentPage(1);
+    };
+
+    const handleSetCreatedEndDate = (date: Date | null) => {
+        setCreatedEndDate(toTzDate(date));
+        setCurrentPage(1);
+    };
+
+    const createdFromParam = createdStartDate
+        ? formatDateInTimezone(createdStartDate, companyTimezone, "YYYY-MM-DD")
+        : undefined;
+    const createdToParam = createdEndDate
+        ? formatDateInTimezone(createdEndDate, companyTimezone, "YYYY-MM-DD")
+        : undefined;
+
+    const { data: listData, isFetching } = useQuery(
+        useMemo(
+            () => [
+                "manual-entry-list",
+                currentPage,
+                limit,
+                searchText,
+                statusFilter,
+                createdFromParam,
+                createdToParam,
+            ],
+            [currentPage, limit, searchText, statusFilter, createdFromParam, createdToParam]
+        ),
+        async () => {
+            const response = await manualEntryList({
+                page: currentPage,
+                limit,
+                search: searchText.trim() || undefined,
+                status: statusFilter === "all" ? undefined : Number(statusFilter),
+                fromDate: createdFromParam,
+                toDate: createdToParam,
+            });
+            if (response?.status === 2) {
+                handleApiError(response);
+                return [];
+            }
+            setTotal(response?.meta?.total ?? 0);
+            return (response?.data ?? []) as ManualEntryRequestPayload[];
+        },
+        { keepPreviousData: true, refetchOnWindowFocus: false }
+    );
+
+    const handleSearch = (value: string) => {
+        setSearchText(value);
+        setCurrentPage(1);
+    };
+
+    const handlePageChange = (page: number) => setCurrentPage(page);
+
+    const handleLimitChange = (newLimit: number) => {
+        setLimit(newLimit);
+        setCurrentPage(1);
+    };
+
+    const handleApprove = (row: ManualEntryRequestPayload) => {
+        setApproveRow(row);
+        setApproveModalOpen(true);
+    };
+
+    const handleReject = (row: ManualEntryRequestPayload) => {
+        setRejectRow(row);
+        setRejectModalOpen(true);
+    };
+
+    const handleView = (row: ManualEntryRequestPayload) => {
+        navigateTo(`manual-entry/details?id=${row._id}`);
+    };
+
+    const handleCancel = async (row: ManualEntryRequestPayload) => {
+        const confirmed = await Swal.fire({
+            title: t("attendance.manual_entry_cancel_confirm_title"),
+            text: t("attendance.manual_entry_cancel_confirm_text"),
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonText: t("common.yes"),
+            cancelButtonText: t("common.cancel"),
+        });
+
+        if (!confirmed.isConfirmed || !row._id) return;
+
+        const response = await cancelManualEntryRequest(row._id);
+        if (response?.status === 2) {
+            handleApiError(response);
+            return;
+        }
+
+        toast.success(response?.message || t("attendance.manual_entry_request_cancelled"));
+        queryClient.invalidateQueries(["manual-entry-list"]);
+        queryClient.invalidateQueries(["attendance-list"]);
+    };
+
+    const renderStatusFilterSelect = (
+        value: string,
+        onChange: (next: string) => void,
+        placeholderKey: string
+    ) => (
+        <Select
+            value={value === "all" ? "" : value}
+            onValueChange={(next) => {
+                onChange(next || "all");
+                setCurrentPage(1);
+            }}
+        >
+            <SelectTrigger className="input-class text-muted h-10 w-[160px] shrink-0">
+                <SelectValue placeholder={t(placeholderKey)} />
+            </SelectTrigger>
+            <SelectContent>
+                <SelectGroup>
+                    <SelectItem value="all">{t("common.all")}</SelectItem>
+                    <SelectItem value={String(ManualEntryRequestStatus.PENDING)}>
+                        {t("attendance.manual_entry_status_pending")}
+                    </SelectItem>
+                    <SelectItem value={String(ManualEntryRequestStatus.APPLIED)}>
+                        {t("attendance.manual_entry_status_applied")}
+                    </SelectItem>
+                    <SelectItem value={String(ManualEntryRequestStatus.REJECTED)}>
+                        {t("attendance.manual_entry_status_rejected")}
+                    </SelectItem>
+                    <SelectItem value={String(ManualEntryRequestStatus.CANCELLED)}>
+                        {t("attendance.manual_entry_status_cancelled")}
+                    </SelectItem>
+                </SelectGroup>
+            </SelectContent>
+        </Select>
+    );
+
+    const columns: ColumnDef<ManualEntryRequestPayload>[] = [
+        {
+            accessorKey: "index",
+            header: t("general_module.id"),
+            cell: ({ row }) => (currentPage - 1) * limit + row.index + 1,
+        },
+        {
+            accessorKey: "guard.name",
+            header: t("attendance.guard_name"),
+            cell: ({ row }) => <TableTruncatedCell value={row.original.guard?.name} />,
+        },
+        {
+            accessorKey: "site.name",
+            header: t("site.site_name"),
+            cell: ({ row }) => <TableTruncatedCell value={row.original.site?.name} />,
+        },
+        {
+            accessorKey: "date",
+            header: t("attendance.approval_shift_date"),
+            cell: ({ row }) => formatDateInTimezone(row.original.date, companyTimezone),
+        },
+        {
+            accessorKey: "createdAt",
+            header: t("attendance.approval_created_at"),
+            cell: ({ row }) =>
+                row.original.createdAt
+                    ? formatDateInTimezone(
+                          row.original.createdAt,
+                          companyTimezone,
+                          ATTENDANCE_CHECK_IN_OUT_DATETIME_FORMAT
+                      )
+                    : "-",
+        },
+        {
+            accessorKey: "shift.startTime",
+            header: t("attendance.manual_entry_shift_time"),
+            cell: ({ row }) => formatManualEntryShiftTime(row.original.shift),
+        },
+        {
+            id: "entryAction",
+            header: t("attendance.manual_entry_action"),
+            cell: ({ row }) => (
+                <span className="break-words">{formatManualEntryListActionLabel(t, row.original)}</span>
+            ),
+        },
+        {
+            id: "sessionTime",
+            header: t("attendance.manual_entry_session_time"),
+            cell: ({ row }) =>
+                formatManualEntrySessionTime(t, row.original, companyTimezone),
+        },
+        {
+            accessorKey: "status",
+            header: t("general_module.status"),
+            cell: ({ row }) => (
+                <Badge variant={getStatusVariant(row.original)}>
+                    {getStatusLabel(t, row.original)}
+                </Badge>
+            ),
+        },
+        {
+            id: "actions",
+            header: t("general_module.action"),
+            cell: ({ row }) => (
+                <div className="flex items-center gap-2">
+                    <Button
+                        size="sm"
+                        variant="lightPrimary"
+                        className="size-8 px-2"
+                        onClick={() => handleView(row.original)}
+                        title={t("general_module.view")}
+                    >
+                        <Eye className="size-4" />
+                    </Button>
+                    {canApprove && row.original.status === ManualEntryRequestStatus.PENDING && (
+                        <>
+                            <Button
+                                size="sm"
+                                variant="lightSuccess"
+                                className="size-8 px-2"
+                                onClick={() => handleApprove(row.original)}
+                            >
+                                <Check className="size-4" />
+                            </Button>
+                            <Button
+                                size="sm"
+                                variant="lightDanger"
+                                className="size-8 px-2"
+                                onClick={() => handleReject(row.original)}
+                            >
+                                <X className="size-4" />
+                            </Button>
+                        </>
+                    )}
+                    {canCancel && row.original.status === ManualEntryRequestStatus.PENDING && (
+                        <Button
+                            size="sm"
+                            variant="lightDanger"
+                            className="size-8 px-2"
+                            onClick={() => handleCancel(row.original)}
+                            title={t("attendance.manual_entry_cancel_request")}
+                        >
+                            <Ban className="size-4" />
+                        </Button>
+                    )}
+                </div>
+            ),
+        },
+    ];
+
+    return (
+        <>
+            <DataTable
+                columns={columns}
+                data={listData ?? []}
+                tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
+                searchKey="guard.name"
+                searchPlaceholder={t("general_module.search")}
+                onSearch={handleSearch}
+                totalCount={total}
+                currentPage={currentPage}
+                limit={limit}
+                totalPages={Math.ceil(total / limit) || 1}
+                onPageChange={handlePageChange}
+                handleLimitChange={handleLimitChange}
+                showCheckbox={false}
+                showPagination
+                isLoading={isFetching}
+                loadingComponent={<Loading />}
+                inlineHeaderFilters
+                headerDatePicker={
+                    <DatePickerRange
+                        className="!px-0 w-full"
+                        noMaxDate
+                        startDate={createdStartDate}
+                        endDate={createdEndDate}
+                        setStartDate={handleSetCreatedStartDate}
+                        setEndDate={handleSetCreatedEndDate}
+                        timezone={companyTimezone}
+                    />
+                }
+                headerFilters={renderStatusFilterSelect(
+                    statusFilter,
+                    setStatusFilter,
+                    "general_module.status"
+                )}
+            />
+
+            <ManualEntryApproveModal
+                open={approveModalOpen}
+                close={() => {
+                    setApproveModalOpen(false);
+                    setApproveRow(null);
+                }}
+                editData={approveRow}
+                companyTimezone={companyTimezone}
+                t={t}
+                lng={lng}
+            />
+
+            <ManualEntryRejectModal
+                open={rejectModalOpen}
+                close={() => {
+                    setRejectModalOpen(false);
+                    setRejectRow(null);
+                }}
+                editData={rejectRow}
+                companyTimezone={companyTimezone}
+                t={t}
+            />
+        </>
+    );
+}

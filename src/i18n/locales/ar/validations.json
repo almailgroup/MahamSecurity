@@ -125,7 +125,9 @@
     "shift_required": "الورديه مطلوبة",
     "guard_required": "الحارس مطلوب",
     "from_date_required": "تاريخ البداية مطلوب",
-    "to_date_required": "تاريخ النهاية مطلوب"
+    "to_date_required": "تاريخ النهاية مطلوب",
+    "from_date_cannot_be_past": "تاريخ البداية ما يكون في الماضي",
+    "to_date_cannot_be_past": "تاريخ النهاية ما يكون في الماضي"
   },
   "leavesetting": {
     "annualpaidleave_required": "الإجازة السنوية مدفوعة مطلوبة",

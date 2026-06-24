@@ -17,7 +17,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import InstructionViewModel from "../../../modals/InstructionViewModel";
 import { Badge } from "@/components/ui/badge";
-import { convertToArabicNumerals } from "@/utils/numeralUtils";
+import { formatTableRowIndex } from "@/utils/numeralUtils";
 
 type guardType = {
     _id: string;
@@ -194,7 +194,7 @@ const InstructionList = ({ t, lng }: { t: (key: string) => string; lng: string }
             accessorKey: "id",
             header: t("instruction.id"),
             cell: ({ row }) => (
-                <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
+                <div>{formatTableRowIndex(row.index, limit, currentPage, lng)}</div>
             ),
         },
         {
