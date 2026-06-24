@@ -27,6 +27,8 @@ import {
 } from "@/actions/clientCommon";
 import { getAttendanceApprovalTypeLabel } from "@/helpers/attendanceApprovalTypeHelper";
 import { useAuthStore } from "@/hooks/useAuthStore";
+import permissionProvider from "@/context/PermissionProvider";
+import { canCompanySideActOnAttendance } from "@/helpers/attendanceManualApprovalHelper";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { ATTENDANCE_CHECK_IN_OUT_DATETIME_FORMAT, formatAttendanceCheckInOutDateTime, formatDateInTimezone } from "@/helpers/timezoneHelper";
 import {
@@ -52,6 +54,7 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
     const router = useRouter();
     const useStore = useAuthStore();
     const { adminData } = useStore();
+    const { permissions } = permissionProvider();
     const companyTimezone = adminData?.attendanceTimezone ?? "";
     const isCompanyView = [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData?.userType);
 
@@ -148,8 +151,11 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
         setEditData(null);
     };
 
-    const canApprove = (row: AttendanceApprovalPayload) =>
-        canUserActOnApproval(row, adminData?.userType);
+    const canApprove = (row: AttendanceApprovalPayload) => {
+        if (!canUserActOnApproval(row, adminData?.userType)) return false;
+        if (adminData?.userType === UserType.SITES) return true;
+        return canCompanySideActOnAttendance(adminData?.userType, permissions);
+    };
 
     const handleApprove = (data: AttendanceApprovalPayload) => {
         setApproveData(data);

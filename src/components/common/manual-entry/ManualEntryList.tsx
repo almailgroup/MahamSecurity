@@ -17,6 +17,8 @@ import {
     formatDateInTimezone,
 } from "@/helpers/timezoneHelper";
 import { useAuthStore } from "@/hooks/useAuthStore";
+import permissionProvider from "@/context/PermissionProvider";
+import { canCompanySideActOnAttendance } from "@/helpers/attendanceManualApprovalHelper";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Check, X, Ban, Eye } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -68,8 +70,9 @@ export default function ManualEntryList({ t, lng }: { t: (key: string) => string
     const { navigateTo } = useAppNavigation();
     const useStore = useAuthStore();
     const { adminData } = useStore();
+    const { permissions } = permissionProvider();
     const companyTimezone = adminData?.attendanceTimezone ?? "";
-    const canApprove = [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData?.userType);
+    const canApprove = canCompanySideActOnAttendance(adminData?.userType, permissions);
     const canCancel = adminData?.userType === UserType.SITES;
     const queryClient = useQueryClient();
 

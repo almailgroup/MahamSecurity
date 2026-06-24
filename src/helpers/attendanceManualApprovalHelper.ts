@@ -6,6 +6,28 @@ import { getAttendanceApprovalTypeLabel } from "@/helpers/attendanceApprovalType
 import type { ManualAttendanceApprovalRequestSummary } from "@/modals/ManualAttendanceApprovalPromptModal";
 import { getPendingManualEntryRequests } from "@/helpers/manualEntryShiftHelper";
 
+export const SUPERVISOR_ATTENDANCE_PERMISSIONS = [
+  "attendance_list",
+  "attendance_upsert_manual",
+  "attendance_delete",
+] as const;
+
+export function supervisorHasAttendancePermission(permissions: string[] = []): boolean {
+  return SUPERVISOR_ATTENDANCE_PERMISSIONS.some((permission) =>
+    permissions.includes(permission)
+  );
+}
+
+/** Company always; supervisor when any attendance permission is granted. */
+export function canCompanySideActOnAttendance(
+  userType?: number,
+  permissions: string[] = []
+): boolean {
+  if (userType === UserType.COMPANY) return true;
+  if (userType === UserType.SUPERVISOR) return supervisorHasAttendancePermission(permissions);
+  return false;
+}
+
 type AttendanceSession = AttendanceData["attendances"][number];
 
 export function isCompanyCreatedManualEntrySession(attendance: AttendanceSession): boolean {
@@ -113,7 +135,7 @@ export function canDeleteAttendanceSession(
   const hasDeleteRole =
     userType === UserType.COMPANY ||
     userType === UserType.SITES ||
-    (userType === UserType.SUPERVISOR && permissions.includes("attendance_delete"));
+    (userType === UserType.SUPERVISOR && supervisorHasAttendancePermission(permissions));
 
   if (!hasDeleteRole) return false;
   if (isToday) return false;
@@ -137,7 +159,7 @@ export function canManualAttendanceUpsert(
     return true;
   }
   if (userType === UserType.SUPERVISOR) {
-    return permissions.includes("attendance_upsert_manual");
+    return supervisorHasAttendancePermission(permissions);
   }
   return false;
 }
