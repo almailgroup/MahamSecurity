@@ -31,6 +31,7 @@ import {
     leaveTypeValidationSchema,
 } from "@/validation/companyLeavePolicyValidation";
 import { handleApiError } from "@/lib/validation";
+import { buildLeaveTypePayload } from "@/utils/leavePolicyUtils";
 import {
     checkLeaveYearTypeApi,
     createLeavePolicyApi,
@@ -38,18 +39,24 @@ import {
 } from "@/actions/companyLeavePolicyAction";
 import { Badge } from "@/components/ui/badge";
 import Swal from "sweetalert2";
-import { Label } from "@/components/ui/label";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import {
     CompanyLeavePaidType,
     CompanyLeaveTypeStatus,
+    CompanyLeaveYearType,
     isCompanyLeavePaid,
 } from "@/components/common/company-leave-policy/companyLeavePolicyEnums";
 
 type AdvanceNoticeDay = {
     leaveDays: number;
     applyBeforeDays: number;
+};
+
+// Form-level type that allows empty strings for in-progress entry
+type AdvanceNoticeDayInput = {
+    leaveDays: number | string;
+    applyBeforeDays: number | string;
 };
 
 type LeaveTypeItem = {
@@ -67,7 +74,7 @@ type LeaveTypeItem = {
 
 type PolicyFormValues = {
     policyName: string;
-    leaveYearType: "" | "calendar" | "financial" | "anniversary";
+    leaveYearType: "" | CompanyLeaveYearType;
     financialYearStart: Date | undefined;
 };
 
@@ -80,7 +87,7 @@ type LeaveTypeFormValues = {
     carryForwardDays: number | string;
     medicalDocumentRequired: boolean | undefined;
     advanceNoticeRequired: boolean | undefined;
-    advanceNoticeDays: AdvanceNoticeDay[];
+    advanceNoticeDays: AdvanceNoticeDayInput[];
 };
 
 const formatDateDDMMYYYY = (date: Date): string => {
@@ -135,6 +142,29 @@ const RequiredLabel = ({ children }: { children: ReactNode }) => (
     </label>
 );
 
+const FieldLabel = ({ children }: { children: ReactNode }) => (
+    <label className="block text-md mb-1.5">{children}</label>
+);
+
+const restrictLeaveDaysToSingleDecimal = (value: string): string => {
+    if (value === "") return "";
+    let sanitized = "";
+    let hasDecimal = false;
+    for (const char of value) {
+        if (char >= "0" && char <= "9") {
+            sanitized += char;
+        } else if (char === "." && !hasDecimal) {
+            sanitized += ".";
+            hasDecimal = true;
+        }
+    }
+    const dotIndex = sanitized.indexOf(".");
+    if (dotIndex !== -1 && sanitized.length - dotIndex > 2) {
+        sanitized = sanitized.slice(0, dotIndex + 2);
+    }
+    return sanitized;
+};
+
 const formatNoticeRulePillLabel = (
     labelTemplate: string,
     leaveDays: number,
@@ -144,12 +174,12 @@ const formatNoticeRulePillLabel = (
         .replace("{{leaveDays}}", String(leaveDays))
         .replace("{{applyBeforeDays}}", String(applyBeforeDays));
 
-const cloneAdvanceNoticeDays = (rules: AdvanceNoticeDay[]): AdvanceNoticeDay[] =>
+const cloneAdvanceNoticeDays = (rules: AdvanceNoticeDayInput[]): AdvanceNoticeDayInput[] =>
     rules.map((rule) => ({ ...rule }));
 
 const isDuplicateLeaveDays = (
-    rules: AdvanceNoticeDay[],
-    leaveDays: number,
+    rules: AdvanceNoticeDayInput[],
+    leaveDays: number | string,
     excludeIndex?: number
 ) =>
     rules.some((rule, index) => {
@@ -175,7 +205,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
     const [savedNoticeRowErrors, setSavedNoticeRowErrors] = useState<
         Record<number, { leaveDays?: string; applyBeforeDays?: string }>
     >({});
-    const advanceNoticeDaysRef = useRef<AdvanceNoticeDay[]>([]);
+    const advanceNoticeDaysRef = useRef<AdvanceNoticeDayInput[]>([]);
     const [yearTypeCheckLoading, setYearTypeCheckLoading] = useState(false);
     const [yearTypeChecked, setYearTypeChecked] = useState(false);
     const [yearTypeExists, setYearTypeExists] = useState(false);
@@ -197,14 +227,14 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
     const leaveTypeFormik = useFormik<LeaveTypeFormValues>({
         initialValues: defaultLeaveTypeFormValues,
         validateOnMount: false,
-        validateOnBlur: true,
-        validateOnChange: modalSubmitAttempted,
+        validateOnBlur: false,
+        validateOnChange: false,
         validate: createLeavePolicyZodValidator(leaveTypeSchema),
         onSubmit: () => {},
     });
 
     const financialYearEnd = useMemo(() => {
-        if (policyFormik.values.leaveYearType !== "financial" || !policyFormik.values.financialYearStart) {
+        if (policyFormik.values.leaveYearType !== CompanyLeaveYearType.FINANCIAL || !policyFormik.values.financialYearStart) {
             return "";
         }
         return formatDateDDMMYYYY(calculateFinancialYearEnd(policyFormik.values.financialYearStart));
@@ -214,11 +244,11 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         yearTypeChecked &&
         !yearTypeCheckLoading &&
         !yearTypeExists &&
-        policyFormik.values.leaveYearType === "financial";
+        policyFormik.values.leaveYearType === CompanyLeaveYearType.FINANCIAL;
 
     const canAddLeaveType = useMemo(() => {
         const leaveYearType = policyFormik.values.leaveYearType;
-        if (!leaveYearType || !["calendar", "financial", "anniversary"].includes(leaveYearType)) {
+        if (!leaveYearType || ![CompanyLeaveYearType.CALENDAR, CompanyLeaveYearType.FINANCIAL, CompanyLeaveYearType.ANNIVERSARY].includes(leaveYearType as CompanyLeaveYearType)) {
             return false;
         }
         if (yearTypeCheckLoading) return false;
@@ -276,62 +306,196 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
 
     useHeadlessDialogEscapeClose(leaveTypeModalOpen, handleCloseModal);
 
-    const handleFieldBlur = async (fieldName: string) => {
-        leaveTypeFormik.setFieldTouched(fieldName, true);
-        await leaveTypeFormik.validateField(fieldName);
-        if (fieldName === "leaveName" || fieldName === "leaveCode") {
-            await applyLeaveTypeDuplicateFieldErrors(leaveTypeFormik.values, [
-                fieldName as "leaveName" | "leaveCode",
-            ]);
+    const getLocalLeaveTypeDuplicateErrors = (
+        values: LeaveTypeFormValues,
+        editingIndex: number | null
+    ): { leaveName?: string; leaveCode?: string } => {
+        const errors: { leaveName?: string; leaveCode?: string } = {};
+        const normalizedName = values.leaveName.trim().toLowerCase();
+        const normalizedCode = values.leaveCode.trim().toUpperCase();
+
+        leaveTypes.forEach((item, index) => {
+            if (editingIndex !== null && index === editingIndex) return;
+            if (normalizedName && item.leaveName.trim().toLowerCase() === normalizedName) {
+                errors.leaveName = t("leavePolicy1.leave_name_duplicate");
+            }
+            if (normalizedCode && item.leaveCode.trim().toUpperCase() === normalizedCode) {
+                errors.leaveCode = t("leavePolicy1.leave_code_duplicate");
+            }
+        });
+
+        return errors;
+    };
+
+    const mergeLeaveTypeDuplicateFieldErrors = (
+        values: LeaveTypeFormValues,
+        schemaErrors: Record<string, string | undefined> = leaveTypeFormik.errors as Record<
+            string,
+            string | undefined
+        >
+    ) => {
+        const duplicateErrors = getLocalLeaveTypeDuplicateErrors(values, editingLeaveTypeIndex);
+        const leaveNameDuplicateMessage = t("leavePolicy1.leave_name_duplicate");
+        const leaveCodeDuplicateMessage = t("leavePolicy1.leave_code_duplicate");
+        const nextErrors = { ...schemaErrors };
+
+        if (duplicateErrors.leaveName) {
+            nextErrors.leaveName = duplicateErrors.leaveName;
+        } else if (nextErrors.leaveName === leaveNameDuplicateMessage) {
+            delete nextErrors.leaveName;
         }
-        if (fieldName === "numberOfDaysPerYear" || fieldName === "carryForwardDays") {
-            const relatedField =
-                fieldName === "numberOfDaysPerYear" ? "carryForwardDays" : "numberOfDaysPerYear";
-            await leaveTypeFormik.validateField(relatedField);
+
+        if (duplicateErrors.leaveCode) {
+            nextErrors.leaveCode = duplicateErrors.leaveCode;
+        } else if (nextErrors.leaveCode === leaveCodeDuplicateMessage) {
+            delete nextErrors.leaveCode;
+        }
+
+        leaveTypeFormik.setErrors(nextErrors);
+    };
+
+    const applySchemaFieldError = (
+        nextErrors: Record<string, string | undefined>,
+        fieldName: string,
+        schemaErrors: Record<string, string>
+    ) => {
+        if (schemaErrors[fieldName]) {
+            nextErrors[fieldName] = schemaErrors[fieldName];
+        } else {
+            delete nextErrors[fieldName];
         }
     };
 
-    const handleFieldChange = (fieldName: string, value: unknown) => {
-        leaveTypeFormik.setFieldValue(fieldName, value);
-        const updatedValues = { ...leaveTypeFormik.values, [fieldName]: value } as LeaveTypeFormValues;
+    const validateFieldKeepingDuplicateErrors = async (
+        fieldName: string,
+        values: LeaveTypeFormValues
+    ) => {
+        const schemaErrors = await createLeavePolicyZodValidator(leaveTypeSchema)(
+            values as Record<string, unknown>
+        );
+        const nextErrors = {
+            ...(leaveTypeFormik.errors as Record<string, string | undefined>),
+        };
+        applySchemaFieldError(nextErrors, fieldName, schemaErrors);
+        mergeLeaveTypeDuplicateFieldErrors(values, nextErrors);
+    };
+
+    const applyLeaveTypeDuplicateFieldErrors = async (
+        values: LeaveTypeFormValues,
+        fields: Array<"leaveName" | "leaveCode"> = ["leaveName", "leaveCode"]
+    ) => {
+        const duplicateErrors = getLocalLeaveTypeDuplicateErrors(values, editingLeaveTypeIndex);
+        const schemaErrors = await createLeavePolicyZodValidator(leaveTypeSchema)(
+            values as Record<string, unknown>
+        );
+        const nextErrors = {
+            ...(leaveTypeFormik.errors as Record<string, string | undefined>),
+        };
+
+        for (const field of fields) {
+            if (duplicateErrors[field]) {
+                nextErrors[field] = duplicateErrors[field];
+                continue;
+            }
+            applySchemaFieldError(nextErrors, field, schemaErrors);
+        }
+
+        mergeLeaveTypeDuplicateFieldErrors(values, nextErrors);
+    };
+
+    const preserveLeaveTypeDuplicateErrors = (values: LeaveTypeFormValues) => {
+        mergeLeaveTypeDuplicateFieldErrors(values);
+    };
+
+    const handleFieldBlur = async (fieldName: string, value?: unknown) => {
+        leaveTypeFormik.setFieldTouched(fieldName, true, false);
+        const values = {
+            ...leaveTypeFormik.values,
+            ...(value !== undefined ? { [fieldName]: value } : {}),
+        } as LeaveTypeFormValues;
         if (fieldName === "leaveName" || fieldName === "leaveCode") {
-            const shouldCheckDuplicates =
-                modalSubmitAttempted ||
-                Boolean(leaveTypeFormik.touched[fieldName as keyof LeaveTypeFormValues]);
-            if (shouldCheckDuplicates) {
-                leaveTypeFormik.setFieldTouched(fieldName, true);
-                void leaveTypeFormik.validateField(fieldName).then(async () => {
-                    await applyLeaveTypeDuplicateFieldErrors(updatedValues, [
-                        fieldName as "leaveName" | "leaveCode",
-                    ]);
-                });
+            await applyLeaveTypeDuplicateFieldErrors(values, [
+                fieldName as "leaveName" | "leaveCode",
+            ]);
+        } else {
+            await validateFieldKeepingDuplicateErrors(fieldName, values);
+            if (fieldName === "numberOfDaysPerYear" || fieldName === "carryForwardDays") {
+                const relatedField =
+                    fieldName === "numberOfDaysPerYear" ? "carryForwardDays" : "numberOfDaysPerYear";
+                await validateFieldKeepingDuplicateErrors(relatedField, values);
+            }
+        }
+    };
+
+    const valuesWithAdvanceNoticeDays = (advanceNoticeDays: AdvanceNoticeDayInput[]) =>
+        ({ ...leaveTypeFormik.values, advanceNoticeDays }) as LeaveTypeFormValues;
+
+    const shouldValidateTypedFieldOnChange = (fieldName: keyof LeaveTypeFormValues) =>
+        modalSubmitAttempted || Boolean(leaveTypeFormik.touched[fieldName]);
+
+    const handleFieldChange = (fieldName: string, value: unknown) => {
+        const updatedValues = { ...leaveTypeFormik.values, [fieldName]: value } as LeaveTypeFormValues;
+        leaveTypeFormik.setFieldValue(fieldName, value, false);
+        const typedFieldName = fieldName as keyof LeaveTypeFormValues;
+
+        if (modalSubmitAttempted) {
+            leaveTypeFormik.setFieldTouched(fieldName, true, false);
+        }
+
+        if (fieldName === "leaveName" || fieldName === "leaveCode") {
+            if (shouldValidateTypedFieldOnChange(typedFieldName)) {
+                void applyLeaveTypeDuplicateFieldErrors(updatedValues, [
+                    fieldName as "leaveName" | "leaveCode",
+                ]);
+            } else {
+                preserveLeaveTypeDuplicateErrors(updatedValues);
             }
         } else if (fieldName === "eligibleAfterDays") {
-            const num = Number(value);
-            const exceedsMax = value !== "" && !Number.isNaN(num) && num > 732;
-            if (exceedsMax || modalSubmitAttempted) {
-                leaveTypeFormik.setFieldTouched(fieldName, true);
+            if (shouldValidateTypedFieldOnChange(typedFieldName)) {
+                void validateFieldKeepingDuplicateErrors(fieldName, updatedValues);
+            } else {
+                preserveLeaveTypeDuplicateErrors(updatedValues);
             }
-            if (exceedsMax || modalSubmitAttempted || Boolean(leaveTypeFormik.errors.eligibleAfterDays)) {
-                void leaveTypeFormik.validateField(fieldName);
+        } else if (fieldName === "numberOfDaysPerYear") {
+            if (shouldValidateTypedFieldOnChange(typedFieldName)) {
+                void (async () => {
+                    const schemaErrors = await createLeavePolicyZodValidator(leaveTypeSchema)(
+                        updatedValues as Record<string, unknown>
+                    );
+                    const nextErrors = {
+                        ...(leaveTypeFormik.errors as Record<string, string | undefined>),
+                    };
+                    applySchemaFieldError(nextErrors, "numberOfDaysPerYear", schemaErrors);
+                    mergeLeaveTypeDuplicateFieldErrors(updatedValues, nextErrors);
+                })();
+            } else {
+                preserveLeaveTypeDuplicateErrors(updatedValues);
             }
-        } else if (fieldName === "numberOfDaysPerYear" || fieldName === "carryForwardDays") {
-            if (modalSubmitAttempted) {
-                leaveTypeFormik.setFieldTouched(fieldName, true);
+        } else if (fieldName === "carryForwardDays") {
+            const shouldValidateCarryForward =
+                modalSubmitAttempted || Boolean(leaveTypeFormik.touched.carryForwardDays);
+            if (shouldValidateCarryForward) {
+                void validateFieldKeepingDuplicateErrors("carryForwardDays", updatedValues).then(() => {
+                    if (shouldValidateTypedFieldOnChange("numberOfDaysPerYear")) {
+                        void validateFieldKeepingDuplicateErrors("numberOfDaysPerYear", updatedValues);
+                    }
+                });
+            } else {
+                preserveLeaveTypeDuplicateErrors(updatedValues);
             }
-            leaveTypeFormik.validateField("carryForwardDays");
-            if (modalSubmitAttempted) {
-                leaveTypeFormik.validateField(fieldName);
-            }
-        } else if (modalSubmitAttempted) {
-            leaveTypeFormik.setFieldTouched(fieldName, true);
-            leaveTypeFormik.validateField(fieldName);
+        } else {
+            preserveLeaveTypeDuplicateErrors(updatedValues);
         }
     };
 
     const handleSelectFieldChange = (fieldName: string, value: unknown) => {
-        leaveTypeFormik.setFieldValue(fieldName, value, true);
+        const updatedValues = {
+            ...leaveTypeFormik.values,
+            [fieldName]: value,
+        } as LeaveTypeFormValues;
+        leaveTypeFormik.setFieldValue(fieldName, value, false);
         leaveTypeFormik.setFieldTouched(fieldName, true, false);
+        void validateFieldKeepingDuplicateErrors(fieldName, updatedValues);
     };
 
     const handleAdvanceNoticeSelectChange = (value: string) => {
@@ -340,24 +504,34 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
             setNoticeInputErrors({});
             setSavedNoticeRowErrors({});
         }
+        
+        const newDays: AdvanceNoticeDayInput[] = isRequired 
+            ? (leaveTypeFormik.values.advanceNoticeDays.length === 0 
+                ? [{ leaveDays: "", applyBeforeDays: "" }] 
+                : leaveTypeFormik.values.advanceNoticeDays)
+            : [];
+
         void leaveTypeFormik
             .setValues(
                 {
                     ...leaveTypeFormik.values,
                     advanceNoticeRequired: isRequired,
-                    advanceNoticeDays: isRequired ? leaveTypeFormik.values.advanceNoticeDays : [],
+                    advanceNoticeDays: newDays,
                 },
-                true
+                false
             )
-            .then(() => {
-                advanceNoticeDaysRef.current = isRequired
-                    ? cloneAdvanceNoticeDays(leaveTypeFormik.values.advanceNoticeDays)
-                    : [];
+            .then(async () => {
+                advanceNoticeDaysRef.current = cloneAdvanceNoticeDays(newDays as AdvanceNoticeDayInput[]);
                 leaveTypeFormik.setFieldTouched("advanceNoticeRequired", true, false);
                 leaveTypeFormik.setFieldError("advanceNoticeRequired", undefined);
                 if (!isRequired) {
                     leaveTypeFormik.setFieldError("advanceNoticeDays", undefined);
                 }
+                void validateFieldKeepingDuplicateErrors("advanceNoticeRequired", {
+                    ...leaveTypeFormik.values,
+                    advanceNoticeRequired: isRequired,
+                    advanceNoticeDays: newDays,
+                });
             });
     };
 
@@ -424,121 +598,64 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         return errors;
     };
 
-    const getLocalLeaveTypeDuplicateErrors = (
-        values: LeaveTypeFormValues,
-        editingIndex: number | null
-    ): { leaveName?: string; leaveCode?: string } => {
-        const errors: { leaveName?: string; leaveCode?: string } = {};
-        const normalizedName = values.leaveName.trim().toLowerCase();
-        const normalizedCode = values.leaveCode.trim().toUpperCase();
-
-        leaveTypes.forEach((item, index) => {
-            if (editingIndex !== null && index === editingIndex) return;
-            if (normalizedName && item.leaveName.trim().toLowerCase() === normalizedName) {
-                errors.leaveName = t("leavePolicy1.leave_name_duplicate");
-            }
-            if (normalizedCode && item.leaveCode.trim().toUpperCase() === normalizedCode) {
-                errors.leaveCode = t("leavePolicy1.leave_code_duplicate");
-            }
-        });
-
-        return errors;
-    };
-
-    const applyLeaveTypeDuplicateFieldErrors = async (
-        values: LeaveTypeFormValues,
-        fields: Array<"leaveName" | "leaveCode"> = ["leaveName", "leaveCode"]
-    ) => {
-        const duplicateErrors = getLocalLeaveTypeDuplicateErrors(values, editingLeaveTypeIndex);
-        for (const field of fields) {
-            const duplicateMessage =
-                field === "leaveName"
-                    ? t("leavePolicy1.leave_name_duplicate")
-                    : t("leavePolicy1.leave_code_duplicate");
-
-            if (duplicateErrors[field]) {
-                leaveTypeFormik.setFieldError(field, duplicateErrors[field]);
-                continue;
-            }
-
-            if (leaveTypeFormik.errors[field] === duplicateMessage) {
-                leaveTypeFormik.setFieldError(field, undefined);
-                await leaveTypeFormik.validateField(field);
-            }
-        }
-    };
-
     const buildLeaveTypeItem = (values: LeaveTypeFormValues): LeaveTypeItem => ({
-        leaveName: values.leaveName.trim(),
-        leaveCode: values.leaveCode.trim().toUpperCase(),
-        leaveType: Number(values.leaveType) as CompanyLeavePaidType,
-        eligibleAfterDays: Number(values.eligibleAfterDays),
-        numberOfDaysPerYear: Number(values.numberOfDaysPerYear),
-        carryForwardDays: Number(values.carryForwardDays),
-        medicalDocumentRequired: values.medicalDocumentRequired === true,
-        advanceNoticeRequired: values.advanceNoticeRequired === true,
-        advanceNoticeDays: values.advanceNoticeRequired === true ? values.advanceNoticeDays : [],
+        ...buildLeaveTypePayload(values),
         status: CompanyLeaveTypeStatus.ACTIVE,
     });
 
     const handleAddNoticeRule = () => {
-        const leaveDaysRaw = noticeLeaveDaysInput.trim();
-        const applyBeforeRaw = noticeApplyBeforeInput.trim();
-        const errors: { leaveDays?: string; applyBeforeDays?: string } = {};
-
-        if (!leaveDaysRaw) {
-            errors.leaveDays = t("leavePolicy1.leave_days_field_min");
-        }
-        if (!applyBeforeRaw) {
-            errors.applyBeforeDays = t("leavePolicy1.apply_before_field_min");
-        }
-
-        if (errors.leaveDays || errors.applyBeforeDays) {
-            setNoticeInputErrors(errors);
+        if (!validateAllSavedNoticeRows()) {
             return;
         }
 
-        const leaveDays = parseFloat(leaveDaysRaw);
-        const applyBeforeDays = parseInt(applyBeforeRaw, 10);
-        const validationErrors = validateNoticeRow(leaveDays, applyBeforeDays);
-
-        if (validationErrors.leaveDays || validationErrors.applyBeforeDays) {
-            setNoticeInputErrors(validationErrors);
-            return;
-        }
-
-        const isDuplicate = isDuplicateLeaveDays(advanceNoticeDaysRef.current, leaveDays);
-
-        if (isDuplicate) {
-            setNoticeInputErrors({
-                leaveDays: t("leavePolicy1.leave_days_duplicate"),
-            });
-            return;
-        }
-
-        setNoticeInputErrors({});
-        const updated = [
+        const updated: AdvanceNoticeDayInput[] = [
             ...advanceNoticeDaysRef.current,
-            { leaveDays, applyBeforeDays },
+            { leaveDays: "", applyBeforeDays: "" },
         ];
         advanceNoticeDaysRef.current = cloneAdvanceNoticeDays(updated);
-        leaveTypeFormik.setFieldValue("advanceNoticeDays", updated);
+        const values = valuesWithAdvanceNoticeDays(updated);
+        void leaveTypeFormik.setFieldValue("advanceNoticeDays", updated, false).then(() =>
+            preserveLeaveTypeDuplicateErrors(values)
+        );
         if (modalSubmitAttempted) {
-            leaveTypeFormik.setFieldTouched("advanceNoticeDays", true);
-            leaveTypeFormik.validateField("advanceNoticeDays");
+            leaveTypeFormik.setFieldTouched("advanceNoticeDays", true, false);
+            void validateFieldKeepingDuplicateErrors("advanceNoticeDays", values);
         }
-        setNoticeLeaveDaysInput("");
-        setNoticeApplyBeforeInput("");
     };
 
     const handleRemoveNoticeRule = (index: number) => {
-        const updated = advanceNoticeDaysRef.current.filter((_, i) => i !== index);
-        advanceNoticeDaysRef.current = cloneAdvanceNoticeDays(updated);
-        leaveTypeFormik.setFieldValue("advanceNoticeDays", updated);
+        const updated: AdvanceNoticeDayInput[] = advanceNoticeDaysRef.current.filter((_, i) => i !== index);
+        advanceNoticeDaysRef.current = updated;
+        const values = valuesWithAdvanceNoticeDays(updated);
+        void leaveTypeFormik.setFieldValue("advanceNoticeDays", updated, false).then(() =>
+            preserveLeaveTypeDuplicateErrors(values)
+        );
+        leaveTypeFormik.setFieldError("advanceNoticeDays", undefined);
         if (modalSubmitAttempted) {
-            leaveTypeFormik.setFieldTouched("advanceNoticeDays", true);
-            leaveTypeFormik.validateField("advanceNoticeDays");
+            leaveTypeFormik.setFieldTouched("advanceNoticeDays", true, false);
+            void validateFieldKeepingDuplicateErrors("advanceNoticeDays", values);
         }
+
+        const newRowErrors: Record<number, { leaveDays?: string; applyBeforeDays?: string }> = {};
+        const seenLeaveDays = new Set<number>();
+        updated.forEach((rule, idx) => {
+            const errors = validateNoticeRow(Number(rule.leaveDays), Number(rule.applyBeforeDays));
+            const leaveDaysKey = Number(rule.leaveDays);
+            if (seenLeaveDays.has(leaveDaysKey)) {
+                errors.leaveDays = t("leavePolicy1.leave_days_duplicate");
+            }
+            seenLeaveDays.add(leaveDaysKey);
+            
+            if (!modalSubmitAttempted) {
+                if (rule.leaveDays === ("" as any)) delete errors.leaveDays;
+                if (rule.applyBeforeDays === ("" as any)) delete errors.applyBeforeDays;
+            }
+            
+            if (errors.leaveDays || errors.applyBeforeDays) {
+                newRowErrors[idx] = errors;
+            }
+        });
+        setSavedNoticeRowErrors(newRowErrors);
     };
 
     const handleUpdateNoticeRule = (
@@ -546,20 +663,49 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         field: "leaveDays" | "applyBeforeDays",
         value: string
     ) => {
-        const updated = [...advanceNoticeDaysRef.current];
-        const numericValue = field === "leaveDays" ? parseFloat(value) : parseInt(value, 10);
-        updated[index] = { ...updated[index], [field]: isNaN(numericValue) ? 0 : numericValue };
-        advanceNoticeDaysRef.current = cloneAdvanceNoticeDays(updated);
-        leaveTypeFormik.setFieldValue("advanceNoticeDays", updated);
-        if (modalSubmitAttempted) {
-            leaveTypeFormik.setFieldTouched("advanceNoticeDays", true);
-            leaveTypeFormik.validateField("advanceNoticeDays");
+        const inputValue =
+            field === "leaveDays" ? restrictLeaveDaysToSingleDecimal(value) : value;
+        const updated: AdvanceNoticeDayInput[] = [...advanceNoticeDaysRef.current];
+        if (field === "leaveDays") {
+            updated[index] = {
+                ...updated[index],
+                leaveDays: inputValue === "" ? "" : inputValue,
+            };
+        } else {
+            const numericValue = parseInt(inputValue, 10);
+            updated[index] = {
+                ...updated[index],
+                applyBeforeDays:
+                    inputValue === "" ? "" : isNaN(numericValue) ? 0 : numericValue,
+            };
         }
-        const rowErrors = validateNoticeRow(
-            updated[index].leaveDays,
-            updated[index].applyBeforeDays
+        advanceNoticeDaysRef.current = updated;
+        const values = valuesWithAdvanceNoticeDays(updated);
+        void leaveTypeFormik.setFieldValue("advanceNoticeDays", updated, false).then(() =>
+            preserveLeaveTypeDuplicateErrors(values)
         );
-        if (isDuplicateLeaveDays(updated, updated[index].leaveDays, index)) {
+        if (modalSubmitAttempted) {
+            leaveTypeFormik.setFieldTouched("advanceNoticeDays", true, false);
+            void validateFieldKeepingDuplicateErrors("advanceNoticeDays", values);
+        }
+        const currentRow = updated[index];
+        const rowErrors: { leaveDays?: string; applyBeforeDays?: string } = {};
+
+        // Validate leaveDays
+        const leaveDaysEmpty = currentRow.leaveDays === "";
+        const applyBeforeEmpty = currentRow.applyBeforeDays === "";
+
+        if (!leaveDaysEmpty || modalSubmitAttempted) {
+            const tempErrors = validateNoticeRow(Number(currentRow.leaveDays), Number(currentRow.applyBeforeDays));
+            if (tempErrors.leaveDays) rowErrors.leaveDays = tempErrors.leaveDays;
+        }
+
+        if (!applyBeforeEmpty || modalSubmitAttempted) {
+            const tempErrors = validateNoticeRow(Number(currentRow.leaveDays), Number(currentRow.applyBeforeDays));
+            if (tempErrors.applyBeforeDays) rowErrors.applyBeforeDays = tempErrors.applyBeforeDays;
+        }
+
+        if (isDuplicateLeaveDays(updated, currentRow.leaveDays, index)) {
             rowErrors.leaveDays = t("leavePolicy1.leave_days_duplicate");
         }
         setSavedNoticeRowErrors((prev) => ({
@@ -577,7 +723,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         let hasError = false;
         const seenLeaveDays = new Set<number>();
         advanceNoticeDaysRef.current.forEach((rule, index) => {
-            const errors = validateNoticeRow(rule.leaveDays, rule.applyBeforeDays);
+            const errors = validateNoticeRow(Number(rule.leaveDays), Number(rule.applyBeforeDays));
             const leaveDaysKey = Number(rule.leaveDays);
             if (seenLeaveDays.has(leaveDaysKey)) {
                 errors.leaveDays = t("leavePolicy1.leave_days_duplicate");
@@ -670,21 +816,11 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
             setBtnLoading(true);
             const policyPayload = {
                 policyName: policyFormik.values.policyName.trim(),
-                leaveYearType: policyFormik.values.leaveYearType as "calendar" | "financial" | "anniversary",
-                ...(policyFormik.values.leaveYearType === "financial" && policyFormik.values.financialYearStart
+                leaveYearType: policyFormik.values.leaveYearType as CompanyLeaveYearType,
+                ...(policyFormik.values.leaveYearType === CompanyLeaveYearType.FINANCIAL && policyFormik.values.financialYearStart
                     ? { financialYearStart: formatDateAsYmd(policyFormik.values.financialYearStart) }
                     : {}),
-                leaveTypes: leaveTypes.map((leaveType) => ({
-                    leaveName: leaveType.leaveName,
-                    leaveCode: leaveType.leaveCode,
-                    leaveType: leaveType.leaveType,
-                    eligibleAfterDays: leaveType.eligibleAfterDays,
-                    numberOfDaysPerYear: leaveType.numberOfDaysPerYear,
-                    carryForwardDays: leaveType.carryForwardDays,
-                    medicalDocumentRequired: leaveType.medicalDocumentRequired,
-                    advanceNoticeRequired: leaveType.advanceNoticeRequired,
-                    advanceNoticeDays: leaveType.advanceNoticeRequired ? leaveType.advanceNoticeDays : [],
-                })),
+                leaveTypes: leaveTypes.map(({ status: _status, ...leaveTypePayload }) => leaveTypePayload),
             };
 
             const policyResponse = await createPolicyMutation.mutateAsync(policyPayload);
@@ -733,9 +869,15 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                             <RequiredLabel>{t("leavePolicy1.policy_name")}</RequiredLabel>
                             <Input
                                 name="policyName"
+                                className="text-md"
                                 placeholder={t("leavePolicy1.enter_policy_name")}
                                 value={policyFormik.values.policyName}
-                                onChange={policyFormik.handleChange}
+                                onChange={(e) => {
+                                    policyFormik.handleChange(e);
+                                    if (e.target.value.length > 0) {
+                                        policyFormik.setFieldTouched("policyName", true, false);
+                                    }
+                                }}
                                 onBlur={policyFormik.handleBlur}
                             />
                             <ErrorMessage name="policyName" component="div" className="text-red-500 text-sm mt-1" />
@@ -744,10 +886,10 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                         <div>
                             <RequiredLabel>{t("leavePolicy1.leave_year_type")}</RequiredLabel>
                             <Select
-                                value={policyFormik.values.leaveYearType}
+                                value={policyFormik.values.leaveYearType === "" ? "" : String(policyFormik.values.leaveYearType)}
                                 disabled={yearTypeCheckLoading}
                                 onValueChange={async (value) => {
-                                    await policyFormik.setFieldValue("leaveYearType", value, true);
+                                    await policyFormik.setFieldValue("leaveYearType", Number(value), true);
                                     policyFormik.setFieldValue("financialYearStart", undefined);
                                     policyFormik.setFieldTouched("leaveYearType", true, false);
                                     setYearTypeChecked(false);
@@ -755,10 +897,9 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                     await checkLeaveYearType(value);
                                 }}
                             >
-                                <SelectTrigger className="input-class">
+                                <SelectTrigger className="input-class text-md">
                                     {yearTypeCheckLoading ? (
                                         <span className="flex items-center gap-2 text-muted-foreground">
-                                            <Loader className="h-4 w-4 animate-spin" />
                                             {t("common.loading") || "Loading..."}
                                         </span>
                                     ) : (
@@ -767,9 +908,9 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectGroup>
-                                        <SelectItem value="calendar">{t("leavePolicy1.calendar_year")}</SelectItem>
-                                        <SelectItem value="financial">{t("leavePolicy1.financial_year")}</SelectItem>
-                                        <SelectItem value="anniversary">{t("leavePolicy1.anniversary")}</SelectItem>
+                                        <SelectItem value={String(CompanyLeaveYearType.CALENDAR)}>{t("leavePolicy1.calendar_year")}</SelectItem>
+                                        <SelectItem value={String(CompanyLeaveYearType.FINANCIAL)}>{t("leavePolicy1.financial_year")}</SelectItem>
+                                        <SelectItem value={String(CompanyLeaveYearType.ANNIVERSARY)}>{t("leavePolicy1.anniversary")}</SelectItem>
                                     </SelectGroup>
                                 </SelectContent>
                             </Select>
@@ -784,23 +925,28 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                         {showFinancialDatePickers && (
                             <>
                                 <div>
-                                    <Label>{t("leavePolicy1.financial_year_start")}</Label>
-                                    <AdvanceDatePicker
-                                        date={policyFormik.values.financialYearStart}
-                                        onDateChange={(date) =>
-                                            policyFormik.setFieldValue("financialYearStart", date)
-                                        }
-                                    />
+                                    <FieldLabel>{t("leavePolicy1.financial_year_start")}</FieldLabel>
+                                    <div className="[&_input]:text-md">
+                                        <AdvanceDatePicker
+                                            date={policyFormik.values.financialYearStart}
+                                            minDate={new Date(new Date().getFullYear(), 0, 1)}
+                                            onDateChange={(date) =>
+                                                policyFormik.setFieldValue("financialYearStart", date)
+                                            }
+                                        />
+                                    </div>
                                     <ErrorMessage
                                         name="financialYearStart"
                                         component="div"
                                         className="text-red-500 text-sm mt-1"
                                     />
                                 </div>
-                                <div>
-                                    <Label>{t("leavePolicy1.financial_year_end")}</Label>
-                                    <Input value={financialYearEnd} disabled readOnly />
-                                </div>
+                                {policyFormik.values.financialYearStart && (
+                                    <div>
+                                        <FieldLabel>{t("leavePolicy1.financial_year_end")}</FieldLabel>
+                                        <Input className="text-md" value={financialYearEnd} disabled readOnly />
+                                    </div>
+                                )}
                             </>
                         )}
                     </div>
@@ -951,7 +1097,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                     )}
 
                     <div className="mt-6">
-                        <Button type="button" onClick={handleSavePolicy} disabled={btnLoading || yearTypeExists || yearTypeCheckLoading}>
+                        <Button type="button" onClick={handleSavePolicy} disabled={btnLoading || yearTypeExists || yearTypeCheckLoading || leaveTypes.length === 0}>
                             {btnLoading ? (
                                 <>
                                     <Loader className="h-4 w-4 mr-2 animate-spin" />
@@ -985,10 +1131,11 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                         <RequiredLabel>{t("leavePolicy1.leave_name")}</RequiredLabel>
                                         <Input
                                             name="leaveName"
+                                            className="text-md"
                                             placeholder={t("leavePolicy1.enter_leave_name")}
                                             value={leaveTypeFormik.values.leaveName}
                                             onChange={(e) => handleFieldChange("leaveName", e.target.value)}
-                                            onBlur={() => handleFieldBlur("leaveName")}
+                                            onBlur={(e) => handleFieldBlur("leaveName", e.target.value)}
                                         />
                                         <ErrorMessage name="leaveName" component="div" className="text-red-500 text-sm mt-1" />
                                     </div>
@@ -996,6 +1143,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                         <RequiredLabel>{t("leavePolicy1.leave_code")}</RequiredLabel>
                                         <Input
                                             name="leaveCode"
+                                            className="text-md"
                                             maxLength={10}
                                             placeholder={t("leavePolicy1.enter_leave_code")}
                                             value={leaveTypeFormik.values.leaveCode}
@@ -1005,7 +1153,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                                     .replace(/[^A-Z]/g, "");
                                                 handleFieldChange("leaveCode", cleaned);
                                             }}
-                                            onBlur={() => handleFieldBlur("leaveCode")}
+                                            onBlur={(e) => handleFieldBlur("leaveCode", e.target.value)}
                                         />
                                         <ErrorMessage name="leaveCode" component="div" className="text-red-500 text-sm mt-1" />
                                     </div>
@@ -1024,7 +1172,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                                 );
                                             }}
                                         >
-                                            <SelectTrigger className="input-class">
+                                            <SelectTrigger className="input-class text-md">
                                                 <SelectValue placeholder={t("leavePolicy1.select_paid_type")} />
                                             </SelectTrigger>
                                             <SelectContent>
@@ -1044,6 +1192,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                         <RequiredLabel>{t("leavePolicy1.eligible_after_days")}</RequiredLabel>
                                         <Input
                                             name="eligibleAfterDays"
+                                            className="text-md"
                                             type="number"
                                             min={0}
                                             max={732}
@@ -1051,7 +1200,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                             placeholder={t("leavePolicy1.enter_eligible_after_days")}
                                             value={leaveTypeFormik.values.eligibleAfterDays}
                                             onChange={(e) => handleFieldChange("eligibleAfterDays", e.target.value)}
-                                            onBlur={() => handleFieldBlur("eligibleAfterDays")}
+                                            onBlur={(e) => handleFieldBlur("eligibleAfterDays", e.target.value)}
                                         />
                                         <ErrorMessage
                                             name="eligibleAfterDays"
@@ -1063,6 +1212,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                         <RequiredLabel>{t("leavePolicy1.number_of_days_per_year")}</RequiredLabel>
                                         <Input
                                             name="numberOfDaysPerYear"
+                                            className="text-md"
                                             type="number"
                                             min={1}
                                             max={100}
@@ -1070,7 +1220,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                             placeholder={t("leavePolicy1.enter_number_of_days_per_year")}
                                             value={leaveTypeFormik.values.numberOfDaysPerYear}
                                             onChange={(e) => handleFieldChange("numberOfDaysPerYear", e.target.value)}
-                                            onBlur={() => handleFieldBlur("numberOfDaysPerYear")}
+                                            onBlur={(e) => handleFieldBlur("numberOfDaysPerYear", e.target.value)}
                                         />
                                         <ErrorMessage
                                             name="numberOfDaysPerYear"
@@ -1079,16 +1229,17 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                         />
                                     </div>
                                     <div>
-                                        <Label>{t("leavePolicy1.carry_forward_days")}</Label>
+                                        <FieldLabel>{t("leavePolicy1.carry_forward_days")}</FieldLabel>
                                         <Input
                                             name="carryForwardDays"
+                                            className="text-md"
                                             type="number"
                                             min={0}
                                             step={1}
                                             placeholder={t("leavePolicy1.enter_carry_forward_days")}
                                             value={leaveTypeFormik.values.carryForwardDays}
                                             onChange={(e) => handleFieldChange("carryForwardDays", e.target.value)}
-                                            onBlur={() => handleFieldBlur("carryForwardDays")}
+                                            onBlur={(e) => handleFieldBlur("carryForwardDays", e.target.value)}
                                         />
                                         <ErrorMessage
                                             name="carryForwardDays"
@@ -1110,7 +1261,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                                 handleSelectFieldChange("medicalDocumentRequired", value === "yes");
                                             }}
                                         >
-                                            <SelectTrigger className="input-class">
+                                            <SelectTrigger className="input-class text-md">
                                                 <SelectValue placeholder={t("leavePolicy1.select_yes_or_no")} />
                                             </SelectTrigger>
                                             <SelectContent>
@@ -1138,7 +1289,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                             }
                                             onValueChange={handleAdvanceNoticeSelectChange}
                                         >
-                                            <SelectTrigger className="input-class">
+                                            <SelectTrigger className="input-class text-md">
                                                 <SelectValue placeholder={t("leavePolicy1.select_yes_or_no")} />
                                             </SelectTrigger>
                                             <SelectContent>
@@ -1158,16 +1309,14 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
 
                                 {leaveTypeFormik.values.advanceNoticeRequired && (
                                     <div className="space-y-3 pb-2">
-                                        <Label>{t("leavePolicy1.notice_days_heading")}</Label>
+                                        <FieldLabel>{t("leavePolicy1.notice_days_heading")}</FieldLabel>
                                         {leaveTypeFormik.values.advanceNoticeDays.map((rule, index) => (
-                                            <div key={index} className="flex flex-wrap items-start gap-2">
-                                                <div>
+                                            <div key={index} className="flex items-start gap-2">
+                                                <div className="flex-1 min-w-0">
                                                     <Input
-                                                        type="number"
-                                                        min={0.5}
-                                                        max={366}
-                                                        step={0.5}
-                                                        className="min-w-[12rem] w-48"
+                                                        type="text"
+                                                        inputMode="decimal"
+                                                        className="w-full text-md"
                                                         placeholder={t("leavePolicy1.enter_leave_days")}
                                                         value={rule.leaveDays}
                                                         onChange={(e) =>
@@ -1180,13 +1329,13 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                                         </p>
                                                     )}
                                                 </div>
-                                                <div>
+                                                <div className="flex-1 min-w-0">
                                                     <Input
                                                         type="number"
                                                         min={1}
                                                         max={366}
                                                         step={1}
-                                                        className="min-w-[15rem] w-60"
+                                                        className="w-full text-md"
                                                         placeholder={t("leavePolicy1.enter_apply_before_days")}
                                                         value={rule.applyBeforeDays}
                                                         onChange={(e) =>
@@ -1203,79 +1352,51 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                                         </p>
                                                     )}
                                                 </div>
-                                                <Button
-                                                    type="button"
-                                                    variant="lightDanger"
-                                                    size="sm"
-                                                    className="mt-0.5"
-                                                    onClick={() => handleRemoveNoticeRule(index)}
-                                                >
-                                                    <X className="h-4 w-4" />
-                                                </Button>
+                                                {/* Buttons container with reserved space for all possible buttons */}
+                                                <div className="flex items-center gap-2 shrink-0 mt-0.5">
+                                                    {leaveTypeFormik.values.advanceNoticeDays.length === 1 ? (
+                                                        <Button
+                                                            type="button"
+                                                            variant="outline"
+                                                            size="sm"
+                                                            className="shrink-0"
+                                                            onClick={handleAddNoticeRule}
+                                                        >
+                                                            <Plus className="h-4 w-4" />
+                                                        </Button>
+                                                    ) : (
+                                                        <>
+                                                            <Button
+                                                                type="button"
+                                                                variant="lightDanger"
+                                                                size="sm"
+                                                                className="shrink-0"
+                                                                onClick={() => handleRemoveNoticeRule(index)}
+                                                            >
+                                                                <X className="h-4 w-4" />
+                                                            </Button>
+                                                            <Button
+                                                                type="button"
+                                                                variant="outline"
+                                                                size="sm"
+                                                                className={`shrink-0 ${index === leaveTypeFormik.values.advanceNoticeDays.length - 1 ? "" : "invisible"}`}
+                                                                onClick={handleAddNoticeRule}
+                                                            >
+                                                                <Plus className="h-4 w-4" />
+                                                            </Button>
+                                                        </>
+                                                    )}
+                                                </div>
                                             </div>
                                         ))}
-                                        <div className="flex flex-wrap items-start gap-2">
-                                            <div className="min-h-[52px]">
-                                                <Input
-                                                    type="number"
-                                                    min={0.5}
-                                                    max={366}
-                                                    step={0.5}
-                                                    className="min-w-[12rem] w-48"
-                                                    placeholder={t("leavePolicy1.enter_leave_days")}
-                                                    value={noticeLeaveDaysInput}
-                                                    onChange={(e) => {
-                                                        setNoticeLeaveDaysInput(e.target.value);
-                                                        if (noticeInputErrors.leaveDays) {
-                                                            setNoticeInputErrors((prev) => ({
-                                                                ...prev,
-                                                                leaveDays: undefined,
-                                                            }));
-                                                        }
-                                                    }}
-                                                />
-                                                <p className="text-red-500 text-sm mt-1 min-h-[20px]">
-                                                    {noticeInputErrors.leaveDays || ""}
-                                                </p>
-                                            </div>
-                                            <div className="min-h-[52px]">
-                                                <Input
-                                                    type="number"
-                                                    min={1}
-                                                    max={366}
-                                                    step={1}
-                                                    className="min-w-[15rem] w-60"
-                                                    placeholder={t("leavePolicy1.enter_apply_before_days")}
-                                                    value={noticeApplyBeforeInput}
-                                                    onChange={(e) => {
-                                                        setNoticeApplyBeforeInput(e.target.value);
-                                                        if (noticeInputErrors.applyBeforeDays) {
-                                                            setNoticeInputErrors((prev) => ({
-                                                                ...prev,
-                                                                applyBeforeDays: undefined,
-                                                            }));
-                                                        }
-                                                    }}
-                                                />
-                                                <p className="text-red-500 text-sm mt-1 min-h-[20px]">
-                                                    {noticeInputErrors.applyBeforeDays || ""}
-                                                </p>
-                                            </div>
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                size="sm"
-                                                className="mt-0.5"
-                                                onClick={handleAddNoticeRule}
-                                            >
-                                                <Plus className="h-4 w-4" />
-                                            </Button>
-                                        </div>
-                                        <ErrorMessage
-                                            name="advanceNoticeDays"
-                                            component="div"
-                                            className="text-red-500 text-sm"
-                                        />
+
+                                        {leaveTypeFormik.values.advanceNoticeDays.length === 0 && (
+                                            <ErrorMessage
+                                                name="advanceNoticeDays"
+                                                component="div"
+                                                className="text-red-500 text-sm mt-1"
+                                            />
+                                        )}
                                     </div>
                                 )}
                             </div>
