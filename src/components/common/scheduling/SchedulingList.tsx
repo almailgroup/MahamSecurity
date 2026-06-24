@@ -523,7 +523,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                 onChange={(e) => setSearchInputValue(e.target.value)}
                                 type="text"
                                 value={searchInputValue}
-                                className="pe-10 w-[664px]"
+                                className="pe-10 w-[260px]"
                             />
                             <div className="absolute end-0 top-0 h-full flex items-center">
                                 {searchInputValue && (
@@ -555,7 +555,8 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                 headerFilters={
                     <div className="flex flex-wrap items-center gap-2">
                             <DatePickerRange
-                                className="w-[160px]"
+                                compactHeight={true}
+                                className="w-[230px]"
                                 noMaxDate={true}
                                 startDate={startDate}
                                 endDate={endDate}
