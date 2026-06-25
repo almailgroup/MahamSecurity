@@ -1,11 +1,5 @@
 import mongoose from "mongoose";
 
-export type ApprovalActionByUserProjection = {
-  _id: mongoose.Types.ObjectId;
-  name: string;
-  userType: number;
-} | null;
-
 export function buildApprovalActorUserLookupStages(): mongoose.PipelineStage[] {
   return [
     {
