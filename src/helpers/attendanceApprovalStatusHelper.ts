@@ -1,12 +1,6 @@
 import { AttendanceApprovalPayload } from "@/actions/attendanceApprovalAction";
 import { AttendanceApprovalStatus, UserType } from "@/actions/clientCommon";
 
-export interface ApprovalActionByUser {
-    _id?: string;
-    name?: string;
-    userType?: number;
-}
-
 const isSiteUserType = (userType?: number) => userType === UserType.SITES;
 
 const isCompanySideUserType = (userType?: number) =>

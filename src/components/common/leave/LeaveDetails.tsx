@@ -34,7 +34,6 @@ import {
     getLeaveCancelledByTooltip,
     isLeaveCancelledRow,
     canCancelLeave,
-    isLeaveCompanyPending,
 } from "@/helpers/leaveApprovalStatusHelper";
 import {
     getLeaveDurationLabel,

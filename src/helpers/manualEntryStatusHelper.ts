@@ -1,12 +1,6 @@
 import { ManualEntryRequestPayload } from "@/actions/manualEntryAction";
-import { ManualEntryRequestStatus, UserType } from "@/actions/clientCommon";
+import { ManualEntryRequestStatus } from "@/actions/clientCommon";
 import { resolveManualEntryRequestDisplayStatus } from "@/helpers/manualEntryShiftHelper";
-
-export interface ManualEntryActionByUser {
-    _id?: string;
-    name?: string;
-    userType?: number;
-}
 
 export function getManualEntryStatusActionTooltip(
     row: Pick<

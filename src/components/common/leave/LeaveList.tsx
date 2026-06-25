@@ -29,7 +29,6 @@ import {
     getAppliedByName,
     getAppliedByTypeLabel,
     canCancelLeave,
-    isLeaveCompanyPending,
 } from "@/helpers/leaveApprovalStatusHelper";
 import LeaveActorStatusBadge from "@/components/common/leave/LeaveActorStatusBadge";
 import {

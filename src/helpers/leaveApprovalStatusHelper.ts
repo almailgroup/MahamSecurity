@@ -65,12 +65,6 @@ export function getLeaveApprovalActorStatus(
     };
 }
 
-export function isLeaveCompanyPending(row: Pick<LeavePayload, "siteStatus" | "companyStatus" | "status" | "isCancelled">) {
-    if (isLeaveCancelledRow(row)) return false;
-    const { companyStatus } = getLeaveApprovalActorStatus(row);
-    return companyStatus === AttendanceApprovalStatus.PENDING;
-}
-
 export function isLeaveFinalApproved(
     row: Pick<LeavePayload, "siteStatus" | "companyStatus" | "status" | "isCancelled">
 ) {
@@ -153,20 +147,6 @@ export function getActorStatusVariant(status: number) {
     if (status === AttendanceApprovalStatus.APPROVED) return "lightSuccess";
     if (status === AttendanceApprovalStatus.REJECTED) return "lightDanger";
     return "lightWarning";
-}
-
-export function isLeaveAppliedOnBehalf(
-    row: Pick<LeavePayload, "appliedByType" | "userId" | "appliedBy">
-) {
-    if (row.appliedByType === UserType.COMPANY || row.appliedByType === UserType.SUPERVISOR) {
-        return true;
-    }
-    const guardUserId = row.userId?._id;
-    const appliedById = row.appliedBy?._id;
-    if (guardUserId && appliedById && String(appliedById) !== String(guardUserId)) {
-        return true;
-    }
-    return false;
 }
 
 export function getAppliedByTypeLabel(
