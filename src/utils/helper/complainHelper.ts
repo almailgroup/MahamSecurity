@@ -359,16 +359,6 @@ export const buildComplainAssignmentLookupStages = (): PipelineStage[] => [
     {
         $lookup: {
             from: "roles",
-            localField: "assignRoleId",
-            foreignField: "_id",
-            as: "assignRoleData",
-            pipeline: [{ $project: { roleName: 1 } }],
-        },
-    },
-    { $unwind: { path: "$assignRoleData", preserveNullAndEmptyArrays: true } },
-    {
-        $lookup: {
-            from: "roles",
             localField: "assignToRoleId",
             foreignField: "_id",
             as: "assignToRoleData",
@@ -461,7 +451,7 @@ export const buildComplainAssignmentLookupStages = (): PipelineStage[] => [
                         },
                     },
                     else: {
-                        $ifNull: ["$assignRoleData.roleName", null],
+                        $ifNull: ["$assignToRoleData.roleName", null],
                     },
                 },
             },

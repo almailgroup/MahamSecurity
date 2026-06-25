@@ -7,7 +7,6 @@ export interface complainModelDoc {
     complainNumber?: string;
     complainType: number;
     companyId?: mongoose.Schema.Types.ObjectId | null;
-    assignRoleId?: mongoose.Schema.Types.ObjectId | null;
     assignType?: number | null;
     assignToRoleId?: mongoose.Schema.Types.ObjectId | null;
     assignToSiteId?: mongoose.Schema.Types.ObjectId | null;
@@ -39,11 +38,6 @@ const complainModelSchema = new Schema<complainModelDoc>(
             ref: AppStatic.modelConstants.UserModel,
             default: null,
             index: true,
-        },
-        assignRoleId: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: AppStatic.modelConstants.RoleModel,
-            default: null,
         },
         assignType: {
             type: Number,
