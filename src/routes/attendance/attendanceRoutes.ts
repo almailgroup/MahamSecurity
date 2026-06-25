@@ -7,12 +7,23 @@ import JwtAuth from "../../middlewares/jwtAuth";
 import attendanceController from "../../controllers/attendance/attendanceController";
 import manualEntryController from "../../controllers/attendance/manualEntryController";
 import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
+import { SUPERVISOR_ATTENDANCE_PERMISSIONS } from "../../utils/helper/attendancePermissionHelper";
+
+const supervisorAttendancePermissionMiddleware = checkUserPermissionMiddleware(
+  {
+    [UserType.SUPERVISOR]: [...SUPERVISOR_ATTENDANCE_PERMISSIONS],
+  },
+  true
+);
 
 const manualEntryMiddleware = [
   JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
-  checkUserPermissionMiddleware({
-    [UserType.SUPERVISOR]: ["attendance_list", "attendance_upsert_manual"],
-  }),
+  supervisorAttendancePermissionMiddleware,
+];
+
+const manualEntryCompanyActionMiddleware = [
+  JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+  supervisorAttendancePermissionMiddleware,
 ];
 
 const attendanceRoutesArray: RouteProps[] = [
@@ -81,14 +92,14 @@ const attendanceRoutesArray: RouteProps[] = [
     path: "/manual/approve",
     handler: manualEntryController.approveManualEntryRequest,
     validation: validation("approveManualEntryRequestValidator"),
-    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+    middleware: manualEntryCompanyActionMiddleware,
   },
   {
     method: "post",
     path: "/manual/reject",
     handler: manualEntryController.rejectManualEntryRequest,
     validation: validation("rejectManualEntryRequestValidator"),
-    middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+    middleware: manualEntryCompanyActionMiddleware,
   },
   {
     method: "post",
@@ -109,7 +120,12 @@ const attendanceRoutesArray: RouteProps[] = [
     handler: attendanceController.deleteAttendance,
     middleware: [
       JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
-      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["attendance_list", "attendance_delete"] }),
+      checkUserPermissionMiddleware(
+        {
+          [UserType.SUPERVISOR]: [...SUPERVISOR_ATTENDANCE_PERMISSIONS],
+        },
+        true
+      ),
     ],
   },
 ];

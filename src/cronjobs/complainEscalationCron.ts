@@ -21,15 +21,13 @@ import {
     validateCompanyRoleComplainPermission,
 } from "../utils/helper/complainHelper";
 
-const TERMINAL_STATUSES = [ComplainStatus.RESOLVED];
-
 const processComplainRemindersAndEscalation = async () => {
     try {
         const now = moment.utc();
         const openComplaints = await complain
             .find({
                 isDeleted: 0,
-                status: { $nin: TERMINAL_STATUSES },
+                status: { $nin: [ComplainStatus.RESOLVED] },
             })
             .lean();
 

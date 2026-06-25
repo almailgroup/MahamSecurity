@@ -16,7 +16,7 @@ import {
     createCompanyLeaveType,
 } from "../../utils/helper/companyLeavePolicyHelper";
 import AppStatic from "../../utils/common/AppStatic";
-import { CompanyLeavePaidType, CompanyLeaveTypeStatus, CompanyLeaveYearType } from "../../utils/enum";
+import { CompanyLeavePaidType, CompanyLeaveTypeStatus, CompanyLeaveYearType, normalizeCompanyLeaveYearType } from "../../utils/enum";
 
 const calculateFinancialYearEnd = (startDate: Date): Date =>
     moment(startDate).add(1, "year").subtract(1, "day").endOf("day").toDate();
@@ -184,7 +184,7 @@ async function getPolicies(req: Request, res: Response) {
         const skip = page && limit ? (page - 1) * limit : 0;
         const search = (req.query.search as string)?.trim();
         const leaveYearTypeRaw = (req.query.leaveYearType as string)?.trim();
-        const leaveYearType = leaveYearTypeRaw ? parseInt(leaveYearTypeRaw, 10) : undefined;
+        const leaveYearType = leaveYearTypeRaw ? normalizeCompanyLeaveYearType(leaveYearTypeRaw) : undefined;
 
         const matchQuery: Record<string, unknown> = {
             companyId: new Types.ObjectId(String(companyId)),
@@ -194,11 +194,7 @@ async function getPolicies(req: Request, res: Response) {
             matchQuery.policyName = { $regex: search, $options: "i" };
         }
 
-        if (
-            leaveYearType !== undefined &&
-            !Number.isNaN(leaveYearType) &&
-            (Object.values(CompanyLeaveYearType) as number[]).includes(leaveYearType)
-        ) {
+        if (leaveYearType !== undefined) {
             matchQuery.leaveYearType = leaveYearType;
         }
 
@@ -206,11 +202,7 @@ async function getPolicies(req: Request, res: Response) {
         if (search) {
             countQuery.policyName = { $regex: search, $options: "i" };
         }
-        if (
-            leaveYearType !== undefined &&
-            !Number.isNaN(leaveYearType) &&
-            (Object.values(CompanyLeaveYearType) as number[]).includes(leaveYearType)
-        ) {
+        if (leaveYearType !== undefined) {
             countQuery.leaveYearType = leaveYearType;
         }
 
@@ -411,12 +403,9 @@ async function checkLeaveYearType(req: Request, res: Response) {
     try {
         const companyId = await getCompanyId(req);
         const leaveYearTypeRaw = (req.query.leaveYearType as string)?.trim();
-        const leaveYearType = leaveYearTypeRaw ? parseInt(leaveYearTypeRaw, 10) : NaN;
+        const leaveYearType = normalizeCompanyLeaveYearType(leaveYearTypeRaw);
 
-        if (
-            Number.isNaN(leaveYearType) ||
-            !(Object.values(CompanyLeaveYearType) as number[]).includes(leaveYearType)
-        ) {
+        if (leaveYearType === undefined) {
             return throwError(
                 "leavePolicy1.leave_year_type_required",
                 StatusCodes.BAD_REQUEST

@@ -8,6 +8,8 @@ import { initializeComplainEscalationCron } from "./complainEscalationCron";
 import { initializeUnsubscribeExpiredTokensCron } from "./unsubscribeExpiredTokens";
 import { initializeProfileUpdateRequestCron } from "./profileUpdateRequestCron";
 import { initializeSupportTicketRemiderCron } from "./supportTicketCron";
+import { initializeLeavePendingReminderCron } from "./leavePendingReminderCron";
+import { initializeLeaveYearResetCron } from "./leaveYearResetCron";
 
 export const initializeCronJobs = () => {
     startAutoCheckoutJob();
@@ -20,6 +22,8 @@ export const initializeCronJobs = () => {
     initializeSelfieAbsentCron();
     initializeProfileUpdateRequestCron();
     initializeSupportTicketRemiderCron();
+    initializeLeavePendingReminderCron();
+    initializeLeaveYearResetCron();
 };
 
 export const stopCronJobs = () => {

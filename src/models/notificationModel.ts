@@ -150,7 +150,6 @@ const notificationSchema = new Schema<INotification>(
   {
     timestamps: true,
   }
-  
 );
 notificationSchema.index({ location: "2dsphere" });
 

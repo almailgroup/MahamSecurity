@@ -17,6 +17,7 @@ import {
 } from "../../utils/enum";
 import { getCompanyId, getCompanyAttendanceTimezone } from "../../utils/helper/userHelper";
 import { resolveAttendanceZone } from "../../utils/helper/attendanceDateHelper";
+import { isCompanySideAttendanceActor } from "../../utils/helper/attendancePermissionHelper";
 import { isCheckInApprovalType } from "../../utils/helper/attendanceApprovalTypeHelper";
 import { applyApprovalRequestAction } from "../../utils/helper/attendanceApprovalActionHelper";
 import { buildAttendanceApprovalActionLockKey } from "../../utils/helper/attendanceRedisLockHelper";
@@ -402,8 +403,9 @@ const finalizeApprovedRequest = async (
     );
   } else {
     await updateDailyAttendanceForCheckOut(attendance._id, startOfDay, endOfDay);
-    await newPayrollController.updateSalaryForAttendance(attendance);
   }
+
+  await newPayrollController.updateSalaryForAttendance(attendance);
 };
 
 /** Backfill attendance/payroll when company already approved but finalize never ran. */
@@ -474,7 +476,7 @@ const approveAttendanceApproval = async (req: Request, res: Response) => {
     const companyId = await getCompanyId(req);
     const { userType, _id: approverId } = req.user as UserPayload;
 
-    if (![UserType.SITES, UserType.COMPANY].includes(userType)) {
+    if (![UserType.SITES, UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
       return prepareErrorResponse(req, res, "attendance.Approval_not_allowed", StatusCodes.FORBIDDEN);
     }
 
@@ -496,7 +498,7 @@ const approveAttendanceApproval = async (req: Request, res: Response) => {
     if (userType === UserType.SITES && !canSiteActOnApproval(actorMeta)) {
       return prepareErrorResponse(req, res, "attendance.Site_approval_locked", StatusCodes.FORBIDDEN);
     }
-    if (userType === UserType.COMPANY && !canCompanyActOnApproval(actorMeta)) {
+    if (isCompanySideAttendanceActor(userType) && !canCompanyActOnApproval(actorMeta)) {
       return prepareErrorResponse(req, res, "attendance.Approval_not_allowed", StatusCodes.FORBIDDEN);
     }
 
@@ -636,7 +638,7 @@ const rejectAttendanceApproval = async (req: Request, res: Response) => {
       penaltyAmount,
     } = req.body;
 
-    if (![UserType.SITES, UserType.COMPANY].includes(userType)) {
+    if (![UserType.SITES, UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
       return prepareErrorResponse(req, res, "attendance.Approval_not_allowed", StatusCodes.FORBIDDEN);
     }
 
@@ -658,7 +660,7 @@ const rejectAttendanceApproval = async (req: Request, res: Response) => {
     if (userType === UserType.SITES && !canSiteActOnApproval(actorMeta)) {
       return prepareErrorResponse(req, res, "attendance.Site_approval_locked", StatusCodes.FORBIDDEN);
     }
-    if (userType === UserType.COMPANY && !canCompanyActOnApproval(actorMeta)) {
+    if (isCompanySideAttendanceActor(userType) && !canCompanyActOnApproval(actorMeta)) {
       return prepareErrorResponse(req, res, "attendance.Approval_not_allowed", StatusCodes.FORBIDDEN);
     }
 

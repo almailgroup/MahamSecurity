@@ -420,6 +420,12 @@
     "instructionId_invalid": "غلط انسٹرکشن ID۔",
     "leaveType_invalid": "چھٹی کی قسم ایک درست نمبر ہونی چاہیے۔",
     "leaveType_positive": "چھٹی کی قسم 0 سے زیادہ ہونی چاہیے۔",
+    "leaveCode_required": "براہ کرم چھٹی کا کوڈ بتائیں۔",
+    "leaveCode_invalid": "چھٹی کا کوڈ ایک درست سٹرنگ ہونا چاہیے۔",
+    "leaveCode_or_leaveType_required": "براہ کرم چھٹی کا کوڈ یا قسم بتائیں۔",
+    "companyLeaveTypeId_required": "براہ کرم چھٹی کی قسم منتخب کریں۔",
+    "companyLeaveTypeId_invalid": "چھٹی کی قسم ایک درست شناخت ہونی چاہیے۔",
+    "companyLeaveTypeId_string": "چھٹی کی قسم ایک سٹرنگ ہونی چاہیے۔",
     "startDate_required": "آغاز کی تاریخ درکار ہے۔",
     "startDate_invalid": "آغاز کی تاریخ ایک درست تاریخ ہونی چاہیے۔",
     "endDate_required": "اختتامی تاریخ درکار ہے۔",
@@ -667,6 +673,14 @@
     "Guard_not_found_or_not_in_company": "تفویض کردہ ملازم نہیں ملا یا اس کا تعلق آپ کی کمپنی سے نہیں ہے۔",
     "Default_site_not_found": "منتخب سائٹ نہیں ملی یا آپ کی کمپنی کے لیے فعال نہیں ہے۔",
     "Leave_policy_not_found": "منتخب چھٹی کی پالیسی آپ کی کمپنی کے لیے نہیں ملی۔",
+    "leave_balances_fetched": "چھٹی کے بیلنس کامیابی سے حاصل ہوئے۔",
+    "leave_policy_can_change_checked": "چھٹی پالیسی تبدیلی کی اہلیت چیک ہو گئی۔",
+    "leave_policy_change_preview": "چھٹی پالیسی تبدیلی کا پیش نظارہ تیار ہوا۔",
+    "leave_policy_changed": "چھٹی پالیسی کامیابی سے اپ ڈیٹ ہو گئی۔",
+    "leave_policy_change_blocked_pending": "جب ملازم کی زیر التواء چھٹی درخواستیں ہوں تو پالیسی نہیں بدلی جا سکتی۔",
+    "leave_policy_use_confirm_endpoint": "تفویض شدہ چھٹی پالیسی بدلنے کے لیے تصدیق endpoint استعمال کریں۔",
+    "leave_policy_already_assigned": "یہ چھٹی پالیسی پہلے سے ملازم کو تفویض ہے۔",
+    "leave_assignment_not_found": "اس ملازم کے لیے کوئی فعال چھٹی پالیسی تفویض نہیں ملی۔",
     "guardId_must_be_array": "ملازم آئی ڈی کا ایک صف ہونا ضروری ہے۔",
     "Guard_number_already_exists": "یہ ملازم نمبر پہلے سے استعمال میں ہے۔ براہ کرم کوئی دوسرا منتخب کریں۔",
     "Email_already_exists": "ای میل پہلے سے موجود ہے۔",
@@ -705,7 +719,10 @@
     "expiry_date_required_for_package_change": "پیکج کو تبدیل کرنے کے لیے میعاد ختم ہونے کی تاریخ درکار ہے۔",
     "expiry_date_must_be_today_or_future_for_package_change": "پیکج کو تبدیل کرنے کے لیے میعاد ختم ہونے کی تاریخ آج یا مستقبل کی تاریخ ہونی چاہیے۔",
     "cannot_change_package_before_expiry_date": "آپ موجودہ میعاد ختم ہونے کی تاریخ سے پہلے پیکج کو تبدیل نہیں کر سکتے ہیں۔",
-    "internal_server_error": "کچھ غلط ہو گیا۔ براہ کرم بعد میں دوبارہ کوشش کریں۔"
+    "internal_server_error": "کچھ غلط ہو گیا۔ براہ کرم بعد میں دوبارہ کوشش کریں۔",
+    "leave_reminder_setting_fetched": "چھٹی یاد دہانی کی ترتیب کامیابی سے حاصل ہوئی۔",
+    "leave_reminder_setting_updated": "چھٹی یاد دہانی کی ترتیب کامیابی سے اپ ڈیٹ ہوئی۔",
+    "leave_reminder_interval_invalid": "چھٹی یاد دہانی کا وقفہ کم از کم 1 منٹ ہونا چاہیے۔"
   },
   "generalSettings": {
     "Company_id_required": "کمپنی کی شناخت درکار ہے۔",
@@ -958,6 +975,9 @@
     "Leave_list": "فہرست چھوڑ دیں۔",
     "Leave_approved": "رخصت کامیابی سے منظور ہو گئی۔",
     "Leave_rejected": "رخصت کامیابی سے مسترد کر دی گئی۔",
+    "Leave_site_approved": "سائٹ سطح پر چھٹی منظور ہو گئی۔ کمپنی کی منظوری زیر التواء ہے۔",
+    "Leave_site_rejected": "سائٹ سطح پر چھٹی مسترد ہو گئی۔ کمپنی حتمی فیصلہ کر سکتی ہے۔",
+    "Leave_already_processed": "چھٹی کی درخواست پہلے ہی پروسیس ہو چکی ہے۔",
     "Leave_updated": "کامیابی سے اپ ڈیٹ ہونے کو چھوڑ دیں۔",
     "Leave_already_approved": "رخصت پہلے ہی منظور ہو چکی ہے۔",
     "Leave_already_rejected": "رخصت پہلے ہی مسترد کر دی گئی ہے۔",
@@ -969,8 +989,17 @@
     "Exceeds_limit": "آپ سے گزارش ہے۔{{totalDays}}چھٹی کے دن، لیکن صرف{{remaining}}دن دستیاب ہیں۔",
     "Invalid_status_value": "غلط اسٹیٹس ویلیو۔",
     "Leave_closed": "چھٹی کامیابی سے منسوخ ہو گئی۔",
+    "Cannot_cancel_after_start_date": "چھٹی شروع ہونے کی تاریخ کے بعد منسوخ نہیں کی جا سکتی۔",
+    "Cannot_cancel_salary_released": "منتخب مہینے کی تنخواہ جاری ہو چکی ہے، اس لیے چھٹی منسوخ نہیں کی جا سکتی۔",
+    "Cannot_cancel_leave": "آپ کو یہ چھٹی درخواست منسوخ کرنے کی اجازت نہیں ہے۔",
+    "Cannot_cancel_leave_outside_window": "پچھلے مہینے سے پہلے کی تاریخوں کے لیے چھٹی منسوخ نہیں کی جا سکتی۔",
+    "Cannot_edit_after_start_date": "چھٹی شروع ہونے کی تاریخ کے بعد ترمیم نہیں کی جا سکتی۔",
+    "Cannot_edit_leave": "یہ چھٹی درخواست ترمیم نہیں کی جا سکتی۔",
+    "Leave_request_data_unchanged": "اس چھٹی درخواست میں کوئی تبدیلی نہیں کی گئی۔",
+    "Only_guard_can_edit_leave": "صرف گارڈز چھٹی کی درخواستیں ترمیم کر سکتے ہیں۔",
     "Leave_already_cancelled": "رخصت پہلے ہی کامیابی کے ساتھ منسوخ ہو گئی ہے۔",
     "Invalid_leave_id": "غلط چھٹی آئی ڈی۔",
+    "Invalid_leave_date": "غلط چھٹی کی تاریخ۔",
     "Only_pending_can_be_updated": "صرف زیر التواء چھٹی کو اپ ڈیٹ کیا جا سکتا ہے۔",
     "Duplicate_leave_date": "تاریخ کے لیے رخصت پہلے ہی شامل کر دی گئی ہے۔ براہ کرم ایک مختلف تاریخ منتخب کریں۔",
     "No_scheduling_found": "کوئی شیڈولنگ نہیں ملی",
@@ -985,7 +1014,14 @@
     "No_valid_leave_days": "چھٹی کی درخواست میں غیر کام کے دن شامل ہیں۔",
     "Cannot_apply_on_weekoff": "ہفتہ کی چھٹی کی تاریخوں پر چھٹی کا اطلاق نہیں کر سکتے:{{dates}}.",
     "Leave_date_out_of_allowed_range": "منتخب کی گئی چھٹی کی تاریخ مقررہ حد سے باہر ہے۔",
-    "Cannot_apply_leave_salary_already_released": "منتخب مہینے کی تنخواہ پہلے ہی جاری ہو چکی ہے، اس لیے چھٹی لاگو نہیں کی جا سکتی۔"
+    "Cannot_apply_leave_salary_already_released": "منتخب مہینے کی تنخواہ پہلے ہی جاری ہو چکی ہے، اس لیے چھٹی لاگو نہیں کی جا سکتی۔",
+    "invalid_leave_type": "اس ملازم کے لیے غلط چھٹی کی قسم۔",
+    "insufficient_leave_balance": "منتخب چھٹی کی قسم کے لیے ناکافی بیلنس۔",
+    "medical_document_required": "اس چھٹی کی قسم کے لیے دستاویز درکار ہے۔",
+    "advance_notice_violation": "اس چھٹی کے لیے شروع کی تاریخ سے کم از کم {{applyBeforeDays}} دن پہلے درخواست دینی ہوگی ({{leaveDays}} دن کی چھٹی کا اصول)۔",
+    "not_eligible_for_leave_type": "آپ ابھی اس چھٹی کی قسم کے لیے اہل نہیں۔ شمولیت کے {{days}} دن بعد اہل ہوں گے۔",
+    "attachments_must_be_array": "منسلکات ایک صف ہونی چاہئیں۔",
+    "remove_attachments_must_be_array": "ہٹائے گئے منسلکات ایک صف ہونی چاہئیں۔"
   },
   "attendance": {
     "No_active_scheduling": "شیڈولنگ نہیں ملی۔",
@@ -1110,7 +1146,9 @@
     "joining_date_in_future": "شاميل ہونے کی تاریخ منتخبہ مہینے کے لحاظ سے مستقبل میں ہے۔",
     "payroll_settings_not_found": "اس ملازم کے لیے پے رول کی ترتیبات نہیں ملیں۔",
     "salary_calculation_completed": "تنخواہ کا حساب کامیابی سے مکمل ہو گیا۔",
-    "salary_already_released": "اس مہینے کے لیے تنخواہ کا ریکارڈ پہلے ہی جاری ہو چکا ہے، اپ ڈیٹ کو چھوڑ دیا گیا۔"
+    "salary_already_released": "اس مہینے کے لیے تنخواہ کا ریکارڈ پہلے ہی جاری ہو چکا ہے، اپ ڈیٹ کو چھوڑ دیا گیا۔",
+    "manual_entry_pending_error": "اس مہینے کے لیے ایک زیر التواء دستی انٹری درخواست ہے۔ تنخواہ جاری کرنے سے پہلے براہ کرم اسے حل کریں۔",
+    "attendance_approval_pending_error": "اس مہینے کے لیے ایک زیر التواء حاضری کی منظوری ہے۔ تنخواہ جاری کرنے سے پہلے براہ کرم اسے حل کریں۔"
   },
   "note": {
     "title_required": "عنوان درکار ہے۔",
@@ -1449,7 +1487,7 @@
     "complaintEscalationMinutes_min": "شکایت کی توسیع کا وقفہ کم از کم 5 منٹ ہونا چاہیے۔",
     "complaintEscalationMinutes_max": "شکایت کی توسیع کا وقفہ 10080 منٹ (7 دن) سے زیادہ نہیں ہونا چاہیے۔",
     "complaintReminderLessThanEscalation": "شکایت یاد دہانی کا وقفہ، شکایت کی توسیع کے وقفے سے کم ہونا چاہیے۔",
-    "autoCheckoutAfterShift_max": "Auto check-out delay must not exceed 480 minutes."
+    "autoCheckoutAfterShift_max": "خودکار چیک آؤٹ کی تاخیر 480 منٹ سے زیادہ نہیں ہونی چاہیے۔"
   },
   "rate_limit": {
     "too_many_requests": "بہت زیادہ OTP درخواستیں۔ براہ کرم کچھ دیر بعد دوبارہ کوشش کریں۔"

@@ -4,6 +4,7 @@ import apiRouteHandler from "../../utils/handler/routehandler";
 import { validation } from "../../utils/validations/validateRequest";
 import guardTypeController from "../../controllers/guard/guardTypeController";
 import guardController from "../../controllers/guard/guardController";
+import guardLeavePolicyController from "../../controllers/guard/guardLeavePolicyController";
 import deleteGuardController from "../../controllers/guard/deleteGuardController";
 import JwtAuth from "../../middlewares/jwtAuth";
 import { UserType } from "../../utils/enum";
@@ -135,6 +136,46 @@ const guardRoutesArray: RouteProps[] = [
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
             checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["guard_list", "guard_delete"] }),
+        ],
+    },
+    {
+        method: "get",
+        path: "/:guardId/leave-balances",
+        handler: guardLeavePolicyController.getLeaveBalances,
+        validation: validation("guardIdParamValidator"),
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["guard_list", "leave_list"] }),
+        ],
+    },
+    {
+        method: "get",
+        path: "/:guardId/leave-policy/can-change",
+        handler: guardLeavePolicyController.canChangePolicy,
+        validation: validation("guardIdParamValidator"),
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["guard_list", "guard_update"] }),
+        ],
+    },
+    {
+        method: "put",
+        path: "/:guardId/leave-policy/change",
+        handler: guardLeavePolicyController.previewPolicyChange,
+        validation: validation("guardIdParamValidator"),
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["guard_list", "guard_update"] }),
+        ],
+    },
+    {
+        method: "post",
+        path: "/:guardId/leave-policy/confirm",
+        handler: guardLeavePolicyController.confirmPolicyChangeHandler,
+        validation: validation("confirmPolicyChangeValidator"),
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["guard_list", "guard_update"] }),
         ],
     },
 ];
