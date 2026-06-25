@@ -95,6 +95,10 @@ const EmployeeActivationRejectModal: FC<Props> = ({ open, close, editData, t }) 
                         <form onSubmit={handleSubmit} className="flex flex-col">
                             <div className="px-6 pt-5 pb-4 space-y-4">
                                 <div>
+                                    <label htmlFor="rejectReason" className="block text-sm font-medium text-foreground mb-1">
+                                        {t("employee_activation_request.reject_reason")}
+                                        <span className="text-red-500 ms-1">*</span>
+                                    </label>
                                     <Input
                                         id="rejectReason"
                                         type="text"

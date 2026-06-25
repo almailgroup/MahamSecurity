@@ -2253,6 +2253,8 @@
     "delete_success": "نوٹ کامیابی سے حذف ہو گیا۔",
     "delete_confirm": "کیا آپ واقعی اس نوٹ کو حذف کرنا چاہتے ہیں؟",
     "delete_title": "نوٹ حذف کریں",
+    "delete_confirm_title": "نوٹ حذف کریں؟",
+    "delete_confirm_text": "یہ عمل واپس نہیں کیا جا سکتا۔",
     "admin_name": "ایڈمن کا نام",
     "guard_name": "گارڈ کا نام",
     "site_name": "سائٹ کا نام",
@@ -2300,7 +2302,9 @@
     "admin_name": "ایڈمن کا نام",
     "guard_name": "گارڈ کا نام",
     "site_name": "سائٹ کا نام",
-    "company_name": "کمپنی کا نام"
+    "company_name": "کمپنی کا نام",
+    "delete_confirm_title": "فیڈ بیک حذف کریں؟",
+    "delete_confirm_text": "یہ عمل واپس نہیں کیا جا سکتا۔"
   },
   "incident_report": {
     "incident_reports": "واقعات کی رپورٹس",

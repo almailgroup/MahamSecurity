@@ -2253,6 +2253,8 @@
     "delete_success": "تم حذف الملاحظة بنجاح.",
     "delete_confirm": "هل أنت متأكد أنك تريد حذف هذه الملاحظة؟",
     "delete_title": "حذف الملاحظة",
+    "delete_confirm_title": "حذف الملاحظة؟",
+    "delete_confirm_text": "لا يمكن التراجع عن هذا الإجراء.",
     "admin_name": "اسم المشرف",
     "guard_name": "اسم الحارس",
     "site_name": "اسم الموقع",
@@ -2300,7 +2302,9 @@
     "admin_name": "اسم المشرف",
     "guard_name": "اسم الحارس",
     "site_name": "اسم الموقع",
-    "company_name": "اسم الشركة"
+    "company_name": "اسم الشركة",
+    "delete_title"  : "حذف الرأي",
+    "delete_confirm" : "هل أنت متأكد أنك تريد حذف هذا الرأي?"
   },
   "incident_report": {
     "incident_reports": "تقارير الحوادث",

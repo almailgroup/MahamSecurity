@@ -31,6 +31,7 @@ import { toast } from "react-toastify";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { FeedbackFormModal } from "./FeedbackFormModal";
+import Swal from "sweetalert2";
 import { IncidentReportViewAttachments } from "@/components/common/incident-report/incidentReportDocuments";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -313,8 +314,6 @@ export default function FeedbacksList({
     const [openViewModal, setOpenViewModal] = useState(false);
     const [openFeedbackModal, setOpenFeedbackModal] = useState(false);
     const [editFeedback, setEditFeedback] = useState<FeedbackItem | null>(null);
-    const [deleteFeedback, setDeleteFeedback] = useState<FeedbackItem | null>(null);
-    const [deleteLoading, setDeleteLoading] = useState(false);
 
     const userId = adminData?._id || adminData?.id || "";
     const canAddFeedback = canAddFeedbackForList(adminData?.userType, feedbackApiUserType);
@@ -324,7 +323,7 @@ export default function FeedbacksList({
             : undefined;
     const companyId =
         feedbackApiUserType === UserType.COMPANY &&
-        (adminData?.userType === UserType.COMPANY || adminData?.userType === UserType.SUPERVISOR)
+            (adminData?.userType === UserType.COMPANY || adminData?.userType === UserType.SUPERVISOR)
             ? adminData?.companyId || adminData?.company?._id || userId
             : undefined;
 
@@ -354,6 +353,44 @@ export default function FeedbacksList({
             keepPreviousData: true,
         }
     );
+
+    const handleDeleteFeedback = async (feedback: FeedbackItem) => {
+        if (!feedback._id) return;
+
+        const deleteTitle = t("feedback.delete_title");
+        const deleteText = t("feedback.delete_confirm");
+
+        const confirmed = await Swal.fire({
+            title: deleteTitle,
+            text: deleteText,
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: t("common.yes"),
+            cancelButtonText: t("common.cancel"),
+            showLoaderOnConfirm: true,
+            preConfirm: async () => {
+                try {
+                    const res = await deleteFeedbackApi(feedback._id);
+                    if (res?.status === 2) {
+                        handleApiError(res);
+                        return false;
+                    }
+                    toast.success(t("feedback.delete_success"));
+                    return true;
+                } catch (error: any) {
+                    toast.error(error?.message || t("common.failedToDelete") || t("common.error"));
+                    return false;
+                }
+            },
+            allowOutsideClick: () => !Swal.isLoading(),
+        });
+
+        if (confirmed.isConfirmed) {
+            refetch();
+        }
+    };
 
     const columns: ColumnDef<FeedbackItem>[] = [
         {
@@ -443,7 +480,7 @@ export default function FeedbacksList({
                                         <Button
                                             size="icon-sm"
                                             variant="lightSecondary"
-                                            onClick={() => setDeleteFeedback(row.original)}
+                                            onClick={() => void handleDeleteFeedback(row.original)}
                                         >
                                             <Trash2 size={16} className="text-red-500" />
                                         </Button>
@@ -528,63 +565,6 @@ export default function FeedbacksList({
                 />
             )}
 
-            {/* Delete Confirm Dialog */}
-            <Dialog open={Boolean(deleteFeedback)} onOpenChange={() => setDeleteFeedback(null)}>
-                <DialogContent className="sm:max-w-sm p-8 flex flex-col items-center text-center gap-0">
-                    {/* Warning Icon */}
-                    <div className="w-20 h-20 rounded-full border-2 border-orange-400 flex items-center justify-center mb-5">
-                        <span className="text-orange-400 text-4xl font-bold leading-none">!</span>
-                    </div>
-
-                    {/* Title */}
-                    <h2 className="text-xl font-bold text-foreground mb-2">
-                        {t("feedback.delete_title")}
-                    </h2>
-
-                    {/* Subtitle */}
-                    <p className="text-sm text-muted-foreground mb-7">
-                        {t("feedback.delete_confirm")}
-                    </p>
-
-                    {/* Buttons */}
-                    <div className="flex gap-3 justify-center">
-                        <Button
-                            onClick={async () => {
-                                if (!deleteFeedback?._id) return;
-                                setDeleteLoading(true);
-                                try {
-                                    const res = await deleteFeedbackApi(deleteFeedback._id);
-                                    if (res?.status === 2) {
-                                        handleApiError(res);
-                                        return;
-                                    }
-                                    toast.success(t("feedback.delete_success"));
-                                    setDeleteFeedback(null);
-                                    refetch();
-                                } finally {
-                                    setDeleteLoading(false);
-                                }
-                            }}
-                            disabled={deleteLoading}
-                            className="min-w-[90px] bg-blue-600 hover:bg-blue-700 text-white"
-                        >
-                            {deleteLoading ? (
-                                <Loader className="w-4 h-4 animate-spin" />
-                            ) : (
-                                t("common.yes")
-                            )}
-                        </Button>
-                        <Button
-                            variant="danger"
-                            onClick={() => setDeleteFeedback(null)}
-                            disabled={deleteLoading}
-                            className="min-w-[90px]"
-                        >
-                            {t("leave.cancel")}
-                        </Button>
-                    </div>
-                </DialogContent>
-            </Dialog>
 
             <FeedbackViewModal
                 open={openViewModal}

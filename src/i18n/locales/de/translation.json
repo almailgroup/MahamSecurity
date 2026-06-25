@@ -1813,6 +1813,8 @@
     "delete_success": "Notiz erfolgreich gelöscht.",
     "delete_confirm": "Möchten Sie diese Notiz wirklich löschen?",
     "delete_title": "Notiz löschen",
+    "delete_confirm_title": "Notiz löschen?",
+    "delete_confirm_text": "Diese Aktion kann nicht rückgängig gemacht werden.",
     "admin_name": "Adminname",
     "guard_name": "Wächtername",
     "site_name": "Standortname",

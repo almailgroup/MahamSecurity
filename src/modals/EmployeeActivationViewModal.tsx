@@ -30,6 +30,18 @@ const EmployeeActivationViewModal: FC<Props> = ({ open, close, viewData, t }) =>
         return t("employee_activation_request.pending");
     };
 
+    const rejectReason = (() => {
+        if (!viewData) return null;
+
+        const value = viewData.accountDeleteReason  || "";
+        if (!value.trim()) return null;
+
+        return {
+            label: t("employee_activation_request.reject_reason"),
+            value,
+        };
+    })();
+
     return (
         <Dialog open={open} onOpenChange={(v) => { if (!v) close(); }}>
             <DialogContent className="max-w-lg rounded-xl shadow-2xl border border-border bg-background">
@@ -104,31 +116,15 @@ const EmployeeActivationViewModal: FC<Props> = ({ open, close, viewData, t }) =>
                         </div>
                     )}
 
-                    {/* Site reject reason */}
-                    {viewData?.siteStatus === 3 && viewData?.siteRejectReason && (
+                    {rejectReason && (
                         <div className="bg-rose-50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-800/40 rounded-xl p-4 flex gap-3 items-start">
                             <AlertTriangle className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" />
                             <div>
                                 <h4 className="text-sm font-bold text-rose-800 dark:text-rose-400">
-                                    {t("employee_activation_request.site_reject_reason")}
+                                    {rejectReason.label}
                                 </h4>
                                 <p className="text-sm text-rose-700 dark:text-rose-300/95 mt-1 break-all">
-                                    {viewData.siteRejectReason}
-                                </p>
-                            </div>
-                        </div>
-                    )}
-
-                    {/* Company reject reason — shown to everyone */}
-                    {viewData?.companyStatus === 3 && viewData?.companyRejectReason && (
-                        <div className="bg-rose-50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-800/40 rounded-xl p-4 flex gap-3 items-start">
-                            <AlertTriangle className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" />
-                            <div>
-                                <h4 className="text-sm font-bold text-rose-800 dark:text-rose-400">
-                                    {t("employee_activation_request.company_reject_reason")}
-                                </h4>
-                                <p className="text-sm text-rose-700 dark:text-rose-300/95 mt-1 break-all">
-                                    {viewData.companyRejectReason}
+                                    {rejectReason.value}
                                 </p>
                             </div>
                         </div>

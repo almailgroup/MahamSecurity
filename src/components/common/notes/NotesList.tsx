@@ -28,6 +28,7 @@ import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { handleApiError } from "@/lib/validation";
 import { toast } from "react-toastify";
+import Swal from "sweetalert2";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { NoteFormModal } from "./NoteFormModal";
@@ -313,8 +314,6 @@ export default function NotesList({
     const [openViewModal, setOpenViewModal] = useState(false);
     const [openNoteModal, setOpenNoteModal] = useState(false);
     const [editNote, setEditNote] = useState<NoteItem | null>(null);
-    const [deleteNote, setDeleteNote] = useState<NoteItem | null>(null);
-    const [deleteLoading, setDeleteLoading] = useState(false);
 
     const userId = adminData?._id || adminData?.id || "";
     const canAddNote = canAddNoteForList(adminData?.userType, noteApiUserType);
@@ -354,6 +353,39 @@ export default function NotesList({
             keepPreviousData: true,
         }
     );
+
+    const handleDeleteNote = async (note: NoteItem) => {
+        if (!note._id) return;
+         const confirmed = await Swal.fire({
+                    title: t("notes.delete_title"),
+                    text: t("notes.delete_confirm"),
+                    icon: "warning",
+                    showCancelButton: true,
+                    confirmButtonColor: "#3085d6",
+                    cancelButtonColor: "#d33",
+                    confirmButtonText: t("common.yes"),
+                    cancelButtonText: t("common.cancel"),
+                    showLoaderOnConfirm: true,
+                    preConfirm: async () => {
+                        try {
+                    const res = await deleteNoteApi(note._id);
+                    if (res?.status === 2) {
+                        handleApiError(res);
+                        return false;
+                    }
+                    return true;
+                } catch (error: any) {
+                    toast.error(error?.message || t("common.failedToDelete") || t("common.error"));
+                    return false;
+                }
+                    },
+                    allowOutsideClick: () => !Swal.isLoading(),
+                });
+        
+                if (confirmed.isConfirmed) {
+                    refetch();
+                }
+    };
 
     const columns: ColumnDef<NoteItem>[] = [
         {
@@ -443,7 +475,7 @@ export default function NotesList({
                                         <Button
                                             size="icon-sm"
                                             variant="lightSecondary"
-                                            onClick={() => setDeleteNote(row.original)}
+                                            onClick={() => void handleDeleteNote(row.original)}
                                         >
                                             <Trash2 size={16} className="text-red-500" />
                                         </Button>
@@ -527,64 +559,6 @@ export default function NotesList({
                     }}
                 />
             )}
-
-            {/* Delete Confirm Dialog */}
-            <Dialog open={Boolean(deleteNote)} onOpenChange={() => setDeleteNote(null)}>
-                <DialogContent className="sm:max-w-sm p-8 flex flex-col items-center text-center gap-0">
-                    {/* Warning Icon */}
-                    <div className="w-20 h-20 rounded-full border-2 border-orange-400 flex items-center justify-center mb-5">
-                        <span className="text-orange-400 text-4xl font-bold leading-none">!</span>
-                    </div>
-
-                    {/* Title */}
-                    <h2 className="text-xl font-bold text-foreground mb-2">
-                        {t("notes.delete_title")}
-                    </h2>
-
-                    {/* Subtitle */}
-                    <p className="text-sm text-muted-foreground mb-7">
-                        {t("notes.delete_confirm")}
-                    </p>
-
-                    {/* Buttons */}
-                    <div className="flex gap-3 justify-center">
-                        <Button
-                            onClick={async () => {
-                                if (!deleteNote?._id) return;
-                                setDeleteLoading(true);
-                                try {
-                                    const res = await deleteNoteApi(deleteNote._id);
-                                    if (res?.status === 2) {
-                                        handleApiError(res);
-                                        return;
-                                    }
-                                    toast.success(t("notes.delete_success"));
-                                    setDeleteNote(null);
-                                    refetch();
-                                } finally {
-                                    setDeleteLoading(false);
-                                }
-                            }}
-                            disabled={deleteLoading}
-                            className="min-w-[90px] bg-blue-600 hover:bg-blue-700 text-white"
-                        >
-                            {deleteLoading ? (
-                                <Loader className="w-4 h-4 animate-spin" />
-                            ) : (
-                                t("common.yes")
-                            )}
-                        </Button>
-                        <Button
-                            variant="danger"
-                            onClick={() => setDeleteNote(null)}
-                            disabled={deleteLoading}
-                            className="min-w-[90px]"
-                        >
-                            {t("leave.cancel")}
-                        </Button>
-                    </div>
-                </DialogContent>
-            </Dialog>
 
             <NoteViewModal
                 open={openViewModal}

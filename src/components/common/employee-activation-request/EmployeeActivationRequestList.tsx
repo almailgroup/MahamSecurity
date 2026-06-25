@@ -156,13 +156,20 @@ const EmployeeActivationRequestList = ({
 
     const isSite = adminData?.userType === UserType.SITES;
 
+    const getAccountDeleteReason = (record: EmployeeActivationRequestPayload) => {
+        const value = record.accountDeleteReason  || "";
+        return value.trim() ? value : null;
+    };
+
     // Site: blocked only when company approved (2); company rejected (3) → site can re-act
-    // Company: can act if company still pending AND site has NOT approved
+    // Company: can act any time as long as companyStatus is still pending (1)
     const canAct = (record: EmployeeActivationRequestPayload): boolean => {
         if (isSite) {
+            // Site blocked ONLY when company approved (2)
             return record.siteStatus === 1 && record.companyStatus !== 2;
         }
-        return record.companyStatus === 1 && record.siteStatus !== 2;
+        // Company: can act whenever companyStatus is pending — site response doesn't block company
+        return record.companyStatus === 1;
     };
 
     const totalPages = total > 0 ? Math.ceil(total / limit) : 1;
@@ -213,6 +220,18 @@ const EmployeeActivationRequestList = ({
                   },
               ] as ColumnDef<EmployeeActivationRequestPayload>[])
             : []),
+        {
+            id: "reason",
+            header: t("employee_activation_request.reject_reason"),
+            cell: ({ row }) => {
+                const reason = getAccountDeleteReason(row.original);
+                return (
+                    <span className="max-w-[220px] truncate" title={reason || ""}>
+                        {reason || "-"}
+                    </span>
+                );
+            },
+        },
         {
             id: "actions",
             header: t("general_module.action"),

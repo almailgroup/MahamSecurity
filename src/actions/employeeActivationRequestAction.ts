@@ -22,6 +22,7 @@ export interface EmployeeActivationRequestPayload {
     siteStatus: number;    // 1=pending, 2=approved, 3=rejected
     companyRejectReason?: string | null;
     siteRejectReason?: string | null;
+    accountDeleteReason?: string | null;
     status: number;
     createdAt?: string;
     updatedAt?: string;
