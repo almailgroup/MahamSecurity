@@ -52,7 +52,6 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
     const [openReplyModal, setOpenReplyModal] = useState(false);
     const [editReplyData, setEditReplyData] = useState<ComplainPayload | null>(null);
     const [openApproveModal, setOpenApproveModal] = useState(false);
-    const [approveModalMode, setApproveModalMode] = useState<"approve" | "reassign">("approve");
     const { permissions } = permissionProvider();
 
     useEffect(() => {
@@ -160,10 +159,7 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                             <Button
                                 size="sm"
                                 variant="lightSuccess"
-                                onClick={() => {
-                                    setApproveModalMode(approveModalMode);
-                                    setOpenApproveModal(true);
-                                }}
+                                onClick={() => setOpenApproveModal(true)}
                             >
                                 {approveModalMode === "reassign"
                                     ? t("complain.assign_complaint") !== "complain.assign_complaint"

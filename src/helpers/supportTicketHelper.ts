@@ -18,7 +18,7 @@ export const REVIEW_STATUS_VARIANTS: Record<number, string> = {
 
 /** Operational status badge variants (support ticket status values) */
 export const TICKET_STATUS_VARIANTS: Record<number, string> = {
-    0: "lightDanger",
+    0: "lightWarning",
     1: "lightWarning",
     2: "lightSuccess",
 };
