@@ -2572,7 +2572,7 @@ export const ComplainValidationSchema = (t: any) =>
          .refine((value) => value.trim().length > 0, {
             message: t("complain.description_required"),
          }),
-      assignRoleId: z.string().optional(),
+      assignToRoleId: z.string().optional(),
    });
 
 export const packageValidationSchema = (t: any) => {

@@ -134,7 +134,7 @@ export const getComplainAssignedToLabel = (
 
     const reviewStatus = complain.reviewStatus ?? ComplainReviewStatus.PENDING_REVIEW;
     if (reviewStatus === ComplainReviewStatus.PENDING_REVIEW) {
-        return complain.assignRoleData?.roleName || pendingLabel;
+        return complain.assignToRoleData?.roleName || pendingLabel;
     }
 
     if (POST_APPROVAL_COMPLAIN_REVIEW_STATUSES.includes(reviewStatus)) {
