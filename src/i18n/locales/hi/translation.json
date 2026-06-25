@@ -1411,6 +1411,7 @@
     "Complaint_approved_successfully": "शिकायत सफलतापूर्वक स्वीकृत की गई।",
     "Unauthorized_to_reassign_complaint": "आप इस शिकायत को पुनः असाइन करने के लिए अधिकृत नहीं हैं।",
     "Complaint_reassigned_successfully": "शिकायत सफलतापूर्वक पुनः असाइन की गई।",
+    "cannot_assign_to_ceo_again": "शिकायत को फिर से सीईओ भूमिका को असाइन नहीं किया जा सकता।",
     "Cannot_delete_approved_complaint": "स्वीकृत शिकायत को हटाया नहीं जा सकता।",
     "Cannot_update_approved_complaint": "स्वीकृत शिकायत को अपडेट नहीं किया जा सकता।"
   },

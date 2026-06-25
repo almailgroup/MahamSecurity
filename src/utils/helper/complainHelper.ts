@@ -101,7 +101,7 @@ export const getAllCompanyRolesForComplainCreate = async (companyId: string) => 
     return all.map(({ _id, roleName }) => ({ _id, roleName }));
 };
 
-export const validateComplainTargetRole = async (roleId: string, companyId: string) => {
+export const validateComplainAssignRole = async (roleId: string, companyId: string) => {
     const role = await Role.findOne({
         _id: roleId,
         userId: new mongoose.Types.ObjectId(companyId),
@@ -110,10 +110,13 @@ export const validateComplainTargetRole = async (roleId: string, companyId: stri
     }).select("_id roleName");
 
     if (!role) {
-        throwError("complain.invalid_target_role", StatusCodes.BAD_REQUEST);
+        throwError("complain.invalid_assign_role", StatusCodes.BAD_REQUEST);
     }
     return role;
 };
+
+/** @deprecated Use validateComplainAssignRole */
+export const validateComplainTargetRole = validateComplainAssignRole;
 
 export const validateComplainRole = async (roleId: string, companyId: string) => {
     const roles = await getCompanyRolesForComplain(companyId);
@@ -298,17 +301,71 @@ export const canApproveComplain = (complainDoc: { reviewStatus?: number | null; 
         ComplainReviewStatus.PENDING_REVIEW &&
     (complainDoc.status ?? ComplainStatus.IN_PROGRESS) !== ComplainStatus.RESOLVED;
 
+export const canUserApproveComplain = async (
+    viewer: { userType: number; roleId?: string | null },
+    complainDoc: {
+        reviewStatus?: number | null;
+        status?: number | null;
+        assignToRoleId?: mongoose.Types.ObjectId | string | null;
+        assignToSiteId?: mongoose.Types.ObjectId | string | null;
+    },
+    companyId: string
+) => {
+    const status = complainDoc.status ?? ComplainStatus.IN_PROGRESS;
+    if (status === ComplainStatus.RESOLVED) return false;
+
+    const reviewStatus = complainDoc.reviewStatus ?? ComplainReviewStatus.PENDING_REVIEW;
+
+    if (viewer.userType === UserType.COMPANY) {
+        if (canApproveComplain(complainDoc)) return true;
+        if (reviewStatus !== ComplainReviewStatus.ESCALATED) return false;
+        const hasCeoUser = (await getCeoRoleUsers(companyId)).length > 0;
+        return !hasCeoUser || (!complainDoc.assignToRoleId && !complainDoc.assignToSiteId);
+    }
+
+    if (viewer.userType === UserType.SUPERVISOR && viewer.roleId) {
+        const isCeo = await checkIfRoleIsCeo(viewer.roleId);
+        if (isCeo && reviewStatus === ComplainReviewStatus.ESCALATED) return true;
+    }
+
+    return false;
+};
+
+export const assertComplainNotReassignedToCeoAgain = async (
+    viewer: { userType: number; roleId?: string | null; userId: string },
+    assignType: number,
+    assignToRoleId?: string | null
+) => {
+    if (viewer.userType !== UserType.SUPERVISOR) return;
+
+    let supervisorRoleId = viewer.roleId;
+    if (!supervisorRoleId) {
+        const user = await User.findById(viewer.userId).select("roleId").lean();
+        supervisorRoleId = user?.roleId?.toString();
+    }
+
+    if (!supervisorRoleId || !(await checkIfRoleIsCeo(supervisorRoleId))) return;
+
+    if (
+        Number(assignType) === UserType.SUPERVISOR &&
+        assignToRoleId &&
+        String(assignToRoleId) === String(supervisorRoleId)
+    ) {
+        throwError("complain.cannot_assign_to_ceo_again", StatusCodes.BAD_REQUEST);
+    }
+};
+
 export const buildComplainAssignmentLookupStages = (): PipelineStage[] => [
     {
         $lookup: {
             from: "roles",
-            localField: "targetRoleId",
+            localField: "assignRoleId",
             foreignField: "_id",
-            as: "targetRoleData",
+            as: "assignRoleData",
             pipeline: [{ $project: { roleName: 1 } }],
         },
     },
-    { $unwind: { path: "$targetRoleData", preserveNullAndEmptyArrays: true } },
+    { $unwind: { path: "$assignRoleData", preserveNullAndEmptyArrays: true } },
     {
         $lookup: {
             from: "roles",
@@ -404,7 +461,7 @@ export const buildComplainAssignmentLookupStages = (): PipelineStage[] => [
                         },
                     },
                     else: {
-                        $ifNull: ["$targetRoleData.roleName", null],
+                        $ifNull: ["$assignRoleData.roleName", null],
                     },
                 },
             },
@@ -486,7 +543,7 @@ export const applyComplainAssignment = async (params: {
         lastReminderAt: null,
         reviewStatus: params.toReviewStatus,
         escalatedAt: params.isReassign ? null : undefined,
-        assignmentNotes: assignment.assignmentNotes ?? null,
+        assignmentNotes: assignment.assignmentNotes?.trim() || null,
     };
 
     if (params.toReviewStatus === ComplainReviewStatus.APPROVED) {
@@ -558,7 +615,7 @@ export const applyComplainAssignment = async (params: {
         fromStatus: params.fromReviewStatus,
         toStatus: params.toReviewStatus,
         action: historyAction,
-        assignmentNotes: assignment.assignmentNotes ?? null,
+        assignmentNotes: assignment.assignmentNotes?.trim() || null,
     });
 
     return getComplainAssignmentRecipients({

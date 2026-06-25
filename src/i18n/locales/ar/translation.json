@@ -1411,6 +1411,7 @@
     "Complaint_approved_successfully": "تمت الموافقة على الشكوى بنجاح.",
     "Unauthorized_to_reassign_complaint": "غير مصرح لك بإعادة تعيين هذه الشكوى.",
     "Complaint_reassigned_successfully": "تمت إعادة تعيين الشكوى بنجاح.",
+    "cannot_assign_to_ceo_again": "لا يمكن تعيين الشكوى إلى دور الرئيس التنفيذي مرة أخرى.",
     "Cannot_delete_approved_complaint": "لا يمكن حذف الشكوى المعتمدة.",
     "Cannot_update_approved_complaint": "لا يمكن تحديث الشكوى المعتمدة."
   },

@@ -1409,6 +1409,7 @@
     "Complaint_approved_successfully": "شکایت کامیابی سے منظور ہو گئی۔",
     "Unauthorized_to_reassign_complaint": "آپ اس شکایت کو دوبارہ تفویض کرنے کے مجاز نہیں ہیں۔",
     "Complaint_reassigned_successfully": "شکایت کامیابی سے دوبارہ تفویض ہو گئی۔",
+    "cannot_assign_to_ceo_again": "شکایت کو دوبارہ سی ای او کردار کو تفویض نہیں کیا جا سکتا۔",
     "Cannot_delete_approved_complaint": "منظور شدہ شکایت کو حذف نہیں کیا جا سکتا۔",
     "Cannot_update_approved_complaint": "منظور شدہ شکایت کو اپ ڈیٹ نہیں کیا جا سکتا۔"
   },
