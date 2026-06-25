@@ -127,7 +127,8 @@ export const canShowComplainDeleteButton = (
 
 export const getComplainAssignedToLabel = (
     complain: ComplainPayload | null | undefined,
-    pendingLabel = "Pending Review"
+    pendingLabel = "Pending Review",
+    companyLabel = "Company"
 ) => {
     if (!complain) return pendingLabel;
     if (complain.assignedTo?.trim()) return complain.assignedTo.trim();
@@ -146,6 +147,9 @@ export const getComplainAssignedToLabel = (
         }
         if (complain.assignToSiteData?.name) {
             return `Site: ${complain.assignToSiteData.name}`;
+        }
+        if (reviewStatus === ComplainReviewStatus.ESCALATED) {
+            return companyLabel;
         }
     }
 

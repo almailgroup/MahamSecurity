@@ -357,7 +357,8 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                     cell: ({ row }: { row: { original: ComplainPayload } }) => {
                         const label = getComplainAssignedToLabel(
                             row.original,
-                            t("complain.pending_review")
+                            t("complain.pending_review"),
+                            t("company")
                         );
                         return (
                             <div className="max-w-[200px] truncate" title={label}>
