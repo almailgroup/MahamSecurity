@@ -24,7 +24,7 @@ export interface LeavePolicyListParams {
     page?: number;
     limit?: number;
     search?: string;
-    leaveYearType?: number | string;
+    leaveYearType?: CompanyLeaveYearType;
 }
 
 export interface LeaveTypeListParams {
@@ -160,7 +160,7 @@ export async function updateLeaveTypeStatusApi(leaveTypeId: string) {
     }
 }
 
-export async function checkLeaveYearTypeApi(leaveYearType: string) {
+export async function checkLeaveYearTypeApi(leaveYearType: CompanyLeaveYearType) {
     try {
         const response = await createAxiosPrivate().get(
             `${ADMIN_API_URL.checkCompanyLeaveYearType}?leaveYearType=${leaveYearType}`

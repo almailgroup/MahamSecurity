@@ -1,11 +1,15 @@
 "use client";
 
-import { NotificationType, UserType, resolveNotificationType } from "@/actions/clientCommon";
-import { getNotificationDescription } from "@/helpers/notificationMessageHelper";
+import { NotificationType, UserType } from "@/actions/clientCommon";
+import {
+  getNotificationDescription,
+  resolveNotificationTypes,
+  translateNotification,
+} from "@/helpers/notificationMessageHelper";
+import { normalizeAppLanguage } from "@/i18n/settings";
 import moment from "moment";
 import { FC } from "react";
 import { useParams } from "next/navigation";
-import { useTranslation } from "@/i18n/client";
 
 const taskStatusMap: Record<number, string> = {
   1: "Pending",
@@ -23,13 +27,18 @@ const complainStatusMap: Record<number, string> = {
 
 interface NotificationDescriptionProps {
   notification?: any;
-  userType: UserType;
+  userType?: UserType;
 }
+
+const getIncidentReportData = (notification: any) =>
+  notification?.incidentReports ||
+  notification?.incidentReportDetails ||
+  notification?.incidentReport ||
+  null;
 
 const NotificationDescription: FC<NotificationDescriptionProps> = ({ notification, userType }) => {
   const params = useParams() as { lng: string };
-  const { lng } = params;
-  const { t } = useTranslation(lng, ["validations", "translation"]);
+  const lng = normalizeAppLanguage(params.lng);
 
   const getDescription = () => {
     if (!notification) return "";
@@ -39,132 +48,108 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({ notificatio
     const taskDescription = notification?.scheduledTask?.task?.description || "Unnamed Task";
     const guardName = notification?.scheduledTask?.guard?.name || notification?.leaves?.guard?.name || "Unknown";
     const message = notification?.message || "";
-    const notificationType = resolveNotificationType(notification.notificationType);
-    const incidentReport =
-      notification?.incidentReports ||
-      notification?.incidentReportDetails ||
-      notification?.incidentReport;
-
-    if (incidentReport) {
-      const title = incidentReport.title || incidentReport.subject || t("incident_report.title");
-      return t("notification.incidentReport", {
-        sender: senderName,
-        title,
-      });
-    }
+    const notificationType = resolveNotificationTypes(notification);
 
     switch (notificationType) {
       case NotificationType.SOS_NOTIFICATION: {
         const address = notification.address?.fullAddress || "Unknown location";
-        return t("notification.sos", { sender: senderName, message, location: address });
+        return translateNotification("notification.sos", { sender: senderName, message, location: address }, lng);
       }
 
       case NotificationType.TASK_SCHEDULED: {
         const schedulingDate = moment(notification?.scheduledTask?.startDate).format("DD-MM-YYYY");
-        return t("notification.taskScheduled", {
-          sender: senderName,
-          title: taskTitle,
-          guard: guardName,
-          description: taskDescription,
-          date: schedulingDate,
-        });
+        return translateNotification(
+          "notification.taskScheduled",
+          { sender: senderName, title: taskTitle, guard: guardName, description: taskDescription, date: schedulingDate },
+          lng
+        );
       }
 
       case NotificationType.TASK_STATUS_UPDATE: {
         const statusCode = notification?.taskStatus || notification?.scheduledTask?.status;
         const statusText = taskStatusMap[statusCode] || "Updated";
-        return t("notification.taskUpdated", { title: taskTitle, status: statusText, guard: guardName });
-      }
-
-      case NotificationType.LEAVE_APPLIED: {
-        const totalDays = notification?.leaves?.totalDays || 0;
-        return userType === UserType.SITES
-          ? t("notification.leaveApplied.site", { sender: senderName, days: totalDays })
-          : t("notification.leaveApplied.guard", { sender: senderName, days: totalDays });
-      }
-
-      case NotificationType.APPROVE_LEAVE: {
-        return t("notification.leaveApproved", {
-          guard: guardName,
-          approver: notification?.leaves?.approvedBy?.name || "someone",
-        });
-      }
-
-      case NotificationType.REJECT_LEAVE: {
-        return t("notification.leaveRejected", {
-          guard: guardName,
-          approver: notification?.leaves?.approvedBy?.name || "someone",
-        });
+        return translateNotification(
+          "notification.taskUpdated",
+          { title: taskTitle, status: statusText, guard: guardName },
+          lng
+        );
       }
 
       case NotificationType.SCHEDULING_CREATED: {
         const sched = notification?.schedulings;
         const fromDate = sched?.fromDate ? moment(sched.fromDate).format("DD MMM YYYY") : "";
         const toDate = sched?.toDate ? moment(sched.toDate).format("DD MMM YYYY") : "";
-        return t("notification.scheduling", {
-          guard: sched?.guard?.name || "A guard",
-          from: fromDate,
-          to: toDate,
-        });
+        return translateNotification(
+          "notification.scheduling",
+          { guard: sched?.guard?.name || "A guard", from: fromDate, to: toDate },
+          lng
+        );
       }
 
       case NotificationType.COMPLAIN: {
-        return t("notification.complain", {
-          sender: senderName,
-          subject: notification?.complains?.subject || "a complaint",
-        });
+        return translateNotification(
+          "notification.complain",
+          { sender: senderName, subject: notification?.complains?.subject || "a complaint" },
+          lng
+        );
       }
 
       case NotificationType.COMPLAIN_STATUS_UPDATE: {
         const statusCode = notification?.complainStatus || notification?.complains?.status;
         const statusText = complainStatusMap[statusCode] || "Pending";
-        return t("notification.complainStatus", {
-          subject: notification?.complains?.subject || "",
-          status: statusText,
-          sender: senderName,
-        });
+        return translateNotification(
+          "notification.complainStatus",
+          { subject: notification?.complains?.subject || "", status: statusText, sender: senderName },
+          lng
+        );
       }
 
       case NotificationType.SUPPORT_TICKET_CREATED: {
-        return t("notification.ticketCreated", {
-          sender: senderName,
-          subject: notification?.supportTicketDetails?.subject || "",
-        });
+        return translateNotification(
+          "notification.ticketCreated",
+          { sender: senderName, subject: notification?.supportTicketDetails?.subject || "" },
+          lng
+        );
       }
 
       case NotificationType.SUPPORT_TICKET_REPLY: {
-        return t("notification.ticketReply", {
-          sender: senderName,
-          subject: notification?.supportTicketDetails?.subject || "",
-        });
+        return translateNotification(
+          "notification.ticketReply",
+          { sender: senderName, subject: notification?.supportTicketDetails?.subject || "" },
+          lng
+        );
       }
 
       case NotificationType.SUPPORT_TICKET_CLOSED: {
-        return t("notification.ticketClosed", {
-          sender: senderName,
-          subject: notification?.supportTicketDetails?.subject || "",
-        });
+        return translateNotification(
+          "notification.ticketClosed",
+          { sender: senderName, subject: notification?.supportTicketDetails?.subject || "" },
+          lng
+        );
       }
 
       case NotificationType.SUPPORT_TICKET_ASSIGNED: {
-        return t("notification.ticketAssigned", {
-          sender: senderName,
-          subject: notification?.supportTicketDetails?.subject || "",
-        });
+        return translateNotification(
+          "notification.ticketAssigned",
+          { sender: senderName, subject: notification?.supportTicketDetails?.subject || "" },
+          lng
+        );
       }
 
       case NotificationType.SUPPORT_TICKET_ESCALATED: {
-        return t("notification.ticketEscalated", {
-          sender: senderName,
-          subject: notification?.supportTicketDetails?.subject || "",
-        });
+        return translateNotification(
+          "notification.ticketEscalated",
+          { sender: senderName, subject: notification?.supportTicketDetails?.subject || "" },
+          lng
+        );
       }
 
       case NotificationType.SUPPORT_TICKET_REMINDER: {
-        return t("notification.ticketReminder", {
-          sender: senderName,
-          subject: notification?.supportTicketDetails?.subject || "",
-        });
+        return translateNotification(
+          "notification.ticketReminder",
+          { sender: senderName, subject: notification?.supportTicketDetails?.subject || "" },
+          lng
+        );
       }
 
       case NotificationType.LEAVE_APPLIED_ON_BEHALF: {
@@ -177,116 +162,126 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({ notificatio
           : "notification.leaveOnBehalf.title.guard";
         const bodyKey = isSiteUser ? "notification.leaveOnBehalf.site" : "notification.leaveOnBehalf.guard";
 
-        return `${t(titleKey)}: ${t(bodyKey, {
-          sender: senderName,
-          guard: appliedForName,
-          days: totalDays,
-        })}`;
+        const title = translateNotification(titleKey, {}, lng);
+        const body = translateNotification(
+          bodyKey,
+          {
+            sender: senderName,
+            guard: appliedForName,
+            days: totalDays,
+          },
+          lng
+        );
+        return `${title}: ${body}`;
       }
 
       case NotificationType.COMPLAIN_ESCALATED: {
-        return t("notification.complainEscalated", {
-          sender: senderName,
-          subject: notification?.complains?.subject || "",
-        });
+        return translateNotification(
+          "notification.complainEscalated",
+          { sender: senderName, subject: notification?.complains?.subject || "" },
+          lng
+        );
       }
 
       case NotificationType.SELFIE_REMINDER: {
-        return t("notification.selfieReminder", { sender: senderName });
+        return translateNotification("notification.selfieReminder", { sender: senderName }, lng);
       }
 
       case NotificationType.COMPLAIN_REPLY: {
-        return t("notification.complainReply", {
-          sender: senderName,
-          subject: notification?.complains?.subject || "",
-        });
+        return translateNotification(
+          "notification.complainReply",
+          { sender: senderName, subject: notification?.complains?.subject || "" },
+          lng
+        );
       }
 
       case NotificationType.COMPLAIN_REPLY_AND_STATUS_UPDATE: {
         const statusCode = notification?.complainStatus || notification?.complains?.status;
         const statusText = complainStatusMap[statusCode] || "Updated";
-        return t("notification.complainReplyAndStatus", {
-          sender: senderName,
-          subject: notification?.complains?.subject || "",
-          status: statusText,
-        });
+        return translateNotification(
+          "notification.complainReplyAndStatus",
+          { sender: senderName, subject: notification?.complains?.subject || "", status: statusText },
+          lng
+        );
       }
 
       case NotificationType.SOS_RESPONSE: {
         const defaultText = `${senderName} replied to your SOS: ${notification?.message || ""}`;
-        const translatedText = t("notification.sosResponse", {
-          sender: senderName,
-          message: notification?.message || "",
-        });
+        const translatedText = translateNotification(
+          "notification.sosResponse",
+          { sender: senderName, message: notification?.message || "" },
+          lng
+        );
         return translatedText !== "notification.sosResponse" ? translatedText : defaultText;
       }
 
       case NotificationType.PROFILE_UPDATE_REQUESTED: {
-        const senderName = notification?.sender?.name || "Someone";
         if (notification?.senderType === UserType.GUARD) {
-          return t("notification.profileUpdateRequestedGuard", { guard: senderName });
-        } else if (notification?.senderType === UserType.SITES) {
-          const guard = notification?.guardDetails?.name || "Guard";
-          return t("notification.profileUpdateRequestedSite", { guard });
+          return translateNotification("notification.profileUpdateRequestedGuard", { guard: senderName }, lng);
         }
+        if (notification?.senderType === UserType.SITES) {
+          const guard = notification?.guardDetails?.name || "Guard";
+          return translateNotification("notification.profileUpdateRequestedSite", { guard }, lng);
+        }
+        return message;
       }
-      case NotificationType.ATTENDANCE_APPROVAL_REQUEST:
-      case NotificationType.ATTENDANCE_APPROVAL_GRANTED:
-      case NotificationType.MANUAL_ENTRY_REQUEST:
-      case NotificationType.MANUAL_ENTRY_APPROVED:
-      case NotificationType.MANUAL_ENTRY_REJECTED:
-        return getNotificationDescription(notification, t, userType);
 
       case NotificationType.PROFILE_UPDATE_APPROVED:
-      case NotificationType.PROFILE_UPDATE_REJECTED:
-      case NotificationType.PROFILE_UPDATE_ESCALATED: {
+      case NotificationType.PROFILE_UPDATE_REJECTED: {
         return notification?.message || "";
       }
 
+      case NotificationType.PROFILE_UPDATE_ESCALATED: {
+        const guard = notification?.guardDetails?.name || "Guard";
+        return translateNotification("notification.profileUpdateEscalated", { guard }, lng);
+      }
+
       case NotificationType.INCIDENT_REPORT_CREATED: {
-        const report =
-          notification?.incidentReports ||
-          notification?.incidentReportDetails ||
-          notification?.incidentReport;
-        return t("notification.incidentReportCreated", {
-          sender: senderName,
-          title: report?.title || report?.subject || "",
-        });
+        const report = getIncidentReportData(notification);
+        return translateNotification(
+          "notification.incidentReportCreated",
+          { sender: senderName, title: report?.title || report?.subject || "" },
+          lng
+        );
       }
 
       case NotificationType.INCIDENT_REPORT_SITE_RESPONSE: {
-        const report =
-          notification?.incidentReports ||
-          notification?.incidentReportDetails ||
-          notification?.incidentReport;
-        return t("notification.incidentReportSiteResponse", {
-          sender: senderName,
-          title: report?.title || report?.subject || "",
-        });
+        const report = getIncidentReportData(notification);
+        return translateNotification(
+          "notification.incidentReportSiteResponse",
+          { sender: senderName, title: report?.title || report?.subject || "" },
+          lng
+        );
       }
 
       case NotificationType.INCIDENT_REPORT_COMPANY_RESPONSE: {
-        const report =
-          notification?.incidentReports ||
-          notification?.incidentReportDetails ||
-          notification?.incidentReport;
-        return t("notification.incidentReportCompanyResponse", {
-          sender: senderName,
-          title: report?.title || report?.subject || "",
-        });
-      }
-      
-      case NotificationType.PROFILE_UPDATE_ESCALATED: {
-        const guard = notification?.guardDetails?.name || "Guard";
-        return t("notification.profileUpdateEscalated", { guard });
+        const report = getIncidentReportData(notification);
+        return translateNotification(
+          "notification.incidentReportCompanyResponse",
+          { sender: senderName, title: report?.title || report?.subject || "" },
+          lng
+        );
       }
 
-      default:
+      default: {
+        const translated = getNotificationDescription(notification, userType, lng);
+        if (translated) return translated;
+
+        const report = getIncidentReportData(notification);
+        if (report) {
+          return translateNotification(
+            "notification.incidentReport",
+            { sender: senderName, title: report.title || report.subject || "" },
+            lng
+          );
+        }
+
         return message;
+      }
     }
   };
 
-  return <>{getDescription()}</>;
+  return <span key={lng}>{getDescription()}</span>;
 };
 
 export default NotificationDescription;

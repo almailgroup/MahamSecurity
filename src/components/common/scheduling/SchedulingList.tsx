@@ -30,7 +30,7 @@ import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { convertToEnglishNumerals, formatTableRowIndex } from "@/utils/numeralUtils";
-import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { formatDateInTimezone, formatPickerDateAsYmd } from "@/helpers/timezoneHelper";
 
 const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
     const [searchText, setSearchText] = useState("");
@@ -100,8 +100,8 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                 isCancel: filterOption.trim(),
                 siteId: siteId === "all" ? "" : siteId,
                 guardId: guardId === "all" ? "" : guardId,
-                fromDate: startDate ? convertToEnglishNumerals(startDate.toString(), lng) : "", // Convert Arabic numerals to English
-                toDate: endDate ? convertToEnglishNumerals(endDate.toString(), lng) : "", // Convert Arabic numerals to English
+                fromDate: formatPickerDateAsYmd(startDate) ?? "",
+                toDate: formatPickerDateAsYmd(endDate) ?? "",
             });
             if (response?.status == 2) {
                 handleApiError(response);
@@ -128,8 +128,8 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                 // isCancel: filterOption,
                 // siteId: siteId,
                 // guardId: guardId,
-                fromDate: startDate ? moment(startDate).format("YYYY-MM-DD") : undefined,
-                toDate: endDate ? moment(endDate).format("YYYY-MM-DD") : undefined,
+                fromDate: formatPickerDateAsYmd(startDate),
+                toDate: formatPickerDateAsYmd(endDate),
             });
             if (response?.status == 2) {
                 handleApiError(response);

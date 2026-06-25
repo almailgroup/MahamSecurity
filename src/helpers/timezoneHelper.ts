@@ -180,6 +180,50 @@ export const syncMomentLocale = (lng: string | undefined | null): string => {
   return moment.locale(normalizeAppLanguage(lng));
 };
 
+const MACHINE_READABLE_DATE_FORMATS = new Set(["YYYY-MM-DD"]);
+
+/** Normalize a calendar picker Date to local midnight (wall date — no timezone shift). */
+export const normalizePickerCalendarDate = (date: Date | null | undefined): Date | null => {
+  if (!date || Number.isNaN(date.getTime())) return null;
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+};
+
+/** Format a picker-selected calendar date as YYYY-MM-DD (no timezone shift). */
+export const formatPickerDateAsYmd = (date: Date | null | undefined): string | undefined => {
+  const normalized = normalizePickerCalendarDate(date);
+  if (!normalized) return undefined;
+  const y = normalized.getFullYear();
+  const m = String(normalized.getMonth() + 1).padStart(2, "0");
+  const d = String(normalized.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+};
+
+/** YYYY-MM-DD in a timezone — always Western digits (safe for Date parsing and APIs). */
+export const formatYmdInTimezone = (
+  dateString: string | Date | undefined,
+  timezone?: string | null
+): string => {
+  if (!dateString) {
+    return "-";
+  }
+
+  // Picker Date objects represent the clicked calendar day — do not shift through timezone.
+  if (dateString instanceof Date) {
+    return formatPickerDateAsYmd(dateString) ?? "-";
+  }
+
+  try {
+    const momentDate = moment(dateString);
+    if (!momentDate.isValid()) {
+      return "-";
+    }
+    const tz = timezone && moment.tz.zone(timezone) ? timezone : moment.tz.guess();
+    return momentDate.tz(tz).locale("en").format("YYYY-MM-DD");
+  } catch {
+    return "-";
+  }
+};
+
 /**
  * Format a date string in a specific timezone.
  * @param dateString - ISO date string or any valid date string
@@ -194,6 +238,10 @@ export const formatDateInTimezone = (
 ): string => {
   if (!dateString) {
     return "-";
+  }
+
+  if (MACHINE_READABLE_DATE_FORMATS.has(format)) {
+    return formatYmdInTimezone(dateString, timezone);
   }
 
   try {
@@ -242,7 +290,23 @@ export const parseYmdToLocalDate = (ymd: string | undefined | null): Date | null
 /** Today at local midnight in the given IANA timezone (fallback: browser today). */
 export const getTimezoneTodayLocalDate = (timezone?: string | null): Date => {
   const tz = timezone && moment.tz.zone(timezone) ? timezone : moment.tz.guess();
-  const ymd = formatDateInTimezone(getTimezoneCurrentDate(tz), tz, "YYYY-MM-DD");
+  const ymd = moment.tz(tz).locale("en").format("YYYY-MM-DD");
   return parseYmdToLocalDate(ymd) ?? new Date();
+};
+
+/** Calendar date in company timezone as local-midnight Date (for date pickers). */
+export const toCompanyTimezoneLocalDate = (
+  value: Date | string | null | undefined,
+  timezone?: string | null
+): Date | null => {
+  if (value == null || value === "") return null;
+
+  if (value instanceof Date) {
+    return normalizePickerCalendarDate(value);
+  }
+
+  const ymd = formatYmdInTimezone(value, timezone);
+  if (!ymd || ymd === "-") return null;
+  return parseYmdToLocalDate(ymd);
 };
 

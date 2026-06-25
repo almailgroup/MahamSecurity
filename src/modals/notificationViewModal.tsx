@@ -6,9 +6,11 @@ import { X } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { formatTime } from "@/components/common/NotificationDropdown";
-import { NotificationType, UserType, resolveNotificationType } from "@/actions/clientCommon";
-import { getNotificationDescription } from "@/helpers/notificationMessageHelper";
+import { getNotificationDescription, resolveLeaveTotalDays, resolveNotificationTypes } from "@/helpers/notificationMessageHelper";
+import { normalizeAppLanguage } from "@/i18n/settings";
 import { useAuthStore } from "@/hooks/useAuthStore";
+import { NotificationType, UserType } from "@/actions/clientCommon";
+import { useParams } from "next/navigation";
 
 const taskStatusMap: Record<number, string> = {
    1: "Pending",
@@ -26,8 +28,9 @@ interface Props {
 const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) => {
    const useStore = useAuthStore();
    const { adminData } = useStore();
-   // console.log({ notificationData });
-   const notificationType = resolveNotificationType(notificationData?.notificationType);
+   const params = useParams() as { lng: string };
+   const lng = normalizeAppLanguage(params.lng);
+   const notificationType = resolveNotificationTypes(notificationData);
    const statusCode = notificationData?.taskStatus || notificationData?.scheduledTask?.status;
    const statusText = taskStatusMap[statusCode] || "Updated";
 
@@ -222,7 +225,7 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
          </div>
          <div className="flex">
             <div className="text-sm font-medium w-1/2 text-muted">{t("notification.total_days")}</div>
-            <div className="w-1/2">{notificationData?.leaves?.totalDays ?? "-"}</div>
+            <div className="w-1/2">{resolveLeaveTotalDays(notificationData) || "-"}</div>
          </div>
          <div className="flex">
             <div className="text-sm font-medium w-1/2 text-muted">{t("notification.reason")}</div>
@@ -280,7 +283,7 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
          </div>
          <div className="flex">
             <div className="text-sm font-medium w-1/2 text-muted">{t("notification.total_days")}</div>
-            <div className="w-1/2">{notificationData?.leaves?.totalDays ?? "-"}</div>
+            <div className="w-1/2">{resolveLeaveTotalDays(notificationData) || "-"}</div>
          </div>
          <div className="flex">
             <div className="text-sm font-medium w-1/2 text-muted">{t("notification.reason")}</div>
@@ -470,7 +473,7 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
       if (!notificationData) return "";
       const senderName = notificationData?.sender?.name || "Someone";
 
-      switch (notificationData.notificationType) {
+      switch (notificationType) {
          case NotificationType.PROFILE_UPDATE_REQUESTED: {
             if (notificationData?.senderType === UserType.GUARD) {
                return t("notification.profileUpdateRequestedGuard", { guard: senderName });
@@ -500,7 +503,7 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
          <div className="flex">
             <div className="text-sm font-medium w-1/2 text-muted">{t("notification.message")}</div>
             <div className="w-1/2">
-               {getNotificationDescription(notificationData, t, adminData?.userType) || notificationData?.message || "-"}
+               {getNotificationDescription(notificationData, adminData?.userType, lng) || "-"}
             </div>
          </div>
          <div className="flex">
@@ -636,6 +639,10 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
          case NotificationType.APPROVE_LEAVE:
          case NotificationType.REJECT_LEAVE:
             return t("notification.leave_status_update_details");
+         case NotificationType.LEAVE_PENDING_REMINDER:
+            return t("notification.leave_pending_reminder_details");
+         case NotificationType.LEAVE_CANCELLED:
+            return t("notification.leave_cancelled_details");
          case NotificationType.SCHEDULING_CREATED:
             return t("notification.scheduling_created_details");
          case NotificationType.COMPLAIN:
@@ -702,9 +709,11 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
             return renderTaskStatusUpdateContent();
          case NotificationType.LEAVE_APPLIED:
          case NotificationType.LEAVE_APPLIED_ON_BEHALF:
+         case NotificationType.LEAVE_PENDING_REMINDER:
             return renderLeaveAppliedContent();
          case NotificationType.APPROVE_LEAVE:
          case NotificationType.REJECT_LEAVE:
+         case NotificationType.LEAVE_CANCELLED:
             return renderLeaveStatusUpdateContent();
          case NotificationType.SCHEDULING_CREATED:
             return renderSchedulingCreatedContent();

@@ -242,12 +242,17 @@ div:where(.swal2-container) div:where(.swal2-popup) {
 }
 
 .react-datepicker {
-  @apply dark:bg-background dark:text-white dark:border-primary/40;
+  @apply bg-card text-foreground border-border dark:bg-background dark:text-white dark:border-primary/40;
   --datepicker-today-color: transparent;
+  --datepicker-accent: hsl(var(--primary));
+  --datepicker-accent-foreground: hsl(var(--primary-foreground));
+  --datepicker-accent-soft: hsl(var(--primary) / 0.35);
+  --datepicker-accent-muted: hsl(var(--primary) / 0.2);
+  --datepicker-accent-hover: hsl(var(--primary) / 0.88);
 }
 
 .react-datepicker__header {
-  @apply dark:bg-primary/40
+  @apply bg-muted/30 border-border dark:bg-primary/40 dark:border-transparent;
 }
 
 .react-datepicker__day-name,
@@ -256,21 +261,104 @@ div:where(.swal2-container) div:where(.swal2-popup) {
 .react-datepicker__current-month,
 .react-datepicker-time__header,
 .react-datepicker-year-header {
-  @apply dark:text-white
+  @apply text-foreground dark:text-white;
 }
 
 .react-datepicker__day:not([aria-disabled=true]):hover,
 .react-datepicker__month-text:not([aria-disabled=true]):hover,
 .react-datepicker__quarter-text:not([aria-disabled=true]):hover,
 .react-datepicker__year-text:not([aria-disabled=true]):hover {
-  @apply dark:bg-primary/20
+  @apply bg-primary/20 text-foreground dark:text-white;
+}
+
+.react-datepicker__day--selected,
+.react-datepicker__day--in-selecting-range,
+.react-datepicker__day--in-range,
+.react-datepicker__day--range-start,
+.react-datepicker__day--range-end,
+.react-datepicker__month-text--selected,
+.react-datepicker__month-text--in-selecting-range,
+.react-datepicker__month-text--in-range,
+.react-datepicker__quarter-text--selected,
+.react-datepicker__quarter-text--in-selecting-range,
+.react-datepicker__quarter-text--in-range,
+.react-datepicker__year-text--selected,
+.react-datepicker__year-text--in-selecting-range,
+.react-datepicker__year-text--in-range,
+.react-datepicker__week-number--selected,
+.react-datepicker__time-container
+  .react-datepicker__time
+  .react-datepicker__time-box
+  ul.react-datepicker__time-list
+  li.react-datepicker__time-list-item--selected {
+  background-color: var(--datepicker-accent) !important;
+  color: var(--datepicker-accent-foreground) !important;
+}
+
+.react-datepicker__day--selected:not([aria-disabled=true]):hover,
+.react-datepicker__day--in-selecting-range:not([aria-disabled=true]):hover,
+.react-datepicker__day--in-range:not([aria-disabled=true]):hover,
+.react-datepicker__month-text--selected:not([aria-disabled=true]):hover,
+.react-datepicker__month-text--in-selecting-range:not([aria-disabled=true]):hover,
+.react-datepicker__month-text--in-range:not([aria-disabled=true]):hover,
+.react-datepicker__quarter-text--selected:not([aria-disabled=true]):hover,
+.react-datepicker__quarter-text--in-selecting-range:not([aria-disabled=true]):hover,
+.react-datepicker__quarter-text--in-range:not([aria-disabled=true]):hover,
+.react-datepicker__year-text--selected:not([aria-disabled=true]):hover,
+.react-datepicker__year-text--in-selecting-range:not([aria-disabled=true]):hover,
+.react-datepicker__year-text--in-range:not([aria-disabled=true]):hover,
+.react-datepicker__week-number--selected:hover,
+.react-datepicker__time-container
+  .react-datepicker__time
+  .react-datepicker__time-box
+  ul.react-datepicker__time-list
+  li.react-datepicker__time-list-item--selected:hover {
+  background-color: var(--datepicker-accent-hover) !important;
+  color: var(--datepicker-accent-foreground) !important;
+}
+
+.react-datepicker__day--keyboard-selected,
+.react-datepicker__month-text--keyboard-selected,
+.react-datepicker__quarter-text--keyboard-selected,
+.react-datepicker__year-text--keyboard-selected {
+  background-color: var(--datepicker-accent-muted) !important;
+  color: hsl(var(--foreground)) !important;
 }
 
 .dark .react-datepicker__day--keyboard-selected,
 .dark .react-datepicker__month-text--keyboard-selected,
 .dark .react-datepicker__quarter-text--keyboard-selected,
 .dark .react-datepicker__year-text--keyboard-selected {
-  @apply !bg-primary;
+  background-color: var(--datepicker-accent) !important;
+  color: var(--datepicker-accent-foreground) !important;
+}
+
+.react-datepicker__day--keyboard-selected:not([aria-disabled=true]):hover,
+.react-datepicker__month-text--keyboard-selected:not([aria-disabled=true]):hover,
+.react-datepicker__quarter-text--keyboard-selected:not([aria-disabled=true]):hover,
+.react-datepicker__year-text--keyboard-selected:not([aria-disabled=true]):hover {
+  background-color: var(--datepicker-accent-hover) !important;
+  color: var(--datepicker-accent-foreground) !important;
+}
+
+.react-datepicker__close-icon::after {
+  background-color: var(--datepicker-accent) !important;
+  color: var(--datepicker-accent-foreground) !important;
+}
+
+.react-datepicker-wrapper input:focus,
+.react-datepicker__input-container input:focus {
+  border-color: hsl(var(--input)) !important;
+  box-shadow: 0 0 0 1px hsl(var(--input)) !important;
+  outline: none !important;
+}
+
+.react-datepicker__navigation-icon::before {
+  border-color: hsl(var(--muted-foreground));
+}
+
+.react-datepicker__navigation:hover *::before {
+  border-color: hsl(var(--primary));
 }
 
 /* Neutralise the library's browser-clock-based today highlight */
@@ -295,20 +383,20 @@ div:where(.swal2-container) div:where(.swal2-popup) {
 .react-datepicker__day.tz-today:hover,
 [data-theme="dark"] .react-datepicker__day.tz-today,
 .dark .react-datepicker__day.tz-today {
-  background-color: #216ba5 !important;
-  background: #216ba5 !important;
-  color: #fff !important;
+  background-color: var(--datepicker-accent) !important;
+  background: var(--datepicker-accent) !important;
+  color: var(--datepicker-accent-foreground) !important;
   border-radius: 50% !important;
   font-weight: bold !important;
 }
 
 .rdp-root {
-  --rdp-accent-color: hsl(var(--foreground));
+  --rdp-accent-color: hsl(var(--primary));
 }
 
 .dark .rdp-root,
 [data-theme="dark"] .rdp-root {
-  --rdp-accent-color: hsl(var(--foreground));
+  --rdp-accent-color: hsl(var(--primary));
 }
 
 html[dir="rtl"] .react-datepicker__close-icon {

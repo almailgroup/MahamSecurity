@@ -262,7 +262,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
         yearTypeExists,
     ]);
 
-    const checkLeaveYearType = useCallback(async (leaveYearType: string) => {
+    const checkLeaveYearType = useCallback(async (leaveYearType: CompanyLeaveYearType) => {
         setYearTypeCheckLoading(true);
         setYearTypeChecked(false);
         setYearTypeExists(false);
@@ -889,12 +889,13 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                 value={policyFormik.values.leaveYearType === "" ? "" : String(policyFormik.values.leaveYearType)}
                                 disabled={yearTypeCheckLoading}
                                 onValueChange={async (value) => {
-                                    await policyFormik.setFieldValue("leaveYearType", Number(value), true);
+                                    const leaveYearType = Number(value) as CompanyLeaveYearType;
+                                    await policyFormik.setFieldValue("leaveYearType", leaveYearType, true);
                                     policyFormik.setFieldValue("financialYearStart", undefined);
                                     policyFormik.setFieldTouched("leaveYearType", true, false);
                                     setYearTypeChecked(false);
                                     setYearTypeExists(false);
-                                    await checkLeaveYearType(value);
+                                    await checkLeaveYearType(leaveYearType);
                                 }}
                             >
                                 <SelectTrigger className="input-class text-md">

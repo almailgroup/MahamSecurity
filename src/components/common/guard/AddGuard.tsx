@@ -57,7 +57,10 @@ import { uploadS3File } from "@/helpers/uploadImageHelper";
 import { deleteImageS3Bucket } from "@/aws/fileUpload";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import {
+    getTimezoneTodayLocalDate,
+    toCompanyTimezoneLocalDate,
+} from "@/helpers/timezoneHelper";
 import FileUploader from "@/components/ui/FileUploader";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
@@ -151,11 +154,10 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const companyTimezone = adminData?.attendanceTimezone;
-    const todayInCompanyTz = (() => {
-        const ymd = formatDateInTimezone(new Date(), companyTimezone, "YYYY-MM-DD");
-        const d = new Date(ymd + "T00:00:00");
-        return isNaN(d.getTime()) ? new Date() : d;
-    })();
+    const todayInCompanyTz = useMemo(
+        () => getTimezoneTodayLocalDate(companyTimezone),
+        [companyTimezone]
+    );
     const { navigateTo } = useAppNavigation();
     const queryClient = useQueryClient();
     const [btnLoading, setBtnLoading] = useState(false);
@@ -881,7 +883,14 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
     };
 
     const guardJoinDateMax = useMemo(() => getGuardJoinDateMax(), []);
-    const guardJoinDateValue = useMemo(() => parseGuardDate(values.joinDate), [values.joinDate]);
+    const guardJoinDateValue = useMemo(
+        () => toCompanyTimezoneLocalDate(values.joinDate, companyTimezone),
+        [values.joinDate, companyTimezone]
+    );
+    const dobDateValue = useMemo(
+        () => toCompanyTimezoneLocalDate(values.dateOfBirth, companyTimezone) ?? undefined,
+        [values.dateOfBirth, companyTimezone]
+    );
     const adultMaxBirthDate = useMemo(() => getAdultMaxBirthDate(), []);
 
     const today = new Date();
@@ -1212,7 +1221,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         <span className="text-red-600">*</span>
                                     </label>
                                     <AdvanceDatePicker
-                                        date={values.dateOfBirth || undefined}
+                                        date={dobDateValue}
                                         onDateChange={handleFromDateChange}
                                         placeholder={t("date_time_picker.placeholder")}
                                         maxDate={adultMaxBirthDate}
