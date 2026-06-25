@@ -21,7 +21,7 @@ const complainValidator = (req: Request) =>
       .trim()
       .min(5, req.t("complain.description_min"))
       .max(255, req.t("complain.description_max")),
-    assignRoleId: z
+    assignToRoleId: z
       .string({
         required_error: req.t("complain.assign_role_required"),
         invalid_type_error: req.t("complain.assign_role_string"),
@@ -54,7 +54,7 @@ const updateComplainValidator = (req: Request) =>
       .min(5, req.t("complain.description_min"))
       .max(255, req.t("complain.description_max"))
       .optional(),
-    assignRoleId: z
+    assignToRoleId: z
       .string({
         invalid_type_error: req.t("complain.assign_role_string"),
       })
