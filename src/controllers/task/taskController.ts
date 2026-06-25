@@ -149,31 +149,25 @@ const scheduleImmediateTaskIfNeeded = async (
       .set({ hour: 18, minute: 29, second: 59, millisecond: 999 });
 
     if (task.type === TaskType.WEEKLY) {
-      // Check if the task falls within this company-local week
-      const isWithinCurrentWeek =
-        taskStartDate.isSameOrBefore(weekEnd, "day") &&
-        taskEndDate.isSameOrAfter(weekStart, "day");
+      // Check if today falls within task's active date range
+      const isWithinDateRange =
+        taskStartDate.isSameOrBefore(today, "day") &&
+        taskEndDate.isSameOrAfter(today, "day");
 
-      if (isWithinCurrentWeek) {
-        // Clamp effective dates within this week
-        const effectiveStart = moment.max(taskStartDate, weekStart).set({
-          hour: 18,
-          minute: 30,
-          second: 0,
-          millisecond: 0,
-        });
+      // Check if today is one of the active days of the week for this weekly task
+      const currentDayOfWeek = today.day(); // 0 = Sunday, 1 = Monday, etc.
+      const isTodayActive =
+        task.daysOfWeek &&
+        task.daysOfWeek.includes(currentDayOfWeek);
 
-        const effectiveEnd = moment.min(taskEndDate, weekEnd).set({
-          hour: 18,
-          minute: 29,
-          second: 59,
-          millisecond: 999,
-        });
+      if (isWithinDateRange && isTodayActive) {
+        const startTime = today.toDate();
+        const endTime = today.clone().endOf("day").toDate();
 
         const filter: any = {
           taskId: task._id,
-          startDate: { $gte: weekStart.toDate(), $lte: weekEnd.toDate() },
-          endDate: { $gte: weekStart.toDate(), $lte: weekEnd.toDate() },
+          startDate: { $gte: startTime, $lte: endTime },
+          endDate: { $gte: startTime, $lte: endTime },
           isDeleted: 0,
         };
 
@@ -182,8 +176,8 @@ const scheduleImmediateTaskIfNeeded = async (
           filter.status = { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] };
           const update = {
             $set: {
-              startDate: effectiveStart.toDate(),
-              endDate: effectiveEnd.toDate(),
+              startDate: startTime,
+              endDate: endTime,
               type: task?.type,
               updatedAt: new Date(),
             },
@@ -192,10 +186,10 @@ const scheduleImmediateTaskIfNeeded = async (
           const result = await ScheduledTask.updateOne(filter, update);
 
           if (result.matchedCount === 0) {
-            await createScheduledTask(task, effectiveStart.toDate(), effectiveEnd.toDate());
+            await createScheduledTask(task, startTime, endTime);
           }
         } else {
-          await createScheduledTask(task, effectiveStart.toDate(), effectiveEnd.toDate());
+          await createScheduledTask(task, startTime, endTime);
         }
       }
     }
@@ -436,6 +430,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
         _id: siteId,
         companyId,
         userType: UserType.SITES,
+        isActive: 1,
         isDeleted: 0,
       });
 
@@ -448,6 +443,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
         _id: guardId,
         companyId,
         userType: UserType.GUARD,
+        isActive: 1,
         isDeleted: 0,
       });
 
@@ -521,7 +517,10 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
     if (taskId) {
       // Assignee and type are strictly immutable, so we do not overwrite them.
       const newStartDate = taskStartDateToSave ? normalizeJoinDateToStoredInstant(taskStartDateToSave, companyAttendanceTz) : task.startDate;
-      const newEndDate = taskEndDateToSave ? normalizeCompanyLocalDayEndToStoredInstant(taskEndDateToSave, companyAttendanceTz) : task.endDate;
+      let newEndDate = taskEndDateToSave ? normalizeCompanyLocalDayEndToStoredInstant(taskEndDateToSave, companyAttendanceTz) : task.endDate;
+      if (task.type === TaskType.ONE_TIME) {
+        newEndDate = newStartDate;
+      }
 
       // We skip schedule overlap checks on edit because assignment (and therefore schedule) is immutable.
       // But we still validate that the new date range doesn't completely violate the originally assigned schedule.
@@ -544,7 +543,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
       }
       // Allow endDate update if not in the past (company-local calendar)
       const todayKey = calendarDateKeyInZone(new Date(), attendanceZone);
-      const newEndKey = calendarDateKeyInZone(endDate || task.endDate, attendanceZone);
+      const newEndKey = calendarDateKeyInZone(newEndDate, attendanceZone);
       if (newEndKey < todayKey) {
         return prepareErrorResponse(
           req,

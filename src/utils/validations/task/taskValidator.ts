@@ -100,6 +100,18 @@ export const taskCreteAndUpdateValidator = (req: Request) =>
         })
         .refine(
             (data) => {
+                if (data.type === TaskType.DAILY || data.type === TaskType.WEEKLY) {
+                    return !!data.endDate;
+                }
+                return true;
+            },
+            {
+                message: req.t("validation.endDate_required"),
+                path: ["endDate"],
+            }
+        )
+        .refine(
+            (data) => {
                 if (data.startDate && data.endDate) {
                     if (data.type === TaskType.DAILY || data.type === TaskType.WEEKLY) {
                         return data.endDate.getTime() > data.startDate.getTime();

@@ -11,6 +11,11 @@ import { Company } from "../models/companyModel";
 import { sendNotification } from "../controllers/notification/notificationController";
 import { findSupervisorsByCompany } from "../utils/helper/userHelper";
 import { isPermission } from "../middlewares/userPermission";
+import { acquireLock, releaseLock } from "../utils/redisLock";
+
+const TASK_SCHEDULER_CRON_LOCK_KEY = "lock:task-scheduler:cron";
+const TASK_SCHEDULER_CRON_LOCK_TTL_MS = 5 * 60 * 1000; // 5 minutes
+let isTaskSchedulerRunning = false;
 
 // Function to check if a scheduled task already exists for the period
 async function scheduledTaskExists(
@@ -34,6 +39,13 @@ export async function createScheduledTask(task: any, startDate: Date, endDate: D
   const isSiteTask = task.userType === UserType.SITES;
   const assigneeId = isSiteTask ? task.siteId : task.guardId;
 
+  // Get assignee's details and company ID, checking they are active and not deleted
+  const guard = await User.findOne({ _id: assigneeId, isActive: 1, isDeleted: 0 }).select("companyId name");
+  if (!guard) {
+    console.log(`Assignee ${assigneeId} is inactive, deleted, or not found. Skipping ScheduledTask creation.`);
+    return null;
+  }
+
   const newScheduledTask = new ScheduledTask({
     guardId: isSiteTask ? null : task.guardId,
     siteId: isSiteTask ? task.siteId : null,
@@ -51,10 +63,6 @@ export async function createScheduledTask(task: any, startDate: Date, endDate: D
   });
 
   const savedTask = await newScheduledTask.save();
-
-  // Get assignee's details and company ID
-  const guard = await User.findById(assigneeId).select("companyId name");
-  if (!guard) return savedTask;
 
   const senderId = task.createdBy ? task.createdBy.toString() : guard?.companyId?.toString();
 
@@ -119,18 +127,20 @@ export async function createScheduledTask(task: any, startDate: Date, endDate: D
   return savedTask;
 }
 
-// Function to process daily tasks for a specific company timezone
-async function processDailyTasks(companyId: mongoose.Types.ObjectId, timezone: string, company: any) {
+// Function to process all types of tasks (daily, one-time, weekly) for a specific company timezone in a single pass
+async function processCompanyTasks(companyId: mongoose.Types.ObjectId, timezone: string, company: any) {
   try {
-    // Get today's date range in company's timezone
     const today = moment.tz(timezone).startOf("day").toDate();
     const endOfDay = moment.tz(timezone).clone().endOf("day").toDate();
+    const currentDayOfWeek = moment.tz(timezone).day(); // 0 = Sunday, 6 = Saturday
 
-    console.log(`Processing daily tasks for company ${companyId} in timezone ${timezone}: ${today} to ${endOfDay}`);
+    console.log(`Processing tasks for company ${companyId} (${company}) in timezone ${timezone}: ${today} to ${endOfDay}`);
 
+    // Fetch active and non-deleted company assignees (guards & sites) once
     const companyAssignees = await User.find({
       companyId: company,
       userType: { $in: [UserType.GUARD, UserType.SITES] },
+      isActive: 1,
       isDeleted: 0,
     })
       .select("_id")
@@ -142,8 +152,10 @@ async function processDailyTasks(companyId: mongoose.Types.ObjectId, timezone: s
       console.log(`No guards or sites found for company ${companyId}`);
       return;
     }
+
+    // Query all active and non-deleted tasks of all types (daily, one-time, weekly) for these assignees in a single pass
     const activeTasks = await Task.find({
-      type: TaskType.DAILY,
+      type: { $in: [TaskType.DAILY, TaskType.ONE_TIME, TaskType.WEEKLY] },
       $or: [
         { guardId: { $in: assigneeIds } },
         { siteId: { $in: assigneeIds } },
@@ -154,9 +166,16 @@ async function processDailyTasks(companyId: mongoose.Types.ObjectId, timezone: s
       isDeleted: 0,
     }).sort({ startDate: 1 });
 
-    console.log(`Found ${activeTasks.length} active daily tasks for company ${companyId}`);
+    console.log(`Found ${activeTasks.length} active tasks for company ${companyId}`);
 
     for (const task of activeTasks) {
+      // For weekly tasks, verify if today is one of the designated execution days
+      if (task.type === TaskType.WEEKLY) {
+        if (!task.daysOfWeek || !task.daysOfWeek.includes(currentDayOfWeek)) {
+          continue;
+        }
+      }
+
       // Guard tasks (UserType.GUARD) require a valid, active scheduling record to generate executions.
       // Site tasks (UserType.SITES) do not depend on schedules and generate tasks directly.
       if (task.userType !== UserType.SITES) {
@@ -175,227 +194,46 @@ async function processDailyTasks(companyId: mongoose.Types.ObjectId, timezone: s
         }
       }
 
-      const exists = await scheduledTaskExists(task._id, task.type, today, endOfDay);
+      // Determine date range for scheduled task execution
+      let executionStart = today;
+      let executionEnd = endOfDay;
+      if (task.type === TaskType.ONE_TIME) {
+        executionStart = task.startDate;
+        executionEnd = task.endDate;
+      }
+
+      const exists = await scheduledTaskExists(task._id, task.type, executionStart, executionEnd);
 
       if (!exists) {
-        await createScheduledTask(task, today, endOfDay);
-        console.log(`Created daily task for ${today} in ${timezone}`);
+        await createScheduledTask(task, executionStart, executionEnd);
+        console.log(`Created execution for ${task.type} task ${task._id} starting ${executionStart} in ${timezone}`);
       }
     }
   } catch (error) {
-    console.error(`Error processing daily tasks for company ${companyId}:`, error);
-  }
-}
-
-// Function to process one-time tasks for a specific company timezone
-async function processOneTimeTasks(companyId: mongoose.Types.ObjectId, timezone: string, company: any) {
-  try {
-    const today = moment.tz(timezone).startOf("day").toDate();
-    const endOfDay = moment.tz(timezone).clone().endOf("day").toDate();
-
-    console.log(`Processing one-time tasks for company ${companyId} in timezone ${timezone}: ${today} to ${endOfDay}`);
-
-    const companyAssignees = await User.find({
-      companyId: company,
-      userType: { $in: [UserType.GUARD, UserType.SITES] },
-      isDeleted: 0,
-    })
-      .select("_id")
-      .lean();
-
-    const assigneeIds = companyAssignees.map((assignee) => assignee._id);
-
-    if (!assigneeIds.length) {
-      console.log(`No guards or sites found for company ${companyId}`);
-      return;
-    }
-
-    const activeTasks = await Task.find({
-      type: TaskType.ONE_TIME,
-      $or: [
-        { guardId: { $in: assigneeIds } },
-        { siteId: { $in: assigneeIds } },
-      ],
-      startDate: { $lte: endOfDay },
-      endDate: { $gte: today },
-      status: TaskActiveStatus.ACTIVE,
-      isDeleted: 0,
-    }).sort({ startDate: 1 });
-
-    console.log(`Found ${activeTasks.length} active one-time tasks for company ${companyId}`);
-
-    for (const task of activeTasks) {
-      if (task.userType !== UserType.SITES) {
-        if (!task.scheduleId) {
-          console.log(`Task ${task._id} does not have a scheduleId, skipping.`);
-          continue;
-        }
-        const schedule = await Scheduling.findOne({
-          _id: task.scheduleId,
-          isDeleted: 0,
-          isCancel: 1,
-        });
-        if (!schedule) {
-          console.log(`Schedule ${task.scheduleId} for task ${task._id} is inactive, cancelled, or deleted. Skipping ScheduledTask generation.`);
-          continue;
-        }
-      }
-
-      const taskStart = task.startDate;
-      const taskEnd = task.endDate;
-
-      const exists = await scheduledTaskExists(task._id, task.type, taskStart, taskEnd);
-
-      if (!exists) {
-        await createScheduledTask(task, taskStart, taskEnd);
-        console.log(`Created execution for one-time task ${task._id} starting ${taskStart} in ${timezone}`);
-      }
-    }
-  } catch (error) {
-    console.error(`Error processing one-time tasks for company ${companyId}:`, error);
-  }
-}
-
-// Function to process weekly tasks for a specific company timezone
-async function processWeeklyTasks(companyId: mongoose.Types.ObjectId, timezone: string) {
-  try {
-    // Get the start and end of next week in company's timezone
-    const nextWeekStart = moment.tz(timezone).add(1, "week").startOf("week");
-    const nextWeekEnd = moment.tz(timezone)
-      .clone()
-      .add(1, "week")
-      .endOf("week")
-      .set({
-        hour: 18,
-        minute: 29,
-        second: 59,
-      });
-
-    console.log(`Processing weekly tasks for company ${companyId} in timezone ${timezone}: ${nextWeekStart.format()} to ${nextWeekEnd.format()}`);
-
-    const companyAssignees = await User.find({
-      companyId: companyId,
-      userType: { $in: [UserType.GUARD, UserType.SITES] },
-      isDeleted: 0,
-    })
-      .select("_id")
-      .lean();
-
-    const assigneeIds = companyAssignees.map((assignee) => assignee._id);
-
-    if (!assigneeIds.length) {
-      console.log(`No guards or sites found for company ${companyId}`);
-      return;
-    }
-
-    const activeTasks = await Task.find({
-      type: TaskType.WEEKLY,
-      $or: [
-        { guardId: { $in: assigneeIds } },
-        { siteId: { $in: assigneeIds } },
-      ],
-      startDate: { $lte: nextWeekEnd.toDate() },
-      endDate: { $gte: nextWeekStart.toDate() },
-      status: TaskActiveStatus.ACTIVE,
-      isDeleted: 0,
-    }).sort({ startDate: 1 });
-
-    console.log(`Found ${activeTasks.length} active weekly tasks for company ${companyId}`);
-
-    for (const task of activeTasks) {
-      // Guard tasks (UserType.GUARD) require a valid, active scheduling record to generate executions.
-      // Site tasks (UserType.SITES) do not depend on schedules and generate tasks directly.
-      if (task.userType !== UserType.SITES) {
-        if (!task.scheduleId) {
-          console.log(`Task ${task._id} does not have a scheduleId, skipping.`);
-          continue;
-        }
-        const schedule = await Scheduling.findOne({
-          _id: task.scheduleId,
-          isDeleted: 0,
-          isCancel: 1,
-        });
-        if (!schedule) {
-          console.log(`Schedule ${task.scheduleId} for task ${task._id} is inactive, cancelled, or deleted. Skipping ScheduledTask generation.`);
-          continue;
-        }
-      }
-
-      // Calculate the intersection of task dates with next week
-      const taskStart = moment.tz(task.startDate, timezone);
-      const taskEnd = moment.tz(task.endDate, timezone);
-
-      // Get the effective start and end dates for next week
-      const effectiveStart = taskStart.isBefore(nextWeekStart) ? nextWeekStart : taskStart;
-      const effectiveEnd = taskEnd.isAfter(nextWeekEnd) ? nextWeekEnd : taskEnd;
-
-      console.log("Task dates:", {
-        taskStart: taskStart.format(),
-        taskEnd: taskEnd.format(),
-        nextWeekStart: nextWeekStart.format(),
-        nextWeekEnd: nextWeekEnd.format(),
-        effectiveStart: effectiveStart.format(),
-        effectiveEnd: effectiveEnd.format(),
-      });
-
-      // Check if there's any overlap with next week
-      if (effectiveStart.isBefore(effectiveEnd)) {
-        if (task.daysOfWeek && task.daysOfWeek.length > 0) {
-          // Loop through each day from effectiveStart to effectiveEnd
-          const currentDay = effectiveStart.clone().startOf("day");
-          const endDay = effectiveEnd.clone().startOf("day");
-
-          while (currentDay.isSameOrBefore(endDay)) {
-            const currentDayOfWeek = currentDay.day();
-            if (task.daysOfWeek.includes(currentDayOfWeek)) {
-              const dayStart = currentDay.clone().toDate();
-              const dayEnd = currentDay.clone().endOf("day").toDate();
-
-              const exists = await scheduledTaskExists(
-                task._id,
-                task.type,
-                dayStart,
-                dayEnd
-              );
-
-              if (!exists) {
-                await createScheduledTask(task, dayStart, dayEnd);
-                console.log(`Created new weekly scheduled task for guard/site ${task.guardId} for day ${currentDayOfWeek} in ${timezone}`);
-              } else {
-                console.log(`Weekly scheduled task already exists for task ${task._id} for day ${currentDayOfWeek}`);
-              }
-            }
-            currentDay.add(1, "day");
-          }
-        } else {
-          const exists = await scheduledTaskExists(
-            task._id,
-            task.type,
-            effectiveStart.toDate(),
-            effectiveEnd.toDate()
-          );
-
-          if (!exists) {
-            await createScheduledTask(task, effectiveStart.toDate(), effectiveEnd.toDate());
-            console.log(`Created new weekly scheduled task for guard/site ${task.guardId} for next week in ${timezone}`);
-          } else {
-            console.log(`Weekly scheduled task already exists for task ${task._id} for next week`);
-          }
-        }
-      }
-    }
-  } catch (error) {
-    console.error(`Error in weekly task scheduler for company ${companyId}:`, error);
+    console.error(`Error processing tasks for company ${companyId}:`, error);
   }
 }
 
 // Function to check if it's midnight in a specific timezone and process tasks
 async function processTasks() {
-  try {
-    console.log("Checking all companies for midnight in their respective timezones");
+  if (isTaskSchedulerRunning) {
+    console.log("Task scheduler skipped: previous run still in progress");
+    return;
+  }
+  isTaskSchedulerRunning = true;
 
-    // Get all active companies with timezone
-    const companies = await Company.find({ isDeleted: 0 }).select("_id attendanceTimezone company").lean();
+  const lock = await acquireLock(TASK_SCHEDULER_CRON_LOCK_KEY, TASK_SCHEDULER_CRON_LOCK_TTL_MS);
+  if (!lock) {
+    console.log("Task scheduler cron skipped: lock not acquired");
+    isTaskSchedulerRunning = false;
+    return;
+  }
+
+  try {
+    console.log("Checking all companies for task scheduling in their respective timezones");
+
+    // Get all active companies with timezone and lastTaskScheduleDate
+    const companies = await Company.find({ isDeleted: 0 }).select("_id attendanceTimezone company lastTaskScheduleDate").lean();
 
     if (!companies.length) {
       console.log("No active companies found");
@@ -407,36 +245,30 @@ async function processTasks() {
 
       // Get current time in company's timezone
       const companyTime = moment.tz(timezone);
-      const hour = companyTime.hours();
-      const minute = companyTime.minutes();
+      const todayLocalDate = companyTime.format("YYYY-MM-DD");
 
-      // Check if it's exactly midnight in the company's timezone
-      if (hour === 0 && minute === 0) {
-        console.log(`It's midnight in ${timezone} for company ${company._id}`);
-        await processDailyTasks(company._id, timezone, company.company);
-        await processOneTimeTasks(company._id, timezone, company.company);
-      }
+      // Check if tasks have already been processed for today in this company's timezone
+      if (company.lastTaskScheduleDate !== todayLocalDate) {
+        console.log(`Processing daily, one-time, and weekly tasks for company ${company.company} for date ${todayLocalDate} in timezone ${timezone}`);
+        await processCompanyTasks(company._id, timezone, company.company);
 
-      // Check if it's exactly Saturday midnight in the company's timezone
-      const dayOfWeek = companyTime.day(); // 0 = Sunday, 6 = Saturday
-
-      if (dayOfWeek === 6 && hour === 0 && minute === 0) {
-        console.log(`It's Saturday midnight in ${timezone} for company ${company._id}`);
-
-        // Process weekly tasks
-        // Note: We pass company.company (the User ObjectId of the company) because Tasks and Guards
-        // use this User _id as their "companyId", NOT the _id of the companies collection document.
-        await processWeeklyTasks(company.company as any, timezone);
+        // Mark this company as processed for today so the cron does not repeat the same work
+        await Company.updateOne(
+          { _id: company._id },
+          { $set: { lastTaskScheduleDate: todayLocalDate } }
+        );
       }
     }
   } catch (error) {
     console.error("Error in processTasks:", error);
+  } finally {
+    await releaseLock(lock);
+    isTaskSchedulerRunning = false;
   }
 }
 
 // Initialize cron jobs
 export const initializeTaskSchedulerCron = () => {
-  // Hourly cron job - runs every hour at minute 0 to check all companies' midnight in their respective timezones
   cron.schedule(
     "*/30 * * * *",
     () => {
@@ -446,5 +278,5 @@ export const initializeTaskSchedulerCron = () => {
       scheduled: true,
     }
   );
-  console.log("Task scheduler cron job initialized to run every hour and check all companies' timezones");
+  console.log("Task scheduler cron job initialized to run every 30 minutes and check all companies' timezones");
 };
