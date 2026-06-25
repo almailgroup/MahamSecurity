@@ -1,6 +1,18 @@
 import { z } from "zod";
 import { Request } from "express";
 
+/*
+ * Legacy annual leave settings validator (annualPaidLeave, annualCompOffsLeave, annualFloaterLeave).
+ * Routes disabled — leave balances are managed via company leave policy per guard.
+ */
+export const leaveSettingValidator = (_req: Request) =>
+  z.object({
+    annualPaidLeave: z.number().optional(),
+    annualCompOffsLeave: z.number().optional(),
+    annualFloaterLeave: z.number().optional(),
+  });
+
+/*
 export const leaveSettingValidator = (req: Request) =>
   z.object({
     annualPaidLeave: z
@@ -27,6 +39,7 @@ export const leaveSettingValidator = (req: Request) =>
       .min(0, req.t("validation.annualFloaterLeave_min"))
       .max(365, req.t("validation.annualFloaterLeave_max")),
   });
+*/
 
 export default {
   leaveSettingValidator,

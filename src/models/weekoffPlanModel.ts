@@ -1,3 +1,8 @@
+/**
+ * @deprecated WeekoffPlan is retired. Recurring week-offs are stored on Guard.weekOffDays
+ * (0 = Sunday … 6 = Saturday). Do not use this collection for new features.
+ */
+/*
 import mongoose, { model, Schema } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
 
@@ -32,3 +37,6 @@ export const WeekoffPlan = model<weekoffPlanModelDoc>(
   AppStatic.modelConstants.WeekoffPlanModel,
   weekoffPlanSchema
 );
+*/
+
+export {};

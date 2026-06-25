@@ -25,9 +25,12 @@ export const acquireLock = async (lockKey: string, ttlMs = 10000) => {
 };
 
 // Helper function to release the lock
-export const releaseLock = async (lock: any) => {
+export const releaseLock = async (lock: unknown) => {
+    if (!lock || typeof lock === "string") {
+        return;
+    }
     try {
-        await redlock.release(lock);
+        await redlock.release(lock as Parameters<typeof redlock.release>[0]);
     } catch (e) {
         console.error("Failed to release Redlock", e);
     }

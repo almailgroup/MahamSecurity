@@ -1,24 +1,31 @@
 import { z } from "zod";
 import { Request } from "express";
 import { UserPayload } from "../../interface/user";
-import { UserType } from "../../enum";
+import { LeaveDurationType, LeaveStatus, UserType } from "../../enum";
 import { isEmpty } from "lodash";
 import mongoose from "mongoose";
 import { objectIdValidator } from "../common/commonValidator";
+
+const leaveDurationTypeValues = Object.values(LeaveDurationType).filter(
+  (value): value is LeaveDurationType => typeof value === "number"
+);
+
+const isLeaveDurationType = (value: number): value is LeaveDurationType =>
+  leaveDurationTypeValues.includes(value as LeaveDurationType);
+
+const approveLeaveStatusValues = [
+  LeaveStatus.PENDING,
+  LeaveStatus.APPROVED,
+  LeaveStatus.REJECTED,
+] as const;
+
+const bulkApproveLeaveStatusValues = [LeaveStatus.APPROVED, LeaveStatus.REJECTED] as const;
 
 export const leaveValidator = (req: Request) =>
   z.object({
     _id: z.string().optional(),
     guardId: z.string().optional(),
-    leaveType: z.preprocess(
-      val => val === "" ? undefined : Number(val),
-      z.number({
-        required_error: req.t("validation.leaveType_required"),
-        invalid_type_error: req.t("validation.leaveType_invalid")
-      })
-        .int(req.t("validation.leaveType_invalid"))
-        .positive(req.t("validation.leaveType_positive"))
-    ),
+    companyLeaveTypeId: objectIdValidator(req, "companyLeaveTypeId"),
     leaveDate: z.array(
       z.object({
         date: z.string().optional(),
@@ -36,7 +43,7 @@ export const leaveValidator = (req: Request) =>
               message: req.t("validation.date_required")
             });
           }
-          if (!item.durationType || ![1, 2, 3].includes(item.durationType)) {
+          if (!item.durationType || !isLeaveDurationType(item.durationType)) {
             errors.push({
               path: ["durationType"],
               message: req.t("validation.durationType_invalid")
@@ -75,6 +82,13 @@ export const leaveValidator = (req: Request) =>
     )
   }).superRefine((data, ctx) => {
     const { userType } = req.user as UserPayload;
+    if (data._id && userType !== UserType.GUARD) {
+      ctx.addIssue({
+        path: ["_id"],
+        code: z.ZodIssueCode.custom,
+        message: req.t("leave.Only_guard_can_edit_leave"),
+      });
+    }
     if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType) && !isEmpty(data.guardId) && !mongoose.Types.ObjectId.isValid(data.guardId)) {
       ctx.addIssue({
         path: ["guardId"],
@@ -87,6 +101,31 @@ export const leaveValidator = (req: Request) =>
         path: ["guardId"],
         code: z.ZodIssueCode.custom,
         message: req.t("validation.guardId_required")
+      });
+    }
+
+    const { attachments, removeAttachments } = req.body as {
+      attachments?: unknown;
+      removeAttachments?: unknown;
+    };
+
+    if (attachments !== undefined && attachments !== null && !Array.isArray(attachments)) {
+      ctx.addIssue({
+        path: ["attachments"],
+        code: z.ZodIssueCode.custom,
+        message: req.t("leave.attachments_must_be_array"),
+      });
+    }
+
+    if (
+      removeAttachments !== undefined &&
+      removeAttachments !== null &&
+      !Array.isArray(removeAttachments)
+    ) {
+      ctx.addIssue({
+        path: ["removeAttachments"],
+        code: z.ZodIssueCode.custom,
+        message: req.t("leave.remove_attachments_must_be_array"),
       });
     }
   });
@@ -107,14 +146,15 @@ export const approveLeaveValidator = (req: Request) =>
         invalid_type_error: req.t("validation.status_invalid")
       })
         .int(req.t("validation.status_invalid"))
-        .refine(val => [1, 2, 3].includes(val), {
+        .refine((val): val is (typeof approveLeaveStatusValues)[number] =>
+          approveLeaveStatusValues.includes(val as (typeof approveLeaveStatusValues)[number]), {
           message: req.t("validation.status_invalid")
         })
     ),
 
     rejectionReason: z.string().optional()
   }).superRefine((data, ctx) => {
-    if (data.status === 3) { // 3 = REJECTED
+    if (data.status === LeaveStatus.REJECTED) {
       if (!data.rejectionReason || data.rejectionReason.trim().length === 0) {
         ctx.addIssue({
           path: ["rejectionReason"],
@@ -131,6 +171,35 @@ export const approveLeaveValidator = (req: Request) =>
     }
   });
 
+export const leaveEditValidator = (req: Request) =>
+  z.object({
+    companyLeaveTypeId: objectIdValidator(req, "companyLeaveTypeId", true).optional(),
+    leaveDate: z
+      .array(
+        z.object({
+          date: z.string(),
+          durationType: z
+            .number()
+            .int()
+            .refine(isLeaveDurationType, req.t("validation.durationType_invalid")),
+        })
+      )
+      .min(1, req.t("validation.required")),
+    reason: z.string().min(2).max(300).optional(),
+  });
+
+export const leaveCancelValidator = (req: Request) =>
+  z.object({}).superRefine((_data, ctx) => {
+    const leaveId = req.params.leaveId; 
+    if (!leaveId || !mongoose.Types.ObjectId.isValid(leaveId)) {
+      ctx.addIssue({
+        path: ["leaveId"],
+        code: z.ZodIssueCode.custom,
+        message: req.t("validation.leaveId_invalid"),
+      });
+    }
+  });
+
 export const bulkApproveLeaveValidator = (req: Request) =>
   z.object({
     leaves: z.array(z.object({
@@ -143,7 +212,8 @@ export const bulkApproveLeaveValidator = (req: Request) =>
         .number({ required_error: req.t("validation.status_required") })
         .int()
         .int(req.t("validation.status_invalid"))
-        .refine(val => [2, 3].includes(val), {
+        .refine((val): val is (typeof bulkApproveLeaveStatusValues)[number] =>
+          bulkApproveLeaveStatusValues.includes(val as (typeof bulkApproveLeaveStatusValues)[number]), {
           message: req.t("validation.status_invalid"),
         }),
 
@@ -151,7 +221,7 @@ export const bulkApproveLeaveValidator = (req: Request) =>
     }), { required_error: req.t("leave.Leaves_required") }).min(1, req.t("validation.leave_array_required"))
   }).superRefine((data, ctx) => {
     data.leaves.forEach((leave, index) => {
-      if (leave.status === 3 && (!leave.rejectionReason || leave.rejectionReason.trim().length < 2)) {
+      if (leave.status === LeaveStatus.REJECTED && (!leave.rejectionReason || leave.rejectionReason.trim().length < 2)) {
         ctx.addIssue({
           path: ["leaves", index, "rejectionReason"],
           code: z.ZodIssueCode.custom,
@@ -164,5 +234,7 @@ export const bulkApproveLeaveValidator = (req: Request) =>
 export default {
   leaveValidator,
   approveLeaveValidator,
+  leaveEditValidator,
+  leaveCancelValidator,
   bulkApproveLeaveValidator
 };

@@ -11,7 +11,7 @@ import {
   getCompanyId,
 } from "../../utils/helper/userHelper";
 import { Types } from "mongoose";
-import { LeaveStatus, UserType, SalaryStatus, SettingType, LeaveDurationType, LeaveType, ManualEntryActionType, AttendanceRejectionActionType } from "../../utils/enum";
+import { LeaveStatus, UserType, SalaryStatus, SettingType, LeaveDurationType, LeaveType, ManualEntryActionType, AttendanceRejectionActionType, ManualEntryRequestStatus, AttendanceApprovalStatus } from "../../utils/enum";
 import { throwError } from "../../utils/handler/errorHandler";
 import { PayrollSetting } from "../../models/payrollSettingModel";
 import { PayrollHistory } from "../../models/payrollHistoryModel";
@@ -28,6 +28,8 @@ import { Company } from "../../models/companyModel";
 import { User } from "../../models/userModel";
 import { toWords } from "number-to-words";
 import { Leave } from "../../models/leaveModel";
+import { ManualEntryRequest } from "../../models/manualEntryRequestModel";
+import { AttendanceApproval } from "../../models/attendanceApprovalModel";
 import { CompnaySetting } from "../../models/SettingModel";
 import { Salary } from "../../models/salaryModel";
 import {
@@ -37,6 +39,7 @@ import {
 } from "../../utils/helper/payrollHelper";
 import { sendPayslip } from "../../email";
 import { isAttendanceSessionCountable } from "../../utils/helper/attendanceApprovalStatusHelper";
+import { markSalaryAttendanceUpdateForAttendance } from "../../services/attendanceSalaryGuardService";
 
 // Get Dashboard summury data
 const getPayrollDashboardSummary = async (req: Request, res: Response) => {
@@ -1174,6 +1177,47 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
         });
         continue;
       }
+
+      const pendingManualEntry = await ManualEntryRequest.findOne({
+        guardId: guard._id,
+        companyId,
+        status: ManualEntryRequestStatus.PENDING,
+        isDeleted: 0,
+        date: {
+          $gte: selectedMonthStart,
+          $lte: selectedMonthEnd,
+        },
+      });
+
+      if (pendingManualEntry) {
+        results.push({
+          guardId: guard._id,
+          name: guardName,
+          error: req.t("payroll.manual_entry_pending_error"),
+        });
+        continue;
+      }
+
+      const pendingAttendanceApproval = await AttendanceApproval.findOne({
+        guardId: guard._id,
+        companyId,
+        isDeleted: 0,
+        actualTime: {
+          $gte: selectedMonthStart,
+          $lte: selectedMonthEnd,
+        },
+        companyStatus: AttendanceApprovalStatus.PENDING
+      });
+
+      if (pendingAttendanceApproval) {
+        results.push({
+          guardId: guard._id,
+          name: guardName,
+          error: req.t("payroll.attendance_approval_pending_error"),
+        });
+        continue;
+      }
+
       validGuards.push({ guard, guardDetails: guardModel });
     }
 
@@ -1817,7 +1861,9 @@ const updateSalaryForAttendance = async (attendance: any) => {
     const currentMonth = moment().month() + 1;
     const currentYear = moment().year();
 
-    // Don't update if leave is in current month
+    await markSalaryAttendanceUpdateForAttendance(attendance.userId, attendance.checkIn);
+
+    // Current month: flag only — full recalculation runs at payroll release.
     if (attendanceMonth === currentMonth && attendanceYear === currentYear) {
       return;
     }

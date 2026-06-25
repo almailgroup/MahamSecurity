@@ -1,4 +1,7 @@
-/** Normalize week-off day numbers: unique integers 0–6 only, sorted ascending. */
+/**
+ * Normalize week-off day numbers: unique integers 0–6 only, sorted ascending.
+ * 0 = Sunday … 6 = Saturday (moment.js convention). Stored on Guard.weekOffDays.
+ */
 export function normalizeWeekOffDays(input: unknown): number[] {
   if (!Array.isArray(input)) {
     return [];

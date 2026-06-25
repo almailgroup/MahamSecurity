@@ -2,9 +2,12 @@ import { DailyAttendance } from "../../models/dailyAttendanceModel";
 import {
     DailyAttendanceStatus,
     DailyAttendanceType,
+    LeaveApprovalStatus,
     LeaveDurationType,
     LeaveStatus,
+    LeaveType,
     ManualEntryActionType,
+    UserType,
 } from "../../utils/enum";
 import moment from "moment-timezone";
 import { Scheduling } from "../../models/schedulingModel";
@@ -23,6 +26,115 @@ import {
 } from "./attendanceDateHelper";
 import { Guard } from "../../models/guardModel";
 import { User } from "../../models/userModel";
+
+export const approvedLeaveMatchQuery = (
+    guardId: mongoose.Types.ObjectId | string,
+    startOfDay: Date,
+    endOfDay: Date
+) => ({
+    userId: guardId,
+    leaveDate: {
+        $elemMatch: {
+            date: { $gte: startOfDay, $lte: endOfDay },
+        },
+    },
+    isDeleted: 0,
+    isCancelled: { $ne: true },
+    $or: [
+        { companyStatus: LeaveApprovalStatus.APPROVED },
+        {
+            companyStatus: { $exists: false },
+            status: LeaveStatus.APPROVED,
+        },
+    ],
+});
+
+export const getLeaveDayEntryForDate = (
+    leave: { leaveDate?: Array<{ date: Date; durationType: number }> },
+    date: Date,
+    zone: string
+) => {
+    const targetDate = moment.tz(moment(date).valueOf(), zone).format("YYYY-MM-DD");
+    return (leave.leaveDate ?? []).find(
+        (entry) => moment.tz(moment(entry.date).valueOf(), zone).format("YYYY-MM-DD") === targetDate
+    );
+};
+
+export const buildDailyAttendanceLeaveFields = (
+    leave: { _id: mongoose.Types.ObjectId; leaveType?: LeaveType | number | null },
+    leaveDayEntry?: { durationType: number } | null
+) => {
+    const durationType = leaveDayEntry?.durationType as LeaveDurationType | undefined;
+    return {
+        hasLeaveApplied: true,
+        leaveDurationType: durationType ?? null,
+        leaveType: (leave.leaveType as LeaveType) ?? null,
+        leaveId: leave._id,
+        notes:
+            durationType === LeaveDurationType.FIRST_HALF
+                ? "First Half Leave"
+                : durationType === LeaveDurationType.SECOND_HALF
+                  ? "Second Half Leave"
+                  : durationType === LeaveDurationType.FULL_DAY
+                    ? "Full Day Leave"
+                    : "Full Day Leave",
+    };
+};
+
+export const findApprovedLeaveForGuardDate = async (
+    guardId: mongoose.Types.ObjectId | string,
+    startOfDay: Date,
+    endOfDay: Date
+) =>
+    Leave.findOne(approvedLeaveMatchQuery(guardId, startOfDay, endOfDay)).lean();
+
+/** Sync leave fields on existing daily attendance rows when company-approved leave exists. */
+export const syncApprovedLeaveOnDailyAttendance = async (
+    companyUserId: mongoose.Types.ObjectId | string,
+    zone: string,
+    fromDate: Date,
+    toDate: Date
+) => {
+    const guards = await User.find({
+        companyId: companyUserId,
+        userType: UserType.GUARD,
+        isDeleted: 0,
+    }).select("_id");
+
+    for (const guard of guards) {
+        const attendanceRows = await DailyAttendance.find({
+            guardId: guard._id,
+            companyId: companyUserId,
+            date: { $gte: fromDate, $lte: toDate },
+            isDeleted: 0,
+        }).select("date hasLeaveApplied status");
+
+        for (const row of attendanceRows) {
+            const startOfDay = moment.tz(moment(row.date).valueOf(), zone).startOf("day").toDate();
+            const endOfDay = moment.tz(moment(row.date).valueOf(), zone).endOf("day").toDate();
+            const leave = await findApprovedLeaveForGuardDate(guard._id, startOfDay, endOfDay);
+            if (!leave) continue;
+
+            const leaveDayEntry = getLeaveDayEntryForDate(leave, row.date, zone);
+            const leaveFields = buildDailyAttendanceLeaveFields(leave, leaveDayEntry);
+
+            if (row.hasLeaveApplied && row.status === DailyAttendanceStatus.LEAVE) {
+                continue;
+            }
+
+            await DailyAttendance.updateOne(
+                { _id: row._id },
+                {
+                    $set: {
+                        status: DailyAttendanceStatus.LEAVE,
+                        autoAttendanceStatus: DailyAttendanceStatus.LEAVE,
+                        ...leaveFields,
+                    },
+                }
+            );
+        }
+    }
+};
 
 /** `guardId` is the guard User id (same as `Guard.user`). */
 async function isDailyDateAllowedForJoin(
@@ -58,16 +170,7 @@ export const getAutoAttendanceStatus = async (
             isDeleted: 0,
         }),
         // AvailabilitySetting.findOne({ user: companyId }),
-        Leave.findOne({
-            userId: guardId,
-            leaveDate: {
-                $elemMatch: {
-                    date: { $gte: startOfDay, $lte: endOfDay },
-                },
-            },
-            status: LeaveStatus.APPROVED,
-            isDeleted: 0,
-        }),
+        Leave.findOne(approvedLeaveMatchQuery(guardId, startOfDay, endOfDay)),
         Scheduling.findOne({
             guardId,
             fromDate: { $lte: startOfDay },
@@ -208,7 +311,11 @@ export const updateDailyAttendanceForLeave = async (
     startDate: Date,
     endDate: Date,
     isApproved: boolean,
-    durationType: LeaveDurationType
+    durationType: LeaveDurationType,
+    options?: {
+        hasLeaveApplied?: boolean;
+        leaveType?: LeaveType | null;
+    }
 ) => {
     const guardUser = await User.findOne({ _id: new mongoose.Types.ObjectId(String(guardId)) })
         .select("companyId")
@@ -241,6 +348,9 @@ export const updateDailyAttendanceForLeave = async (
         type: DailyAttendanceType.MANUAL,
         leaveId: isApproved ? leaveId : null,
         scheduleId: scheduling?._id ?? null,
+        hasLeaveApplied: isApproved ? (options?.hasLeaveApplied ?? true) : false,
+        leaveDurationType: isApproved ? durationType : null,
+        leaveType: isApproved ? (options?.leaveType ?? null) : null,
         notes:
             durationType === LeaveDurationType.FIRST_HALF
                 ? "First Half Leave"
