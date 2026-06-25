@@ -447,7 +447,13 @@ export const buildComplainAssignmentLookupStages = (): PipelineStage[] => [
                                     },
                                 },
                             ],
-                            default: null,
+                            default: {
+                                $cond: {
+                                    if: { $eq: ["$reviewStatus", ComplainReviewStatus.ESCALATED] },
+                                    then: "Company",
+                                    else: null,
+                                },
+                            },
                         },
                     },
                     else: {
