@@ -1052,6 +1052,82 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
       .utc()
       .toDate();
 
+    // 1. Fetch all eligible guards in the company for the selected month/year
+    const eligibleGuardsList = await User.find({
+      companyId,
+      userType: UserType.GUARD,
+      $or: [{ deletedAt: null }, { deletedAt: { $gte: selectedMonthStart } }],
+    }).lean();
+
+    const eligibleGuards: any[] = [];
+    for (const guard of eligibleGuardsList) {
+      const guardModel = await Guard.findOne({ user: guard._id }).lean();
+      if (guardModel && guardModel.joinDate) {
+        const joinDate = new Date(guardModel.joinDate);
+        const deletedAt = guard.deletedAt ? new Date(guard.deletedAt) : null;
+        if (joinDate <= selectedMonthEnd && !(deletedAt && deletedAt < joinDate)) {
+          eligibleGuards.push(guard);
+        }
+      }
+    }
+
+    // 2. Fetch existing Salary records for the eligible guards
+    const salaries = await Salary.find({
+      guard: { $in: eligibleGuards.map((g) => g._id) },
+      company: companyId,
+      month,
+      year,
+      isDeleted: 0,
+    }).lean();
+
+    let needsRecalculation = false;
+
+    // Check if number of salary records is less than the eligible guards count
+    if (salaries.length < eligibleGuards.length) {
+      needsRecalculation = true;
+    }
+
+    if (!needsRecalculation) {
+      for (const guard of eligibleGuards) {
+        const salary = salaries.find((s) => s.guard.toString() === guard._id.toString());
+        if (!salary) {
+          needsRecalculation = true;
+          break;
+        }
+
+        // Check if any update flags are true
+        if (
+          salary.isBonusUpdate ||
+          salary.isPenaltyUpdate ||
+          salary.isLeaveUpdate ||
+          salary.isAttendanceUpdate ||
+          salary.isSalaryUpdate
+        ) {
+          needsRecalculation = true;
+          break;
+        }
+
+        // Check if guard has a deletedAt date and the salary record's lastUpdatedDate is earlier than deletedAt
+        if (guard.deletedAt) {
+          const deletedAtDate = new Date(guard.deletedAt);
+          const lastUpdated = salary.lastUpdatedDate ? new Date(salary.lastUpdatedDate) : new Date(0);
+          if (lastUpdated < deletedAtDate) {
+            needsRecalculation = true;
+            break;
+          }
+        }
+      }
+    }
+
+    if (needsRecalculation) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "recalculation_required",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
     const guards = await User.find({
       _id: { $in: guardIds },
       userType: UserType.GUARD,
@@ -1063,13 +1139,6 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
       throwError("Invalid GuardId's", StatusCodes.INTERNAL_SERVER_ERROR);
     }
 
-    const companySetting = await CompnaySetting.findOne({
-      companyId,
-      type: SettingType.ADTTENDANCEDAY,
-      isDeleted: 0,
-    }).lean();
-
-    const requiredDays = companySetting?.days ?? 0;
     const validGuards: { guard: any; guardDetails: any }[] = [];
 
     for (const guard of guards) {
@@ -1082,18 +1151,6 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
 
       // Skip if joined after month end or deleted before joining
       if (joinDate > selectedMonthEnd || (deletedAt && deletedAt < joinDate)) continue;
-
-      const effectiveStart = joinDate > selectedMonthStart ? joinDate : selectedMonthStart;
-      const effectiveEnd = deletedAt && deletedAt < selectedMonthEnd ? deletedAt : selectedMonthEnd;
-
-      const workedDays = Math.ceil(
-        (effectiveEnd.getTime() - effectiveStart.getTime()) / (1000 * 60 * 60 * 24)
-      );
-
-      const isEligible =
-        guard.isDeleted === 0 || (guard.isDeleted === 1 && workedDays >= requiredDays);
-
-      if (!isEligible) continue;
 
       const pendingLeave = await Leave.findOne({
         userId: guard._id,
@@ -1117,17 +1174,6 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
         });
         continue;
       }
-
-      const payrollSetting = await PayrollSetting.findOne({
-        guard: guard._id,
-        company: companyId,
-      }).lean();
-
-      if (!payrollSetting) {
-        results.push({ guardId: guard._id, name: guardName, error: req.t("payroll.not_found") });
-        continue;
-      }
-
       validGuards.push({ guard, guardDetails: guardModel });
     }
 
@@ -1853,15 +1899,6 @@ const calculateSalaryForGuards = async (req: Request, res: Response) => {
       return throwError("salary.Invalid_month_or_year", StatusCodes.BAD_REQUEST);
     }
 
-    if (!guardIdsRaw || !Array.isArray(guardIdsRaw)) {
-      const companyGuards = await User.find({
-        companyId: new Types.ObjectId(companyId),
-        userType: UserType.GUARD,
-        isDeleted: 0,
-      }).select("_id").lean();
-      guardIdsRaw = companyGuards.map((g) => g._id);
-    }
-
     const selectedMonthStart = moment()
       .year(year)
       .month(month - 1)
@@ -1877,12 +1914,21 @@ const calculateSalaryForGuards = async (req: Request, res: Response) => {
       .month(month - 1)
       .daysInMonth();
 
-    // Fetch active guards belonging to the company
+    if (!guardIdsRaw || !Array.isArray(guardIdsRaw)) {
+      const companyGuards = await User.find({
+        companyId: new Types.ObjectId(companyId),
+        userType: UserType.GUARD,
+        $or: [{ isDeleted: 0 }, { isDeleted: 1, deletedAt: { $gte: selectedMonthStart } }],
+      }).select("_id").lean();
+      guardIdsRaw = companyGuards.map((g) => g._id);
+    }
+
+    // Fetch active or deleted guards belonging to the company
     const guards = await User.find({
       _id: { $in: guardIdsRaw },
       companyId: new Types.ObjectId(companyId),
       userType: UserType.GUARD,
-      isDeleted: 0,
+      $or: [{ isDeleted: 0 }, { isDeleted: 1, deletedAt: { $gte: selectedMonthStart } }],
     }).lean();
 
     const results: any[] = [];
@@ -1928,13 +1974,39 @@ const calculateSalaryForGuards = async (req: Request, res: Response) => {
           continue;
         }
 
-        let activeDays = totalDaysInMonth;
-        let calculateFromDate = selectedMonthStart;
+        const deletedAt = guard.deletedAt ? new Date(guard.deletedAt) : null;
+        if (deletedAt && deletedAt < selectedMonthStart) {
+          results.push({
+            guardId: guard._id,
+            status: "SKIPPED",
+            message: req.t("payroll.joining_date_in_future"),
+          });
+          continue;
+        }
+        if (deletedAt && deletedAt < joinDate) {
+          results.push({
+            guardId: guard._id,
+            status: "SKIPPED",
+            message: req.t("payroll.joining_date_in_future"),
+          });
+          continue;
+        }
 
-        if (joinDate >= selectedMonthStart && joinDate <= selectedMonthEnd) {
+        let calculateFromDate = selectedMonthStart;
+        if (joinDate > selectedMonthStart) {
           calculateFromDate = joinDate;
-          const joinDay = moment(joinDate).date();
-          activeDays = totalDaysInMonth - joinDay + 1;
+        }
+
+        let calculateToDate = selectedMonthEnd;
+        if (deletedAt && deletedAt < selectedMonthEnd) {
+          calculateToDate = deletedAt;
+        }
+
+        const startDay = moment(calculateFromDate).startOf("day");
+        const endDay = moment(calculateToDate).startOf("day");
+        let activeDays = endDay.diff(startDay, "days") + 1;
+        if (activeDays < 0) {
+          activeDays = 0;
         }
 
         // Fetch payroll settings selection logic
@@ -1979,7 +2051,7 @@ const calculateSalaryForGuards = async (req: Request, res: Response) => {
         const dailyAttendances = await DailyAttendance.find({
           guardId: guard._id,
           companyId: new Types.ObjectId(companyId),
-          date: { $gte: calculateFromDate, $lte: selectedMonthEnd },
+          date: { $gte: calculateFromDate, $lte: calculateToDate },
           isDeleted: 0,
         }).lean();
 
@@ -2087,6 +2159,13 @@ const calculateSalaryForGuards = async (req: Request, res: Response) => {
           status: salaryRecord?.status ?? SalaryStatus.PENDING,
           isSalaryGiven: salaryRecord?.isSalaryGiven ?? false,
           isEmailSent: salaryRecord?.isEmailSent ?? false,
+          isUpdateOnce: false,
+          isBonusUpdate: false,
+          isPenaltyUpdate: false,
+          isLeaveUpdate: false,
+          isAttendanceUpdate: false,
+          isSalaryUpdate: false,
+          lastUpdatedDate: new Date(),
           isDeleted: 0,
         };
 
