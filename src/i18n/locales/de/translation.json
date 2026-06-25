@@ -60,7 +60,8 @@
     "account_deleted_request": "Deine Anfrage zur Kontolöschung wurde erfolgreich eingereicht.",
     "site_not_found": "Standort nicht gefunden.",
     "supervisor_not_found": "Supervisor nicht gefunden.",
-    "account_delete_request_updated_successfully": "Anfrage zur Kontolöschung erfolgreich aktualisiert"
+    "account_delete_request_updated_successfully": "Anfrage zur Kontolöschung erfolgreich aktualisiert.",
+    "account_delete_request_deleted": "Anfrage zur Kontolöschung erfolgreich gelöscht."
   },
   "common": {
     "mobile": "Handy",
@@ -98,6 +99,9 @@
     "account_delete_request_not_found": "Anfrage zur Kontolöschung nicht gefunden",
     "reject_reason_required": "Ablehnungsgrund ist erforderlich",
     "company_already_approved_cannot_change": "Das Unternehmen hat diese Anfrage bereits genehmigt. Der Standort darf keine Maßnahmen mehr ergreifen.",
+    "account_delete_request_already_deleted": "Die Anfrage zur Kontolöschung wurde bereits gelöscht.",
+    "you_are_not_authorized_to_delete_this_request": "Sie sind nicht berechtigt, diese Anfrage zu löschen.",
+    "company_already_acted_cannot_delete_request": "Das Unternehmen hat bereits Maßnahmen zu dieser Anfrage ergriffen. Sie können sie jetzt nicht mehr löschen.",
     "you_are_not_authorized": "Sie sind nicht berechtigt"
   },
   "validation": {

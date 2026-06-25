@@ -76,7 +76,8 @@
     "user_not_login_web": "इस उपयोगकर्ता ने वेब के माध्यम से लॉग इन नहीं किया है",
     "account_deleted": "आपका खाता हटा दिया गया है",
     "account_deleted_request": "आपका खाता हटाने का अनुरोध सफलतापूर्वक सबमिट कर दिया गया है।",
-    "account_delete_request_updated_successfully": "अकाउंट हटाने का अनुरोध सफलतापूर्वक अपडेट कर दिया गया है।"
+    "account_delete_request_updated_successfully": "अकाउंट हटाने का अनुरोध सफलतापूर्वक अपडेट कर दिया गया है।",
+    "account_delete_request_deleted": "अकाउंट हटाने का अनुरोध सफलतापूर्वक हटा दिया गया है।"
   },
   "common": {
     "mobile": "गतिमान",
@@ -115,6 +116,9 @@
     "account_delete_request_not_found": "खाता हटाने का अनुरोध नहीं मिला",
     "reject_reason_required": "अस्वीकृति का कारण आवश्यक है",
     "company_already_approved_cannot_change": "कंपनी ने इस अनुरोध को पहले ही स्वीकृत कर दिया है। साइट को अब कार्रवाई करने की अनुमति नहीं है।",
+    "account_delete_request_already_deleted": "खाता हटाने का अनुरोध पहले ही हटा दिया गया है।",
+    "you_are_not_authorized_to_delete_this_request": "आपको यह अनुरोध हटाने का अधिकार नहीं है।",
+    "company_already_acted_cannot_delete_request": "कंपनी ने इस अनुरोध पर पहले ही कार्रवाई कर ली है। आप अब इसे हटा नहीं सकते।",
     "you_are_not_authorized": "आप अधिकृत नहीं हैं"
   },
   "validation": {

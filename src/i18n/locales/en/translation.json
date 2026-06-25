@@ -76,7 +76,8 @@
     "user_not_login_web": "This user has not logged in through the web",
     "account_deleted": "Your account has been deleted",
     "account_deleted_request": "Your account deletion request has been submitted successfully.",
-    "account_delete_request_updated_successfully": "account delete request updated successfully"
+    "account_delete_request_updated_successfully": "Account delete request updated successfully.",
+    "account_delete_request_deleted": "Account delete request deleted successfully."
   },
   "common": {
     "mobile": "mobile",
@@ -115,6 +116,9 @@
     "account_delete_request_not_found": "Account delete request not found",
     "reject_reason_required": "Reject reason is required",
     "company_already_approved_cannot_change": "Company has already approved this request. Site action is no longer allowed.",
+    "account_delete_request_already_deleted": "Account delete request has already been deleted.",
+    "you_are_not_authorized_to_delete_this_request": "You are not authorized to delete this request.",
+    "company_already_acted_cannot_delete_request": "Company has already taken action on this request. You cannot delete it now.",
     "you_are_not_authorized": "You are not authorized"
   },
   "validation": {

@@ -76,7 +76,8 @@
     "user_not_login_web": "هذا المستخدم لم يسجل الدخول عبر الويب",
     "account_deleted": "تم حذف حسابك",
     "account_deleted_request": "تم تقديم طلب حذف حسابك بنجاح.",
-    "account_delete_request_updated_successfully": "تم تحديث طلب حذف الحساب بنجاح"
+    "account_delete_request_updated_successfully": "تم تحديث طلب حذف الحساب بنجاح.",
+    "account_delete_request_deleted": "تم حذف طلب حذف الحساب بنجاح."
   },
   "common": {
     "mobile": "هاتف",
@@ -115,6 +116,9 @@
     "account_delete_request_not_found": "لم يتم العثور على طلب حذف الحساب",
     "reject_reason_required": "سبب الرفض مطلوب",
     "company_already_approved_cannot_change": "وافقت الشركة بالفعل على هذا الطلب. لم يعد يُسمح للموقع باتخاذ أي إجراء.",
+    "account_delete_request_already_deleted": "تم حذف طلب حذف الحساب مسبقاً.",
+    "you_are_not_authorized_to_delete_this_request": "غير مصرح لك بحذف هذا الطلب.",
+    "company_already_acted_cannot_delete_request": "اتخذت الشركة إجراءً بالفعل على هذا الطلب. لا يمكنك حذفه الآن.",
     "you_are_not_authorized": "أنت غير مخول"
   },
   "validation": {

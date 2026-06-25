@@ -464,92 +464,90 @@ async function getAccountDeleteRequestList(req: Request, res: Response) {
         const skip = page && limit ? (page - 1) * limit : 0;
         const search = (req.query.search as string)?.trim();
 
-        // Build base match filter
+        const companyId: any = await getCompanyId(req);
+
         const matchFilter: any = {};
 
-        if (userType === UserType.COMPANY) {
-            matchFilter.companyId = new mongoose.Types.ObjectId(userId.toString());
-        } else if (userType === UserType.SITES) {
-            matchFilter.siteId = new mongoose.Types.ObjectId(userId.toString());
-        } else {
-            return throwError("error.you_are_not_authorized", StatusCodes.FORBIDDEN);
+        switch (userType) {
+            case UserType.COMPANY:
+            case UserType.SUPERVISOR:
+                matchFilter.companyId = companyId;
+                break;
+
+            case UserType.SITES:
+                matchFilter.siteId = userId;
+                break;
+
+            case UserType.GUARD:
+                matchFilter.userId = userId;
+                break;
+
+            default:
+                return throwError(
+                    "error.you_are_not_authorized",
+                    StatusCodes.FORBIDDEN
+                );
         }
 
-        const pipeline: any[] = [
-            { $match: matchFilter },
-            {
-                $lookup: {
-                    from: "users",
-                    localField: "userId",
-                    foreignField: "_id",
-                    as: "userInfo",
-                    pipeline: [{ $project: { name: 1, _id: 1 } }],
-                },
-            },
-            { $unwind: { path: "$userInfo", preserveNullAndEmptyArrays: false } },
-            {
-                $lookup: {
-                    from: "users",
-                    localField: "siteId",
-                    foreignField: "_id",
-                    as: "siteInfo",
-                    pipeline: [{ $project: { name: 1, _id: 1 } }],
-                },
-            },
-            { $unwind: { path: "$siteInfo", preserveNullAndEmptyArrays: true } },
-            // Search by guard name or site name
-            ...(search
-                ? [{
-                    $match: {
-                        $or: [
-                            { "userInfo.name": { $regex: search, $options: "i" } },
-                            { "siteInfo.name": { $regex: search, $options: "i" } },
-                        ],
-                    },
-                }]
-                : []),
-            {
-                $facet: {
-                    data: [
-                        { $sort: { createdAt: -1 } },
-                        ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
-                        {
-                            $project: {
-                                _id: 1,
-                                userId: 1,
-                                name: "$userInfo.name",
-                                siteId: 1,
-                                siteName: "$siteInfo.name",
-                                status: 1,
-                                companyStatus: 1,
-                                companyRejectReason: 1,
-                                siteStatus: 1,
-                                siteRejectReason: 1,
-                                createdAt: 1,
-                                canSiteAct: {
-                                    $cond: {
-                                        if: { $ifNull: ["$companyId", false] },
-                                        then: { $eq: ["$companyStatus", 3] }, // REJECTED = 3
-                                        else: true,
-                                    },
-                                },
-                            },
-                        },
-                    ],
-                    total: [{ $count: "count" }],
-                },
-            },
-        ];
+        let query = AccountDeleteRequest.find(matchFilter)
+            .populate({
+                path: "userId",
+                select: "name",
+                match: search
+                    ? { name: { $regex: search, $options: "i" } }
+                    : {},
+            })
+            .populate({
+                path: "siteId",
+                select: "name",
+                match: search
+                    ? { name: { $regex: search, $options: "i" } }
+                    : {},
+            })
+            .sort({ createdAt: -1 });
 
-        const result = await AccountDeleteRequest.aggregate(pipeline);
-        const data = result[0]?.data || [];
-        const total = result[0]?.total[0]?.count || 0;
+        if (page && limit) {
+            query = query.skip(skip).limit(limit);
+        }
 
-        return await preparePaginationResponse(StatusCodes.OK, req, res, data, {
-            total,
-            page: page || 1,
-            limit: limit || total,
-        });
+        let data: any = await query;
+
+        // Search hoy to populate match null return kare etle remove kari devana
+        if (search) {
+            data = data.filter(
+                (item: any) => item.userId || item.siteId
+            );
+        }
+
+        const response = data.map((item: any) => ({
+            _id: item._id,
+            userId: item.userId?._id,
+            name: item.userId?.name || "",
+            siteId: item.siteId?._id,
+            siteName: item.siteId?.name || "",
+            status: item.status,
+            companyStatus: item.companyStatus,
+            companyRejectReason: item.companyRejectReason,
+            siteStatus: item.siteStatus,
+            siteRejectReason: item.siteRejectReason,
+            createdAt: item.createdAt,
+            canSiteAct: item.companyId
+                ? item.companyStatus === 3
+                : true,
+        }));
+
+        const total = await AccountDeleteRequest.countDocuments(matchFilter);
+
+        return await preparePaginationResponse(StatusCodes.OK,
+            req,
+            res,
+            response,
+            {
+                total: search ? response.length : total,
+                page: page || 1,
+                limit: limit || total,
+            }
+        );
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -564,6 +562,7 @@ async function accountDeleteRequestApprovalReject(req: Request, res: Response) {
     try {
         const { _id: userId, userType } = req.user as UserPayload;
         const { requestId, status, rejectReason } = req.body;
+        const companyId: any = await getCompanyId(req);
 
         const accountDeleteRequest = await AccountDeleteRequest.findById(requestId);
 
@@ -575,25 +574,21 @@ async function accountDeleteRequestApprovalReject(req: Request, res: Response) {
             return throwError("error.reject_reason_required", StatusCodes.BAD_REQUEST);
         }
 
-        const isCompanyActor = accountDeleteRequest.companyId?.toString() === userId.toString();
-        const isSiteActor = accountDeleteRequest.siteId?.toString() === userId.toString();
+        let isCompanyActor = false;
+        let isSiteActor = false;
 
-        if (!isCompanyActor && !isSiteActor) {
+        if (userType === UserType.COMPANY || userType === UserType.SUPERVISOR) {
+            isCompanyActor = accountDeleteRequest.companyId?.toString() === companyId.toString();
+        } else if (userType === UserType.SITES) {
+            isSiteActor = accountDeleteRequest.siteId?.toString() === userId.toString();
+        } else {
             return throwError("error.you_are_not_authorized", StatusCodes.FORBIDDEN);
         }
 
         // ── SITE ACTION RULES ────────────────────────────────────────────────
         if (isSiteActor) {
-            const companyAlreadyActed =
-                accountDeleteRequest.companyId &&
-                accountDeleteRequest.companyStatus !== AccountDeleteRequestStatus.PENDING;
-
-            if (companyAlreadyActed) {
-                // Company approved → site cannot act anymore
-                if (accountDeleteRequest.companyStatus === AccountDeleteRequestStatus.APPROVED) {
-                    return throwError("error.company_already_approved_cannot_change", StatusCodes.BAD_REQUEST);
-                }
-                // Company rejected → site CAN act (fall through)
+            if (accountDeleteRequest.companyId && accountDeleteRequest.companyStatus !== AccountDeleteRequestStatus.PENDING) {
+                return throwError( "error.company_already_acted_cannot_change", StatusCodes.BAD_REQUEST );
             }
 
             accountDeleteRequest.siteStatus = status;
@@ -689,6 +684,59 @@ async function accountDeleteRequestApprovalReject(req: Request, res: Response) {
     }
 }
 
+async function deleteAccountRequest(req: Request, res: Response) {
+    try {
+        const { _id: userId, userType } = req.user as UserPayload;
+        const { requestId } = req.body;
+
+        // Only Guard can delete request
+        if (userType !== UserType.GUARD) {
+            return throwError( "error.you_are_not_authorized", StatusCodes.FORBIDDEN );
+        }
+
+        const accountDeleteRequest = await AccountDeleteRequest.findOne({ _id: requestId, userId: userId, isDeleted: 0 });
+
+        if (!accountDeleteRequest) {
+            return throwError("error.account_delete_request_already_deleted", StatusCodes.BAD_REQUEST);
+        }
+
+        if (accountDeleteRequest.isDeleted === 1) {
+            return throwError(
+                "error.account_delete_request_already_deleted",
+                StatusCodes.BAD_REQUEST
+            );
+        }
+
+        // Guard can delete only own request
+        if (accountDeleteRequest.userId.toString() !== userId.toString()) {
+            return throwError("error.you_are_not_authorized_to_delete_this_request", StatusCodes.FORBIDDEN);
+        }
+
+        // Company/Supervisor has already taken action
+        if (
+            accountDeleteRequest.companyStatus !==
+            AccountDeleteRequestStatus.PENDING
+        ) {
+            return throwError(
+                "error.company_already_acted_cannot_delete_request",
+                StatusCodes.BAD_REQUEST
+            );
+        }
+
+        accountDeleteRequest.isDeleted = 1;
+        await accountDeleteRequest.save();
+
+        return await prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            "user.account_delete_request_deleted"
+        );
+    } catch (error: any) {
+        return await prepareErrorResponse(req, res, error?.message || "error.internal_server_error", error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR);
+    }
+}
+
 function validateTokenData(
     tokenType: number,
     requestType: number,
@@ -719,4 +767,5 @@ export default {
     accountDeleteRequest,
     accountDeleteRequestApprovalReject,
     getAccountDeleteRequestList,
+    deleteAccountRequest
 };

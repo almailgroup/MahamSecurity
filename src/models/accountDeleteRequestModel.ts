@@ -14,7 +14,7 @@ export interface AccountDeleteRequestDoc {
     siteRejectReason?: string | null;
 
     status: number;
-
+    isDeleted: number;
     createdAt?: Date;
     updatedAt?: Date;
 }
@@ -63,6 +63,10 @@ const accountDeleteRequestSchema = new Schema<AccountDeleteRequestDoc>(
             type: Number,
             enum: AccountDeleteRequestStatus,
             default: AccountDeleteRequestStatus.PENDING,
+        },
+        isDeleted: {
+            type: Number,
+            default: 0, // 0: not deleted, 1: deleted
         },
     },
     { timestamps: true }

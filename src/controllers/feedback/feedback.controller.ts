@@ -108,27 +108,71 @@ export const createAndUpdateFeedback = async (req: Request, res: Response) => {
 // GET All FEEDBACKS
 export const getFeedbacks = async (req: Request, res: Response) => {
     try {
-        const page = parseInt(req.query.page as string);
+        const { _id: userId, userType: loginUserType } = req.user as UserPayload;
+
+        const page  = parseInt(req.query.page  as string);
         const limit = parseInt(req.query.limit as string);
-        const skip = page && limit ? (page - 1) * limit : 0;
-        const search = req.query.search as string;
-        const userType : any  = req.query.userType;
+        const skip  = page && limit ? (page - 1) * limit : 0;
+        const search         = (req.query.search   as string)?.trim();
+        const userTypeFilter = req.query.userType as string; // optional filter by createdByType
 
-        const query: any = {
-            isDeleted: 0,
-        };
+        // ── Build scope filter based on who is logged in ──────────────────────
+        const scopeFilter: any = { isDeleted: 0 };
 
-        // createdByType match
-        if (userType) {
-            query.createdByType = Number(userType);
+        if (loginUserType === UserType.ADMIN || loginUserType === UserType.SUB_ADMIN) {
+            // Admin/SubAdmin see everything — no extra scope filter
+        } else if (loginUserType === UserType.COMPANY) {
+            const siteIds  = await User.find({ companyId: userId, userType: UserType.SITES, isDeleted: 0 }).distinct("_id");
+            const guardIds = await Guard.find({ companyId: new mongoose.Types.ObjectId(userId.toString()) }).distinct("user");
+            scopeFilter.$or = [
+                { companyId: new mongoose.Types.ObjectId(userId.toString()) },
+                { siteId:    { $in: siteIds } },
+                { guardId:   { $in: guardIds } },
+            ];
+        } else if (loginUserType === UserType.SUPERVISOR) {
+            const companyId = await getCompanyId(req);
+            const siteIds  = await User.find({ companyId, userType: UserType.SITES, isDeleted: 0 }).distinct("_id");
+            const guardIds = await Guard.find({ companyId: new mongoose.Types.ObjectId(companyId.toString()) }).distinct("user");
+            scopeFilter.$or = [
+                { companyId: new mongoose.Types.ObjectId(companyId.toString()) },
+                { siteId:    { $in: siteIds } },
+                { guardId:   { $in: guardIds } },
+            ];
+        } else if (loginUserType === UserType.SITES) {
+            const guardIds = await Guard.find({ siteId: new mongoose.Types.ObjectId(userId.toString()) }).distinct("user");
+            scopeFilter.$or = [
+                { siteId:  new mongoose.Types.ObjectId(userId.toString()) },
+                { guardId: { $in: guardIds } },
+            ];
+        } else if (loginUserType === UserType.GUARD) {
+            scopeFilter.guardId = new mongoose.Types.ObjectId(userId.toString());
         }
 
+        // ── Optional createdByType filter — must stay inside the scope $or ─────
+        // If both scope $or and userTypeFilter are present, wrap in $and so
+        // createdByType doesn't bypass the scope restriction.
+        if (userTypeFilter) {
+            const typeCondition = { createdByType: Number(userTypeFilter) };
+            if (scopeFilter.$or) {
+                // Combine: (scope $or) AND (createdByType = X)
+                scopeFilter.$and = [
+                    { $or: scopeFilter.$or },
+                    typeCondition,
+                ];
+                delete scopeFilter.$or;
+            } else {
+                scopeFilter.createdByType = Number(userTypeFilter);
+            }
+        }
+
+        // ── Optional title search ─────────────────────────────────────────────
         if (search) {
-            query.title = { $regex: search, $options: "i" };
+            scopeFilter.title = { $regex: search, $options: "i" };
         }
 
+        // ── Query ─────────────────────────────────────────────────────────────
         const [feedbacks, total] = await Promise.all([
-            Feedback.find(query)
+            Feedback.find(scopeFilter)
                 .populate({ path: "siteId",    select: "name companyName" })
                 .populate({ path: "companyId", select: "name companyName" })
                 .populate({ path: "guardId",   select: "name" })
@@ -138,21 +182,21 @@ export const getFeedbacks = async (req: Request, res: Response) => {
                 .sort({ createdAt: -1 })
                 .collation({ locale: "en", strength: 2 })
                 .lean(),
-            Feedback.countDocuments(query),
+            Feedback.countDocuments(scopeFilter),
         ]);
 
         // Extract names from populated fields
         const formattedFeedbacks = feedbacks.map((feedback: any) => ({
             ...feedback,
-            siteName:    (feedback.siteId as any)?.name || (feedback.siteId as any)?.companyName || null,
+            siteName:    (feedback.siteId    as any)?.name || (feedback.siteId    as any)?.companyName || null,
             companyName: (feedback.companyId as any)?.name || (feedback.companyId as any)?.companyName || null,
-            guardName:   (feedback.guardId as any)?.name || null,
-            adminName:   (feedback.adminId as any)?.name || null,
+            guardName:   (feedback.guardId   as any)?.name || null,
+            adminName:   (feedback.adminId   as any)?.name || null,
         }));
 
         const meta = {
             total,
-            page: page || 1,
+            page:  page  || 1,
             limit: limit || total,
         };
 
