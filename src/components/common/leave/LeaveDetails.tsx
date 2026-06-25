@@ -29,6 +29,10 @@ import {
     getLeaveDisplayLabel,
     getAppliedByName,
     getAppliedByTypeLabel,
+    getLeaveSiteActionTooltip,
+    getLeaveCompanyActionTooltip,
+    getLeaveCancelledByTooltip,
+    isLeaveCancelledRow,
     canCancelLeave,
     isLeaveCompanyPending,
 } from "@/helpers/leaveApprovalStatusHelper";
@@ -90,7 +94,7 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
             case LeaveStatus.REJECTED:
                 return "bg-red-100 text-red-800 border-red-200";
             case LeaveStatus.CANCELLED:
-                return "bg-red-100 text-red-800 border-red-200";
+                return "bg-gray-100 text-gray-800 border-gray-200 dark:bg-white/10 dark:text-white dark:border-white/20";
             default:
                 return "bg-gray-100 text-gray-800 border-gray-200";
         }
@@ -335,23 +339,42 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
                                     </div>
                                     <div className="font-medium text-lg leading-relaxed">
                                         {(() => {
+                                            const cancelled = isLeaveCancelledRow(leaveData);
                                             const { siteStatus, companyStatus } = getLeaveApprovalActorStatus(leaveData);
+                                            const cancelledByTooltip = getLeaveCancelledByTooltip(leaveData, t);
                                             return (
                                                 <div className="flex flex-col gap-2">
                                                     <Badge className={`${getBadgeClass(leaveData?.status)} text-sm`}>
-                                                        {leaveData?.isCancelled || leaveData?.status === LeaveStatus.CANCELLED
+                                                        {cancelled
                                                             ? t("leave.cancelled")
                                                             : getLeaveStatusLabel(companyStatus)}
                                                     </Badge>
                                                     <div className="text-sm text-muted-foreground space-y-1">
                                                         <p>
                                                             {t("attendance.approval_site_status")}:{" "}
-                                                            {getActorStatusLabel(siteStatus, t)}
+                                                            {cancelled
+                                                                ? t("leave.cancelled")
+                                                                : getActorStatusLabel(siteStatus, t)}
                                                         </p>
+                                                        {!cancelled && getLeaveSiteActionTooltip(leaveData, t) ? (
+                                                            <p className="text-xs">
+                                                                {getLeaveSiteActionTooltip(leaveData, t)}
+                                                            </p>
+                                                        ) : null}
                                                         <p>
                                                             {t("attendance.approval_company_status")}:{" "}
-                                                            {getActorStatusLabel(companyStatus, t)}
+                                                            {cancelled
+                                                                ? t("leave.cancelled")
+                                                                : getActorStatusLabel(companyStatus, t)}
                                                         </p>
+                                                        {!cancelled && getLeaveCompanyActionTooltip(leaveData, t) ? (
+                                                            <p className="text-xs">
+                                                                {getLeaveCompanyActionTooltip(leaveData, t)}
+                                                            </p>
+                                                        ) : null}
+                                                        {cancelledByTooltip ? (
+                                                            <p className="text-xs">{cancelledByTooltip}</p>
+                                                        ) : null}
                                                     </div>
                                                 </div>
                                             );

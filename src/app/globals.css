@@ -251,6 +251,10 @@ div:where(.swal2-container) div:where(.swal2-popup) {
   --datepicker-accent-hover: hsl(var(--primary) / 0.88);
 }
 
+.react-datepicker-popper-elevated {
+  z-index: 9999 !important;
+}
+
 .react-datepicker__header {
   @apply bg-muted/30 border-border dark:bg-primary/40 dark:border-transparent;
 }

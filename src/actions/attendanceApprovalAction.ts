@@ -17,6 +17,12 @@ export interface AttendanceApprovalGuard {
     profileImage?: string | null;
 }
 
+export interface ApprovalActionByUser {
+    _id?: string;
+    name?: string;
+    userType?: number;
+}
+
 export interface ShiftActionConflictItem {
     approvalRequestId: string;
     requestLabel: string;
@@ -85,9 +91,12 @@ export interface AttendanceApprovalPayload {
     minutesDeviation: number;
     siteApprovedBy?: string | null;
     siteApprovedAt?: string | null;
+    siteApprovedByUser?: ApprovalActionByUser | null;
     companyApprovedBy?: string | null;
     companyApprovedAt?: string | null;
+    companyApprovedByUser?: ApprovalActionByUser | null;
     rejectedBy?: string | null;
+    rejectedByUser?: ApprovalActionByUser | null;
     rejectionReason?: string | null;
     rejectionActionType?: number | null;
     penaltyAmount?: number | null;

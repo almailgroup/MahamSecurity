@@ -2,7 +2,7 @@
 import { Button } from "@/components/ui/button";
 import DatePickerRange from "@/components/ui/DatePicker";
 import { Check, EyeIcon, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect, useRef } from "react";
 import { useQuery } from "react-query";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
@@ -13,7 +13,7 @@ import {
     TableTruncatedCell,
 } from "../tables/TableTruncatedCell";
 import { Badge } from "@/components/ui/badge";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { attendanceApprovalList, AttendanceApprovalPayload } from "@/actions/attendanceApprovalAction";
@@ -35,8 +35,12 @@ import {
     getActorStatusLabel,
     getActorStatusVariant,
     getApprovalActorStatus,
+    getAttendanceSiteActionTooltip,
+    getAttendanceCompanyActionTooltip,
 } from "@/helpers/attendanceApprovalStatusHelper";
+import ApprovalActorStatusBadge from "@/components/common/approval/ApprovalActorStatusBadge";
 const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
+    const searchParams = useSearchParams();
     const [searchText, setSearchText] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
@@ -45,9 +49,13 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
     const [openApproveModal, setOpenApproveModal] = useState(false);
     const [editData, setEditData] = useState<AttendanceApprovalPayload | null>(null);
     const [approveData, setApproveData] = useState<AttendanceApprovalPayload | null>(null);
+    const statusFromUrl = searchParams?.get("status")?.trim();
+    const siteStatusFromUrl = searchParams?.get("siteStatus")?.trim();
+    const companyStatusFromUrl = searchParams?.get("companyStatus")?.trim();
     const [filterOption, setFilterOption] = useState("all");
     const [siteFilterOption, setSiteFilterOption] = useState("all");
     const [companyFilterOption, setCompanyFilterOption] = useState("all");
+    const urlFiltersApplied = useRef(false);
     const [startDate, setStartDate] = useState<Date | null>(null);
     const [endDate, setEndDate] = useState<Date | null>(null);
     const router = useRouter();
@@ -56,6 +64,44 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
     const { permissions } = permissionProvider();
     const companyTimezone = adminData?.attendanceTimezone ?? "";
     const isCompanyView = [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData?.userType);
+
+    const resolveSiteStatusFilter = () => {
+        if (isCompanyView && siteFilterOption !== "all") return siteFilterOption;
+        if (!isCompanyView && filterOption !== "all") return filterOption;
+        return undefined;
+    };
+
+    const resolveCompanyStatusFilter = () => {
+        if (isCompanyView && filterOption !== "all") return filterOption;
+        if (!isCompanyView && companyFilterOption !== "all") return companyFilterOption;
+        return undefined;
+    };
+
+    useEffect(() => {
+        if (!adminData?.userType || urlFiltersApplied.current) return;
+        if (!statusFromUrl && !siteStatusFromUrl && !companyStatusFromUrl) return;
+
+        urlFiltersApplied.current = true;
+
+        if (isCompanyView) {
+            if (siteStatusFromUrl) setSiteFilterOption(siteStatusFromUrl);
+            setFilterOption(companyStatusFromUrl || statusFromUrl || "all");
+            return;
+        }
+
+        setFilterOption(siteStatusFromUrl || statusFromUrl || "all");
+        if (companyStatusFromUrl) {
+            setCompanyFilterOption(companyStatusFromUrl);
+        } else if (statusFromUrl && adminData.userType === UserType.SITES) {
+            setCompanyFilterOption(statusFromUrl);
+        }
+    }, [
+        adminData?.userType,
+        isCompanyView,
+        statusFromUrl,
+        siteStatusFromUrl,
+        companyStatusFromUrl,
+    ]);
 
     const handleSetStartDate = (date: Date | null) => {
         setStartDate(date);
@@ -83,14 +129,14 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
             [currentPage, limit, searchText, filterOption, siteFilterOption, companyFilterOption, startDate, endDate]
         ),
         async () => {
+            const siteStatus = resolveSiteStatusFilter();
+            const companyStatus = resolveCompanyStatusFilter();
             const response = await attendanceApprovalList({
                 page: currentPage,
                 limit,
-                status: filterOption === "all" ? undefined : filterOption,
-                siteStatus:
-                    isCompanyView && siteFilterOption !== "all" ? siteFilterOption : undefined,
-                companyStatus:
-                    !isCompanyView && companyFilterOption !== "all" ? companyFilterOption : undefined,
+                status: isCompanyView ? companyStatus : siteStatus,
+                siteStatus: isCompanyView ? siteStatus : undefined,
+                companyStatus: !isCompanyView ? companyStatus : undefined,
                 search: searchText.trim() || undefined,
                 fromDate: startDate
                     ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD")
@@ -281,9 +327,11 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
 
                 return (
                     <div className="space-y-1">
-                        <Badge variant={getActorStatusVariant(siteStatus) as any}>
-                            {getActorStatusLabel(siteStatus, t)}
-                        </Badge>
+                        <ApprovalActorStatusBadge
+                            status={siteStatus}
+                            tooltip={getAttendanceSiteActionTooltip(row.original, t)}
+                            t={t}
+                        />
                         {siteActionLabel && (
                             <p className="text-xs text-muted-foreground break-words">{siteActionLabel}</p>
                         )}
@@ -297,9 +345,11 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
             cell: ({ row }) => {
                 const { companyStatus } = getApprovalActorStatus(row.original);
                 return (
-                    <Badge variant={getActorStatusVariant(companyStatus) as any}>
-                        {getActorStatusLabel(companyStatus, t)}
-                    </Badge>
+                    <ApprovalActorStatusBadge
+                        status={companyStatus}
+                        tooltip={getAttendanceCompanyActionTooltip(row.original, t)}
+                        t={t}
+                    />
                 );
             },
         },
@@ -370,6 +420,7 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
     }
 
     return (
+        <TooltipProvider>
         <>
             <DataTable
                 columns={columns}
@@ -449,6 +500,7 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
                 />
             )}
         </>
+        </TooltipProvider>
     );
 };
 

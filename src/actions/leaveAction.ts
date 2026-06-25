@@ -15,6 +15,13 @@ export interface User {
     _id: string;
     name: string;
     email: string;
+    userType?: number;
+}
+
+export interface LeaveActionByUser {
+    _id: string;
+    name: string;
+    userType?: number;
 }
 
 export interface LeaveDate {
@@ -35,9 +42,16 @@ export interface LeavePayload {
     status: number;
     siteStatus?: number;
     companyStatus?: number;
+    siteActionBy?: LeaveActionByUser | null;
+    siteActionAt?: string;
+    companyActionBy?: LeaveActionByUser | null;
+    companyActionAt?: string;
     siteRejectionReason?: string;
     companyRejectionReason?: string;
     isCancelled?: boolean;
+    cancelledBy?: LeaveActionByUser | null;
+    cancelledAt?: string;
+    cancelledByType?: number;
     appliedBy?: User;
     appliedByType?: number;
     approvedBy?: User;
@@ -55,6 +69,8 @@ export interface leaveListPayload {
     limit?: number;
     search?: string;
     status?: string;
+    siteStatus?: string;
+    companyStatus?: string;
     startDate?: Date | string;
     endDate?: Date | string;
     leaveType?: string;
@@ -83,6 +99,8 @@ export interface siteLeaveListPayload {
     limit?: number;
     search?: string;
     status?: string;
+    siteStatus?: string;
+    companyStatus?: string;
     startDate?: Date | string;
     endDate?: Date | string;
     leaveType?: string;

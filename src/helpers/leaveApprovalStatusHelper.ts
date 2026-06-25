@@ -5,6 +5,37 @@ import { isLeaveWithinCancellationWindow } from "@/helpers/leaveCancellationDate
 const isLeaveCancelledRow = (row: Pick<LeavePayload, "status" | "isCancelled">) =>
     Boolean(row.isCancelled) || row.status === LeaveStatus.CANCELLED;
 
+export { isLeaveCancelledRow };
+
+export function getLeaveCancelledBadgeLabel(t: (key: string) => string) {
+    return t("leave.cancelled");
+}
+
+export function getLeaveCancelledBadgeVariant() {
+    return "lightSecondary";
+}
+
+export function getLeaveCancelledByName(
+    row: Pick<LeavePayload, "cancelledBy">
+): string | null {
+    const name = row.cancelledBy?.name?.trim();
+    return name || null;
+}
+
+export function getLeaveCancelledByTooltip(
+    row: Pick<LeavePayload, "isCancelled" | "status" | "cancelledBy" | "cancelledByType">,
+    t: (key: string, options?: Record<string, string>) => string
+): string | null {
+    if (!isLeaveCancelledRow(row)) return null;
+
+    const name = getLeaveCancelledByName(row);
+    if (name) {
+        return t("leave.cancelled_by", { name });
+    }
+
+    return null;
+}
+
 export function getLeaveApprovalActorStatus(
     row: Pick<LeavePayload, "siteStatus" | "companyStatus" | "status">
 ) {
@@ -154,4 +185,69 @@ export function getAppliedByTypeLabel(
 export function getAppliedByName(row: Pick<LeavePayload, "appliedBy">): string {
     const name = row.appliedBy?.name?.trim();
     return name || "-";
+}
+
+export function getLeaveSiteApproverName(
+    row: Pick<LeavePayload, "siteStatus" | "siteActionBy">
+): string | null {
+    if (
+        row.siteActionBy?.userType === UserType.SITES &&
+        row.siteActionBy?.name &&
+        row.siteStatus !== AttendanceApprovalStatus.PENDING
+    ) {
+        return row.siteActionBy.name.trim();
+    }
+    return null;
+}
+
+export function getLeaveSiteActionTooltip(
+    row: Pick<LeavePayload, "siteStatus" | "siteActionBy" | "isCancelled" | "status">,
+    t: (key: string, options?: Record<string, string>) => string
+): string | null {
+    if (isLeaveCancelledRow(row)) return null;
+
+    const siteName = getLeaveSiteApproverName(row);
+    if (!siteName) return null;
+
+    if (row.siteStatus === AttendanceApprovalStatus.APPROVED) {
+        return t("leave.approved_by_site", { name: siteName });
+    }
+    if (row.siteStatus === AttendanceApprovalStatus.REJECTED) {
+        return t("leave.rejected_by_site", { name: siteName });
+    }
+    return null;
+}
+
+const isCompanySideUserType = (userType?: number) =>
+    userType === UserType.COMPANY || userType === UserType.SUPERVISOR;
+
+export function getLeaveCompanyApproverName(
+    row: Pick<LeavePayload, "companyStatus" | "companyActionBy">
+): string | null {
+    if (
+        isCompanySideUserType(row.companyActionBy?.userType) &&
+        row.companyActionBy?.name &&
+        row.companyStatus !== AttendanceApprovalStatus.PENDING
+    ) {
+        return row.companyActionBy.name.trim();
+    }
+    return null;
+}
+
+export function getLeaveCompanyActionTooltip(
+    row: Pick<LeavePayload, "companyStatus" | "companyActionBy" | "isCancelled" | "status">,
+    t: (key: string, options?: Record<string, string>) => string
+): string | null {
+    if (isLeaveCancelledRow(row)) return null;
+
+    const companyName = getLeaveCompanyApproverName(row);
+    if (!companyName) return null;
+
+    if (row.companyStatus === AttendanceApprovalStatus.APPROVED) {
+        return t("leave.approved_by_company", { name: companyName });
+    }
+    if (row.companyStatus === AttendanceApprovalStatus.REJECTED) {
+        return t("leave.rejected_by_company", { name: companyName });
+    }
+    return null;
 }

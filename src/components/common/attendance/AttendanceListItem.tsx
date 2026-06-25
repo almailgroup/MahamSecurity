@@ -22,6 +22,7 @@ import { useQueryClient } from "react-query";
 import {
   AttendanceApprovalStatus,
   AttendanceRejectionActionType,
+  DailyAttendanceStatus,
   ManualEntryActionType,
   ManualEntryRequestStatus,
   ManualEntrySource,
@@ -458,6 +459,62 @@ const renderDayFinalActionChip = (
 
   return renderRecordApprovalBadge(finalBadge, "final", t);
 };
+
+const BADGE_STATUSES = new Set([
+  DailyAttendanceStatus.ABSENT,
+  DailyAttendanceStatus.LEAVE,
+  DailyAttendanceStatus.HOLIDAY,
+  DailyAttendanceStatus.CMP_NOT_AVAILABLE,
+]);
+
+/** Prefer explicit day status; align with dashboard absent/on-leave counts. */
+function resolveAttendanceBadgeStatus(
+  data: AttendanceData,
+  timezone?: string
+): number | null {
+  const { status, autoAttendanceStatus, attendances } = data;
+  const hasSessions = (attendances?.length ?? 0) > 0;
+
+  if (status === DailyAttendanceStatus.PRESENT) {
+    return null;
+  }
+  if (status === DailyAttendanceStatus.ABSENT) {
+    if (hasSessions) {
+      return null;
+    }
+    return DailyAttendanceStatus.ABSENT;
+  }
+  if (status === DailyAttendanceStatus.LEAVE) {
+    return DailyAttendanceStatus.LEAVE;
+  }
+  if (status === DailyAttendanceStatus.HOLIDAY) {
+    return DailyAttendanceStatus.HOLIDAY;
+  }
+  if (
+    status === DailyAttendanceStatus.CMP_NOT_AVAILABLE ||
+    autoAttendanceStatus === DailyAttendanceStatus.CMP_NOT_AVAILABLE
+  ) {
+    return DailyAttendanceStatus.CMP_NOT_AVAILABLE;
+  }
+  if (status === DailyAttendanceStatus.SCHEDULED && !hasSessions) {
+    const startTime = data.shifting?.startTime;
+    const tz = timezone || moment.tz.guess();
+    if (!startTime) {
+      return DailyAttendanceStatus.ABSENT;
+    }
+    const [hh, mm] = startTime.split(":").map(Number);
+    const shiftStart = moment.tz(data.date, tz).startOf("day").hour(hh).minute(mm).second(0);
+    if (moment.tz(tz).isSameOrAfter(shiftStart)) {
+      return DailyAttendanceStatus.ABSENT;
+    }
+    return null;
+  }
+  if (BADGE_STATUSES.has(autoAttendanceStatus) && status !== DailyAttendanceStatus.SCHEDULED) {
+    return autoAttendanceStatus;
+  }
+
+  return null;
+}
 
 const AttendanceDayBadges = ({
   attendanceData,
@@ -1103,7 +1160,9 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
     );
   };
 
-  const statusInfo = getStatusInfo(attendanceData.autoAttendanceStatus);
+  const attendanceTimezone = adminData?.attendanceTimezone;
+  const badgeStatus = resolveAttendanceBadgeStatus(attendanceData, attendanceTimezone);
+  const statusInfo = badgeStatus != null ? getStatusInfo(badgeStatus) : null;
   const effectiveHours = formatMinutesAsHoursAndMinutes(attendanceData.effectiveMinutes, lng);
   const grossHours = formatMinutesAsHoursAndMinutes(attendanceData.grossMinutes, lng);
   const pendingApprovalCount = collectDayPendingReviewCount(attendanceData, adminData?.userType);
@@ -1235,7 +1294,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
                 moment.locale()
               )}
             </span>
-            {[2, 3, 4, 5].includes(attendanceData?.autoAttendanceStatus) && (
+            {badgeStatus !== null && BADGE_STATUSES.has(badgeStatus) && statusInfo && (
               <span className={`shrink-0 px-2 py-[2px] rounded text-[11px] font-semibold border ${statusInfo.color}`}>
                 {statusInfo.label}
               </span>

@@ -29,6 +29,7 @@ import {
     hasManualEntryActionMismatch,
     resolveManualEntryRequestDisplayStatus,
 } from "@/helpers/manualEntryShiftHelper";
+import { getManualEntryStatusActionTooltip } from "@/helpers/manualEntryStatusHelper";
 import {
     formatManualEntryHistoryActionTaken,
     formatManualEntryHistoryActionTypeLabel,
@@ -44,10 +45,12 @@ import { useQuery, useQueryClient } from "react-query";
 
 const detailFieldClass = "rounded-lg border bg-muted/20 px-4 py-3 space-y-1";
 
-const getStatusLabel = (t: (key: string) => string, row: { status?: number; displayStatus?: number }) =>
-    formatManualEntryRequestStatusLabel(t, resolveManualEntryRequestDisplayStatus(row));
+const getStatusLabel = (
+    t: (key: string) => string,
+    row: { status?: number | null; displayStatus?: number | null }
+) => formatManualEntryRequestStatusLabel(t, resolveManualEntryRequestDisplayStatus(row));
 
-const getStatusVariant = (row: { status?: number; displayStatus?: number }) =>
+const getStatusVariant = (row: { status?: number | null; displayStatus?: number | null }) =>
     getManualEntryStatusBadgeVariant(resolveManualEntryRequestDisplayStatus(row));
 
 export default function ManualEntryDetails({ t, lng = "" }: { t: (key: string) => string; lng?: string }) {
@@ -225,6 +228,11 @@ export default function ManualEntryDetails({ t, lng = "" }: { t: (key: string) =
                                 <Badge variant={getStatusVariant(entryData)}>
                                     {getStatusLabel(t, entryData)}
                                 </Badge>
+                                {getManualEntryStatusActionTooltip(entryData, t) ? (
+                                    <p className="text-xs text-muted-foreground">
+                                        {getManualEntryStatusActionTooltip(entryData, t)}
+                                    </p>
+                                ) : null}
                             </div>
                         </div>
                     </div>
@@ -307,6 +315,11 @@ export default function ManualEntryDetails({ t, lng = "" }: { t: (key: string) =
                                     <Badge variant={getStatusVariant(entryData)}>
                                         {getStatusLabel(t, entryData)}
                                     </Badge>
+                                    {getManualEntryStatusActionTooltip(entryData, t) ? (
+                                        <p className="text-xs text-muted-foreground mt-1">
+                                            {getManualEntryStatusActionTooltip(entryData, t)}
+                                        </p>
+                                    ) : null}
                                 </div>
                             </div>
 
