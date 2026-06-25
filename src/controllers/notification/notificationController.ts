@@ -326,9 +326,7 @@ export const sendNotification = async (data: any) => {
           ? "In Progress"
           : complainData?.status === ComplainStatus.RESOLVED
             ? "Resolved"
-            : complainData?.status === ComplainStatus.CLOSED
-              ? "Closed"
-              : "In Progress";
+            : "In Progress";
 
       const senderName = senderData?.name || "Someone";
       const subject = complainData?.subject || complainData?.complainNumber || "your complaint";
@@ -395,9 +393,7 @@ export const sendNotification = async (data: any) => {
           ? "In Progress"
           : complainData?.status === ComplainStatus.RESOLVED
             ? "Resolved"
-            : complainData?.status === ComplainStatus.CLOSED
-              ? "Closed"
-              : "In Progress";
+            : "In Progress";
 
       const senderName = senderData?.name || "Someone";
       const subject = complainData?.subject || complainData?.complainNumber || "your complaint";

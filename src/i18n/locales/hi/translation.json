@@ -1410,7 +1410,9 @@
     "invalid_assigned_users": "एक या अधिक असाइन किए गए उपयोगकर्ता अमान्य हैं।",
     "Complaint_approved_successfully": "शिकायत सफलतापूर्वक स्वीकृत की गई।",
     "Unauthorized_to_reassign_complaint": "आप इस शिकायत को पुनः असाइन करने के लिए अधिकृत नहीं हैं।",
-    "Complaint_reassigned_successfully": "शिकायत सफलतापूर्वक पुनः असाइन की गई।"
+    "Complaint_reassigned_successfully": "शिकायत सफलतापूर्वक पुनः असाइन की गई।",
+    "Cannot_delete_approved_complaint": "स्वीकृत शिकायत को हटाया नहीं जा सकता।",
+    "Cannot_update_approved_complaint": "स्वीकृत शिकायत को अपडेट नहीं किया जा सकता।"
   },
   "pushToken": {
     "add_push_token_success": "पुश टोकन सफलतापूर्वक जोड़ा गया.",

@@ -18,9 +18,10 @@ import {
     escalateComplainToCeoOrCompany,
     getComplainAssignmentRecipients,
     POST_APPROVAL_COMPLAIN_REVIEW_STATUSES,
+    validateCompanyRoleComplainPermission,
 } from "../utils/helper/complainHelper";
 
-const TERMINAL_STATUSES = [ComplainStatus.RESOLVED, ComplainStatus.CLOSED];
+const TERMINAL_STATUSES = [ComplainStatus.RESOLVED];
 
 const processComplainRemindersAndEscalation = async () => {
     try {
@@ -148,45 +149,48 @@ const processComplainRemindersAndEscalation = async () => {
                 }).select("_id");
 
                 if (ceoRole) {
-                    const ceoUser = await User.findOne({
-                        companyId: new mongoose.Types.ObjectId(companyId),
-                        roleId: ceoRole._id,
-                        userType: UserType.SUPERVISOR,
-                        isDeleted: 0,
-                        isActive: 1
-                    }).select("_id");
+                    const hasPermission = await validateCompanyRoleComplainPermission(ceoRole._id.toString(), companyId);
+                    if (hasPermission) {
+                        const ceoUser = await User.findOne({
+                            companyId: new mongoose.Types.ObjectId(companyId),
+                            roleId: ceoRole._id,
+                            userType: UserType.SUPERVISOR,
+                            isDeleted: 0,
+                            isActive: 1
+                        }).select("_id");
 
-                    if (ceoUser) {
-                        // A CEO now exists — re-assign the complaint from company fallback to CEO role
-                        await complain.updateOne(
-                            { _id: complaintDoc._id },
-                            {
-                                $set: {
-                                    assignType: UserType.SUPERVISOR,
-                                    assignToRoleId: ceoRole._id,
-                                    assignToSiteId: null,
-                                    lastReminderAt: null,
-                                },
-                            }
-                        );
+                        if (ceoUser) {
+                            // A CEO now exists — re-assign the complaint from company fallback to CEO role
+                            await complain.updateOne(
+                                { _id: complaintDoc._id },
+                                {
+                                    $set: {
+                                        assignType: UserType.SUPERVISOR,
+                                        assignToRoleId: ceoRole._id,
+                                        assignToSiteId: null,
+                                        lastReminderAt: null,
+                                    },
+                                }
+                            );
 
-                        await addComplainAuditLog({
-                            complainId: complaintDoc._id,
-                            actionBy: { user: null, userType: null },
-                            actionAssign: { user: ceoRole._id, userType: UserType.SUPERVISOR },
-                            assignToRoleId: ceoRole._id,
-                            fromStatus: ComplainReviewStatus.ESCALATED,
-                            toStatus: ComplainReviewStatus.ESCALATED,
-                            action: ComplainHistoryAction.ESCALATED,
-                            assignmentNotes: `Complaint re-assigned to CEO role after CEO user was added to company.`,
-                        });
+                            await addComplainAuditLog({
+                                complainId: complaintDoc._id,
+                                actionBy: { user: null, userType: null },
+                                actionAssign: { user: ceoRole._id, userType: UserType.SUPERVISOR },
+                                assignToRoleId: ceoRole._id,
+                                fromStatus: ComplainReviewStatus.ESCALATED,
+                                toStatus: ComplainReviewStatus.ESCALATED,
+                                action: ComplainHistoryAction.ESCALATED,
+                                assignmentNotes: `Complaint re-assigned to CEO role after CEO user was added to company.`,
+                            });
 
-                        await sendNotification({
-                            senderId: companyId,
-                            recipientId: ceoUser._id.toString(),
-                            notificationType: NotificationType.COMPLAIN_ESCALATED,
-                            complainId: complaintDoc._id.toString(),
-                        });
+                            await sendNotification({
+                                senderId: companyId,
+                                recipientId: ceoUser._id.toString(),
+                                notificationType: NotificationType.COMPLAIN_ESCALATED,
+                                complainId: complaintDoc._id.toString(),
+                            });
+                        }
                     }
                 }
             }

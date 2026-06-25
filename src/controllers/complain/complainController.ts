@@ -386,7 +386,7 @@ export const getComplain = async (req: Request, res: Response) => {
 
 export const updateComplain = async (req: Request, res: Response) => {
     try {
-        const { complainId, subject, description, complainDocument, removecomplainDocument } = req.body;
+        const { complainId, subject, description, complainDocument, removecomplainDocument, assignToRoleId } = req.body;
         const { _id: userId, userType } = req.user as UserPayload;
 
         const existingComplain = await complain.findOne({ _id: complainId, isDeleted: 0 });
@@ -402,16 +402,39 @@ export const updateComplain = async (req: Request, res: Response) => {
             return await prepareErrorResponse(req, res, "complain.Unauthorized_to_update_complaint", StatusCodes.FORBIDDEN);
         }
 
-        if (
-            existingComplain.status === ComplainStatus.RESOLVED ||
-            existingComplain.status === ComplainStatus.CLOSED
-        ) {
+        if (existingComplain.status === ComplainStatus.RESOLVED) {
             return await prepareErrorResponse(req, res, "complain.Cannot_update_resolved_complaint", StatusCodes.BAD_REQUEST);
         }
 
-        const updateData: Record<string, string> = {};
+        const reviewStatus = existingComplain.reviewStatus ?? ComplainReviewStatus.PENDING_REVIEW;
+        if (reviewStatus !== ComplainReviewStatus.PENDING_REVIEW) {
+            return await prepareErrorResponse(req, res, "complain.Cannot_update_approved_complaint", StatusCodes.BAD_REQUEST);
+        }
+
+        const updateData: Record<string, any> = {};
         if (subject) updateData.subject = subject.trim();
         if (description) updateData.description = description.trim();
+        if (assignToRoleId) {
+            if (!mongoose.Types.ObjectId.isValid(assignToRoleId)) {
+                return await prepareErrorResponse(
+                    req,
+                    res,
+                    "complain.invalid_target_role",
+                    StatusCodes.BAD_REQUEST
+                );
+            }
+            const companyId = await resolveComplainCompanyId(existingComplain as any);
+            if (!companyId) {
+                return await prepareErrorResponse(
+                    req,
+                    res,
+                    "complain.company_not_found",
+                    StatusCodes.BAD_REQUEST
+                );
+            }
+            await validateComplainTargetRole(assignToRoleId, companyId);
+            updateData.targetRoleId = assignToRoleId;
+        }
         await complain.findByIdAndUpdate(complainId, { $set: updateData });
 
         if (Array.isArray(complainDocument)) {
@@ -477,11 +500,13 @@ export const deleteComplain = async (req: Request, res: Response) => {
             return await prepareErrorResponse(req, res, "complain.Unauthorized_to_delete_complaint", StatusCodes.FORBIDDEN);
         }
 
-        if (
-            existingComplain.status === ComplainStatus.RESOLVED ||
-            existingComplain.status === ComplainStatus.CLOSED
-        ) {
+        if (existingComplain.status === ComplainStatus.RESOLVED) {
             return await prepareErrorResponse(req, res, "complain.Cannot_delete_resolved_complaint", StatusCodes.BAD_REQUEST);
+        }
+
+        const reviewStatus = existingComplain.reviewStatus ?? ComplainReviewStatus.PENDING_REVIEW;
+        if (reviewStatus !== ComplainReviewStatus.PENDING_REVIEW) {
+            return await prepareErrorResponse(req, res, "complain.Cannot_delete_approved_complaint", StatusCodes.BAD_REQUEST);
         }
 
         await addComplainAuditLog({
@@ -530,10 +555,8 @@ export const statusUpdateComplain = async (req: Request, res: Response) => {
         const previousStatus = existingComplain.status;
         const becomesResolved =
             previousStatus !== ComplainStatus.RESOLVED && newStatus === ComplainStatus.RESOLVED;
-        const becomesClosed =
-            previousStatus !== ComplainStatus.CLOSED && newStatus === ComplainStatus.CLOSED;
 
-        if (becomesResolved || becomesClosed) {
+        if (becomesResolved) {
             updateData.resolvedAt = new Date();
             updateData.resolvedBy = userId;
         }
@@ -555,8 +578,7 @@ export const statusUpdateComplain = async (req: Request, res: Response) => {
         const statusChanged = newStatus !== prev;
 
         let historyAction = ComplainHistoryAction.STATUS_CHANGED;
-        if (becomesClosed) historyAction = ComplainHistoryAction.CLOSED;
-        else if (hasReplyActivity && statusChanged) historyAction = ComplainHistoryAction.REPLY_AND_STATUS_CHANGED;
+        if (hasReplyActivity && statusChanged) historyAction = ComplainHistoryAction.REPLY_AND_STATUS_CHANGED;
         else if (hasReplyActivity) historyAction = ComplainHistoryAction.REPLY_ADDED;
 
         if (hasReplyActivity || statusChanged) {

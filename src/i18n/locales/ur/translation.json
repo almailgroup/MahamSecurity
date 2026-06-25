@@ -1408,7 +1408,9 @@
     "invalid_assigned_users": "ایک یا زیادہ تفویض شدہ صارفین غلط ہیں۔",
     "Complaint_approved_successfully": "شکایت کامیابی سے منظور ہو گئی۔",
     "Unauthorized_to_reassign_complaint": "آپ اس شکایت کو دوبارہ تفویض کرنے کے مجاز نہیں ہیں۔",
-    "Complaint_reassigned_successfully": "شکایت کامیابی سے دوبارہ تفویض ہو گئی۔"
+    "Complaint_reassigned_successfully": "شکایت کامیابی سے دوبارہ تفویض ہو گئی۔",
+    "Cannot_delete_approved_complaint": "منظور شدہ شکایت کو حذف نہیں کیا جا سکتا۔",
+    "Cannot_update_approved_complaint": "منظور شدہ شکایت کو اپ ڈیٹ نہیں کیا جا سکتا۔"
   },
   "pushToken": {
     "add_push_token_success": "پش ٹوکن کامیابی کے ساتھ شامل کر دیا گیا۔",

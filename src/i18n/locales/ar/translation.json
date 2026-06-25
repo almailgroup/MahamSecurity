@@ -1410,7 +1410,9 @@
     "invalid_assigned_users": "واحد أو أكثر من المستخدمين المعينين غير صالحين.",
     "Complaint_approved_successfully": "تمت الموافقة على الشكوى بنجاح.",
     "Unauthorized_to_reassign_complaint": "غير مصرح لك بإعادة تعيين هذه الشكوى.",
-    "Complaint_reassigned_successfully": "تمت إعادة تعيين الشكوى بنجاح."
+    "Complaint_reassigned_successfully": "تمت إعادة تعيين الشكوى بنجاح.",
+    "Cannot_delete_approved_complaint": "لا يمكن حذف الشكوى المعتمدة.",
+    "Cannot_update_approved_complaint": "لا يمكن تحديث الشكوى المعتمدة."
   },
   "pushToken": {
     "add_push_token_success": "تمت إضافة رمز الإشعارات بنجاح",

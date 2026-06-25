@@ -54,6 +54,12 @@ const updateComplainValidator = (req: Request) =>
       .min(5, req.t("complain.description_min"))
       .max(255, req.t("complain.description_max"))
       .optional(),
+    assignToRoleId: z
+      .string({
+        invalid_type_error: req.t("complain.target_role_string"),
+      })
+      .min(1, req.t("complain.target_role_required"))
+      .optional(),
   });
 
 const statusUpdateComplainValidator = (req: Request) =>
@@ -77,7 +83,6 @@ const statusUpdateComplainValidator = (req: Request) =>
             [
               ComplainStatus.IN_PROGRESS,
               ComplainStatus.RESOLVED,
-              ComplainStatus.CLOSED,
             ].includes(val),
           { message: req.t("complain.status_invalid") }
         )

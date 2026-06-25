@@ -10,15 +10,15 @@ import { initializeProfileUpdateRequestCron } from "./profileUpdateRequestCron";
 import { initializeSupportTicketRemiderCron } from "./supportTicketCron";
 
 export const initializeCronJobs = () => {
-    // startAutoCheckoutJob();
-    // initializeDailyAttendanceCron();
-    // initializeTaskSchedulerCron();
-    // initializeUnsubscribeExpiredTokensCron();
-    // initializeSalaryCalculationCron();
-    // initializeComplainEscalationCron();
-    // initializeSelfieReminderCron();
-    // initializeSelfieAbsentCron();
-    // initializeProfileUpdateRequestCron();
+    startAutoCheckoutJob();
+    initializeDailyAttendanceCron();
+    initializeTaskSchedulerCron();
+    initializeUnsubscribeExpiredTokensCron();
+    initializeSalaryCalculationCron();
+    initializeComplainEscalationCron();
+    initializeSelfieReminderCron();
+    initializeSelfieAbsentCron();
+    initializeProfileUpdateRequestCron();
     initializeSupportTicketRemiderCron();
 };
 

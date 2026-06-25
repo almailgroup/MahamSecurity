@@ -2,6 +2,7 @@ import mongoose, { PipelineStage } from "mongoose";
 import { StatusCodes } from "http-status-codes";
 import { Role } from "../../models/roleModel";
 import { User } from "../../models/userModel";
+import { Permission } from "../../models/permissionModel";
 import { throwError } from "../handler/errorHandler";
 import {
     ComplainHistoryAction,
@@ -15,6 +16,36 @@ import { addComplainAuditLog } from "./complainHistoryHelper";
 import { getActiveSiteForGuard, getCeoRoleUsers, checkIfRoleIsCeo } from "./supportTicketHelper";
 
 export const REQUIRED_COMPLAIN_PERMISSIONS = ["complaint_list", "complaint_reply"];
+
+export const validateCompanyRoleComplainPermission = async (
+    roleId: string | mongoose.Types.ObjectId,
+    companyId: string
+): Promise<boolean> => {
+    const requiredPermissions = ["complaint_list", "complaint_reply"];
+
+    const complainPermissions = await Permission.find({
+        permissionName: { $in: requiredPermissions },
+        isDeleted: 0,
+        status: 1,
+    }).select("_id");
+
+    if (complainPermissions.length !== requiredPermissions.length) return false;
+
+    const complainPermissionIds = complainPermissions.map(p => p._id.toString());
+
+    const role = await Role.findOne({
+        _id: roleId,
+        userId: new mongoose.Types.ObjectId(companyId),
+        isDeleted: 0,
+        status: 1,
+    }).select("permissionIds");
+
+    if (!role) return false;
+
+    const rolePermissionIds = role.permissionIds.map(id => id.toString());
+
+    return complainPermissionIds.every(id => rolePermissionIds.includes(id));
+};
 
 export const POST_APPROVAL_COMPLAIN_REVIEW_STATUSES = [
     ComplainReviewStatus.APPROVED,
@@ -227,7 +258,7 @@ export const canUserReplyToComplain = async (
 ) => {
     const status = complainDoc.status ?? ComplainStatus.IN_PROGRESS;
 
-    if ([ComplainStatus.RESOLVED, ComplainStatus.CLOSED].includes(status)) {
+    if (status === ComplainStatus.RESOLVED) {
         return false;
     }
 
@@ -265,9 +296,7 @@ export const canUserReassignComplain = async (
 export const canApproveComplain = (complainDoc: { reviewStatus?: number | null; status?: number | null }) =>
     (complainDoc.reviewStatus ?? ComplainReviewStatus.PENDING_REVIEW) ===
         ComplainReviewStatus.PENDING_REVIEW &&
-    ![ComplainStatus.RESOLVED, ComplainStatus.CLOSED].includes(
-        complainDoc.status ?? ComplainStatus.IN_PROGRESS
-    );
+    (complainDoc.status ?? ComplainStatus.IN_PROGRESS) !== ComplainStatus.RESOLVED;
 
 export const buildComplainAssignmentLookupStages = (): PipelineStage[] => [
     {
@@ -571,19 +600,27 @@ export const escalateComplainToCeoOrCompany = async (params: {
     let assignToUserIds: mongoose.Types.ObjectId[] = [];
 
     if (ceoRole) {
-        const ceoUsers = await User.find({
-            companyId,
-            roleId: ceoRole._id,
-            isActive: 1,
-            isDeleted: 0,
-        }).select("_id");
+        const hasPermission = await validateCompanyRoleComplainPermission(ceoRole._id.toString(), companyId);
+        if (hasPermission) {
+            const ceoUsers = await User.find({
+                companyId,
+                roleId: ceoRole._id,
+                isActive: 1,
+                isDeleted: 0,
+            }).select("_id");
 
-        if (ceoUsers.length > 0) {
-            updateFields.assignType = UserType.SUPERVISOR;
-            updateFields.assignToRoleId = ceoRole._id;
-            updateFields.assignToSiteId = null;
-            updateFields.assignToUserIds = [];
-            assignToRoleId = ceoRole._id;
+            if (ceoUsers.length > 0) {
+                updateFields.assignType = UserType.SUPERVISOR;
+                updateFields.assignToRoleId = ceoRole._id;
+                updateFields.assignToSiteId = null;
+                updateFields.assignToUserIds = [];
+                assignToRoleId = ceoRole._id;
+            } else {
+                updateFields.assignType = null;
+                updateFields.assignToRoleId = null;
+                updateFields.assignToSiteId = null;
+                updateFields.assignToUserIds = [];
+            }
         } else {
             updateFields.assignType = null;
             updateFields.assignToRoleId = null;
@@ -611,6 +648,7 @@ export const escalateComplainToCeoOrCompany = async (params: {
         action: assignToRoleId
             ? ComplainHistoryAction.ESCALATED
             : ComplainHistoryAction.AUTO_ESCALATED_TO_COMPANY,
+        assignmentNotes: `Automatic escalation after ${params.escalationMinutes} minutes with no resolution.`,
     });
 
     const recipients = assignToRoleId

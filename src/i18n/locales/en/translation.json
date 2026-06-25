@@ -1415,7 +1415,9 @@
     "invalid_assigned_users": "One or more assigned users are invalid.",
     "Complaint_approved_successfully": "Complaint approved successfully.",
     "Unauthorized_to_reassign_complaint": "You are not authorized to reassign this complaint.",
-    "Complaint_reassigned_successfully": "Complaint reassigned successfully."
+    "Complaint_reassigned_successfully": "Complaint reassigned successfully.",
+    "Cannot_delete_approved_complaint": "Cannot delete an approved complaint.",
+    "Cannot_update_approved_complaint": "Cannot update an approved complaint."
   },
   "pushToken": {
     "add_push_token_success": "Push token added successfully.",

@@ -131,7 +131,7 @@ const processSupportTicketRemider = async () => {
 
                     let ceoUser = null;
                     if (ceoRole) {
-                        const hasPermission = await validateCompanyRoleSupportPermission(companyId, ceoRole._id.toString());
+                        const hasPermission = await validateCompanyRoleSupportPermission(ceoRole._id.toString(), companyId);
                         if (hasPermission) {
                             ceoUser = await User.findOne({
                                 companyId: new mongoose.Types.ObjectId(companyId),
@@ -212,7 +212,7 @@ const processSupportTicketRemider = async () => {
                     }).select("_id");
 
                     if (ceoRole) {
-                        const hasPermission = await validateCompanyRoleSupportPermission(companyId, ceoRole._id.toString());
+                        const hasPermission = await validateCompanyRoleSupportPermission(ceoRole._id.toString(), companyId);
                         if (hasPermission) {
                             const ceoUser = await User.findOne({
                                 companyId: new mongoose.Types.ObjectId(companyId),
@@ -222,38 +222,38 @@ const processSupportTicketRemider = async () => {
                                 isActive: 1
                             }).select("_id");
 
-                        if (ceoUser) {
-                            // A CEO now exists — re-assign the ticket from company fallback to CEO role
-                            await SupportTicket.updateOne(
-                                { _id: ticket._id },
-                                {
-                                    $set: {
-                                        assignType: SupportTicketAssignType.ROLE,
-                                        assignToRoleId: ceoRole._id,
-                                        assignToSiteId: null,
-                                        lastReminderAt: null,
-                                    },
-                                }
-                            );
+                            if (ceoUser) {
+                                // A CEO now exists — re-assign the ticket from company fallback to CEO role
+                                await SupportTicket.updateOne(
+                                    { _id: ticket._id },
+                                    {
+                                        $set: {
+                                            assignType: SupportTicketAssignType.ROLE,
+                                            assignToRoleId: ceoRole._id,
+                                            assignToSiteId: null,
+                                            lastReminderAt: null,
+                                        },
+                                    }
+                                );
 
-                            await addSupportTicketHistoryLog({
-                                ticketId: ticket._id,
-                                actionBy: { user: null, userType: null },
-                                actionAssign: { user: ceoRole._id, userType: UserType.SUPERVISOR },
-                                fromStatus: SupportTicketReviewStatus.ESCALATED,
-                                toStatus: SupportTicketReviewStatus.ESCALATED,
-                                action: SupportTicketHistoryAction.ESCALATED,
-                                notes: `Ticket re-assigned to CEO role after CEO user was added to company.`,
-                            });
+                                await addSupportTicketHistoryLog({
+                                    ticketId: ticket._id,
+                                    actionBy: { user: null, userType: null },
+                                    actionAssign: { user: ceoRole._id, userType: UserType.SUPERVISOR },
+                                    fromStatus: SupportTicketReviewStatus.ESCALATED,
+                                    toStatus: SupportTicketReviewStatus.ESCALATED,
+                                    action: SupportTicketHistoryAction.ESCALATED,
+                                    notes: `Ticket re-assigned to CEO role after CEO user was added to company.`,
+                                });
 
-                            await sendNotification({
-                                senderId: companyId,
-                                recipientId: ceoUser._id.toString(),
-                                notificationType: NotificationType.SUPPORT_TICKET_ESCALATED,
-                                ticketId: ticket._id.toString(),
-                            });
+                                await sendNotification({
+                                    senderId: companyId,
+                                    recipientId: ceoUser._id.toString(),
+                                    notificationType: NotificationType.SUPPORT_TICKET_ESCALATED,
+                                    ticketId: ticket._id.toString(),
+                                });
+                            }
                         }
-                    }
                     }
                 }
             }
@@ -265,7 +265,7 @@ const processSupportTicketRemider = async () => {
 
 export const initializeSupportTicketRemiderCron = () => {
     cron.schedule(
-        "* * * * *",
+        "*/30 * * * *",
         async () => {
             await processSupportTicketRemider();
         },
