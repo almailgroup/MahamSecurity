@@ -2320,9 +2320,7 @@ export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>
          //   message: t("task.start_date_cannot_be_past"),
          // }),
 
-         endDate: z
-            .string()
-            .min(1, t("task.end_date_required")),
+         endDate: z.preprocess(preprocessEmptyValue, z.string().optional()),
          // .refine(
          //    (dateString) => {
          //       if (!dateString) return true;
@@ -2436,6 +2434,18 @@ export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>
                }
             ),
       })
+      .refine(
+         (data) => {
+            if (data.type === 1 || data.type === 2) {
+               return !!data.endDate && data.endDate.trim().length > 0;
+            }
+            return true;
+         },
+         {
+            message: t("task.end_date_required"),
+            path: ["endDate"],
+         }
+      )
       .refine(
          (data) => {
             if (!data.startDate?.trim() || !data.endDate?.trim()) return true;

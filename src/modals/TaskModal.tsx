@@ -256,6 +256,10 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
             delete payload.scheduleId;
          }
 
+         if (values.type.toString() === "3") {
+            delete payload.endDate;
+         }
+
          if (!payload.startDate) delete payload.startDate;
          if (!payload.endDate) delete payload.endDate;
          if (values.type.toString() !== "2") {
@@ -532,14 +536,8 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
       if (date) {
          const dateStr = dateToYYYYMMDD(date);
          setFieldValue("startDate", dateStr);
-         if (values.type.toString() === "3") {
-            setFieldValue("endDate", dateStr);
-         }
       } else {
          setFieldValue("startDate", "");
-         if (values.type.toString() === "3") {
-            setFieldValue("endDate", "");
-         }
       }
       setFieldError("startDate", ""); // Clear error when date is selected or cleared
       if (values.type.toString() !== "3" && values.endDate && date && moment(date).startOf("day").isAfter(moment(values.endDate).startOf("day"))) {

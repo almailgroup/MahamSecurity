@@ -54,7 +54,7 @@ export interface taskAddPayload {
     title: string;
     description: string;
     startDate: string; // changed from number to string
-    endDate: string; // changed from number to string
+    endDate?: string; // changed from number to string
     type: number;
     daysOfWeek?: number[];
     taskDocument?: TaskDocument[];
@@ -91,7 +91,7 @@ export interface taskEditPayload {
     title: string;
     description: string;
     startDate: string;
-    endDate: string;
+    endDate?: string;
     type: number;
     daysOfWeek?: number[];
     taskDocument?: TaskDocument[];
