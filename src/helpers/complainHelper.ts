@@ -1,6 +1,7 @@
 import type { ComplainPayload } from "@/actions/complainTypes";
 import { ComplainReviewStatus, ComplainStatus } from "@/actions/complainTypes";
 import { UserType } from "@/actions/clientCommon";
+import { REVIEW_STATUS_VARIANTS, TICKET_STATUS_VARIANTS } from "@/helpers/supportTicketHelper";
 
 export const POST_APPROVAL_COMPLAIN_REVIEW_STATUSES = [
     ComplainReviewStatus.APPROVED,
@@ -54,21 +55,28 @@ export const canShowComplainReplyButton = (
     return false;
 };
 
-export const canShowComplainApproveButton = (complain: ComplainPayload | null | undefined, userType: number) =>
-    userType === UserType.COMPANY &&
-    (complain?.reviewStatus ?? ComplainReviewStatus.PENDING_REVIEW) ===
-        ComplainReviewStatus.PENDING_REVIEW &&
-    (complain?.status ?? ComplainStatus.IN_PROGRESS) !== ComplainStatus.RESOLVED;
+export const canShowComplainApproveButton = (
+    complain: ComplainPayload | null | undefined,
+    _userType?: number
+) => {
+    if (!complain) return false;
+    if (complain.canApprove !== undefined) return complain.canApprove;
+    return false;
+};
 
+export const getComplainApproveModalMode = (
+    complain: ComplainPayload | null | undefined
+): "approve" | "reassign" => {
+    const reviewStatus = complain?.reviewStatus ?? ComplainReviewStatus.PENDING_REVIEW;
+    return reviewStatus === ComplainReviewStatus.ESCALATED ? "reassign" : "approve";
+};
+
+/** @deprecated Use canShowComplainApproveButton — escalated assign uses the same green approve action as support tickets */
 export const canShowComplainReassignButton = (
     complain: ComplainPayload | null | undefined,
     userType: number,
     permissions: string[]
-) => {
-    if (!complain || complain.reviewStatus !== ComplainReviewStatus.ESCALATED) return false;
-    if (userType === UserType.COMPANY) return true;
-    return userType === UserType.SUPERVISOR && permissions.includes("complaint_reply");
-};
+) => canShowComplainApproveButton(complain, userType) && getComplainApproveModalMode(complain) === "reassign";
 
 export const getComplainStatusLabelKey = (status: number): string => {
     const map: Record<number, string> = {
@@ -88,20 +96,58 @@ export const getComplainReviewStatusLabelKey = (reviewStatus: number): string =>
     return map[reviewStatus] ?? "complain.unknown";
 };
 
-export const getComplainStatusVariant = (status: number): any => {
-    const map: Record<number, string> = {
-        [ComplainStatus.PENDING]: "lightWarning",
-        [ComplainStatus.IN_PROGRESS]: "lightPrimary",
-        [ComplainStatus.RESOLVED]: "lightSuccess",
-    };
-    return map[status] ?? "light";
+export const getComplainStatusVariant = (status: number): any =>
+    TICKET_STATUS_VARIANTS[status] ?? "light";
+
+export const getComplainReviewStatusVariant = (reviewStatus: number): any =>
+    REVIEW_STATUS_VARIANTS[reviewStatus] ?? "light";
+
+export const isComplainCreator = (
+    complain: ComplainPayload | null | undefined,
+    userId: string | undefined
+) => {
+    if (!complain || !userId) return false;
+    const creatorId = complain.user?._id ?? (complain as { userId?: string }).userId;
+    return String(creatorId) === String(userId);
 };
 
-export const getComplainReviewStatusVariant = (reviewStatus: number): any => {
-    const map: Record<number, string> = {
-        [ComplainReviewStatus.PENDING_REVIEW]: "lightWarning",
-        [ComplainReviewStatus.APPROVED]: "lightPrimary",
-        [ComplainReviewStatus.ESCALATED]: "lightDanger",
-    };
-    return map[reviewStatus] ?? "light";
+export const canShowComplainDeleteButton = (
+    complain: ComplainPayload | null | undefined,
+    userType: number,
+    userId: string | undefined
+) => {
+    if (!complain || !userId) return false;
+    if (![UserType.GUARD, UserType.SITES].includes(userType)) return false;
+    if ((complain.reviewStatus ?? ComplainReviewStatus.PENDING_REVIEW) !== ComplainReviewStatus.PENDING_REVIEW) {
+        return false;
+    }
+    if (complain.status === ComplainStatus.RESOLVED) return false;
+    return isComplainCreator(complain, userId);
+};
+
+export const getComplainAssignedToLabel = (
+    complain: ComplainPayload | null | undefined,
+    pendingLabel = "Pending Review"
+) => {
+    if (!complain) return pendingLabel;
+    if (complain.assignedTo?.trim()) return complain.assignedTo.trim();
+
+    const reviewStatus = complain.reviewStatus ?? ComplainReviewStatus.PENDING_REVIEW;
+    if (reviewStatus === ComplainReviewStatus.PENDING_REVIEW) {
+        return complain.assignRoleData?.roleName || pendingLabel;
+    }
+
+    if (POST_APPROVAL_COMPLAIN_REVIEW_STATUSES.includes(reviewStatus)) {
+        if (complain.assignToRoleData?.roleName) {
+            const userNames = (complain.assignToUsersData ?? []).map((u) => u.name).filter(Boolean).join(", ");
+            return userNames
+                ? `${complain.assignToRoleData.roleName} (Role) - ${userNames}`
+                : `${complain.assignToRoleData.roleName} (Role)`;
+        }
+        if (complain.assignToSiteData?.name) {
+            return `Site: ${complain.assignToSiteData.name}`;
+        }
+    }
+
+    return "-";
 };

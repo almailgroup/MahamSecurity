@@ -223,5 +223,12 @@
   },
   "cms": {
     "description_required": "تفصیل درکار ہے۔"
+  },
+  "common": {
+    "created_at": "تخلیق کی تاریخ",
+    "optional": "اختیاری",
+    "loading": "لوڈ ہو رہا ہے...",
+    "cancel": "منسوخ کریں",
+    "submit": "جمع کرائیں"
   }
 }

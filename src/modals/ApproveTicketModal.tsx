@@ -37,6 +37,24 @@ const ASSIGN_TYPE_SITE = UserType.SITES;
 
 type RoleOption = { _id: string; roleName: string; hasSupportPermission?: boolean };
 
+const extractApiErrorMessage = (error: unknown): string => {
+    if (typeof error === "string") return error;
+    if (error && typeof error === "object") {
+        const record = error as { error?: unknown; message?: unknown };
+        if (typeof record.error === "string") return record.error;
+        if (record.error && typeof record.error === "object") {
+            const nested = record.error as { error?: unknown; message?: unknown };
+            if (typeof nested.error === "string") return nested.error;
+            if (typeof nested.message === "string") return nested.message;
+        }
+        if (typeof record.message === "string") return record.message;
+    }
+    return "";
+};
+
+const isSupportRolePermissionError = (error: unknown) =>
+    /support permission|support ticket permission/i.test(extractApiErrorMessage(error));
+
 const resolveDefaultRoleId = (
     ticket: TicketDetailsPayload | null | undefined,
     roles: RoleOption[]
@@ -91,19 +109,30 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
     const roles = useMemo(() => (rolesResponse ?? []) as RoleOption[], [rolesResponse]);
 
     const isSiteAssignment = isGuardTicket && Number(assignType) === ASSIGN_TYPE_SITE;
+    const needsRole = isSiteTicket || (isGuardTicket && Number(assignType) === ASSIGN_TYPE_ROLE);
     const needsRoleUsers = open && !!assignToRoleId && !isSiteAssignment;
+    const rolesLoaded = rolesResponse !== undefined;
+
+    const selectedRoleId = assignToRoleId || resolveDefaultRoleId(activeTicket, roles);
+    const selectedRole = roles.find((role) => role._id === selectedRoleId);
+    const isSelectedRoleInvalid = !!(
+        needsRole &&
+        rolesLoaded &&
+        selectedRoleId &&
+        selectedRole &&
+        selectedRole.hasSupportPermission === false
+    );
 
     const { data: roleUsersResponse, isFetching: isFetchingUsers } = useQuery(
         ["support-ticket-role-users", assignToRoleId],
         async () => {
             const response = await fetchSupportTicketRoleUsers(assignToRoleId);
             if (response?.status === 2) {
-                handleApiError(response);
                 return [];
             }
             return response.data ?? [];
         },
-        { enabled: needsRoleUsers, refetchOnWindowFocus: false }
+        { enabled: needsRoleUsers && rolesLoaded && !isSelectedRoleInvalid, refetchOnWindowFocus: false }
     );
 
     const roleUsers = useMemo(
@@ -182,7 +211,9 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
         {
             onSuccess: (data) => {
                 if (data?.status === 2) {
-                    handleApiError(data?.error);
+                    if (!isSupportRolePermissionError(data?.error)) {
+                        handleApiError(data?.error);
+                    }
                     return;
                 }
                 toast.success(data?.message || t("ticket.approve_success"));
@@ -201,7 +232,9 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
         {
             onSuccess: (data) => {
                 if (data?.status === 2) {
-                    handleApiError(data?.error);
+                    if (!isSupportRolePermissionError(data?.error)) {
+                        handleApiError(data?.error);
+                    }
                     return;
                 }
                 toast.success(data?.message || t("ticket.approve_success"));
@@ -224,10 +257,6 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
         close();
     };
 
-    const needsRole = isSiteTicket || (isGuardTicket && Number(assignType) === ASSIGN_TYPE_ROLE);
-    const selectedRoleId = getSelectedRoleId();
-    const selectedRole = roles.find((role) => role._id === selectedRoleId);
-    const isSelectedRoleInvalid = !!(needsRole && selectedRole && selectedRole.hasSupportPermission === false);
     const hasNoUsersForRole = !!(
         needsRole &&
         selectedRoleId &&
@@ -240,6 +269,10 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
 
     const handleSubmit = async () => {
         if (!activeTicket) return;
+
+        if (isSelectedRoleInvalid) {
+            return;
+        }
 
         if (hasNoUsersForRole) {
             toast.error(

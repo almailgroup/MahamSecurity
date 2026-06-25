@@ -132,12 +132,12 @@ const ComplainHistoryTimelineItem = ({ entry, isLast, t, getStatusLabel, getActi
             {sentence ? (
                <p className="mt-1 text-sm text-muted-foreground">{sentence}</p>
             ) : null}
-            {entry.assignmentNotes ? (
+            {entry.assignmentNotes?.trim() ? (
                <div className="mt-2 text-sm bg-muted/50 p-3 rounded-md border text-foreground/80 whitespace-pre-wrap">
                   <span className="font-semibold text-xs uppercase text-muted-foreground mb-1 block">
                      {t("complain.assignment_notes") !== "complain.assignment_notes" ? t("complain.assignment_notes") : "Assignment Notes"}
                   </span>
-                  {entry.assignmentNotes}
+                  {entry.assignmentNotes.trim()}
                </div>
             ) : null}
             <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">

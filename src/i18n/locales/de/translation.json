@@ -1450,7 +1450,9 @@
     "download_error": "Herunterladen der Excel-Datei fehlgeschlagen",
     "loading": "Wird geladen ...",
     "loading_cities": "Städte werden geladen...",
-    "save": "Speichern"
+    "save": "Speichern",
+    "created_at": "Erstellt am",
+    "optional": "Optional"
   },
   "notification": {
     "sos_details": "SOS-Alarmdetails",
@@ -1733,7 +1735,9 @@
     "reassigned": "Neu zugewiesen",
     "closed": "Geschlossen",
     "approve_complaint": "Beschwerde genehmigen",
+    "assign_complaint": "Beschwerde zuweisen",
     "reassign_complaint": "Beschwerde neu zuweisen",
+    "cannot_assign_to_ceo_again": "Die Beschwerde kann nicht erneut der CEO-Rolle zugewiesen werden.",
     "approve_success": "Beschwerde erfolgreich genehmigt",
     "reassign_success": "Beschwerde erfolgreich neu zugewiesen",
     "target_role": "Zielrolle",
@@ -1744,7 +1748,9 @@
     "no_roles_found": "Keine Rollen gefunden. Bitte erstellen Sie zuerst eine Rolle in den Rolleneinstellungen.",
     "assign_specific_users": "Bestimmte Benutzer zuweisen (optional)",
     "no_users_in_role": "Keine aktiven Benutzer für diese Rolle gefunden",
-    "assigned_to": "Zugewiesen an"
+    "assigned_to": "Zugewiesen an",
+    "assignment_notes": "Zuweisungsnotizen",
+    "assignment_notes_placeholder": "Zuweisungsnotizen eingeben..."
   },
   "sos": {
     "sos": "SOS-Alarme",

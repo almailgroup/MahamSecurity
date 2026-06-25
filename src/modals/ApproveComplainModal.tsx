@@ -26,6 +26,7 @@ import type {
 import { ComplainType } from "@/actions/complainTypes";
 import { UserType } from "@/actions/clientCommon";
 import { handleApiError } from "@/lib/validation";
+import { useAuthStore } from "@/hooks/useAuthStore";
 
 interface Props {
     open: boolean;
@@ -39,15 +40,36 @@ interface Props {
 const ASSIGN_TYPE_ROLE = UserType.SUPERVISOR;
 const ASSIGN_TYPE_SITE = UserType.SITES;
 
+const extractApiErrorMessage = (error: unknown): string => {
+    if (typeof error === "string") return error;
+    if (error && typeof error === "object") {
+        const record = error as { error?: unknown; message?: unknown };
+        if (typeof record.error === "string") return record.error;
+        if (record.error && typeof record.error === "object") {
+            const nested = record.error as { error?: unknown; message?: unknown };
+            if (typeof nested.error === "string") return nested.error;
+            if (typeof nested.message === "string") return nested.message;
+        }
+        if (typeof record.message === "string") return record.message;
+    }
+    return "";
+};
+
+const isComplainRolePermissionError = (error: unknown) =>
+    /complaint permission|complain permission/i.test(extractApiErrorMessage(error));
+
+const isCeoReassignError = (error: unknown) =>
+    /ceo role again|cannot assign the complaint to the ceo/i.test(extractApiErrorMessage(error));
+
 const resolveDefaultRoleId = (
     complain: ComplainPayload | null | undefined,
     roles: ComplainRoleOption[]
 ): string => {
     if (!complain) return "";
     if (complain.assignToRoleId) return String(complain.assignToRoleId);
-    if (complain.targetRoleId) return String(complain.targetRoleId);
-    if (complain.targetRoleData?.roleName) {
-        const matchedRole = roles.find((role) => role.roleName === complain.targetRoleData?.roleName);
+    if (complain.assignRoleId) return String(complain.assignRoleId);
+    if (complain.assignRoleData?.roleName) {
+        const matchedRole = roles.find((role) => role.roleName === complain.assignRoleData?.roleName);
         if (matchedRole) return matchedRole._id;
     }
     return "";
@@ -62,6 +84,8 @@ const ApproveComplainModal: FC<Props> = ({
     mode = "approve",
 }) => {
     const queryClient = useQueryClient();
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
     const [assignType, setAssignType] = useState<string>(String(ASSIGN_TYPE_ROLE));
     const [assignToRoleId, setAssignToRoleId] = useState("");
     const [assignToUserIds, setAssignToUserIds] = useState<string[]>([]);
@@ -86,26 +110,40 @@ const ApproveComplainModal: FC<Props> = ({
     );
 
     const roles = useMemo(() => (rolesResponse ?? []) as ComplainRoleOption[], [rolesResponse]);
+    const rolesLoaded = rolesResponse !== undefined;
     const isSiteAssignment = isGuardComplain && Number(assignType) === ASSIGN_TYPE_SITE;
     const needsRole = isSiteComplain || (isGuardComplain && Number(assignType) === ASSIGN_TYPE_ROLE);
     const needsRoleUsers = open && !!assignToRoleId && !isSiteAssignment;
 
     const selectedRoleId = assignToRoleId || resolveDefaultRoleId(complain, roles);
     const selectedRole = roles.find((role) => role._id === selectedRoleId);
-    const isSelectedRoleInvalid = !!(needsRole && selectedRole && selectedRole.hasComplainPermission === false);
+    const isSelectedRoleInvalid = !!(
+        needsRole &&
+        rolesLoaded &&
+        selectedRoleId &&
+        selectedRole &&
+        selectedRole.hasComplainPermission === false
+    );
+    const isCeoSelfReassign = !!(
+        isReassign &&
+        adminData?.userType === UserType.SUPERVISOR &&
+        needsRole &&
+        selectedRoleId &&
+        adminData?.roleId &&
+        String(selectedRoleId) === String(adminData.roleId)
+    );
 
     const { data: roleUsersResponse, isFetching: isFetchingUsers } = useQuery(
         ["complain-role-users", assignToRoleId],
         async () => {
             const response = await fetchComplainRoleUsers(assignToRoleId);
             if (response?.status === 2) {
-                handleApiError(response);
                 return [];
             }
             return response.data ?? [];
         },
         {
-            enabled: needsRoleUsers && !isSelectedRoleInvalid,
+            enabled: needsRoleUsers && rolesLoaded && !isSelectedRoleInvalid && !isCeoSelfReassign,
             refetchOnWindowFocus: false,
         }
     );
@@ -120,7 +158,8 @@ const ApproveComplainModal: FC<Props> = ({
         selectedRoleId &&
         roleUsers.length === 0 &&
         !isFetchingUsers &&
-        !isSelectedRoleInvalid
+        !isSelectedRoleInvalid &&
+        !isCeoSelfReassign
     );
 
     const { isFetching: isLoadingDefaultSite } = useQuery(
@@ -151,10 +190,10 @@ const ApproveComplainModal: FC<Props> = ({
     }, [
         open,
         complain?._id,
-        complain?.targetRoleId,
+        complain?.assignRoleId,
         complain?.assignToRoleId,
         complain?.assignToUserIds,
-        complain?.targetRoleData?.roleName,
+        complain?.assignRoleData?.roleName,
         roles,
     ]);
 
@@ -194,7 +233,9 @@ const ApproveComplainModal: FC<Props> = ({
         {
             onSuccess: (data) => {
                 if (data?.status === 2) {
-                    handleApiError(data?.error);
+                    if (!isComplainRolePermissionError(data?.error)) {
+                        handleApiError(data?.error);
+                    }
                     return;
                 }
                 toast.success(data?.message || t("complain.approve_success"));
@@ -209,7 +250,9 @@ const ApproveComplainModal: FC<Props> = ({
         {
             onSuccess: (data) => {
                 if (data?.status === 2) {
-                    handleApiError(data?.error);
+                    if (!isComplainRolePermissionError(data?.error) && !isCeoReassignError(data?.error)) {
+                        handleApiError(data?.error);
+                    }
                     return;
                 }
                 toast.success(data?.message || t("complain.reassign_success"));
@@ -276,7 +319,7 @@ const ApproveComplainModal: FC<Props> = ({
     };
 
     const handleSubmit = async () => {
-        if (isSelectedRoleInvalid) {
+        if (isSelectedRoleInvalid || isCeoSelfReassign) {
             return;
         }
 
@@ -351,6 +394,14 @@ const ApproveComplainModal: FC<Props> = ({
                                         : "This role does not have complaint permissions."}
                                 </p>
                             )}
+                            {isCeoSelfReassign && (
+                                <p className="text-red-500 text-xs mt-1">
+                                    {t("complain.cannot_assign_to_ceo_again") !==
+                                    "complain.cannot_assign_to_ceo_again"
+                                        ? t("complain.cannot_assign_to_ceo_again")
+                                        : "Cannot assign the complaint to the CEO role again."}
+                                </p>
+                            )}
                         </>
                     ) : (
                         <div className="p-3 border border-red-500/25 bg-red-500/10 text-red-600 dark:text-red-400 rounded-md text-xs">
@@ -360,7 +411,7 @@ const ApproveComplainModal: FC<Props> = ({
                         </div>
                     )}
                 </div>
-                {assignToRoleId && !isSelectedRoleInvalid && (
+                {assignToRoleId && !isSelectedRoleInvalid && !isCeoSelfReassign && (
                     <div>
                         <label className="block text-sm font-medium mb-2">
                             {labelAssignToSpecificUsers} ({labelOptional})
@@ -403,7 +454,11 @@ const ApproveComplainModal: FC<Props> = ({
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>
-                        {isReassign ? t("complain.reassign_complaint") : t("complain.approve_complaint")}
+                        {isReassign
+                            ? t("complain.assign_complaint") !== "complain.assign_complaint"
+                                ? t("complain.assign_complaint")
+                                : t("complain.reassign_complaint")
+                            : t("complain.approve_complaint")}
                     </DialogTitle>
                 </DialogHeader>
                 <div className="dialog-body">
@@ -484,7 +539,7 @@ const ApproveComplainModal: FC<Props> = ({
                             <Button
                                 type="button"
                                 onClick={handleSubmit}
-                                disabled={isLoading || hasNoUsersForRole || isSelectedRoleInvalid}
+                                disabled={isLoading || hasNoUsersForRole || isSelectedRoleInvalid || isCeoSelfReassign}
                             >
                                 {isLoading ? (
                                     <Loader className="w-4 h-4 animate-spin" />
