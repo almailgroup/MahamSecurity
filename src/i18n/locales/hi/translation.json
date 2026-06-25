@@ -1799,6 +1799,8 @@
     "switch_language": "भाषा बदलें",
     "switch_theme": "थीम स्विच करें",
     "created": "बनाया था",
+    "created_at": "बनाने की तारीख",
+    "optional": "वैकल्पिक",
     "updating": "अपडेट हो रहा है...",
     "verify": "सत्यापित करें"
   },
@@ -2014,7 +2016,9 @@
     "reassigned": "पुनः असाइन",
     "closed": "बंद",
     "approve_complaint": "शिकायत स्वीकृत करें",
+    "assign_complaint": "शिकायत असाइन करें",
     "reassign_complaint": "शिकायत पुनः असाइन करें",
+    "cannot_assign_to_ceo_again": "शिकायत को फिर से सीईओ भूमिका को असाइन नहीं किया जा सकता।",
     "approve_success": "शिकायत सफलतापूर्वक स्वीकृत की गई",
     "reassign_success": "शिकायत सफलतापूर्वक पुनः असाइन की गई",
     "target_role": "लक्ष्य भूमिका",
@@ -2025,7 +2029,9 @@
     "no_roles_found": "कोई भूमिका नहीं मिली। कृपया पहले भूमिका सेटिंग्स में एक भूमिका बनाएं।",
     "assign_specific_users": "विशिष्ट उपयोगकर्ताओं को असाइन करें (वैकल्पिक)",
     "no_users_in_role": "इस भूमिका के लिए कोई सक्रिय उपयोगकर्ता नहीं मिला",
-    "assigned_to": "सौंपा गया"
+    "assigned_to": "सौंपा गया",
+    "assignment_notes": "असाइनमेंट नोट्स",
+    "assignment_notes_placeholder": "असाइनमेंट नोट्स दर्ज करें..."
   },
   "package": {
     "package": "पैकेट",

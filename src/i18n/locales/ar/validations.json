@@ -223,5 +223,12 @@
   },
   "cms": {
     "description_required": "الوصف مطلوب."
+  },
+  "common": {
+    "created_at": "تاريخ الإنشاء",
+    "optional": "اختياري",
+    "loading": "جاري التحميل...",
+    "cancel": "إلغاء",
+    "submit": "إرسال"
   }
 }

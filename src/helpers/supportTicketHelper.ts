@@ -9,6 +9,20 @@ export const REVIEW_STATUS_LABELS: Record<number, string> = {
     2: "escalated",
 };
 
+/** Shared with complain module — review status badge variants */
+export const REVIEW_STATUS_VARIANTS: Record<number, string> = {
+    0: "lightWarning",
+    1: "lightSuccess",
+    2: "lightDanger",
+};
+
+/** Operational status badge variants (support ticket status values) */
+export const TICKET_STATUS_VARIANTS: Record<number, string> = {
+    0: "lightDanger",
+    1: "lightWarning",
+    2: "lightSuccess",
+};
+
 export const getTicketAssignedToLabel = (ticket: TicketDetailsPayload | null | undefined, pendingLabel = "Pending Approval") => {
     if (!ticket) return pendingLabel;
     const reviewStatus = ticket.reviewStatus;

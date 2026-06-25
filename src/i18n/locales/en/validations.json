@@ -223,5 +223,12 @@
   },
   "cms": {
     "description_required": "Description is required."
+  },
+  "common": {
+    "created_at": "Created At",
+    "optional": "Optional",
+    "loading": "Loading...",
+    "cancel": "Cancel",
+    "submit": "Submit"
   }
 }

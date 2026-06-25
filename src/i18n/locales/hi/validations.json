@@ -223,5 +223,12 @@
   },
   "cms": {
     "description_required": "विवरण आवश्यक है।"
+  },
+  "common": {
+    "created_at": "बनाने की तारीख",
+    "optional": "वैकल्पिक",
+    "loading": "लोड हो रहा है...",
+    "cancel": "रद्द करें",
+    "submit": "जमा करें"
   }
 }

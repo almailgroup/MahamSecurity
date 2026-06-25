@@ -22,14 +22,14 @@ import permissionProvider from "@/context/PermissionProvider";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import {
     canShowComplainApproveButton,
-    canShowComplainReassignButton,
     canShowComplainReplyButton,
+    getComplainApproveModalMode,
     getComplainReviewStatusLabelKey,
     getComplainReviewStatusVariant,
     getComplainStatusLabelKey,
     getComplainStatusVariant,
 } from "@/helpers/complainHelper";
-import { ComplainReviewStatus, ComplainStatus, ComplainType } from "@/actions/complainTypes";
+import { ComplainReviewStatus, ComplainType } from "@/actions/complainTypes";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
@@ -115,17 +115,11 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
         return <Error404Container />;
     }
 
-    const statusMap: Record<number, { label: string; variant: any }> = {
-        [ComplainStatus.PENDING]: { label: t("complain.pending"), variant: "lightWarning" },
-        [ComplainStatus.IN_PROGRESS]: { label: t("complain.in_progress"), variant: "lightPrimary" },
-        [ComplainStatus.RESOLVED]: { label: t("complain.resolved"), variant: "lightSuccess" },
-    };
-
     const reviewStatus = complainData?.reviewStatus ?? ComplainReviewStatus.PENDING_REVIEW;
 
     const showReply = canShowComplainReplyButton(complainData, adminData.userType, permissions);
     const showApprove = canShowComplainApproveButton(complainData, adminData.userType);
-    const showReassign = canShowComplainReassignButton(complainData, adminData.userType, permissions);
+    const approveModalMode = getComplainApproveModalMode(complainData);
 
     const complainListPath =
         adminData.userType === UserType.SITES
@@ -167,23 +161,15 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                                 size="sm"
                                 variant="lightSuccess"
                                 onClick={() => {
-                                    setApproveModalMode("approve");
+                                    setApproveModalMode(approveModalMode);
                                     setOpenApproveModal(true);
                                 }}
                             >
-                                {t("complain.approve_complaint")}
-                            </Button>
-                        )}
-                        {showReassign && (
-                            <Button
-                                size="sm"
-                                variant="lightWarning"
-                                onClick={() => {
-                                    setApproveModalMode("reassign");
-                                    setOpenApproveModal(true);
-                                }}
-                            >
-                                {t("complain.reassign_complaint")}
+                                {approveModalMode === "reassign"
+                                    ? t("complain.assign_complaint") !== "complain.assign_complaint"
+                                        ? t("complain.assign_complaint")
+                                        : t("complain.reassign_complaint")
+                                    : t("complain.approve_complaint")}
                             </Button>
                         )}
                         {showReply && (
@@ -336,6 +322,19 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                                         <span className="font-medium text-foreground">{complainData?.assignedTo ?? "-"}</span>
                                     </div>
 
+                                    {complainData?.assignmentNotes?.trim() && (
+                                        <div className="py-1 border-b border-border/30">
+                                            <span className="text-muted-foreground block mb-1.5">
+                                                {t("complain.assignment_notes") !== "complain.assignment_notes"
+                                                    ? t("complain.assignment_notes")
+                                                    : t("ticket.assignment_notes")}
+                                            </span>
+                                            <p className="text-sm text-foreground whitespace-pre-wrap bg-muted/30 p-3 rounded-md border border-border/50">
+                                                {complainData.assignmentNotes.trim()}
+                                            </p>
+                                        </div>
+                                    )}
+
                                     <div className="flex justify-between items-center py-1 border-b border-border/30">
                                         <span className="text-muted-foreground">{t("complain.review_status")}</span>
                                         <Badge variant={getComplainReviewStatusVariant(reviewStatus)}>
@@ -345,14 +344,14 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
 
                                     <div className="flex justify-between items-center py-1 border-b border-border/30">
                                         <span className="text-muted-foreground">{t("general_module.status")}</span>
-                                        <Badge variant={statusMap[complainData.status]?.variant}>
-                                            {statusMap[complainData.status]?.label ?? "-"}
+                                        <Badge variant={getComplainStatusVariant(complainData.status)}>
+                                            {t(getComplainStatusLabelKey(complainData.status))}
                                         </Badge>
                                     </div>
 
                                     {complainData?.createdAt && (
                                         <div className="flex justify-between items-center py-1">
-                                            <span className="text-muted-foreground">{t("common.created_at") || "Created At"}</span>
+                                            <span className="text-muted-foreground">{t("common.created_at")}</span>
                                             <span className="font-medium text-foreground">
                                                 {formatDateInTimezone(complainData.createdAt, companyTimezone, "DD MMM YYYY, hh:mm A")}
                                             </span>
