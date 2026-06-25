@@ -130,7 +130,7 @@ export function useMenuList(pathname: string): Group[] {
     ([UserType.SUPERVISOR].includes(adminData.userType) &&
       (permissions.includes("availability_setting_view") ||
         permissions.includes("holiday_setting_view") ||
-        permissions.includes("leave_setting_view") ||
+        // permissions.includes("leave_setting_view") ||
         permissions.includes("common_setting_view")));
   const cmpVisitorList =
     [UserType.COMPANY].includes(adminData.userType) ||
@@ -589,7 +589,7 @@ export function useMenuList(pathname: string): Group[] {
               active:
                 pathname.includes("settings/holiday-setting") ||
                 pathname.includes("settings/availability-setting") ||
-                pathname.includes("settings/leave-setting") ||
+                // pathname.includes("settings/leave-setting") ||
                 pathname.includes("settings/attendance-days-setting"),
               icon: <SettingsIcon className="size-5" />,
               submenus: [
@@ -617,6 +617,7 @@ export function useMenuList(pathname: string): Group[] {
                     },
                   ]
                   : []),
+                /* Leave Settings — submenu hidden from sidebar; uncomment to show again
                 ...([UserType.COMPANY].includes(adminData.userType) ||
                   ([UserType.SUPERVISOR].includes(adminData.userType) &&
                     permissions.includes("leave_setting_view"))
@@ -628,6 +629,7 @@ export function useMenuList(pathname: string): Group[] {
                     },
                   ]
                   : []),
+                */
                 ...([UserType.COMPANY].includes(adminData.userType) ||
                   ([UserType.SUPERVISOR].includes(adminData.userType) &&
                     permissions.includes("common_setting_view"))

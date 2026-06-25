@@ -42,11 +42,11 @@ export function useTranslation(
    // Make cookie per user
    const cookieName = userType ? `${userType}-i18next` : "i18next";
    const [cookies, setCookie] = useCookies([cookieName]);
-   const ret = useTranslationOrg(ns, options);
-   const { i18n } = ret;
 
    // Ensure lng is always a string
    const resolvedLng = Array.isArray(lng) ? lng[0] : lng;
+   const ret = useTranslationOrg(ns, { ...options, lng: resolvedLng });
+   const { i18n } = ret;
 
    if (runsOnServerSide && resolvedLng && i18n.resolvedLanguage !== resolvedLng) {
       i18n.changeLanguage(resolvedLng).catch((e) => console.error(e));
@@ -71,7 +71,7 @@ export function useTranslation(
          if (cookies[cookieName] !== resolvedLng) {
             setCookie(cookieName, resolvedLng, { path: "/" });
          }
-      }, [resolvedLng, cookies[cookieName], setCookie]);
+      }, [resolvedLng, cookies[cookieName], setCookie, cookieName]);
 
       // Keep moment-timezone locale in sync with URL / i18n
       // eslint-disable-next-line react-hooks/rules-of-hooks

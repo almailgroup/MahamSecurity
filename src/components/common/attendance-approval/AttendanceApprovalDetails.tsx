@@ -16,6 +16,9 @@ import AttendanceApprovalRejectModal from "@/modals/AttendanceApprovalRejectModa
 import { AttendanceApprovalStatus } from "@/actions/clientCommon";
 import { getAttendanceApprovalTypeLabel } from "@/helpers/attendanceApprovalTypeHelper";
 import { useAuthStore } from "@/hooks/useAuthStore";
+import permissionProvider from "@/context/PermissionProvider";
+import { canCompanySideActOnAttendance } from "@/helpers/attendanceManualApprovalHelper";
+import { UserType } from "@/actions/clientCommon";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { formatAttendanceCheckInOutDateTime, formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { resolveApprovalRequestActionHistory } from "@/helpers/attendanceApprovalActionUiHelper";
@@ -40,6 +43,7 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
     const [editData, setEditData] = useState<AttendanceApprovalPayload | null>(null);
     const useStore = useAuthStore();
     const { adminData } = useStore();
+    const { permissions } = permissionProvider();
     const companyTimezone = adminData?.attendanceTimezone ?? "";
 
     useEffect(() => {
@@ -73,7 +77,11 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
 
     const actorStatuses = approvalData ? getApprovalActorStatus(approvalData) : null;
 
-    const canApprove = !!approvalData && canUserActOnApproval(approvalData, adminData?.userType);
+    const canApprove =
+        !!approvalData &&
+        canUserActOnApproval(approvalData, adminData?.userType) &&
+        (adminData?.userType === UserType.SITES ||
+            canCompanySideActOnAttendance(adminData?.userType, permissions));
 
     const handleApprove = () => {
         setOpenApproveModal(true);

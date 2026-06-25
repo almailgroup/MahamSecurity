@@ -1,6 +1,6 @@
 import moment from "moment";
 import ReactDatePicker from "react-datepicker";
-import { toValidDateOrNull } from "@/helpers/timezoneHelper";
+import { toValidDateOrNull, normalizePickerCalendarDate, getTimezoneTodayLocalDate } from "@/helpers/timezoneHelper";
 import "react-datepicker/dist/react-datepicker.css";
 import { Col } from "./input-group";
 import { Input } from "./input";
@@ -19,6 +19,8 @@ interface DatePickerRangeProps {
    flag?: any;
    isRange?: boolean;
    onlyFuture?: boolean;
+   /** IANA timezone for today highlight and max/min bounds */
+   timezone?: string;
 }
 
 const DatePickerRange = ({
@@ -33,43 +35,21 @@ const DatePickerRange = ({
    flag,
    isRange = true,
    onlyFuture = false,
+   timezone,
 }: DatePickerRangeProps) => {
    const datePickerRef = useRef<ReactDatePicker>(null);
-   const currentDate = moment().startOf("day").toDate();
+   const currentDate = getTimezoneTodayLocalDate(timezone);
    const safeStartDate = toValidDateOrNull(startDate);
    const safeEndDate = toValidDateOrNull(endDate);
 
    const onChange = (dates: [Date | null, Date | null] | Date | null) => {
       if (isRange) {
          const [start, end] = dates as [Date | null, Date | null];
-
-         const normalizedStart = start
-            ? new Date(start.getFullYear(), start.getMonth(), start.getDate(), 0, 0, 0)
-            : null;
-         const normalizedEnd = end ? new Date(end.getFullYear(), end.getMonth(), end.getDate(), 0, 0, 0) : null;
-
-         setStartDate(normalizedStart);
-         setEndDate(normalizedEnd);
+         setStartDate(normalizePickerCalendarDate(start));
+         setEndDate(normalizePickerCalendarDate(end));
       } else {
          const selectedDate = dates as Date | null;
-         if (selectedDate) {
-            const normalizedDate = new Date(
-               selectedDate.getFullYear(),
-               selectedDate.getMonth(),
-               selectedDate.getDate(),
-               0,
-               0,
-               0 // midnight
-            );
-            setStartDate(normalizedDate);
-         } else {
-            setStartDate(null);
-         }
-
-         const normalizedDate = selectedDate
-            ? new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate(), 0, 0, 0)
-            : null;
-         setStartDate(normalizedDate);
+         setStartDate(normalizePickerCalendarDate(selectedDate));
       }
    };
 
