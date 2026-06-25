@@ -1,32 +1,45 @@
 import { z } from "zod";
 import { Request } from "express";
 
+const toOptionalNumber = (val: unknown) => {
+    if (val === "" || val === null || val === undefined) return undefined;
+    return Number(val);
+};
+
+const toNumber = (val: unknown) => {
+    if (val === "" || val === null || val === undefined) return val;
+    return Number(val);
+};
+
 export const settingValidator = (req: Request) =>
     z.object({
-        type: z.number({
+        type: z.preprocess(toNumber, z.number({
             required_error: req.t("validation.type_required")
-        }),
-        days: z.number({
+        })),
+        days: z.preprocess(toNumber, z.number({
             required_error: req.t("validation.days_required")
         }).refine(val => val >= 0, {
             message: req.t("setting.days_min")
         }).refine(val => val <= 27, {
             message: req.t("setting.days_max")
-        }),
-        selfieReminderInterval: z.number().min(30, { message: req.t("setting.selfieReminderInterval_min") }).max(720, { message: req.t("setting.selfieReminderInterval_max") }).optional(),
-        lateCheckInTime: z.number().min(5, { message: req.t("setting.time_min") }).max(120, { message: req.t("setting.time_max") }).optional(),
-        earlyCheckInTime: z.number().min(5, { message: req.t("setting.time_min") }).max(120, { message: req.t("setting.time_max") }).optional(),
-        earlyCheckOutTime: z.number().min(5, { message: req.t("setting.time_min") }).max(120, { message: req.t("setting.time_max") }).optional(),
-        autoCheckoutAfterShiftMinutes: z
-            .number()
-            .min(5, { message: req.t("setting.time_min") })
-            .max(480, { message: req.t("setting.autoCheckoutAfterShift_max") })
-            .optional(),
-        profileUpdateThreshold: z.number().min(30, { message: req.t("setting.profileUpdateThreshold_min") }).max(10080, { message: req.t("setting.profileUpdateThreshold_max") }).optional(),
-        supportTicketReminderInterval: z.number().min(5, { message: req.t("setting.supportTicketReminderInterval_min") }).max(10080, { message: req.t("setting.supportTicketReminderInterval_max") }).optional(),
-        supportTicketEscalationInterval: z.number().min(5, { message: req.t("setting.supportTicketEscalationInterval_min") }).max(10080, { message: req.t("setting.supportTicketEscalationInterval_max") }).optional(),
-        complaintReminderMinutes: z.number().min(5, { message: req.t("setting.complaintReminderMinutes_min") }).max(10080, { message: req.t("setting.complaintReminderMinutes_max") }).optional(),
-        complaintEscalationMinutes: z.number().min(5, { message: req.t("setting.complaintEscalationMinutes_min") }).max(10080, { message: req.t("setting.complaintEscalationMinutes_max") }).optional(),
+        })),
+        selfieReminderInterval: z.preprocess(toOptionalNumber, z.number().min(30, { message: req.t("setting.selfieReminderInterval_min") }).max(720, { message: req.t("setting.selfieReminderInterval_max") }).optional()),
+        lateCheckInTime: z.preprocess(toOptionalNumber, z.number().min(5, { message: req.t("setting.time_min") }).max(120, { message: req.t("setting.time_max") }).optional()),
+        earlyCheckInTime: z.preprocess(toOptionalNumber, z.number().min(5, { message: req.t("setting.time_min") }).max(120, { message: req.t("setting.time_max") }).optional()),
+        earlyCheckOutTime: z.preprocess(toOptionalNumber, z.number().min(5, { message: req.t("setting.time_min") }).max(120, { message: req.t("setting.time_max") }).optional()),
+        autoCheckoutAfterShiftMinutes: z.preprocess(
+            toOptionalNumber,
+            z
+                .number()
+                .min(5, { message: req.t("setting.time_min") })
+                .max(480, { message: req.t("setting.autoCheckoutAfterShift_max") })
+                .optional()
+        ),
+        profileUpdateThreshold: z.preprocess(toOptionalNumber, z.number().min(30, { message: req.t("setting.profileUpdateThreshold_min") }).max(10080, { message: req.t("setting.profileUpdateThreshold_max") }).optional()),
+        supportTicketReminderInterval: z.preprocess(toOptionalNumber, z.number().min(5, { message: req.t("setting.supportTicketReminderInterval_min") }).max(10080, { message: req.t("setting.supportTicketReminderInterval_max") }).optional()),
+        supportTicketEscalationInterval: z.preprocess(toOptionalNumber, z.number().min(5, { message: req.t("setting.supportTicketEscalationInterval_min") }).max(10080, { message: req.t("setting.supportTicketEscalationInterval_max") }).optional()),
+        complaintReminderMinutes: z.preprocess(toOptionalNumber, z.number().min(5, { message: req.t("setting.complaintReminderMinutes_min") }).max(10080, { message: req.t("setting.complaintReminderMinutes_max") }).optional()),
+        complaintEscalationMinutes: z.preprocess(toOptionalNumber, z.number().min(5, { message: req.t("setting.complaintEscalationMinutes_min") }).max(10080, { message: req.t("setting.complaintEscalationMinutes_max") }).optional()),
         applyTo: z.union([z.literal(0), z.literal(1)]).optional(),
     }).refine(
         (data) => {
