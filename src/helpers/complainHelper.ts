@@ -21,7 +21,7 @@ export const isCompanyComplainViewOnly = (complain?: ComplainPayload | null) => 
 
 export const canCompanyReplyToComplain = (complain?: ComplainPayload | null) =>
     !isCompanyComplainViewOnly(complain) &&
-    ![ComplainStatus.RESOLVED, ComplainStatus.CLOSED].includes(complain?.status ?? -1);
+    (complain?.status ?? -1) !== ComplainStatus.RESOLVED;
 
 export const canShowComplainReplyButton = (
     complain: ComplainPayload | null | undefined,
@@ -29,7 +29,7 @@ export const canShowComplainReplyButton = (
     permissions: string[]
 ) => {
     if (!complain) return false;
-    if ([ComplainStatus.RESOLVED, ComplainStatus.CLOSED].includes(complain.status)) return false;
+    if (complain.status === ComplainStatus.RESOLVED) return false;
 
     if (userType === UserType.COMPANY) {
         return canCompanyReplyToComplain(complain);
@@ -58,7 +58,7 @@ export const canShowComplainApproveButton = (complain: ComplainPayload | null | 
     userType === UserType.COMPANY &&
     (complain?.reviewStatus ?? ComplainReviewStatus.PENDING_REVIEW) ===
         ComplainReviewStatus.PENDING_REVIEW &&
-    ![ComplainStatus.RESOLVED, ComplainStatus.CLOSED].includes(complain?.status ?? ComplainStatus.IN_PROGRESS);
+    (complain?.status ?? ComplainStatus.IN_PROGRESS) !== ComplainStatus.RESOLVED;
 
 export const canShowComplainReassignButton = (
     complain: ComplainPayload | null | undefined,
@@ -75,7 +75,6 @@ export const getComplainStatusLabelKey = (status: number): string => {
         [ComplainStatus.PENDING]: "complain.pending",
         [ComplainStatus.IN_PROGRESS]: "complain.in_progress",
         [ComplainStatus.RESOLVED]: "complain.resolved",
-        [ComplainStatus.CLOSED]: "complain.closed",
     };
     return map[status] ?? "complain.unknown";
 };
@@ -94,7 +93,6 @@ export const getComplainStatusVariant = (status: number): any => {
         [ComplainStatus.PENDING]: "lightWarning",
         [ComplainStatus.IN_PROGRESS]: "lightPrimary",
         [ComplainStatus.RESOLVED]: "lightSuccess",
-        [ComplainStatus.CLOSED]: "lightSuccess",
     };
     return map[status] ?? "light";
 };

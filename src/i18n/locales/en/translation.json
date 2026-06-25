@@ -2029,8 +2029,7 @@
       "reply_added": "A new reply was added.",
       "reply_and_status_changed": "A reply was added and status changed from {{from}} to {{to}}.",
       "auto_escalated_to_company": "Complaint was automatically escalated to the company."
-    },
-    "assign_role_required": "Please select a role to assign the complaint to."
+    }
   },
   "package": {
     "package": "Package",

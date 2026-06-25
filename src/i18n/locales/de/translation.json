@@ -1744,8 +1744,7 @@
     "no_roles_found": "Keine Rollen gefunden. Bitte erstellen Sie zuerst eine Rolle in den Rolleneinstellungen.",
     "assign_specific_users": "Bestimmte Benutzer zuweisen (optional)",
     "no_users_in_role": "Keine aktiven Benutzer für diese Rolle gefunden",
-    "assigned_to": "Zugewiesen an",
-    "assign_role_required": "Bitte wählen Sie eine Rolle aus, der die Beschwerde zugewiesen werden soll."
+    "assigned_to": "Zugewiesen an"
   },
   "sos": {
     "sos": "SOS-Alarme",

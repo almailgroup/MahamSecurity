@@ -42,7 +42,6 @@ export enum ComplainStatus {
     PENDING = 0,
     IN_PROGRESS = 1,
     RESOLVED = 2,
-    CLOSED = 3,
 }
 
 export enum ComplainReviewStatus {
@@ -114,6 +113,7 @@ export interface EditComplainPayload {
     complainId: string;
     subject: string;
     description: string;
+    assignToRoleId?: string;
     complainDocument?: Attachment[];
     removecomplainDocument?: string[];
 }

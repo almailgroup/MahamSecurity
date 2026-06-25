@@ -55,7 +55,7 @@ const ComplainHistoryModal: FC<Props> = ({ open, close, complainId, complainSubj
       const map: Record<number, string> = {
          1: t("complain.in_progress"),
          2: t("complain.resolved"),
-         3: t("complain.closed"),
+         3: t("complain.resolved"),
       };
       return map[status] ?? t("complain.unknown");
    };

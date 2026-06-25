@@ -12,7 +12,7 @@ import "react-time-picker/dist/TimePicker.css";
 import { Textarea } from "@/components/ui/textarea";
 import { ComplainReplyValidationSchema } from "@/validation/validations";
 import { replyComplainStatus } from "@/actions/complainAction";
-import { ComplainPayload, ReplyComplainPayload } from "@/actions/complainTypes";
+import { ComplainPayload, ReplyComplainPayload, ComplainStatus } from "@/actions/complainTypes";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
 import Image from "next/image";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -291,7 +291,9 @@ const ComplainReplayModal: FC<Props> = ({ open, close, editData, t }) => {
                </DialogTitle></DialogHeader>
             <div className="dialog-body">
                <FormikProvider value={formik}>
-                  <form onSubmit={handleSubmit} className="flex flex-col"><div className="px-6 pt-5 pb-4 space-y-4">
+                  <form onSubmit={handleSubmit} className="flex flex-col">
+
+                     <div className="px-6 pt-5 pb-4 space-y-4">
                         <div>
                            <label htmlFor="name" className="block text-sm font-medium mb-1">
                               {t("general_module.status")}
@@ -303,7 +305,7 @@ const ComplainReplayModal: FC<Props> = ({ open, close, editData, t }) => {
                               onValueChange={(value) => {
                                  setFieldValue("status", value);
                               }}
-                              disabled={editData?.status === 3}
+                              disabled={editData?.status === ComplainStatus.RESOLVED}
                            >
                               <SelectTrigger className="input-class h-10 text-sm">
                                  <SelectValue placeholder={t("common.select_status")} />
@@ -312,7 +314,6 @@ const ComplainReplayModal: FC<Props> = ({ open, close, editData, t }) => {
                                  <SelectGroup>
                                     <SelectItem value="1">{t("complain.in_progress")}</SelectItem>
                                     <SelectItem value="2">{t("complain.resolved")}</SelectItem>
-                                    <SelectItem value="3">{t("complain.closed")}</SelectItem>
                                  </SelectGroup>
                               </SelectContent>
                            </Select>

@@ -52,7 +52,7 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
          }
          return response.data ?? [];
       },
-      { enabled: open && isCreateMode, refetchOnWindowFocus: false }
+      { enabled: open, refetchOnWindowFocus: false }
    );
    const roles = (rolesResponse ?? []) as ComplainRoleOption[];
    const [imagePreviewModal, setImagePreviewModal] = useState(false);
@@ -213,14 +213,15 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
                complainDocument: [...formattedExistingFiles, ...uploadedFileObjects],
             };
 
+            if (!values.assignToRoleId) {
+               setFieldError("assignToRoleId", t("complain.target_role_required"));
+               setBtnLoading(false);
+               return;
+            }
+
             if (editData) {
                await editComplainApi(payload as EditComplainPayload);
             } else {
-               if (!values.assignToRoleId) {
-                  setFieldError("assignToRoleId", t("complain.target_role_required"));
-                  setBtnLoading(false);
-                  return;
-               }
                await addComplainApi(payload as AddComplainPayload);
             }
          } catch (error) {
@@ -392,9 +393,10 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
                      </DialogTitle></DialogHeader>
                   <div className="dialog-body">
                      <FormikProvider value={formik}>
-                        <form onSubmit={handleSubmit} className="flex flex-col"><div className="px-6 pt-5 pb-4 space-y-4">
+                        <form onSubmit={handleSubmit} className="flex flex-col">
+                           <div className="px-6 pt-5 pb-4 space-y-4">
                               <div>
-                                 <label htmlFor="description" className="block text-sm font-medium">
+                                 <label htmlFor="subject" className="block text-sm font-medium mb-2">
                                     {t("ticket.subject")}
                                     <span className="text-red-600">*</span>
                                  </label>
@@ -417,7 +419,7 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
                                  <ErrorMessage name="subject" component="span" className="pt-1 text-red-600 text-sm" />
                               </div>
                               <div>
-                                 <label htmlFor="description" className="block text-sm font-medium">
+                                 <label htmlFor="description" className="block text-sm font-medium mb-2">
                                     {t("shifting.description")}
                                     <span className="text-red-600">*</span>
                                  </label>
@@ -434,35 +436,33 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
                                     className="pt-1 text-red-600 text-sm"
                                  />
                               </div>
-                              {isCreateMode && (
-                                 <div>
-                                    <label className="block text-sm font-medium">
-                                       {t("complain.target_role")}
-                                       <span className="text-red-600">*</span>
-                                    </label>
-                                    <Select
-                                       value={values.assignToRoleId}
-                                       onValueChange={(value) => setFieldValue("assignToRoleId", value)}
-                                    >
-                                       <SelectTrigger>
-                                          <SelectValue placeholder={t("complain.select_target_role")} />
-                                       </SelectTrigger>
-                                       <SelectContent>
-                                          <SelectGroup>
-                                             {roles.map((role) => (
-                                                <SelectItem key={role._id} value={role._id}>
-                                                   {role.roleName}
-                                                </SelectItem>
-                                             ))}
-                                          </SelectGroup>
-                                       </SelectContent>
-                                    </Select>
-                                    <ErrorMessage name="assignToRoleId" component="span" className="pt-1 text-red-600 text-sm" />
-                                 </div>
-                              )}
+                              <div>
+                                 <label htmlFor="assignToRoleId" className="block text-sm font-medium mb-2">
+                                    {t("ticket.assign_to")}
+                                    <span className="text-red-600">*</span>
+                                 </label>
+                                 <Select
+                                    value={values.assignToRoleId}
+                                    onValueChange={(value) => setFieldValue("assignToRoleId", value)}
+                                 >
+                                    <SelectTrigger id="assignToRoleId">
+                                       <SelectValue placeholder={t("ticket.select_role")} />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                       <SelectGroup>
+                                          {roles.map((role) => (
+                                             <SelectItem key={role._id} value={role._id}>
+                                                {role.roleName}
+                                             </SelectItem>
+                                          ))}
+                                       </SelectGroup>
+                                    </SelectContent>
+                                 </Select>
+                                 <ErrorMessage name="assignToRoleId" component="span" className="pt-1 text-red-600 text-sm" />
+                              </div>
                               {/* File Upload */}
                               <div className="mt-4">
-                                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                 <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
                                     {t("leave.upload_file")}
                                  </label>
 
