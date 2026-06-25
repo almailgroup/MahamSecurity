@@ -77,7 +77,8 @@
     "account_deleted": "Your account has been deleted",
     "account_deleted_request": "Your account deletion request has been submitted successfully.",
     "account_delete_request_updated_successfully": "Account delete request updated successfully.",
-    "account_delete_request_deleted": "Account delete request deleted successfully."
+    "account_delete_request_deleted": "Account delete request deleted successfully.",
+    "account_delete_request_already_pending": "Account delete request is already pending."
   },
   "common": {
     "mobile": "mobile",

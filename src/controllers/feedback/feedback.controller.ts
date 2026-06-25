@@ -109,6 +109,7 @@ export const createAndUpdateFeedback = async (req: Request, res: Response) => {
 export const getFeedbacks = async (req: Request, res: Response) => {
     try {
         const { _id: userId, userType: loginUserType } = req.user as UserPayload;
+        const companyId = await getCompanyId(req);
 
         const page  = parseInt(req.query.page  as string);
         const limit = parseInt(req.query.limit as string);
@@ -119,30 +120,21 @@ export const getFeedbacks = async (req: Request, res: Response) => {
         // ── Build scope filter based on who is logged in ──────────────────────
         const scopeFilter: any = { isDeleted: 0 };
 
-        if (loginUserType === UserType.ADMIN || loginUserType === UserType.SUB_ADMIN) {
+        if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(loginUserType)) {
             // Admin/SubAdmin see everything — no extra scope filter
-        } else if (loginUserType === UserType.COMPANY) {
-            const siteIds  = await User.find({ companyId: userId, userType: UserType.SITES, isDeleted: 0 }).distinct("_id");
-            const guardIds = await Guard.find({ companyId: new mongoose.Types.ObjectId(userId.toString()) }).distinct("user");
-            scopeFilter.$or = [
-                { companyId: new mongoose.Types.ObjectId(userId.toString()) },
-                { siteId:    { $in: siteIds } },
-                { guardId:   { $in: guardIds } },
-            ];
-        } else if (loginUserType === UserType.SUPERVISOR) {
-            const companyId = await getCompanyId(req);
-            const siteIds  = await User.find({ companyId, userType: UserType.SITES, isDeleted: 0 }).distinct("_id");
-            const guardIds = await Guard.find({ companyId: new mongoose.Types.ObjectId(companyId.toString()) }).distinct("user");
+        } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(loginUserType)) {
+            // const siteIds  = await User.find({ companyId: userId, userType: UserType.SITES, isDeleted: 0 }).distinct("_id");
+            // const guardIds = await Guard.find({ companyId: new mongoose.Types.ObjectId(userId.toString()) }).distinct("user");
             scopeFilter.$or = [
                 { companyId: new mongoose.Types.ObjectId(companyId.toString()) },
-                { siteId:    { $in: siteIds } },
-                { guardId:   { $in: guardIds } },
+                // { siteId:    { $in: siteIds } },
+                // { guardId:   { $in: guardIds } },
             ];
         } else if (loginUserType === UserType.SITES) {
-            const guardIds = await Guard.find({ siteId: new mongoose.Types.ObjectId(userId.toString()) }).distinct("user");
+            // const guardIds = await Guard.find({ siteId: new mongoose.Types.ObjectId(userId.toString()) }).distinct("user");
             scopeFilter.$or = [
                 { siteId:  new mongoose.Types.ObjectId(userId.toString()) },
-                { guardId: { $in: guardIds } },
+                // { guardId: { $in: guardIds } },
             ];
         } else if (loginUserType === UserType.GUARD) {
             scopeFilter.guardId = new mongoose.Types.ObjectId(userId.toString());

@@ -404,16 +404,31 @@ async function accountDeleteRequest(req: Request, res: Response) {
             return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
         }
 
+        const pendingAccountDeleteRequest = await AccountDeleteRequest.findOne({ userId: user._id, companyStatus: AccountDeleteRequestStatus.PENDING, isDeleted: 0 });
+
+        if (pendingAccountDeleteRequest) {
+            return throwError("user.account_delete_request_already_pending", StatusCodes.BAD_REQUEST);
+        }
+
         if (user.userType === UserType.GUARD) {
             const guard = await Guard.findOne({ user: user._id });
             if (guard) {
                 const { companyId, siteId } = guard;
+                const body = req.body || {};
+                const deleteReason = typeof body.reason === "string"
+                    ? body.reason.trim()
+                    : typeof body.accountDeleteReason === "string"
+                        ? body.accountDeleteReason.trim()
+                        : typeof body.accountDeleteReason === "string"
+                            ? body.accountDeleteReason.trim()
+                            : null;
 
                 if (companyId || siteId) {
                     const deleteRequest = new AccountDeleteRequest({
                         userId: user._id,
                         companyId: companyId || null,
                         siteId: siteId || null,
+                        accountDeleteReason: deleteReason || null,
                         companyStatus: AccountDeleteRequestStatus.PENDING,
                         siteStatus: AccountDeleteRequestStatus.PENDING,
                         status: AccountDeleteRequestStatus.PENDING,
@@ -530,6 +545,7 @@ async function getAccountDeleteRequestList(req: Request, res: Response) {
             companyRejectReason: item.companyRejectReason,
             siteStatus: item.siteStatus,
             siteRejectReason: item.siteRejectReason,
+            accountDeleteReason: item.accountDeleteReason || null,
             createdAt: item.createdAt,
             canSiteAct: item.companyId
                 ? item.companyStatus === 3

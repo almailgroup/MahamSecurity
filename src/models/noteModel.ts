@@ -1,6 +1,6 @@
 import mongoose, { model, Schema } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
-
+import { UserType } from "../utils/enum";
 export interface NoteDocument {
     name: string;
     description: string;
@@ -66,6 +66,7 @@ const notedModelSchema = new Schema<notedModelDoc>(
         },
         createdByType: {
             type: Number,
+            enum: UserType,
         },
     },
     { timestamps: true }

@@ -77,7 +77,8 @@
     "account_deleted": "आपका खाता हटा दिया गया है",
     "account_deleted_request": "आपका खाता हटाने का अनुरोध सफलतापूर्वक सबमिट कर दिया गया है।",
     "account_delete_request_updated_successfully": "अकाउंट हटाने का अनुरोध सफलतापूर्वक अपडेट कर दिया गया है।",
-    "account_delete_request_deleted": "अकाउंट हटाने का अनुरोध सफलतापूर्वक हटा दिया गया है।"
+    "account_delete_request_deleted": "अकाउंट हटाने का अनुरोध सफलतापूर्वक हटा दिया गया है।",
+    "account_delete_request_already_pending": "अकाउंट हटाने का अनुरोध पहले ही लंबित है।"
   },
   "common": {
     "mobile": "गतिमान",

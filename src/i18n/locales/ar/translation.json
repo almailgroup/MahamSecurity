@@ -77,7 +77,8 @@
     "account_deleted": "تم حذف حسابك",
     "account_deleted_request": "تم تقديم طلب حذف حسابك بنجاح.",
     "account_delete_request_updated_successfully": "تم تحديث طلب حذف الحساب بنجاح.",
-    "account_delete_request_deleted": "تم حذف طلب حذف الحساب بنجاح."
+    "account_delete_request_deleted": "تم حذف طلب حذف الحساب بنجاح.",
+    "account_delete_request_already_pending": "طلب حذف الحساب قيد الانتظار بالفعل."
   },
   "common": {
     "mobile": "هاتف",

@@ -77,7 +77,8 @@
     "account_deleted": "آپ کا اکاؤنٹ حذف کر دیا گیا ہے۔",
     "account_deleted_request": "آپ کی اکاؤنٹ حذف کرنے کی درخواست کامیابی کے ساتھ جمع کر دی گئی ہے۔",
     "account_delete_request_updated_successfully": "اکاؤنٹ حذف کرنے کی درخواست کو کامیابی کے ساتھ اپ ڈیٹ کر دیا گیا۔",
-    "account_delete_request_deleted": "اکاؤنٹ حذف کرنے کی درخواست کامیابی کے ساتھ مٹا دی گئی ہے۔"
+    "account_delete_request_deleted": "اکاؤنٹ حذف کرنے کی درخواست کامیابی کے ساتھ مٹا دی گئی ہے۔",
+    "account_delete_request_already_pending": "اکاؤنٹ حذف کرنے کی درخواست پہلے ہی لغو شدہ ہے۔"
   },
   "common": {
     "mobile": "موبائل",

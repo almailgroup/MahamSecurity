@@ -61,7 +61,8 @@
     "site_not_found": "Standort nicht gefunden.",
     "supervisor_not_found": "Supervisor nicht gefunden.",
     "account_delete_request_updated_successfully": "Anfrage zur Kontolöschung erfolgreich aktualisiert.",
-    "account_delete_request_deleted": "Anfrage zur Kontolöschung erfolgreich gelöscht."
+    "account_delete_request_deleted": "Anfrage zur Kontolöschung erfolgreich gelöscht.",
+    "account_delete_request_already_pending": "Anfrage zur Kontolöschung ist bereits ausstehend."
   },
   "common": {
     "mobile": "Handy",

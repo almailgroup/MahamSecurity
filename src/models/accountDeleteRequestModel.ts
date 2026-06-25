@@ -6,7 +6,7 @@ export interface AccountDeleteRequestDoc {
     userId: mongoose.Types.ObjectId;
     companyId: mongoose.Types.ObjectId;
     siteId: mongoose.Types.ObjectId;
-
+    accountDeleteReason: string | null;
     companyStatus: number;
     companyRejectReason?: string | null;
 
@@ -36,7 +36,11 @@ const accountDeleteRequestSchema = new Schema<AccountDeleteRequestDoc>(
             ref: AppStatic.modelConstants.UserModel,
             default: null,
         },
-
+        accountDeleteReason: {
+            type: String,
+            default: null,
+            trim: true,
+        },
         companyStatus: {
             type: Number,
             enum: AccountDeleteRequestStatus,
@@ -47,7 +51,6 @@ const accountDeleteRequestSchema = new Schema<AccountDeleteRequestDoc>(
             default: null,
             trim: true,
         },
-        
         siteStatus: {
             type: Number,
             enum: AccountDeleteRequestStatus,
