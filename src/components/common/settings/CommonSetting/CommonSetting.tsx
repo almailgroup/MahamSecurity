@@ -21,6 +21,39 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { SelfieReminderModal } from "@/modals/SelfieReminderModal";
 
+const DEFAULT_EARLY_CHECK_IN_MINUTES = 30;
+const DEFAULT_AUTO_CHECKOUT_AFTER_SHIFT_MINUTES = 120;
+
+const normalizeAttendanceSettingsPayload = (
+    values: CreateAttendanceSettingsPayload
+): CreateAttendanceSettingsPayload => {
+    const toNumber = (value: unknown, fallback?: number) => {
+        if (value === "" || value === null || value === undefined) {
+            return fallback;
+        }
+        return typeof value === "number" ? value : Number(value);
+    };
+
+    return {
+        ...values,
+        type: toNumber(values.type, 1) as number,
+        days: toNumber(values.days) as number,
+        selfieReminderInterval: toNumber(values.selfieReminderInterval),
+        lateCheckInTime: toNumber(values.lateCheckInTime),
+        earlyCheckInTime: toNumber(values.earlyCheckInTime, DEFAULT_EARLY_CHECK_IN_MINUTES),
+        earlyCheckOutTime: toNumber(values.earlyCheckOutTime),
+        autoCheckoutAfterShiftMinutes: toNumber(
+            values.autoCheckoutAfterShiftMinutes,
+            DEFAULT_AUTO_CHECKOUT_AFTER_SHIFT_MINUTES
+        ),
+        profileUpdateThreshold: toNumber(values.profileUpdateThreshold),
+        supportTicketReminderInterval: toNumber(values.supportTicketReminderInterval),
+        supportTicketEscalationInterval: toNumber(values.supportTicketEscalationInterval),
+        complaintReminderMinutes: toNumber(values.complaintReminderMinutes),
+        complaintEscalationMinutes: toNumber(values.complaintEscalationMinutes),
+    };
+};
+
 const CommonSetting = ({ t }: { t: (key: string) => string }) => {
     const useStore = useAuthStore();
     const { adminData } = useStore();
@@ -85,10 +118,10 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
             days: attendanceSettingData?.[0]?.days ?? "",
             selfieReminderInterval: attendanceSettingData?.[0]?.selfieReminderInterval ?? "",
             lateCheckInTime: attendanceSettingData?.[0]?.lateCheckInTime ?? "",
-            earlyCheckInTime: attendanceSettingData?.[0]?.earlyCheckInTime ?? "",
+            earlyCheckInTime: attendanceSettingData?.[0]?.earlyCheckInTime ?? DEFAULT_EARLY_CHECK_IN_MINUTES,
             earlyCheckOutTime: attendanceSettingData?.[0]?.earlyCheckOutTime ?? "",
             autoCheckoutAfterShiftMinutes:
-                attendanceSettingData?.[0]?.autoCheckoutAfterShiftMinutes ?? "",
+                attendanceSettingData?.[0]?.autoCheckoutAfterShiftMinutes ?? DEFAULT_AUTO_CHECKOUT_AFTER_SHIFT_MINUTES,
             profileUpdateThreshold: attendanceSettingData?.[0]?.profileUpdateThreshold ?? "",
             supportTicketReminderInterval: attendanceSettingData?.[0]?.supportTicketReminderInterval ?? "",
             supportTicketEscalationInterval: attendanceSettingData?.[0]?.supportTicketEscalationInterval ?? "",
@@ -106,7 +139,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
             } else {
                 setBtnLoading(true);
                 try {
-                    await createLeaveSettingsApi(values);
+                    await createLeaveSettingsApi(normalizeAttendanceSettingsPayload(values));
                 } catch (error) {
                     setBtnLoading(false);
                 }
@@ -408,7 +441,9 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                     setBtnLoading(true);
                     if (pendingValues) {
                         try {
-                            await createLeaveSettingsApi({ ...pendingValues, applyTo: selectedApplyTo });
+                            await createLeaveSettingsApi(
+                                normalizeAttendanceSettingsPayload({ ...pendingValues, applyTo: selectedApplyTo })
+                            );
                         } catch (error) {
                             setBtnLoading(false);
                         }
