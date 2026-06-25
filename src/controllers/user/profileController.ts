@@ -459,9 +459,9 @@ async function getAccountDeleteRequestList(req: Request, res: Response) {
     try {
         const { _id: userId, userType } = req.user as UserPayload;
 
-        const page  = parseInt(req.query.page  as string);
+        const page = parseInt(req.query.page as string);
         const limit = parseInt(req.query.limit as string);
-        const skip  = page && limit ? (page - 1) * limit : 0;
+        const skip = page && limit ? (page - 1) * limit : 0;
         const search = (req.query.search as string)?.trim();
 
         // Build base match filter
@@ -542,12 +542,12 @@ async function getAccountDeleteRequestList(req: Request, res: Response) {
         ];
 
         const result = await AccountDeleteRequest.aggregate(pipeline);
-        const data   = result[0]?.data  || [];
-        const total  = result[0]?.total[0]?.count || 0;
+        const data = result[0]?.data || [];
+        const total = result[0]?.total[0]?.count || 0;
 
         return await preparePaginationResponse(StatusCodes.OK, req, res, data, {
             total,
-            page:  page  || 1,
+            page: page || 1,
             limit: limit || total,
         });
     } catch (error: any) {
@@ -560,7 +560,7 @@ async function getAccountDeleteRequestList(req: Request, res: Response) {
     }
 }
 
-async function accountDeleteRequestApprovalReject( req: Request, res: Response ) {
+async function accountDeleteRequestApprovalReject(req: Request, res: Response) {
     try {
         const { _id: userId, userType } = req.user as UserPayload;
         const { requestId, status, rejectReason } = req.body;
@@ -575,8 +575,8 @@ async function accountDeleteRequestApprovalReject( req: Request, res: Response )
             return throwError("error.reject_reason_required", StatusCodes.BAD_REQUEST);
         }
 
-        const isCompanyActor  = accountDeleteRequest.companyId?.toString() === userId.toString();
-        const isSiteActor     = accountDeleteRequest.siteId?.toString()    === userId.toString();
+        const isCompanyActor = accountDeleteRequest.companyId?.toString() === userId.toString();
+        const isSiteActor = accountDeleteRequest.siteId?.toString() === userId.toString();
 
         if (!isCompanyActor && !isSiteActor) {
             return throwError("error.you_are_not_authorized", StatusCodes.FORBIDDEN);
@@ -640,6 +640,7 @@ async function accountDeleteRequestApprovalReject( req: Request, res: Response )
 
                 if (targetUser._id) {
                     emitForceLogout(targetUser._id.toString());
+                    await invalidateAllUserTokens(targetUser._id.toString());
                 }
             }
 
