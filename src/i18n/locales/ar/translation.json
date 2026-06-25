@@ -2008,8 +2008,8 @@
   "complain": {
     "complain_list": "قائمة الشكاوى",
     "complain": "شكوى",
-    "site_complain": "شكوى الموقع",
-    "guard_complain": "شكوى الموظف",
+    "site_complain": "الموقع",
+    "guard_complain": "الموظف",
     "my_complain": "شكوائي",
     "site_complain_list": "قائمة شكاوى المواقع",
     "guard_complain_list": "قائمة شكاوى الموظفين",

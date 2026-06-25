@@ -2010,8 +2010,8 @@
   "complain": {
     "complain_list": "Complain List",
     "complain": "Complain",
-    "site_complain": "Site Complain",
-    "guard_complain": "Employee Complain",
+    "site_complain": "Site",
+    "guard_complain": "Employee",
     "my_complain": "My Complain",
     "site_complain_list": "Site Complain List",
     "guard_complain_list": "Employee Complain List",
