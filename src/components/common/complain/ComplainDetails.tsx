@@ -203,7 +203,7 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                                     <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-3">
                                         {t("complain.reply")}
                                     </h2>
-                                    <div className="bg-primary/5 p-5 rounded-lg border border-primary/10 text-foreground leading-relaxed whitespace-pre-wrap">
+                                    <div className="bg-muted/30 p-5 rounded-lg border border-border/50 text-foreground leading-relaxed whitespace-pre-wrap">
                                         {complainData.reply}
                                     </div>
                                 </CardContent>

@@ -148,7 +148,7 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
          complainId: editData?._id ?? "",
          subject: editData?.subject ?? "",
          description: editData?.description ?? "",
-         assignRoleId: editData?.assignRoleId?.toString() ?? "",
+         assignToRoleId: editData?.assignToRoleId?.toString() ?? "",
          complainDocument: editData?.documents || [],
          removecomplainDocument: [],
       },
@@ -213,8 +213,8 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
                complainDocument: [...formattedExistingFiles, ...uploadedFileObjects],
             };
 
-            if (!values.assignRoleId) {
-               setFieldError("assignRoleId", t("complain.assign_role_required") !== "complain.assign_role_required" ? t("complain.assign_role_required") : t("complain.target_role_required"));
+            if (!values.assignToRoleId) {
+               setFieldError("assignToRoleId", t("complain.assign_role_required") !== "complain.assign_role_required" ? t("complain.assign_role_required") : t("complain.target_role_required"));
                setBtnLoading(false);
                return;
             }
@@ -437,15 +437,15 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
                                  />
                               </div>
                               <div>
-                                 <label htmlFor="assignRoleId" className="block text-sm font-medium mb-2">
+                                 <label htmlFor="assignToRoleId" className="block text-sm font-medium mb-2">
                                     {t("ticket.assign_to")}
                                     <span className="text-red-600">*</span>
                                  </label>
                                  <Select
-                                    value={values.assignRoleId}
-                                    onValueChange={(value) => setFieldValue("assignRoleId", value)}
+                                    value={values.assignToRoleId}
+                                    onValueChange={(value) => setFieldValue("assignToRoleId", value)}
                                  >
-                                    <SelectTrigger id="assignRoleId">
+                                    <SelectTrigger id="assignToRoleId">
                                        <SelectValue placeholder={t("ticket.select_role")} />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -458,7 +458,7 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
                                        </SelectGroup>
                                     </SelectContent>
                                  </Select>
-                                 <ErrorMessage name="assignRoleId" component="span" className="pt-1 text-red-600 text-sm" />
+                                 <ErrorMessage name="assignToRoleId" component="span" className="pt-1 text-red-600 text-sm" />
                               </div>
                               {/* File Upload */}
                               <div className="mt-4">

@@ -67,9 +67,8 @@ const resolveDefaultRoleId = (
 ): string => {
     if (!complain) return "";
     if (complain.assignToRoleId) return String(complain.assignToRoleId);
-    if (complain.assignRoleId) return String(complain.assignRoleId);
-    if (complain.assignRoleData?.roleName) {
-        const matchedRole = roles.find((role) => role.roleName === complain.assignRoleData?.roleName);
+    if (complain.assignToRoleData?.roleName) {
+        const matchedRole = roles.find((role) => role.roleName === complain.assignToRoleData?.roleName);
         if (matchedRole) return matchedRole._id;
     }
     return "";
@@ -190,10 +189,9 @@ const ApproveComplainModal: FC<Props> = ({
     }, [
         open,
         complain?._id,
-        complain?.assignRoleId,
         complain?.assignToRoleId,
         complain?.assignToUserIds,
-        complain?.assignRoleData?.roleName,
+        complain?.assignToRoleData?.roleName,
         roles,
     ]);
 

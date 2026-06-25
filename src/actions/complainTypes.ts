@@ -60,13 +60,11 @@ export interface ComplainPayload {
     createdAt: string;
     updatedAt: string;
     complainType?: number;
-    assignRoleId?: string | null;
     assignType?: number | null;
     assignToRoleId?: string | null;
     assignToSiteId?: string | null;
     assignToUserIds?: string[];
     assignedTo?: string | null;
-    assignRoleData?: { roleName?: string } | null;
     assignToRoleData?: { roleName?: string } | null;
     assignToSiteData?: { name?: string } | null;
     assignToUsersData?: { _id: string; name: string }[];
@@ -107,7 +105,7 @@ export interface Attachment {
 export interface AddComplainPayload {
     subject: string;
     description: string;
-    assignRoleId: string;
+    assignToRoleId: string;
     complainDocument?: Attachment[];
 }
 
@@ -115,7 +113,7 @@ export interface EditComplainPayload {
     complainId: string;
     subject: string;
     description: string;
-    assignRoleId?: string;
+    assignToRoleId?: string;
     complainDocument?: Attachment[];
     removecomplainDocument?: string[];
 }
