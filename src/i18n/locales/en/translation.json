@@ -1011,6 +1011,7 @@
     "No_valid_leave_days": "Leave Request includes non-working days.",
     "Cannot_apply_on_weekoff": "Cannot apply leave on week off date(s): {{dates}}.",
     "Leave_date_out_of_allowed_range": "Selected leave date is outside the allowed range.",
+    "Cannot_apply_leave_before_join_date": "Leave cannot be applied before the employee join date ({{joinDate}}). Affected dates: {{dates}}.",
     "Cannot_apply_leave_salary_already_released": "Cannot apply leave because salary is already released for the selected month.",
     "invalid_leave_type": "Invalid leave type for this employee.",
     "insufficient_leave_balance": "Insufficient leave balance for the selected leave type.",

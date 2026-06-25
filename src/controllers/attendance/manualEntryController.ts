@@ -41,6 +41,7 @@ import {
 } from "../../utils/helper/attendanceRedisLockHelper";
 import { Attendance } from "../../models/attendanceModel";
 import { buildManualEntryShiftContext, buildManualEntryShiftContextForDay } from "../../utils/helper/manualEntryShiftContextHelper";
+import { buildManualEntryActorUserLookupStages } from "../../utils/helper/approvalActorUserLookupHelper";
 import {
   sendManualEntryApprovedNotification,
   sendManualEntryRejectedNotification,
@@ -240,6 +241,7 @@ const listManualEntryRequests = async (req: Request, res: Response) => {
       { $sort: { createdAt: -1 as const } },
       { $skip: skip },
       { $limit: limit },
+      ...buildManualEntryActorUserLookupStages(),
       {
         $project: {
           guardId: 1,
@@ -266,6 +268,9 @@ const listManualEntryRequests = async (req: Request, res: Response) => {
           rejectionReason: 1,
           attendanceId: 1,
           createdAt: 1,
+          requestedByUser: 1,
+          appliedByUser: 1,
+          rejectedByUser: 1,
           guard: { name: 1, email: 1 },
           site: { name: 1 },
           schedule: { fromDate: 1, toDate: 1, shiftId: 1 },
@@ -321,10 +326,13 @@ const getManualEntryRequestDetail = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "attendance.Manual_entry_not_found", StatusCodes.NOT_FOUND);
     }
 
-    const [guard, site, schedule] = await Promise.all([
+    const [guard, site, schedule, requestedByUser, appliedByUser, rejectedByUser] = await Promise.all([
       User.findById(row.guardId).select("name email").lean(),
       User.findById(row.siteId).select("name").lean(),
       Scheduling.findById(row.schedulingId).lean(),
+      row.requestedBy ? User.findById(row.requestedBy).select("name userType").lean() : null,
+      row.appliedBy ? User.findById(row.appliedBy).select("name userType").lean() : null,
+      row.rejectedBy ? User.findById(row.rejectedBy).select("name userType").lean() : null,
     ]);
 
     const shift = schedule?.shiftId
@@ -343,6 +351,15 @@ const getManualEntryRequestDetail = async (req: Request, res: Response) => {
       site,
       schedule,
       shift,
+      requestedByUser: requestedByUser
+        ? { _id: requestedByUser._id, name: requestedByUser.name, userType: requestedByUser.userType }
+        : null,
+      appliedByUser: appliedByUser
+        ? { _id: appliedByUser._id, name: appliedByUser.name, userType: appliedByUser.userType }
+        : null,
+      rejectedByUser: rejectedByUser
+        ? { _id: rejectedByUser._id, name: rejectedByUser.name, userType: rejectedByUser.userType }
+        : null,
       shiftContext,
       requestActionHistory: shiftContext.requestActionHistory ?? [],
       shiftActionHistoryByRequest: shiftContext.shiftActionHistoryByRequest ?? [],

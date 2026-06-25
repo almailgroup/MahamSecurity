@@ -521,7 +521,10 @@ export const updateDailyAttendanceForCheckIn = async (
         // Always set PRESENT if called from check-in
         dailyAttendance.status = DailyAttendanceStatus.PRESENT;
 
-        if (dailyAttendance.autoAttendanceStatus === DailyAttendanceStatus.SCHEDULED) {
+        if (
+            dailyAttendance.autoAttendanceStatus === DailyAttendanceStatus.SCHEDULED ||
+            dailyAttendance.autoAttendanceStatus === DailyAttendanceStatus.ABSENT
+        ) {
             dailyAttendance.autoAttendanceStatus = DailyAttendanceStatus.PRESENT;
         }
 

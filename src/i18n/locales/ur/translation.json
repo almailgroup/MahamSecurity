@@ -1011,6 +1011,7 @@
     "No_valid_leave_days": "چھٹی کی درخواست میں غیر کام کے دن شامل ہیں۔",
     "Cannot_apply_on_weekoff": "ہفتہ کی چھٹی کی تاریخوں پر چھٹی کا اطلاق نہیں کر سکتے:{{dates}}.",
     "Leave_date_out_of_allowed_range": "منتخب کی گئی چھٹی کی تاریخ مقررہ حد سے باہر ہے۔",
+    "Cannot_apply_leave_before_join_date": "ملازم کی شمولیت کی تاریخ ({{joinDate}}) سے پہلے چھٹی لاگو نہیں کی جا سکتی۔ متاثرہ تاریخیں: {{dates}}.",
     "Cannot_apply_leave_salary_already_released": "منتخب مہینے کی تنخواہ پہلے ہی جاری ہو چکی ہے، اس لیے چھٹی لاگو نہیں کی جا سکتی۔",
     "invalid_leave_type": "اس ملازم کے لیے غلط چھٹی کی قسم۔",
     "insufficient_leave_balance": "منتخب چھٹی کی قسم کے لیے ناکافی بیلنس۔",

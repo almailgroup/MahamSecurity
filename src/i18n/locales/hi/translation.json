@@ -1011,6 +1011,7 @@
     "No_valid_leave_days": "छुट्टी अनुरोध में गैर-कार्य दिवस भी शामिल हैं।",
     "Cannot_apply_on_weekoff": "सप्ताह की छुट्टी की तारीखों पर छुट्टी लागू नहीं कर सकते:{{dates}}.",
     "Leave_date_out_of_allowed_range": "चयनित छुट्टी की तारीख अनुमत सीमा से बाहर है।",
+    "Cannot_apply_leave_before_join_date": "कर्मचारी की जॉइनिंग तिथि ({{joinDate}}) से पहले छुट्टी लागू नहीं की जा सकती। प्रभावित तिथियाँ: {{dates}}.",
     "Cannot_apply_leave_salary_already_released": "चयनित महीने का वेतन पहले ही जारी हो चुका है, इसलिए छुट्टी लागू नहीं की जा सकती।",
     "invalid_leave_type": "इस कर्मचारी के लिए अमान्य अवकाश प्रकार।",
     "insufficient_leave_balance": "चयनित अवकाश प्रकार के लिए अपर्याप्त अवकाश शेष।",
