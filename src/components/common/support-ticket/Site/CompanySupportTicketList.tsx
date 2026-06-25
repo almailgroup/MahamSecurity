@@ -208,7 +208,7 @@ const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
                 }
             />
 
-            {openModal && <CreateTicketModal open={openModal} close={handleModalClose} t={t} />}
+            {openModal && <CreateTicketModal open={openModal} close={handleModalClose} t={t} requireAssignTo />}
         </>
     );
 };

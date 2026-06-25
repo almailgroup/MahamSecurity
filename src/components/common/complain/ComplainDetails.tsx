@@ -14,11 +14,23 @@ import Loading2 from "../loader2";
 import { complainDetails } from "@/actions/complainAction";
 import type { ComplainPayload } from "@/actions/complainTypes";
 import ComplainReplayModal from "@/modals/ComplainReplayModal";
+import ApproveComplainModal from "@/modals/ApproveComplainModal";
 import IconPdf from "@/components/icons/IconPdf";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { UserType } from "@/actions/clientCommon";
 import permissionProvider from "@/context/PermissionProvider";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
+import {
+    canShowComplainApproveButton,
+    canShowComplainReplyButton,
+    getComplainApproveModalMode,
+    getComplainReviewStatusLabelKey,
+    getComplainReviewStatusVariant,
+    getComplainStatusLabelKey,
+    getComplainStatusVariant,
+} from "@/helpers/complainHelper";
+import { ComplainReviewStatus, ComplainType } from "@/actions/complainTypes";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 // Add these helper functions after the BASE_URL declaration
@@ -39,6 +51,7 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
     const [initialMediaIndex, setInitialMediaIndex] = useState(0);
     const [openReplyModal, setOpenReplyModal] = useState(false);
     const [editReplyData, setEditReplyData] = useState<ComplainPayload | null>(null);
+    const [openApproveModal, setOpenApproveModal] = useState(false);
     const { permissions } = permissionProvider();
 
     useEffect(() => {
@@ -101,185 +114,251 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
         return <Error404Container />;
     }
 
-    const statusMap: Record<number, { label: string; variant: any }> = {
-        1: { label: t("complain.pending"), variant: "lightWarning" },
-        2: { label: t("complain.in_progress"), variant: "lightPrimary" },
-        3: { label: t("complain.resolved"), variant: "lightSuccess" },
-        4: { label: t("complain.escalated"), variant: "lightDanger" },
-    };
+    const reviewStatus = complainData?.reviewStatus ?? ComplainReviewStatus.PENDING_REVIEW;
+
+    const showReply = canShowComplainReplyButton(complainData, adminData.userType, permissions);
+    const showApprove = canShowComplainApproveButton(complainData, adminData.userType);
+    const approveModalMode = getComplainApproveModalMode(complainData);
+
+    const complainListPath =
+        adminData.userType === UserType.SITES
+            ? complainData?.complainType === ComplainType.SITE
+                ? "complain/site"
+                : "complain/guard"
+            : complainData?.complainType === ComplainType.GUARD
+              ? "complain/guard"
+              : "complain/site";
+
+    const companyTimezone = adminData?.attendanceTimezone;
 
     return complainFetching ? (
         <Loading2 />
     ) : (
         <>
-            <div className="grid grid-cols-1  gap-4 xl:gap-6">
-                <Card className="md:col-span-2 xl:col-span-2">
-                    <div className="flex justify-between items-center gap-2 p-4 border-b border-border">
-                        <div className="flex gap-2">
-                            {([UserType.COMPANY].includes(adminData.userType) ||
-                                ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                                    permissions.includes("complaint_reply"))) && (
-                                    <Button size="sm" variant="lightPrimary" onClick={() => handleEditReplyData(complainData)}>
-                                        {t("complain.reply")}
-                                    </Button>
-                                )}
-                        </div>
+            <div className="flex flex-col gap-6">
+                {/* Header section */}
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-card p-4 rounded-xl border border-border shadow-sm">
+                    <div className="flex items-center gap-3">
                         <Button
-                            variant="lightPrimary"
-                            size="sm"
-                            onClick={() => navigateTo("complain")}
-                            className="flex items-center gap-2"
+                            variant="outline"
+                            size="icon-md"
+                            onClick={() => navigateTo(complainListPath)}
+                            className="h-9 w-9 rounded-lg"
                         >
-                            <ArrowLeft className="w-4 h-4" />
-                            {t("general_module.back")}
+                            <ArrowLeft className="w-5 h-5" />
                         </Button>
+                        <div>
+                            <h1 className="text-xl font-semibold tracking-tight">{complainData?.subject || "Complaint Details"}</h1>
+                            <p className="text-sm text-muted-foreground mt-0.5">
+                                {t("site.site_name")}: <span className="font-medium text-foreground">{complainData?.user?.name ?? "-"}</span>
+                            </p>
+                        </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
+                        {showApprove && (
+                            <Button
+                                size="sm"
+                                variant="lightSuccess"
+                                onClick={() => setOpenApproveModal(true)}
+                            >
+                                {approveModalMode === "reassign"
+                                    ? t("complain.assign_complaint") !== "complain.assign_complaint"
+                                        ? t("complain.assign_complaint")
+                                        : t("complain.reassign_complaint")
+                                    : t("complain.approve_complaint")}
+                            </Button>
+                        )}
+                        {showReply && (
+                            <Button size="sm" variant="lightPrimary" onClick={() => handleEditReplyData(complainData)}>
+                                {t("complain.reply")}
+                            </Button>
+                        )}
+                    </div>
+                </div>
+
+                {/* Main Content & Sidebar Grid */}
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    {/* Left: Main Details */}
+                    <div className="lg:col-span-2 space-y-6">
+                        {/* Description Card */}
+                        <Card className="border border-border shadow-sm rounded-xl">
+                            <CardContent className="pt-6">
+                                <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+                                    {t("shifting.description")}
+                                </h2>
+                                <div className="bg-muted/30 p-5 rounded-lg border border-border/50 text-foreground leading-relaxed whitespace-pre-wrap">
+                                    {complainData?.description || "-"}
+                                </div>
+                            </CardContent>
+                        </Card>
+
+                        {/* Reply Card */}
+                        {complainData?.reply && complainData.reply !== "-" && (
+                            <Card className="border border-border shadow-sm rounded-xl">
+                                <CardContent className="pt-6">
+                                    <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+                                        {t("complain.reply")}
+                                    </h2>
+                                    <div className="bg-muted/30 p-5 rounded-lg border border-border/50 text-foreground leading-relaxed whitespace-pre-wrap">
+                                        {complainData.reply}
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        )}
+
+                        {/* Attachments Section */}
+                        {complainData?.documents?.length > 0 && (
+                            <Card className="border border-border shadow-sm rounded-xl">
+                                <CardContent className="pt-6">
+                                    <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-4">
+                                        {t("complain.document")}
+                                    </h2>
+                                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                                        {complainData.documents.map((attachment: any, idx: number) => {
+                                            const imageTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+                                            const videoTypes = ["video/mp4", "video/mov", "video/avi", "video/mkv", "video/webm", "video/quicktime", "video/x-msvideo"];
+                                            const isImageFile = imageTypes.includes(attachment.fileType);
+                                            const isVideoFile = videoTypes.includes(attachment.fileType);
+
+                                            return (
+                                                <div
+                                                    key={idx}
+                                                    className="group relative border border-border/80 rounded-lg overflow-hidden bg-background aspect-square flex items-center justify-center cursor-pointer hover:border-primary/40 transition-all duration-200 shadow-sm"
+                                                    onClick={() => handleMediaClick(complainData.documents, idx)}
+                                                >
+                                                    {isImageFile ? (
+                                                        <Image
+                                                            src={`${BASE_URL}/${attachment.fileUrl}`}
+                                                            alt="attachment"
+                                                            fill
+                                                            className="object-cover group-hover:scale-105 transition-transform duration-200"
+                                                        />
+                                                    ) : isVideoFile ? (
+                                                        <video
+                                                            className="object-cover w-full h-full"
+                                                        >
+                                                            <source src={`${BASE_URL}/${attachment.fileUrl}`} />
+                                                        </video>
+                                                    ) : (
+                                                        <div className="flex flex-col items-center gap-2 text-muted-foreground group-hover:text-primary transition-colors">
+                                                            <IconPdf className="w-12 h-12" />
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        )}
+
+                        {/* Reply Attachments Section */}
+                        {complainData?.replyDocuments?.length > 0 && (
+                            <Card className="border border-border shadow-sm rounded-xl">
+                                <CardContent className="pt-6">
+                                    <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-4">
+                                        {t("complain.reply_document")}
+                                    </h2>
+                                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                                        {complainData.replyDocuments.map((attachment: any, idx: number) => {
+                                            const imageTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+                                            const videoTypes = ["video/mp4", "video/mov", "video/avi", "video/mkv", "video/webm", "video/quicktime", "video/x-msvideo"];
+                                            const isImageFile = imageTypes.includes(attachment.fileType);
+                                            const isVideoFile = videoTypes.includes(attachment.fileType);
+
+                                            return (
+                                                <div
+                                                    key={idx}
+                                                    className="group relative border border-border/80 rounded-lg overflow-hidden bg-background aspect-square flex items-center justify-center cursor-pointer hover:border-primary/40 transition-all duration-200 shadow-sm"
+                                                    onClick={() => handleMediaClick(complainData.replyDocuments, idx)}
+                                                >
+                                                    {isImageFile ? (
+                                                        <Image
+                                                            src={`${BASE_URL}/${attachment.fileUrl}`}
+                                                            alt="reply-attachment"
+                                                            fill
+                                                            className="object-cover group-hover:scale-105 transition-transform duration-200"
+                                                        />
+                                                    ) : isVideoFile ? (
+                                                        <video
+                                                            className="object-cover w-full h-full"
+                                                        >
+                                                            <source src={`${BASE_URL}/${attachment.fileUrl}`} />
+                                                        </video>
+                                                    ) : (
+                                                        <div className="flex flex-col items-center gap-2 text-muted-foreground group-hover:text-primary transition-colors">
+                                                            <IconPdf className="w-12 h-12" />
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        )}
                     </div>
 
-                    <CardContent>
-                        <div className="mb-8">
-                            <div className="grid xl:grid-cols-3 sm:grid-cols-2 grid-cols-1 gap-2.5">
-                                <div className="flex items-start gap-1.5 border border-border p-4 rounded-sm">
-                                    <p className="text-muted-foreground font-medium whitespace-nowrap">{t("site.site_name")} :</p>
-                                    <p className="">{complainData?.user?.name ?? "-"}</p>
-                                </div>
-                                <div className="flex items-start gap-1.5 border border-border p-4 rounded-sm">
-                                    <p className="text-muted-foreground font-medium whitespace-nowrap">{t("ticket.subject")} :</p>
-                                    <p className="">{complainData?.subject ?? "-"}</p>
-                                </div>
-                                <div className="flex items-start gap-1.5 border border-border p-4 rounded-sm">
-                                    <p className="text-muted-foreground font-medium whitespace-nowrap">{t("general_module.status")} :</p>
-                                    <Badge variant={statusMap[complainData.status]?.variant}>
-                                        {statusMap[complainData.status]?.label ?? "-"}
-                                    </Badge>
-                                </div>
-
-                                <div className="flex items-start gap-1.5 border border-border p-4 rounded-sm col-span-full">
-                                    <p className="text-muted-foreground font-medium whitespace-nowrap">{t("shifting.description")} :</p>
-                                    <p className="">{complainData?.description ?? "-"}</p>
-                                </div>
-
-                                <div className="flex items-start gap-1.5 border border-border p-4 rounded-sm col-span-full">
-                                    <p className="text-muted-foreground font-medium whitespace-nowrap">{t("complain.reply")} :</p>
-                                    <p className="">{complainData?.reply ?? "-"}</p>
-                                </div>
-
-                                {complainData?.documents?.length > 0 && (
-                                    <div className="col-span-full flex flex-col xl:flex-row items-center border border-border p-4 rounded-sm gap-4">
-                                        <p className="text-muted-foreground font-medium whitespace-nowrap">{t("complain.document")} :</p>
-                                        <div className="grid grid-cols-1 xsm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 xxl:grid-cols-6 gap-2">
-                                            {complainData?.documents.map((attachment: any, idx: number) => {
-                                                const imageTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
-                                                const videoTypes = [
-                                                    "video/mp4",
-                                                    "video/mov",
-                                                    "video/avi",
-                                                    "video/mkv",
-                                                    "video/webm",
-                                                    "video/quicktime",
-                                                    "video/x-msvideo",
-                                                ];
-                                                const isImageFile = imageTypes.includes(attachment.fileType);
-                                                const isVideoFile = videoTypes.includes(attachment.fileType);
-
-                                                return (
-                                                    <div
-                                                        key={idx}
-                                                        className="border border-border p-5 rounded-lg bg-background flex items-center justify-center max-h-[200px]"
-                                                    >
-                                                        {isImageFile ? (
-                                                            <Image
-                                                                onClick={() => handleMediaClick(complainData.documents, idx)}
-                                                                src={`${BASE_URL}/${attachment.fileUrl}`}
-                                                                alt="media"
-                                                                height={180}
-                                                                width={180}
-                                                                className="object-cover cursor-pointer max-h-[180px]"
-                                                            />
-                                                        ) : isVideoFile ? (
-                                                            <video
-                                                                onClick={() => handleMediaClick(complainData.documents, idx)}
-                                                                className="object-cover w-full h-full rounded-md cursor-pointer"
-                                                                controls
-                                                            >
-                                                                <source src={`${BASE_URL}/${attachment.fileUrl}`} />
-                                                            </video>
-                                                        ) : (
-                                                            <div
-                                                                className="w-full h-[140px] flex flex-col items-center justify-center cursor-pointer"
-                                                                onClick={() => handleMediaClick(complainData.documents, idx)}
-                                                            >
-                                                                <IconPdf className="w-[40%]" />
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
+                    {/* Right: Sidebar Metadata */}
+                    <div className="space-y-6">
+                        <Card className="border border-border shadow-sm rounded-xl">
+                            <CardContent className="pt-6 space-y-4">
+                                <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground border-b pb-2 mb-3">
+                                    {t("complain.history_title") || "Details"}
+                                </h2>
+                                
+                                <div className="space-y-3.5 text-sm">
+                                    <div className="flex justify-between items-center py-1 border-b border-border/30">
+                                        <span className="text-muted-foreground">{t("site.site_name")}</span>
+                                        <span className="font-medium text-foreground">{complainData?.user?.name ?? "-"}</span>
                                     </div>
-                                )}
 
-                                {complainData?.replyDocuments?.length > 0 && (
-                                    <div className="flex flex-col xl:flex-row items-center gap-4 border border-border p-4 rounded-sm col-span-full">
-                                        <p className="text-muted-foreground font-medium whitespace-nowrap">
-                                            {t("complain.reply_document")} :
-                                        </p>
-                                        <div className="grid grid-cols-1 xsm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 xxl:grid-cols-6 gap-2">
-                                            {complainData?.replyDocuments.map((attachment: any, idx: number) => {
-                                                const imageTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
-                                                const videoTypes = [
-                                                    "video/mp4",
-                                                    "video/mov",
-                                                    "video/avi",
-                                                    "video/mkv",
-                                                    "video/webm",
-                                                    "video/quicktime",
-                                                    "video/x-msvideo",
-                                                ];
-                                                const isImageFile = imageTypes.includes(attachment.fileType);
-                                                const isVideoFile = videoTypes.includes(attachment.fileType);
-
-                                                return (
-                                                    <div
-                                                        key={idx}
-                                                        className="border border-border p-3 rounded-lg bg-background flex items-center justify-center max-h-[200px]"
-                                                    >
-                                                        {isImageFile ? (
-                                                            <Image
-                                                                onClick={() => handleMediaClick(complainData.replyDocuments, idx)}
-                                                                src={`${BASE_URL}/${attachment.fileUrl}`}
-                                                                alt="media"
-                                                                height={180}
-                                                                width={180}
-                                                                className="object-cover cursor-pointer max-h-[180px]"
-                                                            />
-                                                        ) : isVideoFile ? (
-                                                            <div className="rounded-md size-full">
-                                                                <video
-                                                                    onClick={() => handleMediaClick(complainData.replyDocuments, idx)}
-                                                                    className="object-cover w-full h-full cursor-pointer"
-                                                                    controls
-                                                                >
-                                                                    <source src={`${BASE_URL}/${attachment.fileUrl}`} />
-                                                                </video>
-                                                            </div>
-                                                        ) : (
-                                                            <div
-                                                                className="w-full h-[140px] flex flex-col items-center justify-center cursor-pointer"
-                                                                onClick={() => handleMediaClick(complainData.replyDocuments, idx)}
-                                                            >
-                                                                <IconPdf className="w-[40%]" />
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
+                                    <div className="flex justify-between items-center py-1 border-b border-border/30">
+                                        <span className="text-muted-foreground">{t("complain.assigned_to")}</span>
+                                        <span className="font-medium text-foreground">{complainData?.assignedTo ?? "-"}</span>
                                     </div>
-                                )}
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
+
+                                    {complainData?.assignmentNotes?.trim() && (
+                                        <div className="py-1 border-b border-border/30">
+                                            <span className="text-muted-foreground block mb-1.5">
+                                                {t("complain.assignment_notes") !== "complain.assignment_notes"
+                                                    ? t("complain.assignment_notes")
+                                                    : t("ticket.assignment_notes")}
+                                            </span>
+                                            <p className="text-sm text-foreground whitespace-pre-wrap bg-muted/30 p-3 rounded-md border border-border/50">
+                                                {complainData.assignmentNotes.trim()}
+                                            </p>
+                                        </div>
+                                    )}
+
+                                    <div className="flex justify-between items-center py-1 border-b border-border/30">
+                                        <span className="text-muted-foreground">{t("complain.review_status")}</span>
+                                        <Badge variant={getComplainReviewStatusVariant(reviewStatus)}>
+                                            {t(getComplainReviewStatusLabelKey(reviewStatus))}
+                                        </Badge>
+                                    </div>
+
+                                    <div className="flex justify-between items-center py-1 border-b border-border/30">
+                                        <span className="text-muted-foreground">{t("general_module.status")}</span>
+                                        <Badge variant={getComplainStatusVariant(complainData.status)}>
+                                            {t(getComplainStatusLabelKey(complainData.status))}
+                                        </Badge>
+                                    </div>
+
+                                    {complainData?.createdAt && (
+                                        <div className="flex justify-between items-center py-1">
+                                            <span className="text-muted-foreground">{t("common.created_at")}</span>
+                                            <span className="font-medium text-foreground">
+                                                {formatDateInTimezone(complainData.createdAt, companyTimezone, "DD MMM YYYY, hh:mm A")}
+                                            </span>
+                                        </div>
+                                    )}
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </div>
+                </div>
+            </div>
                 {mediaPreviewModal && (
                     <SwiperSupportImagePreviewModal
                         modalOpen={mediaPreviewModal}
@@ -296,7 +375,19 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                         t={t}
                     />
                 )}
-            </div>
+                {openApproveModal && complainData && (
+                    <ApproveComplainModal
+                        open={openApproveModal}
+                        close={() => {
+                            setOpenApproveModal(false);
+                            refetch();
+                        }}
+                        complain={complainData}
+                        t={t}
+                        mode={approveModalMode}
+                        listQueryKey="get-complain-details"
+                    />
+                )}
         </>
     );
 };

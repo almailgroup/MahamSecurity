@@ -35,10 +35,9 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
    const statusText = taskStatusMap[statusCode] || "Updated";
 
    const ComplainStatusMap: Record<number, string> = {
-      1: t("complaint_status.pending"),
-      2: t("complaint_status.in_progress"),
-      3: t("complaint_status.resolved"),
-      4: t("complaint_status.escalated"),
+      1: t("complaint_status.in_progress"),
+      2: t("complaint_status.resolved"),
+      3: t("complaint_status.closed"),
    };
 
    const SupportTicketStatusMap: Record<number, string> = {
@@ -659,6 +658,12 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
             return t("notification.support_ticket_reply_details");
          case NotificationType.SUPPORT_TICKET_CLOSED:
             return t("notification.support_ticket_closed_details");
+         case NotificationType.SUPPORT_TICKET_ASSIGNED:
+            return t("notification.support_ticket_assigned_details");
+         case NotificationType.SUPPORT_TICKET_ESCALATED:
+            return t("notification.support_ticket_escalated_details");
+         case NotificationType.SUPPORT_TICKET_REMINDER:
+            return t("notification.support_ticket_reminder_details");
          case NotificationType.SELFIE_REMINDER:
             return t("notification.selfie_reminder_details");
          case NotificationType.INCIDENT_REPORT_CREATED:
@@ -720,6 +725,9 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
          case NotificationType.COMPLAIN_REPLY_AND_STATUS_UPDATE:
             return renderComplainStatusUpdatedContent();
          case NotificationType.SUPPORT_TICKET_CREATED:
+         case NotificationType.SUPPORT_TICKET_ASSIGNED:
+         case NotificationType.SUPPORT_TICKET_ESCALATED:
+         case NotificationType.SUPPORT_TICKET_REMINDER:
          case NotificationType.SUPPORT_TICKET_REPLY:
             return renderSupportTicketCreatedContent();
          case NotificationType.SUPPORT_TICKET_CLOSED:

@@ -128,6 +128,53 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({ notificatio
         );
       }
 
+      case NotificationType.SUPPORT_TICKET_ASSIGNED: {
+        return translateNotification(
+          "notification.ticketAssigned",
+          { sender: senderName, subject: notification?.supportTicketDetails?.subject || "" },
+          lng
+        );
+      }
+
+      case NotificationType.SUPPORT_TICKET_ESCALATED: {
+        return translateNotification(
+          "notification.ticketEscalated",
+          { sender: senderName, subject: notification?.supportTicketDetails?.subject || "" },
+          lng
+        );
+      }
+
+      case NotificationType.SUPPORT_TICKET_REMINDER: {
+        return translateNotification(
+          "notification.ticketReminder",
+          { sender: senderName, subject: notification?.supportTicketDetails?.subject || "" },
+          lng
+        );
+      }
+
+      case NotificationType.LEAVE_APPLIED_ON_BEHALF: {
+        const totalDays = notification?.leaves?.totalDays || 0;
+        const appliedForName = notification?.leaves?.guard?.name || "a user";
+        const isSiteUser = userType === UserType.SITES;
+
+        const titleKey = isSiteUser
+          ? "notification.leaveOnBehalf.title.site"
+          : "notification.leaveOnBehalf.title.guard";
+        const bodyKey = isSiteUser ? "notification.leaveOnBehalf.site" : "notification.leaveOnBehalf.guard";
+
+        const title = translateNotification(titleKey, {}, lng);
+        const body = translateNotification(
+          bodyKey,
+          {
+            sender: senderName,
+            guard: appliedForName,
+            days: totalDays,
+          },
+          lng
+        );
+        return `${title}: ${body}`;
+      }
+
       case NotificationType.COMPLAIN_ESCALATED: {
         return translateNotification(
           "notification.complainEscalated",

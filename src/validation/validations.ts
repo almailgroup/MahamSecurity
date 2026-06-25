@@ -2430,7 +2430,7 @@ export const roleValidationSchema = (t: any) =>
       roleName: z
          .string()
          .trim()
-         .min(5, { message: t("role.name.min") })
+         .min(2, { message: t("role.name.min") })
          .max(100, { message: t("role.name.max") })
          .regex(/^[a-zA-Z0-9 ]+$/, {
             message: t("role.name.invalid_format"), // Only letters, numbers, and spaces allowed
@@ -2447,7 +2447,7 @@ export const roleValidationSchema = (t: any) =>
          .nonempty({ message: t("role.permissions.required") }),
    });
 
-export const CreateTicketValidationSchema = (t: any) =>
+export const CreateTicketValidationSchema = (t: any, requireAssignTo = false) =>
    z.object({
       subject: z
          .string()
@@ -2469,7 +2469,9 @@ export const CreateTicketValidationSchema = (t: any) =>
          .refine((value) => value.trim().length > 0, {
             message: t("ticket.msg_required"),
          }),
-      // mediaMessage: z.array(z.string()).optional(),
+      assignToRoleId: requireAssignTo
+         ? z.string().min(1, { message: t("ticket.assign_role_required") })
+         : z.string().optional(),
    });
 
 export const subadminAddValidationSchema = (t: any) =>
@@ -2564,6 +2566,7 @@ export const ComplainValidationSchema = (t: any) =>
          .refine((value) => value.trim().length > 0, {
             message: t("complain.description_required"),
          }),
+      assignToRoleId: z.string().optional(),
    });
 
 export const packageValidationSchema = (t: any) => {
@@ -2852,7 +2855,43 @@ export const adminSettingValidationSchema = (t: any) =>
          })
          .min(30, { message: t("common_setting.profileUpdateThreshold_min") })
          .max(10080, { message: t("common_setting.profileUpdateThreshold_max") }),
-   });
+      supportTicketReminderInterval: z
+         .number({
+            invalid_type_error: t("common_setting.supportTicketReminderInterval_required"),
+         })
+         .min(5, { message: t("common_setting.supportTicketReminderInterval_min") })
+         .max(10080, { message: t("common_setting.supportTicketReminderInterval_max") }),
+      supportTicketEscalationInterval: z
+         .number({
+            invalid_type_error: t("common_setting.supportTicketEscalationInterval_required"),
+         })
+         .min(5, { message: t("common_setting.supportTicketEscalationInterval_min") })
+         .max(10080, { message: t("common_setting.supportTicketEscalationInterval_max") }),
+      complaintReminderMinutes: z
+         .number({
+            invalid_type_error: t("common_setting.complaintReminderMinutes_required"),
+         })
+         .min(5, { message: t("common_setting.complaintReminderMinutes_min") })
+         .max(10080, { message: t("common_setting.complaintReminderMinutes_max") }),
+      complaintEscalationMinutes: z
+         .number({
+            invalid_type_error: t("common_setting.complaintEscalationMinutes_required"),
+         })
+         .min(5, { message: t("common_setting.complaintEscalationMinutes_min") })
+         .max(10080, { message: t("common_setting.complaintEscalationMinutes_max") }),
+   }).refine(
+      (data) => data.supportTicketReminderInterval < data.supportTicketEscalationInterval,
+      {
+         message: t("common_setting.supportTicketReminderLessThanEscalation"),
+         path: ["supportTicketReminderInterval"],
+      }
+   ).refine(
+      (data) => data.complaintReminderMinutes < data.complaintEscalationMinutes,
+      {
+         message: t("common_setting.complaintReminderLessThanEscalation"),
+         path: ["complaintReminderMinutes"],
+      }
+   );
 
 export const profileUpdateRequestValidationSchema = (t: any) =>
    z.object({

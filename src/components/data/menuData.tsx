@@ -998,14 +998,24 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: `${webUser}/complain`,
+              href: "",
               label: t("complain.complain"),
               active:
                 pathname.includes("/complain") &&
-                !pathname.includes("/complain/site") &&
-                !pathname.includes("/complain/guard"),
+                !pathname.includes("/complain/details"),
               icon: <SchedulingIcon className="size-5" />,
-              submenus: [],
+              submenus: [
+                {
+                  href: `/${lng}/${webUser}/complain/guard`,
+                  label: t("complain.guard_complain"),
+                  active: pathname.includes("complain/guard"),
+                },
+                {
+                  href: `/${lng}/${webUser}/complain/site`,
+                  label: t("complain.site_complain"),
+                  active: pathname.includes("complain/site"),
+                },
+              ],
             },
           ],
         },
