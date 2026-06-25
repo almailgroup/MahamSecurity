@@ -1222,6 +1222,7 @@
     "Complaint_approved_successfully": "Beschwerde erfolgreich genehmigt.",
     "Unauthorized_to_reassign_complaint": "Sie sind nicht berechtigt, diese Beschwerde neu zuzuweisen.",
     "Complaint_reassigned_successfully": "Beschwerde erfolgreich neu zugewiesen.",
+    "cannot_assign_to_ceo_again": "Die Beschwerde kann nicht erneut der CEO-Rolle zugewiesen werden.",
     "Cannot_delete_approved_complaint": "Eine genehmigte Beschwerde kann nicht gelöscht werden.",
     "Cannot_update_approved_complaint": "Eine genehmigte Beschwerde kann nicht aktualisiert werden."
   },

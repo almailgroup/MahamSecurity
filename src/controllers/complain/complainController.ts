@@ -33,7 +33,9 @@ import { ComplainHistory } from "../../models/complainHistoryModel";
 import { addComplainAuditLog } from "../../utils/helper/complainHistoryHelper";
 import {
     buildComplainAssignmentLookupStages,
+    assertComplainNotReassignedToCeoAgain,
     canApproveComplain,
+    canUserApproveComplain,
     canUserReassignComplain,
     canUserReplyToComplain,
     getActiveSiteForGuard,
@@ -42,7 +44,7 @@ import {
     resolveComplainHistoryEntries,
     supervisorHasRoleAccessToComplain,
     siteHasAccessToComplain,
-    validateComplainTargetRole,
+    validateComplainAssignRole,
     applyComplainAssignment,
 } from "../../utils/helper/complainHelper";
 
@@ -147,16 +149,16 @@ const buildComplainListMatch = async (req: Request) => {
 
 export const createComplain = async (req: Request, res: Response) => {
     try {
-        const { subject, description, complainDocument, assignToRoleId } = req.body;
+        const { subject, description, complainDocument, assignRoleId } = req.body;
         const trimmedSubject = subject?.trim?.();
         const trimmedDescription = description?.trim?.();
         const { _id: userId, userType } = req.user as UserPayload;
 
-        if (!assignToRoleId || !mongoose.Types.ObjectId.isValid(assignToRoleId)) {
+        if (!assignRoleId || !mongoose.Types.ObjectId.isValid(assignRoleId)) {
             return await prepareErrorResponse(
                 req,
                 res,
-                "complain.target_role_required",
+                "complain.assign_role_required",
                 StatusCodes.BAD_REQUEST
             );
         }
@@ -173,7 +175,7 @@ export const createComplain = async (req: Request, res: Response) => {
             );
         }
 
-        await validateComplainTargetRole(assignToRoleId, companyId.toString());
+        await validateComplainAssignRole(assignRoleId, companyId.toString());
 
         let complainData: HydratedDocument<complainModelDoc> | null = null;
         for (let attempt = 0; attempt < 12; attempt++) {
@@ -184,7 +186,7 @@ export const createComplain = async (req: Request, res: Response) => {
                     companyId,
                     complainNumber,
                     complainType,
-                    targetRoleId: assignToRoleId,
+                    assignRoleId,
                     subject: trimmedSubject,
                     description: trimmedDescription,
                     status: ComplainStatus.PENDING,
@@ -332,13 +334,13 @@ export const getComplain = async (req: Request, res: Response) => {
                                 reply: 1,
                                 createdAt: 1,
                                 updatedAt: 1,
-                                targetRoleId: 1,
+                                assignRoleId: 1,
                                 assignType: 1,
                                 assignToRoleId: 1,
                                 assignToSiteId: 1,
                                 assignToUserIds: 1,
                                 assignedTo: 1,
-                                targetRoleData: { roleName: "$targetRoleData.roleName" },
+                                assignRoleData: { roleName: "$assignRoleData.roleName" },
                                 assignToRoleData: { roleName: "$assignToRoleData.roleName" },
                                 assignToSiteData: { name: "$assignToSiteData.name" },
                                 assignToUsersData: 1,
@@ -369,7 +371,20 @@ export const getComplain = async (req: Request, res: Response) => {
         const complaints = result[0]?.data || [];
         const total = result[0]?.total[0]?.count || 0;
 
-        return await preparePaginationResponse(StatusCodes.OK, req, res, complaints, {
+        const { userType: listUserType, roleId: listRoleId } = req.user as UserPayload;
+        const listCompanyId = (await getCompanyId(req)).toString();
+        const enrichedComplaints = await Promise.all(
+            complaints.map(async (item: Record<string, unknown>) => ({
+                ...item,
+                canApprove: await canUserApproveComplain(
+                    { userType: listUserType, roleId: listRoleId?.toString() },
+                    item as Parameters<typeof canUserApproveComplain>[1],
+                    listCompanyId
+                ),
+            }))
+        );
+
+        return await preparePaginationResponse(StatusCodes.OK, req, res, enrichedComplaints, {
             total,
             page: page || 1,
             limit: limit || total,
@@ -386,7 +401,7 @@ export const getComplain = async (req: Request, res: Response) => {
 
 export const updateComplain = async (req: Request, res: Response) => {
     try {
-        const { complainId, subject, description, complainDocument, removecomplainDocument, assignToRoleId } = req.body;
+        const { complainId, subject, description, complainDocument, removecomplainDocument, assignRoleId } = req.body;
         const { _id: userId, userType } = req.user as UserPayload;
 
         const existingComplain = await complain.findOne({ _id: complainId, isDeleted: 0 });
@@ -414,12 +429,12 @@ export const updateComplain = async (req: Request, res: Response) => {
         const updateData: Record<string, any> = {};
         if (subject) updateData.subject = subject.trim();
         if (description) updateData.description = description.trim();
-        if (assignToRoleId) {
-            if (!mongoose.Types.ObjectId.isValid(assignToRoleId)) {
+        if (assignRoleId) {
+            if (!mongoose.Types.ObjectId.isValid(assignRoleId)) {
                 return await prepareErrorResponse(
                     req,
                     res,
-                    "complain.invalid_target_role",
+                    "complain.invalid_assign_role",
                     StatusCodes.BAD_REQUEST
                 );
             }
@@ -432,8 +447,8 @@ export const updateComplain = async (req: Request, res: Response) => {
                     StatusCodes.BAD_REQUEST
                 );
             }
-            await validateComplainTargetRole(assignToRoleId, companyId);
-            updateData.targetRoleId = assignToRoleId;
+            await validateComplainAssignRole(assignRoleId, companyId);
+            updateData.assignRoleId = assignRoleId;
         }
         await complain.findByIdAndUpdate(complainId, { $set: updateData });
 
@@ -492,11 +507,10 @@ export const deleteComplain = async (req: Request, res: Response) => {
             return await prepareErrorResponse(req, res, "complain.Complaint_not_found", StatusCodes.NOT_FOUND);
         }
 
-        if ([UserType.SITES, UserType.GUARD].includes(userType)) {
-            if (existingComplain.userId.toString() !== userId.toString()) {
-                return await prepareErrorResponse(req, res, "complain.Unauthorized_to_delete_complaint", StatusCodes.FORBIDDEN);
-            }
-        } else if (!(await assertComplainCompanyAccess(req, existingComplain as any))) {
+        if (![UserType.SITES, UserType.GUARD].includes(userType)) {
+            return await prepareErrorResponse(req, res, "complain.Unauthorized_to_delete_complaint", StatusCodes.FORBIDDEN);
+        }
+        if (existingComplain.userId.toString() !== userId.toString()) {
             return await prepareErrorResponse(req, res, "complain.Unauthorized_to_delete_complaint", StatusCodes.FORBIDDEN);
         }
 
@@ -674,7 +688,7 @@ export const getComplainOneDetails = async (req: Request, res: Response) => {
                 {
                     $project: {
                         assignedTo: 1,
-                        targetRoleData: { roleName: "$targetRoleData.roleName" },
+                        assignRoleData: { roleName: "$assignRoleData.roleName" },
                         assignToRoleData: { roleName: "$assignToRoleData.roleName" },
                         assignToSiteData: { name: "$assignToSiteData.name" },
                         assignToUsersData: { _id: 1, name: 1 },
@@ -694,6 +708,12 @@ export const getComplainOneDetails = async (req: Request, res: Response) => {
             existingComplain as any
         );
         const companyViewOnly = userType === UserType.COMPANY && isCompanyComplainViewOnly(existingComplain as any);
+        const detailsCompanyId = (await getCompanyId(req)).toString();
+        const canApprove = await canUserApproveComplain(
+            { userType, roleId: roleId?.toString() },
+            existingComplain as any,
+            detailsCompanyId
+        );
 
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "complain.Complaint_details_fetched_successfully", {
             ...existingComplain,
@@ -703,12 +723,13 @@ export const getComplainOneDetails = async (req: Request, res: Response) => {
             replyDocuments: documents.filter((doc) => doc.type === UserDocumentType.COMPLAIN_REPLY),
             history,
             assignedTo: assignment.assignedTo ?? null,
-            targetRoleData: assignment.targetRoleData ?? null,
+            assignRoleData: assignment.assignRoleData ?? null,
             assignToRoleData: assignment.assignToRoleData ?? null,
             assignToSiteData: assignment.assignToSiteData ?? null,
             assignToUsersData: assignment.assignToUsersData ?? [],
             canReply,
             canReassign,
+            canApprove,
             companyViewOnly,
         });
     } catch (error: any) {
@@ -734,7 +755,7 @@ export const approveComplain = async (req: Request, res: Response) => {
         }
 
         const resolvedAssignType = assignType ?? UserType.SUPERVISOR;
-        let resolvedRoleId = Number(resolvedAssignType) === UserType.SUPERVISOR ? (assignTo || existingComplain.targetRoleId?.toString()) : null;
+        let resolvedRoleId = Number(resolvedAssignType) === UserType.SUPERVISOR ? (assignTo || existingComplain.assignRoleId?.toString()) : null;
         let resolvedSiteId = Number(resolvedAssignType) === UserType.SITES ? assignTo : null;
         const fromReviewStatus =
             existingComplain.reviewStatus ?? ComplainReviewStatus.PENDING_REVIEW;
@@ -825,6 +846,12 @@ export const reassignComplain = async (req: Request, res: Response) => {
 
         const resolvedAssignToRoleId = Number(assignType) === UserType.SUPERVISOR ? assignTo : undefined;
         const resolvedAssignToSiteId = Number(assignType) === UserType.SITES ? assignTo : undefined;
+
+        await assertComplainNotReassignedToCeoAgain(
+            { userType, roleId: roleId?.toString(), userId: userId.toString() },
+            assignType,
+            resolvedAssignToRoleId
+        );
 
         await applyComplainAssignment({
             complainId,
