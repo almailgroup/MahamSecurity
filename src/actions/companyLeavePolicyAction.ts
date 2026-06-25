@@ -2,7 +2,8 @@
 
 import { ADMIN_API_URL } from "@/security/axios";
 import { createAxiosPrivate } from "@/security/useAxios";
-import { CompanyLeavePaidType } from "@/components/common/company-leave-policy/companyLeavePolicyEnums";
+import { CompanyLeaveYearType } from "@/components/common/company-leave-policy/companyLeavePolicyEnums";
+import { LeaveTypePayload } from "@/utils/leavePolicyUtils";
 
 export interface DataResponse {
     data?: any;
@@ -14,33 +15,16 @@ export interface DataResponse {
 
 export interface CreateLeavePolicyPayload {
     policyName: string;
-    leaveYearType: "calendar" | "financial" | "anniversary";
+    leaveYearType: CompanyLeaveYearType;
     financialYearStart?: string;
     leaveTypes: LeaveTypePayload[];
-}
-
-export interface AdvanceNoticeDay {
-    leaveDays: number;
-    applyBeforeDays: number;
-}
-
-export interface LeaveTypePayload {
-    leaveName: string;
-    leaveCode: string;
-    leaveType: CompanyLeavePaidType;
-    eligibleAfterDays: number;
-    numberOfDaysPerYear: number;
-    carryForwardDays: number;
-    medicalDocumentRequired: boolean;
-    advanceNoticeRequired: boolean;
-    advanceNoticeDays: AdvanceNoticeDay[];
 }
 
 export interface LeavePolicyListParams {
     page?: number;
     limit?: number;
     search?: string;
-    leaveYearType?: string;
+    leaveYearType?: number | string;
 }
 
 export interface LeaveTypeListParams {
@@ -180,6 +164,44 @@ export async function checkLeaveYearTypeApi(leaveYearType: string) {
     try {
         const response = await createAxiosPrivate().get(
             `${ADMIN_API_URL.checkCompanyLeaveYearType}?leaveYearType=${leaveYearType}`
+        );
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+
+export async function createLeaveTypeApi(policyId: string, payload: LeaveTypePayload) {
+    try {
+        const response = await createAxiosPrivate().post(
+            `${ADMIN_API_URL.addCompanyLeaveType}?policyId=${policyId}`,
+            payload
+        );
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+
+export async function updateLeaveTypeApi(leaveTypeId: string, payload: LeaveTypePayload) {
+    try {
+        const response = await createAxiosPrivate().put(
+            `${ADMIN_API_URL.updateCompanyLeaveType}?leaveTypeId=${leaveTypeId}`,
+            payload
         );
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;

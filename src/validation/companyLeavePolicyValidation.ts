@@ -1,7 +1,6 @@
 import { z, ZodSchema } from "zod";
-import { CompanyLeavePaidType } from "@/components/common/company-leave-policy/companyLeavePolicyEnums";
+import { CompanyLeavePaidType, CompanyLeaveYearType } from "@/components/common/company-leave-policy/companyLeavePolicyEnums";
 
-const leaveYearTypes = ["calendar", "financial", "anniversary"] as const;
 
 const zodIssuesToFieldErrors = (error: unknown): Record<string, string> => {
     const issues = (error as { issues?: { path: (string | number)[]; message: string }[] })?.issues ?? [];
@@ -28,14 +27,20 @@ export const createLeavePolicyZodValidator = (schema: ZodSchema) => {
 export const leavePolicyValidationSchema = (t: (key: string) => string) =>
     z
         .object({
-            policyName: z
-                .string({ required_error: t("leavePolicy1.policy_name_required") })
-                .trim()
-                .min(2, { message: t("leavePolicy1.policy_name_required") })
-                .max(100, { message: t("leavePolicy1.policy_name_required") }),
+            policyName: z.preprocess(
+                (val) => {
+                    if (val === "" || val === undefined || val === null) return undefined;
+                    const trimmed = String(val).trim();
+                    return trimmed === "" ? undefined : trimmed;
+                },
+                z
+                    .string({ required_error: t("leavePolicy1.policy_name_required") })
+                    .min(2, { message: t("leavePolicy1.policy_name_min") })
+                    .max(100, { message: t("leavePolicy1.policy_name_required") })
+            ),
             leaveYearType: z.preprocess(
-                (val) => (val === "" ? undefined : val),
-                z.enum(leaveYearTypes, {
+                (val) => (val === "" || val === undefined || val === null ? undefined : Number(val)),
+                z.nativeEnum(CompanyLeaveYearType, {
                     required_error: t("leavePolicy1.leave_year_type_required"),
                     invalid_type_error: t("leavePolicy1.leave_year_type_required"),
                 })
@@ -43,7 +48,7 @@ export const leavePolicyValidationSchema = (t: (key: string) => string) =>
             financialYearStart: z.date().optional(),
         })
         .superRefine((data, ctx) => {
-            if (data.leaveYearType === "financial" && !data.financialYearStart) {
+            if (data.leaveYearType === CompanyLeaveYearType.FINANCIAL && !data.financialYearStart) {
                 ctx.addIssue({
                     code: z.ZodIssueCode.custom,
                     path: ["financialYearStart"],
@@ -55,10 +60,16 @@ export const leavePolicyValidationSchema = (t: (key: string) => string) =>
 export const leaveTypeValidationSchema = (t: (key: string) => string) =>
     z
         .object({
-            leaveName: z
-                .string({ required_error: t("leavePolicy1.leave_name_required") })
-                .trim()
-                .min(1, { message: t("leavePolicy1.leave_name_required") }),
+            leaveName: z.preprocess(
+                (val) => {
+                    if (val === "" || val === undefined || val === null) return undefined;
+                    const trimmed = String(val).trim();
+                    return trimmed === "" ? undefined : trimmed;
+                },
+                z
+                    .string({ required_error: t("leavePolicy1.leave_name_required") })
+                    .min(2, { message: t("leavePolicy1.leave_name_min") })
+            ),
             leaveCode: z.preprocess(
                 (val) => {
                     if (val === "" || val === undefined || val === null) return undefined;
@@ -67,7 +78,7 @@ export const leaveTypeValidationSchema = (t: (key: string) => string) =>
                 },
                 z
                     .string({ required_error: t("leavePolicy1.leave_code_required") })
-                    .min(1, { message: t("leavePolicy1.leave_code_required") })
+                    .min(2, { message: t("leavePolicy1.leave_code_min") })
                     .max(10, { message: t("leavePolicy1.leave_code_invalid") })
                     .regex(/^[A-Z]+$/, { message: t("leavePolicy1.leave_code_invalid") })
             ),

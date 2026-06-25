@@ -22,28 +22,29 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
+import { CompanyLeaveYearType } from "@/components/common/company-leave-policy/companyLeavePolicyEnums";
 
 type LeavePolicyRecord = {
     _id: string;
     policyName: string;
-    leaveYearType: "calendar" | "financial" | "anniversary";
+    leaveYearType: CompanyLeaveYearType;
     totalLeaves?: number;
     totalDaysPerYear?: number;
 };
 
 const getLeaveYearTypeLabel = (
-    type: LeavePolicyRecord["leaveYearType"],
+    type: CompanyLeaveYearType | undefined | null,
     t: (key: string) => string
 ) => {
-    switch (type) {
-        case "calendar":
+    switch (Number(type)) {
+        case CompanyLeaveYearType.CALENDAR:
             return t("leavePolicy1.calendar_year");
-        case "financial":
+        case CompanyLeaveYearType.FINANCIAL:
             return t("leavePolicy1.financial_year");
-        case "anniversary":
+        case CompanyLeaveYearType.ANNIVERSARY:
             return t("leavePolicy1.anniversary");
         default:
-            return type;
+            return String(type ?? "");
     }
 };
 
@@ -210,9 +211,9 @@ const LeaveList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                             <SelectContent className="z-50">
                                 <SelectGroup>
                                     <SelectItem value=" ">{t("common.all")}</SelectItem>
-                                    <SelectItem value="calendar">{t("leavePolicy1.calendar_year")}</SelectItem>
-                                    <SelectItem value="financial">{t("leavePolicy1.financial_year")}</SelectItem>
-                                    <SelectItem value="anniversary">{t("leavePolicy1.anniversary")}</SelectItem>
+                                    <SelectItem value={String(CompanyLeaveYearType.CALENDAR)}>{t("leavePolicy1.calendar_year")}</SelectItem>
+                                    <SelectItem value={String(CompanyLeaveYearType.FINANCIAL)}>{t("leavePolicy1.financial_year")}</SelectItem>
+                                    <SelectItem value={String(CompanyLeaveYearType.ANNIVERSARY)}>{t("leavePolicy1.anniversary")}</SelectItem>
                                 </SelectGroup>
                             </SelectContent>
                         </Select>

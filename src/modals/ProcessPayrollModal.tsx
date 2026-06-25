@@ -11,7 +11,7 @@ import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClo
 import Loading2 from "@/components/common/loader2";
 import { toast } from "react-toastify";
 import Swal from "sweetalert2";
-import { bulkMonthlySummary, releaseSalaryInBulk, sendPayslipByEmail } from "@/actions/payrollAction";
+import { bulkMonthlySummary, releaseSalaryInBulk, sendPayslipByEmail, updateSalary } from "@/actions/payrollAction";
 import { getGuardTypeList } from "@/actions/authAction";
 import { Loader, X } from "lucide-react";
 import { SearchInput } from "@/components/ui/search-input";
@@ -19,6 +19,21 @@ import { downloadExcel } from "@/lib/excelUtils";
 import { handleApiError } from "@/lib/validation";
 import moment from "moment";
 import { formatYear } from "@/utils/numeralUtils";
+
+const formatError = (error: any): string => {
+   if (!error) return "";
+   if (typeof error === "string") return error;
+   if (typeof error === "object") {
+      if (error.error) {
+         return formatError(error.error);
+      }
+      return Object.values(error)
+         .map((val: any) => (typeof val === "object" ? formatError(val) : String(val)))
+         .join(", ");
+   }
+   return String(error);
+};
+
 
 interface ProcessPayrollModalProps {
    isOpen: boolean;
@@ -240,9 +255,49 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
 
       if (result.isConfirmed && result.value) {
          const response = result.value;
+         console.log(response.error?.error);
 
          if (response.status === 2) {
-            Swal.fire(t("common.error"), `${response.error?.error}` || t("common.failedToDelete"), "error");
+            if (response.error?.error === "recalculation_required") {
+               const confirmCalc = await Swal.fire({
+                  title: t("common.warning") || "Warning",
+                  text: t("salary.recalculation_warning_text") || "Salary calculations are not up to date for all guards. Some payroll-related changes have been made and the salaries need to be recalculated before release. Please calculate the salaries first and then proceed with the release.",
+                  icon: "warning",
+                  showCancelButton: true,
+                  confirmButtonText: t("salary.calculate") || "Calculate",
+                  cancelButtonText: t("common.cancel") || "Cancel",
+                  reverseButtons: true,
+               });
+
+               if (confirmCalc.isConfirmed) {
+                  Swal.fire({
+                     title: "Calculating...",
+                     allowOutsideClick: false,
+                     didOpen: () => {
+                        Swal.showLoading();
+                     }
+                  });
+
+                  try {
+                     const calcResponse = await updateSalary({
+                        month: selectedMonth,
+                        year: selectedYear
+                     });
+
+                     if (calcResponse?.status === 2) {
+                        Swal.fire(t("common.error"), formatError(calcResponse.error) || "Calculation failed", "error");
+                        return;
+                     }
+
+                     Swal.close();
+                     handleReleasePayslips();
+                  } catch (calcError) {
+                     Swal.fire(t("common.error"), "Failed to calculate salary", "error");
+                  }
+               }
+               return;
+            }
+            Swal.fire(t("common.error"), formatError(response.error) || t("common.failedToDelete"), "error");
             return;
          }
 
@@ -313,7 +368,7 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
          const response = result.value;
 
          if (response.status === 2) {
-            Swal.fire(t("common.error"), `${response.error?.error}` || t("common.failedToDelete"), "error");
+            Swal.fire(t("common.error"), formatError(response.error) || t("common.failedToDelete"), "error");
             return;
          }
 
@@ -375,250 +430,250 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
       onClose();
       setSelectedRows(new Set());
       setIsAllSelected(false);
-      setSearchText("");
+   setSearchText("");
       setGuardTypeId("all");
       setCurrentPage(1);
    };
 
-   useHeadlessDialogEscapeClose(isOpen, handleClose);
-
    return (
-      <Dialog
-         open={isOpen}
-         onOpenChange={v => { if (!v) { handleClose(); } }}>
-            <DialogContent className="max-w-[100vw] w-full h-[100vh] !rounded-none border-0 p-0 overflow-hidden flex flex-col">
-               <Card className="h-full w-full border-0 shadow-none rounded-none flex flex-col">
-                  <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
-                     <CardTitle>
-                        {t("payroll.guard") || "Guards"} -{" "}
-                        {moment()
-                           .month(selectedMonth - 1)
-                           .format("MMMM")}
-                        , {formatYear(selectedYear)}
-                     </CardTitle>
-                     <Button
-                        onClick={handleClose}
-                        variant="outline"
-                        className="absolute end-4 top-4 w-8 h-8 p-0 rounded-lg"
-                     >
-                        <X className="h-4 w-4" />
-                     </Button>
-                  </CardHeader>
-                  <div className="flex-1 overflow-auto p-4 xl:p-6">
-                     <Card className="mb-4">
-                        <div className="flex gap-2 justify-between items-center p-4 xl:px-6">
-                           <div className="flex items-center gap-2">
-                              <SearchInput
-                                 placeholder={t("common.search")}
-                                 value={searchText}
-                                 onChange={setSearchText}
-                                 onSearch={handleSearch}
-                                 className="w-60"
-                                 onClear={() => {
-                                    setSearchText("");
-                                    setCurrentPage(1);
-                                    setTimeout(() => {
-                                       fetchBulkMonthlySummary();
-                                    }, 0);
-                                 }}
-                              />
-                              <Select
-                                 value={guardTypeId}
-                                 onValueChange={(val) => {
-                                    setGuardTypeId(val);
-                                    setCurrentPage(1);
-                                 }}
-                              >
-                                 <SelectTrigger className="w-[180px] h-10">
-                                    <SelectValue placeholder={t("payroll.employee_type") || "Employee Type"} />
-                                 </SelectTrigger>
-                                 <SelectContent>
-                                    <SelectItem value="all" className="cursor-pointer">
-                                       {t("common.all") || "All"}
+      <Dialog open={isOpen}>
+         <DialogContent
+            onPointerDownOutside={(e) => e.preventDefault()}
+            onEscapeKeyDown={(e) => e.preventDefault()}
+            className="max-w-[100vw] w-full h-[100vh] !rounded-none border-0 p-0 overflow-hidden flex flex-col"
+         >
+            <Card className="h-full w-full border-0 shadow-none rounded-none flex flex-col">
+               <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
+                  <CardTitle>
+                     {t("payroll.guard") || "Guards"} -{" "}
+                     {moment()
+                        .month(selectedMonth - 1)
+                        .format("MMMM")}
+                     , {formatYear(selectedYear)}
+                  </CardTitle>
+                  <Button
+                     onClick={handleClose}
+                     variant="outline"
+                     className="absolute end-4 top-4 w-8 h-8 p-0 rounded-lg"
+                  >
+                     <X className="h-4 w-4" />
+                  </Button>
+               </CardHeader>
+               <div className="flex-1 overflow-auto p-4 xl:p-6">
+                  <Card className="mb-4">
+                     <div className="flex gap-2 justify-between items-center p-4 xl:px-6">
+                        <div className="flex items-center gap-2">
+                           <SearchInput
+                              placeholder={t("common.search")}
+                              value={searchText}
+                              onChange={setSearchText}
+                              onSearch={handleSearch}
+                              className="w-60"
+                              onClear={() => {
+                                 setSearchText("");
+                                 setCurrentPage(1);
+                                 setTimeout(() => {
+                                    fetchBulkMonthlySummary();
+                                 }, 0);
+                              }}
+                           />
+                           <Select
+                              value={guardTypeId}
+                              onValueChange={(val) => {
+                                 setGuardTypeId(val);
+                                 setCurrentPage(1);
+                              }}
+                           >
+                              <SelectTrigger className="w-[180px] h-10">
+                                 <SelectValue placeholder={t("payroll.employee_type") || "Employee Type"} />
+                              </SelectTrigger>
+                              <SelectContent>
+                                 <SelectItem value="all" className="cursor-pointer">
+                                    {t("common.all") || "All"}
+                                 </SelectItem>
+                                 {guardTypes.map((type: any) => (
+                                    <SelectItem key={type._id} value={type._id} className="cursor-pointer">
+                                       {type.title}
                                     </SelectItem>
-                                    {guardTypes.map((type: any) => (
-                                       <SelectItem key={type._id} value={type._id} className="cursor-pointer">
-                                          {type.title}
-                                       </SelectItem>
-                                    ))}
-                                 </SelectContent>
-                              </Select>
-                           </div>
-
-                           <div className="flex gap-2">
-                              {/* {selectedRows.size > 0 && ( */}
-                              <>
-                                 <Button
-                                    size="sm"
-                                    onClick={handleReleasePayslips}
-                                    variant="default"
-                                    disabled={!hasUnreleasedPayslips}
-                                 >
-                                    {t("payroll.release_payslips") || "Release Payslips"}
-                                 </Button>
-                                 <Button
-                                    size="sm"
-                                    onClick={handleEmailSend}
-                                    variant="default"
-                                    disabled={!hasUnsentEmails}
-                                 >
-                                    {t("payroll.send_payslips_by_email") || "Send Payslips by email"}
-                                 </Button>
-                              </>
-                              {/* // )} */}
-                              {guardData && guardData.length > 0 && (
-                                 <Button
-                                    size="sm"
-                                    variant="default"
-                                    onClick={handleDownloadExcel}
-                                    disabled={btnLoading}
-                                 >
-                                    {btnLoading ? (
-                                       <>
-                                          <Loader className="w-4 h-4 animate-spin mr-2" />
-                                          {t("common.download")}
-                                       </>
-                                    ) : (
-                                       t("common.download")
-                                    )}
-                                 </Button>
-                              )}
-                           </div>
+                                 ))}
+                              </SelectContent>
+                           </Select>
                         </div>
-                        <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
-                           <div className="w-full">
-                              <div className="mb-4">
-                                 {isFetching ? (
-                                    <Loading2 />
-                                 ) : (
+
+                        <div className="flex gap-2">
+                           {/* {selectedRows.size > 0 && ( */}
+                           <>
+                              <Button
+                                 size="sm"
+                                 onClick={handleReleasePayslips}
+                                 variant="default"
+                                 disabled={!hasUnreleasedPayslips}
+                              >
+                                 {t("payroll.release_payslips") || "Release Payslips"}
+                              </Button>
+                              <Button
+                                 size="sm"
+                                 onClick={handleEmailSend}
+                                 variant="default"
+                                 disabled={!hasUnsentEmails}
+                              >
+                                 {t("payroll.send_payslips_by_email") || "Send Payslips by email"}
+                              </Button>
+                           </>
+                           {/* // )} */}
+                           {guardData && guardData.length > 0 && (
+                              <Button
+                                 size="sm"
+                                 variant="default"
+                                 onClick={handleDownloadExcel}
+                                 disabled={btnLoading}
+                              >
+                                 {btnLoading ? (
                                     <>
-                                       <div className="max-h-[calc(100vh-250px)] xl:max-h-[calc(100vh-300px)] overflow-y-auto">
-                                          <Table>
-                                             <THead>
-                                                <TR>
-                                                   {guardData.length > 0 && selectableGuards.length > 0 && (
-                                                      <TH className="w-[50px]">
-                                                         <Checkbox
-                                                            id="select-all"
-                                                            checked={isAllSelected}
-                                                            onCheckedChange={(value) => handleSelectAll(!!value)}
-                                                            aria-label="Select all"
-                                                            className="ml-1.5"
-                                                         />
-                                                      </TH>
-                                                   )}
-
-                                                   <TH>{t("payroll.guard_name") || "Employee Name"}</TH>
-                                                   <TH>{t("payroll.email") || "Email"}</TH>
-                                                   <TH>{t("payroll.guard_type") || "Department"}</TH>
-                                                   <TH>{t("payroll.job_title") || "Job Title"}</TH>
-                                                   <TH>{t("payroll.net_salary") || 0}</TH>
-                                                   {/* <TH>{t('payroll.month') || 'Month'}</TH> */}
-                                                   <TH>{t("payroll.payslip_release") || "Payslip Release"}</TH>
-                                                   <TH>{t("payroll.email_sent") || "Payslip Release"}</TH>
-                                                </TR>
-                                             </THead>
-                                             <TBody>
-                                                {guardData && guardData.length > 0 ? (
-                                                   guardData.map((guard: any, index: number) => {
-                                                      const isDisabled = !guard.payrollSetting;
-
-                                                      return (
-                                                         <TR
-                                                            key={guard?.guard?._id}
-                                                            className={`${isDisabled ? "opacity-50 cursor-not-allowed" : ""}`}
-                                                            title={isDisabled ? "Payroll setting not found" : ""}
-                                                         >
-                                                            {guardData.length > 0 && selectableGuards.length > 0 && (
-                                                               <TD>
-                                                                  {guard.payrollSetting &&
-                                                                     (!guard.isSalaryGiven || // for release
-                                                                        (guard.isSalaryGiven && !guard.isEmailSent)) ? ( // for email
-                                                                     (<Checkbox
-                                                                        id={`select-row-${index}`}
-                                                                        checked={isRowSelected(guard?.guard?._id)}
-                                                                        onCheckedChange={() =>
-                                                                           handleSelectRow(guard?.guard?._id)
-                                                                        }
-                                                                        aria-label={`Select row ${index}`}
-                                                                     />)
-                                                                  ) : null}
-                                                               </TD>
-                                                            )}
-                                                            <TD>{guard?.guard?.name}</TD>
-                                                            <TD>{guard?.guard?.email}</TD>
-                                                            <TD>
-                                                               {guard?.guard?.guardDetails?.guardType?.title || "-"}
-                                                            </TD>
-                                                            <TD>{guard?.jobTitle || "Security Guard"}</TD>
-                                                            <TD>
-                                                               {`$${guard?.payrollSummary?.netSalary.toLocaleString()}` ||
-                                                                  0}
-                                                            </TD>
-                                                            <TD>
-                                                               {guard?.isSalaryGiven
-                                                                  ? t("common.yes")
-                                                                  : t("common.no")}
-                                                            </TD>
-                                                            <TD>
-                                                               {guard?.isEmailSent
-                                                                  ? t("common.yes")
-                                                                  : t("common.no")}
-                                                            </TD>
-                                                         </TR>
-                                                      );
-                                                   })
-                                                ) : (
-                                                   <TR>
-                                                      <TD colSpan={8} className="h-24 text-center">
-                                                         {t("common.data_not_found") || "Data not found"}
-                                                      </TD>
-                                                   </TR>
-                                                )}
-                                             </TBody>
-                                          </Table>
-                                       </div>
+                                       <Loader className="w-4 h-4 animate-spin mr-2" />
+                                       {t("common.download")}
                                     </>
+                                 ) : (
+                                    t("common.download")
                                  )}
-                              </div>
-                              {guardData && guardData.length > 0 && (
-                                 <div className="flex items-center justify-between px-4 py-2 border-t">
-                                    <div className="flex items-center gap-2">
-                                       <span className="text-sm text-gray-600">
-                                          {t("common.rows_per_page") || "Rows per page"}:
-                                       </span>
-                                       <Select
-                                          onValueChange={(value) => handleLimitChange(Number(value))}
-                                          defaultValue={String(limit)}
-                                       >
-                                          <SelectTrigger className="w-[100px] h-10">
-                                             <SelectValue placeholder={String(limit)} />
-                                          </SelectTrigger>
-                                          <SelectContent>
-                                             <SelectItem value="10" className="cursor-pointer">10</SelectItem>
-                                             <SelectItem value="20" className="cursor-pointer">20</SelectItem>
-                                             <SelectItem value="30" className="cursor-pointer">30</SelectItem>
-                                             <SelectItem value="40" className="cursor-pointer">40</SelectItem>
-                                             <SelectItem value="50" className="cursor-pointer">50</SelectItem>
-                                          </SelectContent>
-                                       </Select>
+                              </Button>
+                           )}
+                        </div>
+                     </div>
+                     <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
+                        <div className="w-full">
+                           <div className="mb-4">
+                              {isFetching ? (
+                                 <Loading2 />
+                              ) : (
+                                 <>
+                                    <div className="max-h-[calc(100vh-250px)] xl:max-h-[calc(100vh-300px)] overflow-y-auto">
+                                       <Table>
+                                          <THead>
+                                             <TR>
+                                                {guardData.length > 0 && selectableGuards.length > 0 && (
+                                                   <TH className="w-[50px]">
+                                                      <Checkbox
+                                                         id="select-all"
+                                                         checked={isAllSelected}
+                                                         onCheckedChange={(value) => handleSelectAll(!!value)}
+                                                         aria-label="Select all"
+                                                         className="ml-1.5"
+                                                      />
+                                                   </TH>
+                                                )}
+
+                                                <TH>{t("payroll.guard_name") || "Employee Name"}</TH>
+                                                <TH>{t("payroll.email") || "Email"}</TH>
+                                                <TH>{t("payroll.guard_type") || "Department"}</TH>
+                                                <TH>{t("payroll.job_title") || "Job Title"}</TH>
+                                                <TH>{t("payroll.net_salary") || 0}</TH>
+                                                {/* <TH>{t('payroll.month') || 'Month'}</TH> */}
+                                                <TH>{t("payroll.payslip_release") || "Payslip Release"}</TH>
+                                                <TH>{t("payroll.email_sent") || "Payslip Release"}</TH>
+                                             </TR>
+                                          </THead>
+                                          <TBody>
+                                             {guardData && guardData.length > 0 ? (
+                                                guardData.map((guard: any, index: number) => {
+                                                   const isDisabled = !guard.payrollSetting;
+
+                                                   return (
+                                                      <TR
+                                                         key={guard?.guard?._id}
+                                                         className={`${isDisabled ? "opacity-50 cursor-not-allowed" : ""}`}
+                                                         title={isDisabled ? "Payroll setting not found" : ""}
+                                                      >
+                                                         {guardData.length > 0 && selectableGuards.length > 0 && (
+                                                            <TD>
+                                                               {guard.payrollSetting &&
+                                                                  (!guard.isSalaryGiven || // for release
+                                                                     (guard.isSalaryGiven && !guard.isEmailSent)) ? ( // for email
+                                                                  (<Checkbox
+                                                                     id={`select-row-${index}`}
+                                                                     checked={isRowSelected(guard?.guard?._id)}
+                                                                     onCheckedChange={() =>
+                                                                        handleSelectRow(guard?.guard?._id)
+                                                                     }
+                                                                     aria-label={`Select row ${index}`}
+                                                                  />)
+                                                               ) : null}
+                                                            </TD>
+                                                         )}
+                                                         <TD>{guard?.guard?.name}</TD>
+                                                         <TD>{guard?.guard?.email}</TD>
+                                                         <TD>
+                                                            {guard?.guard?.guardDetails?.guardType?.title || "-"}
+                                                         </TD>
+                                                         <TD>{guard?.jobTitle || "Security Guard"}</TD>
+                                                         <TD>
+                                                            {`$${guard?.payrollSummary?.netSalary.toLocaleString()}` ||
+                                                               0}
+                                                         </TD>
+                                                         <TD>
+                                                            {guard?.isSalaryGiven
+                                                               ? t("common.yes")
+                                                               : t("common.no")}
+                                                         </TD>
+                                                         <TD>
+                                                            {guard?.isEmailSent
+                                                               ? t("common.yes")
+                                                               : t("common.no")}
+                                                         </TD>
+                                                      </TR>
+                                                   );
+                                                })
+                                             ) : (
+                                                <TR>
+                                                   <TD colSpan={8} className="h-24 text-center">
+                                                      {t("common.data_not_found") || "Data not found"}
+                                                   </TD>
+                                                </TR>
+                                             )}
+                                          </TBody>
+                                       </Table>
                                     </div>
-                                    <div>
-                                       <PaginationCard
-                                          totalCount={total}
-                                          currentPage={currentPage}
-                                          totalPages={totalPages}
-                                          onPageChange={handlePageChange}
-                                       />
-                                    </div>
-                                 </div>
+                                 </>
                               )}
                            </div>
-                        </CardContent>
-                     </Card>
-                  </div>
-               </Card>
-            </DialogContent>
+                           {guardData && guardData.length > 0 && (
+                              <div className="flex items-center justify-between px-4 py-2 border-t">
+                                 <div className="flex items-center gap-2">
+                                    <span className="text-sm text-gray-600">
+                                       {t("common.rows_per_page") || "Rows per page"}:
+                                    </span>
+                                    <Select
+                                       onValueChange={(value) => handleLimitChange(Number(value))}
+                                       defaultValue={String(limit)}
+                                    >
+                                       <SelectTrigger className="w-[100px] h-10">
+                                          <SelectValue placeholder={String(limit)} />
+                                       </SelectTrigger>
+                                       <SelectContent>
+                                          <SelectItem value="10" className="cursor-pointer">10</SelectItem>
+                                          <SelectItem value="20" className="cursor-pointer">20</SelectItem>
+                                          <SelectItem value="30" className="cursor-pointer">30</SelectItem>
+                                          <SelectItem value="40" className="cursor-pointer">40</SelectItem>
+                                          <SelectItem value="50" className="cursor-pointer">50</SelectItem>
+                                       </SelectContent>
+                                    </Select>
+                                 </div>
+                                 <div>
+                                    <PaginationCard
+                                       totalCount={total}
+                                       currentPage={currentPage}
+                                       totalPages={totalPages}
+                                       onPageChange={handlePageChange}
+                                    />
+                                 </div>
+                              </div>
+                           )}
+                        </div>
+                     </CardContent>
+                  </Card>
+               </div>
+            </Card>
+         </DialogContent>
       </Dialog>
    );
 };
