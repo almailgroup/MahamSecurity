@@ -28,10 +28,13 @@ const supportChatSchema = new Schema<SupportChatSchemaTypes>(
         message: { type: String },
         mediaMessage: { type: [String] },
         msgType: { type: Number, enum: MessageType },
+    
         isDeleted: { type: Number, default: 0 },
     },
     { timestamps: true }
 );
+
+supportChatSchema.index({ ticketId: 1, createdAt: -1 });
 
 export const SupportChat = model<SupportChatSchemaTypes>(
     AppStatic.modelConstants.SupportChatModel,

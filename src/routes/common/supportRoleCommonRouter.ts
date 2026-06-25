@@ -1,0 +1,30 @@
+import { Router } from "express";
+import { RouteProps } from "../../utils/interface/common";
+import apiRouteHandler from "../../utils/handler/routehandler";
+import JwtAuth from "../../middlewares/jwtAuth";
+import { UserType } from "../../utils/enum";
+import supportRoleCommonController from "../../controllers/common/supportRoleCommonController";
+
+const supportRoleCommonRoutesArray: RouteProps[] = [
+    {
+        method: "get",
+        path: "/roles-list",
+        handler: supportRoleCommonController.listSupportRoleCommonRoles,
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES])],
+    },
+    {
+        method: "get",
+        path: "/guard-default-site",
+        handler: supportRoleCommonController.getSupportRoleCommonGuardDefaultSite,
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+    },
+    {
+        method: "get",
+        path: "/role-users",
+        handler: supportRoleCommonController.listSupportRoleCommonRoleUsers,
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+    },
+];
+
+const router = Router();
+export default apiRouteHandler(supportRoleCommonRoutesArray, router, false);

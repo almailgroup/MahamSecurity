@@ -52,6 +52,7 @@ const modelConstants = {
   CmsModel: "Cms",
   CompnaySetting: "CompnaySetting",
   ProfileUpdateRequestModel: "ProfileUpdateRequest",
+  RoleTemplateModel: "RoleTemplate",
   IncidentReportModel: "IncidentReport",
   ManualEntryRequestModel: "ManualEntryRequest",
   PayrollHistoryModel: "PayrollHistory",

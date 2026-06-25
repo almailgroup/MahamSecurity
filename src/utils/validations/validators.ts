@@ -162,11 +162,15 @@ export default {
   //support ticket validator
   createTicketValidator: supportTicketValidator.createTicketValidator,
   sendMessageValidator: supportTicketValidator.sendMessageValidator,
+  approveTicketValidator: supportTicketValidator.approveTicketValidator,
+  assignTicketValidator: supportTicketValidator.assignTicketValidator,
 
   //complain validator
   complainValidator: complainValidator.complainValidator,
   updateComplainValidator: complainValidator.updateComplainValidator,
   statusUpdateComplainValidator: complainValidator.statusUpdateComplainValidator,
+  approveComplainValidator: complainValidator.approveComplainValidator,
+  reassignComplainValidator: complainValidator.reassignComplainValidator,
 
   //term and condition validator
   cmsValidator: cmsValidator.cmsValidator,

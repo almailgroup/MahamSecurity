@@ -12,17 +12,7 @@ import redisClient from "../../utils/helper/redisHelper";
 export const createAndUpdateSetting = async (req: Request, res: Response) => {
     try {
         const companyId: any = await getCompanyId(req);
-        const {
-            type,
-            days,
-            selfieReminderInterval,
-            applyTo,
-            lateCheckInTime,
-            earlyCheckInTime,
-            earlyCheckOutTime,
-            autoCheckoutAfterShiftMinutes,
-            profileUpdateThreshold,
-        } = req.body;
+        const { type, days, selfieReminderInterval, applyTo, lateCheckInTime, earlyCheckOutTime, profileUpdateThreshold, supportTicketReminderInterval, supportTicketEscalationInterval, complaintReminderMinutes, complaintEscalationMinutes,autoCheckoutAfterShiftMinutes,earlyCheckInTime } = req.body;
 
         const result = await CompnaySetting.updateOne(
             { companyId, type, isDeleted: 0 },
@@ -37,6 +27,10 @@ export const createAndUpdateSetting = async (req: Request, res: Response) => {
                     earlyCheckOutTime,
                     autoCheckoutAfterShiftMinutes,
                     profileUpdateThreshold,
+                    supportTicketReminderInterval,
+                    supportTicketEscalationInterval,
+                    complaintReminderMinutes,
+                    complaintEscalationMinutes,
                     isDeleted: 0,
                     updatedAt: new Date(),
                 },
@@ -106,6 +100,8 @@ export const getSetting = async (req: Request, res: Response) => {
                     earlyCheckOutTime: 1,
                     autoCheckoutAfterShiftMinutes: 1,
                     profileUpdateThreshold: 1,
+                    supportTicketReminderInterval: 1,
+                    supportTicketEscalationInterval: 1,
                     isDeleted: 1,
                     createdAt: 1,
                     updatedAt: 1,

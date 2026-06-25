@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Request } from "express";
+import { SupportTicketAssignType } from "../../enum";
 
 const createTicketValidator = (req: Request) =>
   z
@@ -26,6 +27,7 @@ const createTicketValidator = (req: Request) =>
           }
         ),
       mediaMessage: z.array(z.string()).optional(),
+      assignToRoleId: z.string().optional(),
     })
     .refine(
       (data) =>
@@ -58,7 +60,43 @@ const sendMessageValidator = (req: Request) =>
       }
     );
 
+const approveTicketValidator = (req: Request) =>
+  z.object({
+    ticketId: z.string({
+      required_error: req.t("validation.ticketId_required"),
+    }),
+    assignType: z
+      .union([
+        z.literal(SupportTicketAssignType.ROLE),
+        z.literal(SupportTicketAssignType.SITE),
+      ])
+      .optional(),
+    assignTo: z.string().optional(),
+    assignToUserIds: z.array(z.string()).optional(),
+    assignmentNotes: z.string().max(500).optional(),
+  });
+
+const assignTicketValidator = (req: Request) =>
+  z.object({
+    ticketId: z.string({
+      required_error: req.t("validation.ticketId_required"),
+    }),
+    assignType: z.union([
+      z.literal(SupportTicketAssignType.ROLE),
+      z.literal(SupportTicketAssignType.SITE),
+    ], {
+      required_error: req.t("validation.assignType_required"),
+    }),
+    assignTo: z.string({
+      required_error: req.t("validation.assignTo_required"),
+    }),
+    assignToUserIds: z.array(z.string()).optional(),
+    assignmentNotes: z.string().max(500).optional(),
+  });
+
 export default {
   createTicketValidator,
   sendMessageValidator,
+  approveTicketValidator,
+  assignTicketValidator,
 };

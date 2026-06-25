@@ -19,6 +19,7 @@ export interface UserPayload {
   userType?: number;
   companyId?: mongoose.ObjectId;
   google2faStatus?: number;
+  roleId?: mongoose.ObjectId;
 }
 
 export interface SendMobileOtpBodyPayload {

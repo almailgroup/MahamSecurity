@@ -70,6 +70,36 @@ const supportTicketRoutesArray: RouteProps[] = [
             }),
         ],
     },
+    {
+        method: "post",
+        path: "/approve-ticket",
+        handler: supportChatController.approveTicket,
+        validation: validation("approveTicketValidator"),
+        middleware: [JwtAuth([UserType.COMPANY])],
+    },
+    {
+        method: "post",
+        path: "/assign-ticket",
+        handler: supportChatController.assignTicket,
+        validation: validation("assignTicketValidator"),
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({
+                [UserType.SUPERVISOR]: ["supervisor_support_ticket_list"],
+            }),
+        ],
+    },
+    {
+        method: "get",
+        path: "/escalation-history",
+        handler: supportChatController.getEscalationHistory,
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES]),
+            checkUserPermissionMiddleware({
+                [UserType.SUPERVISOR]: ["supervisor_support_ticket_list"],
+            }),
+        ],
+    },
 ];
 
 const router = Router();
