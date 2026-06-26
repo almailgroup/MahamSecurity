@@ -64,16 +64,16 @@ interface Props {
    open: boolean;
    close: () => void;
    editData: TaskData | null;
-   t: (key: string) => string;
+   t: (key: string, ...args: any[]) => string;
    viewMode?: boolean;
 }
 
-const getPriorityBadge = (priority: number | undefined, t: (key: string) => string) => {
+const getPriorityBadge = (priority: number | undefined, t: (key: string, ...args: any[]) => string) => {
    const num = Number(priority);
    if (num === 1) return <Badge variant="lightSuccess">{t("task.low")}</Badge>;
-   if (num === 3) return <Badge variant="lightWarning">{t("task.high")}</Badge>;
+   if (num === 3) return <Badge variant="lightOrange">{t("task.high")}</Badge>;
    if (num === 4) return <Badge variant="lightDanger">{t("task.urgent")}</Badge>;
-   return <Badge variant="lightPrimary">{t("task.medium")}</Badge>;
+   return <Badge variant="lightWarning">{t("task.medium")}</Badge>;
 };
 
 const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) => {
@@ -297,6 +297,22 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
    };
 
    const handleApproveTask = async (isApproved: number) => {
+      const isApproving = isApproved === 1;
+      const confirmResult = await Swal.fire({
+         title: isApproving ? t("task.approve_confirm_title", "Approve Task?") : t("task.reject_confirm_title", "Reject Task?"),
+         text: isApproving 
+            ? t("task.approve_confirm_text", "Are you sure you want to approve this task?") 
+            : t("task.reject_confirm_text", "Are you sure you want to reject this task?"),
+         icon: "warning",
+         showCancelButton: true,
+         confirmButtonColor: isApproving ? "#10b981" : "#ef4444",
+         cancelButtonColor: "#6b7280",
+         confirmButtonText: isApproving ? t("common.approve", "Approve") : t("common.reject", "Reject"),
+         cancelButtonText: t("common.cancel", "Cancel"),
+      });
+
+      if (!confirmResult.isConfirmed) return;
+
       try {
          setBtnLoading(true);
          const response = await approveScheduledTaskApi({
@@ -336,19 +352,23 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                   close();
                }
             }}>
-
-
-
-            <DialogContent onInteractOutside={(e) => e.preventDefault()}>
-               <DialogHeader><DialogTitle>
-                  {getModalTitle()}
-               </DialogTitle></DialogHeader>
+            <DialogContent className="max-h-[90vh] overflow-y-auto custom-scrollbar p-0" onInteractOutside={(e) => e.preventDefault()}>
+               <DialogHeader className="px-6 py-4 border-b">
+                  <DialogTitle className="flex items-center gap-3">
+                     {getModalTitle()}
+                     {isViewMode && (
+                        getPriorityBadge(editData?.task?.priority, t)
+                     )}
+                  </DialogTitle>
+               </DialogHeader>
                <div className="dialog-body">
                   <FormikProvider value={formik}>
                      {isViewMode ? (
-                        <div className="space-y-4 px-6 py-4">
+                        <div className="space-y-6 px-6 py-4">
+                           {/* Priority removed from here, now in header */}
+
                            {/* Guard and Type */}
-                           <div className="grid grid-cols-2 gap-4">
+                           <div className="grid grid-cols-2 gap-6">
                               <div>
                                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
                                     {t("task.guard")}
@@ -363,19 +383,8 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                     {t("task.type")}
                                  </span>
                                  <span className="text-base font-medium text-foreground break-all">
-                                    {values.type === "1" ? t("task.daily") : t("task.weekly")}
+                                    {values.type?.toString() === "1" ? t("task.daily") : values.type?.toString() === "2" ? t("task.weekly") : t("task.one_time")}
                                  </span>
-                              </div>
-                           </div>
-                           {/* Priority */}
-                           <div className="grid grid-cols-2 gap-4">
-                              <div>
-                                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
-                                    {t("task.priority")}
-                                 </span>
-                                 <div className="mt-1">
-                                    {getPriorityBadge(editData?.task?.priority, t)}
-                                 </div>
                               </div>
                            </div>
                            {/* Start Date and End Date */}
@@ -404,17 +413,49 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                               ];
                               return allNotes.length > 0 ? (
                                  <div>
-                                    <label className="block text-sm font-medium mb-1">{t("task.notes")}</label>
-                                    <div className="space-y-2">
-                                       {allNotes.map((n: any, idx: number) => (
-                                          <div key={idx} className="p-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
-                                             <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">
-                                                {n.type === 2 ? t("task.in_progress") : n.type === 3 ? t("task.completed") : t("task.pending")}
-                                                {n.addedAt ? ` · ${new Date(n.addedAt).toLocaleString()}` : ""}
-                                             </p>
-                                             <p className="text-sm text-gray-600 dark:text-gray-400">{n.text}</p>
-                                          </div>
-                                       ))}
+                                    <label className="block text-sm font-medium mb-2">{t("task.notes")}</label>
+                                    <div className="mb-4 ml-2 mt-1">
+                                       <div className="relative space-y-6 pb-2">
+                                          {allNotes.map((n: any, idx: number) => {
+                                             let borderColor = "border-gray-400";
+                                             let title = t("task.pending");
+                                             if (n.type === 2) {
+                                                borderColor = "border-blue-500";
+                                                title = t("task.in_progress");
+                                             } else if (n.type === 3) {
+                                                borderColor = "border-green-500";
+                                                title = t("task.completed");
+                                             }
+
+                                             return (
+                                                <div key={idx} className="relative pl-6">
+                                                   {/* Timeline connecting line */}
+                                                   {idx !== allNotes.length - 1 && (
+                                                      <span className="absolute left-[4.5px] top-4 bottom-[-24px] w-px bg-gray-200 dark:bg-gray-700" />
+                                                   )}
+                                                   {/* Timeline dot */}
+                                                   <span className={`absolute left-0 top-1.5 w-2.5 h-2.5 rounded-full border-2 bg-white dark:bg-gray-950 z-10 ${borderColor}`} />
+
+                                                   <div className="flex flex-col">
+                                                      <h4 className="text-sm font-semibold text-gray-900 dark:text-white">
+                                                         {title}
+                                                      </h4>
+
+                                                      {(n.text || n.addedAt) && (
+                                                         <div className="mt-1 flex flex-col gap-0.5">
+                                                            {n.text && <span className="text-sm text-gray-700 dark:text-gray-300">{n.text}</span>}
+                                                            {n.addedAt && (
+                                                               <span className="text-[11px] text-gray-400 dark:text-gray-500 font-medium">
+                                                                  {new Date(n.addedAt).toLocaleString()}
+                                                               </span>
+                                                            )}
+                                                         </div>
+                                                      )}
+                                                   </div>
+                                                </div>
+                                             );
+                                          })}
+                                       </div>
                                     </div>
                                  </div>
                               ) : null;
@@ -442,7 +483,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                     </div>
                                  </div>
                               )}
-                           <div className="flex justify-end gap-2 px-6 pb-4">
+                           <div className="flex justify-end gap-2 !mt-2">
                               {editData?.status === 3 && editData?.isApproved === 0 && editData?.task?.createdBy === adminData?._id && (
                                  <>
                                     <Button
@@ -564,17 +605,45 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                               ];
                               return allNotes.length > 0 ? (
                                  <div>
-                                    <label className="block text-sm font-medium mb-1">{t("task.notes")}</label>
-                                    <div className="space-y-2">
-                                       {allNotes.map((n: any, idx: number) => (
-                                          <div key={idx} className="p-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
-                                             <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">
-                                                {n.type === 2 ? t("task.in_progress") : n.type === 3 ? t("task.completed") : t("task.pending")}
-                                                {n.addedAt ? ` · ${new Date(n.addedAt).toLocaleString()}` : ""}
-                                             </p>
-                                             <p className="text-sm text-gray-600 dark:text-gray-400">{n.text}</p>
-                                          </div>
-                                       ))}
+                                    <label className="block text-sm font-medium mb-2">{t("task.notes")}</label>
+                                    <div className="mb-4 ml-2 mt-1">
+                                       <div className="relative border-l border-gray-200 dark:border-gray-700 space-y-6 pb-2">
+                                          {allNotes.map((n: any, idx: number) => {
+                                             let borderColor = "border-gray-400";
+                                             let title = t("task.pending");
+                                             if (n.type === 2) {
+                                                borderColor = "border-blue-500";
+                                                title = t("task.in_progress");
+                                             } else if (n.type === 3) {
+                                                borderColor = "border-green-500";
+                                                title = t("task.completed");
+                                             }
+
+                                             return (
+                                                <div key={idx} className="relative pl-6">
+                                                   {/* Timeline dot */}
+                                                   <span className={`absolute -left-[5px] top-1.5 w-2.5 h-2.5 rounded-full border-2 bg-white dark:bg-gray-950 ${borderColor}`} />
+
+                                                   <div className="flex flex-col">
+                                                      <h4 className="text-sm font-semibold text-gray-900 dark:text-white">
+                                                         {title}
+                                                      </h4>
+
+                                                      {(n.text || n.addedAt) && (
+                                                         <div className="mt-1 flex flex-col gap-0.5">
+                                                            {n.text && <span className="text-sm text-gray-700 dark:text-gray-300">{n.text}</span>}
+                                                            {n.addedAt && (
+                                                               <span className="text-[11px] text-gray-400 dark:text-gray-500 font-medium">
+                                                                  {new Date(n.addedAt).toLocaleString()}
+                                                               </span>
+                                                            )}
+                                                         </div>
+                                                      )}
+                                                   </div>
+                                                </div>
+                                             );
+                                          })}
+                                       </div>
                                     </div>
                                  </div>
                               ) : null;

@@ -1450,7 +1450,9 @@
     "loading_cities": "Städte werden geladen...",
     "save": "Speichern",
     "saving": "Wird gespeichert...",
-    "date": "Datum"
+    "date": "Datum",
+    "see_more": "Mehr sehen",
+    "see_less": "Weniger sehen"
   },
   "notification": {
     "sos_details": "SOS-Alarmdetails",

@@ -247,7 +247,7 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
                                     </Button>
                                 </TooltipTrigger>
                                 <TooltipContent>
-                                    <p>{t("task.view_task_info") || "Task Info"}</p>
+                                    <p>{t("task.view_task_detail")}</p>
                                 </TooltipContent>
                             </Tooltip>
                             <Tooltip>

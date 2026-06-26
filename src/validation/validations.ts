@@ -2467,21 +2467,6 @@ export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>
       )
       .refine(
          (data) => {
-            if ((data.type === 1 || data.type === 2) && data.startDate?.trim()) {
-               const date = parseLocalYYYYMMDD(data.startDate);
-               if (!date) return true;
-               const today = getTodayInTimezone(companyTimezone);
-               return date >= today;
-            }
-            return true;
-         },
-         {
-            message: t("task.start_date_cannot_be_past"),
-            path: ["startDate"],
-         }
-      )
-      .refine(
-         (data) => {
             if (data.userType === 8) {
                return !!data.siteId && data.siteId.trim().length > 0;
             }

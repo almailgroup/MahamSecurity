@@ -37,10 +37,10 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
 
    const handleFileChange = (files: File[]) => {
       if (files.length === 0) return;
-      
+
       const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
       const selectedFiles = images || [];
-      
+
       if (files.length + selectedFiles.length > 5) {
          Swal.fire({
             icon: "error",
@@ -91,6 +91,18 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
 
    const handleSubmit = async (e: React.FormEvent) => {
       e.preventDefault();
+
+      // Validate if marking as completed BEFORE new docs are uploaded
+      if (status === 3) {
+         const hasNewNote = note && note.trim().length > 0;
+         const hasNewImages = images.length > 0;
+
+         if (!hasNewNote || !hasNewImages) {
+            setValidationError(t("task.new_note_and_document_required") || "Please add a new note and upload a new image to mark the task as completed.");
+            return;
+         }
+      }
+
       setBtnLoading(true);
 
       try {
@@ -117,19 +129,7 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
             });
 
             if (noteRes.status === 2) {
-               throw new Error(noteRes.error?.error || noteRes.message || "Failed to update task details");
-            }
-         }
-
-         // Validate if marking as completed AFTER new docs are uploaded
-         if (status === 3) {
-            const hasNewNote = note && note.trim().length > 0;
-            const hasNewImages = uploadedImages.length > 0;
-
-            if (!hasNewNote || !hasNewImages) {
-               setValidationError(t("task.new_note_and_document_required") || "Please add a new note and upload a new image to mark the task as completed.");
-               setBtnLoading(false);
-               return; // Don't proceed to update status if no NEW images/notes exist
+               throw noteRes.error?.error || noteRes.message || "Failed to update task details";
             }
          }
 
@@ -141,7 +141,7 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
                status: status,
             });
             if (statusRes.status === 2) {
-               throw new Error(statusRes.error?.error || statusRes.message || "Failed to update status");
+               throw statusRes.error?.error || statusRes.message || "Failed to update status";
             }
          }
 
@@ -156,10 +156,21 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
          refetch();
          close();
       } catch (error: any) {
+         let errorMsg = t("common.something_went_wrong");
+         if (Array.isArray(error)) {
+            errorMsg = error.map(e => e.message || e).join(", ");
+         } else if (error?.message && Array.isArray(error.message)) {
+            errorMsg = error.message.join(", ");
+         } else if (typeof error === "string") {
+            errorMsg = error;
+         } else if (error?.message) {
+            errorMsg = error.message;
+         }
+
          Swal.fire({
             icon: "error",
             title: t("common.error"),
-            text: error.message || t("common.something_went_wrong"),
+            text: errorMsg,
          });
       } finally {
          setBtnLoading(false);
@@ -175,7 +186,10 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
             }
          }}
       >
-         <DialogContent className="max-w-2xl p-0 overflow-hidden w-full max-h-[90vh]">
+         <DialogContent
+            className="max-w-2xl p-0 overflow-hidden w-full max-h-[90vh]"
+            onInteractOutside={(e) => e.preventDefault()}
+         >
             <div className="flex flex-col max-h-[90vh]">
                <DialogHeader className="p-4 border-b dark:border-gray-800">
                   <DialogTitle>
@@ -217,22 +231,22 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
                         {/* Previous notes history */}
                         {(() => {
                            const allNotes: { text: string; addedAt?: string; type: number }[] = [
-                             ...(editData?.notes || []),
+                              ...(editData?.notes || []),
                            ];
                            return allNotes.length > 0 ? (
-                             <div className="space-y-2 mb-3">
-                               {allNotes.map((n: any, idx: number) => (
-                                 <div key={idx} className="p-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
-                                   <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">
-                                     {n.type === 2 ? t("task.in_progress") : n.type === 3 ? t("task.completed") : t("task.pending")}
-                                     {n.addedAt ? ` · ${new Date(n.addedAt).toLocaleString()}` : ""}
-                                   </p>
-                                   <p className="text-sm text-gray-700 dark:text-gray-300">{n.text}</p>
-                                 </div>
-                               ))}
-                             </div>
+                              <div className="space-y-2 mb-3">
+                                 {allNotes.map((n: any, idx: number) => (
+                                    <div key={idx} className="p-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
+                                       <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">
+                                          {n.type === 2 ? t("task.in_progress") : n.type === 3 ? t("task.completed") : t("task.pending")}
+                                          {n.addedAt ? ` · ${new Date(n.addedAt).toLocaleString()}` : ""}
+                                       </p>
+                                       <p className="text-sm text-gray-700 dark:text-gray-300">{n.text}</p>
+                                    </div>
+                                 ))}
+                              </div>
                            ) : null;
-                         })()}
+                        })()}
 
                         <Textarea
                            id="note"
@@ -261,30 +275,30 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
                            selectedFilesText={t("common.image_selected")}
                         />
 
-                         {/* Existing uploaded images (read-only) */}
-                         {(() => {
+                        {/* Existing uploaded images (read-only) */}
+                        {(() => {
                            const existingDocs = (editData?.scheduledTaskDocuments || []).map((doc: any) => ({
-                             url: `${BASE_URL}/${doc.fileUrl}`,
+                              url: `${BASE_URL}/${doc.fileUrl}`,
                            }));
                            const existingImages = (editData?.images || [])
-                             .filter((imgUrl: string) => !existingDocs.some((d: any) => d.url.endsWith(imgUrl)))
-                             .map((imgUrl: string) => ({ url: `${BASE_URL}/${imgUrl}` }));
+                              .filter((imgUrl: string) => !existingDocs.some((d: any) => d.url.endsWith(imgUrl)))
+                              .map((imgUrl: string) => ({ url: `${BASE_URL}/${imgUrl}` }));
                            const allExisting = [...existingDocs, ...existingImages];
                            return allExisting.length > 0 ? (
-                             <div className="mt-3 mb-1">
-                               <p className="text-xs text-gray-500 dark:text-gray-400 mb-1.5">
-                                 {t("task.existing_images") || "Previously uploaded"}
-                               </p>
-                               <div className="flex flex-wrap gap-2">
-                                 {allExisting.map((img: any, idx: number) => (
-                                   <div key={idx} className="relative w-24 h-24 border border-gray-200 dark:border-gray-700 rounded overflow-hidden">
-                                     <Image src={img.url} alt={`existing-${idx}`} className="object-cover" fill />
-                                   </div>
-                                 ))}
-                               </div>
-                             </div>
+                              <div className="mt-3 mb-1">
+                                 <p className="text-xs text-gray-500 dark:text-gray-400 mb-1.5">
+                                    {t("task.existing_images") || "Previously uploaded"}
+                                 </p>
+                                 <div className="flex flex-wrap gap-2">
+                                    {allExisting.map((img: any, idx: number) => (
+                                       <div key={idx} className="relative w-24 h-24 border border-gray-200 dark:border-gray-700 rounded overflow-hidden">
+                                          <Image src={img.url} alt={`existing-${idx}`} className="object-cover" fill />
+                                       </div>
+                                    ))}
+                                 </div>
+                              </div>
                            ) : null;
-                         })()}
+                        })()}
 
                         {/* New Upload Previews */}
                         {images.length > 0 && (
@@ -319,6 +333,12 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
                         </p>
                      )}
 
+                     {status === 1 && (
+                        <p className="text-orange-600 text-sm mt-1 font-medium">
+                           {t("task.please_change_status_to_save", "Please change status to In Progress or Completed to save.")}
+                        </p>
+                     )}
+
                      <div className="flex justify-end gap-2 pt-4 mt-2">
                         <Button
                            type="button"
@@ -330,7 +350,7 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
                         <Button
                            type="submit"
                            variant="default"
-                           disabled={btnLoading}
+                           disabled={btnLoading || status === 1 || (status === 2 && editData?.status === 2 && note.trim().length === 0 && images.length === 0)}
                         >
                            {btnLoading ? (
                               <span className="flex items-center gap-2">

@@ -1,6 +1,8 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { Trash2, EyeIcon } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Trash2, EyeIcon, Search, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import { getTaskDetailsList, deleteTaskDetailsAPi } from "@/actions/taskAction";
@@ -8,6 +10,7 @@ import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import TaskDetailsModal from "@/modals/TaskDetailsModal";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import Swal from "sweetalert2";
 import ImagePreviewModal from "../ImagePreviewModal";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -21,6 +24,8 @@ import { UserType } from "@/actions/clientCommon";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import moment from "moment-timezone";
+import DatePickerRange from "@/components/ui/DatePicker";
 
 type task = {
     _id: string;
@@ -34,6 +39,7 @@ type task = {
     };
     task?: any;
     userType?: number;
+    status?: number;
 };
 
 const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
@@ -48,6 +54,10 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
     const [imagePreviewModal, setImagePreviewModal] = useState(false);
     const [imagePreviewLink, setImagePreviewLink] = useState<string | undefined>("");
     const [statusFilter, setStatusFilter] = useState<string>("all");
+    const [approvalStatusFilter, setApprovalStatusFilter] = useState<string>("all");
+    const [startDate, setStartDate] = useState<Date | null>(null);
+    const [endDate, setEndDate] = useState<Date | null>(null);
+    const [showFullDescription, setShowFullDescription] = useState(false);
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const companyTimezone = adminData?.attendanceTimezone ?? "";
@@ -257,7 +267,8 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
                             </Tooltip>
                             {([UserType.COMPANY].includes(adminData.userType) ||
                                 ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                                    permissions.includes("task_scheduled_delete"))) && (
+                                    permissions.includes("task_scheduled_delete"))) &&
+                                row.original.status === 1 && (
                                     <Tooltip>
                                         <TooltipTrigger asChild>
                                             <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
@@ -276,29 +287,146 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
         },
     ];
 
+    const taskInfo = taskDetailsData?.data?.[0]?.task;
+
+    const getPriorityBadge = (priority: number | undefined) => {
+        const num = Number(priority);
+        if (num === 1) return <Badge variant="lightSuccess">{t("task.low")}</Badge>;
+        if (num === 3) return <Badge variant="lightOrange">{t("task.high")}</Badge>;
+        if (num === 4) return <Badge variant="lightDanger">{t("task.urgent")}</Badge>;
+        return <Badge variant="lightWarning">{t("task.medium")}</Badge>;
+    };
+
+    const plainTextDesc = taskInfo?.description ? taskInfo.description.replace(/<[^>]+>/g, '') : '';
+    const wordsArray = plainTextDesc.trim().split(/\s+/).filter(Boolean);
+    const isLongDescription = wordsArray.length > 10;
+    const truncatedDesc = wordsArray.slice(0, 10).join(' ') + '...';
+
+    const filteredData = useMemo(() => {
+        let result = taskDetailsData?.data || [];
+        if (statusFilter !== "all") {
+            result = result.filter((item: any) => item.status?.toString() === statusFilter);
+        }
+        if (approvalStatusFilter !== "all") {
+            result = result.filter((item: any) => (item.isApproved ?? 0).toString() === approvalStatusFilter);
+        }
+        if (startDate) {
+            const start = moment(startDate).startOf("day");
+            result = result.filter((item: any) => moment(item.startDate).isSameOrAfter(start));
+        }
+        if (endDate) {
+            const end = moment(endDate).endOf("day");
+            result = result.filter((item: any) => moment(item.startDate).isSameOrBefore(end));
+        }
+        return result;
+    }, [taskDetailsData?.data, statusFilter, approvalStatusFilter, startDate, endDate]);
+
+    const paginatedData = useMemo(() => {
+        const startIndex = (currentPage - 1) * limit;
+        return filteredData.slice(startIndex, startIndex + limit);
+    }, [filteredData, currentPage, limit]);
+
+    const displayTotal = filteredData.length;
+
     return (
         <>
             <DataTable
+                className="relative"
+                title={
+                    <>
+                        {taskInfo && (
+                            <div className="flex flex-col mb-2 pr-20 sm:pr-24">
+                                <div className="flex items-center gap-3 mb-2">
+                                    <h2 className="text-xl font-semibold">{taskInfo.title}</h2>
+                                    {getPriorityBadge(taskInfo?.priority)}
+                                </div>
+                                {taskInfo.description && (
+                                    <div className="flex flex-col items-start w-full">
+                                        {showFullDescription ? (
+                                            <div 
+                                                className="text-sm text-gray-600 dark:text-gray-300 w-full max-h-[60vh] overflow-y-auto break-words"
+                                                dangerouslySetInnerHTML={{ __html: taskInfo.description }}
+                                            />
+                                        ) : (
+                                            <div className="text-sm text-gray-600 dark:text-gray-300 w-full break-words">
+                                                {isLongDescription ? truncatedDesc : (
+                                                    <div dangerouslySetInnerHTML={{ __html: taskInfo.description }} />
+                                                )}
+                                            </div>
+                                        )}
+                                        {isLongDescription && (
+                                            <button
+                                                type="button"
+                                                className="text-xs text-primary hover:underline font-medium mt-1 cursor-pointer"
+                                                onClick={() => setShowFullDescription(!showFullDescription)}
+                                            >
+                                                {showFullDescription ? t("common.see_less") : t("common.see_more")}
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                        
+                        <Button className="absolute top-6 right-6 ps-2" size="sm" onClick={() => navigateTo("task")}>
+                            <ArrowLeft className="me-1" /> {t("general_module.back")}
+                        </Button>
+                    </>
+                }
                 columns={columns}
-                data={taskDetailsData?.data || []}
-                searchKey="guard.name"
-                searchPlaceholder={t("common.search")}
-                onSearch={handleSearch}
-                totalCount={total}
+                data={paginatedData}
+                inlineHeaderFilters={true}
+                headerFilters={
+                    <div className="flex flex-wrap gap-4 items-center">
+                        <div className="w-48">
+                            <Select value={statusFilter} onValueChange={(val) => { setStatusFilter(val); setCurrentPage(1); }}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder={t("task.status")} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">{t("common.all")} {t("task.status")}</SelectItem>
+                                    <SelectItem value="1">{t("task_status.pending")}</SelectItem>
+                                    <SelectItem value="2">{t("task_status.in_progress")}</SelectItem>
+                                    <SelectItem value="3">{t("task_status.complete")}</SelectItem>
+                                    <SelectItem value="4">{t("task_status.canceled")}</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="w-48">
+                            <Select value={approvalStatusFilter} onValueChange={(val) => { setApprovalStatusFilter(val); setCurrentPage(1); }}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder={t("task.approval_status")} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">{t("common.all")} {t("task.approval_status")}</SelectItem>
+                                    <SelectItem value="0">{t("task.approval_pending")}</SelectItem>
+                                    <SelectItem value="1">{t("task.approval_approved")}</SelectItem>
+                                    <SelectItem value="2">{t("task.approval_rejected")}</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="w-[220px] shrink-0">
+                            <DatePickerRange
+                                noMaxDate={true}
+                                startDate={startDate}
+                                endDate={endDate}
+                                setStartDate={(date) => { setStartDate(date); setCurrentPage(1); }}
+                                setEndDate={(date) => { setEndDate(date); setCurrentPage(1); }}
+                                timezone={companyTimezone}
+                            />
+                        </div>
+                    </div>
+                }
+                totalCount={displayTotal}
                 currentPage={currentPage}
                 limit={limit}
-                totalPages={Math.ceil(total / limit)}
+                totalPages={Math.ceil(displayTotal / limit)}
                 onPageChange={handlePageChange}
                 handleLimitChange={handleLimitChange}
                 showCheckbox={false}
                 showPagination={true}
                 isLoading={isFetching}
                 loadingComponent={<Loading />}
-                headerActions={
-                    <Button className={"ps-2"} size={"sm"} onClick={() => navigateTo("task")}>
-                        <ArrowLeft className="me-1" /> {t("general_module.back")}
-                    </Button>
-                }
             />
 
             {/* Add the TaskModal component here - this was missing! */}

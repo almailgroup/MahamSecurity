@@ -1,5 +1,6 @@
 "use client";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Edit, Trash2, Plus, EyeIcon, FileText } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
@@ -36,6 +37,9 @@ type task = {
     };
     priority?: number;
     status: number;
+    createdBy?: {
+        name: string;
+    };
 };
 
 const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
@@ -53,6 +57,7 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const [isInstructionModalOpen, setIsInstructionModalOpen] = useState(false);
     const [filterUserType, setFilterUserType] = useState<string>("");
     const [filterStatus, setFilterStatus] = useState<string>("");
+    const [filterCreatedBy, setFilterCreatedBy] = useState<string>("");
     const [filterType, setFilterType] = useState<string>("");
     const [startDate, setStartDate] = useState<Date | null>(null);
     const [endDate, setEndDate] = useState<Date | null>(null);
@@ -72,8 +77,8 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
         refetch,
     } = useQuery(
         useMemo(
-            () => ["task-list", searchText, currentPage, limit, statusFilter, userType, filterUserType, filterStatus, filterType, endDate],
-            [searchText, currentPage, limit, statusFilter, userType, filterUserType, filterStatus, filterType, endDate]
+            () => ["task-list", searchText, currentPage, limit, statusFilter, userType, filterUserType, filterStatus, filterType, startDate, endDate, filterCreatedBy],
+            [searchText, currentPage, limit, statusFilter, userType, filterUserType, filterStatus, filterType, startDate, endDate, filterCreatedBy]
         ),
         async () => {
             const params = {
@@ -84,6 +89,7 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 userType: filterUserType || userType || undefined,
                 type: filterType || undefined,
                 status: filterStatus || undefined,
+                createdBy: filterCreatedBy || undefined,
                 startDate: startDate ? convertToEnglishNumerals(startDate.toString(), lng) : undefined,
                 endDate: endDate ? convertToEnglishNumerals(endDate.toString(), lng) : undefined,
             };
@@ -272,6 +278,14 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
             header: t("task.title"),
         },
         {
+            accessorKey: "createdBy.name",
+            header: t("task.created_by") || "Created By",
+            cell: ({ row }) => {
+                const data: any = row.original;
+                return <div>{data.createdBy?.name || "-"}</div>;
+            },
+        },
+        {
             accessorKey: "priority",
             header: t("task.priority"),
             cell: ({ row }) => {
@@ -282,7 +296,7 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                     if (num === 1) return <Badge variant="lightSuccess">{t("task.low")}</Badge>;
                     if (num === 3) return <Badge variant="lightOrange">{t("task.high")}</Badge>;
                     if (num === 4) return <Badge variant="lightDanger">{t("task.urgent")}</Badge>;
-                    return <Badge variant="lightPrimary">{t("task.medium")}</Badge>;
+                    return <Badge variant="lightWarning">{t("task.medium")}</Badge>;
                 };
                 return <div>{getPriorityBadge(priority)}</div>;
             },
@@ -486,6 +500,7 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                 </SelectGroup>
                             </SelectContent>
                         </Select>
+
 
                         <div>
                             <DatePickerRange

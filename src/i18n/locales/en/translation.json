@@ -1309,6 +1309,7 @@
     "UPCOMING": "UPCOMING"
   },
   "task": {
+    "created_by": "Created By",
     "employee_document": "Employee Document",
     "max_5_files": "Max 5 files",
     "select_guard_first": "Select Employee First",
@@ -1805,7 +1806,9 @@
     "updating": "Updating...",
     "verify": "Verify",
     "status": "Status",
-    "date": "Date"
+    "date": "Date",
+    "see_more": "See more",
+    "see_less": "See less"
   },
   "validation": {
     "password_min": "Password must be at least 8 characters",

@@ -684,7 +684,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                      // View Mode - Display data using HTML tags without input fields
                      <div className="space-y-6 px-6 py-4">
                         {/* Task Details Header */}
-                        <div className="border-b border-border pb-4 flex flex-row items-center gap-3">
+                        <div className="flex flex-row items-center gap-3">
                            <h2 className="text-xl font-bold text-foreground truncate">
                               {values.title || "Untitled Task"}
                            </h2>
@@ -694,7 +694,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                         </div>
 
                         {/* Task Information Card */}
-                        <div className="bg-card/50 rounded-xl p-5 border border-border/80 grid grid-cols-1 sm:grid-cols-2 gap-6 shadow-sm backdrop-blur-sm">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                            {/* Assignee Type */}
                            <div>
                               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
@@ -715,7 +715,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                     const p = values.priority;
                                     const num = Number(p);
                                     let label = t("task.medium");
-                                    let variant: "lightSuccess" | "lightPrimary" | "lightOrange" | "lightDanger" | "default" = "lightPrimary";
+                                    let variant: "lightSuccess" | "lightPrimary" | "lightOrange" | "lightDanger" | "lightWarning" | "default" = "lightWarning";
 
                                     if (num === 1) {
                                        label = t("task.low");
@@ -746,7 +746,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                            </div>
 
                            {/* Schedule */}
-                           {values.userType === "5" && (
+                           {values.userType === "5" && values.type.toString() !== "3" && (
                               <div className="sm:col-span-2">
                                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
                                     {t("task.schedule")}

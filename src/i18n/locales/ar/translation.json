@@ -1309,6 +1309,7 @@
     "UPCOMING": "قادم"
   },
   "task": {
+    "created_by": "تم الإنشاء بواسطة",
     "employee_document": "مستند الموظف",
     "max_5_files": "حد أقصى 5 ملفات",
     "id": "معرف",
@@ -1798,7 +1799,9 @@
     "updating": "جاري التحديث...",
     "verify": "تحقق",
     "status": "Status",
-    "date": "التاريخ"
+    "date": "التاريخ",
+    "see_more": "عرض المزيد",
+    "see_less": "عرض أقل"
   },
   "validation": {
     "password_min": "يجب أن تكون كلمة المرور 8 أحرف على الأقل",

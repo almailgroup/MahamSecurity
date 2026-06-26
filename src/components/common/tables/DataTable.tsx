@@ -28,7 +28,7 @@ import { cn } from "@/lib/utils";
 import { formatLocalizedNumber } from "@/utils/numeralUtils";
 
 interface DataTableProps<TData, TValue> {
-    title?: string;
+    title?: string | React.ReactNode;
     columns: ColumnDef<TData, TValue>[];
     data: TData[];
     searchKey?: string;
