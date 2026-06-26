@@ -205,6 +205,14 @@ const NotificationDescription: FC<NotificationDescriptionProps> = ({ notificatio
         );
       }
 
+      case NotificationType.COMPLAIN_ASSIGNED: {
+        return translateNotification(
+          "notification.complainAssigned",
+          { subject: notification?.complains?.subject || "" },
+          lng
+        );
+      }
+
       case NotificationType.SOS_RESPONSE: {
         const defaultText = `${senderName} replied to your SOS: ${notification?.message || ""}`;
         const translatedText = translateNotification(

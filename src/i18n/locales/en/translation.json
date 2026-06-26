@@ -1999,6 +1999,7 @@
     "selfieReminder": "Reminder: {{sender}} has not submitted their selfie check-in. Please follow up.",
     "complainReply": "{{sender}} replied to complaint \"{{subject}}\".",
     "complainReplyAndStatus": "{{sender}} replied to complaint \"{{subject}}\" and updated its status to \"{{status}}\".",
+    "complainAssigned": "Complaint \"{{subject}}\" has been assigned to you.",
     "incident_report_details": "Incident Report Details",
     "support_ticket_reply_details": "Support Ticket Reply Details",
     "selfie_reminder_details": "Selfie Reminder Details",

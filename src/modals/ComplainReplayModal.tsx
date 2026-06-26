@@ -295,15 +295,13 @@ const ComplainReplayModal: FC<Props> = ({ open, close, editData, t }) => {
 
                      <div className="px-6 pt-5 pb-4 space-y-4">
                         {editData?.assignmentNotes?.trim() && (
-                           <div>
-                              <label className="block text-sm font-medium mb-1 text-gray-500">
+                           <div className="border-l-2 border-primary/50 pl-3 py-1.5 bg-muted/10 rounded-r-md text-sm text-foreground whitespace-pre-wrap">
+                              <span className="font-semibold text-xs uppercase text-muted-foreground mb-1 block">
                                  {t("complain.assignment_notes") !== "complain.assignment_notes"
                                     ? t("complain.assignment_notes")
                                     : "Assignment Notes"}
-                              </label>
-                              <div className="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md p-3 text-sm text-gray-700 dark:text-gray-300 break-words">
-                                 {editData.assignmentNotes.trim()}
-                              </div>
+                              </span>
+                              {editData.assignmentNotes.trim()}
                            </div>
                         )}
                         <div>
