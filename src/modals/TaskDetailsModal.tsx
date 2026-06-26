@@ -9,6 +9,7 @@ import { useQuery, useQueryClient } from "react-query";
 import { X } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
+import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 import {
    Select,
    SelectContent,
@@ -288,9 +289,11 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                     <label className="block text-sm font-medium mb-1 text-gray-900 dark:text-gray-100">
                                        {t("task.guard")}
                                     </label>
-                                    <div className="text-sm text-gray-600 dark:text-gray-400">
-                                       {guardData?.find((guard: any) => guard._id === values.guardId)?.name ||
-                                          t("general_module.not_assigned")}
+                                    <div className="min-w-0 text-sm text-gray-600 dark:text-gray-400">
+                                       <TableTruncatedCell
+                                          value={guardData?.find((guard: any) => guard._id === values.guardId)?.name}
+                                          fallback={t("general_module.not_assigned")}
+                                       />
                                     </div>
                                  </div>
                                  <div>
@@ -372,9 +375,11 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                     <div>
                                        <label className="block text-sm font-medium mb-1">{t("task.guard")}</label>
                                        {isViewMode ? (
-                                          <div className="p-2 bg-gray-50 rounded-md border text-sm">
-                                             {guardData?.find((guard: any) => guard._id === values.guardId)?.name ||
-                                                t("general_module.not_assigned")}
+                                          <div className="min-w-0 p-2 bg-gray-50 rounded-md border text-sm">
+                                             <TableTruncatedCell
+                                                value={guardData?.find((guard: any) => guard._id === values.guardId)?.name}
+                                                fallback={t("general_module.not_assigned")}
+                                             />
                                           </div>
                                        ) : (
                                           <>

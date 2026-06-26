@@ -15,6 +15,7 @@ import "react-time-picker/dist/TimePicker.css";
 import TimeInput from "@/components/ui/TimeInput";
 import { addShifting, editShifting } from "@/actions/shiftingAction";
 import { shiftingAddValidationSchema, shiftingEditValidationSchema } from "@/validation/validations";
+import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 
 interface Site {
    _id: string;
@@ -306,7 +307,9 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t, lng }) => {
                                  //         </div>
                                  //     </SelectContent>
                                  // </Select>
-                                 (<Input value={editData.site?.name} disabled className="input-class h-[40px]" />)
+                                 (<div className="flex h-10 w-full min-w-0 items-center rounded-md border border-input bg-muted/30 px-3 input-class">
+                                    <TableTruncatedCell value={editData.site?.name} className="text-sm" />
+                                 </div>)
                               )}
                               <ErrorMessage name="siteId" component="span" className="pt-1 text-red-600 text-sm" />
                            </div>

@@ -9,6 +9,10 @@ import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/comp
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
+import {
+    DATA_TABLE_TRUNCATABLE_CLASS,
+    TableTruncatedCell,
+} from "@/components/common/tables/TableTruncatedCell";
 import Loading from "../loader";
 import { handleApiError } from "@/lib/validation";
 import { getProfileUpdateRequestsApi, ProfileUpdateRequestPayload } from "@/actions/profileUpdateRequestAction";
@@ -123,15 +127,22 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
         accessorKey: "guardId.name",
         header: t("profile_request.name"),
         cell: ({ row }) => (
-          <span className="font-semibold text-foreground">
-            {row.original.guardId?.name || t("general_module.na")}
-          </span>
+          <TableTruncatedCell
+            value={row.original.guardId?.name}
+            fallback={t("general_module.na")}
+            className="font-semibold text-foreground"
+          />
         ),
       },
       {
         accessorKey: "siteId.name",
         header: t("general_module.site"),
-        cell: ({ row }) => row.original.siteId?.name || t("general_module.na"),
+        cell: ({ row }) => (
+          <TableTruncatedCell
+            value={row.original.siteId?.name}
+            fallback={t("general_module.na")}
+          />
+        ),
       },
       {
         accessorKey: "siteStatus",
@@ -204,6 +215,7 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
   return (
     <>
       <DataTable
+        tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
         columns={columns}
         data={tableData}
         searchKey="guardId.name"

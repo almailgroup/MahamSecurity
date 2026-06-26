@@ -21,6 +21,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import { UserType } from "@/actions/clientCommon";
 import permissionProvider from "@/context/PermissionProvider";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
+import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 import {
     canShowComplainApproveButton,
     canShowComplainReplyButton,
@@ -155,8 +156,12 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                         </Button>
                         <div>
                             <h1 className="text-xl font-semibold tracking-tight">{complainData?.subject || "Complaint Details"}</h1>
-                            <p className="text-sm text-muted-foreground mt-0.5">
-                                {t("site.site_name")}: <span className="font-medium text-foreground">{complainData?.user?.name ?? "-"}</span>
+                            <p className="text-sm text-muted-foreground mt-0.5 flex min-w-0 items-center gap-1">
+                                {t("site.site_name")}:
+                                <TableTruncatedCell
+                                    value={complainData?.user?.name}
+                                    className="font-medium text-foreground"
+                                />
                             </p>
                         </div>
                     </div>
@@ -324,9 +329,12 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                                 </h2>
                                 
                                 <div className="space-y-3.5 text-sm">
-                                    <div className="flex justify-between items-center py-1 border-b border-border/30">
-                                        <span className="text-muted-foreground">{t("site.site_name")}</span>
-                                        <span className="font-medium text-foreground">{complainData?.user?.name ?? "-"}</span>
+                                    <div className="flex justify-between items-center py-1 border-b border-border/30 gap-2 min-w-0">
+                                        <span className="text-muted-foreground shrink-0">{t("site.site_name")}</span>
+                                        <TableTruncatedCell
+                                            value={complainData?.user?.name}
+                                            className="font-medium text-foreground text-end"
+                                        />
                                     </div>
 
                                     <div className="flex justify-between items-center py-1 border-b border-border/30">

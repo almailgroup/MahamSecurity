@@ -13,6 +13,7 @@ import { useMutation, useQuery } from "react-query";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import Loading2 from "@/components/common/loader2";
 import { payrollGuardList, updateBonusOvertime } from "@/actions/payrollAction";
+import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 import { handleApiError } from "@/lib/validation";
 import { toast } from "react-toastify";
 import { useFormik, FormikProvider } from "formik";
@@ -398,11 +399,11 @@ const BonusOvertimeModal: React.FC<BonusModalProps> = ({ isOpen, onClose, select
                                                                   </TD>
                                                                )}
 
-                                                            <TD className={payslipReleased ? "text-gray-500" : ""}>
-                                                               {guard?.name ?? "-"}
+                                                            <TD className={`max-w-0 align-top ${payslipReleased ? "text-gray-500" : ""}`}>
+                                                               <TableTruncatedCell value={guard?.name} />
                                                             </TD>
-                                                            <TD className={payslipReleased ? "text-gray-500" : ""}>
-                                                               {guard?.email ?? "-"}
+                                                            <TD className={`max-w-0 align-top ${payslipReleased ? "text-gray-500" : ""}`}>
+                                                               <TableTruncatedCell value={guard?.email} />
                                                             </TD>
 
                                                             <TD>

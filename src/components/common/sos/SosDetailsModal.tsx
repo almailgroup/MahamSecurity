@@ -13,6 +13,7 @@ import { useParams } from "next/navigation";
 import { useState, useRef, useEffect } from "react";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 import { toast } from "react-toastify";
 
 const getRoleString = (type: number, t: (key: string) => string) => {
@@ -192,10 +193,11 @@ export default function SosDetailsModal({ sosId, isOpen, onClose }: SosDetailsMo
                                             {sos.sender?.name?.substring(0, 2).toUpperCase()}
                                         </AvatarFallback>
                                     </Avatar>
-                                    <div className="flex flex-col">
-                                        <p className="font-bold text-base text-gray-900 dark:text-white">
-                                            {sos.sender?.name}
-                                        </p>
+                                    <div className="flex min-w-0 flex-col flex-1">
+                                        <TableTruncatedCell
+                                            value={sos.sender?.name}
+                                            className="font-bold text-base text-gray-900 dark:text-white"
+                                        />
                                         <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
                                             ({getUserDisplayRole(sos.sender, t)})
                                         </p>
@@ -222,11 +224,12 @@ export default function SosDetailsModal({ sosId, isOpen, onClose }: SosDetailsMo
                                                     </AvatarFallback>
                                                 </Avatar>
                                                 <div className="flex-1 min-w-0">
-                                                    <div className="flex flex-col gap-0.5">
-                                                        <p className="text-[15px] font-bold text-gray-900 dark:text-white">
-                                                            {reply.user?.name} <span className="text-sm font-normal text-gray-500">({getUserDisplayRole(reply.user, t)})</span>
-                                                        </p>
-                                                        <p className="text-xs text-gray-400 font-medium">
+                                                    <div className="flex min-w-0 flex-col gap-0.5">
+                                                        <TableTruncatedCell
+                                                            value={reply.user?.name}
+                                                            className="text-[15px] font-bold text-gray-900 dark:text-white"
+                                                        />
+                                                        <p className="text-xs text-gray-400 font-medium truncate">
                                                             {moment(reply.createdAt).format("MMM DD, YYYY • hh:mm A")}
                                                         </p>
                                                     </div>

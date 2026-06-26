@@ -9,6 +9,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import Swal from "sweetalert2";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
+import {
+    DATA_TABLE_TRUNCATABLE_CLASS,
+    TableTruncatedCell,
+} from "@/components/common/tables/TableTruncatedCell";
 import { Badge } from "@/components/ui/badge";
 import { useRouter } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
@@ -192,10 +196,12 @@ const SubadminList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
         {
             accessorKey: "name",
             header: t("subadmin.name"),
+            cell: ({ row }) => <TableTruncatedCell value={row.original.name} />,
         },
         {
             accessorKey: "email",
             header: t("subadmin.email"),
+            cell: ({ row }) => <TableTruncatedCell value={row.original.email} />,
         },
         {
             accessorKey: "mobile",
@@ -204,6 +210,7 @@ const SubadminList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
         {
             accessorKey: "roleId.roleName",
             header: t("role.role_name"),
+            cell: ({ row }) => <TableTruncatedCell value={row.original.roleId?.roleName} />,
         },
         {
             accessorKey: "isActive",
@@ -307,6 +314,7 @@ const SubadminList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                 columns={columns}
                 data={listData || []}
                 searchKey="name email mobile"
+                tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
                 searchPlaceholder={t("general_module.search")}
                 onSearch={handleSearch}
                 totalCount={total}

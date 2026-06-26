@@ -9,6 +9,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import Swal from "sweetalert2";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
+import {
+    DATA_TABLE_TRUNCATABLE_CLASS,
+    TableTruncatedCell,
+} from "@/components/common/tables/TableTruncatedCell";
 import { Badge } from "@/components/ui/badge";
 import { useParams, useRouter } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
@@ -320,6 +324,9 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                         complainType === ComplainType.GUARD
                             ? t("guard_module.guard_name")
                             : t("site.site_name"),
+                    cell: ({ row }: { row: { original: ComplainPayload } }) => (
+                        <TableTruncatedCell value={row.original.user?.name} />
+                    ),
                 },
             ]
             : []),
@@ -352,11 +359,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                             t("complain.pending"),
                             t("company")
                         );
-                        return (
-                            <div className="max-w-[200px] truncate" title={label}>
-                                {label}
-                            </div>
-                        );
+                        return <TableTruncatedCell value={label} />;
                     },
                 },
               ]
@@ -688,6 +691,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
     return (
         <>
             <DataTable
+                tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
                 columns={columns}
                 data={listData || []}
                 searchKey="subject description"

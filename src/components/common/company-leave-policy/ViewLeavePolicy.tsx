@@ -32,6 +32,10 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
+import {
+    DATA_TABLE_TRUNCATABLE_CLASS,
+    TableTruncatedCell,
+} from "@/components/common/tables/TableTruncatedCell";
 import { Badge } from "@/components/ui/badge";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
 import Swal from "sweetalert2";
@@ -852,21 +856,27 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
         icon: Icon,
         label,
         value,
+        truncate = false,
     }: {
         icon?: ComponentType<{ className?: string }>;
         label: string;
         value: string | undefined;
+        truncate?: boolean;
     }) => (
-        <div className="bg-card rounded-xl p-6 shadow-sm border border-border hover:shadow-md transition-all duration-200">
+        <div className="bg-card rounded-xl p-6 shadow-sm border border-border hover:shadow-md transition-all duration-200 min-w-0">
             <div className="flex items-center gap-3 mb-3">
-                {Icon && <Icon className="w-5 h-5 text-blue-600" />}
+                {Icon && <Icon className="w-5 h-5 text-blue-600 shrink-0" />}
                 <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide">
                     {label}
                 </label>
             </div>
-            <p className="font-medium text-lg leading-relaxed capitalize">
-                {value || <span className="text-gray-400 italic normal-case">-</span>}
-            </p>
+            {truncate && value ? (
+                <TableTruncatedCell value={value} className="font-medium text-lg capitalize" />
+            ) : (
+                <p className="font-medium text-lg leading-relaxed capitalize">
+                    {value || <span className="text-gray-400 italic normal-case">-</span>}
+                </p>
+            )}
         </div>
     );
 
@@ -882,7 +892,7 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
         {
             accessorKey: "leaveName",
             header: t("leavePolicy1.leave_name"),
-            cell: ({ row }) => <div>{row.original.leaveName}</div>,
+            cell: ({ row }) => <TableTruncatedCell value={row.original.leaveName} />,
         },
         {
             accessorKey: "leaveCode",
@@ -1057,9 +1067,13 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
                 <div className="grid gap-6">
                     <div className="bg-card rounded-2xl shadow-lg border border-border overflow-hidden">
                         <div className="bg-muted/30 border-b border-border px-6 py-4">
-                            <h2 className="text-xl font-semibold text-foreground flex items-center gap-2">
-                                <FileText className="w-5 h-5" />
-                                {policyData?.policyName || t("leavePolicy1.leave_policy_details")}
+                            <h2 className="text-xl font-semibold text-foreground flex items-center gap-2 min-w-0">
+                                <FileText className="w-5 h-5 shrink-0" />
+                                <TableTruncatedCell
+                                    value={policyData?.policyName}
+                                    fallback={t("leavePolicy1.leave_policy_details")}
+                                    className="text-xl font-semibold"
+                                />
                             </h2>
                         </div>
                         <div className="p-6">
@@ -1068,6 +1082,7 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
                                     icon={FileText}
                                     label={t("leavePolicy1.policy_name")}
                                     value={policyData?.policyName}
+                                    truncate
                                 />
                                 <FormField
                                     icon={Calendar}
@@ -1128,6 +1143,7 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
                             {t("leavePolicy1.leave_types_in_policy")}
                         </h3>
                         <DataTable
+                            tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
                             columns={columns}
                             data={filteredLeaveTypes}
                             totalCount={filteredLeaveTypes.length}
