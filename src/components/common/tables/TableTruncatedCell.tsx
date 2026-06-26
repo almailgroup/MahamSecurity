@@ -13,7 +13,7 @@ export const DATA_TABLE_TRUNCATABLE_CLASS = "";
 
 /** Apply on `<TD>` (DataTable does this automatically). Caps width only for truncate cells. */
 export const TABLE_TRUNCATED_TD_CLASS =
-    "align-middle whitespace-nowrap [&:has([data-table-truncate])]:w-[1%] [&:has([data-table-truncate])]:max-w-[280px] [&:has([data-table-truncate=wide])]:max-w-[320px] [&:has([data-table-truncate])]:overflow-hidden";
+    "align-middle [&:has([data-table-truncate])]:whitespace-nowrap [&:has([data-table-truncate])]:max-w-[280px] [&:has([data-table-truncate=wide])]:max-w-[320px] [&:has([data-table-truncate])]:overflow-hidden";
 
 export function TableTruncatedCell({ value, fallback = "-", className, wide = false }: Props) {
     const text = value?.trim() || fallback;
