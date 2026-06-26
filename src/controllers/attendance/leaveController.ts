@@ -16,6 +16,10 @@ import {
   normalizeJoinDateToStoredInstant,
   resolveAttendanceZone,
 } from "../../utils/helper/attendanceDateHelper";
+import {
+  applyLeaveListStatusFilters,
+  parseOptionalLeaveStatusQuery,
+} from "../../utils/helper/leaveListFilterHelper";
 // Legacy annual leave settings model — replaced by guard leave policy snapshot.
 // import { LeaveSetting } from "../../models/leaveSettingModel";
 import { User } from "../../models/userModel";
@@ -157,13 +161,13 @@ const applyLeave = async (req: Request, res: Response) => {
     const finalValidDates: typeof utcLeaveDate = [];
 
     for (const entry of utcLeaveDate) {
-      const entryDateStr = moment(entry.date).startOf("day").utc().format("YYYY-MM-DD");
+      const entryDateStr = calendarDateKeyInZone(entry.date, attendanceZone);
 
       if (dateSet.has(entryDateStr)) {
         return prepareErrorResponse(
           req,
           res,
-          req.t("leave.Duplicate_leave_date", { date: entry.date }),
+          req.t("leave.Duplicate_leave_date", { date: entryDateStr }),
           StatusCodes.BAD_REQUEST
         );
       }
@@ -243,16 +247,19 @@ const applyLeave = async (req: Request, res: Response) => {
     ).lean();
 
     if (guardJoinDetails?.joinDate) {
-      const joinDay = moment.tz(guardJoinDetails.joinDate, attendanceZone).startOf("day");
-      const hasDateBeforeJoin = finalValidDates.some((entry) =>
-        moment.tz(entry.date, attendanceZone).startOf("day").isBefore(joinDay)
-      );
+      const joinDayKey = calendarDateKeyInZone(guardJoinDetails.joinDate, attendanceZone);
+      const datesBeforeJoin = finalValidDates
+        .map((entry) => calendarDateKeyInZone(entry.date, attendanceZone))
+        .filter((dateKey) => dateKey < joinDayKey);
 
-      if (hasDateBeforeJoin) {
+      if (datesBeforeJoin.length > 0) {
         return prepareErrorResponse(
           req,
           res,
-          req.t("validation.invalid_input"),
+          req.t("leave.Cannot_apply_leave_before_join_date", {
+            joinDate: joinDayKey,
+            dates: [...new Set(datesBeforeJoin)].join(", "),
+          }),
           StatusCodes.BAD_REQUEST
         );
       }
@@ -502,7 +509,7 @@ const getLeaveList = async (req: Request, res: Response) => {
     const limit = parseInt(req.query.limit as string);
     const skip = page && limit ? (page - 1) * limit : 0;
     const search = (req.query.search as string)?.trim();
-    const { status, startDate, endDate, leaveType } = req.query;
+    const { status, startDate, endDate, leaveType, siteStatus, companyStatus } = req.query;
     const isAll = req.query.isAll === "true";
     const user = req.user as UserPayload;
     const companyId: any = await getCompanyId(req);
@@ -532,10 +539,11 @@ const getLeaveList = async (req: Request, res: Response) => {
       matchFilter.userId = { $in: companyUserIds };
     }
 
-    // Status filter
-    if (status) {
-      matchFilter.status = Number(status);
-    }
+    applyLeaveListStatusFilters(matchFilter, {
+      status: parseOptionalLeaveStatusQuery(status),
+      siteStatus: parseOptionalLeaveStatusQuery(siteStatus),
+      companyStatus: parseOptionalLeaveStatusQuery(companyStatus),
+    });
 
     // Leave Type filtering (New!)
     if (leaveType) {
@@ -572,8 +580,6 @@ const getLeaveList = async (req: Request, res: Response) => {
         .startOf("day")
         .toDate()
       : moment.tz(attendanceZone).startOf("month").toDate();
-
-      console.log({matchFilter})
 
     // Aggregation pipeline
     const aggregationPipeline: any[] = [
@@ -654,7 +660,37 @@ const getLeaveList = async (req: Request, res: Response) => {
           pipeline: [{ $project: { name: 1, email: 1 } }],
         },
       },
-      { $unwind: { path: "$appliedByUser", preserveNullAndEmptyArrays: true } }
+      { $unwind: { path: "$appliedByUser", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: "users",
+          localField: "siteActionBy",
+          foreignField: "_id",
+          as: "siteActionByUser",
+          pipeline: [{ $project: { name: 1, userType: 1 } }],
+        },
+      },
+      { $unwind: { path: "$siteActionByUser", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: "users",
+          localField: "companyActionBy",
+          foreignField: "_id",
+          as: "companyActionByUser",
+          pipeline: [{ $project: { name: 1, userType: 1 } }],
+        },
+      },
+      { $unwind: { path: "$companyActionByUser", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: "users",
+          localField: "cancelledBy",
+          foreignField: "_id",
+          as: "cancelledByUser",
+          pipeline: [{ $project: { name: 1, userType: 1 } }],
+        },
+      },
+      { $unwind: { path: "$cancelledByUser", preserveNullAndEmptyArrays: true } }
     );
 
     // If search is present, filter by user name/email inside aggregation
@@ -697,10 +733,47 @@ const getLeaveList = async (req: Request, res: Response) => {
               companyLeaveTypeId: 1,
               siteStatus: 1,
               companyStatus: 1,
+              siteActionAt: 1,
+              companyActionAt: 1,
               siteRejectionReason: 1,
               companyRejectionReason: 1,
               isCancelled: 1,
+              cancelledAt: 1,
+              cancelledByType: 1,
               appliedByType: 1,
+              cancelledBy: {
+                $cond: {
+                  if: { $ifNull: ["$cancelledByUser._id", false] },
+                  then: {
+                    _id: "$cancelledByUser._id",
+                    name: "$cancelledByUser.name",
+                    userType: "$cancelledByUser.userType",
+                  },
+                  else: null,
+                },
+              },
+              siteActionBy: {
+                $cond: {
+                  if: { $ifNull: ["$siteActionByUser._id", false] },
+                  then: {
+                    _id: "$siteActionByUser._id",
+                    name: "$siteActionByUser.name",
+                    userType: "$siteActionByUser.userType",
+                  },
+                  else: null,
+                },
+              },
+              companyActionBy: {
+                $cond: {
+                  if: { $ifNull: ["$companyActionByUser._id", false] },
+                  then: {
+                    _id: "$companyActionByUser._id",
+                    name: "$companyActionByUser.name",
+                    userType: "$companyActionByUser.userType",
+                  },
+                  else: null,
+                },
+              },
               appliedBy: {
                 $cond: {
                   if: { $ifNull: ["$appliedByUser._id", false] },
@@ -1052,7 +1125,85 @@ const getLeaveDetails = async (req: Request, res: Response) => {
         },
       },
       {
+        $lookup: {
+          from: "users",
+          localField: "siteActionBy",
+          foreignField: "_id",
+          as: "siteActionByUser",
+          pipeline: [{ $project: { name: 1, userType: 1 } }],
+        },
+      },
+      {
+        $unwind: {
+          path: "$siteActionByUser",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $lookup: {
+          from: "users",
+          localField: "companyActionBy",
+          foreignField: "_id",
+          as: "companyActionByUser",
+          pipeline: [{ $project: { name: 1, userType: 1 } }],
+        },
+      },
+      {
+        $unwind: {
+          path: "$companyActionByUser",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $lookup: {
+          from: "users",
+          localField: "cancelledBy",
+          foreignField: "_id",
+          as: "cancelledByUser",
+          pipeline: [{ $project: { name: 1, userType: 1 } }],
+        },
+      },
+      {
+        $unwind: {
+          path: "$cancelledByUser",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
         $addFields: {
+          siteActionBy: {
+            $cond: {
+              if: { $ifNull: ["$siteActionByUser._id", false] },
+              then: {
+                _id: "$siteActionByUser._id",
+                name: "$siteActionByUser.name",
+                userType: "$siteActionByUser.userType",
+              },
+              else: null as null,
+            },
+          },
+          companyActionBy: {
+            $cond: {
+              if: { $ifNull: ["$companyActionByUser._id", false] },
+              then: {
+                _id: "$companyActionByUser._id",
+                name: "$companyActionByUser.name",
+                userType: "$companyActionByUser.userType",
+              },
+              else: null as null,
+            },
+          },
+          cancelledBy: {
+            $cond: {
+              if: { $ifNull: ["$cancelledByUser._id", false] },
+              then: {
+                _id: "$cancelledByUser._id",
+                name: "$cancelledByUser.name",
+                userType: "$cancelledByUser.userType",
+              },
+              else: null as null,
+            },
+          },
           appliedBy: {
             $cond: {
               if: { $ifNull: ["$appliedByUser._id", false] },
@@ -1072,6 +1223,9 @@ const getLeaveDetails = async (req: Request, res: Response) => {
           __v: 0,
           updatedAt: 0,
           appliedByUser: 0,
+          siteActionByUser: 0,
+          companyActionByUser: 0,
+          cancelledByUser: 0,
         },
       },
       {
@@ -1122,8 +1276,14 @@ const getLeaveDetails = async (req: Request, res: Response) => {
 };
 
 const cancelLeaveHandler = async (req: Request, res: Response) => {
-  const { leaveId } = req.params;
-  const leaveLock = await acquireLock(buildLeaveActionLockKey(String(leaveId)));
+  const leaveIdParam = req.params.leaveId;
+  const leaveId = typeof leaveIdParam === "string" ? leaveIdParam : leaveIdParam?.[0];
+
+  if (!leaveId) {
+    return prepareErrorResponse(req, res, "validation.leaveId_invalid", StatusCodes.BAD_REQUEST);
+  }
+
+  const leaveLock = await acquireLock(buildLeaveActionLockKey(leaveId));
   if (!leaveLock) {
     return prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
   }
@@ -1157,7 +1317,7 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
     const limit = parseInt(req.query.limit as string) || 10;
     const skip = (page - 1) * limit;
     const search = (req.query.search as string)?.trim();
-    const { status, startDate, endDate, leaveType } = req.query;
+    const { status, startDate, endDate, leaveType, siteStatus, companyStatus } = req.query;
     const siteId = req.user._id;
     const companyId: any = await getCompanyId(req);
 
@@ -1188,11 +1348,12 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
       userId: { $in: guardIds },
     };
 
-    if (status) {
-      query.status = Number(status);
-    }
+    applyLeaveListStatusFilters(query, {
+      status: parseOptionalLeaveStatusQuery(status),
+      siteStatus: parseOptionalLeaveStatusQuery(siteStatus),
+      companyStatus: parseOptionalLeaveStatusQuery(companyStatus),
+    });
 
-    // Leave Type filtering (New!)
     if (leaveType) {
       query.leaveType = Number(leaveType);
     }
@@ -1269,6 +1430,36 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
       },
       { $unwind: { path: "$appliedByUser", preserveNullAndEmptyArrays: true } },
       {
+        $lookup: {
+          from: "users",
+          localField: "siteActionBy",
+          foreignField: "_id",
+          as: "siteActionByUser",
+          pipeline: [{ $project: { name: 1, userType: 1 } }],
+        },
+      },
+      { $unwind: { path: "$siteActionByUser", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: "users",
+          localField: "companyActionBy",
+          foreignField: "_id",
+          as: "companyActionByUser",
+          pipeline: [{ $project: { name: 1, userType: 1 } }],
+        },
+      },
+      { $unwind: { path: "$companyActionByUser", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: "users",
+          localField: "cancelledBy",
+          foreignField: "_id",
+          as: "cancelledByUser",
+          pipeline: [{ $project: { name: 1, userType: 1 } }],
+        },
+      },
+      { $unwind: { path: "$cancelledByUser", preserveNullAndEmptyArrays: true } },
+      {
         $addFields: {
           appliedBy: {
             $cond: {
@@ -1279,6 +1470,39 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
                 email: "$appliedByUser.email",
               },
               else: {},
+            },
+          },
+          cancelledBy: {
+            $cond: {
+              if: { $ifNull: ["$cancelledByUser._id", false] },
+              then: {
+                _id: "$cancelledByUser._id",
+                name: "$cancelledByUser.name",
+                userType: "$cancelledByUser.userType",
+              },
+              else: null,
+            },
+          },
+          siteActionBy: {
+            $cond: {
+              if: { $ifNull: ["$siteActionByUser._id", false] },
+              then: {
+                _id: "$siteActionByUser._id",
+                name: "$siteActionByUser.name",
+                userType: "$siteActionByUser.userType",
+              },
+              else: null,
+            },
+          },
+          companyActionBy: {
+            $cond: {
+              if: { $ifNull: ["$companyActionByUser._id", false] },
+              then: {
+                _id: "$companyActionByUser._id",
+                name: "$companyActionByUser.name",
+                userType: "$companyActionByUser.userType",
+              },
+              else: null,
             },
           },
         },

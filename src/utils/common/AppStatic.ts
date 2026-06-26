@@ -10,6 +10,7 @@ const modelConstants = {
   GuardTypeModel: "GuardType",
   GuardModel: "Guard",
   Note: "Note",
+  Feedback: "Feedback",
   ContactDiaryModel: "ContactDiary",
   CompanyModel: "Company",
   TimezoneModel: "Timezone",
@@ -56,6 +57,7 @@ const modelConstants = {
   IncidentReportModel: "IncidentReport",
   ManualEntryRequestModel: "ManualEntryRequest",
   PayrollHistoryModel: "PayrollHistory",
+  AccountDeleteRequestModel: "AccountDeleteRequest",
 };
 
 export default { modelConstants };

@@ -128,6 +128,9 @@ export enum NotificationType {
   MANUAL_ENTRY_REQUEST = 30,
   MANUAL_ENTRY_APPROVED = 31,
   MANUAL_ENTRY_REJECTED = 32,
+  ACCOUNT_DELETE_REQUEST = 37,
+  ACCOUNT_DELETE_APPROVED = 38,
+  ACCOUNT_DELETE_REJECTED = 39,
   LEAVE_PENDING_REMINDER = 35,
   LEAVE_CANCELLED = 36,
   COMPLAIN_ASSIGNED = 40,
@@ -320,4 +323,10 @@ export enum GuardLeavePolicyTransitionStatus {
   PENDING = 1,
   CONFIRMED = 2,
   CANCELLED = 3,
+}
+
+export enum AccountDeleteRequestStatus {
+  PENDING = 1,
+  APPROVED = 2,
+  REJECTED = 3,
 }

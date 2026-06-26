@@ -56,6 +56,31 @@ const profileRoutesArray: RouteProps[] = [
         middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES])],
     },
     {
+        method: "post",
+        path: "/account-delete-request",
+        handler: profileController.accountDeleteRequest,
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES])],
+    },
+    {
+        method: "get",
+        path: "/account-delete-request-list",
+        handler: profileController.getAccountDeleteRequestList,
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES])],
+    },
+    {
+        method: "post",
+        path: "/account-delete-request-approval-reject",
+        handler: profileController.accountDeleteRequestApprovalReject,
+        validation: validation("accountDeleteRequestApprovalRejectValidator"),
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES])],
+    },
+    {
+        method: "delete",
+        path: "/delete-account-request",
+        handler: profileController.deleteAccountRequest,
+        middleware: [JwtAuth([UserType.GUARD])],
+    },
+    {
         method: "delete",
         path: "/remove-file",
         handler: uploadHelper.removeFile,

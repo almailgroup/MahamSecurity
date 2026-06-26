@@ -24,6 +24,15 @@ const dashboardRoutesArray: RouteProps[] = [
       JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
     ],
   },
+  {
+    // Updated today attendance summary for dashboard cards
+    method: "get",
+    path: "/today-attendance-summary",
+    handler: dashboardController.getTodayAttendanceSummary,
+    middleware: [
+      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
+    ],
+  },
 ];
 
 const router = Router();

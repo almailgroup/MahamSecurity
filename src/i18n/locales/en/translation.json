@@ -74,7 +74,11 @@
     "inactive_account": "Your account is inactive",
     "user_not_login_app": "This user has not logged in through the app",
     "user_not_login_web": "This user has not logged in through the web",
-    "account_deleted": "Your account has been deleted"
+    "account_deleted": "Your account has been deleted",
+    "account_deleted_request": "Your account deletion request has been submitted successfully.",
+    "account_delete_request_updated_successfully": "Account delete request updated successfully.",
+    "account_delete_request_deleted": "Account delete request deleted successfully.",
+    "account_delete_request_already_pending": "Account delete request is already pending."
   },
   "common": {
     "mobile": "mobile",
@@ -112,7 +116,14 @@
     "Face_recognition_not_configured": "Face verification is not configured. Contact support.",
     "S3_storage_not_configured": "File storage (S3) is not configured. Contact support.",
     "Failed_to_process_image_for_face_detection": "Please upload a clear PNG or JPEG image containing a single face.",
-    "request_in_progress": "Another request is already in progress. Please wait and try again."
+    "request_in_progress": "Another request is already in progress. Please wait and try again.",
+    "account_delete_request_not_found": "Account delete request not found",
+    "reject_reason_required": "Reject reason is required",
+    "company_already_approved_cannot_change": "Company has already approved this request. Site action is no longer allowed.",
+    "account_delete_request_already_deleted": "Account delete request has already been deleted.",
+    "you_are_not_authorized_to_delete_this_request": "You are not authorized to delete this request.",
+    "company_already_acted_cannot_delete_request": "Company has already taken action on this request. You cannot delete it now.",
+    "you_are_not_authorized": "You are not authorized"
   },
   "validation": {
     "token_required": "Token is required.",
@@ -1015,6 +1026,7 @@
     "No_valid_leave_days": "Leave Request includes non-working days.",
     "Cannot_apply_on_weekoff": "Cannot apply leave on week off date(s): {{dates}}.",
     "Leave_date_out_of_allowed_range": "Selected leave date is outside the allowed range.",
+    "Cannot_apply_leave_before_join_date": "Leave cannot be applied before the employee join date ({{joinDate}}). Affected dates: {{dates}}.",
     "Cannot_apply_leave_salary_already_released": "Cannot apply leave because salary is already released for the selected month.",
     "invalid_leave_type": "Invalid leave type for this employee.",
     "insufficient_leave_balance": "Insufficient leave balance for the selected leave type.",
@@ -1169,7 +1181,16 @@
     "read_notification_success": "Notification read successfully.",
     "read_all_notification_success": "All notifications read successfully.",
     "delete_notification_success": "Notification deleted successfully.",
-    "delete_all_notification_success": "All notifications deleted successfully."
+    "delete_all_notification_success": "All notifications deleted successfully.",
+    "company": "Company",
+    "site": "Site",
+    "company_site": "Company/Site",
+    "account_delete_approved_final_title": "Account Deletion Approved",
+    "account_delete_approved_final_body": "Your account deletion request has been approved by {{actor}}. Your account has been deleted.",
+    "account_delete_approved_intermediate_title": "Account Deletion Approved",
+    "account_delete_approved_intermediate_body": "Your account deletion request has been approved by {{actor}}.",
+    "account_delete_rejected_title": "Account Deletion Rejected",
+    "account_delete_rejected_body": "Your account deletion request was rejected by {{actor}}. Reason: {{reason}}"
   },
   "salary": {
     "Month_year_required": "Month and year are required.",
@@ -1533,8 +1554,8 @@
     "Site_response_updated_successfully": "Site response updated successfully.",
     "Incident_create_in_progress": "Incident creation is already in progress. Please try again.",
     "Incident_closed_by_company": "This incident report is closed by the company. No further response can be added or updated.",
-    "Invalid_incident_report_id":"Invalid incident report id",
-    "Incident_cannot_be_deleted_after_action_taken":"Incident cannot be deleted after action taken",
-    "Incident_cannot_be_updated_after_action_taken":"Incident cannot be updated after action taken"
+    "Invalid_incident_report_id": "Invalid incident report id",
+    "Incident_cannot_be_deleted_after_action_taken": "Incident cannot be deleted after action taken",
+    "Incident_cannot_be_updated_after_action_taken": "Incident cannot be updated after action taken"
   }
 }

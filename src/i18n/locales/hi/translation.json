@@ -74,7 +74,11 @@
     "inactive_account": "आपका खाता निष्क्रिय है",
     "user_not_login_app": "इस उपयोगकर्ता ने ऐप के माध्यम से लॉग इन नहीं किया है",
     "user_not_login_web": "इस उपयोगकर्ता ने वेब के माध्यम से लॉग इन नहीं किया है",
-    "account_deleted": "आपका खाता हटा दिया गया है"
+    "account_deleted": "आपका खाता हटा दिया गया है",
+    "account_deleted_request": "आपका खाता हटाने का अनुरोध सफलतापूर्वक सबमिट कर दिया गया है।",
+    "account_delete_request_updated_successfully": "अकाउंट हटाने का अनुरोध सफलतापूर्वक अपडेट कर दिया गया है।",
+    "account_delete_request_deleted": "अकाउंट हटाने का अनुरोध सफलतापूर्वक हटा दिया गया है।",
+    "account_delete_request_already_pending": "अकाउंट हटाने का अनुरोध पहले ही लंबित है।"
   },
   "common": {
     "mobile": "गतिमान",
@@ -112,7 +116,14 @@
     "Face_recognition_not_configured": "चेहरा सत्यापन कॉन्फ़िगर नहीं है। सपोर्ट से संपर्क करें।",
     "S3_storage_not_configured": "फ़ाइल स्टोरेज (S3) कॉन्फ़िगर नहीं है। सपोर्ट से संपर्क करें।",
     "Failed_to_process_image_for_face_detection": "कृपया एक स्पष्ट पीएनजी या जेपीईजी छवि अपलोड करें जिसमें एक चेहरा हो।",
-    "request_in_progress": "एक अन्य अनुरोध पहले से प्रगति पर है। कृपया प्रतीक्षा करें और पुनः प्रयास करें।"
+    "request_in_progress": "एक अन्य अनुरोध पहले से प्रगति पर है। कृपया प्रतीक्षा करें और पुनः प्रयास करें।",
+    "account_delete_request_not_found": "खाता हटाने का अनुरोध नहीं मिला",
+    "reject_reason_required": "अस्वीकृति का कारण आवश्यक है",
+    "company_already_approved_cannot_change": "कंपनी ने इस अनुरोध को पहले ही स्वीकृत कर दिया है। साइट को अब कार्रवाई करने की अनुमति नहीं है।",
+    "account_delete_request_already_deleted": "खाता हटाने का अनुरोध पहले ही हटा दिया गया है।",
+    "you_are_not_authorized_to_delete_this_request": "आपको यह अनुरोध हटाने का अधिकार नहीं है।",
+    "company_already_acted_cannot_delete_request": "कंपनी ने इस अनुरोध पर पहले ही कार्रवाई कर ली है। आप अब इसे हटा नहीं सकते।",
+    "you_are_not_authorized": "आप अधिकृत नहीं हैं"
   },
   "validation": {
     "token_required": "टोकन आवश्यक है.",
@@ -1015,6 +1026,7 @@
     "No_valid_leave_days": "छुट्टी अनुरोध में गैर-कार्य दिवस भी शामिल हैं।",
     "Cannot_apply_on_weekoff": "सप्ताह की छुट्टी की तारीखों पर छुट्टी लागू नहीं कर सकते:{{dates}}.",
     "Leave_date_out_of_allowed_range": "चयनित छुट्टी की तारीख अनुमत सीमा से बाहर है।",
+    "Cannot_apply_leave_before_join_date": "कर्मचारी की जॉइनिंग तिथि ({{joinDate}}) से पहले छुट्टी लागू नहीं की जा सकती। प्रभावित तिथियाँ: {{dates}}.",
     "Cannot_apply_leave_salary_already_released": "चयनित महीने का वेतन पहले ही जारी हो चुका है, इसलिए छुट्टी लागू नहीं की जा सकती।",
     "invalid_leave_type": "इस कर्मचारी के लिए अमान्य अवकाश प्रकार।",
     "insufficient_leave_balance": "चयनित अवकाश प्रकार के लिए अपर्याप्त अवकाश शेष।",
@@ -1169,7 +1181,16 @@
     "read_notification_success": "अधिसूचना सफलतापूर्वक पढ़ी गई.",
     "read_all_notification_success": "सभी सूचनाएं सफलतापूर्वक पढ़ी गईं.",
     "delete_notification_success": "अधिसूचना सफलतापूर्वक हटा दी गई.",
-    "delete_all_notification_success": "सभी सूचनाएं सफलतापूर्वक हटा दी गईं."
+    "delete_all_notification_success": "सभी सूचनाएं सफलतापूर्वक हटा दी गईं.",
+    "company": "कंपनी",
+    "site": "साइट",
+    "company_site": "कंपनी/साइट",
+    "account_delete_approved_final_title": "खाता हटाना स्वीकृत",
+    "account_delete_approved_final_body": "आपका खाता हटाने का अनुरोध {{actor}} द्वारा स्वीकृत कर दिया गया है। आपका खाता हटा दिया गया है।",
+    "account_delete_approved_intermediate_title": "खाता हटाना स्वीकृत",
+    "account_delete_approved_intermediate_body": "आपका खाता हटाने का अनुरोध {{actor}} द्वारा स्वीकृत कर दिया गया है।",
+    "account_delete_rejected_title": "खाता हटाना अस्वीकृत",
+    "account_delete_rejected_body": "आपका खाता हटाने का अनुरोध {{actor}} द्वारा अस्वीकार कर दिया गया था। कारण: {{reason}}"
   },
   "salary": {
     "Month_year_required": "महीना और वर्ष आवश्यक है.",

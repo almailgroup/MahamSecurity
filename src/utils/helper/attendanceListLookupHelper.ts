@@ -3,10 +3,12 @@ import {
   AttendanceApprovalStatus,
   AttendanceApprovalType,
   AttendanceRejectionActionType,
+  DailyAttendanceStatus,
   ManualEntryRequestStatus,
   ManualEntrySource,
   UserType,
 } from "../enum";
+import moment from "moment-timezone";
 
 /** Resolve the latest pending manual entry request for a guard on the same calendar day. */
 export function buildPendingManualEntryRequestLookupStages(timezone: string): PipelineStage[] {
@@ -470,3 +472,175 @@ export const attendanceRecordsLookupPipeline: Record<string, unknown>[] = [
     },
   },
 ];
+
+/** Match dashboard "absent guards": ABSENT or SCHEDULED after shift start (or with no shift). */
+export function buildAbsentGuardListMatchStage(zone: string): PipelineStage {
+  const nowUtc = moment.utc().toDate();
+
+  return {
+    $match: {
+      $expr: {
+        $and: [
+          { $eq: [{ $size: { $ifNull: ["$attendanceIds", []] } }, 0] },
+          {
+            $or: [
+              { $eq: ["$status", DailyAttendanceStatus.ABSENT] },
+              {
+                $and: [
+                  { $eq: ["$status", DailyAttendanceStatus.SCHEDULED] },
+                  {
+                    $or: [
+                      { $eq: [{ $size: { $ifNull: ["$shifting", []] } }, 0] },
+                      {
+                        $in: [{ $arrayElemAt: ["$shifting.startTime", 0] }, [null, ""]],
+                      },
+                      {
+                        $gte: [
+                          nowUtc,
+                          {
+                            $dateFromParts: {
+                              year: { $year: { date: "$date", timezone: zone } },
+                              month: { $month: { date: "$date", timezone: zone } },
+                              day: { $dayOfMonth: { date: "$date", timezone: zone } },
+                              hour: {
+                                $toInt: {
+                                  $arrayElemAt: [
+                                    { $split: [{ $arrayElemAt: ["$shifting.startTime", 0] }, ":"] },
+                                    0,
+                                  ],
+                                },
+                              },
+                              minute: {
+                                $toInt: {
+                                  $arrayElemAt: [
+                                    { $split: [{ $arrayElemAt: ["$shifting.startTime", 0] }, ":"] },
+                                    1,
+                                  ],
+                                },
+                              },
+                              timezone: zone,
+                            },
+                          },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    },
+  };
+}
+
+/** Same-day check-ins by guard (matches dashboard on-time/late logic). */
+export function buildGuardDayCheckInsLookupStage(zone: string): PipelineStage {
+  return {
+    $lookup: {
+      from: "attendances",
+      let: { guardId: "$guardId", dayDate: "$date" },
+      pipeline: [
+        {
+          $match: {
+            $expr: {
+              $and: [
+                { $eq: ["$userId", "$$guardId"] },
+                { $eq: ["$isDeleted", 0] },
+                {
+                  $eq: [
+                    {
+                      $dateToString: {
+                        format: "%Y-%m-%d",
+                        date: "$checkIn",
+                        timezone: zone,
+                      },
+                    },
+                    {
+                      $dateToString: {
+                        format: "%Y-%m-%d",
+                        date: "$$dayDate",
+                        timezone: zone,
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        },
+        { $project: { checkIn: 1 } },
+      ],
+      as: "dayCheckIns",
+    },
+  };
+}
+
+/** Match dashboard on-time / late check-in counts (strictly after shift start, no grace). */
+export function buildCheckInTimingMatchStage(
+  zone: string,
+  timing: "onTime" | "late"
+): PipelineStage {
+  const firstCheckInExpr = { $min: "$dayCheckIns.checkIn" };
+
+  const shiftStartExpr = {
+    $dateFromParts: {
+      year: { $year: { date: "$date", timezone: zone } },
+      month: { $month: { date: "$date", timezone: zone } },
+      day: { $dayOfMonth: { date: "$date", timezone: zone } },
+      hour: {
+        $toInt: {
+          $arrayElemAt: [{ $split: [{ $arrayElemAt: ["$shifting.startTime", 0] }, ":"] }, 0],
+        },
+      },
+      minute: {
+        $toInt: {
+          $arrayElemAt: [{ $split: [{ $arrayElemAt: ["$shifting.startTime", 0] }, ":"] }, 1],
+        },
+      },
+      timezone: zone,
+    },
+  };
+
+  const timingCondition: Record<string, unknown> =
+    timing === "late"
+      ? {
+          $and: [
+            {
+              $not: {
+                $in: [{ $arrayElemAt: ["$shifting.startTime", 0] }, [null, ""]],
+              },
+            },
+            { $ne: [firstCheckInExpr, null] },
+            {
+              $gt: [firstCheckInExpr, shiftStartExpr],
+            },
+          ],
+        }
+      : {
+          $and: [
+            { $ne: [firstCheckInExpr, null] },
+            {
+              $or: [
+                { $eq: [{ $size: { $ifNull: ["$shifting", []] } }, 0] },
+                { $in: [{ $arrayElemAt: ["$shifting.startTime", 0] }, [null, ""]] },
+                {
+                  $lte: [firstCheckInExpr, shiftStartExpr],
+                },
+              ],
+            },
+          ],
+        };
+
+  return {
+    $match: {
+      $expr: {
+        $and: [
+          { $ne: [firstCheckInExpr, null] },
+          timingCondition,
+        ],
+      },
+    },
+  };
+}

@@ -9,7 +9,8 @@ import { Scheduling } from "../models/schedulingModel";
 import { Guard } from "../models/guardModel";
 import { acquireLock, releaseLock } from "../utils/redisLock";
 import moment from "moment-timezone";
-
+import { AccountDeleteRequest } from "../models/accountDeleteRequestModel";
+import { AccountDeleteRequestStatus } from "../utils/enum";
 const DEFAULT_PROFILE_UPDATE_THRESHOLD_MINUTES = 2880;
 const ESCALATION_CRON_LOCK_KEY = "lock:profile-update:cron:escalation";
 const ESCALATION_CRON_LOCK_TTL_MS = 5 * 60 * 1000; // slightly under 30-min schedule
@@ -246,6 +247,9 @@ const processPendingRequestScheduleTransfer = async () => {
         // Step 3: Update guard default site only when it differs from the active schedule site
         if (!guardSiteMatchesSchedule) {
           await Guard.updateOne({ user: schedule.guardId }, { $set: { siteId: schedule.siteId } });
+          
+          // update account delete request siteId to the active schedule site
+          await AccountDeleteRequest.updateOne({ userId: schedule.guardId, companyId: company.company, status: AccountDeleteRequestStatus.PENDING}, { $set: { siteId: schedule.siteId } });
           console.log(`Updated guard ${guardId} default siteId from ${guardSiteId} to ${scheduleSiteId}`);
 
           // Step 4: Transfer non-escalated pending requests to the active schedule site
