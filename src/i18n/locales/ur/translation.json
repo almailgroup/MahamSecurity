@@ -2555,6 +2555,7 @@
     "add_response": "جواب شامل کریں",
     "edit_response": "جواب میں ترمیم کریں",
     "action_required": "عمل درکار ہے",
+    "response_required": "جواب درکار ہے",
     "response_min": "جواب کم از کم 5 حروف کا ہونا چاہیے",
     "response_max": "جواب 1000 حروف سے زیادہ نہیں ہونا چاہیے",
     "response_added_success": "جواب کامیابی سے شامل ہو گیا",
