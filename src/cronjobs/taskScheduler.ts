@@ -266,7 +266,7 @@ async function processTasks() {
 // Initialize cron jobs
 export const initializeTaskSchedulerCron = () => {
   cron.schedule(
-    "* * * * *",
+    "*/30 * * * *",
     () => {
       processTasks();
     },
