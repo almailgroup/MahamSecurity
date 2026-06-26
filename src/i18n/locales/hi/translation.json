@@ -1656,7 +1656,9 @@
     "history_sentence_resolved": "टिकट का समाधान किया गया है।",
     "history_assignee_suffix_site": "(साइट)",
     "history_assignee_suffix_role": "(भूमिका)",
-    "history_placeholder": "सिस्टम"
+    "history_placeholder": "सिस्टम",
+    "no_role_with_support_permission": "सपोर्ट अनुमति वाली कोई भूमिका नहीं मिली। कृपया भूमिका सेटिंग्स में किसी भूमिका को 'supervisor_support_ticket_list' अनुमति असाइन करें।",
+    "no_ceo_user_assigned_warning": "कार्रवाई आवश्यक: वर्तमान में CEO भूमिका के लिए कोई उपयोगकर्ता असाइन नहीं है। सपोर्ट टिकट सही ढंग से एस्केलेट हो सकें, इसके लिए कृपया CEO भूमिका के लिए एक उपयोगकर्ता असाइन करें।"
   },
   "file": {
     "max_files": "आप अधिकतम 5 फ़ाइलें ही अपलोड कर सकते हैं!",
@@ -1958,6 +1960,9 @@
     "profile_update_approved_details": "प्रोफ़ाइल अपडेट स्वीकृत विवरण",
     "profile_update_rejected_details": "प्रोफ़ाइल अपडेट अस्वीकृत विवरण",
     "profile_update_auto_transferred_details": "प्रोफ़ाइल अपडेट स्वतः स्थानांतरित विवरण",
+    "profileUpdateRequestedGuard": "गार्ड {{guard}} ने प्रोफ़ाइल अपडेट का अनुरोध किया है। कृपया समीक्षा करें और स्वीकृत करें।",
+    "profileUpdateRequestedSite": "साइट पर्यवेक्षक द्वारा गार्ड {{guard}} के लिए एक प्रोफ़ाइल अपडेट अनुरोध स्वीकृत किया गया है और आपकी स्वीकृति के लिए लंबित है।",
+    "profileUpdateEscalated": "गार्ड {{guard}} के लिए प्रोफ़ाइल अपडेट अनुरोध कंपनी को अग्रेषित (escalate) कर दिया गया है।",
     "sos": "{{sender}} से SOS अलर्ट: \"{{message}}\" - कृपया {{location}} पर तुरंत प्रतिक्रिया दें।",
     "taskScheduled": "{{sender}} ने {{guard}} - {{description}} को {{date}} पर \"{{title}}\" कार्य सौंपा है।",
     "taskUpdated": "कार्य '{{title}}' को {{guard}} द्वारा {{status}} में अद्यतन किया गया।",
@@ -2115,7 +2120,9 @@
     "no_users_in_role": "इस भूमिका के लिए कोई सक्रिय उपयोगकर्ता नहीं मिला",
     "assigned_to": "सौंपा गया",
     "assignment_notes": "असाइनमेंट नोट्स",
-    "assignment_notes_placeholder": "असाइनमेंट नोट्स दर्ज करें..."
+    "assignment_notes_placeholder": "असाइनमेंट नोट्स दर्ज करें...",
+    "assign_role": "भूमिका असाइन करें",
+    "assign_role_required": "भूमिका असाइन करना आवश्यक है"
   },
   "package": {
     "package": "पैकेट",
@@ -2271,7 +2278,20 @@
     "enter_auto_checkout_after_shift": "शिफ्ट समाप्ति के बाद मिनट दर्ज करें",
     "auto_checkout_after_shift_note": "गार्डों को निर्धारित शिफ्ट समाप्ति के बाद इतने मिनट में स्वचालित चेक-आउट किया जाता है (उदा. 8:00 PM के 120 मिनट बाद → 10:00 PM).",
     "autoCheckoutAfterShift_required": "शिफ्ट के बाद स्वचालित चेक-आउट समय आवश्यक है",
-    "auto_checkout_time_max": "स्वचालित चेक-आउट समय 480 मिनट से अधिक नहीं होना चाहिए।"
+    "auto_checkout_time_max": "स्वचालित चेक-आउट समय 480 मिनट से अधिक नहीं होना चाहिए।",
+    "complaint_reminder_interval": "शिकायत अनुस्मारक (मिनट)",
+    "enter_complaint_reminder_interval": "शिकायत अनुस्मारक समय दर्ज करें",
+    "complaint_reminder_interval_note": "असाइन की गई शिकायतों के लिए अनुस्मारक सूचनाएँ भेजने से पहले का समय (मिनट में)।",
+    "complaint_escalation_interval": "शिकायत वृद्धि (मिनट)",
+    "enter_complaint_escalation_interval": "शिकायत वृद्धि समय दर्ज करें",
+    "complaint_escalation_interval_note": "अनसुलझी शिकायत को स्वचालित रूप से एस्केलेट करने से पहले का समय (मिनट में)।",
+    "complaintReminderMinutes_required": "शिकायत अनुस्मारक समय आवश्यक है",
+    "complaintReminderMinutes_min": "अंतराल कम से कम 5 मिनट का होना चाहिए",
+    "complaintReminderMinutes_max": "अंतराल 10080 मिनट (7 दिन) से अधिक नहीं होना चाहिए",
+    "complaintEscalationMinutes_required": "शिकायत वृद्धि समय आवश्यक है",
+    "complaintEscalationMinutes_min": "अंतराल कम से कम 5 मिनट का होना चाहिए",
+    "complaintEscalationMinutes_max": "अंतराल 10080 मिनट (7 दिन) से अधिक नहीं होना चाहिए",
+    "complaintReminderLessThanEscalation": "शिकायत अनुस्मारक अंतराल, वृद्धि अंतराल से कम होना चाहिए"
   },
   "error": {
     "select_only_svg_file": "कृपया केवल svg फ़ाइल चुनें",
@@ -2452,7 +2472,8 @@
     "admin_name": "व्यवस्थापक का नाम",
     "guard_name": "गार्ड का नाम",
     "site_name": "साइट का नाम",
-    "company_name": "कंपनी का नाम"
+    "company_name": "कंपनी का नाम",
+    "select_note_type": "नोट प्रकार चुनें"
   },
   "feedback": {
     "employee_feedback": "कर्मचारी फीडबैक",
@@ -2497,7 +2518,8 @@
     "admin_name": "व्यवस्थापक का नाम",
     "guard_name": "गार्ड का नाम",
     "site_name": "साइट का नाम",
-    "company_name": "कंपनी का नाम"
+    "company_name": "कंपनी का नाम",
+    "select_feedback_type": "फीडबैक प्रकार चुनें"
   },
   "setting": {
     "complaint_reminder_interval": "शिकायत अनुस्मारक (मिनट)",
@@ -2586,7 +2608,7 @@
     "guard_information": "गार्ड की जानकारी",
     "guard_optional": "वैकल्पिक",
     "guard_required": "गार्ड आवश्यक है",
-    "previous_responses":"पिछले जवाब"
+    "previous_responses": "पिछले जवाब"
   },
   "employee_activation_request": {
     "employee_activation_requests": "कर्मचारी सक्रियण अनुरोध",

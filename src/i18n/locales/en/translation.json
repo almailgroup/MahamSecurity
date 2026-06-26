@@ -1960,6 +1960,9 @@
     "profile_update_approved_details": "Profile Update Approved Details",
     "profile_update_rejected_details": "Profile Update Rejected Details",
     "profile_update_auto_transferred_details": "Profile Update Auto Transferred Details",
+    "profileUpdateRequestedGuard": "Guard {{guard}} has requested a profile update. Please review and approve.",
+    "profileUpdateRequestedSite": "A profile update request for guard {{guard}} has been approved by the site supervisor and is pending your approval.",
+    "profileUpdateEscalated": "A profile update request for guard {{guard}} has been escalated to the company.",
     "sos": "SOS Alert from {{sender}}: \"{{message}}\" — Please respond immediately at {{location}}.",
     "taskScheduled": "{{sender}} has assigned the task \"{{title}}\" to {{guard}} — {{description}} on {{date}}.",
     "taskUpdated": "Task '{{title}}' updated to {{status}} by {{guard}}.",
@@ -2468,7 +2471,9 @@
     "admin_name": "Admin Name",
     "guard_name": "Guard Name",
     "site_name": "Site Name",
-    "company_name": "Company Name"
+    "company_name": "Company Name",
+    "delete_confirm_title": "Delete note?",
+    "delete_confirm_text": "This action cannot be undone."
   },
   "feedback": {
     "employee_feedback": "Employee Feedback",
@@ -2513,8 +2518,8 @@
     "guard_name": "Guard Name",
     "site_name": "Site Name",
     "company_name": "Company Name",
-    "delete_title"  : "Delete Feedback",
-    "delete_confirm" : "Are you sure you want to delete this feedback?"
+    "delete_confirm_title": "Delete feedback?",
+    "delete_confirm_text": "This action cannot be undone."
   },
   "setting": {
     "complaint_reminder_interval": "Complaint Reminder (Minutes)",
@@ -2603,7 +2608,7 @@
     "guard_information": "Guard Information",
     "guard_optional": "Optional",
     "guard_required": "Guard is required",
-    "previous_responses":"previous responses"
+    "previous_responses": "previous responses"
   },
   "employee_activation_request": {
     "employee_activation_requests": "Employee Activation Requests",

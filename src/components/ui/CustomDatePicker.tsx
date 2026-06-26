@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/i18n/client";
 import { useParams } from "next/navigation";
-import { localizeDigitString } from "@/utils/numeralUtils";
+import { localizeDigitString, convertToEnglishNumerals, formatLocalizedDdMmYyyy, localizeDatePlaceholder } from "@/utils/numeralUtils";
 
 type SingleDatePickerProps = {
    date: string | undefined; // Changed from Date | undefined to string | undefined
@@ -75,19 +75,19 @@ export function SingleDatePicker({
    useEffect(() => {
       if (date) {
          if (moment(date, "DD-MM-YYYY", true).isValid()) {
-            setInputValue(date.replace(/-/g, "/")); // Convert DD-MM-YYYY to DD/MM/YYYY for display
+            setInputValue(localizeDigitString(date.replace(/-/g, "/"), lng));
          } else if (moment(date, "YYYY-MM-DD", true).isValid()) {
-            setInputValue(format(moment(date, "YYYY-MM-DD").toDate(), "dd/MM/yyyy"));
+            setInputValue(formatLocalizedDdMmYyyy(moment(date, "YYYY-MM-DD").toDate(), lng));
          } else {
             const parsedDate = moment(date).toDate();
             if (isValid(parsedDate)) {
-               setInputValue(format(parsedDate, "dd/MM/yyyy"));
+               setInputValue(formatLocalizedDdMmYyyy(parsedDate, lng));
             }
          }
       } else {
          setInputValue("");
       }
-   }, [date]);
+   }, [date, lng]);
 
    // Set default calendar month based on available date range
    useEffect(() => {
@@ -150,8 +150,9 @@ export function SingleDatePicker({
          return;
       }
 
+      const normalizedValue = convertToEnglishNumerals(value, lng);
       const datePattern = /(\d{2}\/\d{2}\/\d{4})/;
-      const match = value.match(datePattern);
+      const match = normalizedValue.match(datePattern);
 
       if (match) {
          const parsedDate = parse(match[1], "dd/MM/yyyy", new Date());
@@ -181,7 +182,7 @@ export function SingleDatePicker({
 
       // Restore formatted value if input is invalid
       if (dateObject) {
-         setInputValue(format(dateObject, "dd/MM/yyyy"));
+         setInputValue(formatLocalizedDdMmYyyy(dateObject, lng));
       }
    };
 
@@ -316,7 +317,7 @@ export function SingleDatePicker({
                onFocus={handleInputFocus}
                onBlur={handleInputBlur}
                ref={inputRef}
-               placeholder={placeholder}
+               placeholder={localizeDatePlaceholder(placeholder, lng)}
                disabled={disabled}
                className={`w-full ${isRTL ? "ps-10" : "pe-10"
                   }`}
@@ -371,13 +372,6 @@ export function SingleDatePicker({
                                  width: "100%",
                                  fontSize: "14px",
                               },
-                           }}
-                           modifiersClassNames={{
-                              selected: "!bg-primary rounded-full text-white hover:!bg-primary/80",
-                              today: "rounded-full font-bold",
-                           }}
-                           modifiersStyles={{
-                              today: { color: "hsl(var(--primary))", backgroundColor: "hsl(var(--primary) / 0.15)" },
                            }}
                            classNames={classNames}
                            weekStartsOn={isRTL ? 6 : 1} // Start week on Sunday for Arabic, Monday for others

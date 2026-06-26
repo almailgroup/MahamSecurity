@@ -396,11 +396,39 @@ div:where(.swal2-container) div:where(.swal2-popup) {
 
 .rdp-root {
   --rdp-accent-color: hsl(var(--primary));
+  --rdp-accent-background-color: hsl(var(--primary) / 0.15);
+  --rdp-today-color: hsl(var(--primary));
 }
 
 .dark .rdp-root,
 [data-theme="dark"] .rdp-root {
   --rdp-accent-color: hsl(var(--primary));
+  --rdp-accent-background-color: hsl(var(--primary) / 0.15);
+  --rdp-today-color: hsl(var(--primary));
+}
+
+/* react-day-picker (AdvanceDatePicker / CustomDatePicker) — style the button, not the cell */
+.custome-datepicker-calendar [data-selected="true"] button {
+  background-color: hsl(var(--primary)) !important;
+  color: hsl(var(--primary-foreground)) !important;
+  border-color: transparent !important;
+  border-radius: 9999px;
+  font-weight: 600;
+}
+
+.custome-datepicker-calendar [data-today="true"]:not([data-selected="true"]) button {
+  color: hsl(var(--primary)) !important;
+  background-color: hsl(var(--primary) / 0.15) !important;
+  border-color: transparent !important;
+  border-radius: 9999px;
+  font-weight: 700;
+}
+
+/* Keep day cells transparent so inline/cell styles do not hide the day number */
+.custome-datepicker-calendar [data-selected="true"],
+.custome-datepicker-calendar [data-today="true"] {
+  background-color: transparent !important;
+  color: inherit !important;
 }
 
 html[dir="rtl"] .react-datepicker__close-icon {

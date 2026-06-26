@@ -1656,7 +1656,9 @@
     "history_sentence_resolved": "تم حل التذكرة.",
     "history_assignee_suffix_site": "(الموقع)",
     "history_assignee_suffix_role": "(الدور)",
-    "history_placeholder": "النظام"
+    "history_placeholder": "النظام",
+    "no_role_with_support_permission": "لم يتم العثور على أدوار بصلاحية الدعم. يرجى تعيين صلاحية 'supervisor_support_ticket_list' لدور في إعدادات الأدوار.",
+    "no_ceo_user_assigned_warning": "إجراء مطلوب: لا يوجد مستخدم معين حاليًا لدور الرئيس التنفيذي. يرجى تعيين مستخدم لدور الرئيس التنفيذي لضمان تصعيد تذاكر الدعم بشكل صحيح."
   },
   "file": {
     "max_files": "تقدر ترفع حد أقصى 5 ملفات",
@@ -1958,6 +1960,9 @@
     "profile_update_approved_details": "تفاصيل الموافقة على تحديث الملف الشخصي",
     "profile_update_rejected_details": "تفاصيل رفض تحديث الملف الشخصي",
     "profile_update_auto_transferred_details": "تفاصيل نقل تحديث الملف الشخصي تلقائيًا",
+    "profileUpdateRequestedGuard": "طلب الحارس {{guard}} تحديث الملف الشخصي. يرجى المراجعة والموافقة.",
+    "profileUpdateRequestedSite": "تمت الموافقة على طلب تحديث الملف الشخصي للحارس {{guard}} من قبل مشرف الموقع وهو في انتظار موافقتك.",
+    "profileUpdateEscalated": "تم تصعيد طلب تحديث الملف الشخصي للحارس {{guard}} إلى الشركة.",
     "sos": "تنبيه طوارئ من {{sender}}: \"{{message}}\" — يرجى الاستجابة فوراً في {{location}}",
     "taskScheduled": "{{sender}} كلف {{guard}} بالمهمة \"{{title}}\" — {{description}} بتاريخ {{date}}",
     "taskUpdated": "تم تحديث المهمة \"{{title}}\" إلى {{status}} بواسطة {{guard}}",
@@ -2115,7 +2120,9 @@
     "no_users_in_role": "لم يتم العثور على مستخدمين نشطين لهذا الدور",
     "assigned_to": "مُسند إلى",
     "assignment_notes": "ملاحظات التعيين",
-    "assignment_notes_placeholder": "أدخل ملاحظات التعيين..."
+    "assignment_notes_placeholder": "أدخل ملاحظات التعيين...",
+    "assign_role": "تعيين الدور",
+    "assign_role_required": "تعيين الدور مطلوب"
   },
   "package": {
     "package": "الباقة",
@@ -2271,7 +2278,20 @@
     "enter_auto_checkout_after_shift": "أدخل الدقائق بعد نهاية الشفت",
     "auto_checkout_after_shift_note": "يُسجَّل انصراف الحراس تلقائيًا بعد هذا العدد من الدقائق من نهاية الشفت المجدولة (مثال: 120 دقيقة بعد 8:00 مساءً → 10:00 مساءً).",
     "autoCheckoutAfterShift_required": "وقت التسجيل التلقائي للانصراف بعد الشفت مطلوب",
-    "auto_checkout_time_max": "يجب ألا يتجاوز وقت التسجيل التلقائي للانصراف 480 دقيقة."
+    "auto_checkout_time_max": "يجب ألا يتجاوز وقت التسجيل التلقائي للانصراف 480 دقيقة.",
+    "complaint_reminder_interval": "تذكير الشكوى (بالدقائق)",
+    "enter_complaint_reminder_interval": "أدخل وقت تذكير الشكوى",
+    "complaint_reminder_interval_note": "الوقت بالدقائق قبل إرسال إشعارات التذكير للشكاوى المعينة.",
+    "complaint_escalation_interval": "تصعيد الشكوى (بالدقائق)",
+    "enter_complaint_escalation_interval": "أدخل وقت تصعيد الشكوى",
+    "complaint_escalation_interval_note": "الوقت بالدقائق قبل تصعيد الشكوى غير المحلولة تلقائيًا.",
+    "complaintReminderMinutes_required": "وقت تذكير الشكوى مطلوب",
+    "complaintReminderMinutes_min": "يجب أن يكون الفاصل 5 دقائق على الأقل",
+    "complaintReminderMinutes_max": "يجب ألا يتجاوز الفاصل 10080 دقيقة (7 أيام)",
+    "complaintEscalationMinutes_required": "وقت تصعيد الشكوى مطلوب",
+    "complaintEscalationMinutes_min": "يجب أن يكون الفاصل 5 دقائق على الأقل",
+    "complaintEscalationMinutes_max": "يجب ألا يتجاوز الفاصل 10080 دقيقة (7 أيام)",
+    "complaintReminderLessThanEscalation": "يجب أن يكون فاصل تذكير الشكوى أقل من فاصل التصعيد"
   },
   "error": {
     "select_only_svg_file": "يرجى اختيار ملفات SVG فقط",
@@ -2492,14 +2512,14 @@
     "edit_admin_feedback": "تعديل رأي المسؤول",
     "edit_success": "تم تحديث الرأي بنجاح.",
     "delete_success": "تم حذف الرأي بنجاح.",
-    "delete_confirm": "هل أنت متأكد أنك تريد حذف هذا الرأي؟",
+    "delete_confirm": "هل أنت متأكد أنك تريد حذف هذا الرأي?",
     "delete_title": "حذف الرأي",
     "admin_name": "اسم المشرف",
     "guard_name": "اسم الحارس",
     "site_name": "اسم الموقع",
     "company_name": "اسم الشركة",
-    "delete_title"  : "حذف الرأي",
-    "delete_confirm" : "هل أنت متأكد أنك تريد حذف هذا الرأي?"
+    "delete_confirm_title": "حذف الرأي؟",
+    "delete_confirm_text": "لا يمكن التراجع عن هذا الإجراء."
   },
   "setting": {
     "complaint_reminder_interval": "تذكير الشكوى (بالدقائق)",
@@ -2588,7 +2608,7 @@
     "guard_information": "معلومات الحارس",
     "guard_optional": "اختياري",
     "guard_required": "الحارس مطلوب",
-    "previous_responses":"الردود السابقة"
+    "previous_responses": "الردود السابقة"
   },
   "employee_activation_request": {
     "employee_activation_requests": "طلبات تفعيل الموظف",
