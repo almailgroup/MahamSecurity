@@ -5,6 +5,20 @@ import { CompanyLeavePaidType, CompanyLeaveYearType, normalizeCompanyLeaveYearTy
 const preprocessTrimmedString = (val: unknown) =>
     typeof val === "string" ? val.trim() : val;
 
+const preprocessNonNegativeInteger = (val: unknown, defaultValue = 0) => {
+    if (val === undefined || val === null || val === "") return defaultValue;
+    if (typeof val === "number") {
+        return Number.isFinite(val) && Number.isInteger(val) ? val : val;
+    }
+    if (typeof val === "string") {
+        const trimmed = val.trim();
+        if (trimmed === "") return defaultValue;
+        if (!/^\d+$/.test(trimmed)) return trimmed;
+        return Number(trimmed);
+    }
+    return val;
+};
+
 const ALPHABETIC_NAME_REGEX = /^[A-Za-z]+(?: [A-Za-z]+)*$/;
 
 const buildAlphabeticNameField = (
@@ -117,7 +131,16 @@ const buildLeaveTypeFieldsSchema = (req: Request) =>
             .min(1, req.t("leavePolicy1.number_of_days_per_year_min"))
             .max(100, req.t("leavePolicy1.number_of_days_per_year_max"))
             .int(req.t("leavePolicy1.number_of_days_per_year_min")),
-        carryForwardDays: z.coerce.number().min(0).optional().default(0),
+        carryForwardDays: z.preprocess(
+            (val) => preprocessNonNegativeInteger(val, 0),
+            z
+                .number({
+                    invalid_type_error: req.t("leavePolicy1.carry_forward_numeric"),
+                })
+                .int(req.t("leavePolicy1.carry_forward_numeric"))
+                .min(0, req.t("leavePolicy1.carry_forward_min"))
+                .max(100, req.t("leavePolicy1.carry_forward_max"))
+        ),
         medicalDocumentRequired: z.coerce.boolean({
             required_error: req.t("leavePolicy1.medical_doc_required"),
             invalid_type_error: req.t("leavePolicy1.medical_doc_required"),
@@ -149,6 +172,14 @@ const buildLeaveTypeFieldsSchema = (req: Request) =>
             .default([]),
     })
         .superRefine((data, ctx) => {
+            if (data.carryForwardDays > data.numberOfDaysPerYear) {
+                ctx.addIssue({
+                    code: z.ZodIssueCode.custom,
+                    message: req.t("leavePolicy1.carry_forward_exceeds_days_per_year"),
+                    path: ["carryForwardDays"],
+                });
+            }
+
             if (data.advanceNoticeRequired) {
                 if (!data.advanceNoticeDays || data.advanceNoticeDays.length === 0) {
                     ctx.addIssue({
