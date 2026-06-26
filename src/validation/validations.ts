@@ -2880,6 +2880,13 @@ export const adminSettingValidationSchema = (t: any) =>
          })
          .min(5, { message: t("common_setting.complaintEscalationMinutes_min") })
          .max(10080, { message: t("common_setting.complaintEscalationMinutes_max") }),
+      leavePendingReminderIntervalMinutes: z
+         .number({
+            invalid_type_error: t("leaveSettings.reminderIntervalInvalid"),
+         })
+         .int()
+         .min(1, { message: t("leaveSettings.reminderIntervalInvalid") })
+         .max(10080, { message: t("common_setting.profileUpdateThreshold_max") }),
    }).refine(
       (data) => data.supportTicketReminderInterval < data.supportTicketEscalationInterval,
       {

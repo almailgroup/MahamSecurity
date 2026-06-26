@@ -51,6 +51,7 @@ const normalizeAttendanceSettingsPayload = (
         supportTicketEscalationInterval: toNumber(values.supportTicketEscalationInterval),
         complaintReminderMinutes: toNumber(values.complaintReminderMinutes),
         complaintEscalationMinutes: toNumber(values.complaintEscalationMinutes),
+        leavePendingReminderIntervalMinutes: toNumber(values.leavePendingReminderIntervalMinutes, 1440),
     };
 };
 
@@ -127,6 +128,8 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
             supportTicketEscalationInterval: attendanceSettingData?.[0]?.supportTicketEscalationInterval ?? "",
             complaintReminderMinutes: attendanceSettingData?.[0]?.complaintReminderMinutes ?? "",
             complaintEscalationMinutes: attendanceSettingData?.[0]?.complaintEscalationMinutes ?? "",
+            leavePendingReminderIntervalMinutes:
+                attendanceSettingData?.[0]?.leavePendingReminderIntervalMinutes ?? 1440,
         },
         validateOnBlur: false,
         validate: createZodValidator(schema),
@@ -418,6 +421,37 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                             />
                                             <p className="text-xs text-gray-500 mt-1">{t("common_setting.complaint_escalation_interval_note")}</p>
                                             <ErrorMessage name="complaintEscalationMinutes" component="span" className="text-red-600 text-sm block mt-1" />
+                                        </div>
+                                        <div>
+                                            <label htmlFor="leavePendingReminderIntervalMinutes" className="block text-md font-medium mb-2">
+                                                {t("common_setting.leave_pending_reminder_interval")}
+                                            </label>
+                                            <Input
+                                                id="leavePendingReminderIntervalMinutes"
+                                                type="text"
+                                                inputMode="numeric"
+                                                pattern="\d*"
+                                                maxLength={5}
+                                                placeholder={t("common_setting.enter_leave_pending_reminder_interval")}
+                                                {...getFieldProps("leavePendingReminderIntervalMinutes")}
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    if (/^\d*$/.test(value)) {
+                                                        setFieldValue(
+                                                            "leavePendingReminderIntervalMinutes",
+                                                            value === "" ? "" : parseInt(value)
+                                                        );
+                                                    }
+                                                }}
+                                            />
+                                            <p className="text-xs text-gray-500 mt-1">
+                                                {t("common_setting.leave_pending_reminder_interval_note")}
+                                            </p>
+                                            <ErrorMessage
+                                                name="leavePendingReminderIntervalMinutes"
+                                                component="span"
+                                                className="text-red-600 text-sm block mt-1"
+                                            />
                                         </div>
                                         {([UserType.COMPANY].includes(adminData.userType) ||
                                             ([UserType.SUPERVISOR].includes(adminData.userType) &&
