@@ -758,6 +758,23 @@ export async function sendComplainReplyAndStatusUpdateNotification({
     await sendNotification(baseNotification);
 }
 
+export async function sendComplainAssignmentNotification({
+    recipientId,
+    recipientType,
+    senderId,
+    senderType,
+    complainId,
+}: ComplainNotificationOptions) {
+    const baseNotification = {
+        senderId,
+        recipientId,
+        notificationType: NotificationType.COMPLAIN_ASSIGNED,
+        complainId,
+    };
+
+    await sendNotification(baseNotification);
+}
+
 export async function sendAttendanceApprovalRequestNotifications({
     guardId,
     siteId,

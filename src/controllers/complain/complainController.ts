@@ -26,6 +26,7 @@ import {
     sendComplainReplyAndStatusUpdateNotification,
     sendComplainReplyNotification,
     sendComplainStatusUpdateNotification,
+    sendComplainAssignmentNotification,
 } from "../../utils/helper/notificationHelper";
 import { isPermission } from "../../middlewares/userPermission";
 import { generateNextComplainNumber } from "../../utils/helper/complainSequenceHelper";
@@ -762,11 +763,13 @@ export const approveComplain = async (req: Request, res: Response) => {
         const fromReviewStatus =
             existingComplain.reviewStatus ?? ComplainReviewStatus.PENDING_REVIEW;
 
+        let recipients: { id: string; type: number }[] = [];
+
         if (existingComplain.complainType === ComplainType.SITE) {
             if (!resolvedRoleId) {
                 return await prepareErrorResponse(req, res, "complain.assign_role_required", StatusCodes.BAD_REQUEST);
             }
-            await applyComplainAssignment({
+            recipients = await applyComplainAssignment({
                 complainId,
                 complainDoc: existingComplain,
                 assignment: {
@@ -789,7 +792,7 @@ export const approveComplain = async (req: Request, res: Response) => {
             if (!resolvedSiteId) {
                 return await prepareErrorResponse(req, res, "complain.no_active_site_for_guard", StatusCodes.BAD_REQUEST);
             }
-            await applyComplainAssignment({
+            recipients = await applyComplainAssignment({
                 complainId,
                 complainDoc: existingComplain,
                 assignment: {
@@ -807,7 +810,7 @@ export const approveComplain = async (req: Request, res: Response) => {
             if (!resolvedRoleId) {
                 return await prepareErrorResponse(req, res, "complain.assign_role_required", StatusCodes.BAD_REQUEST);
             }
-            await applyComplainAssignment({
+            recipients = await applyComplainAssignment({
                 complainId,
                 complainDoc: existingComplain,
                 assignment: {
@@ -821,6 +824,16 @@ export const approveComplain = async (req: Request, res: Response) => {
                 isApprove: true,
                 toReviewStatus: ComplainReviewStatus.APPROVED,
                 fromReviewStatus,
+            });
+        }
+
+        for (const recipient of recipients) {
+            await sendComplainAssignmentNotification({
+                senderId: userId.toString(),
+                recipientId: recipient.id,
+                senderType: userType,
+                recipientType: recipient.type,
+                complainId: complainId.toString(),
             });
         }
 
@@ -855,7 +868,7 @@ export const reassignComplain = async (req: Request, res: Response) => {
             resolvedAssignToRoleId
         );
 
-        await applyComplainAssignment({
+        const recipients = await applyComplainAssignment({
             complainId,
             complainDoc: existingComplain,
             assignment: {
@@ -872,6 +885,16 @@ export const reassignComplain = async (req: Request, res: Response) => {
             fromReviewStatus:
                 existingComplain.reviewStatus ?? ComplainReviewStatus.ESCALATED,
         });
+
+        for (const recipient of recipients) {
+            await sendComplainAssignmentNotification({
+                senderId: userId.toString(),
+                recipientId: recipient.id,
+                senderType: userType,
+                recipientType: recipient.type,
+                complainId: complainId.toString(),
+            });
+        }
 
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "complain.Complaint_reassigned_successfully");
     } catch (error: any) {
