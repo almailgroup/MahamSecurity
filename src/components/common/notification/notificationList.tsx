@@ -13,6 +13,7 @@ import { BellOff, Clock, Trash2 } from "lucide-react";
 import { useContext, useEffect, useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 import NotificationDescription from "../NotificationDescription";
 import { formatTime } from "../NotificationDropdown";
 import moment from "moment";
@@ -294,8 +295,11 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
                                                                 {notification.sender.name?.charAt(1).toUpperCase()}
                                                             </AvatarFallback>
                                                         </Avatar>
-                                                        <div className="flex flex-col gap-1.5">
-                                                            <p className="font-medium text-base">{notification.sender.name}</p>
+                                                        <div className="flex min-w-0 flex-col gap-1.5">
+                                                            <TableTruncatedCell
+                                                                value={notification.sender.name}
+                                                                className="font-medium text-base"
+                                                            />
                                                             <p className="line-clamp-1 text-secondary/80 dark:text-white/70">
                                                                 <NotificationDescription
                                                                     notification={notification}

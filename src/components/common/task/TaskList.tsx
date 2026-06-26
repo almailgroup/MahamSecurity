@@ -12,6 +12,10 @@ import Swal from "sweetalert2";
 import ImagePreviewModal from "../ImagePreviewModal";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
+import {
+    DATA_TABLE_TRUNCATABLE_CLASS,
+    TableTruncatedCell,
+} from "@/components/common/tables/TableTruncatedCell";
 import moment from "moment";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/hooks/useAuthStore";
@@ -228,8 +232,11 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 const guardStatus = data.guard?.isActive; // Get site status from nested site object
 
                 return (
-                    <div className="flex flex-col items-start gap-1">
-                        <span className="text-sm">{data.guard?.name || data.name}</span>
+                    <div className="flex min-w-0 flex-col items-start gap-1">
+                        <TableTruncatedCell
+                            value={data.guard?.name || data.name}
+                            className="text-sm"
+                        />
 
                         {guardStatus !== 1 && guardStatus !== undefined && (
                             <Badge variant="lightDanger" className="text-xs px-1.5 py-0.5">
@@ -252,6 +259,7 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
         {
             accessorKey: "title",
             header: t("task.title"),
+            cell: ({ row }) => <TableTruncatedCell value={row.original.title} />,
         },
         {
             accessorKey: "startDate",
@@ -363,6 +371,7 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     return (
         <>
             <DataTable
+                tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
                 // title={t("instruction.guard_type_list")}
                 columns={columns}
                 data={taskData?.data || []}

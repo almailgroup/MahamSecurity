@@ -5,6 +5,10 @@ import { getScheduledTask } from "@/actions/siteAction";
 import Loading from "../loader";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
+import {
+    DATA_TABLE_TRUNCATABLE_CLASS,
+    TableTruncatedCell,
+} from "@/components/common/tables/TableTruncatedCell";
 import { Badge } from "@/components/ui/badge";
 import { handleApiError } from "@/lib/validation";
 import moment from "moment";
@@ -78,10 +82,12 @@ const TaskTable = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
         {
             accessorKey: "task.title",
             header: t("task.task_title"),
+            cell: ({ row }) => <TableTruncatedCell value={row.original.task?.title} />,
         },
         {
             accessorKey: "guard.name",
             header: t("task.guard_name"),
+            cell: ({ row }) => <TableTruncatedCell value={row.original.guard?.name} />,
         },
         {
             accessorKey: "startDate",
@@ -114,6 +120,7 @@ const TaskTable = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     return (
         <>
             <DataTable
+                tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
                 title={t("task.task_list")}
                 columns={columns}
                 data={taskData || []}

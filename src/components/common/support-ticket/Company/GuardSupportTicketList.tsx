@@ -8,6 +8,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../../tables/DataTable";
+import {
+    DATA_TABLE_TRUNCATABLE_CLASS,
+    TableTruncatedCell,
+} from "@/components/common/tables/TableTruncatedCell";
 import { Badge } from "@/components/ui/badge";
 import { useRouter } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
@@ -102,6 +106,7 @@ const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
         {
             accessorKey: "userData.name",
             header: t("ticket.user_name"),
+            cell: ({ row }) => <TableTruncatedCell value={row.original.userData?.name} />,
         },
         {
             accessorKey: "subject",
@@ -120,7 +125,10 @@ const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
         {
             accessorKey: "assignedTo",
             header: t("ticket.assigned_to"),
-            cell: ({ row }) => getTicketAssignedToLabel(row.original, t("ticket.pending_approval")),
+            cell: ({ row }) => {
+                const label = getTicketAssignedToLabel(row.original, t("ticket.pending_approval"));
+                return <TableTruncatedCell value={label} />;
+            },
         },
         ...(isCompanyUser ? [{
             accessorKey: "reviewStatus",
@@ -243,6 +251,7 @@ const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
                 t={t}
             />
             <DataTable
+                tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
                 columns={columns}
                 data={listData || []}
                 searchKey="subject ticketNo"

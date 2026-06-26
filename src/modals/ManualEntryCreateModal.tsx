@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import TimeInput from "@/components/ui/TimeInput";
 import type { AttendanceData } from "@/components/common/attendance/AttendanceListItem";
+import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 import {
     applyManualEntry,
     createManualAttendanceTimes,
@@ -333,9 +334,11 @@ const ManualEntryCreateModal: FC<Props> = ({ open, close, editData, companyTimez
                     )}
 
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <div className="space-y-1.5">
+                        <div className="space-y-1.5 min-w-0">
                             <Label>{t("attendance.guard_name")}</Label>
-                            <Input value={editData?.guard?.name || "-"} readOnly />
+                            <div className="flex h-10 w-full min-w-0 items-center rounded-md border border-input bg-muted/30 px-3 py-2">
+                                <TableTruncatedCell value={editData?.guard?.name} />
+                            </div>
                         </div>
                         <div className="space-y-1.5">
                             <Label>{t("attendance.approval_shift_date")}</Label>
@@ -348,9 +351,11 @@ const ManualEntryCreateModal: FC<Props> = ({ open, close, editData, companyTimez
                                 readOnly
                             />
                         </div>
-                        <div className="space-y-1.5 sm:col-span-2">
+                        <div className="space-y-1.5 min-w-0 sm:col-span-2">
                             <Label>{t("attendance.schedule")}</Label>
-                            <Input value={scheduleName} readOnly />
+                            <div className="flex h-10 w-full min-w-0 items-center rounded-md border border-input bg-muted/30 px-3 py-2">
+                                <TableTruncatedCell value={scheduleName} />
+                            </div>
                         </div>
                     </div>
 

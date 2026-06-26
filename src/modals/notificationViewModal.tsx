@@ -11,6 +11,7 @@ import { normalizeAppLanguage } from "@/i18n/settings";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { NotificationType, UserType } from "@/actions/clientCommon";
 import { useParams } from "next/navigation";
+import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 
 const taskStatusMap: Record<number, string> = {
    1: "Pending",
@@ -83,12 +84,18 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
       return statusMap[normalized] || status || "-";
    };
 
+   const renderSenderRow = () => (
+      <div className="flex min-w-0">
+         <div className="text-sm font-medium w-1/2 shrink-0 pe-2 text-muted">{t("notification.sender")}</div>
+         <div className="w-1/2 min-w-0">
+            <TableTruncatedCell value={notificationData?.sender?.name} />
+         </div>
+      </div>
+   );
+
    const renderSOSContent = () => (
       <>
-         <div className="flex">
-            <div className="text-sm font-medium w-1/2 text-muted">{t("notification.sender")}</div>
-            <div className="w-1/2">{notificationData?.sender?.name ?? "-"}</div>
-         </div>
+         {renderSenderRow()}
          <div className="flex">
             <div className="text-sm font-medium w-1/2 text-muted">{t("notification.message")}</div>
             <div className="w-1/2">{notificationData?.message ?? "-"}</div>
@@ -126,10 +133,7 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
 
    const renderTaskScheduledContent = () => (
       <>
-         <div className="flex">
-            <div className="text-sm font-medium w-1/2 text-muted">{t("notification.sender")}</div>
-            <div className="w-1/2">{notificationData?.sender?.name ?? "-"}</div>
-         </div>
+         {renderSenderRow()}
          <div className="flex">
             <div className="text-sm font-medium w-1/2 text-muted">{t("notification.task_title")}</div>
             <div className="w-1/2">{notificationData?.scheduledTask?.task?.title ?? "-"}</div>
@@ -174,10 +178,7 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
 
    const renderTaskStatusUpdateContent = () => (
       <>
-         <div className="flex">
-            <div className="text-sm font-medium w-1/2 text-muted">{t("notification.sender")}</div>
-            <div className="w-1/2">{notificationData?.sender?.name ?? "-"}</div>
-         </div>
+         {renderSenderRow()}
          <div className="flex">
             <div className="text-sm font-medium w-1/2 text-muted">{t("notification.task_title")}</div>
             <div className="w-1/2">{notificationData?.scheduledTask?.task?.title ?? "-"}</div>
@@ -202,10 +203,7 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
 
    const renderLeaveAppliedContent = () => (
       <>
-         <div className="flex">
-            <div className="text-sm font-medium w-1/2 text-muted">{t("notification.sender")}</div>
-            <div className="w-1/2">{notificationData?.sender?.name ?? "-"}</div>
-         </div>
+         {renderSenderRow()}
          <div className="flex">
             <div className="text-sm font-medium w-1/2 text-muted">{t("notification.leave_type")}</div>
             <div className="w-1/2">{LeaveTypeMap[notificationData?.leaves?.leaveType] || "-"}</div>
@@ -243,10 +241,7 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
 
    const renderLeaveStatusUpdateContent = () => (
       <>
-         <div className="flex">
-            <div className="text-sm font-medium w-1/2 text-muted">{t("notification.sender")}</div>
-            <div className="w-1/2">{notificationData?.sender?.name ?? "-"}</div>
-         </div>
+         {renderSenderRow()}
 
          {notificationType === NotificationType.LEAVE_APPLIED_ON_BEHALF &&
             [UserType.SITES].includes(notificationData?.userType) && (
@@ -304,10 +299,7 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
 
    const renderSchedulingCreatedContent = () => (
       <>
-         <div className="flex">
-            <div className="text-sm font-medium w-1/2 text-muted">{t("notification.sender")}</div>
-            <div className="w-1/2">{notificationData?.sender?.name ?? "-"}</div>
-         </div>
+         {renderSenderRow()}
          <div className="flex">
             <div className="text-sm font-medium w-1/2 text-muted">{t("notification.message")}</div>
             <div className="w-1/2">{notificationData?.message ?? "-"}</div>
@@ -340,10 +332,7 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
 
    const renderComplainRaisedContent = () => (
       <>
-         <div className="flex">
-            <div className="text-sm font-medium w-1/2 text-muted">{t("notification.sender")}</div>
-            <div className="w-1/2">{notificationData?.sender?.name ?? "-"}</div>
-         </div>
+         {renderSenderRow()}
          <div className="flex">
             <div className="text-sm font-medium w-1/2 text-muted">{t("notification.complaint_subject")}</div>
             <div className="w-1/2">{notificationData?.complains?.subject ?? "-"}</div>
@@ -368,10 +357,7 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
 
       return (
          <>
-            <div className="flex">
-               <div className="text-sm font-medium w-1/2 text-muted">{t("notification.sender")}</div>
-               <div className="w-1/2">{notificationData?.sender?.name ?? "-"}</div>
-            </div>
+            {renderSenderRow()}
             <div className="flex">
                <div className="text-sm font-medium w-1/2 text-muted">{t("notification.complaint_subject")}</div>
                <div className="w-1/2">{notificationData?.complains?.subject ?? "-"}</div>
@@ -404,10 +390,7 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
                <div className="text-sm font-medium w-1/2 text-muted">{t("notification.ticket_number")}</div>
                <div className="w-1/2">{notificationData?.supportTicketDetails?.ticketNo ?? "-"}</div>
             </div>
-            <div className="flex">
-               <div className="text-sm font-medium w-1/2 text-muted">{t("notification.sender")}</div>
-               <div className="w-1/2">{notificationData?.sender?.name ?? "-"}</div>
-            </div>
+            {renderSenderRow()}
             <div className="flex">
                <div className="text-sm font-medium w-1/2 text-muted">{t("notification.subject")}</div>
                <div className="w-1/2">{notificationData?.supportTicketDetails?.subject ?? "-"}</div>
@@ -440,10 +423,7 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
                <div className="text-sm font-medium w-1/2 text-muted">{t("notification.ticket_number")}</div>
                <div className="w-1/2">{notificationData?.supportTicketDetails?.ticketNo ?? "-"}</div>
             </div>
-            <div className="flex">
-               <div className="text-sm font-medium w-1/2 text-muted">{t("notification.sender")}</div>
-               <div className="w-1/2">{notificationData?.sender?.name ?? "-"}</div>
-            </div>
+            {renderSenderRow()}
             <div className="flex">
                <div className="text-sm font-medium w-1/2 text-muted">{t("notification.subject")}</div>
                <div className="w-1/2">{notificationData?.supportTicketDetails?.subject ?? "-"}</div>
@@ -496,10 +476,7 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
 
    const renderAttendanceApprovalContent = () => (
       <>
-         <div className="flex">
-            <div className="text-sm font-medium w-1/2 text-muted">{t("notification.sender")}</div>
-            <div className="w-1/2">{notificationData?.sender?.name ?? "-"}</div>
-         </div>
+         {renderSenderRow()}
          <div className="flex">
             <div className="text-sm font-medium w-1/2 text-muted">{t("notification.message")}</div>
             <div className="w-1/2">
@@ -522,12 +499,7 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
                <div className="text-sm font-medium w-1/2 text-muted">{t("notification.message")}</div>
                <div className="w-1/2">{getProfileUpdateMessage() || "-"}</div>
             </div>
-            {notificationData?.sender?.name && (
-               <div className="flex">
-                  <div className="text-sm font-medium w-1/2 text-muted">{t("notification.sender")}</div>
-                  <div className="w-1/2">{notificationData?.sender?.name}</div>
-               </div>
-            )}
+            {notificationData?.sender?.name && renderSenderRow()}
             <div className="flex">
                <div className="text-sm font-medium w-1/2 text-muted">{t("notification.createdAt")}</div>
                <div className="w-1/2">
@@ -541,12 +513,7 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
 
    const renderGenericNotificationContent = () => (
       <>
-         {notificationData?.sender?.name && (
-            <div className="flex">
-               <div className="text-sm font-medium w-1/2 text-muted">{t("notification.sender")}</div>
-               <div className="w-1/2">{notificationData.sender.name}</div>
-            </div>
-         )}
+         {notificationData?.sender?.name && renderSenderRow()}
          <div className="flex">
             <div className="text-sm font-medium w-1/2 text-muted">{t("notification.message")}</div>
             <div className="w-1/2">{notificationData?.message ?? "-"}</div>
@@ -564,23 +531,23 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
    const renderIncidentReportContent = () => {
       const report = getIncidentReportData() || {};
       const title = report.title || report.subject || "-";
-      const guardName = report.guard?.name || report.user?.name || "-";
 
       return (
          <>
-            <div className="flex">
-               <div className="text-sm font-medium w-1/2 text-muted">{t("notification.sender")}</div>
-               <div className="w-1/2">{notificationData?.sender?.name ?? "-"}</div>
-            </div>
+            {renderSenderRow()}
             {report.site?.name && (
-               <div className="flex">
-                  <div className="text-sm font-medium w-1/2 text-muted">{t("site.site_name")}</div>
-                  <div className="w-1/2">{report.site.name}</div>
+               <div className="flex min-w-0">
+                  <div className="text-sm font-medium w-1/2 shrink-0 pe-2 text-muted">{t("site.site_name")}</div>
+                  <div className="w-1/2 min-w-0">
+                     <TableTruncatedCell value={report.site.name} />
+                  </div>
                </div>
             )}
-            <div className="flex">
-               <div className="text-sm font-medium w-1/2 text-muted">{t("guard_module.guard_name")}</div>
-               <div className="w-1/2">{guardName}</div>
+            <div className="flex min-w-0">
+               <div className="text-sm font-medium w-1/2 shrink-0 pe-2 text-muted">{t("guard_module.guard_name")}</div>
+               <div className="w-1/2 min-w-0">
+                  <TableTruncatedCell value={report.guard?.name || report.user?.name} />
+               </div>
             </div>
             <div className="flex">
                <div className="text-sm font-medium w-1/2 text-muted">{t("incident_report.title")}</div>
@@ -771,7 +738,7 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
                   {getModalTitle()}
                </DialogTitle></DialogHeader>
             <div className="dialog-body">
-               <div className="space-y-4 px-6 py-4">{renderContent()}</div>
+               <div className="space-y-4 px-6 py-4 min-w-0 overflow-hidden">{renderContent()}</div>
             </div>
          </DialogContent>
       </Dialog>

@@ -12,6 +12,7 @@ import Loading2 from "@/components/common/loader2";
 import { toast } from "react-toastify";
 import Swal from "sweetalert2";
 import { bulkMonthlySummary, releaseSalaryInBulk, sendPayslipByEmail, updateSalary } from "@/actions/payrollAction";
+import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 import { getGuardTypeList } from "@/actions/authAction";
 import { Loader, X } from "lucide-react";
 import { SearchInput } from "@/components/ui/search-input";
@@ -600,8 +601,12 @@ const ProcessPayrollModal: React.FC<ProcessPayrollModalProps> = ({
                                                                ) : null}
                                                             </TD>
                                                          )}
-                                                         <TD>{guard?.guard?.name}</TD>
-                                                         <TD>{guard?.guard?.email}</TD>
+                                                         <TD className="max-w-0 align-top">
+                                                            <TableTruncatedCell value={guard?.guard?.name} />
+                                                         </TD>
+                                                         <TD className="max-w-0 align-top">
+                                                            <TableTruncatedCell value={guard?.guard?.email} />
+                                                         </TD>
                                                          <TD>
                                                             {guard?.guard?.guardDetails?.guardType?.title || "-"}
                                                          </TD>

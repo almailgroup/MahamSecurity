@@ -17,6 +17,10 @@ import { getLeavePoliciesApi } from "@/actions/companyLeavePolicyAction";
 import Loading from "../loader";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
+import {
+    DATA_TABLE_TRUNCATABLE_CLASS,
+    TableTruncatedCell,
+} from "@/components/common/tables/TableTruncatedCell";
 import { handleApiError } from "@/lib/validation";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
@@ -129,7 +133,7 @@ const LeaveList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
         {
             accessorKey: "policyName",
             header: t("leavePolicy1.policy_name"),
-            cell: ({ row }) => <div>{row.original.policyName}</div>,
+            cell: ({ row }) => <TableTruncatedCell value={row.original.policyName} />,
         },
         {
             accessorKey: "leaveYearType",
@@ -175,6 +179,7 @@ const LeaveList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
 
     return (
         <DataTable
+            tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
             columns={columns}
             data={policyData || []}
             totalCount={total}
