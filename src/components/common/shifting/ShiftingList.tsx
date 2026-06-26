@@ -9,6 +9,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import Swal from "sweetalert2";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
+import {
+    DATA_TABLE_TRUNCATABLE_CLASS,
+    TableTruncatedCell,
+} from "@/components/common/tables/TableTruncatedCell";
 import { Badge } from "@/components/ui/badge";
 import { handleApiError } from "@/lib/validation";
 import { deleteShifting, shiftingList, updateShiftingStatus } from "@/actions/shiftingAction";
@@ -199,11 +203,14 @@ const ShiftList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
             header: t("site.site_name"),
             cell: ({ row }) => {
                 const data: any = row.original;
-                const siteStatus = data.site?.isActive; // Get site status from nested site object
+                const siteStatus = data.site?.isActive;
 
                 return (
-                    <div className="flex flex-col items-start gap-1">
-                        <span className="text-sm">{data.site?.name || data.name}</span>
+                    <div className="flex min-w-0 flex-col items-start gap-1">
+                        <TableTruncatedCell
+                            value={data.site?.name || data.name}
+                            className="text-sm"
+                        />
                         {siteStatus !== 1 && siteStatus !== undefined && (
                             <Badge variant="lightDanger" className="text-xs px-1.5 py-0.5">
                                 {t("common.inactived")}
@@ -216,6 +223,7 @@ const ShiftList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
         {
             accessorKey: "shiftName",
             header: t("shifting.shift_name"),
+            cell: ({ row }) => <TableTruncatedCell value={row.original.shiftName} className="text-sm" />,
         },
         {
             accessorKey: "startTime",
@@ -327,6 +335,7 @@ const ShiftList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
     return (
         <>
             <DataTable
+                tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
                 columns={columns}
                 data={listData || []}
                 searchKey="shiftName site.name"

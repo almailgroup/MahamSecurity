@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/common/tables/DataTable";
+import { DATA_TABLE_TRUNCATABLE_CLASS } from "@/components/common/tables/TableTruncatedCell";
 import Loading from "@/components/common/loader";
 import GuardAvailabilityFilters from "@/components/common/guard-availability/GuardAvailabilityFilters";
 import { useGuardAvailabilityQuery } from "@/hooks/useGuardAvailabilityQuery";
@@ -80,6 +81,7 @@ const GuardAvailabilityList = ({ t, lng }: GuardAvailabilityListProps) => {
         <DataTable
             columns={columns}
             data={labeledRows}
+            tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
             totalCount={total}
             currentPage={currentPage}
             limit={limit}

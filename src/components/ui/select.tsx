@@ -218,7 +218,7 @@ const SelectContent = React.forwardRef<
                      className={cn(
                         "p-1",
                         position === "popper" &&
-                           "h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)]"
+                           "h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)] max-w-[var(--radix-select-trigger-width)]"
                      )}
                   >
                      {children}
@@ -288,15 +288,18 @@ const SelectItem = React.forwardRef<
       <SelectPrimitive.Item
          ref={ref}
          value={value}
+         title={itemText.trim() || undefined}
          className={cn(
-            "relative flex w-full cursor-default select-none items-center rounded-sm py-1.5 pl-3 pr-2 text-sm outline-none focus:outline-none focus-visible:outline-none focus:bg-primary/20 data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+            "relative flex w-full min-w-0 cursor-default select-none items-center overflow-hidden rounded-sm py-1.5 pl-3 pr-2 text-sm outline-none focus:outline-none focus-visible:outline-none focus:bg-primary/20 data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
             className,
             "rtl:flex-row-reverse"
          )}
          style={isHidden ? { display: "none" } : undefined}
          {...props}
       >
-         <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
+         <SelectPrimitive.ItemText className="block min-w-0 truncate">
+            {children}
+         </SelectPrimitive.ItemText>
       </SelectPrimitive.Item>
    );
 });

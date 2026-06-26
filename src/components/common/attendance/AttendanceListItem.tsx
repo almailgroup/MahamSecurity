@@ -8,6 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import moment from "moment-timezone";
 import { formatAttendanceCheckInOutDateTime, formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 import { isCompanyDateToday } from "@/lib/schedulingDateHelper";
 import { formatMinutesAsHoursAndMinutes, localizeFormattedDateDigits } from "@/utils/numeralUtils";
 import MapViewModal from "@/modals/LeaveMapViewModal";
@@ -22,6 +23,7 @@ import { useQueryClient } from "react-query";
 import {
   AttendanceApprovalStatus,
   AttendanceRejectionActionType,
+  DailyAttendanceStatus,
   ManualEntryActionType,
   ManualEntryRequestStatus,
   ManualEntrySource,
@@ -459,6 +461,62 @@ const renderDayFinalActionChip = (
   return renderRecordApprovalBadge(finalBadge, "final", t);
 };
 
+const BADGE_STATUSES = new Set([
+  DailyAttendanceStatus.ABSENT,
+  DailyAttendanceStatus.LEAVE,
+  DailyAttendanceStatus.HOLIDAY,
+  DailyAttendanceStatus.CMP_NOT_AVAILABLE,
+]);
+
+/** Prefer explicit day status; align with dashboard absent/on-leave counts. */
+function resolveAttendanceBadgeStatus(
+  data: AttendanceData,
+  timezone?: string
+): number | null {
+  const { status, autoAttendanceStatus, attendances } = data;
+  const hasSessions = (attendances?.length ?? 0) > 0;
+
+  if (status === DailyAttendanceStatus.PRESENT) {
+    return null;
+  }
+  if (status === DailyAttendanceStatus.ABSENT) {
+    if (hasSessions) {
+      return null;
+    }
+    return DailyAttendanceStatus.ABSENT;
+  }
+  if (status === DailyAttendanceStatus.LEAVE) {
+    return DailyAttendanceStatus.LEAVE;
+  }
+  if (status === DailyAttendanceStatus.HOLIDAY) {
+    return DailyAttendanceStatus.HOLIDAY;
+  }
+  if (
+    status === DailyAttendanceStatus.CMP_NOT_AVAILABLE ||
+    autoAttendanceStatus === DailyAttendanceStatus.CMP_NOT_AVAILABLE
+  ) {
+    return DailyAttendanceStatus.CMP_NOT_AVAILABLE;
+  }
+  if (status === DailyAttendanceStatus.SCHEDULED && !hasSessions) {
+    const startTime = data.shifting?.startTime;
+    const tz = timezone || moment.tz.guess();
+    if (!startTime) {
+      return DailyAttendanceStatus.ABSENT;
+    }
+    const [hh, mm] = startTime.split(":").map(Number);
+    const shiftStart = moment.tz(data.date, tz).startOf("day").hour(hh).minute(mm).second(0);
+    if (moment.tz(tz).isSameOrAfter(shiftStart)) {
+      return DailyAttendanceStatus.ABSENT;
+    }
+    return null;
+  }
+  if (BADGE_STATUSES.has(autoAttendanceStatus) && status !== DailyAttendanceStatus.SCHEDULED) {
+    return autoAttendanceStatus;
+  }
+
+  return null;
+}
+
 const AttendanceDayBadges = ({
   attendanceData,
   t,
@@ -876,8 +934,8 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
       <div className="bg-gray-100 dark:bg-card p-2 rounded-t-lg space-y-2">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold truncate">{attendanceData?.site?.name}</p>
-            <p className="text-sm truncate">{attendanceData?.guard?.name}</p>
+            <TableTruncatedCell value={attendanceData?.site?.name} className="text-sm font-semibold" />
+            <TableTruncatedCell value={attendanceData?.guard?.name} className="text-sm" />
           </div>
           {canAddManualEntry && attendanceData?.schedule && (
             <Button
@@ -1103,7 +1161,9 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
     );
   };
 
-  const statusInfo = getStatusInfo(attendanceData.autoAttendanceStatus);
+  const attendanceTimezone = adminData?.attendanceTimezone;
+  const badgeStatus = resolveAttendanceBadgeStatus(attendanceData, attendanceTimezone);
+  const statusInfo = badgeStatus != null ? getStatusInfo(badgeStatus) : null;
   const effectiveHours = formatMinutesAsHoursAndMinutes(attendanceData.effectiveMinutes, lng);
   const grossHours = formatMinutesAsHoursAndMinutes(attendanceData.grossMinutes, lng);
   const pendingApprovalCount = collectDayPendingReviewCount(attendanceData, adminData?.userType);
@@ -1235,7 +1295,7 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
                 moment.locale()
               )}
             </span>
-            {[2, 3, 4, 5].includes(attendanceData?.autoAttendanceStatus) && (
+            {badgeStatus !== null && BADGE_STATUSES.has(badgeStatus) && statusInfo && (
               <span className={`shrink-0 px-2 py-[2px] rounded text-[11px] font-semibold border ${statusInfo.color}`}>
                 {statusInfo.label}
               </span>
@@ -1245,22 +1305,12 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
 
         {/* Guard Name */}
         <div className="min-w-0 px-3.5 py-3 flex items-center overflow-hidden">
-          <span
-            className="block w-full truncate text-[13px] font-medium"
-            title={attendanceData?.guard?.name || undefined}
-          >
-            {attendanceData?.guard?.name ?? "-"}
-          </span>
+          <TableTruncatedCell value={attendanceData?.guard?.name} className="text-[13px] font-medium" />
         </div>
 
         {/* Site Name */}
         <div className="min-w-0 px-3.5 py-3 flex items-center overflow-hidden">
-          <span
-            className="block w-full truncate text-[13px] font-medium"
-            title={attendanceData?.site?.name || undefined}
-          >
-            {attendanceData?.site?.name ?? "-"}
-          </span>
+          <TableTruncatedCell value={attendanceData?.site?.name} className="text-[13px] font-medium" />
         </div>
 
         {attendanceData?.autoAttendanceStatus === 5 ? (

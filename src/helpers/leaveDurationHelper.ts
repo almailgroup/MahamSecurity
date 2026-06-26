@@ -1,5 +1,3 @@
-import { formatDateInTimezone } from "@/helpers/timezoneHelper";
-
 export enum LeaveDurationType {
     FIRST_HALF = 1,
     SECOND_HALF = 2,
@@ -28,31 +26,4 @@ export function getLeaveDurationSummary(
     const labels = mappedLabels.filter((label, index) => mappedLabels.indexOf(label) === index);
 
     return labels.length ? labels.join(", ") : "-";
-}
-
-export function formatLeaveDateWithDuration(
-    date: string | undefined,
-    durationType: number | undefined,
-    timezone: string,
-    t: (key: string, options?: Record<string, unknown>) => string
-): string {
-    if (!date) return "-";
-
-    const formattedDate = formatDateInTimezone(date, timezone, "DD MMM YYYY");
-    const durationLabel = getLeaveDurationLabel(durationType, t);
-
-    if (durationLabel === "-") return formattedDate;
-    return `${formattedDate} (${durationLabel})`;
-}
-
-export function formatLeaveDatesList(
-    leaveDates: LeaveDateEntry[] | undefined,
-    timezone: string,
-    t: (key: string, options?: Record<string, unknown>) => string
-): string {
-    if (!leaveDates?.length) return "-";
-
-    return leaveDates
-        .map((entry) => formatLeaveDateWithDuration(entry.date, entry.durationType, timezone, t))
-        .join(", ");
 }

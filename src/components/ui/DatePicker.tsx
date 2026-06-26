@@ -8,6 +8,7 @@ import { useTranslation } from "@/i18n/client";
 import { useParams } from "next/navigation";
 import { arSA, enUS } from "date-fns/locale";
 import { useEffect, useMemo, useRef } from "react";
+import { createPortal } from "react-dom";
 import { localizeDigitString } from "@/utils/numeralUtils";
 import { getTimezoneTodayLocalDate, normalizePickerCalendarDate, toValidDateOrNull } from "@/helpers/timezoneHelper";
 import { cn } from "@/lib/utils";
@@ -95,6 +96,14 @@ const DatePickerRage = ({
       placeholderText ??
       (isRange ? t("common.select_date_range") : t("common.select_date"));
    const resolvedMaxDate = noMaxDate ? undefined : currentDate;
+   const popperProps = {
+      popperClassName: "react-datepicker-popper-elevated",
+      popperPlacement: "bottom-start" as const,
+      popperContainer: ({ children }: { children?: React.ReactNode }) =>
+         typeof document !== "undefined"
+            ? createPortal(children, document.body)
+            : children,
+   };
 
    return (
       <Col className={cn("w-full relative", className)}>
@@ -115,6 +124,7 @@ const DatePickerRage = ({
                customInput={<Input className={inputClassName ?? "h-10 w-full text-sm px-4"} />}
                maxDate={resolvedMaxDate}
                highlightDates={highlightDates}
+               {...popperProps}
             />
          ) : (
             <ReactDatePicker
@@ -130,6 +140,7 @@ const DatePickerRage = ({
                customInput={<Input className={inputClassName ?? "h-10 w-full text-sm px-4 pe-10"} />}
                maxDate={resolvedMaxDate}
                highlightDates={highlightDates}
+               {...popperProps}
             />
          )}
          {!isRange && (

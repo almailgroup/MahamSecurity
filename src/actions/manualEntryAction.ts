@@ -4,6 +4,12 @@ import { ADMIN_API_URL } from "@/security/axios";
 import { createAxiosPrivate } from "@/security/useAxios";
 import type { DataResponse } from "@/actions/attendanceAction";
 
+export interface ManualEntryActionByUser {
+    _id?: string;
+    name?: string;
+    userType?: number;
+}
+
 export interface ManualEntryRequestPayload {
     _id: string;
     guardId: string;
@@ -23,11 +29,15 @@ export interface ManualEntryRequestPayload {
     source: number;
     requestedBy: string;
     requestedByUserType: number;
+    requestedByUser?: ManualEntryActionByUser | null;
     appliedBy?: string | null;
+    appliedByUser?: ManualEntryActionByUser | null;
     appliedAt?: string | null;
     rejectedBy?: string | null;
+    rejectedByUser?: ManualEntryActionByUser | null;
     rejectedAt?: string | null;
     rejectionReason?: string | null;
+    displayStatus?: number | null;
     attendanceId?: string | null;
     targetAttendance?: {
         checkIn?: string | null;

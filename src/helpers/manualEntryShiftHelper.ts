@@ -338,8 +338,6 @@ type PendingManualEntryRequest = {
     requestedByName?: string | null;
 };
 
-export type PendingManualEntryRequestRef = PendingManualEntryRequest;
-
 export function getPendingManualEntryRequests(
     data?: {
         pendingManualEntryRequests?: PendingManualEntryRequest[] | null;
@@ -354,22 +352,6 @@ export function getPendingManualEntryRequests(
         return [data.pendingManualEntryRequest];
     }
     return [];
-}
-
-/** Latest pending request for the day (sorted newest first in list API). */
-export function getLatestPendingManualEntryRequest(
-    data?: Parameters<typeof getPendingManualEntryRequests>[0]
-): PendingManualEntryRequest | null {
-    const requests = getPendingManualEntryRequests(data);
-    return requests[0] ?? null;
-}
-
-export function getLatestPendingManualEntryActionType(
-    data?: Parameters<typeof getPendingManualEntryRequests>[0]
-): number | null | undefined {
-    const latest = getLatestPendingManualEntryRequest(data);
-    if (latest?.actionType != null) return latest.actionType;
-    return data?.latestPendingManualEntryActionType ?? null;
 }
 
 function buildPendingManualEntryMoment(

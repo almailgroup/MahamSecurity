@@ -1,8 +1,6 @@
 "use client";
-import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from "@headlessui/react";
 import clsx from "clsx";
-import { CheckIcon, ChevronDownIcon } from "lucide-react";
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, useRef } from "react";
 import AttendanceListItem, { AttendanceData } from "./AttendanceListItem";
 import { ATTENDANCE_LIST_GRID_CLASS } from "./attendanceListLayout";
 import { Button } from "@/components/ui/button";
@@ -14,14 +12,28 @@ import Loading2 from "../loader2";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { sitesList } from "@/actions/siteAction";
 import { getGuardList, getProfile } from "@/actions/authAction";
-import { UserType } from "@/actions/clientCommon";
+import { DailyAttendanceStatus, UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import moment from "moment";
 import { formatYear } from "@/utils/numeralUtils";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { useSearchParams } from "next/navigation";
+import DatePickerRange from "@/components/ui/DatePicker";
+
+const ATTENDANCE_STATUS_FILTER_VALUES = [
+  String(DailyAttendanceStatus.ABSENT),
+  String(DailyAttendanceStatus.LEAVE),
+] as const;
+
+const CHECK_IN_TIMING_FILTER_VALUES = ["onTime", "late"] as const;
 
 const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
+  const searchParams = useSearchParams();
+  const statusFromUrl = searchParams?.get("status")?.trim();
+  const checkInTimingFromUrl = searchParams?.get("checkInTiming")?.trim();
+  const todayFromUrl = searchParams?.get("today") === "1";
+
   // All months in descending order (Dec to Jan)
   const allMonthList = [
     { id: 12, name: t("month.dec") },
@@ -44,10 +56,47 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
   const [total, setTotal] = useState(0);
   const [siteId, setSiteId] = useState<string>("");
   const [guardId, setGuardId] = useState<string>("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [checkInTimingFilter, setCheckInTimingFilter] = useState("");
+  const [todayOnly, setTodayOnly] = useState(false);
+  const urlFiltersApplied = useRef(false);
   const useStore = useAuthStore();
   const { adminData } = useStore();
   const { permissions } = permissionProvider();
   const companyTimezone = adminData?.attendanceTimezone;
+
+  useEffect(() => {
+    if (urlFiltersApplied.current) return;
+    if (!statusFromUrl && !todayFromUrl && !checkInTimingFromUrl) return;
+
+    urlFiltersApplied.current = true;
+    if (
+      statusFromUrl &&
+      ATTENDANCE_STATUS_FILTER_VALUES.includes(
+        statusFromUrl as (typeof ATTENDANCE_STATUS_FILTER_VALUES)[number]
+      )
+    ) {
+      setStatusFilter(statusFromUrl);
+    }
+    if (
+      checkInTimingFromUrl &&
+      CHECK_IN_TIMING_FILTER_VALUES.includes(
+        checkInTimingFromUrl as (typeof CHECK_IN_TIMING_FILTER_VALUES)[number]
+      )
+    ) {
+      setCheckInTimingFilter(checkInTimingFromUrl);
+    }
+    if (todayFromUrl) {
+      setTodayOnly(true);
+      setFilterMode("range");
+      const today = companyTimezone
+        ? formatDateInTimezone(new Date(), companyTimezone, "YYYY-MM-DD")
+        : new Date().toISOString().split("T")[0];
+      const todayDate = new Date(`${today}T12:00:00`);
+      setRangeStartDate(todayDate);
+      setRangeEndDate(todayDate);
+    }
+  }, [statusFromUrl, checkInTimingFromUrl, todayFromUrl, companyTimezone]);
 
   const [startYear, setStartYear] = useState<number | null>(null);
   const [startMonthIndex, setStartMonthIndex] = useState(""); // createdAt month (0-indexed)
@@ -60,9 +109,11 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
   }, [startYear]);
 
   // Filter states
-  const [filterMode, setFilterMode] = useState<"30days" | "monthly">("30days");
+  const [filterMode, setFilterMode] = useState<"30days" | "monthly" | "range">("30days");
   const [selectedMonth, setSelectedMonth] = useState<number | null>(null);
   const [selectYear, setSelectYear] = useState(new Date().getFullYear().toString());
+  const [rangeStartDate, setRangeStartDate] = useState<Date | null>(null);
+  const [rangeEndDate, setRangeEndDate] = useState<Date | null>(null);
 
   const isCurrentYear = Number.parseInt(selectYear) === currentYear;
 
@@ -122,7 +173,46 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
   // Reset pagination when filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [filterMode, selectedMonth, selectYear, siteId, guardId]);
+  }, [filterMode, selectedMonth, selectYear, siteId, guardId, statusFilter, checkInTimingFilter, todayOnly, rangeStartDate, rangeEndDate]);
+
+  const resetFilterModeAfterRangeClear = () => {
+    setTodayOnly(false);
+    if (isCurrentYear) {
+      setFilterMode("30days");
+      setSelectedMonth(null);
+    } else {
+      setFilterMode("monthly");
+      setSelectedMonth((prev) => prev ?? monthList[0]?.id ?? null);
+    }
+    setCurrentPage(1);
+  };
+
+  const handleRangeStartDate = (date: Date | null) => {
+    setRangeStartDate(date);
+    if (date) {
+      setFilterMode("range");
+      setTodayOnly(false);
+      setSelectedMonth(null);
+      setCurrentPage(1);
+    }
+  };
+
+  const handleRangeEndDate = (date: Date | null) => {
+    setRangeEndDate(date);
+    if (date) {
+      setFilterMode("range");
+      setTodayOnly(false);
+      setSelectedMonth(null);
+      setCurrentPage(1);
+    }
+  };
+
+  // When date range is cleared, restore default period filter (30 days / monthly)
+  useEffect(() => {
+    if (filterMode !== "range") return;
+    if (rangeStartDate || rangeEndDate) return;
+    resetFilterModeAfterRangeClear();
+  }, [filterMode, rangeStartDate, rangeEndDate, isCurrentYear, monthList]);
 
   // Reset selected month when year changes if the month is not available in the new year
   useEffect(() => {
@@ -176,6 +266,29 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
   // Calculate date range based on filter mode
   // API dates are sent in UTC; display is handled separately in IST
   const getDateRange = () => {
+    if (todayOnly) {
+      const today = companyTimezone
+        ? formatDateInTimezone(new Date(), companyTimezone, "YYYY-MM-DD")
+        : moment().format("YYYY-MM-DD");
+      return { startDate: today, endDate: today };
+    }
+
+    if (filterMode === "range") {
+      if (rangeStartDate && rangeEndDate) {
+        if (companyTimezone) {
+          return {
+            startDate: formatDateInTimezone(rangeStartDate, companyTimezone, "YYYY-MM-DD"),
+            endDate: formatDateInTimezone(rangeEndDate, companyTimezone, "YYYY-MM-DD"),
+          };
+        }
+        return {
+          startDate: moment(rangeStartDate).format("YYYY-MM-DD"),
+          endDate: moment(rangeEndDate).format("YYYY-MM-DD"),
+        };
+      }
+      return { startDate: "", endDate: "" };
+    }
+
     const now = new Date();
 
     if (filterMode === "30days" && isCurrentYear) {
@@ -219,8 +332,12 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
         selectYear,
         startDate,
         endDate,
+        statusFilter,
+        checkInTimingFilter,
+        rangeStartDate,
+        rangeEndDate,
       ],
-      [currentPage, limit, searchText, siteId, guardId, filterMode, selectedMonth, selectYear, startDate, endDate]
+      [currentPage, limit, searchText, siteId, guardId, filterMode, selectedMonth, selectYear, startDate, endDate, statusFilter, checkInTimingFilter, todayOnly, rangeStartDate, rangeEndDate]
     ),
     async () => {
       const response = await attendanceListApi({
@@ -231,6 +348,8 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
         guardId: guardId,
         fromDate: startDate,
         toDate: endDate,
+        status: statusFilter === "all" ? undefined : statusFilter,
+        checkInTiming: checkInTimingFilter || undefined,
       });
       if (response?.status == 2) {
         handleApiError(response);
@@ -245,6 +364,9 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
   );
 
   const handleMonthClick = (monthId: number) => {
+    setRangeStartDate(null);
+    setRangeEndDate(null);
+    setTodayOnly(false);
     if (selectedMonth === monthId && filterMode === "monthly") {
       // If clicking the same month and current year, switch back to 30 days
       if (isCurrentYear) {
@@ -260,6 +382,9 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
 
   const handle30DaysClick = () => {
     if (isCurrentYear) {
+      setRangeStartDate(null);
+      setRangeEndDate(null);
+      setTodayOnly(false);
       setFilterMode("30days");
       setSelectedMonth(null);
       setSelectYear(new Date().getFullYear().toString()); // Always set to current year
@@ -326,144 +451,175 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
     );
   };
 
+  const filterSelectTriggerClass =
+    "input-class text-muted h-9 w-[140px] text-sm shrink-0 rounded-lg border border-border";
+
+  const periodButtonClass = (active: boolean) =>
+    clsx(
+      "h-9 shrink-0 rounded-lg border px-2.5 text-sm font-medium shadow-none transition-colors whitespace-nowrap",
+      active
+        ? "border-primary bg-primary text-white hover:bg-primary/90"
+        : "border-border bg-transparent text-muted-foreground hover:bg-muted/50 dark:hover:bg-white/5"
+    );
+
+  const statusFilterOptions = [
+    { value: "all", label: t("common.all") },
+    { value: "onTime", label: t("dashboard.on_time_guards") },
+    { value: "late", label: t("dashboard.late_checkins") },
+    { value: String(DailyAttendanceStatus.ABSENT), label: t("attendance.filter_status.absent") },
+    { value: String(DailyAttendanceStatus.LEAVE), label: t("attendance.filter_status.leave") },
+  ];
+
+  const attendanceFilterValue =
+    checkInTimingFilter || (statusFilter === "all" ? "all" : statusFilter);
+
+  const handleAttendanceFilterChange = (value: string) => {
+    if (value === "all") {
+      setStatusFilter("all");
+      setCheckInTimingFilter("");
+    } else if (value === "onTime" || value === "late") {
+      setStatusFilter("all");
+      setCheckInTimingFilter(value);
+    } else {
+      setStatusFilter(value);
+      setCheckInTimingFilter("");
+    }
+    setCurrentPage(1);
+  };
+
   return (
     <Card className="border-solid shadow-sm">
       <div className="flex flex-col h-full">
         <CardContent className="p-0">
           {/* Filter Section */}
-          <div className="bg-white p-4 border-b dark:border-border dark:bg-card">
-            <div className="flex items-start justify-between xxl:flex-row flex-col-reverse gap-2">
-              <div className="flex items-center gap-2">
-                 {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("guard_list")) && (
+          <div className="bg-white p-4 border-b dark:border-border dark:bg-card overflow-visible">
+            <div className="overflow-x-auto overflow-y-visible">
+            <div className="flex w-full min-w-max items-center justify-between gap-4">
+              <div className="flex items-center gap-2 shrink-0">
+              {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("guard_list")) && (
+                <Select
+                  value={guardId || "all"}
+                  onValueChange={(value) => {
+                    setGuardId(value === "all" ? "" : value);
+                    setCurrentPage(1);
+                  }}
+                >
+                  <SelectTrigger className={filterSelectTriggerClass}>
+                    <SelectValue placeholder={t("scheduling.select_guard")} />
+                  </SelectTrigger>
+                  <SelectContent
+                    showSearch={true}
+                    searchPlaceholder={t("guard_module.search_employee") || "Search employee..."}
+                  >
+                    <SelectGroup>
+                      <SelectItem value="all">{t("attendance.all_guards") || "All"}</SelectItem>
+                      {(guardData || []).map((guard: any) => (
+                        <SelectItem key={guard._id} value={guard._id}>
+                          {guard.name}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              )}
+
+              {adminData?.userType !== UserType.SITES &&
+                (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")) && (
                   <Select
-                    value={guardId}
+                    value={siteId || "all"}
                     onValueChange={(value) => {
-                      setGuardId(value === "all" ? "" : value);
+                      setSiteId(value === "all" ? "" : value);
                       setCurrentPage(1);
                     }}
                   >
-                    <SelectTrigger className="input-class text-muted w-[150px] h-9 text-sm">
-                      <SelectValue placeholder={t("scheduling.select_guard")} />
+                    <SelectTrigger className={filterSelectTriggerClass}>
+                      <SelectValue placeholder={t("shifting.select_site")} />
                     </SelectTrigger>
-                    <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_employee") || "Search employee..."}>
+                    <SelectContent
+                      showSearch={true}
+                      searchPlaceholder={t("guard_module.search_site") || "Search site..."}
+                    >
                       <SelectGroup>
-                        <SelectItem value="all">{t("attendance.all_guards") || "All"}</SelectItem>
-                        {(guardData || []).map((guard: any) => (
-                          <SelectItem key={guard._id} value={guard._id}>
-                            {guard.name}
+                        <SelectItem value="all">{t("attendance.all_sites") || "All"}</SelectItem>
+                        {(siteData || []).map((site: any) => (
+                          <SelectItem key={site._id} value={site._id}>
+                            {site.name}
                           </SelectItem>
                         ))}
                       </SelectGroup>
                     </SelectContent>
                   </Select>
                 )}
-                {adminData?.userType !== UserType.SITES &&
-                  (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")) && (
-                    <Select
-                      value={siteId}
-                      onValueChange={(value) => {
-                        setSiteId(value === "all" ? "" : value);
-                        setCurrentPage(1);
-                      }}
-                    >
-                      <SelectTrigger className="input-class text-muted w-[150px] h-9 text-sm">
-                        <SelectValue placeholder={t("shifting.select_site")} />
-                      </SelectTrigger>
-                      <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_site") || "Search site..."}>
-                        <SelectGroup>
-                          <SelectItem value="all">{t("attendance.all_sites") || "All"}</SelectItem>
-                          {(siteData || []).map((site: any) => (
-                            <SelectItem key={site._id} value={site._id}>
-                              {site.name}
-                            </SelectItem>
-                          ))}
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                  )}
+
+              <Select value={attendanceFilterValue} onValueChange={handleAttendanceFilterChange}>
+                <SelectTrigger className={clsx(filterSelectTriggerClass, "w-[160px]")}>
+                  <SelectValue placeholder={t("attendance.attendance_status")} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {statusFilterOptions.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+
+              <div className="w-[220px] shrink-0 [&_input]:h-9 [&_input]:rounded-lg [&_input]:border [&_input]:border-border">
+                <DatePickerRange
+                  className="!px-0"
+                  noMaxDate={true}
+                  startDate={rangeStartDate}
+                  endDate={rangeEndDate}
+                  setStartDate={handleRangeStartDate}
+                  setEndDate={handleRangeEndDate}
+                  timezone={companyTimezone}
+                />
               </div>
 
-              <div className="md:flex items-end gap-2">
-                {/* Create Attendance */}
-                {/* <Button
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0 ms-auto">
+              {isCurrentYear && (
+                <Button
+                  type="button"
                   size="sm"
-                  className="text-white hover:text-white shadow-none bg-primary"
-                  onClick={() => handleCreateAttendanceData(attendanceList)}
+                  className={periodButtonClass(filterMode === "30days")}
+                  onClick={handle30DaysClick}
                 >
-                  {t("attendance.create_attendance")}
-                </Button> */}
-                {/* 30 Days Button - Only show when current year is selected */}
+                  {t("attendance.30_days")}
+                </Button>
+              )}
 
-                {/* Month Buttons */}
-                <div className="flex items-center gap-1 flex-wrap xxl:justify-end">
-                  {isCurrentYear && (
-                    <Button
-                      size="sm"
-                      className={clsx(
-                        "shadow-none transition-colors",
-                        filterMode === "30days" 
-                          ? "bg-primary text-white hover:bg-primary/90 border border-primary" 
-                          : "bg-transparent border border-gray-200 dark:border-border text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5"
-                      )}
-                      onClick={handle30DaysClick}
-                    >
-                      {t("attendance.30_days")}
-                    </Button>
-                  )}
+              {monthList.map((month) => (
+                <Button
+                  type="button"
+                  size="sm"
+                  key={month.id}
+                  className={periodButtonClass(selectedMonth === month.id && filterMode === "monthly")}
+                  onClick={() => handleMonthClick(month.id)}
+                >
+                  {month.name}
+                </Button>
+              ))}
 
-                  {monthList.map((month) => (
-                    <Button
-                      size="sm"
-                      key={month.id}
-                      className={clsx(
-                        "shadow-none transition-colors",
-                        selectedMonth === month.id && filterMode === "monthly"
-                          ? "bg-primary text-white hover:bg-primary/90 border border-primary"
-                          : "bg-transparent border border-gray-200 dark:border-border text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5"
-                      )}
-                      onClick={() => handleMonthClick(month.id)}
-                    >
-                      {month.name}
-                    </Button>
-                  ))}
-
-                  {/* Year Selector */}
-                  <Listbox value={selectYear} onChange={setSelectYear}>
-                    <ListboxButton
-                      className={clsx(
-                        "relative block rounded-lg bg-white/5 border border-border text-left text-sm/6 w-[150px] p-2 py-1.5 flex-shrink-0 h-9",
-                        "focus:outline-none"
-                      )}
-                    >
-                      {formatYear(+selectYear)}
-                      <span className="absolute right-3 top-1/2 -translate-y-1/2">
-                        <ChevronDownIcon className="size-4" />
-                      </span>
-                    </ListboxButton>
-                    <ListboxOptions
-                      anchor="bottom"
-                      transition
-                      className={clsx(
-                        "w-[150px] rounded-lg shadow-custom border space-y-1 bg-white dark:bg-secondary p-0.5",
-                        "transition duration-100 ease-in"
-                      )}
-                    >
-                      {years.map((year) => (
-                        <ListboxOption
-                          key={year}
-                          value={year}
-                          className="group text-dark bg-white dark:bg-card dark:hover:bg-white/20 flex cursor-pointer items-center justify-between gap-2 rounded-md py-1.5 px-2 select-none hover:bg-primary/10 data-[selected]:bg-primary/20"
-                        >
-                          <div className="flex items-center gap-1.5">
-                            <div className="text-xs font-medium">{formatYear(year)}</div>
-                          </div>
-                          <CheckIcon className="invisible size-4 text-primary group-data-[selected]:visible" />
-                        </ListboxOption>
-                      ))}
-                    </ListboxOptions>
-                  </Listbox>
-                </div>
+              <Select value={selectYear} onValueChange={setSelectYear}>
+                <SelectTrigger className="input-class text-muted h-9 w-[90px] text-sm shrink-0 rounded-lg border border-border">
+                  <SelectValue>{formatYear(+selectYear)}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {years.map((year) => (
+                      <SelectItem key={year} value={String(year)}>
+                        {formatYear(year)}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
               </div>
+            </div>
             </div>
           </div>
 
@@ -477,7 +633,7 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                   <div className="min-w-0 px-3.5">{t("attendance.date")}</div>
                   <div className="min-w-0 px-3.5">{t("attendance.guard_name")}</div>
                   <div className="min-w-0 px-3.5">{t("attendance.site_name")}</div>
-                  <div className="text-center">{t("attendance.visual")}</div>
+                  <div className="text-center whitespace-nowrap">{t("attendance.visual")}</div>
                   <div className="text-center">{t("attendance.effective_hours")}</div>
                   <div className="text-center">{t("attendance.gross_hours")}</div>
                   <div className="text-center">{t("attendance.log")}</div>
