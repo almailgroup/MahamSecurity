@@ -19,10 +19,25 @@ import { siteValidationSchema } from "@/validation/validations";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { kmInputToMetersForMapPreview, parseKmInputToStoredKm, sanitizeKmRadiusInput } from "@/lib/siteRadius";
 import {
+    clearGuardFieldErrorState,
     createGuardFormSubmitHandler,
     createGuardTextFieldProps,
     handleGuardFormFieldInteraction,
 } from "@/components/common/guard/guardFormValidation";
+
+const isValidLatitudeValue = (value: string): boolean => {
+    const trimmed = String(value ?? "").trim();
+    if (!trimmed) return false;
+    const num = Number(trimmed);
+    return Number.isFinite(num) && num >= -90 && num <= 90;
+};
+
+const isValidLongitudeValue = (value: string): boolean => {
+    const trimmed = String(value ?? "").trim();
+    if (!trimmed) return false;
+    const num = Number(trimmed);
+    return Number.isFinite(num) && num >= -180 && num <= 180;
+};
 
 const isDialCodeOnlyMobileValue = (value: string) => {
     const subscriberDigits = String(value).trim().replace(/^\+\d+\s*/, "").replace(/\D/g, "");
@@ -412,7 +427,71 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
         validateForm,
         validateField,
         values,
+        errors,
     } = formik;
+
+    const clearCoordinateFieldError = useCallback(
+        (fieldName: "latitude" | "longitude") => {
+            clearGuardFieldErrorState({
+                field: fieldName,
+                setFieldError,
+                setErrors,
+                errors,
+            });
+        },
+        [setFieldError, setErrors, errors]
+    );
+
+    const handleCoordinateChange = useCallback(
+        (fieldName: "latitude" | "longitude", isValid: (value: string) => boolean) =>
+            (event: React.ChangeEvent<HTMLInputElement>) => {
+                const value = event.target.value;
+                setFieldValue(fieldName, value, false);
+                setFieldTouched(fieldName, true, false);
+                if (isValid(value)) {
+                    clearCoordinateFieldError(fieldName);
+                }
+            },
+        [setFieldValue, setFieldTouched, clearCoordinateFieldError]
+    );
+
+    const handleCoordinateBlur = useCallback(
+        (fieldName: "latitude" | "longitude") =>
+            async (event: React.FocusEvent<HTMLInputElement>) => {
+                const trimmed = event.target.value.trim();
+                if (trimmed !== event.target.value) {
+                    setFieldValue(fieldName, trimmed, false);
+                }
+                setFieldTouched(fieldName, true, false);
+                const fieldErrors = await siteFieldValidator({ ...values, [fieldName]: trimmed });
+                if (fieldErrors[fieldName]) {
+                    setFieldError(fieldName, fieldErrors[fieldName]);
+                    setErrors({ ...(errors as Record<string, string>), [fieldName]: fieldErrors[fieldName] });
+                } else {
+                    clearCoordinateFieldError(fieldName);
+                }
+            },
+        [
+            setFieldValue,
+            setFieldTouched,
+            siteFieldValidator,
+            values,
+            setFieldError,
+            setErrors,
+            errors,
+            clearCoordinateFieldError,
+        ]
+    );
+
+    const handleMapPositionChange = useCallback(
+        (lat: number, lng: number) => {
+            setFieldValue("latitude", lat.toFixed(6), false);
+            setFieldValue("longitude", lng.toFixed(6), false);
+            clearCoordinateFieldError("latitude");
+            clearCoordinateFieldError("longitude");
+        },
+        [setFieldValue, clearCoordinateFieldError]
+    );
 
     const validateSiteField = useCallback(
         async (fieldName: string, fieldValue: unknown) => {
@@ -800,10 +879,13 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                             </label>
                                             <InputIcon
                                                 id="latitude"
+                                                name="latitude"
                                                 type="text"
                                                 inputMode="decimal"
                                                 placeholder={t("site.enter_latitude")}
-                                                {...getSiteTextFieldProps("latitude")}
+                                                value={values.latitude}
+                                                onChange={handleCoordinateChange("latitude", isValidLatitudeValue)}
+                                                onBlur={handleCoordinateBlur("latitude")}
                                             />
                                             <ErrorMessage name="latitude" component="p" className="text-red-600 text-md mt-1" />
                                         </div>
@@ -836,10 +918,13 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                         </label>
                                         <InputIcon
                                             id="longitude"
+                                            name="longitude"
                                             type="text"
                                             inputMode="decimal"
                                             placeholder={t("site.enter_longitude")}
-                                            {...getSiteTextFieldProps("longitude")}
+                                            value={values.longitude}
+                                            onChange={handleCoordinateChange("longitude", isValidLongitudeValue)}
+                                            onBlur={handleCoordinateBlur("longitude")}
                                         />
                                         <ErrorMessage name="longitude" component="p" className="text-red-600 text-md mt-1" />
                                     </div>
@@ -849,10 +934,7 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                     <SiteLocationPicker
                                         latitude={values.latitude}
                                         longitude={values.longitude}
-                                        onPositionChange={(lat, lng) => {
-                                            setFieldValue("latitude", lat.toFixed(6));
-                                            setFieldValue("longitude", lng.toFixed(6));
-                                        }}
+                                        onPositionChange={handleMapPositionChange}
                                         mapTitle={t("site.site_location_map_title")}
                                         mapHint={t("site.site_location_map_hint")}
                                         height={400}
