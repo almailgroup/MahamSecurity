@@ -31,7 +31,11 @@ import {
     leaveTypeValidationSchema,
 } from "@/validation/companyLeavePolicyValidation";
 import { handleApiError } from "@/lib/validation";
-import { buildLeaveTypePayload } from "@/utils/leavePolicyUtils";
+import {
+    buildLeaveTypePayload,
+    LEAVE_ALPHABETIC_NAME_MAX_LENGTH,
+    sanitizeLeaveAlphabeticNameInput,
+} from "@/utils/leavePolicyUtils";
 import {
     checkLeaveYearTypeApi,
     createLeavePolicyApi,
@@ -870,11 +874,13 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                             <Input
                                 name="policyName"
                                 className="text-md"
+                                maxLength={LEAVE_ALPHABETIC_NAME_MAX_LENGTH}
                                 placeholder={t("leavePolicy1.enter_policy_name")}
                                 value={policyFormik.values.policyName}
                                 onChange={(e) => {
-                                    policyFormik.handleChange(e);
-                                    if (e.target.value.length > 0) {
+                                    const cleaned = sanitizeLeaveAlphabeticNameInput(e.target.value);
+                                    policyFormik.setFieldValue("policyName", cleaned, false);
+                                    if (cleaned.length > 0) {
                                         policyFormik.setFieldTouched("policyName", true, false);
                                     }
                                 }}
@@ -1133,10 +1139,21 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                         <Input
                                             name="leaveName"
                                             className="text-md"
+                                            maxLength={LEAVE_ALPHABETIC_NAME_MAX_LENGTH}
                                             placeholder={t("leavePolicy1.enter_leave_name")}
                                             value={leaveTypeFormik.values.leaveName}
-                                            onChange={(e) => handleFieldChange("leaveName", e.target.value)}
-                                            onBlur={(e) => handleFieldBlur("leaveName", e.target.value)}
+                                            onChange={(e) =>
+                                                handleFieldChange(
+                                                    "leaveName",
+                                                    sanitizeLeaveAlphabeticNameInput(e.target.value)
+                                                )
+                                            }
+                                            onBlur={(e) =>
+                                                handleFieldBlur(
+                                                    "leaveName",
+                                                    sanitizeLeaveAlphabeticNameInput(e.target.value)
+                                                )
+                                            }
                                         />
                                         <ErrorMessage name="leaveName" component="div" className="text-red-500 text-sm mt-1" />
                                     </div>

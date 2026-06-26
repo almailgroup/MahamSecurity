@@ -1,5 +1,9 @@
 import { z, ZodSchema } from "zod";
 import { CompanyLeavePaidType, CompanyLeaveYearType, normalizeCompanyLeaveYearType } from "@/components/common/company-leave-policy/companyLeavePolicyEnums";
+import {
+    LEAVE_ALPHABETIC_NAME_MAX_LENGTH,
+    LEAVE_ALPHABETIC_NAME_REGEX,
+} from "@/utils/leavePolicyUtils";
 
 
 const zodIssuesToFieldErrors = (error: unknown): Record<string, string> => {
@@ -36,7 +40,12 @@ export const leavePolicyValidationSchema = (t: (key: string) => string) =>
                 z
                     .string({ required_error: t("leavePolicy1.policy_name_required") })
                     .min(2, { message: t("leavePolicy1.policy_name_min") })
-                    .max(100, { message: t("leavePolicy1.policy_name_required") })
+                    .max(LEAVE_ALPHABETIC_NAME_MAX_LENGTH, {
+                        message: t("leavePolicy1.policy_name_max"),
+                    })
+                    .regex(LEAVE_ALPHABETIC_NAME_REGEX, {
+                        message: t("leavePolicy1.alphabetic_only"),
+                    })
             ),
             leaveYearType: z.preprocess(
                 (val) => normalizeCompanyLeaveYearType(val),
@@ -69,6 +78,12 @@ export const leaveTypeValidationSchema = (t: (key: string) => string) =>
                 z
                     .string({ required_error: t("leavePolicy1.leave_name_required") })
                     .min(2, { message: t("leavePolicy1.leave_name_min") })
+                    .max(LEAVE_ALPHABETIC_NAME_MAX_LENGTH, {
+                        message: t("leavePolicy1.leave_name_max"),
+                    })
+                    .regex(LEAVE_ALPHABETIC_NAME_REGEX, {
+                        message: t("leavePolicy1.alphabetic_only"),
+                    })
             ),
             leaveCode: z.preprocess(
                 (val) => {
