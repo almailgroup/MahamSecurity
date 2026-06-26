@@ -68,6 +68,7 @@ const buildComplainListMatch = async (req: Request) => {
     const status = req.query.status as string;
     const reviewStatus = req.query.reviewStatus as string;
     const complainTypeParam = req.query.complainType as string;
+    const siteId = req.query.siteId as string;
     const search = (req.query.search as string)?.trim();
 
     const matchStage: Record<string, unknown> = { isDeleted: 0 };
@@ -95,6 +96,7 @@ const buildComplainListMatch = async (req: Request) => {
         const effectiveRoleId = roleId || supervisor?.roleId;
         andConditions.push({
             $or: [
+                { userId: new mongoose.Types.ObjectId(userId) },
                 {
                     assignType: UserType.SUPERVISOR,
                     assignToRoleId: effectiveRoleId
@@ -107,7 +109,6 @@ const buildComplainListMatch = async (req: Request) => {
                     assignToUserIds: new mongoose.Types.ObjectId(String(userId)),
                     reviewStatus: { $in: POST_APPROVAL_COMPLAIN_REVIEW_STATUSES },
                 },
-                { reviewStatus: ComplainReviewStatus.PENDING_REVIEW },
             ],
         });
     }
@@ -138,6 +139,10 @@ const buildComplainListMatch = async (req: Request) => {
         if ([ComplainType.GUARD, ComplainType.SITE].includes(parsedComplainType)) {
             matchStage.complainType = parsedComplainType;
         }
+    }
+
+    if (siteId && mongoose.Types.ObjectId.isValid(siteId)) {
+        matchStage.userId = new mongoose.Types.ObjectId(siteId);
     }
 
     if (andConditions.length) {
@@ -342,6 +347,7 @@ export const getComplain = async (req: Request, res: Response) => {
                                 assignToRoleData: { roleName: "$assignToRoleData.roleName" },
                                 assignToSiteData: { name: "$assignToSiteData.name" },
                                 assignToUsersData: 1,
+                                assignmentNotes: 1,
                                 resolvedAt: 1,
                                 resolvedBy: 1,
                                 escalatedAt: 1,

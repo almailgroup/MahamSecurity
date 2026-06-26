@@ -102,6 +102,8 @@ export const getSetting = async (req: Request, res: Response) => {
                     profileUpdateThreshold: 1,
                     supportTicketReminderInterval: 1,
                     supportTicketEscalationInterval: 1,
+                    complaintReminderMinutes: 1,
+                    complaintEscalationMinutes: 1,
                     isDeleted: 1,
                     createdAt: 1,
                     updatedAt: 1,
