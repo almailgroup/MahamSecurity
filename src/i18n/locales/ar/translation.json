@@ -2534,6 +2534,7 @@
     "add_response": "إضافة رد",
     "edit_response": "تعديل الرد",
     "action_required": "الإجراء مطلوب",
+    "response_required": "الرد مطلوب",
     "response_min": "يجب أن يكون الرد 5 أحرف على الأقل",
     "response_max": "يجب ألا يتجاوز الرد 1000 حرف",
     "response_added_success": "تمت إضافة الرد بنجاح",

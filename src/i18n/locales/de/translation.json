@@ -2082,6 +2082,7 @@
     "add_response": "Antwort hinzufügen",
     "edit_response": "Antwort bearbeiten",
     "action_required": "Aktion ist erforderlich",
+    "response_required": "Antwort ist erforderlich",
     "response_min": "Antwort muss mindestens 5 Zeichen lang sein",
     "response_max": "Antwort darf 1000 Zeichen nicht überschreiten",
     "response_added_success": "Antwort erfolgreich hinzugefügt",

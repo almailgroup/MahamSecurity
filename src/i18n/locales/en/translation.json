@@ -2549,6 +2549,7 @@
     "add_response": "Add Response",
     "edit_response": "Edit Response",
     "action_required": "Action is required",
+    "response_required": "Response is required",
     "response_min": "Response must be at least 5 characters",
     "response_max": "Response must not exceed 1000 characters",
     "response_added_success": "Response added successfully",
