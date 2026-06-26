@@ -323,3 +323,9 @@ export enum GuardLeavePolicyTransitionStatus {
   CONFIRMED = 2,
   CANCELLED = 3,
 }
+
+export enum AccountDeleteRequestStatus {
+  PENDING = 1,
+  APPROVED = 2,
+  REJECTED = 3,
+}
