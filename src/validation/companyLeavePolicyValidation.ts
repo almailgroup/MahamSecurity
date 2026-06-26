@@ -3,6 +3,7 @@ import { CompanyLeavePaidType, CompanyLeaveYearType, normalizeCompanyLeaveYearTy
 import {
     LEAVE_ALPHABETIC_NAME_MAX_LENGTH,
     LEAVE_ALPHABETIC_NAME_REGEX,
+    LEAVE_CARRY_FORWARD_MAX,
 } from "@/utils/leavePolicyUtils";
 
 
@@ -133,9 +134,17 @@ export const leaveTypeValidationSchema = (t: (key: string) => string) =>
                     .max(100, { message: t("leavePolicy1.number_of_days_per_year_max") })
                     .int({ message: t("leavePolicy1.number_of_days_per_year_required") })
             ),
-            carryForwardDays: z.coerce
-                .number({ invalid_type_error: t("leavePolicy1.carry_forward_days") })
-                .min(0, { message: t("leavePolicy1.carry_forward_days") }),
+            carryForwardDays: z.preprocess(
+                (val) => {
+                    if (val === "" || val === undefined || val === null) return 0;
+                    return val;
+                },
+                z.coerce
+                    .number({ invalid_type_error: t("leavePolicy1.carry_forward_invalid") })
+                    .min(0, { message: t("leavePolicy1.carry_forward_min") })
+                    .max(LEAVE_CARRY_FORWARD_MAX, { message: t("leavePolicy1.carry_forward_max") })
+                    .int({ message: t("leavePolicy1.carry_forward_invalid") })
+            ),
             medicalDocumentRequired: z.preprocess(
                 (val) => (typeof val === "boolean" ? val : undefined),
                 z.boolean({

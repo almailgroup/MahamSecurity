@@ -34,7 +34,9 @@ import { handleApiError } from "@/lib/validation";
 import {
     buildLeaveTypePayload,
     LEAVE_ALPHABETIC_NAME_MAX_LENGTH,
+    LEAVE_CARRY_FORWARD_MAX,
     sanitizeLeaveAlphabeticNameInput,
+    sanitizeNumericIntegerInput,
 } from "@/utils/leavePolicyUtils";
 import {
     checkLeaveYearTypeApi,
@@ -1251,13 +1253,23 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                         <Input
                                             name="carryForwardDays"
                                             className="text-md"
-                                            type="number"
-                                            min={0}
-                                            step={1}
+                                            type="text"
+                                            inputMode="numeric"
+                                            maxLength={String(LEAVE_CARRY_FORWARD_MAX).length}
                                             placeholder={t("leavePolicy1.enter_carry_forward_days")}
                                             value={leaveTypeFormik.values.carryForwardDays}
-                                            onChange={(e) => handleFieldChange("carryForwardDays", e.target.value)}
-                                            onBlur={(e) => handleFieldBlur("carryForwardDays", e.target.value)}
+                                            onChange={(e) =>
+                                                handleFieldChange(
+                                                    "carryForwardDays",
+                                                    sanitizeNumericIntegerInput(e.target.value)
+                                                )
+                                            }
+                                            onBlur={(e) =>
+                                                handleFieldBlur(
+                                                    "carryForwardDays",
+                                                    sanitizeNumericIntegerInput(e.target.value)
+                                                )
+                                            }
                                         />
                                         <ErrorMessage
                                             name="carryForwardDays"
