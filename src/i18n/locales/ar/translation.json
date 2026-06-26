@@ -211,6 +211,8 @@
     "selectPackage": "اختر الباقة",
     "select_package_type": "اختر نوع الباقة",
     "timezone_locked_message": "لا يمكنك تغيير المنطقة الزمنية بعد إضافتها.",
+    "select_timezone_before_expiry": "يرجى اختيار المنطقة الزمنية للحضور أولاً لاختيار تاريخ الانتهاء",
+    "today_in_timezone": "اليوم في هذه المنطقة الزمنية: {{date}}",
     "attendance_timezone_required": "Attendance timezone is required"
   },
   "guard_type_module": {

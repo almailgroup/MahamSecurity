@@ -6,7 +6,7 @@ import { Input } from "./input";
 import { CalendarIcon } from "lucide-react";
 import { useTranslation } from "@/i18n/client";
 import { useParams } from "next/navigation";
-import { arSA, enUS } from "date-fns/locale";
+import { resolveDateFnsLocale } from "@/utils/dateFnsLocale";
 import { useEffect, useMemo, useRef, forwardRef } from "react";
 import { createPortal } from "react-dom";
 import { localizeDigitString } from "@/utils/numeralUtils";
@@ -71,6 +71,7 @@ const DatePickerRage = ({
    const params = useParams() as { lng: string };
    const { lng } = params;
    const { t } = useTranslation(lng, "validations");
+   const dateFnsLocale = useMemo(() => resolveDateFnsLocale(lng), [lng]);
 
    useEffect(() => {
       if (lng === "en") return;
@@ -107,7 +108,7 @@ const DatePickerRage = ({
    };
 
    const pickerClassName =
-      "w-full bg-transparent text-[#A1A1A1] placeholder-[#A1A1A1] outline-none caret-white text-sm";
+      "w-full bg-transparent text-muted-foreground placeholder:text-muted-foreground outline-none caret-foreground text-sm";
    const resolvedPlaceholder =
       placeholderText ??
       (isRange ? t("common.select_date_range") : t("common.select_date"));
@@ -126,7 +127,7 @@ const DatePickerRage = ({
          {isRange ? (
             <ReactDatePicker
                ref={datePickerRef}
-               locale={lng === "ar" ? arSA : enUS}
+               locale={dateFnsLocale}
                monthsShown={monthShow ?? 1}
                className={pickerClassName}
                selected={safeStartDate}
@@ -145,7 +146,7 @@ const DatePickerRage = ({
          ) : (
             <ReactDatePicker
                ref={datePickerRef}
-               locale={lng === "ar" ? arSA : enUS}
+               locale={dateFnsLocale}
                monthsShown={monthShow ?? 1}
                className={pickerClassName}
                selected={safeStartDate}
@@ -162,7 +163,7 @@ const DatePickerRage = ({
          {!isRange && (
             <CalendarIcon
                onClick={handleIconClick}
-               className="absolute end-3 top-2.5 cursor-pointer text-gray-400"
+               className="absolute end-3 top-2.5 cursor-pointer text-muted-foreground hover:text-primary"
                size={18}
             />
          )}

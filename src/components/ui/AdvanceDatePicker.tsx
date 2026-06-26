@@ -1,17 +1,22 @@
 "use client";
 
-import { format, parse, isValid } from "date-fns";
+import { parse, isValid } from "date-fns";
 import { Calendar, ChevronDown } from "lucide-react";
 import type React from "react";
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { DayPicker } from "react-day-picker";
 import "react-day-picker/dist/style.css";
-import classNames from "react-day-picker/style.module.css";
+import { themedDayPickerClassNames } from "@/components/ui/datePickerTheme";
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { enUS, ar } from "date-fns/locale";
 import { isRtlLanguage } from "@/i18n/settings";
+import {
+    buildDayPickerFormatters,
+    formatLocalizedMonthLabel,
+    formatLocalizedYearLabel,
+    resolveDateFnsLocale,
+} from "@/utils/dateFnsLocale";
 import { useTranslation } from "@/i18n/client";
 import { useParams } from "next/navigation";
 import { localizeDigitString, convertToEnglishNumerals, formatLocalizedDdMmYyyy, localizeDatePlaceholder } from "@/utils/numeralUtils";
@@ -45,10 +50,7 @@ export function AdvanceDatePicker({
    const { t } = useTranslation(lng, "validations");
    const isRTL = isRtlLanguage(lng);
 
-   // Get the appropriate locale for date-fns
-   const locale = useMemo(() => {
-      return lng === "ar" ? ar : enUS;
-   }, [lng]);
+   const locale = useMemo(() => resolveDateFnsLocale(lng), [lng]);
 
    const effectiveToday = useMemo(() => {
       const base = today ?? new Date();
@@ -398,7 +400,7 @@ export function AdvanceDatePicker({
    const getMonthOptions = () => {
       return Array.from({ length: 12 }, (_, i) => ({
          value: i,
-         label: format(new Date(2000, i, 1), "LLLL", { locale }), // 👈 localized month name
+         label: formatLocalizedMonthLabel(i, lng, locale),
       }));
    };
 
@@ -408,34 +410,14 @@ export function AdvanceDatePicker({
       const endYear = maxDate ? maxDate.getFullYear() : currentYear + 10;
 
       const years = [];
-      const formatter = new Intl.NumberFormat(lng === "ar" ? "ar-EG" : lng === "ur" ? "ur-PK" : "en-US", {
-         useGrouping: false,
-      });
-
       for (let year = startYear; year <= endYear; year++) {
-         years.push({ value: year, label: formatter.format(year) });
+         years.push({ value: year, label: formatLocalizedYearLabel(year, lng) });
       }
 
       return years.reverse();
    };
 
-   // Memoize formatters for DayPicker
-   const formatters = useMemo(
-      () => ({
-         formatDay: (day: Date) => {
-            const formatter = new Intl.NumberFormat(lng === "ar" ? "ar-EG" : lng === "ur" ? "ur-PK" : "en-US");
-            return formatter.format(day.getDate());
-         },
-         formatWeekdayName: (day: Date) => {
-            return format(day, "EEE", { locale });
-         },
-         formatCaption: (date: Date) => {
-            const formatted = format(date, "LLLL yyyy", { locale });
-            return localizeDigitString(formatted, lng);
-         },
-      }),
-      [lng, locale]
-   ); // Dependencies for formatters
+   const formatters = useMemo(() => buildDayPickerFormatters(lng, locale), [lng, locale]);
 
    const handleMonthChange = (monthIndex: number) => {
       if (calendarMonth) {
@@ -534,7 +516,7 @@ export function AdvanceDatePicker({
                disabled={disabled}
                className={`absolute ${
                   isRTL ? "start-3" : "end-3"
-               } top-1/2 transform -translate-y-1/2 text-teal-600 hover:text-teal-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors`}
+               } top-1/2 transform -translate-y-1/2 text-primary hover:text-primary/80 disabled:opacity-50 disabled:cursor-not-allowed transition-colors`}
                type="button"
                aria-label="Open calendar"
             >
@@ -576,17 +558,17 @@ export function AdvanceDatePicker({
                            styles={{
                               root: { width: "100%" },
                            }}
-                           classNames={classNames}
+                           classNames={themedDayPickerClassNames}
                            weekStartsOn={isRTL ? 6 : 1}
                            dir={isRTL ? "rtl" : "ltr"}
                            footer={
-                              <div className="flex justify-between items-center mt-3 pt-3 border-t border-gray-200">
+                              <div className="flex justify-between items-center mt-3 pt-3 border-t border-border">
                                  <Button
                                     type="button"
                                     variant="outline"
                                     size="sm"
                                     onClick={handleClearDate}
-                                    className="text-primary border-gray-300 hover:border-gray-400"
+                                    className="text-primary border-border hover:border-primary/40"
                                  >
                                     {t("date_time_picker.clear")}
                                  </Button>

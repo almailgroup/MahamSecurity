@@ -211,7 +211,9 @@
     "selectPackage": "پیکیج منتخب کریں۔",
     "select_package_type": "پیکیج کی قسم منتخب کریں۔",
     "attendance_timezone_required": "اٹینڈنس ٹائم زون ضروری ہے",
-    "timezone_locked_message": "ٹائم زون شامل کرنے کے بعد آپ اسے تبدیل نہیں کر سکتے۔"
+    "timezone_locked_message": "ٹائم زون شامل کرنے کے بعد آپ اسے تبدیل نہیں کر سکتے۔",
+    "select_timezone_before_expiry": "میعاد ختم ہونے کی تاریخ منتخب کرنے کے لیے پہلے حاضری کا ٹائم زون منتخب کریں",
+    "today_in_timezone": "اس ٹائم زون میں آج: {{date}}"
   },
   "guard_type_module": {
     "guard_type": "ملازم کی قسم",

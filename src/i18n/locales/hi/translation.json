@@ -211,7 +211,9 @@
     "selectPackage": "पैकेज चुनें",
     "select_package_type": "पैकेज प्रकार चुनें",
     "attendance_timezone_required": "अटेंडेंस टाइमज़ोन आवश्यक है",
-    "timezone_locked_message": "टाइमज़ोन जोड़ने के बाद आप इसे बदल नहीं सकते।"
+    "timezone_locked_message": "टाइमज़ोन जोड़ने के बाद आप इसे बदल नहीं सकते।",
+    "select_timezone_before_expiry": "समाप्ति तिथि चुनने के लिए पहले उपस्थिति टाइमज़ोन चुनें",
+    "today_in_timezone": "इस टाइमज़ोन में आज: {{date}}"
   },
   "guard_type_module": {
     "guard_type": "कर्मचारी प्रकार",
