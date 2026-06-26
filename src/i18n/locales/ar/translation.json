@@ -930,6 +930,8 @@
     "leave_type_updated": "تم تحديث نوع الإجازة بنجاح",
     "policy_name_required": "اسم السياسة مطلوب",
     "policy_name_min": "مطلوب حرفين على الأقل",
+    "name_alpha_only": "يُسمح بالأحرف الأبجدية فقط",
+    "name_max_length": "الحد الأقصى 50 حرفًا",
     "leave_year_type_required": "نوع سنة الإجازة مطلوب",
     "financial_year_start_required": "تاريخ البداية مطلوب للسنة المالية",
     "leave_name_required": "اسم الإجازة مطلوب",

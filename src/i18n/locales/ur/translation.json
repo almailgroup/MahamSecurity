@@ -929,6 +929,8 @@
     "leave_type_updated": "چھٹی کی قسم کامیابی سے اپ ڈیٹ ہو گئی",
     "policy_name_required": "پالیسی کا نام درکار ہے",
     "policy_name_min": "کم از کم 2 حروف درکار ہیں",
+    "name_alpha_only": "صرف حروف تہجی کی اجازت ہے",
+    "name_max_length": "زیادہ سے زیادہ 50 حروف کی اجازت ہے",
     "leave_year_type_required": "چھٹی کے سال کی قسم درکار ہے",
     "financial_year_start_required": "مالی سال کے لیے شروع کی تاریخ درکار ہے",
     "leave_name_required": "چھٹی کا نام درکار ہے",

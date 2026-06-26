@@ -930,6 +930,8 @@
     "leave_type_updated": "अवकाश प्रकार सफलतापूर्वक अपडेट हुआ",
     "policy_name_required": "नीति का नाम आवश्यक है",
     "policy_name_min": "कम से कम 2 अक्षर आवश्यक हैं",
+    "name_alpha_only": "केवल वर्णमाला वर्ण की अनुमति है",
+    "name_max_length": "अधिकतम 50 अक्षर की अनुमति है",
     "leave_year_type_required": "अवकाश वर्ष प्रकार आवश्यक है",
     "financial_year_start_required": "वित्तीय वर्ष के लिए प्रारंभ तिथि आवश्यक है",
     "leave_name_required": "अवकाश का नाम आवश्यक है",

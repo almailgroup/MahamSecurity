@@ -930,6 +930,8 @@
     "leave_type_updated": "Leave type updated successfully",
     "policy_name_required": "Policy name is required",
     "policy_name_min": "Minimum 2 characters required",
+    "name_alpha_only": "Only alphabetic characters are allowed",
+    "name_max_length": "Maximum 50 characters allowed",
     "leave_year_type_required": "Leave year type is required",
     "financial_year_start_required": "Start date is required for financial year",
     "leave_name_required": "Leave name is required",
