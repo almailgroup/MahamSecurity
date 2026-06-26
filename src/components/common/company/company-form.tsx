@@ -20,6 +20,10 @@ import Image from "next/image";
 import ImagePreviewModal from "../ImagePreviewModal";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
+import {
+    DATA_TABLE_TRUNCATABLE_CLASS,
+    TableTruncatedCell,
+} from "@/components/common/tables/TableTruncatedCell";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { handleApiError } from "@/lib/validation";
@@ -33,7 +37,9 @@ type Company = {
     _id: string;
     profileImage?: string;
     name: string;
+    cmpName?: string;
     email: string;
+    isActive?: number;
 };
 
 const CompanyList = ({ t, webUser, lng }: { t: (key: string) => string; webUser: string; lng: string }) => {
@@ -277,15 +283,23 @@ const CompanyList = ({ t, webUser, lng }: { t: (key: string) => string; webUser:
         {
             accessorKey: "name",
             header: t("company_module.name"),
+            cell: ({ row }) => (
+                <TableTruncatedCell value={row.original.name} />
+            ),
         },
         {
             accessorKey: "cmpName",
             header: t("company_module.company_name"),
-            cell: ({ row }: any) => row?.original?.cmpName ?? "--",
+            cell: ({ row }) => (
+                <TableTruncatedCell value={row.original.cmpName} fallback="--" />
+            ),
         },
         {
             accessorKey: "email",
             header: t("company_module.company_email"),
+            cell: ({ row }) => (
+                <TableTruncatedCell value={row.original.email} className="normal-case" />
+            ),
         },
         {
             accessorKey: "isActive",
@@ -434,6 +448,7 @@ const CompanyList = ({ t, webUser, lng }: { t: (key: string) => string; webUser:
     return (
         <>
             <DataTable
+                tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
                 // title={t("company_module.company_list")}
                 columns={columns}
                 data={companyData || []}

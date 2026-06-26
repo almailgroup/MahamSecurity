@@ -442,9 +442,12 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
                                 />
                               )}
                             </div>
-                            <p className="mt-4 mb-1 font-semibold text-base text-foreground">
-                              {paySlipData?.guard?.name}
-                            </p>
+                            <div className="mt-4 mb-1 min-w-0 px-4">
+                              <TableTruncatedCell
+                                value={paySlipData?.guard?.name}
+                                className="font-semibold text-base text-foreground text-center"
+                              />
+                            </div>
                             <div className="gap-4 border-t border-slate-600 py-4 text-sm grid gap-y-1 dark:border-muted">
                               <div className="grid gap-4 py-2 grid-cols-1 xsm:grid-cols-2 xl:grid-cols-3 xxl:grid-cols-4 border-b dark:border-muted">
                                 {[

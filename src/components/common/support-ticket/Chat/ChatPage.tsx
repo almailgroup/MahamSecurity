@@ -1,7 +1,6 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
-import H6 from "@/components/ui/h6";
 import { InputIcon } from "@/components/ui/input-icon";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
@@ -33,6 +32,7 @@ import { useTranslation } from "@/i18n/client";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { getTicketAssignedToLabel } from "@/helpers/supportTicketHelper";
+import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 
 const BASE_PATH = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 interface SendMessagePayload {
@@ -681,7 +681,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
             ) : (
                 <>
                     <CardHeader className="flex-row justify-between items-center border-b p-2 xl:p-4">
-                        <div className="flex gap-3">
+                        <div className="flex gap-3 min-w-0 flex-1">
                             <div className="w-10 h-10 rounded-full overflow-hidden">
                                 <Avatar className="w-10 h-10 rounded-[14px] mx-auto mb-5">
                                     {userData?.userData?.profileImage && userData?.userData?.profileImage !== "null" ? (
@@ -699,8 +699,11 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                     )}
                                 </Avatar>
                             </div>
-                            <div className="flex flex-col">
-                                <H6>{userData?.userData?.name ?? "-"}</H6>
+                            <div className="flex flex-col min-w-0 flex-1">
+                                <TableTruncatedCell
+                                    value={userData?.userData?.name}
+                                    className="scroll-m-20 text-secondary dark:text-white/80 text-base font-semibold"
+                                />
                                 <p className="text-primary text-sm">
                                     {t("ticket.subject")} : {userData?.subject ?? "-"}
                                 </p>

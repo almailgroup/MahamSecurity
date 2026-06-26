@@ -12,6 +12,7 @@ import { Loader, User, Shield, MapPin, AlertTriangle } from "lucide-react";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { actionProfileUpdateRequestApi, FieldChange, ProfileUpdateRequestPayload } from "@/actions/profileUpdateRequestAction";
+import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { UserType, ProfileUpdateStatus } from "@/actions/clientCommon";
@@ -237,21 +238,25 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
 
         <div className="dialog-body px-6 py-4 space-y-6">
           <div className="bg-card/50 rounded-xl p-4 border border-border/80 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 shadow-sm backdrop-blur-sm">
-            <div>
+            <div className="min-w-0">
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
                 {t("general_module.guard")}
               </span>
-              <span className="text-base font-bold text-foreground">
-                {editData?.guardId?.name || t("general_module.na")}
-              </span>
+              <TableTruncatedCell
+                value={editData?.guardId?.name}
+                fallback={t("general_module.na")}
+                className="text-base font-bold text-foreground"
+              />
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
                 {t("general_module.site")}
               </span>
-              <span className="text-base font-semibold text-foreground">
-                {editData?.siteId?.name || t("general_module.na")}
-              </span>
+              <TableTruncatedCell
+                value={editData?.siteId?.name}
+                fallback={t("general_module.na")}
+                className="text-base font-semibold text-foreground"
+              />
             </div>
             <div>
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">

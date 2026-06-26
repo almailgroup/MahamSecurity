@@ -3,6 +3,7 @@ import React from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
+import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 import { X } from "lucide-react";
 
 interface Site {
@@ -53,10 +54,12 @@ const InstructionViewModal: React.FC<Props> = ({ open, close, editData, t }) => 
                      <label htmlFor="site" className="block text-sm font-medium mb-1">
                         {t("instruction.site")}
                      </label>
-                     <div className="input-class h-10 text-md px-3 py-2 rounded-md border border-input bg-background flex items-center">
-                        <span className="text-sm">
-                           {editData.site?.name || t("general_module.no_site_assigned")}
-                        </span>
+                     <div className="input-class h-10 text-md px-3 py-2 rounded-md border border-input bg-background flex items-center min-w-0">
+                        <TableTruncatedCell
+                           value={editData.site?.name}
+                           fallback={t("general_module.no_site_assigned")}
+                           className="text-sm"
+                        />
                      </div>
                   </div>
 

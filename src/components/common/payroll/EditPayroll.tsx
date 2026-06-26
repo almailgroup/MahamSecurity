@@ -13,6 +13,7 @@ import { payRollValidationSchema } from "@/validation/validations";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
 import Loading from "../loader";
+import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
@@ -249,7 +250,9 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                                                 {t("payroll.select_guard")}
                                                 <span className="text-red-600">*</span>
                                             </label>
-                                            <Input type="text" value={getFieldProps("guardName").value} disabled={true} />
+                                            <div className="flex h-10 w-full min-w-0 items-center rounded-md border border-input bg-muted/30 px-3 py-2">
+                                                <TableTruncatedCell value={getFieldProps("guardName").value} className="normal-case" />
+                                            </div>
                                             <ErrorMessage name="guardId" component="span" className="text-red-600 text-sm" />
                                         </div>
 

@@ -12,6 +12,10 @@ import Swal from "sweetalert2";
 import ImagePreviewModal from "../ImagePreviewModal";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
+import {
+    DATA_TABLE_TRUNCATABLE_CLASS,
+    TableTruncatedCell,
+} from "@/components/common/tables/TableTruncatedCell";
 import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
@@ -205,8 +209,11 @@ const InstructionList = ({ t, lng }: { t: (key: string) => string; lng: string }
                 const siteStatus = data.site?.isActive; // Get site status from nested site object
 
                 return (
-                    <div className="flex flex-col items-start gap-1">
-                        <span className="text-sm">{data.site?.name || data.name}</span>
+                    <div className="flex min-w-0 flex-col items-start gap-1">
+                        <TableTruncatedCell
+                            value={data.site?.name || data.name}
+                            className="text-sm"
+                        />
                         {siteStatus !== 1 && siteStatus !== undefined && (
                             <Badge variant="lightDanger" className="text-xs px-1.5 py-0.5">
                                 {t("common.inactived")}
@@ -223,6 +230,7 @@ const InstructionList = ({ t, lng }: { t: (key: string) => string; lng: string }
         {
             accessorKey: "title",
             header: t("instruction.title"),
+            cell: ({ row }) => <TableTruncatedCell value={row.original.title} />,
         },
     ];
 
@@ -315,6 +323,7 @@ const InstructionList = ({ t, lng }: { t: (key: string) => string; lng: string }
     return (
         <>
             <DataTable
+                tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
                 // title={t("instruction.guard_type_list")}
                 columns={columns}
                 data={instructionData?.data || []}

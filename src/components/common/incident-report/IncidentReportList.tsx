@@ -224,9 +224,9 @@ const IncidentReportViewDetails = ({
                             <span className="mt-0.5 flex-shrink-0 w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
                                 <User className="w-4 h-4 text-slate-500 dark:text-slate-400" />
                             </span>
-                            <div>
+                            <div className="min-w-0 flex-1">
                                 <p className="text-xs text-muted-foreground">{t("notes.employee_name")}</p>
-                                <p className="text-sm font-semibold">{employeeName}</p>
+                                <TableTruncatedCell value={employeeName === "-" ? undefined : employeeName} className="text-sm font-semibold" />
                             </div>
                         </div>
                     )}
@@ -305,9 +305,12 @@ const IncidentReportViewDetails = ({
                             <span className="mt-0.5 flex-shrink-0 w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
                                 <Building2 className="w-4 h-4 text-slate-500 dark:text-slate-400" />
                             </span>
-                            <div>
+                            <div className="min-w-0 flex-1">
                                 <p className="text-xs text-muted-foreground">{t("site.site_name")}</p>
-                                <p className="text-sm font-semibold">{report.site?.name || (report.siteId as any)?.name || "-"}</p>
+                                <TableTruncatedCell
+                                    value={report.site?.name || (report.siteId as { name?: string })?.name}
+                                    className="text-sm font-semibold"
+                                />
                             </div>
                         </div>
                     )}

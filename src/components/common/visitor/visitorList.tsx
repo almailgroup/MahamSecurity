@@ -10,6 +10,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import Swal from "sweetalert2";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
+import {
+    DATA_TABLE_TRUNCATABLE_CLASS,
+    TableTruncatedCell,
+} from "@/components/common/tables/TableTruncatedCell";
 import { handleApiError } from "@/lib/validation";
 import { sitesList } from "@/actions/siteAction";
 import { getGuardList } from "@/actions/authAction";
@@ -174,16 +178,17 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
     {
       accessorKey: "guard.name",
       header: t("guard_module.guard_name"),
-      cell: ({ row }) => row.original.guard?.name || "-",
+      cell: ({ row }) => <TableTruncatedCell value={row.original.guard?.name} />,
     },
     {
       accessorKey: "site.name",
       header: t("site.site_name"),
-      cell: ({ row }) => row.original.site?.name || "-",
+      cell: ({ row }) => <TableTruncatedCell value={row.original.site?.name} />,
     },
     {
       accessorKey: "name",
       header: t("visitor.visitor_name"),
+      cell: ({ row }) => <TableTruncatedCell value={row.original.name} />,
     },
     {
       accessorKey: "purpose",
@@ -257,6 +262,7 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
   return (
     <>
       <DataTable
+        tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
         columns={columns}
         data={listData || []}
         searchKey="name mobile vehicleNo notes"

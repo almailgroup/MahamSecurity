@@ -1,5 +1,10 @@
 import React, { useState } from "react";
 import { DataTable } from "@/components/common/tables/DataTable";
+import {
+   DATA_TABLE_TRUNCATABLE_CLASS,
+   TableTruncatedCell,
+} from "@/components/common/tables/TableTruncatedCell";
+import { cn } from "@/lib/utils";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Button } from "@/components/ui/button";
 import { useMutation, useQuery, useQueryClient } from "react-query";
@@ -169,7 +174,10 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({
          header: t("payroll.employee_name"),
          cell: ({ row }) => (
             <div className="flex flex-col gap-1">
-               <span className="font-medium text-secondary dark:text-gray-300">{row.original.guard?.name || "-"}</span>
+               <TableTruncatedCell
+                  value={row.original.guard?.name}
+                  className="font-medium text-secondary dark:text-gray-300"
+               />
                <span className="text-xs text-gray-400">{row.original.guard?.guardDetails?.guardNumber || "-"}</span>
             </div>
          ),
@@ -179,9 +187,9 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({
          header: t("payroll.contact"),
          cell: ({ row }) => (
             <div className="flex flex-col gap-1">
-               <div className="flex items-center gap-1 text-xs">
-                  <Mail className="h-3 w-3" />
-                  <span>{row.original.guard?.email || "-"}</span>
+               <div className="flex items-center gap-1 text-xs min-w-0">
+                  <Mail className="h-3 w-3 shrink-0" />
+                  <TableTruncatedCell value={row.original.guard?.email} className="text-xs" />
                </div>
                <div className="flex items-center gap-1 text-xs">
                   <Phone className="h-3 w-3" />
@@ -203,11 +211,11 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({
                      </strong>{" "}
                      {bank.accountNumber || "N/A"}
                   </span>
-                  <span className="flex items-center gap-1">
-                     <strong className="text-secondary/80 dark:text-gray-200">
+                  <span className="flex items-center gap-1 min-w-0">
+                     <strong className="shrink-0 text-secondary/80 dark:text-gray-200">
                         {t("payroll.account_holder_short")}:
                      </strong>{" "}
-                     {bank.accountHolderName || "N/A"}
+                     <TableTruncatedCell value={bank.accountHolderName} fallback="N/A" className="inline" />
                   </span>
                   <span className="flex items-center gap-1">
                      <strong className="text-secondary/80 dark:text-gray-200">{t("payroll.bank_name_short")}:</strong>{" "}
@@ -433,7 +441,7 @@ const ReviewAllGuardModal: React.FC<ReviewAllGuardModalProps> = ({
                               showCheckbox={false}
                               showPagination={true}
                               className="[&_>div]:overflow-x-auto"
-                              tableClass="[&_>div]:min-w-[1700px]"
+                              tableClass={cn(DATA_TABLE_TRUNCATABLE_CLASS, "[&_>div]:min-w-[1700px]")}
                               totalCount={total}
                               currentPage={currentPage}
                               limit={limit}

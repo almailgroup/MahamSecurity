@@ -8,6 +8,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../../tables/DataTable";
+import {
+    DATA_TABLE_TRUNCATABLE_CLASS,
+    TableTruncatedCell,
+} from "@/components/common/tables/TableTruncatedCell";
 import { Badge } from "@/components/ui/badge";
 import { useRouter } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
@@ -93,6 +97,7 @@ const CompanySupportTicket = ({ t, lng }: { t: (key: string) => string; lng: str
         {
             accessorKey: "userData.name",
             header: t("ticket.user_name"),
+            cell: ({ row }) => <TableTruncatedCell value={row.original.userData?.name} />,
         },
         {
             accessorKey: "subject",
@@ -167,6 +172,7 @@ const CompanySupportTicket = ({ t, lng }: { t: (key: string) => string; lng: str
     return (
         <>
             <DataTable
+                tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
                 columns={columns}
                 data={listData || []}
                 searchKey="subject ticketNo"

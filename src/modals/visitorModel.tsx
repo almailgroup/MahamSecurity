@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 
 interface Props {
    open: boolean;
@@ -89,18 +90,22 @@ const VisitorModel: FC<Props> = ({ open, close, editData, t }) => {
                      </div>
                   </div>
 
-                  <div className="flex">
-                     <div className="text-sm font-medium w-1/2 text-muted">
+                  <div className="flex min-w-0">
+                     <div className="text-sm font-medium w-1/2 shrink-0 pe-2 text-muted">
                         {t("visitor.guard_name")}
                      </div>
-                     <div className="w-1/2">{editData?.guard?.name ?? "-"}</div>
+                     <div className="w-1/2 min-w-0">
+                        <TableTruncatedCell value={editData?.guard?.name} />
+                     </div>
                   </div>
 
-                  <div className="flex">
-                     <div className="text-sm font-medium w-1/2 text-muted">
+                  <div className="flex min-w-0">
+                     <div className="text-sm font-medium w-1/2 shrink-0 pe-2 text-muted">
                         {t("visitor.site_name")}
                      </div>
-                     <div className="w-1/2">{editData?.site?.name ?? "-"}</div>
+                     <div className="w-1/2 min-w-0">
+                        <TableTruncatedCell value={editData?.site?.name} />
+                     </div>
                   </div>
 
                   <div className="flex">
