@@ -1998,6 +1998,7 @@
     "complainReply": "{{sender}} رد على البلاغ \"{{subject}}\".",
     "complainReplyAndStatus": "{{sender}} رد على البلاغ \"{{subject}}\" وحدّث حالته إلى \"{{status}}\".",
     "complainAssigned": "تم تعيين البلاغ \"{{subject}}\" لك.",
+    "complainReminder": "تذكير: يرجى مراجعة البلاغ \"{{subject}}\".",
     "incident_report_details": "تفاصيل تقرير الحادث",
     "support_ticket_reply_details": "تفاصيل رد تذكرة الدعم",
     "selfie_reminder_details": "تفاصيل تذكير السيلفي",
