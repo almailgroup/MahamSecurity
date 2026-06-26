@@ -19,7 +19,6 @@ import { siteValidationSchema } from "@/validation/validations";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { kmInputToMetersForMapPreview, parseKmInputToStoredKm, sanitizeKmRadiusInput } from "@/lib/siteRadius";
 import {
-    clearGuardFieldErrorState,
     createGuardFormSubmitHandler,
     createGuardTextFieldProps,
     handleGuardFormFieldInteraction,
@@ -430,16 +429,22 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
         errors,
     } = formik;
 
-    const clearCoordinateFieldError = useCallback(
-        (fieldName: "latitude" | "longitude") => {
-            clearGuardFieldErrorState({
-                field: fieldName,
-                setFieldError,
-                setErrors,
-                errors,
-            });
+    const errorsRef = useRef<Record<string, unknown>>({});
+    errorsRef.current = errors;
+
+    const clearCoordinateFieldErrors = useCallback(
+        (fields: Array<"latitude" | "longitude"> = ["latitude", "longitude"]) => {
+            for (const fieldName of fields) {
+                setFieldError(fieldName, undefined);
+            }
+            const nextErrors = { ...(errorsRef.current as Record<string, string>) };
+            for (const fieldName of fields) {
+                delete nextErrors[fieldName];
+            }
+            setErrors(nextErrors);
+            errorsRef.current = nextErrors;
         },
-        [setFieldError, setErrors, errors]
+        [setFieldError, setErrors]
     );
 
     const handleCoordinateChange = useCallback(
@@ -449,10 +454,10 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                 setFieldValue(fieldName, value, false);
                 setFieldTouched(fieldName, true, false);
                 if (isValid(value)) {
-                    clearCoordinateFieldError(fieldName);
+                    clearCoordinateFieldErrors([fieldName]);
                 }
             },
-        [setFieldValue, setFieldTouched, clearCoordinateFieldError]
+        [setFieldValue, setFieldTouched, clearCoordinateFieldErrors]
     );
 
     const handleCoordinateBlur = useCallback(
@@ -466,31 +471,26 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                 const fieldErrors = await siteFieldValidator({ ...values, [fieldName]: trimmed });
                 if (fieldErrors[fieldName]) {
                     setFieldError(fieldName, fieldErrors[fieldName]);
-                    setErrors({ ...(errors as Record<string, string>), [fieldName]: fieldErrors[fieldName] });
+                    const nextErrors = {
+                        ...(errorsRef.current as Record<string, string>),
+                        [fieldName]: fieldErrors[fieldName],
+                    };
+                    setErrors(nextErrors);
+                    errorsRef.current = nextErrors;
                 } else {
-                    clearCoordinateFieldError(fieldName);
+                    clearCoordinateFieldErrors([fieldName]);
                 }
             },
-        [
-            setFieldValue,
-            setFieldTouched,
-            siteFieldValidator,
-            values,
-            setFieldError,
-            setErrors,
-            errors,
-            clearCoordinateFieldError,
-        ]
+        [setFieldValue, setFieldTouched, siteFieldValidator, values, setFieldError, setErrors, clearCoordinateFieldErrors]
     );
 
     const handleMapPositionChange = useCallback(
         (lat: number, lng: number) => {
             setFieldValue("latitude", lat.toFixed(6), false);
             setFieldValue("longitude", lng.toFixed(6), false);
-            clearCoordinateFieldError("latitude");
-            clearCoordinateFieldError("longitude");
+            clearCoordinateFieldErrors(["latitude", "longitude"]);
         },
-        [setFieldValue, clearCoordinateFieldError]
+        [setFieldValue, clearCoordinateFieldErrors]
     );
 
     const validateSiteField = useCallback(
