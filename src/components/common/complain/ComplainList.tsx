@@ -1,6 +1,6 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { Edit, EyeIcon, History, Plus, Reply, Trash2 } from "lucide-react";
+import { Edit, EyeIcon, History, Plus, Reply, Trash2, CheckCircle2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import Loading from "../loader";
@@ -16,10 +16,22 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { sitesList } from "@/actions/siteAction";
 import { UserType } from "@/actions/clientCommon";
 import { complainListApi, deleteComplain, replyComplainStatus } from "@/actions/complainAction";
-import { ComplainPayload, ComplainType } from "@/actions/complainTypes";
+import { ComplainPayload, ComplainReviewStatus, ComplainStatus, ComplainType } from "@/actions/complainTypes";
 import ComplainModal from "@/modals/ComplainModal";
 import ComplainReplayModal from "@/modals/ComplainReplayModal";
 import ComplainHistoryModal from "@/modals/ComplainHistoryModal";
+import ApproveComplainModal from "@/modals/ApproveComplainModal";
+import {
+    canShowComplainApproveButton,
+    canShowComplainDeleteButton,
+    canShowComplainReplyButton,
+    getComplainApproveModalMode,
+    getComplainAssignedToLabel,
+    getComplainReviewStatusLabelKey,
+    getComplainReviewStatusVariant,
+    getComplainStatusLabelKey,
+    getComplainStatusVariant,
+} from "@/helpers/complainHelper";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
@@ -28,11 +40,16 @@ import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 type ComplainListProps = {
     t: TranslationFunction;
     lng: string;
-    /** Company / supervisor only: filter list by type. Omitted for site login (legacy API behaviour). */
-    complainType?: ComplainType;
+    complainType: ComplainType;
 };
 
 const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    const { permissions } = permissionProvider();
+    const companyTimezone = adminData?.attendanceTimezone;
+
+
     const [searchText, setSearchText] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
@@ -40,6 +57,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
     const [openModal, setOpenModal] = useState(false);
     const [editData, setEditData] = useState<ComplainPayload | null>(null);
     const [filterOption, setFilterOption] = useState("");
+    const [reviewStatusFilter, setReviewStatusFilter] = useState("");
     const [siteId, setSiteId] = useState<string>("");
     const router = useRouter();
     const routeParams = useParams() as { webUser?: string };
@@ -48,10 +66,9 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
     const [editReplyData, setEditReplyData] = useState<ComplainPayload | null>(null);
     const [openHistoryModal, setOpenHistoryModal] = useState(false);
     const [historyContextRow, setHistoryContextRow] = useState<ComplainPayload | null>(null);
-    const useStore = useAuthStore();
-    const { adminData } = useStore();
-    const { permissions } = permissionProvider();
-    const companyTimezone = adminData?.attendanceTimezone;
+    const [openApproveModal, setOpenApproveModal] = useState(false);
+    const [approveContextRow, setApproveContextRow] = useState<ComplainPayload | null>(null);
+    const [approveModalMode, setApproveModalMode] = useState<"approve" | "reassign">("approve");
 
     const { data: siteData } = useQuery(
         useMemo(() => ["siteList"], []),
@@ -77,8 +94,8 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
         refetch,
     } = useQuery(
         useMemo(
-            () => ["complain-list", currentPage, limit, searchText, filterOption, siteId, complainType ?? "default"],
-            [currentPage, limit, searchText, filterOption, siteId, complainType]
+            () => ["complain-list", currentPage, limit, searchText, filterOption, reviewStatusFilter, siteId, complainType],
+            [currentPage, limit, searchText, filterOption, reviewStatusFilter, siteId, complainType]
         ),
         async () => {
             const response = await complainListApi({
@@ -86,8 +103,9 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                 page: currentPage,
                 limit: limit,
                 status: filterOption,
+                reviewStatus: reviewStatusFilter,
                 ...(complainType === ComplainType.GUARD ? {} : { siteId }),
-                ...(complainType !== undefined ? { complainType } : {}),
+                complainType,
             });
             console.log("response", response);
             if (response?.status == 2) {
@@ -140,6 +158,17 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
         setOpenHistoryModal(true);
     };
 
+    const handleOpenApprove = (data: ComplainPayload, mode: "approve" | "reassign" = "approve") => {
+        setApproveContextRow(data);
+        setApproveModalMode(mode);
+        setOpenApproveModal(true);
+    };
+
+    const handleApproveModalClose = () => {
+        setOpenApproveModal(false);
+        setApproveContextRow(null);
+    };
+
     const handleHistoryModalClose = () => {
         setOpenHistoryModal(false);
         setHistoryContextRow(null);
@@ -158,11 +187,11 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
 
     const handleStatusChange = async (data: ComplainPayload) => {
         const statusOptions: { value: string; label: string }[] = [
-            { value: "1", label: t("complain.pending") },
-            { value: "2", label: t("complain.in_progress") },
-            { value: "3", label: t("complain.resolved") },
+            ...(data?.status === ComplainStatus.PENDING ? [{ value: String(ComplainStatus.PENDING), label: t("complain.pending") }] : []),
+            { value: String(ComplainStatus.IN_PROGRESS), label: t("complain.in_progress") },
+            { value: String(ComplainStatus.RESOLVED), label: t("complain.resolved") },
         ];
-        const currentStatus = String(data?.status ?? "1");
+        const currentStatus = String(data?.status ?? ComplainStatus.IN_PROGRESS);
         const optionsHtml = statusOptions
             .map(
                 ({ value, label }) =>
@@ -283,7 +312,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                 <div>{formatTableRowIndex(row.index, limit, currentPage, lng)}</div>
             ),
         },
-        ...(adminData?.userType !== UserType.SITES
+        ...(adminData?.userType !== UserType.SITES || complainType === ComplainType.GUARD
             ? [
                 {
                     accessorKey: "user.name",
@@ -320,23 +349,54 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                 return formatDateInTimezone(value, companyTimezone, "DD MMM YYYY, hh:mm A");
             },
         },
+        ...(adminData?.userType === UserType.COMPANY
+            ? [
+                {
+                    accessorKey: "assignedTo",
+                    header: t("complain.assigned_to"),
+                    cell: ({ row }: { row: { original: ComplainPayload } }) => {
+                        const label = getComplainAssignedToLabel(
+                            row.original,
+                            t("complain.pending"),
+                            t("company")
+                        );
+                        return (
+                            <div className="max-w-[200px] truncate" title={label}>
+                                {label}
+                            </div>
+                        );
+                    },
+                },
+              ]
+            : []),
+        ...(adminData?.userType !== UserType.SITES
+            ? [
+                {
+                    accessorKey: "reviewStatus",
+                    header: t("complain.review_status"),
+                    cell: ({ row }: { row: { original: ComplainPayload } }) => {
+                        const reviewStatus = row.original.reviewStatus ?? ComplainReviewStatus.PENDING_REVIEW;
+                        return (
+                            <Badge variant={getComplainReviewStatusVariant(reviewStatus)}>
+                                {t(getComplainReviewStatusLabelKey(reviewStatus))}
+                            </Badge>
+                        );
+                    },
+                },
+              ]
+            : []),
         {
             accessorKey: "status",
             header: t("general_module.status"),
             cell: ({ row }) => {
-                const data: any = row.original;
-                const statusMap: Record<number, { label: string; variant: string }> = {
-                    1: { label: t("complain.pending"), variant: "lightWarning" },
-                    2: { label: t("complain.in_progress"), variant: "lightPrimary" },
-                    3: { label: t("complain.resolved"), variant: "lightSuccess" },
-                    4: { label: t("complain.escalated"), variant: "lightDanger" },
+                const data = row.original;
+                const statusInfo = {
+                    label: t(getComplainStatusLabelKey(data?.status)),
+                    variant: getComplainStatusVariant(data?.status),
                 };
-                const statusInfo: any = statusMap[data?.status] || { label: t("complain.unknown"), variant: "light" };
                 const canChangeStatus =
-                    data?.status !== 3 &&
-                    ([UserType.COMPANY].includes(adminData.userType) ||
-                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                            permissions.includes("complaint_reply")));
+                    data?.status !== ComplainStatus.RESOLVED &&
+                    canShowComplainReplyButton(data, adminData.userType, permissions);
                 return (
                     <div>
                         {canChangeStatus ? (
@@ -360,8 +420,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
     const isSupervisorWithPermissions =
         [UserType.SUPERVISOR].includes(adminData.userType) &&
         (permissions.includes("complaint_view_details") ||
-            permissions.includes("complaint_reply") ||
-            permissions.includes("complaint_delete"));
+            permissions.includes("complaint_reply"));
     {
         (isCompany || isSupervisorWithPermissions) &&
             columns.push({
@@ -371,6 +430,49 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                     return (
                         <TooltipProvider>
                             <div className="flex items-center gap-2">
+                                {canShowComplainApproveButton(row.original, adminData.userType) && (
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightSuccess"
+                                                    onClick={() =>
+                                                        handleOpenApprove(
+                                                            row.original,
+                                                            getComplainApproveModalMode(row.original)
+                                                        )
+                                                    }
+                                                >
+                                                    <CheckCircle2 size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>
+                                                    {getComplainApproveModalMode(row.original) === "reassign"
+                                                        ? t("complain.assign_complaint") !== "complain.assign_complaint"
+                                                            ? t("complain.assign_complaint")
+                                                            : t("complain.reassign_complaint")
+                                                        : t("complain.approve_complaint")}
+                                                </p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    )}
+                                {canShowComplainReplyButton(row.original, adminData.userType, permissions) && (
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightPrimary"
+                                                    onClick={() => handleEditReplyData(row.original)}
+                                                >
+                                                    <Reply size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("complain.reply")}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    )}
                                 {([UserType.COMPANY].includes(adminData.userType) ||
                                     ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                         permissions.includes("complaint_view_details"))) && (
@@ -406,29 +508,57 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                                             <TooltipContent>
                                                 <p>{t("complain.history_title")}</p>
                                             </TooltipContent>
-                                        </Tooltip>
-                                    )}
-                                {([UserType.COMPANY].includes(adminData.userType) ||
-                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                                        permissions.includes("complaint_reply"))) && (
-                                        <Tooltip>
-                                            <TooltipTrigger asChild>
-                                                <Button
-                                                    size="icon-sm"
-                                                    variant="lightPrimary"
-                                                    onClick={() => handleEditReplyData(row.original)}
-                                                >
-                                                    <Reply size={20} />
-                                                </Button>
-                                            </TooltipTrigger>
-                                            <TooltipContent>
-                                                <p>{t("complain.reply")}</p>
-                                            </TooltipContent>
-                                        </Tooltip>
-                                    )}
-                                {([UserType.COMPANY].includes(adminData.userType) ||
-                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                                        permissions.includes("complaint_delete"))) && (
+                                    </Tooltip>
+                                )}
+                            </div>
+                        </TooltipProvider>
+                    );
+                },
+            });
+    }
+    {
+        [UserType.GUARD].includes(adminData.userType) &&
+            columns.push({
+                id: "actions",
+                header: t("general_module.action"),
+                cell: ({ row }) => (
+                    <TooltipProvider>
+                        <div className="flex items-center gap-2">
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button
+                                        size="icon-sm"
+                                        variant="lightPrimary"
+                                        onClick={() => handleViewData(row.original)}
+                                    >
+                                        <EyeIcon size={20} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("general_module.view")}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                            {row.original.reviewStatus === ComplainReviewStatus.PENDING_REVIEW && (
+                                <>
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button
+                                                size="icon-sm"
+                                                variant="lightPrimary"
+                                                onClick={() => handleEditData(row.original)}
+                                            >
+                                                <Edit size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("general_module.edit")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                    {canShowComplainDeleteButton(
+                                        row.original,
+                                        adminData.userType,
+                                        adminData.id ?? adminData._id
+                                    ) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
                                                 <Button
@@ -444,10 +574,11 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                                             </TooltipContent>
                                         </Tooltip>
                                     )}
-                            </div>
-                        </TooltipProvider>
-                    );
-                },
+                                </>
+                            )}
+                        </div>
+                    </TooltipProvider>
+                ),
             });
     }
     {
@@ -456,9 +587,28 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                 id: "actions",
                 header: t("general_module.action"),
                 cell: ({ row }) => {
+                    const canReply = canShowComplainReplyButton(row.original, adminData.userType, permissions);
+                    const isSiteOwnTab = complainType === ComplainType.SITE;
+
                     return (
                         <TooltipProvider>
                             <div className="flex items-center gap-2">
+                                {canReply && (
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button
+                                                size="icon-sm"
+                                                variant="lightPrimary"
+                                                onClick={() => handleEditReplyData(row.original)}
+                                            >
+                                                <Reply size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("complain.reply")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                )}
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <Button
@@ -487,30 +637,48 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                                         <p>{t("complain.history_title")}</p>
                                     </TooltipContent>
                                 </Tooltip>
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <Button
-                                            size="icon-sm"
-                                            variant="lightPrimary"
-                                            onClick={() => handleEditData(row.original)}
-                                        >
-                                            <Edit size={20} />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>{t("general_module.edit")}</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
-                                            <Trash2 size={20} />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>{t("general_module.delete")}</p>
-                                    </TooltipContent>
-                                </Tooltip>
+                                {isSiteOwnTab && (
+                                    <>
+                                        {row.original.reviewStatus === ComplainReviewStatus.PENDING_REVIEW && (
+                                            <>
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <Button
+                                                            size="icon-sm"
+                                                            variant="lightPrimary"
+                                                            onClick={() => handleEditData(row.original)}
+                                                        >
+                                                            <Edit size={20} />
+                                                        </Button>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent>
+                                                        <p>{t("general_module.edit")}</p>
+                                                    </TooltipContent>
+                                                </Tooltip>
+                                                {canShowComplainDeleteButton(
+                                                    row.original,
+                                                    adminData.userType,
+                                                    adminData.id ?? adminData._id
+                                                ) && (
+                                                    <Tooltip>
+                                                        <TooltipTrigger asChild>
+                                                            <Button
+                                                                size="icon-sm"
+                                                                variant="lightDanger"
+                                                                onClick={() => handleDelete(row.original)}
+                                                            >
+                                                                <Trash2 size={20} />
+                                                            </Button>
+                                                        </TooltipTrigger>
+                                                        <TooltipContent>
+                                                            <p>{t("general_module.delete")}</p>
+                                                        </TooltipContent>
+                                                    </Tooltip>
+                                                )}
+                                            </>
+                                        )}
+                                    </>
+                                )}
                             </div>
                         </TooltipProvider>
                     );
@@ -548,15 +716,36 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                                 <SelectValue placeholder={t("common.select_status")} />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectGroup>
-                                    <SelectItem value=" ">{t("common.all")}</SelectItem>
-                                    <SelectItem value="1">{t("complain.pending")}</SelectItem>
-                                    <SelectItem value="2">{t("complain.in_progress")}</SelectItem>
-                                    <SelectItem value="3">{t("complain.resolved")}</SelectItem>
-                                    <SelectItem value="4">{t("complain.escalated")}</SelectItem>
-                                </SelectGroup>
+                                    <SelectGroup>
+                                        <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                        <SelectItem value="0">{t("complain.pending")}</SelectItem>
+                                        <SelectItem value="1">{t("complain.in_progress")}</SelectItem>
+                                        <SelectItem value="2">{t("complain.resolved")}</SelectItem>
+                                    </SelectGroup>
                             </SelectContent>
                         </Select>
+
+                        {adminData?.userType === UserType.COMPANY && (
+                            <Select
+                                value={reviewStatusFilter}
+                                onValueChange={(value) => {
+                                    setReviewStatusFilter(value.trim());
+                                    setCurrentPage(1);
+                                }}
+                            >
+                                <SelectTrigger className="input-class text-muted w-[180px]">
+                                    <SelectValue placeholder={t("complain.review_status")} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                        <SelectItem value="0">{t("complain.pending")}</SelectItem>
+                                        <SelectItem value="1">{t("complain.approved")}</SelectItem>
+                                        <SelectItem value="2">{t("complain.escalated")}</SelectItem>
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                        )}
 
                         {adminData?.userType !== UserType.SITES && complainType !== ComplainType.GUARD && (
                             <>
@@ -588,7 +777,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                     </>
                 }
                 headerActions={
-                    adminData?.userType === UserType.SITES && complainType === undefined ? (
+                    adminData?.userType === UserType.SITES && complainType === ComplainType.SITE ? (
                         <Button type="button" onClick={() => setOpenModal(true)}>
                             <Plus className="mr-2 h-4 w-4" />
                             {t("complain.add_complain")}
@@ -610,6 +799,16 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                     complainId={historyContextRow._id}
                     complainSubject={historyContextRow.subject ?? ""}
                     t={t}
+                />
+            )}
+
+            {openApproveModal && approveContextRow && (
+                <ApproveComplainModal
+                    open={openApproveModal}
+                    close={handleApproveModalClose}
+                    complain={approveContextRow}
+                    t={t}
+                    mode={approveModalMode}
                 />
             )}
         </>

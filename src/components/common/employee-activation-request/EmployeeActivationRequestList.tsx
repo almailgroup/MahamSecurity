@@ -1,0 +1,341 @@
+"use client";
+import { Button } from "@/components/ui/button";
+import { Check, EyeIcon, X } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useQuery } from "react-query";
+import Loading from "../loader";
+import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
+import Swal from "sweetalert2";
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "../tables/DataTable";
+import { Badge } from "@/components/ui/badge";
+import { handleApiError } from "@/lib/validation";
+import {
+    approveRejectEmployeeActivationRequestApi,
+    EmployeeActivationRequestPayload,
+    getEmployeeActivationRequestListApi,
+} from "@/actions/employeeActivationRequestAction";
+import EmployeeActivationRejectModal from "@/modals/EmployeeActivationRejectModal";
+import EmployeeActivationViewModal from "@/modals/EmployeeActivationViewModal";
+import { formatTableRowIndex } from "@/utils/numeralUtils";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { UserType } from "@/actions/clientCommon";
+import moment from "moment";
+
+const EmployeeActivationRequestList = ({
+    t,
+    lng,
+}: {
+    t: (key: string) => string;
+    lng: string;
+}) => {
+    const [searchText, setSearchText] = useState("");
+    const [currentPage, setCurrentPage] = useState(1);
+    const [limit, setLimit] = useState(10);
+    const [total, setTotal] = useState(0);
+
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+
+    const [openRejectModal, setOpenRejectModal] = useState(false);
+    const [rejectData, setRejectData] = useState<EmployeeActivationRequestPayload | null>(null);
+
+    const [openViewModal, setOpenViewModal] = useState(false);
+    const [viewData, setViewData] = useState<EmployeeActivationRequestPayload | null>(null);
+
+    const {
+        data: listData,
+        isFetching,
+        refetch,
+    } = useQuery(
+        useMemo(
+            () => ["employee-activation-request-list", currentPage, limit, searchText],
+            [currentPage, limit, searchText]
+        ),
+        async () => {
+            const response = await getEmployeeActivationRequestListApi({
+                search: searchText,
+                page: currentPage,
+                limit,
+            });
+            if (response?.status === 2) {
+                handleApiError(response);
+                return null;
+            }
+            return response;
+        },
+        {
+            refetchOnWindowFocus: false,
+            onSuccess: (data) => {
+                if (data?.meta?.total !== undefined) {
+                    setTotal(data.meta.total);
+                }
+            },
+        }
+    );
+
+    const handleSearch = (value: string) => {
+        setSearchText(value);
+        setCurrentPage(1);
+    };
+    const handlePageChange = (page: number) => setCurrentPage(page);
+    const handleLimitChange = (newLimit: number) => {
+        setLimit(newLimit);
+        setCurrentPage(1);
+    };
+
+    const handleRejectClick = (data: EmployeeActivationRequestPayload) => {
+        setRejectData(data);
+        setOpenRejectModal(true);
+    };
+    const handleRejectModalClose = () => {
+        setOpenRejectModal(false);
+        setRejectData(null);
+    };
+
+    const handleViewClick = (data: EmployeeActivationRequestPayload) => {
+        setViewData(data);
+        setOpenViewModal(true);
+    };
+    const handleViewModalClose = () => {
+        setOpenViewModal(false);
+        setViewData(null);
+    };
+
+    const handleApproveClick = async (data: EmployeeActivationRequestPayload) => {
+        const confirmed = await Swal.fire({
+            title: t("employee_activation_request.approve_confirm_title"),
+            text: t("employee_activation_request.approve_confirm_text"),
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#10b981",
+            cancelButtonColor: "#6b7280",
+            confirmButtonText: t("common.yes"),
+            cancelButtonText: t("common.cancel"),
+            showLoaderOnConfirm: true,
+            preConfirm: async () => {
+                try {
+                    const response = await approveRejectEmployeeActivationRequestApi({
+                        requestId: data._id,
+                        status: 2,
+                    });
+                    if (response?.status === 2) {
+                        Swal.showValidationMessage(
+                            response?.error?.message || t("employee_activation_request.approve_failed")
+                        );
+                        return false;
+                    }
+                    return true;
+                } catch (error: any) {
+                    Swal.showValidationMessage(
+                        error?.message || t("employee_activation_request.approve_failed")
+                    );
+                    return false;
+                }
+            },
+            allowOutsideClick: () => !Swal.isLoading(),
+        });
+
+        if (confirmed.isConfirmed) {
+            Swal.fire(t("common.success"), t("employee_activation_request.approve_success"), "success");
+            refetch();
+        }
+    };
+
+    const getStatusVariant = (status: number): "lightWarning" | "lightSuccess" | "lightDanger" => {
+        if (status === 2) return "lightSuccess";
+        if (status === 3) return "lightDanger";
+        return "lightWarning";
+    };
+
+    const getStatusLabel = (status: number): string => {
+        if (status === 2) return t("employee_activation_request.approved");
+        if (status === 3) return t("employee_activation_request.rejected");
+        return t("employee_activation_request.pending");
+    };
+
+    const isSite = adminData?.userType === UserType.SITES;
+
+    const getAccountDeleteReason = (record: EmployeeActivationRequestPayload) => {
+        const value = record.accountDeleteReason  || "";
+        return value.trim() ? value : null;
+    };
+
+    // Site: blocked only when company approved (2); company rejected (3) → site can re-act
+    // Company: can act any time as long as companyStatus is still pending (1)
+    const canAct = (record: EmployeeActivationRequestPayload): boolean => {
+        if (isSite) {
+            // Site blocked ONLY when company approved (2)
+            return record.siteStatus === 1 && record.companyStatus !== 2;
+        }
+        // Company: can act whenever companyStatus is pending — site response doesn't block company
+        return record.companyStatus === 1;
+    };
+
+    const totalPages = total > 0 ? Math.ceil(total / limit) : 1;
+
+    const columns: ColumnDef<EmployeeActivationRequestPayload>[] = [
+        {
+            accessorKey: "id",
+            header: t("general_module.id"),
+            cell: ({ row }) => (
+                <div>{formatTableRowIndex(row.index, limit, currentPage, lng)}</div>
+            ),
+        },
+        {
+            accessorKey: "name",
+            header: t("employee_activation_request.employee_name"),
+            cell: ({ getValue }) => <span>{(getValue() as string) || "-"}</span>,
+        },
+        {
+            accessorKey: "siteName",
+            header: t("general_module.site"),
+            cell: ({ getValue }) => <span>{(getValue() as string) || "-"}</span>,
+        },
+        {
+            accessorKey: "createdAt",
+            header: t("employee_activation_request.requested_on"),
+            cell: ({ getValue }) => {
+                const val = getValue() as string;
+                return val ? moment(val).format("DD/MM/YYYY HH:mm") : "-";
+            },
+        },
+        {
+            accessorKey: "siteStatus",
+            header: t("employee_activation_request.site_status"),
+            cell: ({ getValue }) => {
+                const status = getValue() as number;
+                return <Badge variant={getStatusVariant(status)}>{getStatusLabel(status)}</Badge>;
+            },
+        },
+        ...(!isSite
+            ? ([
+                  {
+                      accessorKey: "companyStatus",
+                      header: t("employee_activation_request.company_status"),
+                      cell: ({ getValue }: any) => {
+                          const status = getValue() as number;
+                          return <Badge variant={getStatusVariant(status)}>{getStatusLabel(status)}</Badge>;
+                      },
+                  },
+              ] as ColumnDef<EmployeeActivationRequestPayload>[])
+            : []),
+        {
+            id: "reason",
+            header: t("employee_activation_request.reject_reason"),
+            cell: ({ row }) => {
+                const reason = getAccountDeleteReason(row.original);
+                return (
+                    <span className="max-w-[220px] truncate" title={reason || ""}>
+                        {reason || "-"}
+                    </span>
+                );
+            },
+        },
+        {
+            id: "actions",
+            header: t("general_module.action"),
+            cell: ({ row }) => {
+                const record = row.original;
+                const isPending = canAct(record);
+
+                return (
+                    <TooltipProvider>
+                        <div className="flex items-center gap-2">
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button
+                                        size="icon-sm"
+                                        variant="lightPrimary"
+                                        onClick={() => handleViewClick(record)}
+                                    >
+                                        <EyeIcon size={16} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("general_module.view")}</p>
+                                </TooltipContent>
+                            </Tooltip>
+
+                            {isPending && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button
+                                            size="icon-sm"
+                                            variant="lightSuccess"
+                                            onClick={() => handleApproveClick(record)}
+                                        >
+                                            <Check size={16} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("general_module.approved")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
+
+                            {isPending && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button
+                                            size="icon-sm"
+                                            variant="lightDanger"
+                                            onClick={() => handleRejectClick(record)}
+                                        >
+                                            <X size={16} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("general_module.rejected")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
+                        </div>
+                    </TooltipProvider>
+                );
+            },
+        },
+    ];
+
+    return (
+        <>
+            <DataTable
+                columns={columns}
+                data={listData?.data ?? []}
+                searchKey="name siteName"
+                searchPlaceholder={t("general_module.search")}
+                onSearch={handleSearch}
+                totalCount={total}
+                currentPage={currentPage}
+                limit={limit}
+                totalPages={totalPages}
+                onPageChange={handlePageChange}
+                handleLimitChange={handleLimitChange}
+                showCheckbox={false}
+                showPagination={true}
+                isLoading={isFetching}
+                loadingComponent={<Loading />}
+            />
+
+            {openRejectModal && (
+                <EmployeeActivationRejectModal
+                    open={openRejectModal}
+                    close={handleRejectModalClose}
+                    editData={rejectData}
+                    t={t}
+                />
+            )}
+
+            {openViewModal && (
+                <EmployeeActivationViewModal
+                    open={openViewModal}
+                    close={handleViewModalClose}
+                    viewData={viewData}
+                    t={t}
+                />
+            )}
+        </>
+    );
+};
+
+export default EmployeeActivationRequestList;

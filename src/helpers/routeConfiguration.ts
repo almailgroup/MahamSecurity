@@ -273,12 +273,12 @@ export const routeArray = [
    {
       routeName: "/complain/site",
       permissionName: [{ company: ["complaint_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
    },
    {
       routeName: "/complain/guard",
       permissionName: [{ company: ["complaint_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
    },
    {
       routeName: "/complain/details",
@@ -333,11 +333,61 @@ export const routeArray = [
    {
       routeName: "/guard-notes",
       permissionName: [{ company: ["employee_list_notes"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/guard-notes/guard",
+      permissionName: [{ company: ["employee_list_notes"] }],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/guard-notes/site",
+      permissionName: [{ company: ["employee_list_notes"] }],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/guard-notes/company",
+      permissionName: [{ company: ["employee_list_notes"] }],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/guard-notes/admin",
+      permissionName: [],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN],
+   },
+   {
+      routeName: "/feedbacks",
+      permissionName: [{ company: ["employee_list_feedbacks"] }],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/feedbacks/guard",
+      permissionName: [{ company: ["employee_list_feedbacks"] }],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/feedbacks/site",
+      permissionName: [{ company: ["employee_list_feedbacks"] }],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/feedbacks/company",
+      permissionName: [{ company: ["employee_list_feedbacks"] }],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/feedbacks/admin",
+      permissionName: [],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN],
    },
    {
       routeName: "/profile-update-requests",
       permissionName: [{ company: ["view_request_profile_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/employee-activation-requests",
+      permissionName: [],
       userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
    },
    {

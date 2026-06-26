@@ -33,7 +33,21 @@ export interface ComplainHistoryItem {
     fromStatus: number | null;
     toStatus: number | null;
     action: string;
+    reply?: string | null;
+    assignmentNotes?: string | null;
     createdAt: string;
+}
+
+export enum ComplainStatus {
+    PENDING = 0,
+    IN_PROGRESS = 1,
+    RESOLVED = 2,
+}
+
+export enum ComplainReviewStatus {
+    PENDING_REVIEW = 0,
+    APPROVED = 1,
+    ESCALATED = 2,
 }
 
 export interface ComplainPayload {
@@ -41,9 +55,24 @@ export interface ComplainPayload {
     subject: string;
     description: string;
     status: number;
+    reviewStatus?: number;
     reply: string | null;
     createdAt: string;
     updatedAt: string;
+    complainType?: number;
+    assignType?: number | null;
+    assignToRoleId?: string | null;
+    assignToSiteId?: string | null;
+    assignToUserIds?: string[];
+    assignedTo?: string | null;
+    assignToRoleData?: { roleName?: string } | null;
+    assignToSiteData?: { name?: string } | null;
+    assignToUsersData?: { _id: string; name: string }[];
+    assignmentNotes?: string | null;
+    canReply?: boolean;
+    canReassign?: boolean;
+    canApprove?: boolean;
+    companyViewOnly?: boolean;
     user: User;
     documents: Document[];
     replyDocuments: Document[];
@@ -55,6 +84,7 @@ export interface ComplainListPayload {
     limit?: number;
     search?: string;
     status?: string;
+    reviewStatus?: string;
     siteId?: string;
     complainType?: number;
 }
@@ -75,6 +105,7 @@ export interface Attachment {
 export interface AddComplainPayload {
     subject: string;
     description: string;
+    assignToRoleId: string;
     complainDocument?: Attachment[];
 }
 
@@ -82,6 +113,7 @@ export interface EditComplainPayload {
     complainId: string;
     subject: string;
     description: string;
+    assignToRoleId?: string;
     complainDocument?: Attachment[];
     removecomplainDocument?: string[];
 }
@@ -92,4 +124,34 @@ export interface ReplyComplainPayload {
     reply: string;
     replyDocument?: Attachment[];
     removereplyDocument?: string[];
+}
+
+export interface ApproveComplainPayload {
+    complainId: string;
+    assignType?: number;
+    assignTo?: string;
+    assignToUserIds?: string[];
+    assignmentNotes?: string;
+}
+
+export interface ReassignComplainPayload {
+    complainId: string;
+    assignType: number;
+    assignTo?: string;
+    assignToUserIds?: string[];
+    assignmentNotes?: string;
+}
+
+export interface ComplainRoleOption {
+    _id: string;
+    roleName: string;
+    hasComplainPermission?: boolean;
+}
+
+export interface ComplainRoleUserOption {
+    _id: string;
+    name: string;
+    email?: string;
+    mobile?: string;
+    profileImage?: string | null;
 }

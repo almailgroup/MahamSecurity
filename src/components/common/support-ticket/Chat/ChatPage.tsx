@@ -32,6 +32,7 @@ import Loading2 from "../../loader2";
 import { useTranslation } from "@/i18n/client";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { getTicketAssignedToLabel } from "@/helpers/supportTicketHelper";
 
 const BASE_PATH = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 interface SendMessagePayload {
@@ -703,20 +704,34 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                 <p className="text-primary text-sm">
                                     {t("ticket.subject")} : {userData?.subject ?? "-"}
                                 </p>
+                                <p className="text-muted-foreground text-sm">
+                                    {t("ticket.assigned_to")} :{" "}
+                                    {getTicketAssignedToLabel(userData as TicketDetailsPayload, t("ticket.pending_approval"))}
+                                </p>
+                                {userData?.assignmentNotes?.trim() && (
+                                    <p className="text-muted-foreground text-sm">
+                                        {t("ticket.assignment_notes")} : {userData.assignmentNotes}
+                                    </p>
+                                )}
                             </div>
                         </div>
 
                         <div className="flex items-center gap-3">
-                            {((userData?.status !== 0 &&
-                                userData?.userId !== adminData?.id &&
-                                userData?.userType !== UserType.SUPERVISOR &&
-                                !(adminData?.userType === UserType.SITES && userData?.userType === UserType.GUARD)) ||
-                                ([1, 2].includes(adminData?.userType) && userData?.userType === 4)) &&
-                                ([UserType.COMPANY, UserType.ADMIN].includes(adminData?.userType) ||
-                                    (adminData?.userType === UserType.SUB_ADMIN &&
-                                        permissions.includes("admin_support_ticket_close")) ||
-                                    (adminData?.userType === UserType.SUPERVISOR &&
-                                        permissions.includes("supervisor_support_ticket_close"))) && (
+                            {userData?.status !== 0 &&
+                                (
+                                    (
+                                        ((userData?.userId !== adminData?.id &&
+                                            userData?.userType !== UserType.SUPERVISOR &&
+                                            !(adminData?.userType === UserType.SITES && userData?.userType === UserType.GUARD)) ||
+                                            ([1, 2].includes(adminData?.userType) && userData?.userType === 4)) &&
+                                        (([UserType.ADMIN].includes(adminData?.userType) || (adminData?.userType === UserType.COMPANY && !(userData?.reviewStatus === 1 || (userData?.reviewStatus === 2 && (userData?.assignToRoleId || userData?.assignToSiteId))))) ||
+                                            (adminData?.userType === UserType.SUB_ADMIN &&
+                                                permissions.includes("admin_support_ticket_close")) ||
+                                            (adminData?.userType === UserType.SUPERVISOR &&
+                                                permissions.includes("supervisor_support_ticket_close")))
+                                    ) ||
+                                    (adminData?.userType === UserType.SITES && userData?.assignToSiteId === adminData?.id)
+                                ) && (
                                     <Button
                                         size="sm"
                                         onClick={() => handleChangeStatus(userData?.ticketId)}
@@ -1008,12 +1023,18 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                         </ScrollArea>
                     </CardContent>
 
-                    {!(adminData?.userType === UserType.SITES && userData?.userType === UserType.GUARD) && (
+                    {!(adminData?.userType === UserType.SITES && userData?.userType === UserType.GUARD && userData?.assignToSiteId !== adminData?.id) && (
                         <>
                             {userData?.status === 0 ? (
                                 <div className="p-4 text-center border-t bg-muted/10">
                                     <p className="text-base font-medium text-secondary-foreground">
                                         {t("ticket.ticket_has_closed")}
+                                    </p>
+                                </div>
+                            ) : (adminData?.userType === UserType.COMPANY && (userData?.reviewStatus === 1 || (userData?.reviewStatus === 2 && (userData?.assignToRoleId || userData?.assignToSiteId)))) ? (
+                                <div className="p-4 text-center border-t bg-muted/10">
+                                    <p className="text-base font-medium text-secondary-foreground">
+                                        {t("ticket.ticket_has_approved_view_only")}
                                     </p>
                                 </div>
                             ) : (

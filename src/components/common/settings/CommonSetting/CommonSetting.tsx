@@ -21,6 +21,39 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { SelfieReminderModal } from "@/modals/SelfieReminderModal";
 
+const DEFAULT_EARLY_CHECK_IN_MINUTES = 30;
+const DEFAULT_AUTO_CHECKOUT_AFTER_SHIFT_MINUTES = 120;
+
+const normalizeAttendanceSettingsPayload = (
+    values: CreateAttendanceSettingsPayload
+): CreateAttendanceSettingsPayload => {
+    const toNumber = (value: unknown, fallback?: number) => {
+        if (value === "" || value === null || value === undefined) {
+            return fallback;
+        }
+        return typeof value === "number" ? value : Number(value);
+    };
+
+    return {
+        ...values,
+        type: toNumber(values.type, 1) as number,
+        days: toNumber(values.days) as number,
+        selfieReminderInterval: toNumber(values.selfieReminderInterval),
+        lateCheckInTime: toNumber(values.lateCheckInTime),
+        earlyCheckInTime: toNumber(values.earlyCheckInTime, DEFAULT_EARLY_CHECK_IN_MINUTES),
+        earlyCheckOutTime: toNumber(values.earlyCheckOutTime),
+        autoCheckoutAfterShiftMinutes: toNumber(
+            values.autoCheckoutAfterShiftMinutes,
+            DEFAULT_AUTO_CHECKOUT_AFTER_SHIFT_MINUTES
+        ),
+        profileUpdateThreshold: toNumber(values.profileUpdateThreshold),
+        supportTicketReminderInterval: toNumber(values.supportTicketReminderInterval),
+        supportTicketEscalationInterval: toNumber(values.supportTicketEscalationInterval),
+        complaintReminderMinutes: toNumber(values.complaintReminderMinutes),
+        complaintEscalationMinutes: toNumber(values.complaintEscalationMinutes),
+    };
+};
+
 const CommonSetting = ({ t }: { t: (key: string) => string }) => {
     const useStore = useAuthStore();
     const { adminData } = useStore();
@@ -85,11 +118,15 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
             days: attendanceSettingData?.[0]?.days ?? "",
             selfieReminderInterval: attendanceSettingData?.[0]?.selfieReminderInterval ?? "",
             lateCheckInTime: attendanceSettingData?.[0]?.lateCheckInTime ?? "",
-            earlyCheckInTime: attendanceSettingData?.[0]?.earlyCheckInTime ?? "",
+            earlyCheckInTime: attendanceSettingData?.[0]?.earlyCheckInTime ?? DEFAULT_EARLY_CHECK_IN_MINUTES,
             earlyCheckOutTime: attendanceSettingData?.[0]?.earlyCheckOutTime ?? "",
             autoCheckoutAfterShiftMinutes:
-                attendanceSettingData?.[0]?.autoCheckoutAfterShiftMinutes ?? "",
+                attendanceSettingData?.[0]?.autoCheckoutAfterShiftMinutes ?? DEFAULT_AUTO_CHECKOUT_AFTER_SHIFT_MINUTES,
             profileUpdateThreshold: attendanceSettingData?.[0]?.profileUpdateThreshold ?? "",
+            supportTicketReminderInterval: attendanceSettingData?.[0]?.supportTicketReminderInterval ?? "",
+            supportTicketEscalationInterval: attendanceSettingData?.[0]?.supportTicketEscalationInterval ?? "",
+            complaintReminderMinutes: attendanceSettingData?.[0]?.complaintReminderMinutes ?? "",
+            complaintEscalationMinutes: attendanceSettingData?.[0]?.complaintEscalationMinutes ?? "",
         },
         validateOnBlur: false,
         validate: createZodValidator(schema),
@@ -102,7 +139,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
             } else {
                 setBtnLoading(true);
                 try {
-                    await createLeaveSettingsApi(values);
+                    await createLeaveSettingsApi(normalizeAttendanceSettingsPayload(values));
                 } catch (error) {
                     setBtnLoading(false);
                 }
@@ -294,6 +331,94 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                             <p className="text-xs text-gray-500 mt-1">{t("common_setting.profile_update_threshold_note")}</p>
                                             <ErrorMessage name="profileUpdateThreshold" component="span" className="text-red-600 text-sm block mt-1" />
                                         </div>
+                                        <div>
+                                            <label htmlFor="supportTicketReminderInterval" className="block text-md font-medium mb-2">
+                                                {t("common_setting.support_ticket_reminder_interval")}
+                                            </label>
+                                            <Input
+                                                id="supportTicketReminderInterval"
+                                                type="text"
+                                                inputMode="numeric"
+                                                pattern="\d*"
+                                                maxLength={5}
+                                                placeholder={t("common_setting.enter_support_ticket_reminder_interval")}
+                                                {...getFieldProps("supportTicketReminderInterval")}
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    if (/^\d*$/.test(value)) {
+                                                        setFieldValue("supportTicketReminderInterval", value === "" ? "" : parseInt(value));
+                                                    }
+                                                }}
+                                            />
+                                            <p className="text-xs text-gray-500 mt-1">{t("common_setting.support_ticket_reminder_interval_note")}</p>
+                                            <ErrorMessage name="supportTicketReminderInterval" component="span" className="text-red-600 text-sm block mt-1" />
+                                        </div>
+                                        <div>
+                                            <label htmlFor="supportTicketEscalationInterval" className="block text-md font-medium mb-2">
+                                                {t("common_setting.support_ticket_escalation_interval")}
+                                            </label>
+                                            <Input
+                                                id="supportTicketEscalationInterval"
+                                                type="text"
+                                                inputMode="numeric"
+                                                pattern="\d*"
+                                                maxLength={5}
+                                                placeholder={t("common_setting.enter_support_ticket_escalation_interval")}
+                                                {...getFieldProps("supportTicketEscalationInterval")}
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    if (/^\d*$/.test(value)) {
+                                                        setFieldValue("supportTicketEscalationInterval", value === "" ? "" : parseInt(value));
+                                                    }
+                                                }}
+                                            />
+                                            <p className="text-xs text-gray-500 mt-1">{t("common_setting.support_ticket_escalation_interval_note")}</p>
+                                            <ErrorMessage name="supportTicketEscalationInterval" component="span" className="text-red-600 text-sm block mt-1" />
+                                        </div>
+                                        <div>
+                                            <label htmlFor="complaintReminderMinutes" className="block text-md font-medium mb-2">
+                                                {t("common_setting.complaint_reminder_interval")}
+                                            </label>
+                                            <Input
+                                                id="complaintReminderMinutes"
+                                                type="text"
+                                                inputMode="numeric"
+                                                pattern="\d*"
+                                                maxLength={5}
+                                                placeholder={t("common_setting.enter_complaint_reminder_interval")}
+                                                {...getFieldProps("complaintReminderMinutes")}
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    if (/^\d*$/.test(value)) {
+                                                        setFieldValue("complaintReminderMinutes", value === "" ? "" : parseInt(value));
+                                                    }
+                                                }}
+                                            />
+                                            <p className="text-xs text-gray-500 mt-1">{t("common_setting.complaint_reminder_interval_note")}</p>
+                                            <ErrorMessage name="complaintReminderMinutes" component="span" className="text-red-600 text-sm block mt-1" />
+                                        </div>
+                                        <div>
+                                            <label htmlFor="complaintEscalationMinutes" className="block text-md font-medium mb-2">
+                                                {t("common_setting.complaint_escalation_interval")}
+                                            </label>
+                                            <Input
+                                                id="complaintEscalationMinutes"
+                                                type="text"
+                                                inputMode="numeric"
+                                                pattern="\d*"
+                                                maxLength={5}
+                                                placeholder={t("common_setting.enter_complaint_escalation_interval")}
+                                                {...getFieldProps("complaintEscalationMinutes")}
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    if (/^\d*$/.test(value)) {
+                                                        setFieldValue("complaintEscalationMinutes", value === "" ? "" : parseInt(value));
+                                                    }
+                                                }}
+                                            />
+                                            <p className="text-xs text-gray-500 mt-1">{t("common_setting.complaint_escalation_interval_note")}</p>
+                                            <ErrorMessage name="complaintEscalationMinutes" component="span" className="text-red-600 text-sm block mt-1" />
+                                        </div>
                                         {([UserType.COMPANY].includes(adminData.userType) ||
                                             ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                                 permissions.includes("common_setting_update"))) && (
@@ -316,7 +441,9 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                     setBtnLoading(true);
                     if (pendingValues) {
                         try {
-                            await createLeaveSettingsApi({ ...pendingValues, applyTo: selectedApplyTo });
+                            await createLeaveSettingsApi(
+                                normalizeAttendanceSettingsPayload({ ...pendingValues, applyTo: selectedApplyTo })
+                            );
                         } catch (error) {
                             setBtnLoading(false);
                         }

@@ -186,7 +186,7 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
             const day = prevMonthDays - firstDay + i + 1;
 
             days.push(
-                <div key={`prev-${day}`} className="aspect-square flex items-center justify-center text-gray-300 text-sm">
+                <div key={`prev-${day}`} className="aspect-square flex items-center justify-center text-muted-foreground/50 text-sm">
                     {formatLocalizedNumber(day, lng)}
                 </div>
             );
@@ -204,10 +204,10 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
                     onClick={() => handleDateClick(day)}
                     disabled={!updatePermission}
                     className={`aspect-square p-1 rounded-lg transition-all duration-200 relative group border-2 ${selected
-                        ? "bg-primary text-white border-gray-200 shadow-custom-shadow"
+                        ? "bg-primary text-primary-foreground border-primary shadow-custom-shadow"
                         : todayClass
-                            ? "bg-teal-500 text-white border-teal-500 shadow-md"
-                            : "bg-white dark:bg-sidebar text-gray-700 dark:text-gray-400 border-gray-200 dark:border-gray-400 hover:border-primary/30 hover:bg-primary/50 dark:hover:text-white"
+                            ? "bg-primary/15 text-primary border-primary shadow-md font-semibold"
+                            : "bg-background text-foreground border-input hover:border-primary/40 hover:bg-primary/10"
                         }`}
                 >
                     <div className="flex flex-col items-center justify-center h-full">
@@ -215,7 +215,7 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
                         {title && <span className="text-xs opacity-90 truncate max-w-full px-1 leading-tight">{title}</span>}
                     </div>
                     {!selected && !todayClass && (
-                        <div className="absolute inset-0 bg-orange-500 opacity-0 group-hover:opacity-10 rounded-lg transition-opacity duration-200"></div>
+                        <div className="absolute inset-0 bg-primary opacity-0 group-hover:opacity-10 rounded-lg transition-opacity duration-200"></div>
                     )}
                 </button>
             );
@@ -226,7 +226,7 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
         const remainingCells = totalCells - (firstDay + daysInMonth);
         for (let day = 1; day <= remainingCells; day++) {
             days.push(
-                <div key={`next-${day}`} className="aspect-square flex items-center justify-center text-gray-300 text-sm">
+                <div key={`next-${day}`} className="aspect-square flex items-center justify-center text-muted-foreground/50 text-sm">
                     {formatLocalizedNumber(day, lng)}
                 </div>
             );
@@ -392,7 +392,7 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
                             <div className="max-w-6xl mx-auto">
                                 <div className="text-center mb-4">
                                     <H2 className="">{t("holiday.holidays_calendar")}</H2>
-                                    <p className="text-gray-600 text-lg">{t("holiday.manage_holidays")}</p>
+                                    <p className="text-muted-foreground text-lg">{t("holiday.manage_holidays")}</p>
                                 </div>
 
                                 <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
@@ -485,7 +485,7 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
                                                     {days.map((day) => (
                                                         <div
                                                             key={day}
-                                                            className="text-center py-3 text-sm font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wide"
+                                                            className="text-center py-3 text-sm font-semibold text-muted-foreground uppercase tracking-wide"
                                                         >
                                                             {day}
                                                         </div>
@@ -494,20 +494,20 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
                                                 <div className="grid grid-cols-7 gap-2">{renderCalendar()}</div>
                                                 <div className="flex items-center justify-center gap-6 mt-4 pt-4 border-t border-input">
                                                     <div className="flex items-center gap-2">
-                                                        <div className="w-4 h-4 bg-teal-500 rounded"></div>
-                                                        <span className="text-sm text-gray-600 dark:text-gray-300">
+                                                        <div className="w-4 h-4 bg-primary/15 border border-primary rounded"></div>
+                                                        <span className="text-sm text-muted-foreground">
                                                             {t("holiday.holiday_today")}
                                                         </span>
                                                     </div>
                                                     <div className="flex items-center gap-2">
                                                         <div className="w-4 h-4 bg-primary rounded"></div>
-                                                        <span className="text-sm text-gray-600 dark:text-gray-300">
+                                                        <span className="text-sm text-muted-foreground">
                                                             {t("holiday.holiday_unavailable")}
                                                         </span>
                                                     </div>
                                                     <div className="flex items-center gap-2">
-                                                        <div className="w-4 h-4 bg-white border-2 border-gray-300 rounded"></div>
-                                                        <span className="text-sm text-gray-600 dark:text-gray-300">
+                                                        <div className="w-4 h-4 bg-background border-2 border-input rounded"></div>
+                                                        <span className="text-sm text-muted-foreground">
                                                             {t("holiday.holiday_available")}
                                                         </span>
                                                     </div>
@@ -523,7 +523,7 @@ const HolidaySetting = ({ t, lng }: { t: (key: string) => string; lng: string })
                                                     <h3 className="text-lg font-semibold text-foreground">
                                                         {t("holiday.selected_dates")}
                                                     </h3>
-                                                    <span className="bg-orange-100 text-orange-800 text-xs font-medium px-2.5 py-1 rounded-full">
+                                                    <span className="bg-primary/10 text-primary text-xs font-medium px-2.5 py-1 rounded-full">
                                                         {formatLocalizedNumber(selectedDates.length, lng)}
                                                     </span>
                                                 </div>

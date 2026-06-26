@@ -22,8 +22,6 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { convertToEnglishNumerals, formatTableRowIndex } from "@/utils/numeralUtils";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
-import momentTz from "moment-timezone";
-
 const VisitorList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
   const [searchText, setSearchText] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
@@ -40,15 +38,8 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
   const { permissions } = permissionProvider();
   const companyTimezone = adminData?.attendanceTimezone ?? "";
 
-  const toTzDate = (date: Date | null): Date | null => {
-    if (!date) return null;
-    const tz = companyTimezone;
-    const ymd = momentTz(date).tz(tz).format("YYYY-MM-DD");
-    return momentTz.tz(ymd, "YYYY-MM-DD", tz).toDate();
-  };
-
-  const handleSetStartDate = (date: Date | null) => setStartDate(toTzDate(date));
-  const handleSetEndDate = (date: Date | null) => setEndDate(toTzDate(date));
+  const handleSetStartDate = (date: Date | null) => setStartDate(date);
+  const handleSetEndDate = (date: Date | null) => setEndDate(date);
 
   const { data: siteData } = useQuery(
     useMemo(() => ["siteList"], []),

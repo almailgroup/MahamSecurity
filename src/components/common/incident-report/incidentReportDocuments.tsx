@@ -100,53 +100,65 @@ export const IncidentReportFormDocuments = ({
     if (!documents.length) return null;
 
     return (
-        <div className="flex flex-wrap p-2 gap-2">
+        <div className="flex flex-wrap p-2 gap-3">
             {documents.map((file, idx) => {
                 const isDownloading = downloadingIndex === idx;
+                // resolve display path: blob URL (new file) or S3 URL (existing)
+                const displayPath = file.path?.startsWith("blob:")
+                    ? file.path
+                    : file.path?.startsWith("http")
+                      ? file.path
+                      : file.fileUrl || file.url
+                        ? `${BASE_URL}/${file.fileUrl || file.url}`
+                        : file.path;
 
                 return (
                     <div
                         key={`${file._id || file.name}-${idx}`}
-                        className="relative w-24 h-24 border border-input rounded overflow-hidden"
+                        className="relative w-24 h-24 border border-input rounded-lg overflow-visible bg-muted"
                     >
-                        {isFormPdf(file) ? (
-                            <button
-                                type="button"
-                                className="w-full h-full flex items-center justify-center"
-                                onClick={() => handleDownload(file, idx)}
-                            >
-                                <IconPdf />
-                            </button>
-                        ) : (
-                            <Image
-                                src={file.path}
-                                alt={`preview-${idx}`}
-                                className="object-cover"
-                                fill
-                                unoptimized
-                            />
-                        )}
+                        {/* Close button - outside card, top-right corner */}
+                        <button
+                            type="button"
+                            onClick={() => onRemove(idx)}
+                            className="absolute -top-2 -right-2 z-10 bg-red-500 hover:bg-red-600 text-white rounded-full w-5 h-5 flex items-center justify-center shadow-md transition-colors"
+                        >
+                            <X className="w-3 h-3" />
+                        </button>
 
+                        <div className="w-full h-full rounded-lg overflow-hidden">
+                            {isFormPdf(file) ? (
+                                <button
+                                    type="button"
+                                    className="w-full h-full flex items-center justify-center"
+                                    onClick={() => handleDownload(file, idx)}
+                                >
+                                    <IconPdf />
+                                </button>
+                            ) : (
+                                <Image
+                                    src={displayPath}
+                                    alt={`preview-${idx}`}
+                                    className="object-cover"
+                                    fill
+                                    unoptimized
+                                />
+                            )}
+                        </div>
+
+                        {/* Download button - bottom-left */}
                         <button
                             type="button"
                             onClick={() => handleDownload(file, idx)}
                             disabled={isDownloading}
-                            className="absolute bottom-1 left-1 bg-white rounded-full p-1 shadow"
+                            className="absolute bottom-1 left-1 bg-white/90 rounded-full p-1 shadow-sm hover:bg-white transition-colors"
                             title={t("common.download")}
                         >
                             {isDownloading ? (
-                                <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
+                                <Loader2 className="w-3 h-3 animate-spin text-primary" />
                             ) : (
-                                <Download className="w-3.5 h-3.5 text-primary" />
+                                <Download className="w-3 h-3 text-primary" />
                             )}
-                        </button>
-
-                        <button
-                            type="button"
-                            onClick={() => onRemove(idx)}
-                            className="absolute top-1 right-1 bg-white rounded-full p-1 shadow"
-                        >
-                            <X className="w-4 h-4 text-red-600" />
                         </button>
                     </div>
                 );

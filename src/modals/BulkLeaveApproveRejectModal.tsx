@@ -29,11 +29,13 @@ import { TooltipProvider, Tooltip, TooltipContent, TooltipTrigger } from "@/comp
 import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import Swal from "sweetalert2";
+import { fireSwal } from "@/lib/swal";
 import LeaveRejectedModal from "./LeaveRejectModal";
 import { buckLeaveUpdateValidationSchema } from "@/validation/validations";
 import { SearchInput } from "@/components/ui/search-input";
 import { formatYear } from "@/utils/numeralUtils";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { getLeaveDurationSummary } from "@/helpers/leaveDurationHelper";
 
 interface BonusModalProps {
    isOpen: boolean;
@@ -216,22 +218,63 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
    const handleApprove = async () => {
       if (selected.length === 0) return;
 
-      setActionType("approve");
-      setBtnLoading(true);
+      const confirmed = await fireSwal({
+         title: t("leave.approveConfirmTitle"),
+         text: t("leave.approveConfirmText"),
+         icon: "warning",
+         showCancelButton: true,
+         confirmButtonColor: "#3085d6",
+         cancelButtonColor: "#d33",
+         confirmButtonText: t("common.yes"),
+         cancelButtonText: t("common.cancel"),
+         showLoaderOnConfirm: true,
+         preConfirm: async () => {
+            setActionType("approve");
+            setBtnLoading(true);
 
-      try {
-         // Prepare selected leaves data with status 2 (approved)
-         const selectedGuardData = selected.map((guardId) => ({
-            leaveId: guardId,
-            status: 2,
-         }));
+            try {
+               const selectedGuardData = selected.map((guardId) => ({
+                  leaveId: guardId,
+                  status: 2,
+               }));
 
-         const payload = {
-            leaves: selectedGuardData,
-         };
+               const response = await bulkApprovedRejectLeave({
+                  leaves: selectedGuardData,
+               });
 
-         await bulkApprovedRejectLeaveApi(payload);
-      } catch (error) {
+               if (response?.status == 2) {
+                  await fireSwal({
+                     icon: "error",
+                     title: t("common.error"),
+                     text: response.error?.error || t("leave.failedToApprove"),
+                  });
+                  setBtnLoading(false);
+                  setActionType(null);
+                  return false;
+               }
+
+               toast.success(response?.message || t("leave.approveSuccess"));
+               refetch();
+               setSelected([]);
+               setSelectAll(false);
+               setBtnLoading(false);
+               setActionType(null);
+               return true;
+            } catch (error: any) {
+               await fireSwal({
+                  icon: "error",
+                  title: t("common.error"),
+                  text: error.message || t("leave.failedToApprove"),
+               });
+               setBtnLoading(false);
+               setActionType(null);
+               return false;
+            }
+         },
+         allowOutsideClick: () => !Swal.isLoading(),
+      });
+
+      if (!confirmed.isConfirmed) {
          setBtnLoading(false);
          setActionType(null);
       }
@@ -252,26 +295,67 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
          return;
       }
 
-      setActionType("reject");
-      setBtnLoading(true);
+      const confirmed = await fireSwal({
+         title: t("leave.rejectConfirmTitle"),
+         text: t("leave.rejectConfirmText"),
+         icon: "warning",
+         showCancelButton: true,
+         confirmButtonColor: "#d33",
+         cancelButtonColor: "#6c757d",
+         confirmButtonText: t("common.yes"),
+         cancelButtonText: t("common.cancel"),
+         showLoaderOnConfirm: true,
+         preConfirm: async () => {
+            setActionType("reject");
+            setBtnLoading(true);
 
-      try {
-         // Prepare selected leaves data with status 3 (rejected) and rejection reasons
-         const selectedGuardData = selected.map((guardId) => {
-            const guardValues = values[guardId];
-            return {
-               leaveId: guardId,
-               status: 3,
-               rejectionReason: guardValues?.rejectionReason || "",
-            };
-         });
+            try {
+               const selectedGuardData = selected.map((guardId) => {
+                  const guardValues = values[guardId];
+                  return {
+                     leaveId: guardId,
+                     status: 3,
+                     rejectionReason: guardValues?.rejectionReason || "",
+                  };
+               });
 
-         const payload = {
-            leaves: selectedGuardData,
-         };
+               const response = await bulkApprovedRejectLeave({
+                  leaves: selectedGuardData,
+               });
 
-         await bulkApprovedRejectLeaveApi(payload);
-      } catch (error) {
+               if (response?.status == 2) {
+                  await fireSwal({
+                     icon: "error",
+                     title: t("common.error"),
+                     text: response.error?.error || t("leave.failedToReject"),
+                  });
+                  setBtnLoading(false);
+                  setActionType(null);
+                  return false;
+               }
+
+               toast.success(response?.message || t("leave.rejectSuccess"));
+               refetch();
+               setSelected([]);
+               setSelectAll(false);
+               setBtnLoading(false);
+               setActionType(null);
+               return true;
+            } catch (error: any) {
+               await fireSwal({
+                  icon: "error",
+                  title: t("common.error"),
+                  text: error.message || t("leave.failedToReject"),
+               });
+               setBtnLoading(false);
+               setActionType(null);
+               return false;
+            }
+         },
+         allowOutsideClick: () => !Swal.isLoading(),
+      });
+
+      if (!confirmed.isConfirmed) {
          setBtnLoading(false);
          setActionType(null);
       }
@@ -316,7 +400,7 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
 
    // approve leave
    const handleLeaveApprovedData = async (data: LeavePayload) => {
-      const confirmed = await Swal.fire({
+      const confirmed = await fireSwal({
          title: t("leave.approveConfirmTitle"),
          text: t("leave.approveConfirmText"),
          icon: "warning",
@@ -330,14 +414,22 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
             try {
                const response = await approveRejectLeave({ leaveId: data?._id, status: 2 });
                if (response.status == 2) {
-                  Swal.fire(t("common.error"), response.error?.error || t("leave.failedToApprove"), "error");
+                  await fireSwal({
+                     icon: "error",
+                     title: t("common.error"),
+                     text: response.error?.error || t("leave.failedToApprove"),
+                  });
                   return false;
-               } else {
-                  Swal.fire(t("common.success"), t("leave.approveSuccess"), "success");
-                  return true;
                }
+
+               toast.success(t("leave.approveSuccess"));
+               return true;
             } catch (error: any) {
-               Swal.fire(t("common.error"), error.message || t("leave.failedToApprove"), "error");
+               await fireSwal({
+                  icon: "error",
+                  title: t("common.error"),
+                  text: error.message || t("leave.failedToApprove"),
+               });
                return false;
             }
          },
@@ -399,7 +491,11 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
       <Dialog
          open={isOpen}
          onOpenChange={v => { if (!v) { handleClose(); } }}>
-            <DialogContent className="max-w-[100vw] w-full h-[100vh] !rounded-none border-0 p-0 overflow-hidden flex flex-col">
+            <DialogContent
+               className="max-w-[100vw] w-full h-[100vh] !rounded-none border-0 p-0 overflow-hidden flex flex-col"
+               onPointerDownOutside={(e) => e.preventDefault()}
+               onInteractOutside={(e) => e.preventDefault()}
+            >
                <Card className="h-full w-full border-0 shadow-none rounded-none flex flex-col">
                   <CardHeader className="flex-row justify-between items-center space-y-0 flex-wrap gap-4">
                      <CardTitle>
@@ -518,6 +614,7 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
                                                    <TH>{t("guard_module.guard_email") || "Email"}</TH>
                                                    <TH>{t("leave.leave_type")}</TH>
                                                    <TH>{t("leave.total_days")}</TH>
+                                                   <TH>{t("leave.duration")}</TH>
                                                    <TH>{t("leave.start_date")}</TH>
                                                    <TH>{t("leave.end_date")}</TH>
                                                    <TH>{t("general_module.status")}</TH>
@@ -559,18 +656,22 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
                                                             </TD>
 
                                                             <TD>
-                                                               {/* Total Days */}
                                                                {guard.totalDays ?? "-"}
                                                             </TD>
 
                                                             <TD>
-                                                               {/* Start Date */}
+                                                               {getLeaveDurationSummary(guard.leaveDate, t)}
+                                                            </TD>
+
+                                                            <TD>
                                                                {formatDateInTimezone(guard.leaveDate?.[0]?.date, companyTimezone)}
                                                             </TD>
 
                                                             <TD>
-                                                               {/* End Date */}
-                                                               {formatDateInTimezone(guard.leaveDate?.[guard.leaveDate.length - 1]?.date, companyTimezone)}
+                                                               {formatDateInTimezone(
+                                                                  guard.leaveDate?.[guard.leaveDate.length - 1]?.date,
+                                                                  companyTimezone
+                                                               )}
                                                             </TD>
 
                                                             <TD>

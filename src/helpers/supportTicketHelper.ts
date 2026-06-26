@@ -1,0 +1,59 @@
+import type { TicketDetailsPayload } from "@/actions/supportTicketAction";
+
+const POST_APPROVAL_REVIEW_STATUSES = [1, 2]; // APPROVED, ESCALATED
+const PENDING_REVIEW_STATUS = 0;
+
+export const REVIEW_STATUS_LABELS: Record<number, string> = {
+    0: "pending_review",
+    1: "approved",
+    2: "escalated",
+};
+
+/** Shared with complain module — review status badge variants */
+export const REVIEW_STATUS_VARIANTS: Record<number, string> = {
+    0: "lightWarning",
+    1: "lightSuccess",
+    2: "lightDanger",
+};
+
+/** Operational status badge variants (support ticket status values) */
+export const TICKET_STATUS_VARIANTS: Record<number, string> = {
+    0: "lightWarning",
+    1: "lightSuccess",
+    2: "lightDanger",
+};
+
+export const getTicketAssignedToLabel = (ticket: TicketDetailsPayload | null | undefined, pendingLabel = "Pending Approval") => {
+    if (!ticket) return pendingLabel;
+    const reviewStatus = ticket.reviewStatus;
+
+    // Treat missing/null reviewStatus as pending
+    if (reviewStatus === undefined || reviewStatus === null || reviewStatus === PENDING_REVIEW_STATUS) {
+        return ticket.assignToRoleData?.roleName || pendingLabel;
+    }
+
+    if (!POST_APPROVAL_REVIEW_STATUSES.includes(reviewStatus)) {
+        return "-";
+    }
+
+    if (ticket.assignedTo) {
+        return ticket.assignedTo;
+    }
+
+    if (ticket.assignToRoleData?.roleName) {
+        return ticket.assignToRoleData.roleName;
+    }
+
+    if (ticket.assignToSiteData?.name) {
+        return `Site: ${ticket.assignToSiteData.name}`;
+    }
+
+    return "-";
+};
+
+export const getTicketAssignmentNotesLabel = (ticket: TicketDetailsPayload) => {
+    if (!ticket.assignmentNotes?.trim()) {
+        return "-";
+    }
+    return ticket.assignmentNotes.trim();
+};

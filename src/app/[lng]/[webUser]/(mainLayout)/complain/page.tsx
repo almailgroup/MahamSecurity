@@ -5,7 +5,6 @@ import { useParams, useRouter } from "next/navigation";
 import { useTranslation } from "@/i18n/client";
 import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import ComplainList from "@/components/common/complain/ComplainList";
 import { ContentLayout } from "@/components/layout/contentLayout";
 import Loading from "@/components/common/loader";
 
@@ -19,26 +18,16 @@ export default function ComplainIndexPage() {
 
    useEffect(() => {
       if (adminData == null) return;
-      if (adminData.userType !== UserType.SITES) {
+      if (adminData.userType === UserType.SITES) {
+         router.replace(`/${lng}/${webUser}/complain/guard`);
+      } else {
          router.replace(`/${lng}/${webUser}/complain/site`);
       }
    }, [adminData, router, lng, webUser]);
 
-   if (adminData == null) {
-      return (
-         <ContentLayout title={t("complain.complain_list")}>
-            <Loading />
-         </ContentLayout>
-      );
-   }
-
-   if (adminData.userType !== UserType.SITES) {
-      return null;
-   }
-
    return (
       <ContentLayout title={t("complain.complain_list")}>
-         <ComplainList t={t} lng={lng} />
+         <Loading />
       </ContentLayout>
    );
 }

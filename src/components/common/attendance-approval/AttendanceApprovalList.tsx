@@ -3,7 +3,6 @@ import { Button } from "@/components/ui/button";
 import DatePickerRange from "@/components/ui/DatePicker";
 import { Check, EyeIcon, X } from "lucide-react";
 import { useMemo, useState } from "react";
-import momentTz from "moment-timezone";
 import { useQuery } from "react-query";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
@@ -27,6 +26,8 @@ import {
 } from "@/actions/clientCommon";
 import { getAttendanceApprovalTypeLabel } from "@/helpers/attendanceApprovalTypeHelper";
 import { useAuthStore } from "@/hooks/useAuthStore";
+import permissionProvider from "@/context/PermissionProvider";
+import { canCompanySideActOnAttendance } from "@/helpers/attendanceManualApprovalHelper";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { ATTENDANCE_CHECK_IN_OUT_DATETIME_FORMAT, formatAttendanceCheckInOutDateTime, formatDateInTimezone } from "@/helpers/timezoneHelper";
 import {
@@ -52,23 +53,17 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
     const router = useRouter();
     const useStore = useAuthStore();
     const { adminData } = useStore();
+    const { permissions } = permissionProvider();
     const companyTimezone = adminData?.attendanceTimezone ?? "";
     const isCompanyView = [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData?.userType);
 
-    const toTzDate = (date: Date | null): Date | null => {
-        if (!date) return null;
-        const tz = companyTimezone || momentTz.tz.guess();
-        const ymd = momentTz(date).tz(tz).format("YYYY-MM-DD");
-        return momentTz.tz(ymd, "YYYY-MM-DD", tz).toDate();
-    };
-
     const handleSetStartDate = (date: Date | null) => {
-        setStartDate(toTzDate(date));
+        setStartDate(date);
         setCurrentPage(1);
     };
 
     const handleSetEndDate = (date: Date | null) => {
-        setEndDate(toTzDate(date));
+        setEndDate(date);
         setCurrentPage(1);
     };
 
@@ -148,8 +143,11 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
         setEditData(null);
     };
 
-    const canApprove = (row: AttendanceApprovalPayload) =>
-        canUserActOnApproval(row, adminData?.userType);
+    const canApprove = (row: AttendanceApprovalPayload) => {
+        if (!canUserActOnApproval(row, adminData?.userType)) return false;
+        if (adminData?.userType === UserType.SITES) return true;
+        return canCompanySideActOnAttendance(adminData?.userType, permissions);
+    };
 
     const handleApprove = (data: AttendanceApprovalPayload) => {
         setApproveData(data);

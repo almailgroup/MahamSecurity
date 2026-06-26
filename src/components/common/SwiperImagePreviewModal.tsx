@@ -56,8 +56,16 @@ const MediaPreviewModal: React.FC<CommonModalTypeProps> = ({
 
   return (
     <Dialog open={modalOpen} onOpenChange={handleClose}>
-      <DialogContent closeButton={false}>
-        <div className="size-full">
+      <DialogContent closeButton={false} className="p-0 overflow-hidden">
+        {/* Close button at modal top-right corner, outside image */}
+        <Button
+          variant={"danger"}
+          className="absolute top-3 end-3 z-[50] size-8 bg-red-500 text-white hover:bg-red-700 p-1.5 rounded-full"
+          onClick={handleClose}
+        >
+          <X />
+        </Button>
+        <div className="size-full pt-10 pb-4">
           <Swiper
             modules={[Navigation, Pagination]}
             navigation
@@ -78,16 +86,6 @@ const MediaPreviewModal: React.FC<CommonModalTypeProps> = ({
                       getFileTypeClass(media)
                     )}
                   >
-                    <div className="action-button z-[2] absolute top-3 end-3 flex gap-2">
-                      <Button
-                        variant={"danger"}
-                        className="size-8 bg-red-500 text-white hover:bg-red-700 p-1.5 rounded-full"
-                        onClick={handleClose}
-                      >
-                        <X />
-                      </Button>
-                    </div>
-
                     {isImage(media) && (
                       <img
                         src={`${BASE_PATH}/${media}`}

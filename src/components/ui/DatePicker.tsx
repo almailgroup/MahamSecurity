@@ -9,7 +9,7 @@ import { useParams } from "next/navigation";
 import { arSA, enUS } from "date-fns/locale";
 import { useEffect, useMemo, useRef } from "react";
 import { localizeDigitString } from "@/utils/numeralUtils";
-import { getTimezoneTodayLocalDate, toValidDateOrNull } from "@/helpers/timezoneHelper";
+import { getTimezoneTodayLocalDate, normalizePickerCalendarDate, toValidDateOrNull } from "@/helpers/timezoneHelper";
 import { cn } from "@/lib/utils";
 
 interface DatePickerProps {
@@ -50,12 +50,12 @@ const DatePickerRage = ({
 
    const onRangeChange = (dates: [Date | null, Date | null]) => {
       const [start, end] = dates;
-      setStartDate(start);
-      setEndDate(end);
+      setStartDate(normalizePickerCalendarDate(start));
+      setEndDate(normalizePickerCalendarDate(end));
    };
 
    const onSingleChange = (date: Date | null) => {
-      setStartDate(date);
+      setStartDate(normalizePickerCalendarDate(date));
    };
 
    const tz = timezone && moment.tz.zone(timezone) ? timezone : moment.tz.guess();

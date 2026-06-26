@@ -4,7 +4,7 @@ import ComplainHistoryTimelineItem from "./ComplainHistoryTimelineItem";
 type Props = {
    entries: ComplainHistoryEntry[];
    t: TranslationFunction;
-   getStatusLabel: (status: number | null) => string;
+   getStatusLabel: (status: number | null, action?: string) => string;
    getActionLabel: (action: string) => string;
 };
 

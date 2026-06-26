@@ -1,5 +1,5 @@
 import { z, ZodSchema } from "zod";
-import { CompanyLeavePaidType, CompanyLeaveYearType } from "@/components/common/company-leave-policy/companyLeavePolicyEnums";
+import { CompanyLeavePaidType, CompanyLeaveYearType, normalizeCompanyLeaveYearType } from "@/components/common/company-leave-policy/companyLeavePolicyEnums";
 
 
 const zodIssuesToFieldErrors = (error: unknown): Record<string, string> => {
@@ -39,7 +39,7 @@ export const leavePolicyValidationSchema = (t: (key: string) => string) =>
                     .max(100, { message: t("leavePolicy1.policy_name_required") })
             ),
             leaveYearType: z.preprocess(
-                (val) => (val === "" || val === undefined || val === null ? undefined : Number(val)),
+                (val) => normalizeCompanyLeaveYearType(val),
                 z.nativeEnum(CompanyLeaveYearType, {
                     required_error: t("leavePolicy1.leave_year_type_required"),
                     invalid_type_error: t("leavePolicy1.leave_year_type_required"),
