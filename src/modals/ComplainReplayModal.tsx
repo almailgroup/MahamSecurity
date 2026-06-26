@@ -294,6 +294,18 @@ const ComplainReplayModal: FC<Props> = ({ open, close, editData, t }) => {
                   <form onSubmit={handleSubmit} className="flex flex-col">
 
                      <div className="px-6 pt-5 pb-4 space-y-4">
+                        {editData?.assignmentNotes?.trim() && (
+                           <div>
+                              <label className="block text-sm font-medium mb-1 text-gray-500">
+                                 {t("complain.assignment_notes") !== "complain.assignment_notes"
+                                    ? t("complain.assignment_notes")
+                                    : "Assignment Notes"}
+                              </label>
+                              <div className="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md p-3 text-sm text-gray-700 dark:text-gray-300 break-words">
+                                 {editData.assignmentNotes.trim()}
+                              </div>
+                           </div>
+                        )}
                         <div>
                            <label htmlFor="name" className="block text-sm font-medium mb-1">
                               {t("general_module.status")}

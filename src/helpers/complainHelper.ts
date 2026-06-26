@@ -1,7 +1,7 @@
 import type { ComplainPayload } from "@/actions/complainTypes";
 import { ComplainReviewStatus, ComplainStatus } from "@/actions/complainTypes";
 import { UserType } from "@/actions/clientCommon";
-import { REVIEW_STATUS_VARIANTS, TICKET_STATUS_VARIANTS } from "@/helpers/supportTicketHelper";
+import { REVIEW_STATUS_VARIANTS } from "@/helpers/supportTicketHelper";
 
 export const POST_APPROVAL_COMPLAIN_REVIEW_STATUSES = [
     ComplainReviewStatus.APPROVED,
@@ -89,15 +89,22 @@ export const getComplainStatusLabelKey = (status: number): string => {
 
 export const getComplainReviewStatusLabelKey = (reviewStatus: number): string => {
     const map: Record<number, string> = {
-        [ComplainReviewStatus.PENDING_REVIEW]: "complain.pending_review",
+        [ComplainReviewStatus.PENDING_REVIEW]: "complain.pending",
         [ComplainReviewStatus.APPROVED]: "complain.approved",
         [ComplainReviewStatus.ESCALATED]: "complain.escalated",
     };
     return map[reviewStatus] ?? "complain.unknown";
 };
 
+/** Complain status badge variants */
+export const COMPLAIN_STATUS_VARIANTS: Record<number, string> = {
+    [ComplainStatus.PENDING]: "lightWarning",
+    [ComplainStatus.IN_PROGRESS]: "lightSecondary",
+    [ComplainStatus.RESOLVED]: "lightSuccess",
+};
+
 export const getComplainStatusVariant = (status: number): any =>
-    TICKET_STATUS_VARIANTS[status] ?? "light";
+    COMPLAIN_STATUS_VARIANTS[status] ?? "light";
 
 export const getComplainReviewStatusVariant = (reviewStatus: number): any =>
     REVIEW_STATUS_VARIANTS[reviewStatus] ?? "light";

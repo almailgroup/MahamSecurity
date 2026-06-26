@@ -357,7 +357,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                     cell: ({ row }: { row: { original: ComplainPayload } }) => {
                         const label = getComplainAssignedToLabel(
                             row.original,
-                            t("complain.pending_review"),
+                            t("complain.pending"),
                             t("company")
                         );
                         return (
@@ -739,7 +739,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                                 <SelectContent>
                                     <SelectGroup>
                                         <SelectItem value=" ">{t("common.all")}</SelectItem>
-                                        <SelectItem value="0">{t("complain.pending_review")}</SelectItem>
+                                        <SelectItem value="0">{t("complain.pending")}</SelectItem>
                                         <SelectItem value="1">{t("complain.approved")}</SelectItem>
                                         <SelectItem value="2">{t("complain.escalated")}</SelectItem>
                                     </SelectGroup>
