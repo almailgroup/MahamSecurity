@@ -4,7 +4,8 @@ import mongoose from "mongoose";
 import { objectIdValidator } from "../common/commonValidator";
 
 const validateGuardIdParam = (req: Request, ctx: z.RefinementCtx) => {
-    const guardId = req.params.guardId;
+    const guardIdParam = req.params.guardId;
+    const guardId = typeof guardIdParam === "string" ? guardIdParam : guardIdParam?.[0];
     if (!guardId || !mongoose.Types.ObjectId.isValid(guardId)) {
         ctx.addIssue({
             path: ["guardId"],

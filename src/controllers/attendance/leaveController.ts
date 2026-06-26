@@ -1276,8 +1276,14 @@ const getLeaveDetails = async (req: Request, res: Response) => {
 };
 
 const cancelLeaveHandler = async (req: Request, res: Response) => {
-  const { leaveId } = req.params;
-  const leaveLock = await acquireLock(buildLeaveActionLockKey(String(leaveId)));
+  const leaveIdParam = req.params.leaveId;
+  const leaveId = typeof leaveIdParam === "string" ? leaveIdParam : leaveIdParam?.[0];
+
+  if (!leaveId) {
+    return prepareErrorResponse(req, res, "validation.leaveId_invalid", StatusCodes.BAD_REQUEST);
+  }
+
+  const leaveLock = await acquireLock(buildLeaveActionLockKey(leaveId));
   if (!leaveLock) {
     return prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
   }

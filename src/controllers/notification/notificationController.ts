@@ -448,6 +448,25 @@ export const sendNotification = async (data: any) => {
       break;
     }
 
+    case NotificationType.COMPLAIN_ASSIGNED: {
+      const complainData = await complain.findOne({ _id: complainId });
+      const subject = complainData?.subject || complainData?.complainNumber || "your complaint";
+      title = "Complaint Assigned";
+      body = `Complaint "${subject}" has been assigned to you.`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        message: body,
+        notificationType: NotificationType.COMPLAIN_ASSIGNED,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        complainId,
+        complainStatus: complainData?.status,
+      });
+      break;
+    }
+
     case NotificationType.SUPPORT_TICKET_CREATED: {
       const findTicket = await SupportTicket.findOne({ _id: ticketId });
       title = "New Support Request Received";
