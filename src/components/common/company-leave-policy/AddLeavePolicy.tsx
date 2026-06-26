@@ -876,17 +876,28 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                             <Input
                                 name="policyName"
                                 className="text-md"
+                                autoComplete="off"
                                 maxLength={LEAVE_ALPHABETIC_NAME_MAX_LENGTH}
                                 placeholder={t("leavePolicy1.enter_policy_name")}
                                 value={policyFormik.values.policyName}
                                 onChange={(e) => {
                                     const cleaned = sanitizeLeaveAlphabeticNameInput(e.target.value);
-                                    policyFormik.setFieldValue("policyName", cleaned, false);
-                                    if (cleaned.length > 0) {
-                                        policyFormik.setFieldTouched("policyName", true, false);
+                                    void policyFormik.setFieldValue("policyName", cleaned, false);
+                                    if (policyFormik.errors.policyName) {
+                                        policyFormik.setFieldError("policyName", undefined);
                                     }
                                 }}
-                                onBlur={policyFormik.handleBlur}
+                                onBlur={async () => {
+                                    policyFormik.setFieldTouched("policyName", true, false);
+                                    const schemaErrors = await createLeavePolicyZodValidator(policySchema)(
+                                        policyFormik.values as Record<string, unknown>
+                                    );
+                                    if (schemaErrors.policyName) {
+                                        policyFormik.setFieldError("policyName", schemaErrors.policyName);
+                                    } else {
+                                        policyFormik.setFieldError("policyName", undefined);
+                                    }
+                                }}
                             />
                             <ErrorMessage name="policyName" component="div" className="text-red-500 text-sm mt-1" />
                         </div>
