@@ -18,6 +18,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import { AuthStoreProps } from "@/context/createAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { UserType } from "@/actions/clientCommon";
+import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 const ViewSite = ({ t, webUser }: { t: (key: string) => string; webUser: string }) => {
@@ -152,24 +153,30 @@ const ViewSite = ({ t, webUser }: { t: (key: string) => string; webUser: string 
         label,
         value,
         className = "",
+        truncate = false,
     }: {
         icon?: React.ComponentType<{ className?: string }>;
         label: string;
         value: React.ReactNode;
         className?: string;
+        truncate?: boolean;
     }) => (
         <div
-            className={`bg-card rounded-xl p-6 shadow-sm border border-border hover:shadow-md transition-all duration-200 ${className}`}
+            className={`bg-card rounded-xl p-6 shadow-sm border border-border hover:shadow-md transition-all duration-200 min-w-0 ${className}`}
         >
             <div className="flex items-center gap-3 mb-3">
-                {Icon && <Icon className="w-5 h-5 text-blue-600" />}
+                {Icon && <Icon className="w-5 h-5 text-blue-600 shrink-0" />}
                 <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide">
                     {label}
                 </label>
             </div>
-            <div className="font-medium text-lg leading-relaxed">
-                {value || <span className="text-gray-400 italic">Not specified</span>}
-            </div>
+            {typeof value === "string" && truncate ? (
+                <TableTruncatedCell value={value} className="font-medium text-lg" />
+            ) : (
+                <div className="font-medium text-lg leading-relaxed">
+                    {value || <span className="text-gray-400 italic">Not specified</span>}
+                </div>
+            )}
         </div>
     );
 
@@ -204,7 +211,12 @@ const ViewSite = ({ t, webUser }: { t: (key: string) => string; webUser: string 
                                             <Building2 className="w-8 h-8 text-white" />
                                         )}
                                     </div>
-                                    <h1 className="text-3xl font-bold mb-2">{site?.name || t("site.site_details")}</h1>
+                                    <div className="w-full max-w-2xl mx-auto px-4 mb-2">
+                                        <TableTruncatedCell
+                                            value={site?.name || t("site.site_details")}
+                                            className="text-3xl font-bold text-center"
+                                        />
+                                    </div>
                                     <div className="flex justify-center items-center gap-4 mt-2">
                                         <div className="flex items-center gap-2 px-3 py-1 bg-green-100 dark:bg-green-900/30 rounded-full">
                                             <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
@@ -227,8 +239,8 @@ const ViewSite = ({ t, webUser }: { t: (key: string) => string; webUser: string 
                                         </div>
                                         <div className="p-6">
                                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                                                <FormField icon={Building2} label={t("site.site_name")} value={site?.name} />
-                                                <FormField icon={Mail} label={t("site.email")} value={site?.email} />
+                                                <FormField icon={Building2} label={t("site.site_name")} value={site?.name} truncate />
+                                                <FormField icon={Mail} label={t("site.email")} value={site?.email} truncate />
                                                 <FormField icon={Phone} label={t("site.mobile")} value={site?.mobile} />
                                                 <FormField icon={Calendar} label={t("common.created")} value={moment(site?.createdAt).format("DD/MM/YYYY")} />
                                             </div>

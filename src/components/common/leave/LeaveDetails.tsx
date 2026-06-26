@@ -27,7 +27,6 @@ import {
     getActorStatusLabel,
     getLeaveApprovalActorStatus,
     getLeaveDisplayLabel,
-    getAppliedByName,
     getAppliedByTypeLabel,
     getLeaveSiteActionTooltip,
     getLeaveCompanyActionTooltip,
@@ -40,6 +39,7 @@ import {
     getLeaveDurationSummary,
     LeaveDurationType,
 } from "@/helpers/leaveDurationHelper";
+import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 // Enums
@@ -293,27 +293,29 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
                         </div>
                         <div className="p-6">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div className="bg-card rounded-xl p-6 shadow-sm border border-border hover:shadow-md transition-all duration-200">
+                                <div className="bg-card rounded-xl p-6 shadow-sm border border-border hover:shadow-md transition-all duration-200 min-w-0">
                                     <div className="flex items-center gap-3 mb-3">
-                                        <User className="w-5 h-5 text-blue-600" />
+                                        <User className="w-5 h-5 text-blue-600 shrink-0" />
                                         <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide">
                                             {t("leave.user_name")}
                                         </label>
                                     </div>
-                                    <div className="font-medium text-lg leading-relaxed">
-                                        {leaveData?.userId?.name || <span className="text-gray-400 italic">-</span>}
-                                    </div>
+                                    <TableTruncatedCell
+                                        value={leaveData?.userId?.name}
+                                        className="font-medium text-lg"
+                                    />
                                 </div>
-                                <div className="bg-card rounded-xl p-6 shadow-sm border border-border hover:shadow-md transition-all duration-200">
+                                <div className="bg-card rounded-xl p-6 shadow-sm border border-border hover:shadow-md transition-all duration-200 min-w-0">
                                     <div className="flex items-center gap-3 mb-3">
-                                        <FileText className="w-5 h-5 text-blue-600" />
+                                        <FileText className="w-5 h-5 text-blue-600 shrink-0" />
                                         <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide">
                                             {t("leave.user_email")}
                                         </label>
                                     </div>
-                                    <div className="font-medium text-lg leading-relaxed">
-                                        {leaveData?.userId?.email || <span className="text-gray-400 italic">-</span>}
-                                    </div>
+                                    <TableTruncatedCell
+                                        value={leaveData?.userId?.email}
+                                        className="font-medium text-lg normal-case"
+                                    />
                                 </div>
                             </div>
                         </div>
@@ -395,16 +397,17 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
                                     </div>
                                 </div>
 
-                                <div className="bg-card rounded-xl p-6 shadow-sm border border-border hover:shadow-md transition-all duration-200">
+                                <div className="bg-card rounded-xl p-6 shadow-sm border border-border hover:shadow-md transition-all duration-200 min-w-0">
                                     <div className="flex items-center gap-3 mb-3">
-                                        <User className="w-5 h-5 text-blue-600" />
+                                        <User className="w-5 h-5 text-blue-600 shrink-0" />
                                         <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide">
                                             {t("leave.applied_by")}
                                         </label>
                                     </div>
-                                    <div className="font-medium text-lg leading-relaxed">
-                                        {getAppliedByName(leaveData)}
-                                    </div>
+                                    <TableTruncatedCell
+                                        value={leaveData?.appliedBy?.name}
+                                        className="font-medium text-lg"
+                                    />
                                 </div>
 
                                 <div className="bg-card rounded-xl p-6 shadow-sm border border-border hover:shadow-md transition-all duration-200">
@@ -520,16 +523,17 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
                             </div>
                             <div className="p-6 grid gap-6">
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                    <div className="bg-card rounded-xl p-6 shadow-sm border border-border hover:shadow-md transition-all duration-200">
+                                    <div className="bg-card rounded-xl p-6 shadow-sm border border-border hover:shadow-md transition-all duration-200 min-w-0">
                                         <div className="flex items-center gap-3 mb-3">
-                                            <User className="w-5 h-5 text-blue-600" />
+                                            <User className="w-5 h-5 text-blue-600 shrink-0" />
                                             <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide">
                                                 {leaveData.status === LeaveStatus.APPROVED ? t("leave.approved_by") : t("leave.rejected_by")}
                                             </label>
                                         </div>
-                                        <div className="font-medium text-lg leading-relaxed">
-                                            {leaveData?.approvedBy?.name || <span className="text-gray-400 italic">-</span>}
-                                        </div>
+                                        <TableTruncatedCell
+                                            value={leaveData?.approvedBy?.name}
+                                            className="font-medium text-lg"
+                                        />
                                     </div>
                                     <div className="bg-card rounded-xl p-6 shadow-sm border border-border hover:shadow-md transition-all duration-200">
                                         <div className="flex items-center gap-3 mb-3">

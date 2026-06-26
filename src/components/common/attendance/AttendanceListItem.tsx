@@ -8,6 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import moment from "moment-timezone";
 import { formatAttendanceCheckInOutDateTime, formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 import { isCompanyDateToday } from "@/lib/schedulingDateHelper";
 import { formatMinutesAsHoursAndMinutes, localizeFormattedDateDigits } from "@/utils/numeralUtils";
 import MapViewModal from "@/modals/LeaveMapViewModal";
@@ -933,8 +934,8 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
       <div className="bg-gray-100 dark:bg-card p-2 rounded-t-lg space-y-2">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold truncate">{attendanceData?.site?.name}</p>
-            <p className="text-sm truncate">{attendanceData?.guard?.name}</p>
+            <TableTruncatedCell value={attendanceData?.site?.name} className="text-sm font-semibold" />
+            <TableTruncatedCell value={attendanceData?.guard?.name} className="text-sm" />
           </div>
           {canAddManualEntry && attendanceData?.schedule && (
             <Button
@@ -1304,22 +1305,12 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
 
         {/* Guard Name */}
         <div className="min-w-0 px-3.5 py-3 flex items-center overflow-hidden">
-          <span
-            className="block w-full truncate text-[13px] font-medium"
-            title={attendanceData?.guard?.name || undefined}
-          >
-            {attendanceData?.guard?.name ?? "-"}
-          </span>
+          <TableTruncatedCell value={attendanceData?.guard?.name} className="text-[13px] font-medium" />
         </div>
 
         {/* Site Name */}
         <div className="min-w-0 px-3.5 py-3 flex items-center overflow-hidden">
-          <span
-            className="block w-full truncate text-[13px] font-medium"
-            title={attendanceData?.site?.name || undefined}
-          >
-            {attendanceData?.site?.name ?? "-"}
-          </span>
+          <TableTruncatedCell value={attendanceData?.site?.name} className="text-[13px] font-medium" />
         </div>
 
         {attendanceData?.autoAttendanceStatus === 5 ? (

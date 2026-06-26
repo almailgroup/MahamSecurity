@@ -7,6 +7,10 @@ import { EyeIcon, MessageSquareText, Plus, Edit, Trash2, User, CalendarDays, Fil
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { DataTable } from "../tables/DataTable";
+import {
+    DATA_TABLE_TRUNCATABLE_CLASS,
+    TableTruncatedCell,
+} from "@/components/common/tables/TableTruncatedCell";
 import Loading from "../loader";
 import { GuardSearchSelect } from "@/components/common/guard/GuardSearchSelect";
 import { listIncidentReportsApi, deleteIncidentReportApi } from "@/actions/incidentReportAction";
@@ -641,7 +645,9 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
                     accessorKey: "site.name",
                     header: t("site.site_name"),
                     cell: ({ row }: { row: { original: IncidentReportPayload } }) => (
-                        <div>{row.original.site?.name || row.original.siteId?.name || "-"}</div>
+                        <TableTruncatedCell
+                            value={row.original.site?.name || row.original.siteId?.name}
+                        />
                     ),
                 } as ColumnDef<IncidentReportPayload>,
             ]
@@ -652,14 +658,15 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
                     accessorKey: "guard.name",
                     header: t("notes.employee_name"),
                     cell: ({ row }: { row: { original: IncidentReportPayload } }) => (
-                        <div>
-                            {row.original.guard?.name ||
+                        <TableTruncatedCell
+                            value={
+                                row.original.guard?.name ||
                                 (typeof row.original.guardId === "object"
-                                    ? (row.original.guardId as any)?.name
+                                    ? (row.original.guardId as { name?: string })?.name
                                     : undefined) ||
-                                row.original.user?.name ||
-                                "-"}
-                        </div>
+                                row.original.user?.name
+                            }
+                        />
                     ),
                 } as ColumnDef<IncidentReportPayload>,
             ]
@@ -839,6 +846,7 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
                 <Loading />
             ) : (
                 <DataTable
+                    tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
                     columns={columns}
                     data={listData || []}
                     searchKey="title description"

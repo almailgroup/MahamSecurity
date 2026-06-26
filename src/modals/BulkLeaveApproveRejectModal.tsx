@@ -36,6 +36,7 @@ import { SearchInput } from "@/components/ui/search-input";
 import { formatYear } from "@/utils/numeralUtils";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { getLeaveDurationSummary } from "@/helpers/leaveDurationHelper";
+import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 
 interface BonusModalProps {
    isOpen: boolean;
@@ -598,7 +599,7 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
                                  ) : (
                                     <FormikProvider value={formik}>
                                        <div className="max-h-[calc(100vh-250px)] xl:max-h-[calc(100vh-300px)] overflow-y-auto">
-                                          <Table className="whitespace-nowrap">
+                                          <Table className="w-full table-fixed [&_tbody_tr]:!whitespace-normal">
                                              <THead>
                                                 <TR>
                                                    {guardData && guardData.length > 0 && pendingLeave.length > 0 && (
@@ -644,8 +645,15 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
                                                                      ) : null}
                                                                   </TD>
                                                                )}
-                                                            <TD>{guard?.userId?.name ?? "-"}</TD>
-                                                            <TD>{guard?.userId?.email ?? "-"}</TD>
+                                                            <TD className="max-w-0 align-top">
+                                                               <TableTruncatedCell value={guard?.userId?.name} />
+                                                            </TD>
+                                                            <TD className="max-w-0 align-top">
+                                                               <TableTruncatedCell
+                                                                  value={guard?.userId?.email}
+                                                                  className="normal-case"
+                                                               />
+                                                            </TD>
 
                                                             <TD>
                                                                {/* Leave Type */}
@@ -723,10 +731,9 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
                                                                </div>
                                                             </TD>
 
-                                                            <TD>
+                                                            <TD className="whitespace-nowrap align-top">
                                                                {/* Action Buttons */}
-                                                               <TD>
-                                                                  <TooltipProvider>
+                                                               <TooltipProvider>
                                                                      {String(guard.status) === "1" &&
                                                                         adminData?.userType !== UserType.SITES ? (
                                                                         <div className="flex items-center gap-2">
@@ -776,7 +783,6 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
                                                                         </span>
                                                                      )}
                                                                   </TooltipProvider>
-                                                               </TD>
                                                             </TD>
                                                          </TR>
                                                       );

@@ -12,6 +12,10 @@ import ChangePasswordModal from "../guard/ChangePasswordModal";
 import ImagePreviewModal from "../ImagePreviewModal";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
+import {
+    DATA_TABLE_TRUNCATABLE_CLASS,
+    TableTruncatedCell,
+} from "@/components/common/tables/TableTruncatedCell";
 import { Badge } from "@/components/ui/badge";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -147,10 +151,12 @@ const SiteDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
         {
             accessorKey: "name",
             header: t("site.site_name"),
+            cell: ({ row }) => <TableTruncatedCell value={row.original.name} />,
         },
         {
             accessorKey: "email",
             header: t("site.site_email"),
+            cell: ({ row }) => <TableTruncatedCell value={row.original.email} />,
         },
         {
             accessorKey: "mobile",
@@ -210,6 +216,7 @@ const SiteDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
     return (
         <>
             <DataTable
+                tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
                 columns={columns}
                 data={siteDetailsData?.data || []}
                 searchKey="guard.name"

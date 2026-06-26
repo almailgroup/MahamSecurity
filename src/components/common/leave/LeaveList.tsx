@@ -9,6 +9,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import Swal from "sweetalert2";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
+import {
+    DATA_TABLE_TRUNCATABLE_CLASS,
+    TableTruncatedCell,
+} from "@/components/common/tables/TableTruncatedCell";
 import { useRouter, useSearchParams } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -26,7 +30,6 @@ import {
     canSiteActOnLeave,
     canUserActOnLeave,
     getLeaveDisplayLabel,
-    getAppliedByName,
     getAppliedByTypeLabel,
     canCancelLeave,
 } from "@/helpers/leaveApprovalStatusHelper";
@@ -359,16 +362,20 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     const canCancelLeaveRow = (row: LeavePayload) =>
         canCancelLeave(row, adminData?.userType, permissions, companyTimezone);
 
-    const userNameColumn =
+    const userNameColumn: ColumnDef<LeavePayload> =
         adminData?.userType !== UserType.SITES
             ? {
-                accessorKey: "userId.name",
-                header: t("leave.user_name"),
-            }
+                  accessorKey: "userId.name",
+                  header: t("leave.user_name"),
+                  cell: ({ row }) => <TableTruncatedCell value={row.original.userId?.name} />,
+              }
             : {
-                accessorKey: "user.name",
-                header: t("leave.user_name"),
-            };
+                  accessorKey: "user.name",
+                  header: t("leave.user_name"),
+                  cell: ({ row }) => (
+                      <TableTruncatedCell value={(row.original as LeavePayload & { user?: { name?: string } }).user?.name} />
+                  ),
+              };
 
     const columns: ColumnDef<LeavePayload>[] = [
         {
@@ -387,7 +394,9 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
         {
             accessorKey: "appliedBy",
             header: t("leave.applied_by"),
-            cell: ({ row }) => getAppliedByName(row.original),
+            cell: ({ row }) => (
+                <TableTruncatedCell value={row.original.appliedBy?.name} />
+            ),
         },
         {
             accessorKey: "appliedByType",
@@ -561,6 +570,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             <DataTable
                 columns={columns}
                 data={tableData}
+                tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
                 searchKey="guard.name site.name shift.shiftName"
                 searchPlaceholder={t("general_module.search")}
                 onSearch={handleSearch}
