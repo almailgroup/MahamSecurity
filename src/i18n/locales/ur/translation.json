@@ -74,7 +74,11 @@
     "inactive_account": "آپ کا اکاؤنٹ غیر فعال ہے۔",
     "user_not_login_app": "اس صارف نے ایپ کے ذریعے لاگ ان نہیں کیا ہے۔",
     "user_not_login_web": "اس صارف نے ویب کے ذریعے لاگ ان نہیں کیا ہے۔",
-    "account_deleted": "آپ کا اکاؤنٹ حذف کر دیا گیا ہے۔"
+    "account_deleted": "آپ کا اکاؤنٹ حذف کر دیا گیا ہے۔",
+    "account_deleted_request": "آپ کی اکاؤنٹ حذف کرنے کی درخواست کامیابی کے ساتھ جمع کر دی گئی ہے۔",
+    "account_delete_request_updated_successfully": "اکاؤنٹ حذف کرنے کی درخواست کو کامیابی کے ساتھ اپ ڈیٹ کر دیا گیا۔",
+    "account_delete_request_deleted": "اکاؤنٹ حذف کرنے کی درخواست کامیابی کے ساتھ مٹا دی گئی ہے۔",
+    "account_delete_request_already_pending": "اکاؤنٹ حذف کرنے کی درخواست پہلے ہی لغو شدہ ہے۔"
   },
   "common": {
     "mobile": "موبائل",
@@ -112,7 +116,14 @@
     "Face_recognition_not_configured": "چہرے کی تصدیق ترتیب نہیں دی گئی۔ سپورٹ سے رابطہ کریں۔",
     "S3_storage_not_configured": "فائل اسٹوریج (S3) ترتیب نہیں دی گئی۔ سپورٹ سے رابطہ کریں۔",
     "Failed_to_process_image_for_face_detection": "چہرے کی شناخت کے لیے تصویر پر کارروائی کرنے میں ناکام۔ براہ کرم ایک واضح PNG یا JPEG تصویر اپ لوڈ کریں جس میں ایک چہرہ ہو۔",
-    "request_in_progress": "ایک اور درخواست پہلے سے جاری ہے۔ براہ کرم انتظار کریں اور دوبارہ کوشش کریں۔"
+    "request_in_progress": "ایک اور درخواست پہلے سے جاری ہے۔ براہ کرم انتظار کریں اور دوبارہ کوشش کریں۔",
+    "account_delete_request_not_found": "اکاؤنٹ حذف کرنے کی درخواست نہیں ملی",
+    "reject_reason_required": "مسترد کرنے کی وجہ ضروری ہے",
+    "company_already_approved_cannot_change": "کمپنی نے اس درخواست کو پہلے ہی منظور کر لیا ہے۔ سائٹ کو اب اقدام کرنے کی اجازت نہیں ہے۔",
+    "account_delete_request_already_deleted": "اکاؤنٹ حذف کرنے کی درخواست پہلے ہی مٹائی جا چکی ہے۔",
+    "you_are_not_authorized_to_delete_this_request": "آپ کو یہ درخواست حذف کرنے کی اجازت نہیں ہے۔",
+    "company_already_acted_cannot_delete_request": "کمپنی نے اس درخواست پر پہلے ہی کارروائی کر لی ہے۔ آپ اب اسے حذف نہیں کر سکتے۔",
+    "you_are_not_authorized": "آپ مجاز نہیں ہیں"
   },
   "validation": {
     "token_required": "ٹوکن درکار ہے۔",
@@ -1168,7 +1179,16 @@
     "read_notification_success": "اطلاع کامیابی سے پڑھی گئی۔",
     "read_all_notification_success": "تمام اطلاعات کامیابی سے پڑھی گئیں۔",
     "delete_notification_success": "اطلاع کامیابی سے حذف کر دی گئی۔",
-    "delete_all_notification_success": "تمام اطلاعات کامیابی کے ساتھ حذف ہو گئیں۔"
+    "delete_all_notification_success": "تمام اطلاعات کامیابی کے ساتھ حذف ہو گئیں۔",
+    "company": "کمپنی",
+    "site": "سائٹ",
+    "company_site": "کمپنی/سائٹ",
+    "account_delete_approved_final_title": "اکاؤنٹ کی منسوخی منظور",
+    "account_delete_approved_final_body": "آپ کے اکاؤنٹ کو حذف کرنے کی درخواست کو {{actor}} نے منظور کر لیا ہے۔ آپ کا اکاؤنٹ حذف کر دیا گیا ہے۔",
+    "account_delete_approved_intermediate_title": "اکاؤنٹ کی منسوخی منظور",
+    "account_delete_approved_intermediate_body": "آپ کے اکاؤنٹ کو حذف کرنے کی درخواست کو {{actor}} نے منظور کر لیا ہے۔",
+    "account_delete_rejected_title": "اکاؤنٹ کی منسوخی مسترد",
+    "account_delete_rejected_body": "آپ کے اکاؤنٹ کو حذف کرنے کی درخواست کو {{actor}} نے مسترد کر دیا ہے۔ وجہ: {{reason}}"
   },
   "salary": {
     "Month_year_required": "مہینہ اور سال درکار ہیں۔",
@@ -1526,8 +1546,8 @@
     "Site_response_updated_successfully": "سائٹ کا جواب کامیابی سے اپ ڈیٹ ہو گیا۔",
     "Incident_create_in_progress": "واقعے کی رپورٹ بنانا پہلے سے جاری ہے۔ براہ کرم دوبارہ کوشش کریں۔",
     "Incident_closed_by_company": "یہ واقعے کی رپورٹ کمپنی نے بند کر دی ہے۔ مزید کوئی جواب شامل یا اپ ڈیٹ نہیں کیا جا سکتا۔",
-    "Invalid_incident_report_id":"رپورٹ",
-    "Incident_cannot_be_deleted_after_action_taken":"کارروائی_کے_بعد_واقعہ_نہیں_ہٹایا جا سکتا",
-    "Incident_cannot_be_updated_after_action_taken":"کارروائی_کے_بعد_واقعہ_نہیں_ہو سکتا_اپ ڈیٹ کیا جا سکتا ہے۔"
+    "Invalid_incident_report_id": "رپورٹ",
+    "Incident_cannot_be_deleted_after_action_taken": "کارروائی_کے_بعد_واقعہ_نہیں_ہٹایا جا سکتا",
+    "Incident_cannot_be_updated_after_action_taken": "کارروائی_کے_بعد_واقعہ_نہیں_ہو سکتا_اپ ڈیٹ کیا جا سکتا ہے۔"
   }
 }

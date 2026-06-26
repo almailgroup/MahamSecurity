@@ -57,8 +57,12 @@
     "user_not_login_app": "Dieser Benutzer hat sich nicht über die App angemeldet.",
     "user_not_login_web": "Dieser Benutzer hat sich nicht über das Web angemeldet.",
     "account_deleted": "Dein Konto wurde gelöscht.",
+    "account_deleted_request": "Deine Anfrage zur Kontolöschung wurde erfolgreich eingereicht.",
     "site_not_found": "Standort nicht gefunden.",
-    "supervisor_not_found": "Supervisor nicht gefunden."
+    "supervisor_not_found": "Supervisor nicht gefunden.",
+    "account_delete_request_updated_successfully": "Anfrage zur Kontolöschung erfolgreich aktualisiert.",
+    "account_delete_request_deleted": "Anfrage zur Kontolöschung erfolgreich gelöscht.",
+    "account_delete_request_already_pending": "Anfrage zur Kontolöschung ist bereits ausstehend."
   },
   "common": {
     "mobile": "Handy",
@@ -95,7 +99,14 @@
     "expiry_date_must_be_future": "Ablaufdatum muss in der Zukunft liegen.",
     "Face_recognition_not_configured": "Gesichtserkennung ist nicht konfiguriert. Support kontaktieren.",
     "S3_storage_not_configured": "Dateispeicher (S3) ist nicht konfiguriert. Support kontaktieren.",
-    "Failed_to_process_image_for_face_detection": "Bitte laden Sie ein deutliches PNG- oder JPEG-Bild mit einem einzelnen Gesicht hoch."
+    "Failed_to_process_image_for_face_detection": "Bitte laden Sie ein deutliches PNG- oder JPEG-Bild mit einem einzelnen Gesicht hoch.",
+    "account_delete_request_not_found": "Anfrage zur Kontolöschung nicht gefunden",
+    "reject_reason_required": "Ablehnungsgrund ist erforderlich",
+    "company_already_approved_cannot_change": "Das Unternehmen hat diese Anfrage bereits genehmigt. Der Standort darf keine Maßnahmen mehr ergreifen.",
+    "account_delete_request_already_deleted": "Die Anfrage zur Kontolöschung wurde bereits gelöscht.",
+    "you_are_not_authorized_to_delete_this_request": "Sie sind nicht berechtigt, diese Anfrage zu löschen.",
+    "company_already_acted_cannot_delete_request": "Das Unternehmen hat bereits Maßnahmen zu dieser Anfrage ergriffen. Sie können sie jetzt nicht mehr löschen.",
+    "you_are_not_authorized": "Sie sind nicht berechtigt"
   },
   "validation": {
     "token_required": "Token ist erforderlich.",
@@ -941,7 +952,16 @@
     "read_notification_success": "Benachrichtigung erfolgreich gelesen.",
     "read_all_notification_success": "Alle Benachrichtigungen erfolgreich gelesen.",
     "delete_notification_success": "Benachrichtigung erfolgreich gelöscht.",
-    "delete_all_notification_success": "Alle Benachrichtigungen erfolgreich gelöscht."
+    "delete_all_notification_success": "Alle Benachrichtigungen erfolgreich gelöscht.",
+    "company": "Unternehmen",
+    "site": "Standort",
+    "company_site": "Unternehmen/Standort",
+    "account_delete_approved_final_title": "Kontolöschung genehmigt",
+    "account_delete_approved_final_body": "Ihre Anfrage zur Kontolöschung wurde von {{actor}} genehmigt. Ihr Konto wurde gelöscht.",
+    "account_delete_approved_intermediate_title": "Kontolöschung genehmigt",
+    "account_delete_approved_intermediate_body": "Ihre Anfrage zur Kontolöschung wurde von {{actor}} genehmigt.",
+    "account_delete_rejected_title": "Kontolöschung abgelehnt",
+    "account_delete_rejected_body": "Ihre Anfrage zur Kontolöschung wurde von {{actor}} abgelehnt. Grund: {{reason}}"
   },
   "salary": {
     "Month_year_required": "Monat und Jahr sind erforderlich.",
@@ -1316,8 +1336,8 @@
     "Site_response_updated_successfully": "Standortantwort erfolgreich aktualisiert.",
     "Incident_create_in_progress": "Die Erstellung des Vorfallberichts laeuft bereits. Bitte versuchen Sie es erneut.",
     "Incident_closed_by_company": "Dieser Vorfallbericht wurde von der Firma geschlossen. Es koennen keine weiteren Antworten hinzugefuegt oder bearbeitet werden.",
-    "Invalid_incident_report_id":"Ungültige ID des Vorfallberichts",
-    "Incident_cannot_be_deleted_after_action_taken":"Vorfall kann nach Durchführung einer Maßnahme nicht gelöscht werden.",
-    "Incident_cannot_be_updated_after_action_taken":"Vorfall kann nach Durchführung einer Maßnahme nicht mehr aktualisiert werden."
+    "Invalid_incident_report_id": "Ungültige ID des Vorfallberichts",
+    "Incident_cannot_be_deleted_after_action_taken": "Vorfall kann nach Durchführung einer Maßnahme nicht gelöscht werden.",
+    "Incident_cannot_be_updated_after_action_taken": "Vorfall kann nach Durchführung einer Maßnahme nicht mehr aktualisiert werden."
   }
 }

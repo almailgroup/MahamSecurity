@@ -83,7 +83,29 @@ const changeCredentialValidator = (req: Request) =>
       }
     });
 
+const accountDeleteRequestApprovalRejectValidator = (req: Request) =>
+  z.object({
+    requestId: z
+      .string({ required_error: req.t("validation.id_required") })
+      .min(1, req.t("validation.id_required")),
+    status: z
+      .number({ required_error: req.t("validation.status_required") })
+      .int()
+      .min(2)
+      .max(3),
+    rejectReason: z.string().optional(),
+  })
+  .superRefine((data, ctx: any) => {
+    if (data.status === 3 && (!data.rejectReason || !data.rejectReason.trim())) {
+      ctx.addIssue({
+        path: ["rejectReason"],
+        message: req.t("validation.reject_reason_required") || "Reject reason is required",
+      });
+    }
+  });
+
 export default {
   sendOtpToOldCredentialValidator,
   changeCredentialValidator,
+  accountDeleteRequestApprovalRejectValidator,
 };

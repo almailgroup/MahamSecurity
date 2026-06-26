@@ -74,7 +74,11 @@
     "inactive_account": "حسابك غير نشط",
     "user_not_login_app": "هذا المستخدم لم يسجل الدخول عبر التطبيق",
     "user_not_login_web": "هذا المستخدم لم يسجل الدخول عبر الويب",
-    "account_deleted": "تم حذف حسابك"
+    "account_deleted": "تم حذف حسابك",
+    "account_deleted_request": "تم تقديم طلب حذف حسابك بنجاح.",
+    "account_delete_request_updated_successfully": "تم تحديث طلب حذف الحساب بنجاح.",
+    "account_delete_request_deleted": "تم حذف طلب حذف الحساب بنجاح.",
+    "account_delete_request_already_pending": "طلب حذف الحساب قيد الانتظار بالفعل."
   },
   "common": {
     "mobile": "هاتف",
@@ -112,7 +116,14 @@
     "Face_recognition_not_configured": "التحقق من الوجه غير مُعد. تواصل مع الدعم.",
     "S3_storage_not_configured": "تخزين الملفات (S3) غير مُعد. تواصل مع الدعم.",
     "Failed_to_process_image_for_face_detection": "يرجى رفع صورة صالحة وواضحة بصيغة PNG أو JPEG تحتوي على وجه واحد.",
-    "request_in_progress": "يوجد طلب آخر قيد المعالجة. يرجى الانتظار والمحاولة مرة أخرى."
+    "request_in_progress": "يوجد طلب آخر قيد المعالجة. يرجى الانتظار والمحاولة مرة أخرى.",
+    "account_delete_request_not_found": "لم يتم العثور على طلب حذف الحساب",
+    "reject_reason_required": "سبب الرفض مطلوب",
+    "company_already_approved_cannot_change": "وافقت الشركة بالفعل على هذا الطلب. لم يعد يُسمح للموقع باتخاذ أي إجراء.",
+    "account_delete_request_already_deleted": "تم حذف طلب حذف الحساب مسبقاً.",
+    "you_are_not_authorized_to_delete_this_request": "غير مصرح لك بحذف هذا الطلب.",
+    "company_already_acted_cannot_delete_request": "اتخذت الشركة إجراءً بالفعل على هذا الطلب. لا يمكنك حذفه الآن.",
+    "you_are_not_authorized": "أنت غير مخول"
   },
   "validation": {
     "token_required": "الرمز مطلوب.",
@@ -1169,7 +1180,16 @@
     "read_notification_success": "تم تعليم الإشعار كمقروء",
     "read_all_notification_success": "تم تعليم كل الإشعارات كمقروءة",
     "delete_notification_success": "تم حذف الإشعار بنجاح",
-    "delete_all_notification_success": "تم حذف كل الإشعارات بنجاح"
+    "delete_all_notification_success": "تم حذف كل الإشعارات بنجاح",
+    "company": "الشركة",
+    "site": "الموقع",
+    "company_site": "الشركة/الموقع",
+    "account_delete_approved_final_title": "تمت الموافقة على حذف الحساب",
+    "account_delete_approved_final_body": "تمت الموافقة على طلب حذف حسابك من قبل {{actor}}. تم حذف حسابك.",
+    "account_delete_approved_intermediate_title": "تمت الموافقة على حذف الحساب",
+    "account_delete_approved_intermediate_body": "تمت الموافقة على طلب حذف حسابك من قبل {{actor}}.",
+    "account_delete_rejected_title": "تم رفض حذف الحساب",
+    "account_delete_rejected_body": "تم رفض طلب حذف حسابك من قبل {{actor}}. السبب: {{reason}}"
   },
   "salary": {
     "Month_year_required": "الشهر والسنة مطلوبين",
@@ -1528,8 +1548,8 @@
     "Site_response_updated_successfully": "تم تحديث رد الموقع بنجاح.",
     "Incident_create_in_progress": "إنشاء بلاغ الحادث قيد التنفيذ بالفعل. يرجى المحاولة مرة أخرى.",
     "Incident_closed_by_company": "تم إغلاق تقرير الحادث من قبل الشركة. لا يمكن إضافة أو تعديل أي رد آخر.",
-    "Invalid_incident_report_id":"معرّف تقرير الحادثة غير صالح",
-    "Incident_cannot_be_deleted_after_action_taken":"لا يمكن حذف الحادثة بعد اتخاذ إجراء بشأنها.",
-    "Incident_cannot_be_updated_after_action_taken":"لا يمكن تحديث الحادثة بعد اتخاذ إجراء بشأنها."
+    "Invalid_incident_report_id": "معرّف تقرير الحادثة غير صالح",
+    "Incident_cannot_be_deleted_after_action_taken": "لا يمكن حذف الحادثة بعد اتخاذ إجراء بشأنها.",
+    "Incident_cannot_be_updated_after_action_taken": "لا يمكن تحديث الحادثة بعد اتخاذ إجراء بشأنها."
   }
 }
