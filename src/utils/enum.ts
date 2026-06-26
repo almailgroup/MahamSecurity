@@ -133,6 +133,7 @@ export enum NotificationType {
   ACCOUNT_DELETE_REJECTED = 39,
   LEAVE_PENDING_REMINDER = 35,
   LEAVE_CANCELLED = 36,
+  COMPLAIN_ASSIGNED = 40,
 }
 
 export enum AttendanceApprovalType {
