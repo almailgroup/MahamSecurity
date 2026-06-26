@@ -1557,6 +1557,7 @@
     "selfieReminder": "Erinnerung: {{sender}} hat kein Selfie-Check-in eingereicht. Bitte nachfassen.",
     "complainReply": "{{sender}} hat auf die Beschwerde \"{{subject}}\" geantwortet.",
     "complainReplyAndStatus": "{{sender}} hat auf die Beschwerde \"{{subject}}\" geantwortet und den Status auf \"{{status}}\" aktualisiert.",
+    "complainAssigned": "Die Beschwerde \"{{subject}}\" wurde Ihnen zugewiesen.",
     "incident_report_details": "Vorfallbericht-Details",
     "support_ticket_reply_details": "Support-Ticket-Antwort-Details",
     "selfie_reminder_details": "Selfie-Erinnerungsdetails",

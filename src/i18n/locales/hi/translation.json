@@ -1978,6 +1978,7 @@
     "selfieReminder": "अनुस्मारक: {{sender}} ने अपनी सेल्फी चेक-इन जमा नहीं की है। कृपया अनुवर्ती कार्रवाई करें।",
     "complainReply": "{{sender}} ने शिकायत \"{{subject}}\" का जवाब दिया।",
     "complainReplyAndStatus": "{{sender}} ने शिकायत \"{{subject}}\" का जवाब दिया और उसकी स्थिति \"{{status}}\" में अपडेट की।",
+    "complainAssigned": "शिकायत \"{{subject}}\" आपको सौंपी गई है।",
     "incident_report_details": "घटना रिपोर्ट विवरण",
     "support_ticket_reply_details": "सपोर्ट टिकट उत्तर विवरण",
     "selfie_reminder_details": "सेल्फी अनुस्मारक विवरण",
