@@ -33,6 +33,7 @@ export const initSwalForRadixDialogs = () => {
 
         return originalFire({
             ...options,
+            allowOutsideClick: options.allowOutsideClick ?? false,
             stopKeydownPropagation: options.stopKeydownPropagation ?? true,
             didOpen: (popup) => {
                 enableSwalInteraction();
