@@ -973,3 +973,163 @@ export async function getCompanyNotesList(params: CompanyNotesPayload) {
         );
     }
 }
+
+export interface GetNotesParams {
+    page?: number;
+    limit?: number;
+    search?: string;
+    userType?: number;
+}
+
+export async function getNotesApi(params: GetNotesParams) {
+    try {
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.getNotes, { params });
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+
+export interface NoteDocumentPayload {
+    name: string;
+    description?: string;
+    type?: string;
+    fileUrl: string;
+    url: string;
+    size?: number;
+    _id?: string;
+}
+
+export interface AddNotePayload {
+    _id?: string;
+    noteId?: string;
+    title: string;
+    description: string;
+    noteType: number;
+    siteId?: string;
+    companyId?: string;
+    createdByType: number;
+    createdById: string;
+    document?: NoteDocumentPayload[];
+    isDeleted?: number;
+}
+
+export async function addNoteApi(payload: AddNotePayload) {
+    try {
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.noteAddUpdate, payload);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+
+export async function deleteNoteApi(noteId: string) {
+    try {
+        const response = await createAxiosPrivate().delete(`${ADMIN_API_URL.deleteNote}?noteId=${noteId}`);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+
+// ─── Feedback Module ───────────────────────────────────────────────────────────
+
+export interface GetFeedbacksParams {
+    page?: number;
+    limit?: number;
+    search?: string;
+    userType?: number;
+}
+
+export async function getFeedbacksApi(params: GetFeedbacksParams) {
+    try {
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.getFeedbacks, { params });
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+
+export interface FeedbackDocumentPayload {
+    name: string;
+    description?: string;
+    type?: string;
+    fileUrl: string;
+    url: string;
+    size?: number;
+    _id?: string;
+}
+
+export interface AddFeedbackPayload {
+    _id?: string;
+    feedbackId?: string;
+    title: string;
+    description: string;
+    feedbackType: number;
+    siteId?: string;
+    companyId?: string;
+    createdByType: number;
+    createdById: string;
+    document?: FeedbackDocumentPayload[];
+    isDeleted?: number;
+}
+
+export async function addFeedbackApi(payload: AddFeedbackPayload) {
+    try {
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.feedbackAddUpdate, payload);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+
+export async function deleteFeedbackApi(feedbackId: string) {
+    try {
+        const response = await createAxiosPrivate().delete(`${ADMIN_API_URL.deleteFeedback}?feedbackId=${feedbackId}`);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}

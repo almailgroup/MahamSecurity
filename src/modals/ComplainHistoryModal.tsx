@@ -45,7 +45,7 @@ const ComplainHistoryModal: FC<Props> = ({ open, close, complainId, complainSubj
       const reviewActions = ["APPROVED", "ASSIGNED", "REASSIGNED", "ESCALATED", "AUTO_ESCALATED_TO_COMPANY"];
       if (action && reviewActions.includes(action)) {
          const reviewMap: Record<number, string> = {
-            0: t("complain.pending_review"),
+            0: t("complain.pending"),
             1: t("complain.approved"),
             2: t("complain.escalated"),
          };

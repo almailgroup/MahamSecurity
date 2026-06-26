@@ -1,0 +1,80 @@
+"use server";
+
+import { ADMIN_API_URL } from "@/security/axios";
+import { createAxiosPrivate } from "@/security/useAxios";
+
+export interface DataResponse {
+    data?: any;
+    meta?: any;
+    error?: any;
+    message?: string;
+    status: number;
+}
+
+export interface EmployeeActivationRequestPayload {
+    _id: string;
+    requestId?: string;
+    userId?: string;
+    siteId?: string;
+    name?: string;
+    siteName?: string;
+    companyStatus: number; // 1=pending, 2=approved, 3=rejected
+    siteStatus: number;    // 1=pending, 2=approved, 3=rejected
+    companyRejectReason?: string | null;
+    siteRejectReason?: string | null;
+    accountDeleteReason?: string | null;
+    status: number;
+    createdAt?: string;
+    updatedAt?: string;
+}
+
+export interface ListParams {
+    page?: number;
+    limit?: number;
+    status?: string;
+    search?: string;
+}
+
+export interface ApproveRejectPayload {
+    requestId: string;
+    status: number; // 2=approve, 3=reject
+    rejectReason?: string;
+}
+
+export async function getEmployeeActivationRequestListApi(params: ListParams) {
+    try {
+        const response = await createAxiosPrivate().get(
+            ADMIN_API_URL.employeeActivationRequestList,
+            { params }
+        );
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+
+export async function approveRejectEmployeeActivationRequestApi(payload: ApproveRejectPayload) {
+    try {
+        const response = await createAxiosPrivate().post(
+            ADMIN_API_URL.employeeActivationRequestApproveReject,
+            payload
+        );
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}

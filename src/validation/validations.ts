@@ -2921,3 +2921,45 @@ export const profileUpdateRequestValidationSchema = (t: any) =>
          }
       }
    });
+
+export const EmployeeNoteValidationSchema = (t: any) =>
+   z.object({
+      title: z
+         .string()
+         .trim()
+         .max(200, { message: t("notes.title_max") })
+         .refine((val) => val !== "", { message: t("notes.title_required") })
+         .refine((val) => val.length >= 2, { message: t("notes.title_min") }),
+      description: z
+         .string()
+         .trim()
+         .max(2000, { message: t("notes.description_max") })
+         .refine((val) => val !== "", { message: t("notes.description_required") })
+         .refine((val) => val.length >= 5, { message: t("notes.description_min") }),
+   });
+
+export const FeedbackValidationSchema = (t: any) =>
+   z.object({
+      title: z
+         .string()
+         .trim()
+         .max(200, { message: t("feedback.title_max") })
+         .refine((val) => val !== "", { message: t("feedback.title_required") })
+         .refine((val) => val.length >= 2, { message: t("feedback.title_min") }),
+      description: z
+         .string()
+         .trim()
+         .max(2000, { message: t("feedback.description_max") })
+         .refine((val) => val !== "", { message: t("feedback.description_required") })
+         .refine((val) => val.length >= 5, { message: t("feedback.description_min") }),
+   });
+
+export const employeeActivationRejectValidationSchema = (t: any) =>
+   z.object({
+      rejectReason: z
+         .string()
+         .trim()
+         .min(1, { message: t("employee_activation_request.reject_reason_required") })
+         .min(3, { message: t("employee_activation_request.reject_reason_min") })
+         .max(500, { message: t("employee_activation_request.reject_reason_max") }),
+   });

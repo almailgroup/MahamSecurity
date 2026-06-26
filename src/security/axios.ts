@@ -258,6 +258,10 @@ const ADMIN_API_URL = {
    profileUpdateRequestList: path(BASE_URL, "/profile-update-requests"),
    profileUpdateRequestAction: path(BASE_URL, "/profile-update-requests"),
 
+   // Employee Activation Request Module
+   employeeActivationRequestList: path(BASE_URL, "/user/account-delete-request-list"),
+   employeeActivationRequestApproveReject: path(BASE_URL, "/user/account-delete-request-approval-reject"),
+
    // Admin setting Module
    addUpdateAttandanceSetting: path(BASE_URL, "/setting/add-update-setting"),
    getAttandanceSettingList: path(BASE_URL, "/setting/get-setting"),
@@ -270,6 +274,14 @@ const ADMIN_API_URL = {
 
    // Notes Module
    companyGetNotesList: path(BASE_URL, "/note/company-get-notes"),
+   getNotes: path(BASE_URL, "/note/get-notes"),
+   noteAddUpdate: path(BASE_URL, "/note/note-add-update"),
+   deleteNote: path(BASE_URL, "/note/delete-note"),
+
+   // Feedback Module
+   getFeedbacks: path(BASE_URL, "/feedback/get-feedbacks"),
+   feedbackAddUpdate: path(BASE_URL, "/feedback/add-update-feedback"),
+   deleteFeedback: path(BASE_URL, "/feedback/delete-feedback"),
 
    // Incident Report Module
    listIncidentReports: path(BASE_URL, "/incident-report/list-incident-reports"),

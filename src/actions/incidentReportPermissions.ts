@@ -1,7 +1,7 @@
 import { UserType } from "@/actions/clientCommon";
 import {
-    IncidentReportResponse,
     IncidentReportStatus,
+    IncidentReportResponse,
     type IncidentReportPayload,
 } from "@/actions/incidentReportTypes";
 
