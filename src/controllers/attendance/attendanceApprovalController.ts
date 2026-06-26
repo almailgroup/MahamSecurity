@@ -31,6 +31,7 @@ import {
   hydrateApprovalActorStatuses,
   syncApprovalDocumentStatuses,
 } from "../../utils/helper/attendanceApprovalStatusHelper";
+import { buildApprovalActorUserLookupStages } from "../../utils/helper/approvalActorUserLookupHelper";
 import { removePenaltyFromSalary } from "../../utils/helper/attendanceApprovalRejectionHelper";
 import { clearDailyAttendanceRejectionAction, isDailyAttendanceRejectionLocked } from "../../utils/helper/dailyAttendanceApprovalActionHelper";
 import {
@@ -140,6 +141,7 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
       { $sort: { createdAt: -1 } },
       { $skip: skip },
       { $limit: limit },
+      ...buildApprovalActorUserLookupStages(),
       {
         $project: {
           attendanceId: 1,
@@ -164,6 +166,9 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
           shiftRejectionId: 1,
           rejectedAt: 1,
           createdAt: 1,
+          siteApprovedByUser: 1,
+          companyApprovedByUser: 1,
+          rejectedByUser: 1,
           "guard.name": 1,
           "guard.email": 1,
           "guard.profileImage": 1,
@@ -239,6 +244,7 @@ const getAttendanceApprovalDetail = async (req: Request, res: Response) => {
         },
       },
       { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
+      ...buildApprovalActorUserLookupStages(),
       {
         $project: {
           _id: 1,
@@ -265,6 +271,9 @@ const getAttendanceApprovalDetail = async (req: Request, res: Response) => {
           shiftRejectionId: 1,
           rejectedAt: 1,
           createdAt: 1,
+          siteApprovedByUser: 1,
+          companyApprovedByUser: 1,
+          rejectedByUser: 1,
           "guard.name": 1,
           "guard.email": 1,
           "guard.profileImage": 1,

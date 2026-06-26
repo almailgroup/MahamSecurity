@@ -328,27 +328,6 @@ async function validateManualEntryShiftTimes(params: {
   }
 }
 
-export async function assertNoPendingManualEntryForGuardDate(params: {
-  guardId: string;
-  companyId: string;
-  startOfDay: Date;
-  endOfDay: Date;
-}): Promise<void> {
-  const existingPending = await ManualEntryRequest.findOne({
-    guardId: params.guardId,
-    companyId: params.companyId,
-    date: { $gte: params.startOfDay, $lte: params.endOfDay },
-    status: ManualEntryRequestStatus.PENDING,
-    isDeleted: 0,
-  });
-
-  if (existingPending) {
-    const err = new Error("attendance.Manual_entry_request_already_pending");
-    (err as any).statusCode = StatusCodes.BAD_REQUEST;
-    throw err;
-  }
-}
-
 /** Company cannot create/apply manual entry while a site request is still pending. */
 export async function assertNoSitePendingManualEntryForGuardDate(params: {
   guardId: string;

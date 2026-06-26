@@ -14,6 +14,7 @@ import { resolveAttendanceZone } from "../../utils/helper/attendanceDateHelper";
 import moment from "moment-timezone";
 import { ScheduledTask } from "../../models/scheduledTaskModel";
 import mongoose from "mongoose";
+import { buildDashboardAttendanceSummary } from "../../services/dashboardAttendanceSummaryService";
 
 export const getDashboard = async (req: Request, res: Response) => {
   try {
@@ -407,7 +408,33 @@ export const getAttendanceCounts = async (req: Request, res: Response) => {
   }
 };
 
+/**
+ * GET /dashboard/today-attendance-summary
+ * Updated today attendance counts aligned with attendance list filters.
+ */
+export const getTodayAttendanceSummary = async (req: Request, res: Response) => {
+  try {
+    const counts = await buildDashboardAttendanceSummary(req);
+
+    return prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "dashboard.COMPANY_Data_fetched_successfully",
+      counts
+    );
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
 export default {
   getDashboard,
   getAttendanceCounts,
+  getTodayAttendanceSummary,
 };

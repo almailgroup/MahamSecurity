@@ -140,6 +140,11 @@ export function isLateCheckIn(checkInUtc: Date, shiftStart: Date, graceMinutes: 
   return moment(checkInUtc).isAfter(graceEnd);
 }
 
+/** Late when check-in is after scheduled shift start (no grace). Used for dashboard/list on-time vs late. */
+export function isLateCheckInAfterShiftStart(checkInUtc: Date, shiftStart: Date): boolean {
+  return moment(checkInUtc).isAfter(moment(shiftStart));
+}
+
 /**
  * Early check-out approval when leaving more than `graceMinutes` before scheduled shift end.
  * (Checkout at/after shift end is not early — e.g. shift ends 5 PM, checkout 5:15 PM is not early.)

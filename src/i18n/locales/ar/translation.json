@@ -1026,6 +1026,7 @@
     "No_valid_leave_days": "طلب الإجازة يتضمن أيام غير عمل",
     "Cannot_apply_on_weekoff": "لا يمكن تقديم إجازة في تواريخ يوم الإجازة الأسبوعية: {{dates}}.",
     "Leave_date_out_of_allowed_range": "تاريخ الإجازة المحدد خارج النطاق المسموح.",
+    "Cannot_apply_leave_before_join_date": "لا يمكن تطبيق الإجازة قبل تاريخ انضمام الموظف ({{joinDate}}). التواريخ المتأثرة: {{dates}}.",
     "Cannot_apply_leave_salary_already_released": "لا يمكن تقديم الإجازة لأن راتب الشهر المحدد تم صرفه بالفعل.",
     "invalid_leave_type": "نوع إجازة غير صالح لهذا الموظف.",
     "insufficient_leave_balance": "رصيد الإجازة غير كافٍ لنوع الإجازة المحدد.",

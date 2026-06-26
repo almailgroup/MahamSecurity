@@ -10,6 +10,9 @@ import {
 } from "../../utils/handler/responseHandler";
 import {
   attendanceRecordsLookupPipeline,
+  buildAbsentGuardListMatchStage,
+  buildCheckInTimingMatchStage,
+  buildGuardDayCheckInsLookupStage,
   buildPendingManualEntryRequestLookupStages,
   buildAppliedManualEntryRequestLookupStages,
   buildManualEntryAppliedByLookupStages,
@@ -17,6 +20,7 @@ import {
 import { getCompanyAttendanceTimezone, getCompanyId } from "../../utils/helper/userHelper";
 import { buildIsWeekOffDateFromGuardStage } from "../../utils/helper/weekoffPlanHelper";
 import moment from "moment-timezone";
+import { DailyAttendanceStatus } from "../../utils/enum";
 
 const getDailyAttendanceSummary = async (req: Request, res: Response) => {
   try {
@@ -29,6 +33,7 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
     const toDate = req.query.toDate as string;
     const guardId = req.query.guardId as string;
     const status = req.query.status as string;
+    const checkInTiming = req.query.checkInTiming as string;
     let siteId = req.query.siteId as string;
     if (req.user.userType === UserType.SITES) {
       siteId = req.user._id.toString();
@@ -58,8 +63,14 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
       matchStage.guardId = new Types.ObjectId(guardId);
     }
 
-    if (status) {
-      matchStage.status = Number(status);
+    const statusFilter = status ? Number(status) : undefined;
+    const isAbsentFilter = statusFilter === DailyAttendanceStatus.ABSENT;
+    const isOnTimeFilter = checkInTiming === "onTime";
+    const isLateFilter = checkInTiming === "late";
+    const isCheckInTimingFilter = isOnTimeFilter || isLateFilter;
+
+    if (statusFilter && !isAbsentFilter && !isCheckInTimingFilter) {
+      matchStage.status = statusFilter;
     }
 
     const pipeline: PipelineStage[] = [
@@ -170,6 +181,7 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
           as: "shifting",
         },
       },
+      ...(isAbsentFilter ? [buildAbsentGuardListMatchStage(tz)] : []),
       {
         $lookup: {
           from: "users",
@@ -209,6 +221,10 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
           as: "attendances",
         },
       },
+      ...(isCheckInTimingFilter ? [buildGuardDayCheckInsLookupStage(tz)] : []),
+      ...(isCheckInTimingFilter
+        ? [buildCheckInTimingMatchStage(tz, isOnTimeFilter ? "onTime" : "late")]
+        : []),
       {
         $lookup: {
           from: "guards",
