@@ -7,7 +7,7 @@ import { CalendarIcon } from "lucide-react";
 import { useTranslation } from "@/i18n/client";
 import { useParams } from "next/navigation";
 import { arSA, enUS } from "date-fns/locale";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, forwardRef } from "react";
 import { createPortal } from "react-dom";
 import { localizeDigitString } from "@/utils/numeralUtils";
 import { getTimezoneTodayLocalDate, normalizePickerCalendarDate, toValidDateOrNull } from "@/helpers/timezoneHelper";
@@ -73,18 +73,34 @@ const DatePickerRage = ({
    const { t } = useTranslation(lng, "validations");
 
    useEffect(() => {
-      if (lng === "ar") {
-         const interval = setInterval(() => {
-            document.querySelectorAll(".react-datepicker__day").forEach((el) => {
-               if (el.textContent) el.textContent = localizeDigitString(el.textContent, lng);
-            });
-            document.querySelectorAll(".react-datepicker__current-month, .react-datepicker__day-name").forEach((el) => {
-               if (el.textContent) el.textContent = localizeDigitString(el.textContent, lng);
-            });
-         }, 50);
-         return () => clearInterval(interval);
-      }
+      if (lng === "en") return;
+
+      const localizeCalendarDigits = () => {
+         document.querySelectorAll(".react-datepicker__day").forEach((el) => {
+            if (el.textContent) el.textContent = localizeDigitString(el.textContent, lng);
+         });
+         document.querySelectorAll(".react-datepicker__current-month, .react-datepicker__day-name").forEach((el) => {
+            if (el.textContent) el.textContent = localizeDigitString(el.textContent, lng);
+         });
+      };
+
+      const interval = setInterval(localizeCalendarDigits, 50);
+      return () => clearInterval(interval);
    }, [lng, safeStartDate, safeEndDate]);
+
+   const LocalizedDateInput = useMemo(
+      () =>
+         forwardRef<HTMLInputElement, React.ComponentProps<typeof Input>>(
+            ({ value, ...inputProps }, ref) => (
+               <Input
+                  ref={ref}
+                  {...inputProps}
+                  value={value ? localizeDigitString(String(value), lng) : ""}
+               />
+            )
+         ),
+      [lng]
+   );
 
    const handleIconClick = () => {
       datePickerRef.current?.setFocus();
@@ -121,7 +137,7 @@ const DatePickerRage = ({
                isClearable={isClearable !== 1}
                dateFormat="yyyy-MM-dd"
                placeholderText={resolvedPlaceholder}
-               customInput={<Input className={inputClassName ?? "h-10 w-full text-sm px-4"} />}
+               customInput={<LocalizedDateInput className={inputClassName ?? "h-10 w-full text-sm px-4"} />}
                maxDate={resolvedMaxDate}
                highlightDates={highlightDates}
                {...popperProps}
@@ -137,7 +153,7 @@ const DatePickerRage = ({
                isClearable={isClearable !== 1}
                dateFormat="yyyy-MM-dd"
                placeholderText={resolvedPlaceholder}
-               customInput={<Input className={inputClassName ?? "h-10 w-full text-sm px-4 pe-10"} />}
+               customInput={<LocalizedDateInput className={inputClassName ?? "h-10 w-full text-sm px-4 pe-10"} />}
                maxDate={resolvedMaxDate}
                highlightDates={highlightDates}
                {...popperProps}

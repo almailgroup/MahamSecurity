@@ -1664,7 +1664,9 @@
     "history_sentence_resolved": "ٹکٹ حل کر دیا گیا ہے۔",
     "history_assignee_suffix_site": "(سائٹ)",
     "history_assignee_suffix_role": "(کردار)",
-    "history_placeholder": "سسٹم"
+    "history_placeholder": "سسٹم",
+    "no_role_with_support_permission": "سپورٹ کی اجازت والے کوئی رول نہیں ملے۔ براہ کرم رول سیٹنگز میں کسی رول کو 'supervisor_support_ticket_list' کی اجازت دیں۔",
+    "no_ceo_user_assigned_warning": "کارروائی درکار: فی الحال CEO رول کے لیے کوئی صارف تفویض نہیں ہے۔ سپورٹ ٹکٹس درست طریقے سے ایسکلیٹ ہو سکیں، براہ کرم CEO رول کے لیے ایک صارف تفویض کریں۔"
   },
   "file": {
     "max_files": "آپ زیادہ سے زیادہ صرف 5 فائلیں اپ لوڈ کر سکتے ہیں!",
@@ -1966,6 +1968,9 @@
     "profile_update_approved_details": "پروفائل اپ ڈیٹ منظور شدہ تفصیلات",
     "profile_update_rejected_details": "پروفائل اپ ڈیٹ مسترد شدہ تفصیلات",
     "profile_update_auto_transferred_details": "پروفائل اپ ڈیٹ خود کار طریقے سے منتقل کردہ تفصیلات",
+    "profileUpdateRequestedGuard": "گارڈ {{guard}} نے پروفائل اپ ڈیٹ کی درخواست کی ہے۔ براہ کرم جائزہ لیں اور منظور کریں۔",
+    "profileUpdateRequestedSite": "گارڈ {{guard}} کے لیے پروفائل اپ ڈیٹ کی درخواست سائٹ سپروائزر کی طرف سے منظور کر لی گئی ہے اور آپ کی منظوری کا انتظار ہے۔",
+    "profileUpdateEscalated": "گارڈ {{guard}} کے لیے پروفائل اپ ڈیٹ کی درخواست کمپنی کو بھیج دی گئی ہے۔",
     "sos": "{{sender}} سے SOS الرٹ: \"{{message}}\" — براہ کرم فوری طور پر {{location}} پر جواب دیں۔",
     "taskScheduled": "{{sender}} نے \"{{title}}\" کو {{guard}} — {{description}} کو {{date}} پر کام تفویض کیا ہے۔",
     "taskUpdated": "ٹاسک '{{title}}' کو {{guard}} کے ذریعہ {{status}} میں اپ ڈیٹ کیا گیا۔",
@@ -2123,7 +2128,9 @@
     "no_users_in_role": "اس کردار کے لیے کوئی فعال صارف نہیں ملا",
     "assigned_to": "تفویض شدہ",
     "assignment_notes": "تفویض کے نوٹس",
-    "assignment_notes_placeholder": "تفویض کے نوٹس درج کریں..."
+    "assignment_notes_placeholder": "تفویض کے نوٹس درج کریں...",
+    "assign_role": "رول تفویض کریں",
+    "assign_role_required": "رول تفویض کرنا درکار ہے"
   },
   "package": {
     "package": "پیکج",
@@ -2279,7 +2286,20 @@
     "enter_auto_checkout_after_shift": "شفٹ ختم ہونے کے بعد منٹ درج کریں",
     "auto_checkout_after_shift_note": "گارڈز کو شیڈول شفٹ ختم ہونے کے بعد اتنے منٹ میں خودکار چیک آؤٹ کیا جاتا ہے (مثال: 8:00 PM کے 120 منٹ بعد → 10:00 PM).",
     "autoCheckoutAfterShift_required": "شفٹ کے بعد خودکار چیک آؤٹ کا وقت ضروری ہے",
-    "auto_checkout_time_max": "خودکار چیک آؤٹ کا وقت 480 منٹ سے زیادہ نہیں ہونا چاہیے۔"
+    "auto_checkout_time_max": "خودکار چیک آؤٹ کا وقت 480 منٹ سے زیادہ نہیں ہونا چاہیے۔",
+    "complaint_reminder_interval": "شکایت یاد دہانی (منٹ)",
+    "enter_complaint_reminder_interval": "شکایت یاد دہانی کا وقت درج کریں",
+    "complaint_reminder_interval_note": "تفویض شدہ شکایات کے لیے یاد دہانی بھیجنے سے پہلے کا وقت (منٹ میں)۔",
+    "complaint_escalation_interval": "شکایت کی توسیع (منٹ)",
+    "enter_complaint_escalation_interval": "شکایت کی توسیع کا وقت درج کریں",
+    "complaint_escalation_interval_note": "غیر حل شدہ شکایت کو خودکار طور پر بڑھانے سے پہلے کا وقت (منٹ میں)۔",
+    "complaintReminderMinutes_required": "شکایت یاد دہانی کا وقت درکار ہے",
+    "complaintReminderMinutes_min": "وقفہ کم از کم 5 منٹ ہونا چاہیے",
+    "complaintReminderMinutes_max": "وقفہ 10080 منٹ (7 دن) سے زیادہ نہیں ہونا چاہیے",
+    "complaintEscalationMinutes_required": "شکایت کی توسیع کا وقت درکار ہے",
+    "complaintEscalationMinutes_min": "وقفہ کم از کم 5 منٹ ہونا چاہیے",
+    "complaintEscalationMinutes_max": "وقفہ 10080 منٹ (7 دن) سے زیادہ نہیں ہونا چاہیے",
+    "complaintReminderLessThanEscalation": "شکایت یاد دہانی کا وقفہ توسیع کے وقفے سے کم ہونا چاہیے"
   },
   "error": {
     "select_only_svg_file": "براہ کرم صرف svg فائل منتخب کریں۔",
@@ -2596,7 +2616,7 @@
     "guard_information": "گارڈ کی معلومات",
     "guard_optional": "اختیاری",
     "guard_required": "گارڈ درکار ہے",
-    "previous_responses":"پچھلے جوابات"
+    "previous_responses": "پچھلے جوابات"
   },
   "employee_activation_request": {
     "employee_activation_requests": "ملازم ایکٹیویشن درخواستیں",

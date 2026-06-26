@@ -25,6 +25,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useParams } from "next/navigation";
 import { useTranslation } from "@/i18n/client";
 import { cn } from "@/lib/utils";
+import { TABLE_TRUNCATED_TD_CLASS } from "@/components/common/tables/TableTruncatedCell";
 import { formatLocalizedNumber } from "@/utils/numeralUtils";
 
 interface DataTableProps<TData, TValue> {
@@ -303,13 +304,15 @@ export function DataTable<TData, TValue>({
                                         table.getRowModel().rows.map((row) => (
                                             <TR
                                                 key={row.id}
-                                                className="whitespace-nowrap"
                                                 data-state={row.getIsSelected() && "selected"}
                                             >
                                                 {row.getVisibleCells().map((cell) => (
                                                     <TD
                                                         key={cell.id}
-                                                        className={cell.id.includes("_actions") ? "text-end" : "text-start"}
+                                                        className={cn(
+                                                            TABLE_TRUNCATED_TD_CLASS,
+                                                            cell.id.includes("_actions") ? "text-end" : "text-start"
+                                                        )}
                                                     >
                                                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                                                     </TD>

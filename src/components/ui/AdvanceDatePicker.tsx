@@ -14,7 +14,7 @@ import { enUS, ar } from "date-fns/locale";
 import { isRtlLanguage } from "@/i18n/settings";
 import { useTranslation } from "@/i18n/client";
 import { useParams } from "next/navigation";
-import { localizeDigitString, convertToEnglishNumerals } from "@/utils/numeralUtils";
+import { localizeDigitString, convertToEnglishNumerals, formatLocalizedDdMmYyyy, localizeDatePlaceholder } from "@/utils/numeralUtils";
 import { toValidDateOrNull } from "@/helpers/timezoneHelper";
 import moment from "moment";
 
@@ -207,7 +207,7 @@ export function AdvanceDatePicker({
             // Invalid - restore last valid value
             const valueToRestore =
                lastValidValue ||
-               (dateObject ? localizeDigitString(format(dateObject, "dd/MM/yyyy", { locale }), lng) : "");
+               (dateObject ? formatLocalizedDdMmYyyy(dateObject, lng) : "");
             inputElement.value = valueToRestore;
             setInputValue(valueToRestore);
          }
@@ -310,8 +310,8 @@ export function AdvanceDatePicker({
       }
 
       if (dateObject && isValid(dateObject)) {
-         const formattedDate = format(dateObject, "dd/MM/yyyy", { locale });
-         const localizedDate = localizeDigitString(formattedDate, lng);
+         const formattedDate = formatLocalizedDdMmYyyy(dateObject, lng);
+         const localizedDate = formattedDate;
          setInputValue(localizedDate);
          setLastValidValue(localizedDate);
 
@@ -502,7 +502,7 @@ export function AdvanceDatePicker({
                onFocus={handleInputFocus}
                onBlur={handleInputBlur}
                ref={inputRef}
-               placeholder={placeholder}
+               placeholder={localizeDatePlaceholder(placeholder, lng)}
                disabled={disabled}
                // Anti-fake-filler attributes
                autoComplete="off"
@@ -575,13 +575,6 @@ export function AdvanceDatePicker({
                            formatters={formatters}
                            styles={{
                               root: { width: "100%" },
-                           }}
-                           modifiersClassNames={{
-                              selected: "!bg-primary rounded-full text-white hover:!bg-primary/80",
-                              today: "rounded-full font-bold",
-                           }}
-                           modifiersStyles={{
-                              today: { color: "hsl(var(--primary))", backgroundColor: "hsl(var(--primary) / 0.15)" },
                            }}
                            classNames={classNames}
                            weekStartsOn={isRTL ? 6 : 1}
