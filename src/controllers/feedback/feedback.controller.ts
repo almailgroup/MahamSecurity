@@ -62,7 +62,7 @@ export const createAndUpdateFeedback = async (req: Request, res: Response) => {
                 createdByType: userType,
                 isDeleted: 0,
             });
-            if (!existingFeedback) { return await prepareErrorResponse(req, res, "feedback.feedback_not_found", StatusCodes.NOT_FOUND); }
+            if (!existingFeedback) { return await prepareErrorResponse(req, res,  StatusCodes.NOT_FOUND, "feedback.feedback_not_found"); }
 
             existingFeedback.title = title;
             existingFeedback.description = description;

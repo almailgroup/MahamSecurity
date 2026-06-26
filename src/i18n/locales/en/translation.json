@@ -1171,6 +1171,15 @@
     "note_added": "Note added successfully",
     "note_deleted": "Note deleted successfully"
   },
+  "feedback": {
+    "title_required": "Title is required",
+    "title_max": "Title must not exceed 255 characters",
+    "feedbackId_invalid": "Invalid feedback ID",
+    "feedback_not_found": "Feedback not found",
+    "feedback_updated": "Feedback updated successfully",
+    "feedback_added": "Feedback added successfully",
+    "feedback_deleted": "Feedback deleted successfully"
+  },
   "notification": {
     "Sender_guard_not_found": "Sender employee not found or does not belong to any company.",
     "No_recipients_found": "No recipients found for the notification.",

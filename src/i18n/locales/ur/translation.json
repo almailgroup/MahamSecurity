@@ -1170,6 +1170,15 @@
     "note_added": "نوٹ کامیابی کے ساتھ شامل ہو گیا۔",
     "note_deleted": "نوٹ کامیابی سے حذف ہو گیا۔"
   },
+  "feedback": {
+    "title_required": "عنوان درکار ہے",
+    "title_max": "عنوان 255 حروف سے زیادہ نہیں ہونا چاہیے",
+    "feedbackId_invalid": "غلط فیڈبیک آئی ڈی",
+    "feedback_not_found": "فیڈبیک نہیں ملا",
+    "feedback_updated": "فیڈبیک کامیابی سے اپ ڈیٹ کر دیا گیا",
+    "feedback_added": "فیڈبیک کامیابی سے شامل کر دیا گیا",
+    "feedback_deleted": "فیڈبیک کامیابی سے حذف کر دیا گیا"
+  },
   "notification": {
     "Sender_guard_not_found": "بھیجنے والا ملازم نہیں ملا یا اس کا تعلق کسی کمپنی سے نہیں ہے۔",
     "No_recipients_found": "اطلاع کے لیے کوئی وصول کنندہ نہیں ملا۔",

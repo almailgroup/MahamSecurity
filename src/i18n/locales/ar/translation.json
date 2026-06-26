@@ -1171,6 +1171,15 @@
     "note_added": "تمت إضافة الملاحظة بنجاح",
     "note_deleted": "تم حذف الملاحظة بنجاح"
   },
+  "feedback": {
+    "title_required": "العنوان مطلوب",
+    "title_max": "يجب ألا يتجاوز العنوان 255 حرفًا",
+    "feedbackId_invalid": "معرّف الملاحظات غير صالح",
+    "feedback_not_found": "لم يتم العثور على الملاحظات",
+    "feedback_updated": "تم تحديث الملاحظات بنجاح",
+    "feedback_added": "تمت إضافة الملاحظات بنجاح",
+    "feedback_deleted": "تم حذف الملاحظات بنجاح"
+  },
   "notification": {
     "Sender_guard_not_found": "موظف المرسل غير موجود أو لا يتبع أي شركة",
     "No_recipients_found": "ما في مستلمين للإشعار",
