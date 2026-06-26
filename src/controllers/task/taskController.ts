@@ -794,6 +794,7 @@ export const getTask = async (req: Request, res: Response) => {
     const status = req.query.status as string;
     const startDate = req.query.startDate as string;
     const endDate = req.query.endDate as string;
+    const createdBy = (req.query.createdBy as string)?.trim();
     const sortOrder = req.query.sortOrder === "asc" ? 1 : -1;
     const companyId: any = await getCompanyId(req);
     const companyAttendanceTz = await getCompanyAttendanceTimezone(String(companyId));
@@ -908,11 +909,29 @@ export const getTask = async (req: Request, res: Response) => {
       },
       { $unwind: { path: "$guardInfo", preserveNullAndEmptyArrays: true } },
       {
+        $lookup: {
+          from: "users",
+          localField: "createdBy",
+          foreignField: "_id",
+          as: "creatorInfo",
+        },
+      },
+      { $unwind: { path: "$creatorInfo", preserveNullAndEmptyArrays: true } },
+      {
         $match: {
           "guardInfo.companyId": new mongoose.Types.ObjectId(companyId),
           "guardInfo.isDeleted": 0,
         },
       },
+      ...(createdBy
+        ? [
+            {
+              $match: {
+                "creatorInfo.name": { $regex: createdBy, $options: "i" },
+              },
+            },
+          ]
+        : []),
 
       // Optional search by task title or guard name
       ...(search
@@ -956,6 +975,12 @@ export const getTask = async (req: Request, res: Response) => {
             },
           },
           taskDocuments: { $first: "$taskDocuments" },
+          createdBy: {
+            $first: {
+              _id: "$creatorInfo._id",
+              name: "$creatorInfo.name"
+            }
+          },
         },
       },
 
@@ -981,6 +1006,7 @@ export const getTask = async (req: Request, res: Response) => {
                 daysOfWeek: 1,
                 createdAt: 1,
                 guard: 1,
+                createdBy: 1,
                 taskDocument: {
                   $map: {
                     input: "$taskDocuments",
@@ -1665,10 +1691,14 @@ export const deleteScheduledTask = async (req: Request, res: Response) => {
 
     const task: any = await ScheduledTask.findOne({
       _id: taskId,
-    }).populate("guardId", "companyId");
+    })
+      .populate("guardId", "companyId")
+      .populate("siteId", "companyId");
+
+    const taskCompanyId = task?.guardId?.companyId || task?.siteId?.companyId;
 
     // Task not found
-    if (!task || task.guardId?.companyId?.toString() !== companyId.toString()) {
+    if (!task || taskCompanyId?.toString() !== companyId.toString()) {
       return prepareErrorResponse(req, res, "task.Scheduled_Task_Not_found", StatusCodes.NOT_FOUND);
     }
 

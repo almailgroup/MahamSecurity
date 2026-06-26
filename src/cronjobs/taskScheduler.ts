@@ -128,28 +128,24 @@ export async function createScheduledTask(task: any, startDate: Date, endDate: D
 }
 
 // Function to process all types of tasks (daily, one-time, weekly) for a specific company timezone in a single pass
-async function processCompanyTasks(companyId: mongoose.Types.ObjectId, timezone: string, company: any) {
+async function processCompanyTasks(companyUserId: mongoose.Types.ObjectId, timezone: string) {
   try {
     const today = moment.tz(timezone).startOf("day").toDate();
     const endOfDay = moment.tz(timezone).clone().endOf("day").toDate();
     const currentDayOfWeek = moment.tz(timezone).day(); // 0 = Sunday, 6 = Saturday
 
-    console.log(`Processing tasks for company ${companyId} (${company}) in timezone ${timezone}: ${today} to ${endOfDay}`);
+    console.log(`Processing tasks for companyUserId ${companyUserId} in timezone ${timezone}: ${today} to ${endOfDay}`);
 
     // Fetch active and non-deleted company assignees (guards & sites) once
-    const companyAssignees = await User.find({
-      companyId: company,
+    const assigneeIds = await User.distinct("_id", {
+      companyId: companyUserId,
       userType: { $in: [UserType.GUARD, UserType.SITES] },
       isActive: 1,
       isDeleted: 0,
-    })
-      .select("_id")
-      .lean();
-
-    const assigneeIds = companyAssignees.map((assignee) => assignee._id);
+    });
 
     if (!assigneeIds.length) {
-      console.log(`No guards or sites found for company ${companyId}`);
+      console.log(`No guards or sites found for companyUserId ${companyUserId}`);
       return;
     }
 
@@ -166,7 +162,7 @@ async function processCompanyTasks(companyId: mongoose.Types.ObjectId, timezone:
       isDeleted: 0,
     }).sort({ startDate: 1 });
 
-    console.log(`Found ${activeTasks.length} active tasks for company ${companyId}`);
+    console.log(`Found ${activeTasks.length} active tasks for companyUserId ${companyUserId}`);
 
     for (const task of activeTasks) {
       // For weekly tasks, verify if today is one of the designated execution days
@@ -178,7 +174,7 @@ async function processCompanyTasks(companyId: mongoose.Types.ObjectId, timezone:
 
       // Guard tasks (UserType.GUARD) require a valid, active scheduling record to generate executions.
       // Site tasks (UserType.SITES) do not depend on schedules and generate tasks directly.
-      if (task.userType !== UserType.SITES) {
+      if (task.userType === UserType.GUARD) {
         if (!task.scheduleId) {
           console.log(`Task ${task._id} does not have a scheduleId, skipping.`);
           continue;
@@ -210,7 +206,7 @@ async function processCompanyTasks(companyId: mongoose.Types.ObjectId, timezone:
       }
     }
   } catch (error) {
-    console.error(`Error processing tasks for company ${companyId}:`, error);
+    console.error(`Error processing tasks for companyUserId ${companyUserId}:`, error);
   }
 }
 
@@ -249,8 +245,8 @@ async function processTasks() {
 
       // Check if tasks have already been processed for today in this company's timezone
       if (company.lastTaskScheduleDate !== todayLocalDate) {
-        console.log(`Processing daily, one-time, and weekly tasks for company ${company.company} for date ${todayLocalDate} in timezone ${timezone}`);
-        await processCompanyTasks(company._id, timezone, company.company);
+        console.log(`Processing daily, one-time, and weekly tasks for companyUserId ${company.company} for date ${todayLocalDate} in timezone ${timezone}`);
+        await processCompanyTasks(company.company as unknown as mongoose.Types.ObjectId, timezone);
 
         // Mark this company as processed for today so the cron does not repeat the same work
         await Company.updateOne(
@@ -270,7 +266,7 @@ async function processTasks() {
 // Initialize cron jobs
 export const initializeTaskSchedulerCron = () => {
   cron.schedule(
-    "*/30 * * * *",
+    "* * * * *",
     () => {
       processTasks();
     },
