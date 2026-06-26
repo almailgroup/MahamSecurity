@@ -39,11 +39,22 @@ const ComplainHistoryModal: FC<Props> = ({ open, close, complainId, complainSubj
 
    const entries: ComplainHistoryEntry[] = (data?.history ?? []) as ComplainHistoryEntry[];
 
-   const getStatusLabel = (status: number | null) => {
+   const getStatusLabel = (status: number | null, action?: string) => {
       if (status == null) return t("complain.history_placeholder");
+
+      const reviewActions = ["APPROVED", "ASSIGNED", "REASSIGNED", "ESCALATED", "AUTO_ESCALATED_TO_COMPANY"];
+      if (action && reviewActions.includes(action)) {
+         const reviewMap: Record<number, string> = {
+            0: t("complain.pending_review"),
+            1: t("complain.approved"),
+            2: t("complain.escalated"),
+         };
+         return reviewMap[status] ?? t("complain.unknown");
+      }
+
       const map: Record<number, string> = {
-         1: t("complain.pending"),
-         2: t("complain.in_progress"),
+         1: t("complain.in_progress"),
+         2: t("complain.resolved"),
          3: t("complain.resolved"),
       };
       return map[status] ?? t("complain.unknown");
@@ -57,6 +68,11 @@ const ComplainHistoryModal: FC<Props> = ({ open, close, complainId, complainSubj
          STATUS_CHANGED: t("complain.history_action.status_changed"),
          REPLY_ADDED: t("complain.history_action.reply_added"),
          REPLY_AND_STATUS_CHANGED: t("complain.history_action.reply_and_status_changed"),
+         APPROVED: t("complain.history_action.approved"),
+         ASSIGNED: t("complain.history_action.assigned"),
+         REASSIGNED: t("complain.history_action.reassigned"),
+         ESCALATED: t("complain.history_action.escalated"),
+         CLOSED: t("complain.history_action.closed"),
          AUTO_ESCALATED_TO_COMPANY: t("complain.history_action.auto_escalated_to_company"),
       };
       return keys[action] ?? action;

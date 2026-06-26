@@ -12,13 +12,16 @@ import { createZodValidator, handleApiError } from "@/lib/validation";
 import "react-time-picker/dist/TimePicker.css";
 import { Textarea } from "@/components/ui/textarea";
 import { ComplainValidationSchema } from "@/validation/validations";
-import { addComplain, editComplain } from "@/actions/complainAction";
-import type { AddComplainPayload, ComplainPayload, EditComplainPayload } from "@/actions/complainTypes";
+import { addComplain, editComplain, fetchComplainTargetRoles } from "@/actions/complainAction";
+import type { AddComplainPayload, ComplainPayload, ComplainRoleOption, EditComplainPayload } from "@/actions/complainTypes";
+import { ComplainStatus } from "@/actions/complainTypes";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
 import Image from "next/image";
 import FileUploader from "@/components/ui/FileUploader";
 import ImagePreviewModal from "@/components/common/ImagePreviewModal";
 import VideoPreviewModal from "@/components/common/VideoPreviewModal";
+import { useQuery } from "react-query";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 interface Props {
@@ -29,7 +32,7 @@ interface Props {
 }
 
 /** Resolved complaints cannot be updated (site list edit flow). */
-const RESOLVED_STATUS = 3;
+const RESOLVED_STATUS = ComplainStatus.RESOLVED;
 
 const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
    const queryClient = useQueryClient();
@@ -37,6 +40,21 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
    const isResolvedEdit = Boolean(editData && Number(editData.status) === RESOLVED_STATUS);
    const [uploadingFiles, setUploadingFiles] = useState(false);
    const schema = ComplainValidationSchema(t);
+   const isCreateMode = !editData;
+
+   const { data: rolesResponse } = useQuery(
+      ["complain-roles-create"],
+      async () => {
+         const response = await fetchComplainTargetRoles();
+         if (response?.status === 2) {
+            handleApiError(response);
+            return [];
+         }
+         return response.data ?? [];
+      },
+      { enabled: open, refetchOnWindowFocus: false }
+   );
+   const roles = (rolesResponse ?? []) as ComplainRoleOption[];
    const [imagePreviewModal, setImagePreviewModal] = useState(false);
    const [imagePreviewLink, setImagePreviewLink] = useState<string>("");
    const [videoPreviewModal, setVideoPreviewModal] = useState(false);
@@ -130,6 +148,7 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
          complainId: editData?._id ?? "",
          subject: editData?.subject ?? "",
          description: editData?.description ?? "",
+         assignToRoleId: editData?.assignToRoleId?.toString() ?? "",
          complainDocument: editData?.documents || [],
          removecomplainDocument: [],
       },
@@ -194,10 +213,16 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
                complainDocument: [...formattedExistingFiles, ...uploadedFileObjects],
             };
 
+            if (!values.assignToRoleId) {
+               setFieldError("assignToRoleId", t("complain.assign_role_required") !== "complain.assign_role_required" ? t("complain.assign_role_required") : t("complain.target_role_required"));
+               setBtnLoading(false);
+               return;
+            }
+
             if (editData) {
-               await editComplainApi(payload);
+               await editComplainApi(payload as EditComplainPayload);
             } else {
-               await addComplainApi(payload);
+               await addComplainApi(payload as AddComplainPayload);
             }
          } catch (error) {
             setBtnLoading(false);
@@ -368,9 +393,10 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
                      </DialogTitle></DialogHeader>
                   <div className="dialog-body">
                      <FormikProvider value={formik}>
-                        <form onSubmit={handleSubmit} className="flex flex-col"><div className="px-6 pt-5 pb-4 space-y-4">
+                        <form onSubmit={handleSubmit} className="flex flex-col">
+                           <div className="px-6 pt-5 pb-4 space-y-4">
                               <div>
-                                 <label htmlFor="description" className="block text-sm font-medium">
+                                 <label htmlFor="subject" className="block text-sm font-medium mb-2">
                                     {t("ticket.subject")}
                                     <span className="text-red-600">*</span>
                                  </label>
@@ -393,7 +419,7 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
                                  <ErrorMessage name="subject" component="span" className="pt-1 text-red-600 text-sm" />
                               </div>
                               <div>
-                                 <label htmlFor="description" className="block text-sm font-medium">
+                                 <label htmlFor="description" className="block text-sm font-medium mb-2">
                                     {t("shifting.description")}
                                     <span className="text-red-600">*</span>
                                  </label>
@@ -410,9 +436,33 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
                                     className="pt-1 text-red-600 text-sm"
                                  />
                               </div>
+                              <div>
+                                 <label htmlFor="assignToRoleId" className="block text-sm font-medium mb-2">
+                                    {t("ticket.assign_to")}
+                                    <span className="text-red-600">*</span>
+                                 </label>
+                                 <Select
+                                    value={values.assignToRoleId}
+                                    onValueChange={(value) => setFieldValue("assignToRoleId", value)}
+                                 >
+                                    <SelectTrigger id="assignToRoleId">
+                                       <SelectValue placeholder={t("ticket.select_role")} />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                       <SelectGroup>
+                                          {roles.map((role) => (
+                                             <SelectItem key={role._id} value={role._id}>
+                                                {role.roleName}
+                                             </SelectItem>
+                                          ))}
+                                       </SelectGroup>
+                                    </SelectContent>
+                                 </Select>
+                                 <ErrorMessage name="assignToRoleId" component="span" className="pt-1 text-red-600 text-sm" />
+                              </div>
                               {/* File Upload */}
                               <div className="mt-4">
-                                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                 <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
                                     {t("leave.upload_file")}
                                  </label>
 

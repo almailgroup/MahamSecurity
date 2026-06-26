@@ -1776,6 +1776,8 @@ export const schedulingEditValidationSchema = (t: any) =>
       instructions: z.array(z.string().trim()).optional(),
    });
 
+/*
+ * Legacy annual leave settings validation (annualPaidLeave, annualCompOffsLeave, annualFloaterLeave).
 export const leaveSettingValidationSchema = (t: any) =>
    z.object({
       annualPaidLeave: z
@@ -1800,6 +1802,7 @@ export const leaveSettingValidationSchema = (t: any) =>
          .min(0, { message: t("leavesetting.annualfloaterleave_min") })
          .max(365, { message: t("leavesetting.annualfloaterleave_max") }),
    });
+ */
 
 const richTextDescriptionRequiredSchema = (requiredMessage: string) =>
    z.object({
@@ -2220,14 +2223,12 @@ export const releaseSalaryValidationSchema = (t: any) => {
 
 export const applyLeaveValidationSchema = (t: any) =>
    z.object({
-      guardId: z
+      guardId: z.string().trim().min(1, { message: t("scheduling.guard_required") }),
+      companyLeaveTypeId: z
          .string()
          .trim()
-         .min(1, { message: t("scheduling.guard_required") }),
-      leaveType: z
-         .string()
-         .trim()
-         .min(1, { message: t("leave.leave_type_required") }),
+         .min(1, { message: t("leave.leave_type_required") })
+         .regex(/^[a-f\d]{24}$/i, { message: t("leave.leave_type_required") }),
       reason: z
          .string()
          .trim()
@@ -2240,30 +2241,23 @@ export const applyLeaveValidationSchema = (t: any) =>
          .string()
          .trim()
          .min(1, { message: t("scheduling.from_date_required") })
-         .refine(
-            (val) => {
-               const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(val);
-               if (!m) return false;
-               const y = Number(m[1]);
-               const mo = Number(m[2]) - 1;
-               const d = Number(m[3]);
-               const parsed = new Date(y, mo, d);
-               if (parsed.getFullYear() !== y || parsed.getMonth() !== mo || parsed.getDate() !== d) {
-                  return false;
-               }
-               parsed.setHours(0, 0, 0, 0);
-               // Last day of (current month + 3 calendar months), e.g. May → Aug 31
-               const ref = new Date();
-               const maxEnd = new Date(ref.getFullYear(), ref.getMonth() + 4, 0);
-               maxEnd.setHours(0, 0, 0, 0);
-               return parsed <= maxEnd;
-            },
-            { message: t("leave.from_date_within_three_months") }
-         ),
-      toDate: z
-         .string()
-         .trim()
-         .min(1, { message: t("scheduling.to_date_required") }),
+         .refine((val) => {
+            const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(val);
+            if (!m) return false;
+            const y = Number(m[1]);
+            const mo = Number(m[2]) - 1;
+            const d = Number(m[3]);
+            const parsed = new Date(y, mo, d);
+            if (parsed.getFullYear() !== y || parsed.getMonth() !== mo || parsed.getDate() !== d) {
+               return false;
+            }
+            parsed.setHours(0, 0, 0, 0);
+            const ref = new Date();
+            const maxEnd = new Date(ref.getFullYear(), ref.getMonth() + 4, 0);
+            maxEnd.setHours(0, 0, 0, 0);
+            return parsed <= maxEnd;
+         }, { message: t("leave.from_date_within_three_months") }),
+      toDate: z.string().trim().min(1, { message: t("scheduling.to_date_required") }),
    });
 
 export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>
@@ -2436,7 +2430,7 @@ export const roleValidationSchema = (t: any) =>
       roleName: z
          .string()
          .trim()
-         .min(5, { message: t("role.name.min") })
+         .min(2, { message: t("role.name.min") })
          .max(100, { message: t("role.name.max") })
          .regex(/^[a-zA-Z0-9 ]+$/, {
             message: t("role.name.invalid_format"), // Only letters, numbers, and spaces allowed
@@ -2453,7 +2447,7 @@ export const roleValidationSchema = (t: any) =>
          .nonempty({ message: t("role.permissions.required") }),
    });
 
-export const CreateTicketValidationSchema = (t: any) =>
+export const CreateTicketValidationSchema = (t: any, requireAssignTo = false) =>
    z.object({
       subject: z
          .string()
@@ -2475,7 +2469,9 @@ export const CreateTicketValidationSchema = (t: any) =>
          .refine((value) => value.trim().length > 0, {
             message: t("ticket.msg_required"),
          }),
-      // mediaMessage: z.array(z.string()).optional(),
+      assignToRoleId: requireAssignTo
+         ? z.string().min(1, { message: t("ticket.assign_role_required") })
+         : z.string().optional(),
    });
 
 export const subadminAddValidationSchema = (t: any) =>
@@ -2570,6 +2566,7 @@ export const ComplainValidationSchema = (t: any) =>
          .refine((value) => value.trim().length > 0, {
             message: t("complain.description_required"),
          }),
+      assignToRoleId: z.string().optional(),
    });
 
 export const packageValidationSchema = (t: any) => {
@@ -2858,7 +2855,43 @@ export const adminSettingValidationSchema = (t: any) =>
          })
          .min(30, { message: t("common_setting.profileUpdateThreshold_min") })
          .max(10080, { message: t("common_setting.profileUpdateThreshold_max") }),
-   });
+      supportTicketReminderInterval: z
+         .number({
+            invalid_type_error: t("common_setting.supportTicketReminderInterval_required"),
+         })
+         .min(5, { message: t("common_setting.supportTicketReminderInterval_min") })
+         .max(10080, { message: t("common_setting.supportTicketReminderInterval_max") }),
+      supportTicketEscalationInterval: z
+         .number({
+            invalid_type_error: t("common_setting.supportTicketEscalationInterval_required"),
+         })
+         .min(5, { message: t("common_setting.supportTicketEscalationInterval_min") })
+         .max(10080, { message: t("common_setting.supportTicketEscalationInterval_max") }),
+      complaintReminderMinutes: z
+         .number({
+            invalid_type_error: t("common_setting.complaintReminderMinutes_required"),
+         })
+         .min(5, { message: t("common_setting.complaintReminderMinutes_min") })
+         .max(10080, { message: t("common_setting.complaintReminderMinutes_max") }),
+      complaintEscalationMinutes: z
+         .number({
+            invalid_type_error: t("common_setting.complaintEscalationMinutes_required"),
+         })
+         .min(5, { message: t("common_setting.complaintEscalationMinutes_min") })
+         .max(10080, { message: t("common_setting.complaintEscalationMinutes_max") }),
+   }).refine(
+      (data) => data.supportTicketReminderInterval < data.supportTicketEscalationInterval,
+      {
+         message: t("common_setting.supportTicketReminderLessThanEscalation"),
+         path: ["supportTicketReminderInterval"],
+      }
+   ).refine(
+      (data) => data.complaintReminderMinutes < data.complaintEscalationMinutes,
+      {
+         message: t("common_setting.complaintReminderLessThanEscalation"),
+         path: ["complaintReminderMinutes"],
+      }
+   );
 
 export const profileUpdateRequestValidationSchema = (t: any) =>
    z.object({

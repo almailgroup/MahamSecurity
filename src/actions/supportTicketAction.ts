@@ -2,6 +2,7 @@
 
 import { ADMIN_API_URL } from "@/security/axios";
 import { createAxiosPrivate } from "@/security/useAxios";
+import { fetchSupportRoleCommonGuardDefaultSite, fetchSupportRoleCommonRoles, fetchSupportRoleCommonRoleUsers } from "@/actions/supportRoleCommonAction";
 
 export interface DataResponse {
     data?: any;
@@ -18,6 +19,14 @@ export interface UserData {
     userType: number;
 }
 
+export interface CreateTicketPayload {
+    subject: string;
+    message: string;
+    msgType: number;
+    mediaMessage?: string[] | null;
+    assignToRoleId?: string;
+}
+
 export interface TicketDetailsPayload {
     _id: string;
     userId: string;
@@ -28,16 +37,51 @@ export interface TicketDetailsPayload {
     status: number;
     ticketNo: string;
     msgType: number;
-    createdAt: string; // use `Date` if you convert it to a Date object
+    createdAt: string;
     ticketId: string;
     userData: UserData;
+    reviewStatus?: number;
+    assignType?: number;
+    assignToRoleId?: string;
+    assignToSiteId?: string;
+    assignToUserIds?: string[];
+    assignmentNotes?: string;
+    isEscalated?: boolean;
+    isResolved?: boolean;
+    canApprove?: boolean;
+    assignedTo?: string;
+    assignToRoleData?: { roleName?: string };
+    assignToSiteData?: { name?: string };
+    assignToUserData?: { name?: string }[];
 }
 
-export interface CreateTicketPayload {
-    subject: string;
-    message: string;
-    msgType: number;
-    mediaMessage?: string[] | null;
+export interface CompanyRoleOption {
+    _id: string;
+    roleName: string;
+}
+
+export interface TicketRoleUserOption {
+    _id: string;
+    name: string;
+    email?: string;
+    mobile?: string;
+    profileImage?: string;
+}
+
+export interface ApproveTicketPayload {
+    ticketId: string;
+    assignType?: number;
+    assignTo?: string;
+    assignToUserIds?: string[];
+    assignmentNotes?: string;
+}
+
+export interface AssignTicketPayload {
+    ticketId: string;
+    assignType: number;
+    assignTo?: string;
+    assignToUserIds?: string[];
+    assignmentNotes?: string;
 }
 
 export async function createSupportTicket(payload: CreateTicketPayload) {
@@ -101,6 +145,7 @@ interface TicketListPayload {
     status?: string;
     userType?: string;
     search?: string;
+    reviewStatus?: string;
 }
 
 export async function supportTicketList(params: TicketListPayload) {
@@ -144,6 +189,68 @@ export async function supportChatList(params: ChatListPayload) {
 export async function closeTicketApi(id: string) {
     try {
         const response = await createAxiosPrivate().delete(`${ADMIN_API_URL.closeTicket}?ticketId=${id}`);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+
+export async function fetchSupportTicketRoles() {
+    return fetchSupportRoleCommonRoles("support");
+}
+
+export async function fetchSupportTicketRoleUsers(roleId: string) {
+    return fetchSupportRoleCommonRoleUsers("support", roleId);
+}
+
+export async function fetchGuardDefaultSite(ticketId: string) {
+    return fetchSupportRoleCommonGuardDefaultSite({ ticketId });
+}
+
+export async function approveSupportTicket(payload: ApproveTicketPayload) {
+    try {
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.approveSupportTicket, payload);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+
+export async function assignSupportTicket(payload: AssignTicketPayload) {
+    try {
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.assignSupportTicket, payload);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+
+export async function fetchEscalationHistory(ticketId: string) {
+    try {
+        const response = await createAxiosPrivate().get(
+            `${ADMIN_API_URL.supportTicketEscalationHistory}?ticketId=${ticketId}`
+        );
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;
     } catch (error: any) {

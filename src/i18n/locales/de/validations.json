@@ -164,7 +164,7 @@
     },
     "role": {
         "name": {
-            "min": "Rollenname muss mindestens 5 Zeichen haben.",
+            "min": "Rollenname muss mindestens 2 Zeichen haben.",
             "max": "Rollenname darf 100 Zeichen nicht überschreiten.",
             "required": "Rollenname ist erforderlich.",
             "invalid_format": "Nur Buchstaben und Zahlen sind erlaubt.",
@@ -223,5 +223,12 @@
     },
     "cms": {
         "description_required": "Beschreibung ist erforderlich."
+    },
+    "common": {
+        "created_at": "Erstellt am",
+        "optional": "Optional",
+        "loading": "Wird geladen...",
+        "cancel": "Abbrechen",
+        "submit": "Absenden"
     }
 }

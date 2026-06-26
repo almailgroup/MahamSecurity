@@ -16,6 +16,7 @@ import { supportTicketList, TicketDetailsPayload } from "@/actions/supportTicket
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { getTicketAssignedToLabel } from "@/helpers/supportTicketHelper";
 
 const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const useStore = useAuthStore();
@@ -120,6 +121,11 @@ const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
                     </button>
                 );
             },
+        },
+        {
+            id: "assignedTo",
+            header: t("ticket.assigned_to"),
+            cell: ({ row }) => getTicketAssignedToLabel(row.original, t("ticket.pending_approval")),
         },
         {
             accessorKey: "createdAt",

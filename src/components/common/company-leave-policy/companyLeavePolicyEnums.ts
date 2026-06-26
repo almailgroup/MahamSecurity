@@ -14,6 +14,30 @@ export enum CompanyLeaveYearType {
     ANNIVERSARY = 3,
 }
 
+export const isCompanyLeaveYearType = (value: unknown): value is CompanyLeaveYearType => {
+    const asNumber = typeof value === "number" ? value : Number(value);
+    if (Number.isNaN(asNumber)) {
+        return false;
+    }
+    return (
+        asNumber === CompanyLeaveYearType.CALENDAR ||
+        asNumber === CompanyLeaveYearType.FINANCIAL ||
+        asNumber === CompanyLeaveYearType.ANNIVERSARY
+    );
+};
+
+export const normalizeCompanyLeaveYearType = (value: unknown): CompanyLeaveYearType | undefined => {
+    if (value === undefined || value === null || value === "") {
+        return undefined;
+    }
+
+    const asNumber = typeof value === "number" ? value : Number(value);
+    return isCompanyLeaveYearType(asNumber) ? (asNumber as CompanyLeaveYearType) : undefined;
+};
+
+export const parseCompanyLeaveYearTypeFilter = (value: string): CompanyLeaveYearType | null =>
+    normalizeCompanyLeaveYearType(value) ?? null;
+
 export const isCompanyLeaveTypeActive = (status: number | string | undefined | null): boolean =>
     Number(status) === CompanyLeaveTypeStatus.ACTIVE;
 

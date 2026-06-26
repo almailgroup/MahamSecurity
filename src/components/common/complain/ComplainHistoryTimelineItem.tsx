@@ -6,7 +6,7 @@ type Props = {
    entry: ComplainHistoryEntry;
    isLast: boolean;
    t: TranslationFunction;
-   getStatusLabel: (status: number | null) => string;
+   getStatusLabel: (status: number | null, action?: string) => string;
    getActionLabel: (action: string) => string;
 };
 
@@ -24,6 +24,14 @@ const dotColor = (action: string): string => {
          return "border-red-600 bg-red-100 dark:bg-red-700/30";
       case ComplainHistoryAction.AUTO_ESCALATED_TO_COMPANY:
          return "border-orange-600 bg-orange-100 dark:bg-orange-700/30";
+      case ComplainHistoryAction.APPROVED:
+      case ComplainHistoryAction.ASSIGNED:
+      case ComplainHistoryAction.REASSIGNED:
+         return "border-blue-500 bg-blue-100 dark:bg-blue-700/30";
+      case ComplainHistoryAction.ESCALATED:
+         return "border-orange-600 bg-orange-100 dark:bg-orange-700/30";
+      case ComplainHistoryAction.CLOSED:
+         return "border-green-600 bg-green-100 dark:bg-green-700/30";
       default:
          return "border-secondary bg-secondary/10";
    }
@@ -32,12 +40,12 @@ const dotColor = (action: string): string => {
 const buildSentence = (
    entry: ComplainHistoryEntry,
    t: TranslationFunction,
-   getStatusLabel: (status: number | null) => string
+   getStatusLabel: (status: number | null, action?: string) => string
 ): string => {
    const placeholder = t("complain.history_placeholder");
 
-   const fromLabel = entry.fromStatus != null ? getStatusLabel(entry.fromStatus) : placeholder;
-   const toLabel = entry.toStatus != null ? getStatusLabel(entry.toStatus) : placeholder;
+   const fromLabel = entry.fromStatus != null ? getStatusLabel(entry.fromStatus, entry.action) : placeholder;
+   const toLabel = entry.toStatus != null ? getStatusLabel(entry.toStatus, entry.action) : placeholder;
 
    switch (entry.action) {
       case ComplainHistoryAction.COMPLAINT_CREATED: {
@@ -80,6 +88,21 @@ const buildSentence = (
       }
       case ComplainHistoryAction.AUTO_ESCALATED_TO_COMPANY:
          return t("complain.history_sentence.auto_escalated_to_company");
+      case ComplainHistoryAction.APPROVED:
+         return entry.actionAssign?.name
+            ? t("complain.history_sentence.approved_with_assignee", { name: entry.actionAssign.name })
+            : t("complain.history_sentence.approved");
+      case ComplainHistoryAction.ASSIGNED:
+      case ComplainHistoryAction.REASSIGNED:
+         return entry.actionAssign?.name
+            ? t("complain.history_sentence.reassigned", { name: entry.actionAssign.name })
+            : t("complain.history_sentence.assigned");
+      case ComplainHistoryAction.ESCALATED:
+         return entry.actionAssign?.name
+            ? t("complain.history_sentence.escalated_to", { name: entry.actionAssign.name })
+            : t("complain.history_sentence.escalated");
+      case ComplainHistoryAction.CLOSED:
+         return t("complain.history_sentence.closed");
       default:
          return "";
    }
@@ -108,6 +131,14 @@ const ComplainHistoryTimelineItem = ({ entry, isLast, t, getStatusLabel, getActi
             <p className="text-sm font-semibold text-foreground">{getActionLabel(entry.action)}</p>
             {sentence ? (
                <p className="mt-1 text-sm text-muted-foreground">{sentence}</p>
+            ) : null}
+            {entry.assignmentNotes?.trim() ? (
+               <div className="mt-2 text-sm bg-muted/50 p-3 rounded-md border text-foreground/80 whitespace-pre-wrap">
+                  <span className="font-semibold text-xs uppercase text-muted-foreground mb-1 block">
+                     {t("complain.assignment_notes") !== "complain.assignment_notes" ? t("complain.assignment_notes") : "Assignment Notes"}
+                  </span>
+                  {entry.assignmentNotes.trim()}
+               </div>
             ) : null}
             <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                <span className="font-medium text-foreground/80">{actorName}</span>

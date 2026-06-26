@@ -39,8 +39,9 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
         if (!connected) return;
         if (notificationData?.type) {
             setNotificationAllData((prev) => {
+                const safePrev = Array.isArray(prev) ? prev : [];
                 const { type, data } = notificationData;
-                let updated = [...prev];
+                let updated = [...safePrev];
                 switch (type) {
                     case "new":
                         if (!updated.some((n) => n._id === data._id)) {
@@ -98,23 +99,25 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
         async () => {
             const response = await notificationList({ page: currentPage, limit });
             if (response?.status == 2) handleApiError(response);
+            const pageData = Array.isArray(response?.data) ? response.data : [];
             setNotificationAllData((prev) => {
-                if (currentPage === 1) return response?.data;
-                const mergedArray = [...prev, ...response?.data];
+                const safePrev = Array.isArray(prev) ? prev : [];
+                if (currentPage === 1) return pageData;
+                const mergedArray = [...safePrev, ...pageData];
                 const uniqueNotifications = Array.from(
                     new Map(mergedArray.map((item) => [item._id.toString(), item])).values()
                 );
                 return uniqueNotifications;
             });
-            setTotalNotifications(response.meta.total);
-            return response.data || [];
+            setTotalNotifications(response?.meta?.total ?? 0);
+            return pageData;
         },
         { enabled: true, refetchOnWindowFocus: false }
     );
 
     const groupedNotifications = useMemo(() => {
         const groups: Record<string, any[]> = {};
-        notificationAllData?.forEach((notification: any) => {
+        (notificationAllData ?? []).forEach((notification: any) => {
             const groupKey = moment(notification.createdAt).calendar(null, {
                 sameDay: `[${t("notification.group.today")}]`,
                 nextDay: `[${t("notification.group.tomorrow")}]`,
@@ -258,7 +261,7 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
                         </Button>
                     </CardHeader>
                 )}
-                {notificationAllData.length === 0 && !isNotificationsLoading ? (
+                {notificationAllData?.length === 0 && !isNotificationsLoading ? (
                     <div className="h-[calc(85vh-50px)] flex items-center justify-center p-4">
                         <div className="flex items-center justify-center flex-col gap-4">
                             <BellOff className="w-10 h-10 text-gray-500 mb-4" />

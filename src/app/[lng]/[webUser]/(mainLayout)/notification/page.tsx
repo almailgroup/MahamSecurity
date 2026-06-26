@@ -8,10 +8,10 @@ import { useParams } from "next/navigation";
 export default function InstructionPage() {
     const params = useParams() as { lng: string };
     const { lng } = params;
-    const { t } = useTranslation(lng, ["validations", "translation"]);
+    const { t } = useTranslation(lng, "translation");
 
     return (
-        <ContentLayout title={"Notification List"}>
+        <ContentLayout title={t("notification.title")}>
             <NotificationList t={t} />
         </ContentLayout>
     );

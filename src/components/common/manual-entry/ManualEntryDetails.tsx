@@ -12,6 +12,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuthStore } from "@/hooks/useAuthStore";
+import permissionProvider from "@/context/PermissionProvider";
+import { canCompanySideActOnAttendance } from "@/helpers/attendanceManualApprovalHelper";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import {
     formatAttendanceCheckInOutDateTime,
@@ -59,8 +61,9 @@ export default function ManualEntryDetails({ t, lng = "" }: { t: (key: string) =
     const [openApproveModal, setOpenApproveModal] = useState(false);
     const useStore = useAuthStore();
     const { adminData } = useStore();
+    const { permissions } = permissionProvider();
     const companyTimezone = adminData?.attendanceTimezone ?? "";
-    const canApprove = [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData?.userType);
+    const canApprove = canCompanySideActOnAttendance(adminData?.userType, permissions);
 
     useEffect(() => {
         if (!requestId) {

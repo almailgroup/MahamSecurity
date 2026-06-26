@@ -33,8 +33,10 @@ export const initSwalForRadixDialogs = () => {
 
         return originalFire({
             ...options,
+            stopKeydownPropagation: options.stopKeydownPropagation ?? true,
             didOpen: (popup) => {
                 enableSwalInteraction();
+                Swal.getContainer()?.addEventListener("pointerdown", (e) => e.stopPropagation(), true);
                 userDidOpen?.(popup);
             },
         });
