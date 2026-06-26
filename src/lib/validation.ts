@@ -8,7 +8,10 @@ export const createZodValidator = (schema: ZodSchema) => {
          return {};
       } catch (error: any) {
          return error.errors.reduce((acc: any, curr: any) => {
-            acc[curr.path[0]] = curr.message;
+            const field = curr.path[0];
+            if (!acc[field]) {
+               acc[field] = curr.message;
+            }
             return acc;
          }, {});
       }

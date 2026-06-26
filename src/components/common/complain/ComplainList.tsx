@@ -348,14 +348,6 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                 return <div title={value}>{truncated}</div>;
             },
         },
-        {
-            accessorKey: "createdAt",
-            header: t("ticket.created_at"),
-            cell: ({ getValue }) => {
-                const value = getValue() as string | undefined;
-                return formatDateInTimezone(value, companyTimezone, "DD MMM YYYY, hh:mm A");
-            },
-        },
         ...(adminData?.userType === UserType.COMPANY
             ? [
                 {
@@ -416,6 +408,14 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                         )}
                     </div>
                 );
+            },
+        },
+        {
+            accessorKey: "createdAt",
+            header: t("ticket.created_at"),
+            cell: ({ getValue }) => {
+                const value = getValue() as string | undefined;
+                return formatDateInTimezone(value, companyTimezone, "DD MMM YYYY, hh:mm A");
             },
         },
     ];

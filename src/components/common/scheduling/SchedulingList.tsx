@@ -519,51 +519,50 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                 isLoading={isLoading}
                 loadingComponent={<Loading />}
                 headerDatePicker={
-                    <div className="flex flex-col gap-2">
-                        {/* Row 1: Search */}
-                        {/* Row 1: Search */}
-                        <div className="flex items-center px-2">
-                            <div className="relative">
-                                <Input
-                                    placeholder={t("general_module.search")}
-                                    onKeyDown={(ev) => {
-                                        if (ev.key === "Enter") submitSearch();
-                                    }}
-                                    onChange={(e) => setSearchInputValue(e.target.value)}
-                                    type="text"
-                                    value={searchInputValue}
-                                    className="pe-10 w-[260px]"
-                                />
-                                <div className="absolute end-0 top-0 h-full flex items-center">
-                                    {searchInputValue && (
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="sm"
-                                            className="h-full px-2 hover:bg-transparent"
-                                            onClick={handleClearSearch}
-                                        >
-                                            <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
-                                            <span className="sr-only">Clear search</span>
-                                        </Button>
-                                    )}
+                    <div className="flex items-center m-0 p-0">
+                        <div className="relative">
+                            <Input
+                                placeholder={t("general_module.search")}
+                                onKeyDown={(ev) => {
+                                    if (ev.key === "Enter") submitSearch();
+                                }}
+                                onChange={(e) => setSearchInputValue(e.target.value)}
+                                type="text"
+                                value={searchInputValue}
+                                className="pe-10 w-[260px]"
+                            />
+                            <div className="absolute end-0 top-0 h-full flex items-center">
+                                {searchInputValue && (
                                     <Button
                                         type="button"
                                         variant="ghost"
                                         size="sm"
-                                        className="h-full px-3 hover:bg-transparent"
-                                        onClick={submitSearch}
+                                        className="h-full px-2 hover:bg-transparent"
+                                        onClick={handleClearSearch}
                                     >
-                                        <Search className="h-4 w-4 text-muted-foreground" />
-                                        <span className="sr-only">Search</span>
+                                        <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
+                                        <span className="sr-only">Clear search</span>
                                     </Button>
-                                </div>
+                                )}
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-full px-3 hover:bg-transparent"
+                                    onClick={submitSearch}
+                                >
+                                    <Search className="h-4 w-4 text-muted-foreground" />
+                                    <span className="sr-only">Search</span>
+                                </Button>
                             </div>
                         </div>
-                        {/* Row 2: Filters */}
-                        <div className="flex flex-nowrap items-center gap-2">
+                    </div>
+                }
+                headerFilters={
+                    <div className="inline-flex flex-wrap items-center gap-2 m-0 p-0 w-fit">
                             <DatePickerRange
-                                className="w-[230px]"
+                              className="w-[230px] !px-0 -me-2"
+                                inputClassName="h-10 w-full text-sm px-4"
                                 noMaxDate={true}
                                 startDate={startDate}
                                 endDate={endDate}
@@ -578,7 +577,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                     setCurrentPage(1);
                                 }}
                             >
-                                <SelectTrigger className="input-class text-muted w-[160px]">
+                                <SelectTrigger className="input-class text-muted w-[160px] h-10">
                                     <SelectValue placeholder={t("common.select_status")} />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -600,7 +599,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                                 setCurrentPage(1);
                                             }}
                                         >
-                                            <SelectTrigger className="input-class text-muted w-[160px]">
+                                            <SelectTrigger className="input-class text-muted w-[160px] h-10">
                                                 <SelectValue placeholder={t("shifting.select_site")} />
                                             </SelectTrigger>
                                             <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_site") || "Search site..."}>
@@ -624,7 +623,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                                 setCurrentPage(1);
                                             }}
                                         >
-                                            <SelectTrigger className="input-class text-muted w-[160px]">
+                                            <SelectTrigger className="input-class text-muted w-[160px] h-10">
                                                 <SelectValue placeholder={t("scheduling.select_guard")} />
                                             </SelectTrigger>
                                             <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_employee") || "Search employee..."}>
@@ -641,7 +640,6 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                     )}
                                 </>
                             )}
-                        </div>
                     </div>
                 }
                 headerActions={

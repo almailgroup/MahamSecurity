@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
 import Error404Container from "@/components/Other/Error/Error404";
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, History } from "lucide-react";
 import Image from "next/image";
 import SwiperSupportImagePreviewModal from "../SwiperImagePreviewModal";
 import Loading2 from "../loader2";
@@ -15,6 +15,7 @@ import { complainDetails } from "@/actions/complainAction";
 import type { ComplainPayload } from "@/actions/complainTypes";
 import ComplainReplayModal from "@/modals/ComplainReplayModal";
 import ApproveComplainModal from "@/modals/ApproveComplainModal";
+import ComplainHistoryModal from "@/modals/ComplainHistoryModal";
 import IconPdf from "@/components/icons/IconPdf";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { UserType } from "@/actions/clientCommon";
@@ -53,6 +54,7 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
     const [openReplyModal, setOpenReplyModal] = useState(false);
     const [editReplyData, setEditReplyData] = useState<ComplainPayload | null>(null);
     const [openApproveModal, setOpenApproveModal] = useState(false);
+    const [openHistoryModal, setOpenHistoryModal] = useState(false);
     const { permissions } = permissionProvider();
 
     useEffect(() => {
@@ -120,6 +122,10 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
     const showReply = canShowComplainReplyButton(complainData, adminData.userType, permissions);
     const showApprove = canShowComplainApproveButton(complainData, adminData.userType);
     const approveModalMode = getComplainApproveModalMode(complainData);
+    const showHistory =
+        [UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
+        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+            permissions.includes("complaint_view_details"));
 
     const complainListPath =
         adminData.userType === UserType.SITES
@@ -171,6 +177,16 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                                         ? t("complain.assign_complaint")
                                         : t("complain.reassign_complaint")
                                     : t("complain.approve_complaint")}
+                            </Button>
+                        )}
+                        {showHistory && (
+                            <Button
+                                size="sm"
+                                variant="lightSecondary"
+                                onClick={() => setOpenHistoryModal(true)}
+                            >
+                                <History className="w-4 h-4 mr-1.5" />
+                                {t("complain.history_title")}
                             </Button>
                         )}
                         {showReply && (
@@ -309,7 +325,7 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                         <Card className="border border-border shadow-sm rounded-xl">
                             <CardContent className="pt-6 space-y-4">
                                 <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground border-b pb-2 mb-3">
-                                    {t("complain.history_title") || "Details"}
+                                    {t("complain.complain_details") || "Details"}
                                 </h2>
                                 
                                 <div className="space-y-3.5 text-sm">
@@ -394,6 +410,15 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                         t={t}
                         mode={approveModalMode}
                         listQueryKey="get-complain-details"
+                    />
+                )}
+                {openHistoryModal && complainData && (
+                    <ComplainHistoryModal
+                        open={openHistoryModal}
+                        close={() => setOpenHistoryModal(false)}
+                        complainId={complainData._id}
+                        complainSubject={complainData.subject}
+                        t={t}
                     />
                 )}
         </>

@@ -6,6 +6,7 @@ import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
 import { Loader, X, ArrowLeft, Camera } from "lucide-react";
+import Loading from "../loader";
 import { useRouter } from "next/navigation";
 import { InputPassWord } from "@/components/ui/input-password";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -37,8 +38,7 @@ import { GuardExtendedFormFields } from "@/components/common/guard/GuardExtended
 import { GuardNationalityField } from "@/components/common/guard/GuardNationalityField";
 import { GuardJoinWeekoffRow } from "@/components/common/guard/GuardJoinWeekoffRow";
 import { GuardLeavePolicyField } from "@/components/common/guard/GuardLeavePolicyField";
-import { GuardFormPrerequisitesAlert } from "@/components/common/guard/GuardFormPrerequisitesAlert";
-import { useGuardFormPrerequisites, type GuardFormPrerequisiteGuardType, type GuardFormPrerequisiteKey } from "@/components/common/guard/useGuardFormPrerequisites";
+import { useGuardFormPrerequisites, type GuardFormPrerequisiteGuardType } from "@/components/common/guard/useGuardFormPrerequisites";
 import { GuardJoinDateField } from "@/components/common/guard/GuardJoinDateField";
 import { GuardSelfieReminderField } from "@/components/common/guard/GuardSelfieReminderField";
 import { GuardAddressLocationFields } from "@/components/common/guard/GuardAddressLocationFields";
@@ -211,26 +211,6 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
     const guardTypeOptions = employeeTypes ?? [];
     const siteOptions = prerequisites?.sites ?? [];
     const leavePolicyOptions = prerequisites?.leavePolicies ?? [];
-    const prerequisiteMissing = useMemo((): GuardFormPrerequisiteKey[] => {
-        const missing: GuardFormPrerequisiteKey[] = [];
-
-        if (guardTypeOptions.length === 0) {
-            missing.push("employeeType");
-        }
-        if ((prerequisites?.sites ?? []).length === 0) {
-            missing.push("site");
-        }
-        if ((prerequisites?.leavePolicies ?? []).length === 0) {
-            missing.push("leavePolicy");
-        }
-
-        return missing;
-    }, [guardTypeOptions, prerequisites?.sites, prerequisites?.leavePolicies]);
-    const prerequisitesReady =
-        !isEmployeeTypesLoading &&
-        !isPrerequisitesLoading &&
-        Boolean(prerequisites) &&
-        prerequisiteMissing.length === 0;
 
     // country list
     const { data: countriesData, isFetching: countryFetching } = useQuery(
@@ -898,15 +878,11 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
     if (isPrerequisitesLoading || isEmployeeTypesLoading) {
         return (
             <Card className="mb-6">
-                <CardContent className="flex items-center justify-center py-16">
-                    <Loader className="h-6 w-6 animate-spin" />
+                <CardContent className="p-4 xl:p-6">
+                    <Loading />
                 </CardContent>
             </Card>
         );
-    }
-
-    if (!prerequisitesReady && prerequisites) {
-        return <GuardFormPrerequisitesAlert t={t} missing={prerequisiteMissing} />;
     }
 
     return (
