@@ -27,6 +27,8 @@ import {
     getActorStatusLabel,
     getActorStatusVariant,
     getApprovalActorStatus,
+    getAttendanceSiteActionTooltip,
+    getAttendanceCompanyActionTooltip,
 } from "@/helpers/attendanceApprovalStatusHelper";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -247,12 +249,22 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
                                     <Badge variant={getActorStatusVariant(actorStatuses?.siteStatus ?? AttendanceApprovalStatus.PENDING) as any}>
                                         {getActorStatusLabel(actorStatuses?.siteStatus ?? AttendanceApprovalStatus.PENDING, t)}
                                     </Badge>
+                                    {getAttendanceSiteActionTooltip(approvalData, t) ? (
+                                        <p className="text-xs text-muted-foreground mt-1">
+                                            {getAttendanceSiteActionTooltip(approvalData, t)}
+                                        </p>
+                                    ) : null}
                                 </div>
                                 <div className={detailFieldClass}>
                                     <p className="text-xs text-muted-foreground">{t("attendance.approval_company_status")}</p>
                                     <Badge variant={getActorStatusVariant(actorStatuses?.companyStatus ?? AttendanceApprovalStatus.PENDING) as any}>
                                         {getActorStatusLabel(actorStatuses?.companyStatus ?? AttendanceApprovalStatus.PENDING, t)}
                                     </Badge>
+                                    {getAttendanceCompanyActionTooltip(approvalData, t) ? (
+                                        <p className="text-xs text-muted-foreground mt-1">
+                                            {getAttendanceCompanyActionTooltip(approvalData, t)}
+                                        </p>
+                                    ) : null}
                                 </div>
                                 {getRejectionActionLabel() && (
                                     <div className={detailFieldClass}>

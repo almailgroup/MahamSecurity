@@ -7,9 +7,14 @@ import Image from "next/image";
 import ImagePreviewModal from "../ImagePreviewModal";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
+import {
+    DATA_TABLE_TRUNCATABLE_CLASS,
+    TableTruncatedCell,
+} from "@/components/common/tables/TableTruncatedCell";
 import { Badge } from "@/components/ui/badge";
 import { handleApiError } from "@/lib/validation";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
+import { cn } from "@/lib/utils";
 
 type Company = {
     _id: string;
@@ -105,10 +110,12 @@ const CompanyTable = ({ t, tableClass, lng }: CompanyTableProps) => {
         {
             accessorKey: "name",
             header: t("company_module.company_name"),
+            cell: ({ row }) => <TableTruncatedCell value={row.original.name} />,
         },
         {
             accessorKey: "email",
             header: t("company_module.company_email"),
+            cell: ({ row }) => <TableTruncatedCell value={row.original.email} />,
         },
         {
             accessorKey: "isActive",
@@ -127,7 +134,7 @@ const CompanyTable = ({ t, tableClass, lng }: CompanyTableProps) => {
     return (
         <>
             <DataTable
-                tableClass={tableClass}
+                tableClass={cn(DATA_TABLE_TRUNCATABLE_CLASS, tableClass)}
                 title={t("company_module.company_list")}
                 columns={columns}
                 data={companyData || []}

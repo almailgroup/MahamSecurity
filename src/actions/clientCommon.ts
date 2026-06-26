@@ -61,6 +61,15 @@ export enum AttendanceApprovalStatus {
     REJECTED = 3,
 }
 
+export enum DailyAttendanceStatus {
+    PRESENT = 1,
+    ABSENT = 2,
+    LEAVE = 3,
+    HOLIDAY = 4,
+    CMP_NOT_AVAILABLE = 5,
+    SCHEDULED = 6,
+}
+
 export enum LeaveStatus {
     PENDING = 1,
     APPROVED = 2,

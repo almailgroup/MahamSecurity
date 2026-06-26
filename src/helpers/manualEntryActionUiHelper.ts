@@ -28,14 +28,6 @@ export async function loadManualEntryDetailExtras(
     };
 }
 
-/** @deprecated Use loadManualEntryDetailExtras */
-export async function loadManualEntryShiftContext(
-    requestId: string
-): Promise<ManualEntryShiftContextPayload | null> {
-    const extras = await loadManualEntryDetailExtras(requestId);
-    return extras?.shiftContext ?? null;
-}
-
 export function formatManualEntryRequestLabel(t: (key: string, options?: Record<string, unknown>) => string, requestNumber: number) {
     return t("attendance.manual_entry_request_number", { number: requestNumber });
 }

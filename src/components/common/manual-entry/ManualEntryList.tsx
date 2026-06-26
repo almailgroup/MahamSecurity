@@ -39,11 +39,16 @@ import {
     getManualEntryStatusBadgeVariant,
     resolveManualEntryRequestDisplayStatus,
 } from "@/helpers/manualEntryShiftHelper";
+import { getManualEntryStatusActionTooltip } from "@/helpers/manualEntryStatusHelper";
+import ApprovalActorStatusBadge from "@/components/common/approval/ApprovalActorStatusBadge";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
-const getStatusLabel = (t: (key: string) => string, row: { status?: number; displayStatus?: number }) =>
-    formatManualEntryRequestStatusLabel(t, resolveManualEntryRequestDisplayStatus(row));
+const getStatusLabel = (
+    t: (key: string) => string,
+    row: { status?: number | null; displayStatus?: number | null }
+) => formatManualEntryRequestStatusLabel(t, resolveManualEntryRequestDisplayStatus(row));
 
-const getStatusVariant = (row: { status?: number; displayStatus?: number }) =>
+const getStatusVariant = (row: { status?: number | null; displayStatus?: number | null }) =>
     getManualEntryStatusBadgeVariant(resolveManualEntryRequestDisplayStatus(row));
 
 export default function ManualEntryList({ t, lng }: { t: (key: string) => string; lng: string }) {
@@ -264,9 +269,12 @@ export default function ManualEntryList({ t, lng }: { t: (key: string) => string
             accessorKey: "status",
             header: t("general_module.status"),
             cell: ({ row }) => (
-                <Badge variant={getStatusVariant(row.original)}>
-                    {getStatusLabel(t, row.original)}
-                </Badge>
+                <ApprovalActorStatusBadge
+                    status={resolveManualEntryRequestDisplayStatus(row.original) ?? row.original.status}
+                    label={getStatusLabel(t, row.original)}
+                    tooltip={getManualEntryStatusActionTooltip(row.original, t)}
+                    t={t}
+                />
             ),
         },
         {
@@ -320,6 +328,7 @@ export default function ManualEntryList({ t, lng }: { t: (key: string) => string
     ];
 
     return (
+        <TooltipProvider>
         <>
             <DataTable
                 columns={columns}
@@ -380,5 +389,6 @@ export default function ManualEntryList({ t, lng }: { t: (key: string) => string
                 t={t}
             />
         </>
+        </TooltipProvider>
     );
 }

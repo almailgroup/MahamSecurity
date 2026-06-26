@@ -5,9 +5,14 @@ import { sitesList } from "@/actions/siteAction";
 import Loading from "../loader";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
+import {
+    DATA_TABLE_TRUNCATABLE_CLASS,
+    TableTruncatedCell,
+} from "@/components/common/tables/TableTruncatedCell";
 import { Badge } from "@/components/ui/badge";
 import { handleApiError } from "@/lib/validation";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
+import { cn } from "@/lib/utils";
 
 type Sites = {
     _id: string;
@@ -59,10 +64,12 @@ const SiteTable = ({ t, tableClass, lng }: SiteTableProps) => {
         {
             accessorKey: "name",
             header: t("site.site_name"),
+            cell: ({ row }) => <TableTruncatedCell value={row.original.name} />,
         },
         {
             accessorKey: "email",
             header: t("site.site_email"),
+            cell: ({ row }) => <TableTruncatedCell value={row.original.email} />,
         },
         {
             accessorKey: "mobile",
@@ -85,7 +92,7 @@ const SiteTable = ({ t, tableClass, lng }: SiteTableProps) => {
     return (
         <>
             <DataTable
-                tableClass={tableClass}
+                tableClass={cn(DATA_TABLE_TRUNCATABLE_CLASS, tableClass)}
                 title={t("site.site_list")}
                 columns={columns}
                 data={siteData || []}

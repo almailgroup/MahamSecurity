@@ -10,6 +10,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import ImagePreviewModal from "../ImagePreviewModal";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
+import {
+    DATA_TABLE_TRUNCATABLE_CLASS,
+    TableTruncatedCell,
+} from "@/components/common/tables/TableTruncatedCell";
 import { useRouter } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
 import PaySlipIcon from "@/components/icons/PaySlipIcon";
@@ -224,10 +228,12 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
         {
             accessorKey: "guardDetails.name",
             header: t("payroll.name"),
+            cell: ({ row }) => <TableTruncatedCell value={row.original.guardDetails?.name} />,
         },
         {
             accessorKey: "guardDetails.email",
             header: t("payroll.email"),
+            cell: ({ row }) => <TableTruncatedCell value={row.original.guardDetails?.email} />,
         },
         {
             accessorKey: "basicWage",
@@ -306,6 +312,7 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
     return (
         <>
             <DataTable
+                tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
                 // title={t("guard_module.guard_list")}
                 columns={columns}
                 data={payrollData || []}

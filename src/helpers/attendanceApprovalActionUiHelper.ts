@@ -199,22 +199,3 @@ export function resolveApprovalRequestActionHistory(
         []
     );
 }
-
-export async function loadApprovalDetailExtras(approvalRequestId: string) {
-    const response = await getAttendanceApprovalDetail(approvalRequestId);
-    if (response?.status === 2) return null;
-
-    const shiftActionHistoryByRequest =
-        (response?.data?.shiftActionHistoryByRequest as ShiftActionHistoryGroup[] | undefined) ?? [];
-    const requestActionHistory = resolveApprovalRequestActionHistory(
-        approvalRequestId,
-        shiftActionHistoryByRequest,
-        (response?.data?.requestActionHistory as ShiftActionHistoryItem[] | undefined) ?? []
-    );
-
-    return {
-        shiftContext: (response?.data?.shiftContext as ShiftActionContextPayload | null) ?? null,
-        requestActionHistory,
-        shiftActionHistoryByRequest,
-    };
-}

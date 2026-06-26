@@ -1,6 +1,11 @@
 import { AttendanceApprovalPayload } from "@/actions/attendanceApprovalAction";
 import { AttendanceApprovalStatus, UserType } from "@/actions/clientCommon";
 
+const isSiteUserType = (userType?: number) => userType === UserType.SITES;
+
+const isCompanySideUserType = (userType?: number) =>
+    userType === UserType.COMPANY || userType === UserType.SUPERVISOR;
+
 export function getApprovalActorStatus(
     row: Pick<
         AttendanceApprovalPayload,
@@ -67,4 +72,62 @@ export function getActorStatusVariant(status: number) {
     if (status === AttendanceApprovalStatus.APPROVED) return "lightSuccess";
     if (status === AttendanceApprovalStatus.REJECTED) return "lightDanger";
     return "lightWarning";
+}
+
+export function getAttendanceSiteActionTooltip(
+    row: Pick<
+        AttendanceApprovalPayload,
+        | "siteStatus"
+        | "companyStatus"
+        | "siteApprovedBy"
+        | "rejectedBy"
+        | "siteApprovedByUser"
+        | "rejectedByUser"
+    >,
+    t: (key: string, options?: Record<string, string>) => string
+): string | null {
+    const { siteStatus } = getApprovalActorStatus(row);
+
+    if (siteStatus === AttendanceApprovalStatus.APPROVED) {
+        const name = row.siteApprovedByUser?.name?.trim();
+        if (name) return t("leave.approved_by_site", { name });
+    }
+
+    if (siteStatus === AttendanceApprovalStatus.REJECTED) {
+        const name = row.rejectedByUser?.name?.trim();
+        if (name && isSiteUserType(row.rejectedByUser?.userType)) {
+            return t("leave.rejected_by_site", { name });
+        }
+    }
+
+    return null;
+}
+
+export function getAttendanceCompanyActionTooltip(
+    row: Pick<
+        AttendanceApprovalPayload,
+        | "siteStatus"
+        | "companyStatus"
+        | "companyApprovedBy"
+        | "rejectedBy"
+        | "companyApprovedByUser"
+        | "rejectedByUser"
+    >,
+    t: (key: string, options?: Record<string, string>) => string
+): string | null {
+    const { companyStatus } = getApprovalActorStatus(row);
+
+    if (companyStatus === AttendanceApprovalStatus.APPROVED) {
+        const name = row.companyApprovedByUser?.name?.trim();
+        if (name) return t("leave.approved_by_company", { name });
+    }
+
+    if (companyStatus === AttendanceApprovalStatus.REJECTED) {
+        const name = row.rejectedByUser?.name?.trim();
+        if (name && isCompanySideUserType(row.rejectedByUser?.userType)) {
+            return t("leave.rejected_by_company", { name });
+        }
+    }
+
+    return null;
 }
