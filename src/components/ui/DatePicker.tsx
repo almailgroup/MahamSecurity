@@ -88,19 +88,19 @@ const DatePickerRage = ({
       return () => clearInterval(interval);
    }, [lng, safeStartDate, safeEndDate]);
 
-   const LocalizedDateInput = useMemo(
-      () =>
-         forwardRef<HTMLInputElement, React.ComponentProps<typeof Input>>(
-            ({ value, ...inputProps }, ref) => (
-               <Input
-                  ref={ref}
-                  {...inputProps}
-                  value={value ? localizeDigitString(String(value), lng) : ""}
-               />
-            )
-         ),
-      [lng]
-   );
+   const LocalizedDateInput = useMemo(() => {
+      const Component = forwardRef<HTMLInputElement, React.ComponentProps<typeof Input>>(
+         ({ value, ...inputProps }, ref) => (
+            <Input
+               ref={ref}
+               {...inputProps}
+               value={value ? localizeDigitString(String(value), lng) : ""}
+            />
+         )
+      );
+      Component.displayName = "LocalizedDateInput";
+      return Component;
+   }, [lng]);
 
    const handleIconClick = () => {
       datePickerRef.current?.setFocus();
