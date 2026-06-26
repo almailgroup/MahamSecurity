@@ -117,6 +117,11 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
             .join(", ");
     }, [guardData?.guard?.weekOffDays, t]);
 
+    const leavePolicyName = useMemo(() => {
+        const policyName = guardData?.leavePolicyDetails?.policyName?.trim();
+        return policyName || t("guard_module.leave_policy_not_assigned");
+    }, [guardData?.leavePolicyDetails?.policyName, t]);
+
     // Check if guard documents exist and have items
     const hasGuardDocuments =
         guardData?.guardDocuments && Array.isArray(guardData.guardDocuments) && guardData.guardDocuments.length > 0;
@@ -249,6 +254,12 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                                             icon={Calendar}
                                                             label={t("guard_module.weekoff_dates")}
                                                             value={weekOffDaysLabel}
+                                                        />
+                                                        <FormField
+                                                            icon={FileText}
+                                                            label={t("guard_module.leave_policy")}
+                                                            value={leavePolicyName}
+                                                            preserveCase
                                                         />
                                                     </div>
                                                 </div>

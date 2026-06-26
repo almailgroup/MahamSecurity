@@ -274,6 +274,8 @@
     "guard_name": "اسم الموظف",
     "select_guard_type": "اختر نوع الموظف",
     "select_site": "اختر الموقع",
+    "leave_policy": "سياسة الإجازة",
+    "leave_policy_not_assigned": "غير معين",
     "select_leave_policy": "اختر سياسة الإجازة",
     "search_leave_policy": "ابحث عن سياسة الإجازة...",
     "leave_policy_required": "سياسة الإجازة مطلوبة",

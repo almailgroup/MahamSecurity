@@ -274,6 +274,8 @@
     "guard_name": "Employee Name",
     "select_guard_type": "Select Employee Type",
     "select_site": "Select Site",
+    "leave_policy": "Leave Policy",
+    "leave_policy_not_assigned": "Not Assigned",
     "select_leave_policy": "Select Leave Policy",
     "search_leave_policy": "Search leave policy...",
     "leave_policy_required": "Leave policy is required",

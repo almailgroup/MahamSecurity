@@ -274,6 +274,8 @@
     "guard_name": "ملازم کا نام",
     "select_guard_type": "ملازم کی قسم منتخب کریں۔",
     "select_site": "سائٹ منتخب کریں",
+    "leave_policy": "چھٹی کی پالیسی",
+    "leave_policy_not_assigned": "تفویض نہیں",
     "select_leave_policy": "چھٹی کی پالیسی منتخب کریں",
     "search_leave_policy": "چھٹی کی پالیسی تلاش کریں...",
     "leave_policy_required": "چھٹی کی پالیسی درکار ہے",
