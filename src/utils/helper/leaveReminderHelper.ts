@@ -1,7 +1,7 @@
 import moment from "moment-timezone";
 import { leaveModelDoc } from "../../models/leaveModel";
 import { User } from "../../models/userModel";
-import { Company } from "../../models/companyModel";
+import { CompnaySetting } from "../../models/SettingModel";
 import { Scheduling } from "../../models/schedulingModel";
 import { NotificationType, UserType } from "../enum";
 import { sendNotification } from "../../controllers/notification/notificationController";
@@ -95,14 +95,14 @@ export const sendLeavePendingReminderNotifications = async ({
 export const getCompanyLeaveReminderIntervalMinutes = async (
     companyUserId: string
 ): Promise<number> => {
-    const companyProfile = await Company.findOne({
-        company: companyUserId,
+    const companySetting = await CompnaySetting.findOne({
+        companyId: companyUserId,
         isDeleted: 0,
     })
         .select("leavePendingReminderIntervalMinutes")
         .lean();
 
-    return companyProfile?.leavePendingReminderIntervalMinutes ?? DEFAULT_REMINDER_INTERVAL_MINUTES;
+    return companySetting?.leavePendingReminderIntervalMinutes ?? DEFAULT_REMINDER_INTERVAL_MINUTES;
 };
 
 export const isLeaveReminderDue = (

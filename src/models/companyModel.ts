@@ -25,8 +25,6 @@ export interface companyModelDoc {
   /** IANA zone (e.g. Asia/Kolkata) for daily attendance calendar day and cron. */
   attendanceTimezone?: string | null;
   lastScheduleTransferDate?: string | null;
-  /** Minutes between pending leave reminder notifications (default 1440 = 24 hours). */
-  leavePendingReminderIntervalMinutes?: number;
 }
 
 const companyModelSchema = new Schema<companyModelDoc>(
@@ -69,11 +67,6 @@ const companyModelSchema = new Schema<companyModelDoc>(
       type: String,
       default: null,
       trim: true,
-    },
-    leavePendingReminderIntervalMinutes: {
-      type: Number,
-      default: 1440,
-      min: 1,
     },
   },
   { timestamps: true }

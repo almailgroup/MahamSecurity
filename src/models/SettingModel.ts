@@ -16,6 +16,8 @@ export interface Setting extends Document {
     supportTicketEscalationInterval: number;
     complaintReminderMinutes: number;
     complaintEscalationMinutes: number;
+    /** Minutes between pending leave reminder notifications (default 1440 = 24 hours). */
+    leavePendingReminderIntervalMinutes: number;
 }
 
 const SettingSchema: Schema = new Schema(
@@ -71,6 +73,11 @@ const SettingSchema: Schema = new Schema(
         complaintEscalationMinutes: {
             type: Number,
             default: 2880,
+        },
+        leavePendingReminderIntervalMinutes: {
+            type: Number,
+            default: 1440,
+            min: 1,
         },
         isDeleted: { type: Number, default: 0, comment: "0 -> No | 1 -> Yes" },
     },
