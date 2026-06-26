@@ -1,5 +1,6 @@
 import authValidator from "./user/authValidator";
 import guardTypeValidator from "./guard/guardTypeValidator";
+import guardLeavePolicyValidator from "./guard/guardLeavePolicyValidator";
 import companyValidator from "./company/companyValidator";
 import emailSmtpValidator from "./company/emailSmtpValidator";
 import userValidator from "./user/userValidator";
@@ -58,6 +59,8 @@ export default {
   updateGuardTypeValidator: guardTypeValidator.updateGuardTypeValidator,
   guardValidator: guardTypeValidator.guardValidator,
   guardupdateValidator: guardTypeValidator.guardupdateValidator,
+  guardIdParamValidator: guardLeavePolicyValidator.guardIdParamValidator,
+  confirmPolicyChangeValidator: guardLeavePolicyValidator.confirmPolicyChangeValidator,
 
   //company validator
   companyValidator: companyValidator.companyValidator,
@@ -105,6 +108,8 @@ export default {
   //leave validator
   leaveValidator: leaveValidator.leaveValidator,
   approveLeaveValidator: leaveValidator.approveLeaveValidator,
+  leaveEditValidator: leaveValidator.leaveEditValidator,
+  leaveCancelValidator: leaveValidator.leaveCancelValidator,
   bulkApproveLeaveValidator: leaveValidator.bulkApproveLeaveValidator,
 
   //attendance validator
@@ -162,11 +167,15 @@ export default {
   //support ticket validator
   createTicketValidator: supportTicketValidator.createTicketValidator,
   sendMessageValidator: supportTicketValidator.sendMessageValidator,
+  approveTicketValidator: supportTicketValidator.approveTicketValidator,
+  assignTicketValidator: supportTicketValidator.assignTicketValidator,
 
   //complain validator
   complainValidator: complainValidator.complainValidator,
   updateComplainValidator: complainValidator.updateComplainValidator,
   statusUpdateComplainValidator: complainValidator.statusUpdateComplainValidator,
+  approveComplainValidator: complainValidator.approveComplainValidator,
+  reassignComplainValidator: complainValidator.reassignComplainValidator,
 
   //term and condition validator
   cmsValidator: cmsValidator.cmsValidator,

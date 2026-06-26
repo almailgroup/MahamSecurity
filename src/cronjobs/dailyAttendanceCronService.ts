@@ -3,9 +3,14 @@ import moment from "moment-timezone";
 import mongoose from "mongoose";
 import { Guard } from "../models/guardModel";
 import { HolidaySetting } from "../models/holidaySettingModel";
-import { Leave } from "../models/leaveModel";
 import { Scheduling } from "../models/schedulingModel";
-import { DailyAttendanceType, DailyAttendanceStatus, UserType, LeaveStatus } from "../utils/enum";
+import { DailyAttendanceType, DailyAttendanceStatus, UserType, LeaveDurationType, LeaveType } from "../utils/enum";
+import {
+  buildDailyAttendanceLeaveFields,
+  findApprovedLeaveForGuardDate,
+  getLeaveDayEntryForDate,
+  syncApprovedLeaveOnDailyAttendance,
+} from "../utils/helper/dailyAttendanceHelper";
 import { DailyAttendance } from "../models/dailyAttendanceModel";
 import { User } from "../models/userModel";
 import { Company } from "../models/companyModel";
@@ -146,19 +151,18 @@ export const generateAttendanceForCompanyUpToLocalDate = async (
                 isDeleted: 0,
               });
 
-              const leave = await Leave.findOne({
-                userId: guard._id,
-                leaveDate: {
-                  $elemMatch: {
-                    date: {
-                      $gte: date,
-                      $lte: endOfDay,
-                    },
-                  },
-                },
-                status: { $eq: LeaveStatus.APPROVED },
-                isDeleted: 0,
-              });
+              const leave = await findApprovedLeaveForGuardDate(guard._id, date, endOfDay);
+
+              const leaveDayEntry = leave ? getLeaveDayEntryForDate(leave, date, zone) : null;
+              const leaveFields = leave
+                ? buildDailyAttendanceLeaveFields(leave, leaveDayEntry)
+                : {
+                    hasLeaveApplied: false as const,
+                    leaveDurationType: null as LeaveDurationType | null,
+                    leaveType: null as LeaveType | null,
+                    leaveId: null,
+                    notes: undefined as string | undefined,
+                  };
               // Check for schedules
               const schedule = await Scheduling.findOne({
                 guardId: guard._id,
@@ -187,7 +191,11 @@ export const generateAttendanceForCompanyUpToLocalDate = async (
                 status: +status,
                 autoAttendanceStatus: +status,
                 type: +DailyAttendanceType.AUTO,
-                leaveId: leave?._id,
+                leaveId: leave?._id ?? null,
+                hasLeaveApplied: leaveFields.hasLeaveApplied,
+                leaveDurationType: leaveFields.leaveDurationType,
+                leaveType: leaveFields.leaveType,
+                notes: leave ? leaveFields.notes : undefined,
                 holidayId: holiday?._id,
                 scheduleId: schedule?._id,
               });
@@ -213,6 +221,14 @@ export const generateDailyAttendanceRecords = async () => {
       const zone = resolveZone(tzByCompanyUserId.get(String(company._id)));
       const targetLocalDayStart = moment.tz(zone).startOf("day").toDate();
       await generateAttendanceForCompanyUpToLocalDate(company, zone, targetLocalDayStart);
+
+      const monthStart = moment.tz(zone).startOf("month").toDate();
+      await syncApprovedLeaveOnDailyAttendance(
+        company._id,
+        zone,
+        monthStart,
+        targetLocalDayStart
+      );
     }
 
     console.log("✅ Attendance generation pass completed (per-company local day)");

@@ -219,8 +219,8 @@ export const sendNotification = async (data: any) => {
       title = isOnBehalf ? "Leave Assigned on Your Behalf" : "New Leave Request Received";
       body = isOnBehalf
         ? `${senderData?.name} has applied leave on ${receiverData?.userType == UserType.GUARD ? "Your" : leaveData?.userId?.name
-        } behalf for ${leaveData?.totalDays} days.`
-        : `${senderData?.name} has submitted a leave request for ${leaveData?.totalDays} days.` +
+        } behalf for ${leaveData?.totalDays ?? 0} days.`
+        : `${senderData?.name} has submitted a leave request for ${leaveData?.totalDays ?? 0} days.` +
         ([UserType.COMPANY, UserType.SUPERVISOR].includes(receiverData?.userType)
           ? " Please review the request and take appropriate action."
           : "");
@@ -266,6 +266,41 @@ export const sendNotification = async (data: any) => {
         senderId,
         message: body,
         notificationType: NotificationType.REJECT_LEAVE,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        leaveId,
+      });
+      break;
+    }
+
+    case NotificationType.LEAVE_PENDING_REMINDER: {
+      const leaveData: any = await Leave.findOne({ _id: leaveId }).populate("userId", "name");
+      title = "Pending Leave Reminder";
+      body = `${leaveData?.userId?.name || "An employee"} has a pending leave request for ${leaveData?.totalDays ?? 0} day(s). Please review and take action.`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        message: body,
+        notificationType: NotificationType.LEAVE_PENDING_REMINDER,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        leaveId,
+      });
+      break;
+    }
+
+    case NotificationType.LEAVE_CANCELLED: {
+      const leaveData: any = await Leave.findOne({ _id: leaveId }).populate("userId", "name");
+      title = "Leave Cancelled";
+      body = `${senderData?.name} cancelled ${receiverData?.userType === UserType.GUARD ? "your" : `${leaveData?.userId?.name}'s`
+        } leave request.`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        message: body,
+        notificationType: NotificationType.LEAVE_CANCELLED,
         userType: receiverData?.userType,
         senderType: senderData?.userType,
         leaveId,
@@ -322,13 +357,11 @@ export const sendNotification = async (data: any) => {
     case NotificationType.COMPLAIN_STATUS_UPDATE: {
       const complainData = await complain.findOne({ _id: complainId });
       const statusText =
-        complainData?.status === ComplainStatus.PENDING
-          ? "Pending"
-          : complainData?.status === ComplainStatus.IN_PROGRESS
-            ? "In Progress"
-            : complainData?.status === ComplainStatus.RESOLVED
-              ? "Resolved"
-              : "Escalated";
+        complainData?.status === ComplainStatus.IN_PROGRESS
+          ? "In Progress"
+          : complainData?.status === ComplainStatus.RESOLVED
+            ? "Resolved"
+            : "In Progress";
 
       const senderName = senderData?.name || "Someone";
       const subject = complainData?.subject || complainData?.complainNumber || "your complaint";
@@ -391,13 +424,11 @@ export const sendNotification = async (data: any) => {
     case NotificationType.COMPLAIN_REPLY_AND_STATUS_UPDATE: {
       const complainData = await complain.findOne({ _id: complainId });
       const statusText =
-        complainData?.status === ComplainStatus.PENDING
-          ? "Pending"
-          : complainData?.status === ComplainStatus.IN_PROGRESS
-            ? "In Progress"
-            : complainData?.status === ComplainStatus.RESOLVED
-              ? "Resolved"
-              : "Escalated";
+        complainData?.status === ComplainStatus.IN_PROGRESS
+          ? "In Progress"
+          : complainData?.status === ComplainStatus.RESOLVED
+            ? "Resolved"
+            : "In Progress";
 
       const senderName = senderData?.name || "Someone";
       const subject = complainData?.subject || complainData?.complainNumber || "your complaint";
@@ -465,6 +496,81 @@ export const sendNotification = async (data: any) => {
       });
       break;
     }
+
+    case NotificationType.SUPPORT_TICKET_ASSIGNED: {
+      const findTicket = await SupportTicket.findOne({ _id: ticketId });
+      title = "Support Ticket Assigned";
+      body =
+        message ||
+        `Support ticket "${findTicket?.subject}" has been assigned to you. Please review.`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.SUPPORT_TICKET_ASSIGNED,
+        ticketId,
+      });
+      break;
+    }
+
+    case NotificationType.SUPPORT_TICKET_ESCALATED: {
+      const findTicket = await SupportTicket.findOne({ _id: ticketId });
+      title = "Support Ticket Escalated";
+      body = `Support ticket "${findTicket?.subject}" has been escalated. Immediate action required.`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.SUPPORT_TICKET_ESCALATED,
+        ticketId,
+      });
+      break;
+    }
+
+    case NotificationType.SUPPORT_TICKET_REMINDER: {
+      const findTicket = await SupportTicket.findOne({ _id: ticketId });
+      title = "Support Ticket Reminder";
+      body =
+        message ||
+        `Please check the support ticket "${findTicket?.subject}".`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.SUPPORT_TICKET_REMINDER,
+        ticketId,
+      });
+      break;
+    }
+
+    case NotificationType.COMPLAIN_REMINDER: {
+      const complainData = await complain.findOne({ _id: complainId });
+      title = "Complaint Reminder";
+      body =
+        message ||
+        `Please check the complaint "${complainData?.subject || complainData?.complainNumber || "Details"}".`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.COMPLAIN_REMINDER,
+        complainId,
+      });
+      break;
+    }
+
 
     case NotificationType.SELFIE_REMINDER: {
       title = "Selfie Reminder";

@@ -15,6 +15,7 @@ import {
   buildManualEntryAppliedByLookupStages,
 } from "../../utils/helper/attendanceListLookupHelper";
 import { getCompanyAttendanceTimezone, getCompanyId } from "../../utils/helper/userHelper";
+import { buildIsWeekOffDateFromGuardStage } from "../../utils/helper/weekoffPlanHelper";
 import moment from "moment-timezone";
 
 const getDailyAttendanceSummary = async (req: Request, res: Response) => {
@@ -217,60 +218,7 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
         },
       },
       { $unwind: { path: "$guardUser", preserveNullAndEmptyArrays: true } },
-      {
-        $lookup: {
-          from: "weekoffplans",
-          localField: "guardUser._id",
-          foreignField: "guard",
-          as: "weekoffPlans",
-        },
-      },
-      {
-        $addFields: {
-          isWeekoffDate: {
-            $gt: [
-              {
-                $size: {
-                  $filter: {
-                    input: {
-                      $reduce: {
-                        input: "$weekoffPlans",
-                        initialValue: [],
-                        in: {
-                          $concatArrays: [
-                            "$$value",
-                            { $ifNull: ["$$this.weekoffDates", []] },
-                          ],
-                        },
-                      },
-                    },
-                    as: "weekoffDate",
-                    cond: {
-                      $eq: [
-                        {
-                          $dateToString: {
-                            format: "%Y-%m-%d",
-                            date: "$$weekoffDate",
-                            timezone: "UTC",
-                          },
-                        },
-                        {
-                          $dateToString: {
-                            format: "%Y-%m-%d",
-                            date: "$date",
-                            timezone: "UTC",
-                          },
-                        },
-                      ],
-                    },
-                  },
-                },
-              },
-              0,
-            ],
-          },
-        },
-      },
+      buildIsWeekOffDateFromGuardStage(tz),
       ...buildPendingManualEntryRequestLookupStages(tz),
       ...buildAppliedManualEntryRequestLookupStages(),
       ...buildManualEntryAppliedByLookupStages(),
@@ -304,7 +252,6 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
           site: { $arrayElemAt: ["$site", 0] },
           shifting: { $arrayElemAt: ["$shifting", 0] },
           attendances: 1,
-          weekoffPlans: 1,
         },
       },
       { $sort: { date: -1 } },
@@ -538,60 +485,7 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
         },
       },
       { $unwind: { path: "$guardUser", preserveNullAndEmptyArrays: true } },
-      {
-        $lookup: {
-          from: "weekoffplans",
-          localField: "guardUser._id",
-          foreignField: "guard",
-          as: "weekoffPlans",
-        },
-      },
-      {
-        $addFields: {
-          isWeekoffDate: {
-            $gt: [
-              {
-                $size: {
-                  $filter: {
-                    input: {
-                      $reduce: {
-                        input: "$weekoffPlans",
-                        initialValue: [],
-                        in: {
-                          $concatArrays: [
-                            "$$value",
-                            { $ifNull: ["$$this.weekoffDates", []] },
-                          ],
-                        },
-                      },
-                    },
-                    as: "weekoffDate",
-                    cond: {
-                      $eq: [
-                        {
-                          $dateToString: {
-                            format: "%Y-%m-%d",
-                            date: "$$weekoffDate",
-                            timezone: "UTC",
-                          },
-                        },
-                        {
-                          $dateToString: {
-                            format: "%Y-%m-%d",
-                            date: "$date",
-                            timezone: "UTC",
-                          },
-                        },
-                      ],
-                    },
-                  },
-                },
-              },
-              0,
-            ],
-          },
-        },
-      },
+      buildIsWeekOffDateFromGuardStage(tz),
       ...buildPendingManualEntryRequestLookupStages(tz),
       ...buildAppliedManualEntryRequestLookupStages(),
       ...buildManualEntryAppliedByLookupStages(),
@@ -625,7 +519,6 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
           site: { $arrayElemAt: ["$site", 0] },
           shifting: { $arrayElemAt: ["$shifting", 0] },
           attendances: 1,
-          weekoffPlans: 1,
         },
       },
       { $sort: { date: -1 } },
@@ -810,60 +703,7 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
         },
       },
       { $unwind: { path: "$guardUser", preserveNullAndEmptyArrays: true } },
-      {
-        $lookup: {
-          from: "weekoffplans",
-          localField: "guardUser._id",
-          foreignField: "guard",
-          as: "weekoffPlans"
-        },
-      },
-      {
-        $addFields: {
-          isWeekoffDate: {
-            $gt: [
-              {
-                $size: {
-                  $filter: {
-                    input: {
-                      $reduce: {
-                        input: "$weekoffPlans",
-                        initialValue: [],
-                        in: {
-                          $concatArrays: [
-                            "$$value",
-                            { $ifNull: ["$$this.weekoffDates", []] },
-                          ],
-                        },
-                      },
-                    },
-                    as: "weekoffDate",
-                    cond: {
-                      $eq: [
-                        {
-                          $dateToString: {
-                            format: "%Y-%m-%d",
-                            date: "$$weekoffDate",
-                            timezone: "UTC",
-                          },
-                        },
-                        {
-                          $dateToString: {
-                            format: "%Y-%m-%d",
-                            date: "$date",
-                            timezone: "UTC",
-                          },
-                        },
-                      ],
-                    },
-                  },
-                },
-              },
-              0,
-            ],
-          },
-        },
-      },
+      buildIsWeekOffDateFromGuardStage(tz),
       {
         $project: {
           _id: 1,
@@ -883,7 +723,6 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
           site: { $arrayElemAt: ["$site", 0] },
           shifting: { $arrayElemAt: ["$shifting", 0] },
           attendances: 1,
-          weekoffPlans: 1,
         },
       },
       { $sort: { date: -1 } },

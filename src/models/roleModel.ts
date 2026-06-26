@@ -7,6 +7,7 @@ interface RoleModelDoc {
   permissionIds: mongoose.Types.ObjectId[];
   status: number;
   isDeleted: number;
+  roleCode?: string | null;
 }
 
 const roleModelSchema = new Schema<RoleModelDoc>(
@@ -17,6 +18,7 @@ const roleModelSchema = new Schema<RoleModelDoc>(
       required: true,
     },
     roleName: { type: String, trim: true, required: true },
+    roleCode: { type: String, trim: true, default: null },
     permissionIds: {
       type: [mongoose.Types.ObjectId],
       ref: AppStatic.modelConstants.PermissionModel,

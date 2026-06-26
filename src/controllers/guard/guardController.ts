@@ -3,7 +3,6 @@ import { User } from "../../models/userModel";
 import { Guard } from "../../models/guardModel";
 import { Document, UserDocumentType } from "../../models/documentModel";
 import { DailyAttendance } from "../../models/dailyAttendanceModel";
-import { WeekoffPlan } from "../../models/weekoffPlanModel";
 import {
   prepareErrorResponse,
   preparePaginationResponse,
@@ -12,6 +11,7 @@ import {
 import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
 import { LeaveStatus, UserType } from "../../utils/enum";
+import { createAssignmentFromPolicy } from "../../services/guardLeavePolicyService";
 import { bcryptPassword } from "../../utils/helper/passwordHelper";
 import {
   getCompanyId,
@@ -45,7 +45,6 @@ import { sendEmailAndPwdUser } from "../../email";
 import { PayrollSetting } from "../../models/payrollSettingModel";
 import { Leave } from "../../models/leaveModel";
 import { Company } from "../../models/companyModel";
-import { upsertYearWiseWeekoffPlans } from "../../utils/helper/weekoffPlanHelper";
 import { normalizeWeekOffDays } from "../../utils/helper/weekOffDaysHelper";
 import faceRecognitionService from "../../services/faceRecognitionService";
 import { acquireLock, releaseLock } from "../../utils/redisLock";
@@ -284,8 +283,16 @@ async function createGuard(req: Request, res: Response) {
 
     const attendanceTz = await getCompanyAttendanceTimezone(companyIdFromUser.toString());
     const normalizedJoinDate = normalizeJoinDateToStoredInstant(joinDate, attendanceTz);
-    const [createdGuard] = await Guard.create([{ ...guardPayload, joinDate: normalizedJoinDate }], { session });
-    await upsertYearWiseWeekoffPlans(createdGuard._id, req.body.weekoffDates, attendanceTz, session);
+    await Guard.create([{ ...guardPayload, joinDate: normalizedJoinDate }], { session });
+
+    if (leavePolicyId) {
+      await createAssignmentFromPolicy(
+        user._id.toString(),
+        companyIdFromUser.toString(),
+        String(leavePolicyId),
+        session
+      );
+    }
 
     const payrollDefaults = {
       guard: user._id,
@@ -831,15 +838,6 @@ async function getGuardById(req: Request, res: Response) {
       },
       { $unwind: { path: "$leavePolicyDetails", preserveNullAndEmptyArrays: true } },
 
-      {
-        $lookup: {
-          from: "weekoffplans",
-          localField: "guard._id",
-          foreignField: "guard",
-          as: "weekoffPlansRaw",
-        },
-      },
-
       // Present address location IDs are stored directly on the guard document
 
       // Project final fields
@@ -925,22 +923,6 @@ async function getGuardById(req: Request, res: Response) {
           presentAddressCountryId: "$guard.presentAddressCountryId",
           presentAddressStateId: "$guard.presentAddressStateId",
           presentAddressCityId: "$guard.presentAddressCityId",
-          weekoffDates: {
-            $map: {
-              input: "$weekoffPlansRaw",
-              as: "p",
-              in: {
-                year: "$$p.year",
-                weekoffDates: {
-                  $cond: {
-                    if: { $isArray: "$$p.weekoffDates" },
-                    then: "$$p.weekoffDates",
-                    else: [] as unknown as Date[],
-                  },
-                },
-              },
-            },
-          },
         },
       },
     ];
@@ -1019,7 +1001,6 @@ async function updateGuard(req: Request, res: Response) {
       guardDocument,
       removeDocument,
       notes,
-      weekoffDates,
       profileImage,
       nationality,
       civilId,
@@ -1151,7 +1132,38 @@ async function updateGuard(req: Request, res: Response) {
           : null;
     }
     if (siteId !== undefined) guardUpdateData.siteId = siteId || null;
-    if (leavePolicyId !== undefined) guardUpdateData.leavePolicyId = leavePolicyId || null;
+
+    const existingGuardProfile = await Guard.findOne({ user: guardId }).session(session).lean();
+    if (leavePolicyId !== undefined) {
+      const currentPolicyId = existingGuardProfile?.leavePolicyId
+        ? String(existingGuardProfile.leavePolicyId)
+        : null;
+      const nextPolicyId = leavePolicyId ? String(leavePolicyId) : null;
+
+      if (nextPolicyId !== currentPolicyId) {
+        if (currentPolicyId && nextPolicyId) {
+          if (session.inTransaction()) await session.abortTransaction();
+          return await prepareErrorResponse(
+            req,
+            res,
+            "guard.leave_policy_use_confirm_endpoint",
+            StatusCodes.CONFLICT
+          );
+        }
+
+        if (!currentPolicyId && nextPolicyId) {
+          await createAssignmentFromPolicy(
+            guardId.toString(),
+            companyIdFromUser.toString(),
+            nextPolicyId,
+            session
+          );
+        } else if (currentPolicyId && !nextPolicyId) {
+          guardUpdateData.leavePolicyId = null;
+          guardUpdateData.activeLeaveAssignmentId = null;
+        }
+      }
+    }
 
     if (guardNumber !== undefined && guardNumber !== null && String(guardNumber).trim() !== "") {
       const trimmedGuardNumber = String(guardNumber).trim();
@@ -1170,13 +1182,6 @@ async function updateGuard(req: Request, res: Response) {
 
     await User.findByIdAndUpdate(guardId, { $set: userUpdateData }, { session });
     await Guard.findOneAndUpdate({ user: guardId }, { $set: guardUpdateData }, { upsert: true, session });
-
-    if (weekoffDates !== undefined) {
-      const guardDoc = await Guard.findOne({ user: guardId }, { _id: 1 }).session(session).lean();
-      if (guardDoc?._id) {
-        await upsertYearWiseWeekoffPlans(guardDoc._id, weekoffDates, attendanceTz, session);
-      }
-    }
 
     const existingPayroll = await PayrollSetting.findOne({
       guard: guardId,

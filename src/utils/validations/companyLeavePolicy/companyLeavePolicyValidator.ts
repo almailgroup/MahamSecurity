@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { Request } from "express";
-import { CompanyLeavePaidType, CompanyLeaveYearType } from "../../enum";
+import { CompanyLeavePaidType, CompanyLeaveYearType, normalizeCompanyLeaveYearType } from "../../enum";
 
 const preprocessTrimmedString = (val: unknown) =>
     typeof val === "string" ? val.trim() : val;
@@ -129,7 +129,31 @@ const buildLeaveTypeFieldsSchema = (req: Request) =>
             )
             .optional()
             .default([]),
-    });
+    })
+        .superRefine((data, ctx) => {
+            if (data.advanceNoticeRequired) {
+                if (!data.advanceNoticeDays || data.advanceNoticeDays.length === 0) {
+                    ctx.addIssue({
+                        code: z.ZodIssueCode.custom,
+                        message: req.t("leavePolicy1.notice_rules_min_one"),
+                        path: ["advanceNoticeDays"],
+                    });
+                } else {
+                    const seenLeaveDays = new Set<number>();
+                    data.advanceNoticeDays.forEach((rule, index) => {
+                        const leaveDaysKey = Number(rule.leaveDays);
+                        if (seenLeaveDays.has(leaveDaysKey)) {
+                            ctx.addIssue({
+                                code: z.ZodIssueCode.custom,
+                                message: req.t("leavePolicy1.leave_days_duplicate"),
+                                path: ["advanceNoticeDays", index],
+                            });
+                        }
+                        seenLeaveDays.add(leaveDaysKey);
+                    });
+                }
+            }
+        });
 
 export const companyLeavePolicyValidator = (req: Request) =>
     z
@@ -144,7 +168,7 @@ export const companyLeavePolicyValidator = (req: Request) =>
                     .max(100, req.t("leavePolicy1.policy_name_required"))
             ),
             leaveYearType: z.preprocess(
-                (val) => (val === "" || val === undefined || val === null ? undefined : Number(val)),
+                (val) => normalizeCompanyLeaveYearType(val),
                 z.nativeEnum(CompanyLeaveYearType, {
                     required_error: req.t("leavePolicy1.leave_year_type_required"),
                     invalid_type_error: req.t("leavePolicy1.leave_year_type_required"),
@@ -159,7 +183,7 @@ export const companyLeavePolicyValidator = (req: Request) =>
                 .array(
                     z.preprocess(
                         normalizeLeaveTypePayload,
-                        buildLeaveTypeFieldsSchema(req).superRefine(leaveTypeAdvanceNoticeRefine(req))
+                        buildLeaveTypeFieldsSchema(req)
                     )
                 )
                 .min(1, req.t("leavePolicy1.at_least_one_leave_type")),

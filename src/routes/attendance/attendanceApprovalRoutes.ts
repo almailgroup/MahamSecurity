@@ -5,6 +5,18 @@ import { validation } from "../../utils/validations/validateRequest";
 import { UserType } from "../../utils/enum";
 import JwtAuth from "../../middlewares/jwtAuth";
 import attendanceApprovalController from "../../controllers/attendance/attendanceApprovalController";
+import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
+import { SUPERVISOR_ATTENDANCE_PERMISSIONS } from "../../utils/helper/attendancePermissionHelper";
+
+const attendanceApprovalActionMiddleware = [
+  JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
+  checkUserPermissionMiddleware(
+    {
+      [UserType.SUPERVISOR]: [...SUPERVISOR_ATTENDANCE_PERMISSIONS],
+    },
+    true
+  ),
+];
 
 const attendanceApprovalRoutesArray: RouteProps[] = [
   {
@@ -24,14 +36,14 @@ const attendanceApprovalRoutesArray: RouteProps[] = [
     path: "/approve",
     handler: attendanceApprovalController.approveAttendanceApproval,
     validation: validation("approveAttendanceApprovalValidator"),
-    middleware: [JwtAuth([UserType.COMPANY, UserType.SITES])],
+    middleware: attendanceApprovalActionMiddleware,
   },
   {
     method: "post",
     path: "/reject",
     handler: attendanceApprovalController.rejectAttendanceApproval,
     validation: validation("rejectAttendanceApprovalValidator"),
-    middleware: [JwtAuth([UserType.COMPANY, UserType.SITES])],
+    middleware: attendanceApprovalActionMiddleware,
   },
 ];
 

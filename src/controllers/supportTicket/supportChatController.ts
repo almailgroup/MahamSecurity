@@ -9,7 +9,7 @@ import {
     prepareSuccessResponse,
 } from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
-import { MessageType, NotificationType, SupportTicketStatus, UserType } from "../../utils/enum";
+import { MessageType, NotificationType, SupportTicketAssignType, SupportTicketReviewStatus, SupportTicketStatus, UserType } from "../../utils/enum";
 import { getCompanyId } from "../../utils/helper/userHelper";
 import mongoose, { PipelineStage } from "mongoose";
 import { throwError } from "../../utils/handler/errorHandler";
@@ -19,13 +19,34 @@ import { io } from "../../server";
 import { sendNotification } from "../notification/notificationController";
 import { isPermission } from "../../middlewares/userPermission";
 import { t } from "../../i18n/i18n";
+import { Role } from "../../models/roleModel";
+import {
+    addSupportTicketHistoryLog,
+    applyTicketAssignment,
+    buildSupervisorRoleTicketFilter,
+    buildSupervisorTicketAccessFilter,
+    buildSupportTicketAssignmentLookupStages,
+    buildSupportTicketListProjection,
+    canApproveTicket,
+    canUserApproveTicket,
+    getAssignmentRecipients,
+    getActiveSiteForGuard,
+    isGuardOrSiteTicket,
+    POST_APPROVAL_REVIEW_STATUSES,
+    validateCompanyRole,
+    validateCompanyRoleSupportPermission,
+    checkIfRoleIsCeo,
+    supervisorHasRoleAccessToTicket,
+} from "../../utils/helper/supportTicketHelper";
+import { SupportTicketHistoryAction } from "../../utils/enum";
 
 async function createTicket(req: Request, res: Response) {
     const companyId = await getCompanyId(req);
-    const { subject, message, mediaMessage, msgType } = req.body;
+    const { subject, message, mediaMessage, msgType, assignToRoleId } = req.body;
     const { userType, _id: userId } = req.user as UserPayload;
     let ticketNo = new Date().getTime();
-    const ticketData = await SupportTicket.create({
+
+    const ticketPayload: Record<string, unknown> = {
         userId,
         userType,
         subject,
@@ -33,7 +54,29 @@ async function createTicket(req: Request, res: Response) {
         mediaMessage,
         ticketNo,
         msgType,
-    });
+    };
+
+    if (isGuardOrSiteTicket(userType)) {
+        if (!assignToRoleId || !mongoose.Types.ObjectId.isValid(assignToRoleId)) {
+            return throwError("support.assigned_role_required", StatusCodes.BAD_REQUEST);
+        }
+
+        const role = await validateCompanyRole(assignToRoleId, companyId.toString());
+        if (!role) {
+            return throwError("support.invalid_assigned_role", StatusCodes.BAD_REQUEST);
+        }
+
+        ticketPayload.assignToRoleId = assignToRoleId;
+    }
+
+    if (userType === UserType.GUARD) {
+        const defaultSite = await getActiveSiteForGuard(userId.toString());
+        if (defaultSite?._id) {
+            ticketPayload.defaultSiteId = defaultSite._id;
+        }
+    }
+
+    const ticketData = await SupportTicket.create(ticketPayload);
     const chatData = await SupportChat.create({
         ticketId: ticketData?._id,
         senderId: userId,
@@ -42,18 +85,42 @@ async function createTicket(req: Request, res: Response) {
         msgType,
     });
 
-    // Send notification
-    const recipients = await getSupportNotificationRecipients(userType, companyId.toString());
-    await Promise.all(
-        recipients.map((rec) =>
-            sendNotification({
+    if (isGuardOrSiteTicket(userType)) {
+        await addSupportTicketHistoryLog({
+            ticketId: ticketData._id,
+            actionBy: { user: userId, userType },
+            fromStatus: null,
+            toStatus: SupportTicketReviewStatus.PENDING_REVIEW,
+            action: SupportTicketHistoryAction.TICKET_CREATED,
+        });
+    }
+
+    // On ticket creation: notify only the company (for Guard/Site tickets).
+    // Assigned person receives notification after company approves the ticket.
+    if (isGuardOrSiteTicket(userType)) {
+        const companyUser = await User.findOne({ _id: companyId, isActive: 1, isDeleted: 0 }, "_id");
+        if (companyUser) {
+            await sendNotification({
                 senderId: userId,
-                recipientId: rec.id,
+                recipientId: companyUser._id.toString(),
                 notificationType: NotificationType.SUPPORT_TICKET_CREATED,
                 ticketId: ticketData._id.toString(),
-            })
-        )
-    );
+            });
+        }
+    } else {
+        // For Company/Supervisor tickets: notify admin/sub-admins as before
+        const recipients = await getSupportNotificationRecipients(userType, companyId.toString());
+        await Promise.all(
+            recipients.map((rec) =>
+                sendNotification({
+                    senderId: userId,
+                    recipientId: rec.id,
+                    notificationType: NotificationType.SUPPORT_TICKET_CREATED,
+                    ticketId: ticketData._id.toString(),
+                })
+            )
+        );
+    }
 
     return await prepareSuccessResponse(
         StatusCodes.OK,
@@ -68,7 +135,7 @@ async function buildTicketSearchQuery(req: Request, userType: UserType, userId: 
 
     if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
         searchQuery.userType = { $in: [UserType.COMPANY, UserType.SUPERVISOR] };
-    } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+    } else if ([UserType.COMPANY].includes(userType)) {
         const companyId: any = await getCompanyId(req);
         const companyUsers = await User.find({
             companyId: companyId,
@@ -81,26 +148,39 @@ async function buildTicketSearchQuery(req: Request, userType: UserType, userId: 
             $in: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.GUARD],
         };
     } else if ([UserType.SITES].includes(userType)) {
-        const guardDateConditions = await getRunningSchedules(userId, "userId");
-
-        // Base conditions that must always be true
         const baseConditions = {
             userId: new mongoose.Types.ObjectId(userId),
             userType: UserType.SITES,
         };
 
-        if (guardDateConditions && guardDateConditions.length > 0) {
-            // If we have date conditions, use $or to match either base conditions OR date conditions
-            searchQuery = {
-                $or: [baseConditions, { $or: guardDateConditions }],
-            };
-        } else {
-            // If no date conditions, just use base conditions
-            searchQuery = baseConditions;
-        }
+        const assignedConditions = {
+            assignToSiteId: new mongoose.Types.ObjectId(userId),
+            assignType: SupportTicketAssignType.SITE,
+            userType: { $in: [UserType.GUARD, UserType.SITES] },
+            reviewStatus: { $in: POST_APPROVAL_REVIEW_STATUSES },
+        };
+
+        searchQuery = { $or: [baseConditions, assignedConditions] };
     } else if ([UserType.GUARD].includes(userType)) {
-        searchQuery.userId = { $in: [new mongoose.Types.ObjectId(userId)] };
-        searchQuery.userType = { $in: [UserType.GUARD] };
+        searchQuery = {
+            userId: new mongoose.Types.ObjectId(userId),
+            userType: UserType.GUARD,
+        };
+    } else if ([UserType.SUPERVISOR].includes(userType)) {
+        const currentUser = await User.findById(userId).select("roleId companyId");
+
+        if (!currentUser?.roleId) {
+            searchQuery._id = new mongoose.Types.ObjectId("000000000000000000000000");
+        } else {
+            const isCeo = await checkIfRoleIsCeo(currentUser.roleId);
+            const accessFilter = buildSupervisorTicketAccessFilter(currentUser.roleId, userId, isCeo);
+            searchQuery = {
+                $or: [
+                    { userId: new mongoose.Types.ObjectId(userId) },
+                    accessFilter,
+                ],
+            };
+        }
     }
 
     return searchQuery;
@@ -151,6 +231,11 @@ async function listOfTicket(req: Request, res: Response) {
         }
         if (status) {
             searchQuery.status = { $in: [+status] };
+        }
+
+        const reviewStatusFilter = req.query.reviewStatus as string;
+        if (reviewStatusFilter !== undefined && reviewStatusFilter !== "") {
+            searchQuery.reviewStatus = +reviewStatusFilter;
         }
 
         if (Object.keys(searchQuery).length === 0) {
@@ -207,6 +292,7 @@ async function listOfTicket(req: Request, res: Response) {
             {
                 $match: searchQuery,
             },
+            ...buildSupportTicketAssignmentLookupStages(),
             {
                 $project: {
                     _id: 0,
@@ -221,6 +307,7 @@ async function listOfTicket(req: Request, res: Response) {
                     createdAt: 1,
                     ticketNo: 1,
                     userData: "$userData",
+                    ...buildSupportTicketListProjection(),
                 },
             },
             {
@@ -235,7 +322,43 @@ async function listOfTicket(req: Request, res: Response) {
         const tickets = result[0]?.data || [];
         const total = result[0]?.total[0]?.count || 0;
 
-        return preparePaginationResponse(StatusCodes.OK, req, res, tickets, {
+        let isCeo = false;
+        if (userType === UserType.SUPERVISOR && req.user?.roleId) {
+            isCeo = await checkIfRoleIsCeo(req.user.roleId);
+        }
+
+        let hasCeoUser = false;
+        if (userType === UserType.COMPANY) {
+            const companyId = await getCompanyId(req);
+            const ceoRole = await Role.findOne({
+                userId: new mongoose.Types.ObjectId(companyId.toString()),
+                isDeleted: 0,
+                status: 1,
+                $or: [
+                    { roleCode: "CEO" },
+                    { roleCode: null, roleName: "CEO" }
+                ]
+            }).select("_id");
+            if (ceoRole) {
+                const ceoUser = await User.findOne({
+                    companyId: new mongoose.Types.ObjectId(companyId.toString()),
+                    roleId: ceoRole._id,
+                    userType: UserType.SUPERVISOR,
+                    isDeleted: 0,
+                    isActive: 1
+                }).select("_id");
+                if (ceoUser) {
+                    hasCeoUser = true;
+                }
+            }
+        }
+
+        const enrichedTickets = tickets.map((ticket: any) => ({
+            ...ticket,
+            canApprove: canUserApproveTicket(userType, ticket, isCeo, hasCeoUser),
+        }));
+
+        return preparePaginationResponse(StatusCodes.OK, req, res, enrichedTickets, {
             total,
             page: page || 1,
             limit: limit || total,
@@ -288,6 +411,7 @@ async function getTicketData(req: Request, res: Response) {
                     preserveNullAndEmptyArrays: true,
                 },
             },
+            ...buildSupportTicketAssignmentLookupStages(),
             {
                 $project: {
                     _id: 0,
@@ -302,6 +426,7 @@ async function getTicketData(req: Request, res: Response) {
                     createdAt: 1,
                     ticketNo: 1,
                     userData: "$userData",
+                    ...buildSupportTicketListProjection(),
                 },
             },
         ]);
@@ -310,12 +435,50 @@ async function getTicketData(req: Request, res: Response) {
             return throwError("support.Ticket_not_found", StatusCodes.NOT_FOUND);
         }
 
+        let isCeo = false;
+        if (userType === UserType.SUPERVISOR && req.user?.roleId) {
+            isCeo = await checkIfRoleIsCeo(req.user.roleId);
+        }
+
+        let ceoUserExists = false;
+        if (userType === UserType.COMPANY) {
+            const companyId = await getCompanyId(req);
+            const ceoRole = await Role.findOne({
+                userId: new mongoose.Types.ObjectId(companyId.toString()),
+                isDeleted: 0,
+                status: 1,
+                $or: [
+                    { roleCode: "CEO" },
+                    { roleCode: null, roleName: "CEO" }
+                ]
+            }).select("_id");
+            
+            if (ceoRole) {
+                const ceoUser = await User.findOne({
+                    companyId: new mongoose.Types.ObjectId(companyId.toString()),
+                    roleId: ceoRole._id,
+                    userType: UserType.SUPERVISOR,
+                    isDeleted: 0,
+                    isActive: 1
+                }).select("_id");
+                if (ceoUser) {
+                    ceoUserExists = true;
+                }
+            }
+        }
+
+
+        const ticketResponse = {
+            ...ticketDetails,
+            canApprove: canUserApproveTicket(userType, ticketDetails, isCeo, ceoUserExists),
+        };
+
         return await prepareSuccessResponse(
             StatusCodes.OK,
             req,
             res,
             "support.Ticket_details_found",
-            ticketDetails
+            ticketResponse
         );
     } catch (error: any) {
         return await prepareErrorResponse(
@@ -358,9 +521,39 @@ async function sendMessage(req: Request, res: Response) {
         const isCompanyTicket = [UserType.COMPANY, UserType.SUPERVISOR].includes(findTicket.userType);
         const isLowerLevelTicket = [UserType.GUARD, UserType.SITES].includes(findTicket.userType);
 
-        if (userType === UserType.SITES) {
-            const ticket = await SupportTicket.findOne({ _id: ticketId, userId: userId });
-            if (!ticket) throwError("support.Ticket_not_found", StatusCodes.NOT_FOUND);
+        if (userType === UserType.COMPANY && isLowerLevelTicket) {
+            if (findTicket.reviewStatus === SupportTicketReviewStatus.APPROVED) {
+                return throwError("support.company_cannot_chat_after_approval", StatusCodes.FORBIDDEN);
+            }
+            if (findTicket.reviewStatus === SupportTicketReviewStatus.ESCALATED) {
+                const ceoRole = await Role.findOne({
+                    userId: new mongoose.Types.ObjectId(companyId.toString()),
+                    isDeleted: 0,
+                    status: 1,
+                    $or: [
+                        { roleCode: "CEO" },
+                        { roleCode: null, roleName: "CEO" }
+                    ]
+                }).select("_id");
+                
+                let ceoUserExists = false;
+                if (ceoRole) {
+                    const ceoUser = await User.findOne({
+                        companyId: new mongoose.Types.ObjectId(companyId.toString()),
+                        roleId: ceoRole._id,
+                        userType: UserType.SUPERVISOR,
+                        isDeleted: 0,
+                        isActive: 1
+                    }).select("_id");
+                    if (ceoUser) {
+                        ceoUserExists = true;
+                    }
+                }
+
+                if (ceoUserExists) {
+                    return throwError("support.company_cannot_chat_after_escalation", StatusCodes.FORBIDDEN);
+                }
+            }
         }
 
         if (isCompanyTicket || isLowerLevelTicket) {
@@ -445,11 +638,6 @@ async function chatListMessages(req: Request, res: Response) {
         await validateAndGetTicket(req, userType, userId.toString(), ticketId as string);
         searchQuery.ticketId = new mongoose.Types.ObjectId(ticketId as string);
 
-        if (userType === UserType.SITES) {
-            const ticket = await SupportTicket.findOne({ _id: ticketId, userId: userId });
-            if (!ticket) searchQuery.$or = [...(await getRunningSchedules(userId, "senderId"))];
-        }
-
         const pipeline: PipelineStage[] = [
             {
                 $match: searchQuery,
@@ -531,10 +719,37 @@ async function closeTicket(req: Request, res: Response) {
             ticketId as string
         );
 
+        if (
+            userType === UserType.COMPANY &&
+            isGuardOrSiteTicket(findTicket.userType) &&
+            findTicket.reviewStatus === SupportTicketReviewStatus.APPROVED
+        ) {
+            return throwError("support.company_cannot_close_approved_ticket", StatusCodes.FORBIDDEN);
+        }
+
         await SupportTicket.updateOne(
             { _id: ticketId },
-            { $set: { status: SupportTicketStatus.CLOSE } }
+            {
+                $set: {
+                    status: SupportTicketStatus.CLOSE,
+                    "resolved.isResolved": true,
+                    "resolved.resolvedAt": new Date(),
+                    "resolved.resolvedBy": userId,
+                },
+            }
         );
+
+        if (isGuardOrSiteTicket(findTicket.userType)) {
+            const currentStatus = findTicket.reviewStatus ?? SupportTicketReviewStatus.PENDING_REVIEW;
+            await addSupportTicketHistoryLog({
+                ticketId: findTicket._id,
+                actionBy: { user: userId, userType },
+                fromStatus: currentStatus,
+                toStatus: currentStatus,
+                action: SupportTicketHistoryAction.RESOLVED,
+            });
+        }
+
         io.to(String(ticketId))?.emit("closeTicket", { ticketId, message: t("support.ticket_is_closed") });
         const recipients = await getSupportTicketCloseNotificationRecipients(
             userType,
@@ -751,6 +966,298 @@ export async function getSupportMessageRecipients(
     return recipients;
 }
 
+async function approveTicket(req: Request, res: Response) {
+    try {
+        const companyId = await getCompanyId(req);
+        const { ticketId, assignType, assignTo, assignToUserIds, assignmentNotes } = req.body;
+        const { userType, _id: userId } = req.user as UserPayload;
+
+        const resolvedAssignType = assignType ?? SupportTicketAssignType.ROLE;
+        const assignToRoleId = Number(resolvedAssignType) === SupportTicketAssignType.ROLE ? assignTo : null;
+        const assignToSiteId = Number(resolvedAssignType) === SupportTicketAssignType.SITE ? assignTo : null;
+
+        const findTicket = await validateAndGetTicket(req, userType, userId.toString(), ticketId);
+
+
+
+        if (!isGuardOrSiteTicket(findTicket.userType)) {
+            return throwError("support.approve_not_applicable", StatusCodes.BAD_REQUEST);
+        }
+
+        if (!canApproveTicket(findTicket)) {
+            return throwError("support.ticket_cannot_be_approved", StatusCodes.BAD_REQUEST);
+        }
+
+
+
+        let assignmentRecipients: { id: string; type: number }[] = [];
+        const defaultRoleId = findTicket.assignToRoleId?.toString();
+
+        if (findTicket.userType === UserType.SITES) {
+            const resolvedRoleId = assignToRoleId || defaultRoleId;
+            if (!resolvedRoleId || !mongoose.Types.ObjectId.isValid(resolvedRoleId)) {
+                return throwError("support.assign_role_required", StatusCodes.BAD_REQUEST);
+            }
+            const hasPermission = await validateCompanyRoleSupportPermission(resolvedRoleId, companyId.toString());
+            if (!hasPermission) {
+                return throwError("support.role_no_support_permission", StatusCodes.BAD_REQUEST);
+            }
+
+            assignmentRecipients = await applyTicketAssignment({
+                ticket: findTicket,
+                assignType: SupportTicketAssignType.ROLE,
+                assignToRoleId: resolvedRoleId,
+                assignToUserIds,
+                assignmentNotes,
+                companyId: companyId.toString(),
+                actionBy: { user: userId, userType },
+                isApprove: true,
+            });
+        } else {
+            const resolvedAssignType = assignType ?? SupportTicketAssignType.ROLE;
+            let resolvedAssignToRoleId = assignToRoleId;
+
+            if (resolvedAssignType === SupportTicketAssignType.ROLE) {
+                resolvedAssignToRoleId = assignToRoleId || defaultRoleId;
+                if (!resolvedAssignToRoleId || !mongoose.Types.ObjectId.isValid(resolvedAssignToRoleId)) {
+                    return throwError("support.assign_role_required", StatusCodes.BAD_REQUEST);
+                }
+                const hasPermission = await validateCompanyRoleSupportPermission(resolvedAssignToRoleId, companyId.toString());
+                if (!hasPermission) {
+                    return throwError("support.role_no_support_permission", StatusCodes.BAD_REQUEST);
+                }
+            }
+
+            if (resolvedAssignType === SupportTicketAssignType.SITE) {
+                let resolvedAssignToSiteId = assignToSiteId;
+                if (!resolvedAssignToSiteId || !mongoose.Types.ObjectId.isValid(resolvedAssignToSiteId)) {
+                    let resolvedSiteId: any = findTicket.defaultSiteId;
+                    if (!resolvedSiteId) {
+                        const defaultSite = await getActiveSiteForGuard(findTicket.userId.toString());
+                        resolvedSiteId = defaultSite?._id;
+                    }
+                    if (!resolvedSiteId) {
+                        return throwError("support.no_active_site_for_guard", StatusCodes.BAD_REQUEST);
+                    }
+                    resolvedAssignToSiteId = resolvedSiteId.toString();
+                }
+
+                assignmentRecipients = await applyTicketAssignment({
+                    ticket: findTicket,
+                    assignType: resolvedAssignType,
+                    assignToSiteId: resolvedAssignToSiteId,
+                    assignToUserIds,
+                    assignmentNotes,
+                    companyId: companyId.toString(),
+                    actionBy: { user: userId, userType },
+                    isApprove: true,
+                });
+            } else {
+                assignmentRecipients = await applyTicketAssignment({
+                    ticket: findTicket,
+                    assignType: resolvedAssignType,
+                    assignToRoleId: resolvedAssignToRoleId,
+                    assignToUserIds,
+                    assignmentNotes,
+                    companyId: companyId.toString(),
+                    actionBy: { user: userId, userType },
+                    isApprove: true,
+                });
+            }
+        }
+
+        const notifyRecipients = [
+            ...(await getSupportNotificationRecipients(findTicket.userType, companyId.toString())),
+            ...assignmentRecipients,
+        ];
+        const uniqueRecipients = new Map<string, { id: string; type: number }>();
+        notifyRecipients.forEach((rec) => uniqueRecipients.set(rec.id, rec));
+
+        await Promise.all(
+            assignmentRecipients.map((rec) =>
+                sendNotification({
+                    senderId: userId.toString(),
+                    recipientId: rec.id,
+                    notificationType: NotificationType.SUPPORT_TICKET_ASSIGNED,
+                    ticketId: ticketId.toString(),
+                    message: assignmentNotes,
+                })
+            )
+        );
+
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "support.Ticket_approved_successfully");
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+}
+
+async function assignTicket(req: Request, res: Response) {
+    try {
+        const companyId = await getCompanyId(req);
+        const { ticketId, assignType, assignTo, assignToUserIds, assignmentNotes } =
+            req.body;
+        const { userType, _id: userId } = req.user as UserPayload;
+
+        const assignToRoleId = Number(assignType) === SupportTicketAssignType.ROLE ? assignTo : null;
+        const assignToSiteId = Number(assignType) === SupportTicketAssignType.SITE ? assignTo : null;
+
+        const findTicket = await validateAndGetTicket(req, userType, userId.toString(), ticketId);
+
+        if (userType === UserType.SUPERVISOR) {
+            const roleId = req.user?.roleId || (await User.findById(userId).select("roleId"))?.roleId;
+            if (roleId && await checkIfRoleIsCeo(roleId)) {
+                if (Number(assignType) === SupportTicketAssignType.ROLE && String(assignToRoleId) === String(roleId)) {
+                    return throwError("support.cannot_assign_to_ceo_again", StatusCodes.BAD_REQUEST);
+                }
+            }
+        }
+
+        if (!isGuardOrSiteTicket(findTicket.userType)) {
+            return throwError("support.assign_not_applicable", StatusCodes.BAD_REQUEST);
+        }
+
+        if (
+            findTicket.reviewStatus !== SupportTicketReviewStatus.APPROVED &&
+            findTicket.reviewStatus !== SupportTicketReviewStatus.ESCALATED
+        ) {
+            return throwError("support.ticket_must_be_approved_before_assign", StatusCodes.BAD_REQUEST);
+        }
+
+        if (Number(assignType) === SupportTicketAssignType.ROLE) {
+            if (!assignToRoleId || !mongoose.Types.ObjectId.isValid(assignToRoleId)) {
+                return throwError("support.assign_role_required", StatusCodes.BAD_REQUEST);
+            }
+            const hasPermission = await validateCompanyRoleSupportPermission(assignToRoleId, companyId.toString());
+            if (!hasPermission) {
+                return throwError("support.role_no_support_permission", StatusCodes.BAD_REQUEST);
+            }
+        }
+
+        const assignmentRecipients = await applyTicketAssignment({
+            ticket: findTicket,
+            assignType,
+            assignToRoleId,
+            assignToSiteId,
+            assignToUserIds,
+            assignmentNotes,
+            companyId: companyId.toString(),
+            actionBy: { user: userId, userType },
+            isReassign: true,
+        });
+
+        await Promise.all(
+            assignmentRecipients.map((rec) =>
+                sendNotification({
+                    senderId: userId.toString(),
+                    recipientId: rec.id,
+                    notificationType: NotificationType.SUPPORT_TICKET_ASSIGNED,
+                    ticketId: ticketId.toString(),
+                    message: assignmentNotes,
+                })
+            )
+        );
+
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "support.Ticket_assigned_successfully");
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+}
+
+async function getEscalationHistory(req: Request, res: Response) {
+    try {
+        const { ticketId } = req.query;
+        const { userType, _id: userId } = req.user as UserPayload;
+
+        await validateAndGetTicket(req, userType, userId.toString(), ticketId as string);
+
+        const ticket = await SupportTicket.findById(ticketId as string)
+            .select("history")
+            .populate({ path: "history.actionBy", select: "name profileImage userType" })
+            .lean();
+
+        const historyEntries = ticket?.history ?? [];
+
+        const assignIds = historyEntries
+            .map((h) => h.actionAssign)
+            .filter((id): id is mongoose.Types.ObjectId => !!id);
+
+        const assignUserIds = historyEntries
+            .map((h: any) => h.actionAssignUser)
+            .filter((id: any): id is mongoose.Types.ObjectId => !!id);
+
+        const [users, roles, specificUsers] = await Promise.all([
+            User.find({ _id: { $in: assignIds }, isDeleted: 0 }).select("name profileImage").lean(),
+            Role.find({ _id: { $in: assignIds }, isDeleted: 0 }).select("roleName").lean(),
+            assignUserIds.length > 0
+                ? User.find({ _id: { $in: assignUserIds }, isDeleted: 0 }).select("name profileImage").lean()
+                : Promise.resolve([]),
+        ]);
+
+        const userMap = new Map<string, any>(users.map((u) => [u._id.toString(), u]));
+        const roleMap = new Map<string, any>(roles.map((r) => [r._id.toString(), r]));
+        const specificUserMap = new Map<string, any>(specificUsers.map((u: any) => [u._id.toString(), u]));
+
+        const resolvedHistory = historyEntries.map((entry) => {
+            const resolvedEntry = { ...entry } as any;
+            if (entry.actionAssign) {
+                const assignIdStr = entry.actionAssign.toString();
+                const userMatch = userMap.get(assignIdStr);
+                if (userMatch) {
+                    resolvedEntry.actionAssign = {
+                        name: userMatch.name,
+                        type: "site",
+                        profileImage: userMatch.profileImage,
+                    };
+                } else {
+                    const roleMatch = roleMap.get(assignIdStr);
+                    if (roleMatch) {
+                        // Check if a specific user was selected within this role
+                        const specificUserId = resolvedEntry.actionAssignUser?.toString?.();
+                        const specificUser = specificUserId ? specificUserMap.get(specificUserId) : null;
+                        resolvedEntry.actionAssign = {
+                            name: roleMatch.roleName,
+                            type: "role",
+                            profileImage: null,
+                            specificUserName: specificUser?.name ?? null,
+                        };
+                    } else {
+                        resolvedEntry.actionAssign = null;
+                    }
+                }
+            } else {
+                resolvedEntry.actionAssign = null;
+            }
+            delete resolvedEntry.actionAssignUser;
+            return resolvedEntry;
+        });
+
+        return await prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            "support.Escalation_history_found",
+            resolvedHistory
+        );
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+}
+
 export default {
     createTicket,
     listOfTicket,
@@ -758,4 +1265,7 @@ export default {
     sendMessage,
     chatListMessages,
     closeTicket,
+    approveTicket,
+    assignTicket,
+    getEscalationHistory,
 };

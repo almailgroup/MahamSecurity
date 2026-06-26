@@ -257,6 +257,13 @@ export const companySettingsValidator = (req: Request) =>
         message: req.t("validation.timezone_invalid"),
       })
       .optional(),
+    leavePendingReminderIntervalMinutes: z
+      .number({
+        invalid_type_error: req.t("company.leave_reminder_interval_invalid"),
+      })
+      .int()
+      .min(1, req.t("company.leave_reminder_interval_invalid"))
+      .optional(),
   });
 export default {
   companyValidator,

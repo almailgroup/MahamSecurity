@@ -14,7 +14,6 @@ import { PayrollSetting } from "../../models/payrollSettingModel";
 import { Salary } from "../../models/salaryModel";
 import { Task } from "../../models/taskModel";
 import { ScheduledTask } from "../../models/scheduledTaskModel";
-import { WeekoffPlan } from "../../models/weekoffPlanModel";
 import { Document } from "../../models/documentModel";
 import { AvailabilitySetting } from "../../models/availabilitySettingModel";
 import { sos } from "../../models/sosModel";
@@ -57,13 +56,7 @@ async function deleteAllGuardsPermanently(req: Request, res: Response) {
 
     const guardUserIds = guardUsers.map((g) => g._id);
 
-    // ── 2. Fetch all Guard profile docs to get their _ids (for WeekoffPlan) ──
-    const guardProfiles = await Guard.find({ user: { $in: guardUserIds } })
-      .select("_id")
-      .lean();
-    const guardProfileIds = guardProfiles.map((g) => g._id);
-
-    // ── 3. Force-logout & invalidate tokens for every guard in parallel ───────
+    // ── 2. Force-logout & invalidate tokens for every guard in parallel ───────
     await Promise.all(
       guardUserIds.map((id) => {
         const idStr = id.toString();
@@ -74,7 +67,7 @@ async function deleteAllGuardsPermanently(req: Request, res: Response) {
       })
     );
 
-    // ── 4. Delete all related records across every collection ─────────────────
+    // ── 3. Delete all related records across every collection ─────────────────
     await Promise.all([
       // Attendance records (userId = guard's User._id)
       Attendance.deleteMany({ userId: { $in: guardUserIds } }),
@@ -129,16 +122,12 @@ async function deleteAllGuardsPermanently(req: Request, res: Response) {
       // Visitor logs recorded by guards (guard = guard's User._id)
       Visitor.deleteMany({ guard: { $in: guardUserIds } }),
 
-      // Weekoff plans — ref the Guard profile _id, not User._id
-      ...(guardProfileIds.length
-        ? [WeekoffPlan.deleteMany({ guard: { $in: guardProfileIds } })]
-        : []),
 
       // Guard profile documents
       Guard.deleteMany({ user: { $in: guardUserIds } }),
     ]);
 
-    // ── 5. Finally delete all guard User records ──────────────────────────────
+    // ── 4. Finally delete all guard User records ──────────────────────────────
     await User.deleteMany({ _id: { $in: guardUserIds } });
 
     return prepareSuccessResponse(

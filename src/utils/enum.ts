@@ -73,6 +73,26 @@ export enum SupportTicketStatus {
   RESPONSE = 2,
 }
 
+export enum SupportTicketReviewStatus {
+  PENDING_REVIEW = 0,
+  APPROVED = 1,
+  ESCALATED = 2,
+}
+
+export enum SupportTicketAssignType {
+  ROLE = UserType.SUPERVISOR,
+  SITE = UserType.SITES,
+}
+
+export enum SupportTicketHistoryAction {
+  TICKET_CREATED = "TICKET_CREATED",
+  APPROVED = "APPROVED",
+  ASSIGNED = "ASSIGNED",
+  REASSIGNED = "REASSIGNED",
+  ESCALATED = "ESCALATED",
+  RESOLVED = "RESOLVED"
+}
+
 export enum NotificationType {
   SOS_NOTIFICATION = 1,
   TASK_SCHEDULED = 2,
@@ -96,6 +116,10 @@ export enum NotificationType {
   PROFILE_UPDATE_APPROVED = 20,
   PROFILE_UPDATE_REJECTED = 21,
   PROFILE_UPDATE_ESCALATED = 22,
+  SUPPORT_TICKET_ASSIGNED = 27,
+  SUPPORT_TICKET_ESCALATED = 28,
+  SUPPORT_TICKET_REMINDER = 29,
+  COMPLAIN_REMINDER = 30,
   INCIDENT_REPORT_SITE_RESPONSE = 25,
   INCIDENT_REPORT_CREATED = 33,
   INCIDENT_REPORT_COMPANY_RESPONSE = 34,
@@ -107,6 +131,8 @@ export enum NotificationType {
   ACCOUNT_DELETE_REQUEST = 37,
   ACCOUNT_DELETE_APPROVED = 38,
   ACCOUNT_DELETE_REJECTED = 39,
+  LEAVE_PENDING_REMINDER = 35,
+  LEAVE_CANCELLED = 36,
 }
 
 export enum AttendanceApprovalType {
@@ -173,10 +199,15 @@ export enum RolePermissionType {
 }
 
 export enum ComplainStatus {
-  PENDING = 1,
-  IN_PROGRESS = 2,
-  RESOLVED = 3,
-  ESCALATE = 4,
+  PENDING = 0,
+  IN_PROGRESS = 1,
+  RESOLVED = 2,
+}
+
+export enum ComplainReviewStatus {
+  PENDING_REVIEW = 0,
+  APPROVED = 1,
+  ESCALATED = 2,
 }
 
 export enum ComplainType {
@@ -193,6 +224,11 @@ export enum ComplainHistoryAction {
   REPLY_ADDED = "REPLY_ADDED",
   /** Reply and status updated in the same request */
   REPLY_AND_STATUS_CHANGED = "REPLY_AND_STATUS_CHANGED",
+  APPROVED = "APPROVED",
+  ASSIGNED = "ASSIGNED",
+  REASSIGNED = "REASSIGNED",
+  ESCALATED = "ESCALATED",
+  CLOSED = "CLOSED",
   AUTO_ESCALATED_TO_COMPANY = "AUTO_ESCALATED_TO_COMPANY",
 }
 
@@ -249,8 +285,41 @@ export enum CompanyLeaveYearType {
   ANNIVERSARY = 3,
 }
 
-export enum AccountDeleteRequestStatus {
+export function isCompanyLeaveYearType(value: unknown): value is CompanyLeaveYearType {
+  const asNumber = typeof value === "number" ? value : Number(value);
+  if (Number.isNaN(asNumber)) {
+    return false;
+  }
+  return (
+    asNumber === CompanyLeaveYearType.CALENDAR ||
+    asNumber === CompanyLeaveYearType.FINANCIAL ||
+    asNumber === CompanyLeaveYearType.ANNIVERSARY
+  );
+}
+
+/** Normalize to numeric CompanyLeaveYearType (coerces numeric strings such as query params). */
+export function normalizeCompanyLeaveYearType(value: unknown): CompanyLeaveYearType | undefined {
+  if (value === undefined || value === null || value === "") {
+    return undefined;
+  }
+
+  const asNumber = typeof value === "number" ? value : Number(value);
+  return isCompanyLeaveYearType(asNumber) ? (asNumber as CompanyLeaveYearType) : undefined;
+}
+
+export enum LeaveApprovalStatus {
   PENDING = 1,
   APPROVED = 2,
   REJECTED = 3,
+}
+
+export enum LeaveCancelledByType {
+  GUARD = 1,
+  COMPANY = 2,
+}
+
+export enum GuardLeavePolicyTransitionStatus {
+  PENDING = 1,
+  CONFIRMED = 2,
+  CANCELLED = 3,
 }

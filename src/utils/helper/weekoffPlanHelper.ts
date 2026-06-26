@@ -1,118 +1,37 @@
 import moment from "moment-timezone";
-import mongoose from "mongoose";
+import mongoose, { PipelineStage } from "mongoose";
 import { Guard } from "../../models/guardModel";
-import { WeekoffPlan } from "../../models/weekoffPlanModel";
-import { resolveAttendanceZone } from "./attendanceDateHelper";
+import { normalizeWeekOffDays } from "./weekOffDaysHelper";
 
-export type YearWiseWeekoffInput = {
-  year: number;
-  weekoffDates: string[];
-};
+/** 0=Sun … 6=Sat — same convention as guard.weekOffDays and leave apply validation. */
+export function isWeekOffOnDate(
+  weekOffDays: number[] | null | undefined,
+  date: Date,
+  timeZone?: string
+): boolean {
+  const normalized = normalizeWeekOffDays(weekOffDays);
+  if (!normalized.length) return false;
 
-/**
- * Parses request body `weekoffDates: [{ year, weekoffDates[] }, ...]`
- * into normalized per-year date arrays (deduped, UTC start-of-day).
- */
-export function normalizeYearWiseWeekoffPlans(
-  entries: YearWiseWeekoffInput[],
-  companyAttendanceZone?: string | null
-): Array<{ year: number; weekoffDates: Date[] }> {
-
-  const zone = resolveAttendanceZone(companyAttendanceZone);
-
-  return entries.map((entry) => {
-    if (!entry.year || !Array.isArray(entry.weekoffDates)) {
-      throw new Error("Invalid weekoffDates format");
-    }
-
-    const normalizedDates = [...new Set(entry.weekoffDates)].map((date: string) => {
-      const t = date.trim();
-
-      let d: Date;
-
-      if (/^\d{4}-\d{2}-\d{2}$/.test(t)) {
-        // ✅ SAME as joinDate logic
-        d = moment.tz(t, "YYYY-MM-DD", true, zone).startOf("day").utc().toDate();
-      } else {
-        d = moment.tz(date, zone).startOf("day").utc().toDate();
-      }
-
-      if (isNaN(d.getTime())) {
-        throw new Error(`Invalid date format: ${date}`);
-      }
-      // if (d.getUTCFullYear() !== entry.year) {
-      //   throw new Error("Each weekoff date must belong to its year");
-      // }
-      return d;
-    });
-
-    return { year: entry.year, weekoffDates: normalizedDates };
-  });
+  const zone = timeZone && moment.tz.zone(timeZone) ? timeZone : "UTC";
+  const dayOfWeek = moment.tz(moment(date).valueOf(), zone).day();
+  return normalized.includes(dayOfWeek);
 }
-
-/**
- * One document per (guard, year). Idempotent upserts — safe for create/update.
- */
-export async function upsertYearWiseWeekoffPlans(
-  guardObjectId: mongoose.Types.ObjectId,
-  weekoffPlanBody: unknown,
-  companyAttendanceZone?: string | null,
-  session?: mongoose.ClientSession
-): Promise<void> {
-  if (!Array.isArray(weekoffPlanBody) || weekoffPlanBody.length === 0) {
-    return;
-  }
-
-  const plans = normalizeYearWiseWeekoffPlans(
-    weekoffPlanBody as YearWiseWeekoffInput[],
-    companyAttendanceZone
-  );
-
-  for (const plan of plans) {
-    await WeekoffPlan.findOneAndUpdate(
-      { guard: guardObjectId, year: plan.year },
-      { $set: { weekoffDates: plan.weekoffDates } },
-      { upsert: true, new: true, runValidators: true, session }
-    );
-  }
-}
-
-const utcCalendarDayKey = (d: Date): string => moment.utc(d).format("YYYY-MM-DD");
-
-const calendarDayKeyInZone = (d: Date, timeZone: string): string =>
-  moment.tz(moment(d).valueOf(), timeZone).format("YYYY-MM-DD");
 
 /**
  * Guard profile document _id (Guard collection), not User id.
- * With `timeZone`, compares calendar day in that zone (matches company local attendance dates).
- * Without it, uses UTC calendar day (legacy).
+ * Uses guard.weekOffDays (0=Sun … 6=Sat) in company attendance timezone when provided.
  */
 export async function isGuardProfileWeekoffOnDate(
   guardProfileId: mongoose.Types.ObjectId,
   date: Date,
   timeZone?: string
 ): Promise<boolean> {
-  const zone = timeZone && moment.tz.zone(timeZone) ? timeZone : undefined;
-  const dayKey = zone ? calendarDayKeyInZone(date, zone) : utcCalendarDayKey(date);
-  const year = zone
-    ? moment.tz(moment(date).valueOf(), zone).year()
-    : moment.utc(date).year();
-
-  const plan = await WeekoffPlan.findOne({ guard: guardProfileId, year })
-    .select("weekoffDates")
-    .lean();
-
-  if (!plan?.weekoffDates?.length) return false;
-
-  return plan.weekoffDates.some((wd) => {
-    const wdKey = zone
-      ? calendarDayKeyInZone(new Date(wd), zone)
-      : utcCalendarDayKey(new Date(wd));
-    return wdKey === dayKey;
-  });
+  const guardDoc = await Guard.findById(guardProfileId).select("weekOffDays").lean();
+  if (!guardDoc) return false;
+  return isWeekOffOnDate(guardDoc.weekOffDays, date, timeZone);
 }
 
-/** Resolves User id → Guard profile, then weekoff plan. */
+/** Resolves User id → Guard profile weekOffDays. */
 export async function isGuardUserWeekoffOnDate(
   guardUserId: mongoose.Types.ObjectId | mongoose.Schema.Types.ObjectId | string,
   date: Date,
@@ -122,8 +41,21 @@ export async function isGuardUserWeekoffOnDate(
     typeof guardUserId === "string"
       ? new mongoose.Types.ObjectId(guardUserId)
       : new mongoose.Types.ObjectId(String(guardUserId));
-  const guardDoc = await Guard.findOne({ user: userObjectId }, { _id: 1 })
-    .lean();
-  if (!guardDoc?._id) return false;
-  return isGuardProfileWeekoffOnDate(guardDoc._id, date, timeZone);
+  const guardDoc = await Guard.findOne({ user: userObjectId }, { weekOffDays: 1 }).lean();
+  if (!guardDoc) return false;
+  return isWeekOffOnDate(guardDoc.weekOffDays, date, timeZone);
+}
+
+/** MongoDB $dayOfWeek is 1=Sun…7=Sat; guard.weekOffDays uses 0=Sun…6=Sat. */
+export function buildIsWeekOffDateFromGuardStage(timeZone: string): PipelineStage {
+  return {
+    $addFields: {
+      isWeekoffDate: {
+        $in: [
+          { $subtract: [{ $dayOfWeek: { date: "$date", timezone: timeZone } }, 1] },
+          { $ifNull: ["$guardUser.weekOffDays", []] },
+        ],
+      },
+    },
+  };
 }
