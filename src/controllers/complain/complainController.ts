@@ -19,7 +19,9 @@ import {
 import { Document, UserDocumentType } from "../../models/documentModel";
 import mongoose from "mongoose";
 import uploadHelper from "../../utils/helper/uploadHelper";
-import { getCompanyId } from "../../utils/helper/userHelper";
+import { getCompanyAttendanceTimezone, getCompanyId } from "../../utils/helper/userHelper";
+import moment from "moment-timezone";
+import { resolveAttendanceZone } from "../../utils/helper/attendanceDateHelper";
 import { User } from "../../models/userModel";
 import {
     sendComplainNotification,
@@ -71,6 +73,8 @@ const buildComplainListMatch = async (req: Request) => {
     const complainTypeParam = req.query.complainType as string;
     const siteId = req.query.siteId as string;
     const search = (req.query.search as string)?.trim();
+    const fromDate = (req.query.fromDate as string)?.trim();
+    const toDate = (req.query.toDate as string)?.trim();
 
     const matchStage: Record<string, unknown> = { isDeleted: 0 };
     const andConditions: Record<string, unknown>[] = [];
@@ -144,6 +148,25 @@ const buildComplainListMatch = async (req: Request) => {
 
     if (siteId && mongoose.Types.ObjectId.isValid(siteId)) {
         matchStage.userId = new mongoose.Types.ObjectId(siteId);
+    }
+
+    if (fromDate || toDate) {
+        let zone = "UTC";
+        if (userType !== UserType.ADMIN && userType !== UserType.SUB_ADMIN) {
+            const companyId = await getCompanyId(req);
+            if (companyId) {
+                const companyTz = await getCompanyAttendanceTimezone(String(companyId));
+                zone = resolveAttendanceZone(companyTz);
+            }
+        }
+        const createdAtFilter: Record<string, Date> = {};
+        if (fromDate) {
+            createdAtFilter.$gte = moment.tz(fromDate, "YYYY-MM-DD", zone).startOf("day").toDate();
+        }
+        if (toDate) {
+            createdAtFilter.$lte = moment.tz(toDate, "YYYY-MM-DD", zone).endOf("day").toDate();
+        }
+        matchStage.createdAt = createdAtFilter;
     }
 
     if (andConditions.length) {

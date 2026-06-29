@@ -10,7 +10,8 @@ import {
 } from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
 import { MessageType, NotificationType, SupportTicketAssignType, SupportTicketReviewStatus, SupportTicketStatus, UserType } from "../../utils/enum";
-import { getCompanyId } from "../../utils/helper/userHelper";
+import { getCompanyAttendanceTimezone, getCompanyId } from "../../utils/helper/userHelper";
+import { resolveAttendanceZone } from "../../utils/helper/attendanceDateHelper";
 import mongoose, { PipelineStage } from "mongoose";
 import { throwError } from "../../utils/handler/errorHandler";
 import { Scheduling } from "../../models/schedulingModel";
@@ -41,93 +42,102 @@ import {
 import { SupportTicketHistoryAction } from "../../utils/enum";
 
 async function createTicket(req: Request, res: Response) {
-    const companyId = await getCompanyId(req);
-    const { subject, message, mediaMessage, msgType, assignToRoleId } = req.body;
-    const { userType, _id: userId } = req.user as UserPayload;
-    let ticketNo = new Date().getTime();
+    try {
+        const companyId = await getCompanyId(req);
+        const { subject, message, mediaMessage, msgType, assignToRoleId } = req.body;
+        const { userType, _id: userId } = req.user as UserPayload;
+        let ticketNo = new Date().getTime();
 
-    const ticketPayload: Record<string, unknown> = {
-        userId,
-        userType,
-        subject,
-        message,
-        mediaMessage,
-        ticketNo,
-        msgType,
-    };
+        const ticketPayload: Record<string, unknown> = {
+            userId,
+            userType,
+            subject,
+            message,
+            mediaMessage,
+            ticketNo,
+            msgType,
+        };
 
-    if (isGuardOrSiteTicket(userType)) {
-        if (!assignToRoleId || !mongoose.Types.ObjectId.isValid(assignToRoleId)) {
-            return throwError("support.assigned_role_required", StatusCodes.BAD_REQUEST);
+        if (isGuardOrSiteTicket(userType)) {
+            if (!assignToRoleId || !mongoose.Types.ObjectId.isValid(assignToRoleId)) {
+                return throwError("support.assigned_role_required", StatusCodes.BAD_REQUEST);
+            }
+
+            const role = await validateCompanyRole(assignToRoleId, companyId.toString());
+            if (!role) {
+                return throwError("support.invalid_assigned_role", StatusCodes.BAD_REQUEST);
+            }
+
+            ticketPayload.assignToRoleId = assignToRoleId;
         }
 
-        const role = await validateCompanyRole(assignToRoleId, companyId.toString());
-        if (!role) {
-            return throwError("support.invalid_assigned_role", StatusCodes.BAD_REQUEST);
+        if (userType === UserType.GUARD) {
+            const defaultSite = await getActiveSiteForGuard(userId.toString());
+            if (defaultSite?._id) {
+                ticketPayload.defaultSiteId = defaultSite._id;
+            }
         }
 
-        ticketPayload.assignToRoleId = assignToRoleId;
-    }
-
-    if (userType === UserType.GUARD) {
-        const defaultSite = await getActiveSiteForGuard(userId.toString());
-        if (defaultSite?._id) {
-            ticketPayload.defaultSiteId = defaultSite._id;
-        }
-    }
-
-    const ticketData = await SupportTicket.create(ticketPayload);
-    const chatData = await SupportChat.create({
-        ticketId: ticketData?._id,
-        senderId: userId,
-        message,
-        mediaMessage,
-        msgType,
-    });
-
-    if (isGuardOrSiteTicket(userType)) {
-        await addSupportTicketHistoryLog({
-            ticketId: ticketData._id,
-            actionBy: { user: userId, userType },
-            fromStatus: null,
-            toStatus: SupportTicketReviewStatus.PENDING_REVIEW,
-            action: SupportTicketHistoryAction.TICKET_CREATED,
+        const ticketData = await SupportTicket.create(ticketPayload);
+        const chatData = await SupportChat.create({
+            ticketId: ticketData?._id,
+            senderId: userId,
+            message,
+            mediaMessage,
+            msgType,
         });
-    }
 
-    // On ticket creation: notify only the company (for Guard/Site tickets).
-    // Assigned person receives notification after company approves the ticket.
-    if (isGuardOrSiteTicket(userType)) {
-        const companyUser = await User.findOne({ _id: companyId, isActive: 1, isDeleted: 0 }, "_id");
-        if (companyUser) {
-            await sendNotification({
-                senderId: userId,
-                recipientId: companyUser._id.toString(),
-                notificationType: NotificationType.SUPPORT_TICKET_CREATED,
-                ticketId: ticketData._id.toString(),
+        if (isGuardOrSiteTicket(userType)) {
+            await addSupportTicketHistoryLog({
+                ticketId: ticketData._id,
+                actionBy: { user: userId, userType },
+                fromStatus: null,
+                toStatus: SupportTicketReviewStatus.PENDING_REVIEW,
+                action: SupportTicketHistoryAction.TICKET_CREATED,
             });
         }
-    } else {
-        // For Company/Supervisor tickets: notify admin/sub-admins as before
-        const recipients = await getSupportNotificationRecipients(userType, companyId.toString());
-        await Promise.all(
-            recipients.map((rec) =>
-                sendNotification({
+
+        // On ticket creation: notify only the company (for Guard/Site tickets).
+        // Assigned person receives notification after company approves the ticket.
+        if (isGuardOrSiteTicket(userType)) {
+            const companyUser = await User.findOne({ _id: companyId, isActive: 1, isDeleted: 0 }, "_id");
+            if (companyUser) {
+                await sendNotification({
                     senderId: userId,
-                    recipientId: rec.id,
+                    recipientId: companyUser._id.toString(),
                     notificationType: NotificationType.SUPPORT_TICKET_CREATED,
                     ticketId: ticketData._id.toString(),
-                })
-            )
+                });
+            }
+        } else {
+            // For Company/Supervisor tickets: notify admin/sub-admins as before
+            const recipients = await getSupportNotificationRecipients(userType, companyId.toString());
+            await Promise.all(
+                recipients.map((rec) =>
+                    sendNotification({
+                        senderId: userId,
+                        recipientId: rec.id,
+                        notificationType: NotificationType.SUPPORT_TICKET_CREATED,
+                        ticketId: ticketData._id.toString(),
+                    })
+                )
+            );
+        }
+
+        return await prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            "support.Ticket_created_successfully"
+        );
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
         );
     }
-
-    return await prepareSuccessResponse(
-        StatusCodes.OK,
-        req,
-        res,
-        "support.Ticket_created_successfully"
-    );
 }
 
 async function buildTicketSearchQuery(req: Request, userType: UserType, userId: string) {
@@ -236,6 +246,27 @@ async function listOfTicket(req: Request, res: Response) {
         const reviewStatusFilter = req.query.reviewStatus as string;
         if (reviewStatusFilter !== undefined && reviewStatusFilter !== "") {
             searchQuery.reviewStatus = +reviewStatusFilter;
+        }
+
+        const fromDate = (req.query.fromDate as string)?.trim();
+        const toDate = (req.query.toDate as string)?.trim();
+        if (fromDate || toDate) {
+            let zone = "UTC";
+            if (userType !== UserType.ADMIN && userType !== UserType.SUB_ADMIN) {
+                const companyId = await getCompanyId(req);
+                if (companyId) {
+                    const companyTz = await getCompanyAttendanceTimezone(String(companyId));
+                    zone = resolveAttendanceZone(companyTz);
+                }
+            }
+            const createdAtFilter: Record<string, Date> = {};
+            if (fromDate) {
+                createdAtFilter.$gte = moment.tz(fromDate, "YYYY-MM-DD", zone).startOf("day").toDate();
+            }
+            if (toDate) {
+                createdAtFilter.$lte = moment.tz(toDate, "YYYY-MM-DD", zone).endOf("day").toDate();
+            }
+            searchQuery.createdAt = createdAtFilter;
         }
 
         if (Object.keys(searchQuery).length === 0) {
