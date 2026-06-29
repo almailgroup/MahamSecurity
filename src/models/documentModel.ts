@@ -13,7 +13,6 @@ export interface IDocument extends MongooseDocument {
     leave: mongoose.Types.ObjectId;
     task: mongoose.Types.ObjectId;
     complain: mongoose.Types.ObjectId;
-    visitor: mongoose.Types.ObjectId;
     isDeleted: number;
 }
 
@@ -77,11 +76,6 @@ const documentSchema = new Schema<IDocument>(
         complain: {
             type: Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.ComplainModel,
-            required: false,
-        },
-        visitor: {
-            type: Schema.Types.ObjectId,
-            ref: AppStatic.modelConstants.VisitorModel,
             required: false,
         },
         isDeleted: {
