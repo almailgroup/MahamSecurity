@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useState, useRef, type FormEvent } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
-import { Loader, ChevronLeft } from "lucide-react";
+import { Loader } from "lucide-react";
 import { toast } from "react-toastify";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -291,13 +291,9 @@ export const NoteFormModal = ({
     return (
         <Dialog open={open} onOpenChange={close}>
             <DialogContent className="max-h-[100dvh] sm:max-h-[90vh] flex flex-col overflow-hidden p-0 sm:max-w-lg">
-                <div className="flex items-center justify-between px-4 py-4 bg-white dark:bg-background border-b shrink-0">
-                    <Button variant="ghost" size="icon-sm" onClick={close} className="-ml-1">
-                        <ChevronLeft size={20} />
-                    </Button>
-                    <span className="font-bold text-lg">{t(titleKey)}</span>
-                    <div className="w-8" />
-                </div>
+                <DialogHeader>
+                    <DialogTitle>{t(titleKey)}</DialogTitle>
+                </DialogHeader>
 
                 <div className="overflow-y-auto flex-1 px-4 pb-4 pt-3 custom-scrollbar">
                     <FormikProvider value={formik}>

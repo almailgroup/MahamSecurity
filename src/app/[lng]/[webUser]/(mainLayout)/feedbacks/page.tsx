@@ -17,7 +17,6 @@ export default function FeedbacksIndexPage() {
 
     useEffect(() => {
         if (!adminData) return;
-        // Redirect to first available feedbacks sub-page based on userType
         router.replace(`/${lng}/${webUser}/feedbacks/guard`);
     }, [adminData, router, lng, webUser]);
 

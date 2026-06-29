@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { LayoutGrid, LogOut, User } from "lucide-react";
+import { LayoutGrid, LogOut, User, MessageSquarePlus } from "lucide-react";
 import { toast } from "react-toastify";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/avatar";
@@ -21,12 +21,14 @@ import permissionProvider from "@/context/PermissionProvider";
 import Swal from "sweetalert2";
 import { useTranslation } from "@/i18n/client";
 import Image from "next/image";
-import { useContext } from "react";
+import { useContext, useState } from "react";
 import { SocketContext } from "@/context/SocketProvider";
 import FingerprintJS from "@fingerprintjs/fingerprintjs";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { UserType } from "@/actions/clientCommon";
 import { isRtlLanguage } from "@/i18n/settings";
+import GiveFeedbackModal, { FeedbackCreatedByType } from "@/modals/GiveFeedbackModal";
+import { addFeedback, type AddFeedbackPayload } from "@/actions/feedbackAction";
 
 type userMenuProps = {};
 
@@ -101,7 +103,20 @@ const UserMenu = ({ }: userMenuProps) => {
       permissions.includes("admin_changes_password") ||
       permissions.includes("smtp_view"));
 
+  // Give Feedback modal
+  const [openFeedback, setOpenFeedback] = useState(false);
+
+  const resolveFixedCreatedByType = (): number => {
+    if (adminData.userType === UserType.ADMIN) return FeedbackCreatedByType.ADMIN;
+    if (adminData.userType === UserType.SUB_ADMIN) return FeedbackCreatedByType.SUB_ADMIN;
+    if (adminData.userType === UserType.COMPANY) return FeedbackCreatedByType.COMPANY;
+    if (adminData.userType === UserType.SUPERVISOR) return FeedbackCreatedByType.SUPERVISOR;
+    if (adminData.userType === UserType.SITES) return FeedbackCreatedByType.SITE;
+    return FeedbackCreatedByType.ADMIN;
+  };
+
   return (
+    <>
     <DropdownMenu>
       <TooltipProvider disableHoverableContent>
         <Tooltip delayDuration={100}>
@@ -180,6 +195,13 @@ const UserMenu = ({ }: userMenuProps) => {
               </Link>
             </DropdownMenuItem>
           )}
+          <DropdownMenuItem
+            className="hover:cursor-pointer focus:bg-primary rtl:flex-row-reverse gap-2.5"
+            onClick={() => setOpenFeedback(true)}
+          >
+            <MessageSquarePlus className="w-4 h-4" />
+            {t("feedback.give_feedback") || "Give Feedback"}
+          </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuItem
           className="hover:cursor-pointer focus:bg-primary rtl:flex-row-reverse gap-2.5"
@@ -190,6 +212,22 @@ const UserMenu = ({ }: userMenuProps) => {
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+
+    <GiveFeedbackModal
+      open={openFeedback}
+      onClose={() => setOpenFeedback(false)}
+      t={t}
+      fixedCreatedByType={resolveFixedCreatedByType()}
+      onSubmit={async (payload: AddFeedbackPayload) => {
+        const res = await addFeedback(payload);
+        if (res?.status === 2) {
+          toast.error(res?.error?.message || "Failed to submit feedback.");
+        } else {
+          toast.success(t("feedback.submitted_successfully") || "Feedback submitted successfully!");
+        }
+      }}
+    />
+    </>
   );
 };
 

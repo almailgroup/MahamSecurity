@@ -9,7 +9,6 @@ import {
     CalendarDays,
     FileText,
     AlignLeft,
-    ChevronLeft,
     Plus,
     Mail,
     Phone,
@@ -19,7 +18,7 @@ import {
     Loader,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { DataTable } from "@/components/common/tables/DataTable";
 import Loading from "@/components/common/loader";
@@ -249,13 +248,9 @@ const NoteViewModal = ({
     return (
         <Dialog open={open} onOpenChange={close}>
             <DialogContent className="max-h-[100dvh] sm:max-h-[90vh] flex flex-col overflow-hidden p-0 sm:max-w-lg">
-                <div className="flex items-center justify-between px-4 py-4 bg-white dark:bg-background border-b shrink-0">
-                    <Button variant="ghost" size="icon-sm" onClick={close} className="-ml-1">
-                        <ChevronLeft size={20} />
-                    </Button>
-                    <span className="font-bold text-lg">{t("notes.note_details")}</span>
-                    <div className="w-8" />
-                </div>
+                <DialogHeader>
+                    <DialogTitle>{t("notes.note_details")}</DialogTitle>
+                </DialogHeader>
                 <div className="overflow-y-auto flex-1 px-4 pb-4 pt-3 custom-scrollbar">
                     <NoteViewDetails
                         note={note}

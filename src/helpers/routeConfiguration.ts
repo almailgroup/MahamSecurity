@@ -356,31 +356,6 @@ export const routeArray = [
       userType: [UserType.ADMIN, UserType.SUB_ADMIN],
    },
    {
-      routeName: "/feedbacks",
-      permissionName: [{ company: ["employee_list_feedbacks"] }],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
-   },
-   {
-      routeName: "/feedbacks/guard",
-      permissionName: [{ company: ["employee_list_feedbacks"] }],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
-   },
-   {
-      routeName: "/feedbacks/site",
-      permissionName: [{ company: ["employee_list_feedbacks"] }],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
-   },
-   {
-      routeName: "/feedbacks/company",
-      permissionName: [{ company: ["employee_list_feedbacks"] }],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
-   },
-   {
-      routeName: "/feedbacks/admin",
-      permissionName: [],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN],
-   },
-   {
       routeName: "/profile-update-requests",
       permissionName: [{ company: ["view_request_profile_list"] }],
       userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
@@ -419,5 +394,30 @@ export const routeArray = [
       routeName: "/incident-reports/guard",
       permissionName: [{ company: ["incident_report_list"] }],
       userType: [UserType.COMPANY, UserType.SUPERVISOR],
-   }
+   },
+   {
+      routeName: "/feedbacks",
+      permissionName: [],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN],
+   },
+   {
+      routeName: "/feedbacks/guard",
+      permissionName: [],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN],
+   },
+   {
+      routeName: "/feedbacks/site",
+      permissionName: [],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN],
+   },
+   {
+      routeName: "/feedbacks/company",
+      permissionName: [],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN],
+   },
+   {
+      routeName: "/feedbacks/admin",
+      permissionName: [],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN],
+   },
 ];

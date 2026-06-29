@@ -9,29 +9,21 @@ import {
     CalendarDays,
     FileText,
     AlignLeft,
-    ChevronLeft,
-    Plus,
     Mail,
     Phone,
     Paperclip,
-    Pencil,
-    Trash2,
-    Loader,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { DataTable } from "@/components/common/tables/DataTable";
 import Loading from "@/components/common/loader";
-import { getFeedbacksApi, deleteFeedbackApi } from "@/actions/authAction";
+import { getFeedbacksApi } from "@/actions/feedbackAction";
 import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { handleApiError } from "@/lib/validation";
-import { toast } from "react-toastify";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
-import { FeedbackFormModal } from "./FeedbackFormModal";
-import Swal from "sweetalert2";
 import { IncidentReportViewAttachments } from "@/components/common/incident-report/incidentReportDocuments";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -45,20 +37,19 @@ type FeedbackUser = {
 
 type FeedbackItem = {
     _id: string;
-    title: string;
+    topic?: number;
+    rating?: number;
     description: string;
     date?: string;
     createdAt?: string;
     updatedAt?: string;
     userType?: number;
     userId?: FeedbackUser;
-    // flat name fields from API response
+    createdBy?: FeedbackUser;
     adminName?: string | null;
     guardName?: string | null;
     siteName?: string | null;
     companyName?: string | null;
-    adminId?: any;
-    guardId?: any;
     document?: Array<{
         _id?: string;
         name: string;
@@ -70,53 +61,40 @@ type FeedbackItem = {
     }>;
 };
 
-const resolveFeedbackCreatedAt = (feedback: FeedbackItem): string =>
-    feedback.createdAt || feedback.date || feedback.updatedAt || "";
+const resolveFeedbackCreatedAt = (fb: FeedbackItem): string =>
+    fb.createdAt || fb.date || fb.updatedAt || "";
 
-/** Returns the best display name from the feedback response */
-const resolveFeedbackName = (feedback: FeedbackItem): string =>
-    feedback.userId?.name ||
-    feedback.adminName ||
-    feedback.guardName ||
-    feedback.siteName ||
-    feedback.companyName ||
-    "-";
-
-/** Returns the correct name based on feedbackApiUserType */
-const resolveFeedbackNameByType = (feedback: FeedbackItem, feedbackApiUserType: number): string => {
-    if (feedbackApiUserType === UserType.ADMIN || feedbackApiUserType === UserType.SUB_ADMIN) {
-        return feedback.adminName || feedback.userId?.name || "-";
-    }
-    if (feedbackApiUserType === UserType.GUARD || feedbackApiUserType === UserType.PATROLLING || feedbackApiUserType === UserType.MAINTENANCE) {
-        return feedback.guardName || feedback.userId?.name || "-";
-    }
-    if (feedbackApiUserType === UserType.SITES) {
-        return feedback.siteName || feedback.userId?.name || "-";
-    }
-    if (feedbackApiUserType === UserType.COMPANY || feedbackApiUserType === UserType.SUPERVISOR) {
-        return feedback.companyName || feedback.userId?.name || "-";
-    }
-    return resolveFeedbackName(feedback);
+const resolveFeedbackNameByType = (fb: FeedbackItem, feedbackApiUserType: number): string => {
+    const nameFromUser = fb.createdBy?.name || fb.userId?.name || "-";
+    if (feedbackApiUserType === UserType.GUARD) return fb.guardName || nameFromUser;
+    if (feedbackApiUserType === UserType.SITES) return fb.siteName || nameFromUser;
+    if (feedbackApiUserType === UserType.COMPANY) return fb.companyName || nameFromUser;
+    return nameFromUser;
 };
 
-/** Returns the correct column header label based on feedbackApiUserType */
+const resolveFeedbackTopic = (topic: number | undefined, t: any): string => {
+    switch (topic) {
+        case 1:
+            return t("feedback.topic_feature") || "Feature";
+        case 2:
+            return t("feedback.topic_suggestion") || "Suggestion";
+        case 3:
+            return t("feedback.topic_bug") || "Bug";
+        case 4:
+            return t("feedback.topic_other") || "Other";
+        default:
+            return "-";
+    }
+};
+
 const resolveFeedbackNameLabel = (feedbackApiUserType: number, t: (key: string) => string): string => {
-    if (feedbackApiUserType === UserType.ADMIN || feedbackApiUserType === UserType.SUB_ADMIN) {
-        return t("feedback.admin_name");
-    }
-    if (feedbackApiUserType === UserType.GUARD || feedbackApiUserType === UserType.PATROLLING || feedbackApiUserType === UserType.MAINTENANCE) {
-        return t("feedback.guard_name");
-    }
-    if (feedbackApiUserType === UserType.SITES) {
-        return t("feedback.site_name");
-    }
-    if (feedbackApiUserType === UserType.COMPANY || feedbackApiUserType === UserType.SUPERVISOR) {
-        return t("feedback.company_name");
-    }
-    return t("feedback.employee_name");
+    if (feedbackApiUserType === UserType.GUARD) return t("notes.guard_name") || "Guard Name";
+    if (feedbackApiUserType === UserType.SITES) return t("notes.site_name") || "Site Name";
+    if (feedbackApiUserType === UserType.COMPANY) return t("notes.company_name") || "Company Name";
+    return t("notes.employee_name");
 };
 
-// ─── View Details ─────────────────────────────────────────────────────────────
+// ─── Detail Row ───────────────────────────────────────────────────────────────
 
 const FeedbackDetailRow = ({
     icon,
@@ -138,6 +116,8 @@ const FeedbackDetailRow = ({
     </div>
 );
 
+// ─── View Details ─────────────────────────────────────────────────────────────
+
 const FeedbackViewDetails = ({
     feedback,
     t,
@@ -152,60 +132,58 @@ const FeedbackViewDetails = ({
     const createdAt = resolveFeedbackCreatedAt(feedback);
     const resolvedName = resolveFeedbackNameByType(feedback, feedbackApiUserType);
     const nameLabel = resolveFeedbackNameLabel(feedbackApiUserType, t);
-    const showName = resolvedName !== "-";
-
-    const hasEmail = Boolean(feedback.userId?.email);
-    const hasMobile = Boolean(feedback.userId?.mobile);
+    const resolvedUser = feedback.createdBy || feedback.userId;
 
     return (
         <div className="bg-white dark:bg-card border border-border rounded-xl p-4">
             <div className="space-y-4">
-                {showName && (
+                {resolvedName !== "-" && (
                     <FeedbackDetailRow
                         icon={<User className="w-4 h-4 text-slate-500 dark:text-slate-400" />}
                         label={nameLabel}
                         value={resolvedName}
                     />
                 )}
-
-                {showName && hasEmail && (
+                {resolvedUser?.email && (
                     <FeedbackDetailRow
                         icon={<Mail className="w-4 h-4 text-slate-500 dark:text-slate-400" />}
-                        label={t("feedback.email") || "Email"}
-                        value={feedback.userId?.email ?? "-"}
+                        label={t("notes.email") || "Email"}
+                        value={resolvedUser.email}
                     />
                 )}
-
-                {showName && hasMobile && (
+                {resolvedUser?.mobile && (
                     <FeedbackDetailRow
                         icon={<Phone className="w-4 h-4 text-slate-500 dark:text-slate-400" />}
-                        label={t("feedback.mobile") || "Mobile"}
-                        value={feedback.userId?.mobile ?? "-"}
+                        label={t("notes.mobile") || "Mobile"}
+                        value={resolvedUser.mobile}
                     />
                 )}
-
                 <FeedbackDetailRow
                     icon={<FileText className="w-4 h-4 text-slate-500 dark:text-slate-400" />}
-                    label={t("feedback.title")}
-                    value={feedback.title?.trim() ? feedback.title : "-"}
+                    label={t("feedback.topic") || "Topic"}
+                    value={resolveFeedbackTopic(feedback.topic, t)}
                 />
-
+                {feedback.rating && (
+                    <FeedbackDetailRow
+                        icon={<span className="text-base">{ { 1: "😢", 2: "😞", 3: "😐", 4: "😊", 5: "😄" }[feedback.rating] }</span>}
+                        label={t("feedback.rating") || "Rating"}
+                        value={{ 1: "Very Sad", 2: "Sad", 3: "Neutral", 4: "Happy", 5: "Very Happy" }[feedback.rating] || "-"}
+                    />
+                )}
                 <FeedbackDetailRow
                     icon={<AlignLeft className="w-4 h-4 text-slate-500 dark:text-slate-400" />}
                     label={t("feedback.description")}
                     value={feedback.description?.trim() ? feedback.description : "-"}
                 />
-
                 <FeedbackDetailRow
                     icon={<CalendarDays className="w-4 h-4 text-slate-500 dark:text-slate-400" />}
-                    label={t("feedback.date_created")}
+                    label={t("notes.date_created")}
                     value={
                         createdAt
                             ? formatDateInTimezone(createdAt, companyTimezone, "DD MMM YYYY, hh:mm A")
                             : "-"
                     }
                 />
-
                 {feedback.document && feedback.document.length > 0 && (
                     <div className="flex items-start gap-3">
                         <span className="mt-0.5 flex-shrink-0 w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
@@ -249,13 +227,9 @@ const FeedbackViewModal = ({
     return (
         <Dialog open={open} onOpenChange={close}>
             <DialogContent className="max-h-[100dvh] sm:max-h-[90vh] flex flex-col overflow-hidden p-0 sm:max-w-lg">
-                <div className="flex items-center justify-between px-4 py-4 bg-white dark:bg-background border-b shrink-0">
-                    <Button variant="ghost" size="icon-sm" onClick={close} className="-ml-1">
-                        <ChevronLeft size={20} />
-                    </Button>
-                    <span className="font-bold text-lg">{t("feedback.feedback_details")}</span>
-                    <div className="w-8" />
-                </div>
+                <DialogHeader>
+                    <DialogTitle>{t("feedback.feedback_details")}</DialogTitle>
+                </DialogHeader>
                 <div className="overflow-y-auto flex-1 px-4 pb-4 pt-3 custom-scrollbar">
                     <FeedbackViewDetails
                         feedback={feedback}
@@ -269,29 +243,9 @@ const FeedbackViewModal = ({
     );
 };
 
-// ─── Main Component ────────────────────────────────────────────────────────────
+// ─── Main Component ───────────────────────────────────────────────────────────
 
-const getAddButtonLabelKey = (feedbackApiUserType: number): string => {
-    if (feedbackApiUserType === UserType.SITES) return "feedback.add_site_feedback";
-    if (feedbackApiUserType === UserType.COMPANY) return "feedback.add_company_feedback";
-    if (feedbackApiUserType === UserType.ADMIN) return "feedback.add_admin_feedback";
-    return "feedback.add_feedback";
-};
-
-const canAddFeedbackForList = (userType: number | undefined, feedbackApiUserType: number): boolean => {
-    if (feedbackApiUserType === UserType.ADMIN) {
-        return userType === UserType.ADMIN || userType === UserType.SUB_ADMIN;
-    }
-    if (feedbackApiUserType === UserType.SITES) {
-        return userType === UserType.SITES;
-    }
-    if (feedbackApiUserType === UserType.COMPANY) {
-        return userType === UserType.COMPANY || userType === UserType.SUPERVISOR;
-    }
-    return false;
-};
-
-export default function FeedbacksList({
+export default function AdminFeedbackList({
     t,
     lng,
     feedbackApiUserType,
@@ -302,34 +256,18 @@ export default function FeedbacksList({
 }) {
     const useStore = useAuthStore();
     const { adminData } = useStore();
-    const isAuthReady = !!adminData;
     const companyTimezone = adminData?.attendanceTimezone ?? "";
 
     const [searchText, setSearchText] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [total, setTotal] = useState(0);
-
     const [viewFeedback, setViewFeedback] = useState<FeedbackItem | null>(null);
     const [openViewModal, setOpenViewModal] = useState(false);
-    const [openFeedbackModal, setOpenFeedbackModal] = useState(false);
-    const [editFeedback, setEditFeedback] = useState<FeedbackItem | null>(null);
 
-    const userId = adminData?._id || adminData?.id || "";
-    const canAddFeedback = canAddFeedbackForList(adminData?.userType, feedbackApiUserType);
-    const siteId =
-        feedbackApiUserType === UserType.SITES && adminData?.userType === UserType.SITES
-            ? userId
-            : undefined;
-    const companyId =
-        feedbackApiUserType === UserType.COMPANY &&
-            (adminData?.userType === UserType.COMPANY || adminData?.userType === UserType.SUPERVISOR)
-            ? adminData?.companyId || adminData?.company?._id || userId
-            : undefined;
-
-    const { data: listData, isFetching, isError, refetch } = useQuery(
+    const { data: listData, isFetching, isError } = useQuery(
         useMemo(
-            () => ["feedbacks-list", feedbackApiUserType, currentPage, limit, searchText],
+            () => ["admin-feedback-list", feedbackApiUserType, currentPage, limit, searchText],
             [feedbackApiUserType, currentPage, limit, searchText]
         ),
         async () => {
@@ -348,49 +286,11 @@ export default function FeedbacksList({
             return (response?.data as FeedbackItem[]) ?? [];
         },
         {
-            enabled: isAuthReady,
+            enabled: !!adminData,
             refetchOnWindowFocus: false,
             keepPreviousData: true,
         }
     );
-
-    const handleDeleteFeedback = async (feedback: FeedbackItem) => {
-        if (!feedback._id) return;
-
-        const deleteTitle = t("feedback.delete_title");
-        const deleteText = t("feedback.delete_confirm");
-
-        const confirmed = await Swal.fire({
-            title: deleteTitle,
-            text: deleteText,
-            icon: "warning",
-            showCancelButton: true,
-            confirmButtonColor: "#3085d6",
-            cancelButtonColor: "#d33",
-            confirmButtonText: t("common.yes"),
-            cancelButtonText: t("common.cancel"),
-            showLoaderOnConfirm: true,
-            preConfirm: async () => {
-                try {
-                    const res = await deleteFeedbackApi(feedback._id);
-                    if (res?.status === 2) {
-                        handleApiError(res);
-                        return false;
-                    }
-                    toast.success(t("feedback.delete_success"));
-                    return true;
-                } catch (error: any) {
-                    toast.error(error?.message || t("common.failedToDelete") || t("common.error"));
-                    return false;
-                }
-            },
-            allowOutsideClick: () => !Swal.isLoading(),
-        });
-
-        if (confirmed.isConfirmed) {
-            refetch();
-        }
-    };
 
     const columns: ColumnDef<FeedbackItem>[] = [
         {
@@ -401,17 +301,28 @@ export default function FeedbacksList({
             ),
         },
         {
-            accessorKey: "userId.name",
+            accessorKey: "name",
             header: resolveFeedbackNameLabel(feedbackApiUserType, t),
-            cell: ({ row }: any) => <div>{resolveFeedbackNameByType(row.original, feedbackApiUserType)}</div>,
+            cell: ({ row }: any) => (
+                <div>{resolveFeedbackNameByType(row.original, feedbackApiUserType)}</div>
+            ),
         },
         {
-            accessorKey: "title",
-            header: t("feedback.title"),
+            accessorKey: "topic",
+            header: t("feedback.topic") || "Topic",
             cell: ({ row }: any) => {
-                const value = row.original.title || "-";
-                const truncated = value.length > 30 ? `${value.slice(0, 30)}...` : value;
-                return <div title={value}>{truncated}</div>;
+                const value = resolveFeedbackTopic(row.original.topic, t);
+                return <div>{value}</div>;
+            },
+        },
+        {
+            accessorKey: "rating",
+            header: t("feedback.rating") || "Rating",
+            cell: ({ row }: any) => {
+                const rating = row.original.rating;
+                if (!rating) return <div>-</div>;
+                const emojis: Record<number, string> = { 1: "😢", 2: "😞", 3: "😐", 4: "😊", 5: "😄" };
+                return <div className="text-xl">{emojis[rating] || "-"}</div>;
             },
         },
         {
@@ -425,10 +336,12 @@ export default function FeedbacksList({
         },
         {
             accessorKey: "createdAt",
-            header: t("feedback.created_at"),
+            header: t("notes.created_at"),
             cell: ({ row }: any) => {
                 const value = resolveFeedbackCreatedAt(row.original);
-                return value ? formatDateInTimezone(value, companyTimezone, "DD MMM YYYY, hh:mm A") : "-";
+                return value
+                    ? formatDateInTimezone(value, companyTimezone, "DD MMM YYYY, hh:mm A")
+                    : "-";
             },
         },
         {
@@ -454,43 +367,6 @@ export default function FeedbacksList({
                                 <p>{t("general_module.view")}</p>
                             </TooltipContent>
                         </Tooltip>
-
-                        {canAddFeedback && (
-                            <>
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <Button
-                                            size="icon-sm"
-                                            variant="lightSecondary"
-                                            onClick={() => {
-                                                setEditFeedback(row.original);
-                                                setOpenFeedbackModal(true);
-                                            }}
-                                        >
-                                            <Pencil size={16} />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>{t("general_module.edit")}</p>
-                                    </TooltipContent>
-                                </Tooltip>
-
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <Button
-                                            size="icon-sm"
-                                            variant="lightSecondary"
-                                            onClick={() => void handleDeleteFeedback(row.original)}
-                                        >
-                                            <Trash2 size={16} className="text-red-500" />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>{t("general_module.delete")}</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                            </>
-                        )}
                     </div>
                 </TooltipProvider>
             ),
@@ -505,7 +381,7 @@ export default function FeedbacksList({
                 <DataTable
                     columns={columns}
                     data={listData || []}
-                    searchKey="title"
+                    searchKey="description"
                     searchPlaceholder={t("feedback.search_feedbacks")}
                     onSearch={(val) => {
                         setSearchText(val);
@@ -529,42 +405,8 @@ export default function FeedbacksList({
                             {isError ? t("feedback.load_failed") : t("feedback.no_feedbacks_found")}
                         </div>
                     }
-                    headerActions={
-                        canAddFeedback ? (
-                            <Button type="button" onClick={() => {
-                                setEditFeedback(null);
-                                setOpenFeedbackModal(true);
-                            }}>
-                                <Plus className="mr-2 h-4 w-4" />
-                                {t(getAddButtonLabelKey(feedbackApiUserType))}
-                            </Button>
-                        ) : undefined
-                    }
                 />
             )}
-
-            {canAddFeedback && openFeedbackModal && (
-                <FeedbackFormModal
-                    open={openFeedbackModal}
-                    close={() => {
-                        setOpenFeedbackModal(false);
-                        setEditFeedback(null);
-                    }}
-                    feedbackApiUserType={feedbackApiUserType}
-                    siteId={siteId}
-                    companyId={companyId}
-                    userId={userId}
-                    userType={adminData?.userType}
-                    t={t}
-                    editFeedback={editFeedback}
-                    onSuccess={() => {
-                        setOpenFeedbackModal(false);
-                        setEditFeedback(null);
-                        refetch();
-                    }}
-                />
-            )}
-
 
             <FeedbackViewModal
                 open={openViewModal}

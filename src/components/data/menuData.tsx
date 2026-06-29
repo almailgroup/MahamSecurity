@@ -96,11 +96,6 @@ export function useMenuList(pathname: string): Group[] {
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("employee_list_notes"));
   const adminNotesList =
     [UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData.userType);
-  const cmpFeedbacksList =
-    [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("employee_list_feedbacks"));
-  const adminFeedbacksList =
-    [UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData.userType);
   const cmpEmployeeAvailabilityList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("employee_availability_list"));
@@ -193,7 +188,7 @@ export function useMenuList(pathname: string): Group[] {
               href: `${webUser}/company`,
               label: t("company_module.company"),
               active:
-                pathname.includes("company") ||
+                (pathname.includes("company") && !pathname.includes("feedbacks")) ||
                 pathname.includes("guard/list") ||
                 pathname.includes("site/list") ||
                 pathname.includes("guard/view") ||
@@ -340,7 +335,7 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
-    ...(adminFeedbacksList
+    ...(adminNotesList
       ? [
         {
           groupLabel: "",
@@ -351,6 +346,11 @@ export function useMenuList(pathname: string): Group[] {
               active: pathname.includes("feedbacks"),
               icon: <MessageSquare className="size-5" />,
               submenus: [
+                {
+                  href: `/${lng}/${webUser}/feedbacks/admin`,
+                  label: t("feedback.admin_feedback") || "Admin Feedback",
+                  active: pathname.includes("feedbacks/admin"),
+                },
                 {
                   href: `/${lng}/${webUser}/feedbacks/guard`,
                   label: t("feedback.guard_feedback"),
@@ -365,11 +365,6 @@ export function useMenuList(pathname: string): Group[] {
                   href: `/${lng}/${webUser}/feedbacks/company`,
                   label: t("feedback.company_feedback"),
                   active: pathname.includes("feedbacks/company"),
-                },
-                {
-                  href: `/${lng}/${webUser}/feedbacks/admin`,
-                  label: t("feedback.admin_feedback"),
-                  active: pathname.includes("feedbacks/admin"),
                 },
               ],
             },
@@ -670,45 +665,6 @@ export function useMenuList(pathname: string): Group[] {
         },
       ]
       : []),
-
-    ...(cmpFeedbacksList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: "",
-              label: t("feedback.feedbacks_list") || "Feedbacks",
-              active: pathname.includes("feedbacks"),
-              icon: <MessageSquare className="size-5" />,
-              submenus: [
-                {
-                  href: `/${lng}/${webUser}/feedbacks/guard`,
-                  label: t("feedback.guard_feedback"),
-                  active: pathname.includes("feedbacks/guard"),
-                },
-                {
-                  href: `/${lng}/${webUser}/feedbacks/site`,
-                  label: t("feedback.site_feedback"),
-                  active: pathname.includes("feedbacks/site"),
-                },
-                ...([UserType.COMPANY].includes(adminData.userType) ||
-                  ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("employee_list_feedbacks"))
-                  ? [
-                    {
-                      href: `/${lng}/${webUser}/feedbacks/company`,
-                      label: t("feedback.company_feedback"),
-                      active: pathname.includes("feedbacks/company"),
-                    },
-                  ]
-                  : []),
-              ],
-            },
-          ],
-        },
-      ]
-      : []),
-
 
     ...(cmpIncidentReportList
       ? [
@@ -1224,29 +1180,6 @@ export function useMenuList(pathname: string): Group[] {
                   href: `/${lng}/${webUser}/guard-notes/site`,
                   label: t("notes.site_notes"),
                   active: pathname.includes("guard-notes/site"),
-                },
-              ],
-            },
-          ],
-        },
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: "",
-              label: t("feedback.feedbacks_list") || "Feedbacks",
-              active: pathname.includes("feedbacks"),
-              icon: <MessageSquare className="size-5" />,
-              submenus: [
-                {
-                  href: `/${lng}/${webUser}/feedbacks/guard`,
-                  label: t("feedback.guard_feedback"),
-                  active: pathname.includes("feedbacks/guard"),
-                },
-                {
-                  href: `/${lng}/${webUser}/feedbacks/site`,
-                  label: t("feedback.site_feedback"),
-                  active: pathname.includes("feedbacks/site"),
                 },
               ],
             },
