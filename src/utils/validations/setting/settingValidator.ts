@@ -40,6 +40,15 @@ export const settingValidator = (req: Request) =>
         supportTicketEscalationInterval: z.preprocess(toOptionalNumber, z.number().min(5, { message: req.t("setting.supportTicketEscalationInterval_min") }).max(10080, { message: req.t("setting.supportTicketEscalationInterval_max") }).optional()),
         complaintReminderMinutes: z.preprocess(toOptionalNumber, z.number().min(5, { message: req.t("setting.complaintReminderMinutes_min") }).max(10080, { message: req.t("setting.complaintReminderMinutes_max") }).optional()),
         complaintEscalationMinutes: z.preprocess(toOptionalNumber, z.number().min(5, { message: req.t("setting.complaintEscalationMinutes_min") }).max(10080, { message: req.t("setting.complaintEscalationMinutes_max") }).optional()),
+        leavePendingReminderIntervalMinutes: z.preprocess(
+            toOptionalNumber,
+            z
+                .number()
+                .int()
+                .min(1, { message: req.t("company.leave_reminder_interval_invalid") })
+                .max(10080, { message: req.t("setting.profileUpdateThreshold_max") })
+                .optional()
+        ),
         applyTo: z.union([z.literal(0), z.literal(1)]).optional(),
     }).refine(
         (data) => {

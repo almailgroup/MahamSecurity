@@ -190,7 +190,8 @@ export const leaveEditValidator = (req: Request) =>
 
 export const leaveCancelValidator = (req: Request) =>
   z.object({}).superRefine((_data, ctx) => {
-    const leaveId = req.params.leaveId; 
+    const leaveIdParam = req.params.leaveId;
+    const leaveId = Array.isArray(leaveIdParam) ? leaveIdParam[0] : leaveIdParam;
     if (!leaveId || !mongoose.Types.ObjectId.isValid(leaveId)) {
       ctx.addIssue({
         path: ["leaveId"],

@@ -2,7 +2,7 @@ import cron from "node-cron";
 import moment from "moment-timezone";
 import { Leave } from "../models/leaveModel";
 import { User } from "../models/userModel";
-import { Company } from "../models/companyModel";
+import { CompnaySetting } from "../models/SettingModel";
 import { LeaveApprovalStatus } from "../utils/enum";
 import { acquireLock, releaseLock } from "../utils/redisLock";
 import {
@@ -56,17 +56,17 @@ export const processLeavePendingReminders = async () => {
         const companyUserIds = [
             ...new Set(guards.map((guard) => String(guard.companyId)).filter(Boolean)),
         ];
-        const companyProfiles = await Company.find({
-            company: { $in: companyUserIds },
+        const companySettings = await CompnaySetting.find({
+            companyId: { $in: companyUserIds },
             isDeleted: 0,
         })
-            .select("company leavePendingReminderIntervalMinutes")
+            .select("companyId leavePendingReminderIntervalMinutes")
             .lean();
 
         const intervalByCompanyUserId = new Map<string, number>(
-            companyProfiles.map((profile) => [
-                String(profile.company),
-                profile.leavePendingReminderIntervalMinutes ?? 1440,
+            companySettings.map((setting) => [
+                String(setting.companyId),
+                setting.leavePendingReminderIntervalMinutes ?? 1440,
             ])
         );
 
