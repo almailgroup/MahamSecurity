@@ -13,7 +13,7 @@ import {
     TableTruncatedCell,
 } from "@/components/common/tables/TableTruncatedCell";
 import { Badge } from "@/components/ui/badge";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import moment from "moment";
@@ -28,7 +28,11 @@ const CompanySupportTicket = ({ t, lng }: { t: (key: string) => string; lng: str
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [total, setTotal] = useState(0);
-    const [filterOption, setFilterOption] = useState("");
+    const searchParams = useSearchParams() as { get: (key: string) => string | null };
+    const statusFromUrl = searchParams?.get("status")?.trim() ?? "";
+    const [filterOption, setFilterOption] = useState(
+        statusFromUrl === "0" || statusFromUrl === "1" || statusFromUrl === "2" ? statusFromUrl : ""
+    );
     const [userOption, setUserOption] = useState("");
     const router = useRouter();
     const useStore = useAuthStore();
