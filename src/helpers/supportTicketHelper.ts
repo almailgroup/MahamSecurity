@@ -1,7 +1,14 @@
 import type { TicketDetailsPayload } from "@/actions/supportTicketAction";
 
 const POST_APPROVAL_REVIEW_STATUSES = [1, 2]; // APPROVED, ESCALATED
-const PENDING_REVIEW_STATUS = 0;
+export const PENDING_REVIEW_STATUS = 0;
+
+export const canShowSupportTicketChat = (ticket: TicketDetailsPayload | null | undefined) => {
+    if (!ticket) return false;
+    const reviewStatus = ticket.reviewStatus;
+    if (reviewStatus === undefined || reviewStatus === null) return true;
+    return reviewStatus !== PENDING_REVIEW_STATUS;
+};
 
 export const REVIEW_STATUS_LABELS: Record<number, string> = {
     0: "pending_review",

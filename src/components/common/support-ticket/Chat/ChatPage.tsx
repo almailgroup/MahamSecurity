@@ -1076,7 +1076,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                                                 />
                                                                             ) : (
                                                                                 <div className="w-full h-full flex items-center justify-center bg-gray-800">
-                                                                                    <span className="text-white text-xs">Loading...</span>
+                                                                                    <span className="text-white text-xs">{t("common.loading")}</span>
                                                                                 </div>
                                                                             )}
                                                                             {/* Video play icon overlay */}

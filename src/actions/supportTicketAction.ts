@@ -146,6 +146,8 @@ interface TicketListPayload {
     userType?: string;
     search?: string;
     reviewStatus?: string;
+    fromDate?: string;
+    toDate?: string;
 }
 
 export async function supportTicketList(params: TicketListPayload) {

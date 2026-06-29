@@ -16,12 +16,14 @@ import { Badge } from "@/components/ui/badge";
 import { useRouter } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import moment from "moment";
 import { supportTicketList, TicketDetailsPayload } from "@/actions/supportTicketAction";
 import permissionProvider from "@/context/PermissionProvider";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { UserType } from "@/actions/clientCommon";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
+import DatePickerRange from "@/components/ui/DatePicker";
+import { canShowSupportTicketChat } from "@/helpers/supportTicketHelper";
 
 const CompanySupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const [searchText, setSearchText] = useState("");
@@ -30,9 +32,12 @@ const CompanySupportTicket = ({ t, lng }: { t: (key: string) => string; lng: str
     const [total, setTotal] = useState(0);
     const [filterOption, setFilterOption] = useState("");
     const [userOption, setUserOption] = useState("");
+    const [startDate, setStartDate] = useState<Date | null>(null);
+    const [endDate, setEndDate] = useState<Date | null>(null);
     const router = useRouter();
     const useStore = useAuthStore();
     const { adminData } = useStore();
+    const companyTimezone = adminData?.attendanceTimezone;
     const { permissions } = permissionProvider();
 
     const {
@@ -41,8 +46,8 @@ const CompanySupportTicket = ({ t, lng }: { t: (key: string) => string; lng: str
         refetch,
     } = useQuery(
         useMemo(
-            () => ["company-ticket-list", currentPage, limit, searchText, filterOption, userOption],
-            [currentPage, limit, searchText, filterOption, userOption]
+            () => ["company-ticket-list", currentPage, limit, searchText, filterOption, userOption, startDate, endDate],
+            [currentPage, limit, searchText, filterOption, userOption, startDate, endDate]
         ),
         async () => {
             const response = await supportTicketList({
@@ -51,6 +56,12 @@ const CompanySupportTicket = ({ t, lng }: { t: (key: string) => string; lng: str
                 limit: limit,
                 status: filterOption,
                 userType: userOption,
+                fromDate: startDate
+                    ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD")
+                    : undefined,
+                toDate: endDate
+                    ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD")
+                    : undefined,
             });
             if (response?.status == 2) {
                 handleApiError(response);
@@ -79,6 +90,16 @@ const CompanySupportTicket = ({ t, lng }: { t: (key: string) => string; lng: str
     const handleLimitChange = (newLimit: number) => {
         setLimit(newLimit);
         setCurrentPage(1); // Reset to first page when changing limit
+    };
+
+    const handleSetStartDate = (date: Date | null) => {
+        setStartDate(date);
+        setCurrentPage(1);
+    };
+
+    const handleSetEndDate = (date: Date | null) => {
+        setEndDate(date);
+        setCurrentPage(1);
     };
 
     const handleMessageData = (data: TicketDetailsPayload) => {
@@ -132,8 +153,8 @@ const CompanySupportTicket = ({ t, lng }: { t: (key: string) => string; lng: str
             accessorKey: "createdAt",
             header: t("ticket.created_at"),
             cell: ({ getValue }) => {
-                const value = getValue();
-                return value ? moment(value).format("DD-MM-YYYY") : "-";
+                const value = getValue() as string | undefined;
+                return formatDateInTimezone(value, companyTimezone);
             },
         },
     ];
@@ -149,6 +170,7 @@ const CompanySupportTicket = ({ t, lng }: { t: (key: string) => string; lng: str
                     return (
                         <TooltipProvider>
                             <div className="flex items-center gap-2">
+                                {canShowSupportTicketChat(row.original) && (
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <Button
@@ -163,6 +185,7 @@ const CompanySupportTicket = ({ t, lng }: { t: (key: string) => string; lng: str
                                         <p>{t("general_module.message")}</p>
                                     </TooltipContent>
                                 </Tooltip>
+                                )}
                             </div>
                         </TooltipProvider>
                     );
@@ -188,6 +211,17 @@ const CompanySupportTicket = ({ t, lng }: { t: (key: string) => string; lng: str
                 showPagination={true}
                 isLoading={isFetching}
                 loadingComponent={<Loading />}
+                headerDatePicker={
+                    <DatePickerRange
+                        className="!px-0 w-full"
+                        noMaxDate
+                        startDate={startDate}
+                        endDate={endDate}
+                        setStartDate={handleSetStartDate}
+                        setEndDate={handleSetEndDate}
+                        timezone={companyTimezone}
+                    />
+                }
                 headerFilters={
                     <>
                         <Select

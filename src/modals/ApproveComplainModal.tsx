@@ -110,6 +110,7 @@ const ApproveComplainModal: FC<Props> = ({
 
     const roles = useMemo(() => (rolesResponse ?? []) as ComplainRoleOption[], [rolesResponse]);
     const rolesLoaded = rolesResponse !== undefined;
+    const isInitialLoading = open && !rolesLoaded;
     const isSiteAssignment = isGuardComplain && Number(assignType) === ASSIGN_TYPE_SITE;
     const needsRole = isSiteComplain || (isGuardComplain && Number(assignType) === ASSIGN_TYPE_ROLE);
     const needsRoleUsers = open && !!assignToRoleId && !isSiteAssignment;
@@ -154,7 +155,9 @@ const ApproveComplainModal: FC<Props> = ({
 
     const hasNoUsersForRole = !!(
         needsRole &&
+        rolesLoaded &&
         selectedRoleId &&
+        roleUsersResponse !== undefined &&
         roleUsers.length === 0 &&
         !isFetchingUsers &&
         !isSelectedRoleInvalid &&
@@ -338,22 +341,10 @@ const ApproveComplainModal: FC<Props> = ({
     };
 
     const renderRoleSelect = () => {
-        const labelAssignToSpecificUsers =
-            t("ticket.assign_to_specific_users") !== "ticket.assign_to_specific_users"
-                ? t("ticket.assign_to_specific_users")
-                : "Assign to Specific Users";
-        const labelOptional =
-            t("common.optional") !== "common.optional" ? t("common.optional") : "Optional";
-        const labelLoading =
-            t("common.loading") !== "common.loading" ? t("common.loading") : "Loading...";
-        const placeholderSelectUsers =
-            t("ticket.select_specific_users_placeholder") !== "ticket.select_specific_users_placeholder"
-                ? t("ticket.select_specific_users_placeholder")
-                : "Select specific users...";
-        const labelMultiUserHint =
-            t("ticket.multi_user_assignment_hint") !== "ticket.multi_user_assignment_hint"
-                ? t("ticket.multi_user_assignment_hint")
-                : "Leave empty to assign to all users of this role.";
+        const labelAssignToSpecificUsers = t("ticket.assign_to_specific_users");
+        const labelOptional = t("common.optional");
+        const placeholderSelectUsers = t("ticket.select_specific_users_placeholder");
+        const labelMultiUserHint = t("ticket.multi_user_assignment_hint");
 
         return (
             <div className="space-y-4">
@@ -361,7 +352,9 @@ const ApproveComplainModal: FC<Props> = ({
                     <label className="block text-sm font-medium mb-2">
                         {t("ticket.assign_to_supervisor")} <span className="text-red-500">*</span>
                     </label>
-                    {roles.length > 0 ? (
+                    {!rolesLoaded ? (
+                        <Loader className="h-5 w-5 animate-spin text-muted-foreground" />
+                    ) : roles.length > 0 ? (
                         <>
                             <Select value={assignToRoleId} onValueChange={handleRoleChange}>
                                 <SelectTrigger>
@@ -373,12 +366,7 @@ const ApproveComplainModal: FC<Props> = ({
                                             <SelectItem key={role._id} value={role._id}>
                                                 {role.roleName}
                                                 {role.hasComplainPermission === false &&
-                                                    ` (${
-                                                        t("complain.no_complain_permission") !==
-                                                        "complain.no_complain_permission"
-                                                            ? t("complain.no_complain_permission")
-                                                            : "No complain permission"
-                                                    })`}
+                                                    ` (${t("complain.no_complain_permission")})`}
                                             </SelectItem>
                                         ))}
                                     </SelectGroup>
@@ -386,26 +374,18 @@ const ApproveComplainModal: FC<Props> = ({
                             </Select>
                             {isSelectedRoleInvalid && (
                                 <p className="text-red-500 text-xs mt-1">
-                                    {t("complain.role_no_complain_permission_warning") !==
-                                    "complain.role_no_complain_permission_warning"
-                                        ? t("complain.role_no_complain_permission_warning")
-                                        : "This role does not have complaint permissions."}
+                                    {t("complain.role_no_complain_permission_warning")}
                                 </p>
                             )}
                             {isCeoSelfReassign && (
                                 <p className="text-red-500 text-xs mt-1">
-                                    {t("complain.cannot_assign_to_ceo_again") !==
-                                    "complain.cannot_assign_to_ceo_again"
-                                        ? t("complain.cannot_assign_to_ceo_again")
-                                        : "Cannot assign the complaint to the CEO role again."}
+                                    {t("complain.cannot_assign_to_ceo_again")}
                                 </p>
                             )}
                         </>
                     ) : (
                         <div className="p-3 border border-red-500/25 bg-red-500/10 text-red-600 dark:text-red-400 rounded-md text-xs">
-                            {t("complain.no_roles_found") !== "complain.no_roles_found"
-                                ? t("complain.no_roles_found")
-                                : "No roles found. Please create a role in Role Settings first."}
+                            {t("complain.no_roles_found")}
                         </div>
                     )}
                 </div>
@@ -414,14 +394,8 @@ const ApproveComplainModal: FC<Props> = ({
                         <label className="block text-sm font-medium mb-2">
                             {labelAssignToSpecificUsers} ({labelOptional})
                         </label>
-                        {isFetchingUsers ? (
-                            <>
-                                <p className="text-xs text-muted-foreground flex items-center gap-1">
-                                    <Loader className="w-3 h-3 animate-spin" />
-                                    {labelLoading}
-                                </p>
-                                <p className="text-[10px] text-muted-foreground mt-1">{labelMultiUserHint}</p>
-                            </>
+                        {isFetchingUsers || roleUsersResponse === undefined ? (
+                            <Loader className="h-5 w-5 animate-spin text-muted-foreground" />
                         ) : roleUsers.length > 0 ? (
                             <>
                                 <MultiSelect
@@ -434,9 +408,7 @@ const ApproveComplainModal: FC<Props> = ({
                             </>
                         ) : (
                             <div className="p-3 border border-red-500/25 bg-red-500/10 text-red-600 dark:text-red-400 rounded-md text-xs mt-1">
-                                {t("ticket.no_users_for_role_warning") !== "ticket.no_users_for_role_warning"
-                                    ? t("ticket.no_users_for_role_warning")
-                                    : "No users found for this role. Please choose another role or add a user for this role."}
+                                {t("ticket.no_users_for_role_warning")}
                             </div>
                         )}
                     </div>
@@ -453,15 +425,17 @@ const ApproveComplainModal: FC<Props> = ({
                 <DialogHeader>
                     <DialogTitle>
                         {isReassign
-                            ? t("complain.assign_complaint") !== "complain.assign_complaint"
-                                ? t("complain.assign_complaint")
-                                : t("complain.reassign_complaint")
+                            ? t("complain.reassign_complaint")
                             : t("complain.approve_complaint")}
                     </DialogTitle>
                 </DialogHeader>
                 <div className="dialog-body">
                     <div className="flex flex-col">
                         <div className="px-6 pt-5 pb-4 space-y-4">
+                            {isInitialLoading ? (
+                                <Loader className="h-5 w-5 animate-spin text-muted-foreground" />
+                            ) : (
+                                <>
                             {isSiteComplain && (
                                 <>
                                     <p className="text-sm text-muted-foreground">
@@ -501,10 +475,7 @@ const ApproveComplainModal: FC<Props> = ({
                                                 {t("ticket.assign_to_site")}
                                             </label>
                                             {isLoadingDefaultSite ? (
-                                                <p className="text-sm text-muted-foreground flex items-center gap-2">
-                                                    <Loader className="w-4 h-4 animate-spin" />
-                                                    {t("common.loading")}
-                                                </p>
+                                                <Loader className="h-5 w-5 animate-spin text-muted-foreground" />
                                             ) : defaultSite?.name ? (
                                                 <div className="rounded-md border px-3 py-2 text-sm bg-muted/30">
                                                     {defaultSite.name}
@@ -520,15 +491,17 @@ const ApproveComplainModal: FC<Props> = ({
                             )}
                             <div>
                                 <label className="block text-sm font-medium mb-2">
-                                    {t("complain.assignment_notes") !== "complain.assignment_notes" ? t("complain.assignment_notes") : "Assignment Notes"} ({(t("common.optional") !== "common.optional" ? t("common.optional") : "Optional")})
+                                    {t("complain.assignment_notes")} ({t("common.optional")})
                                 </label>
                                 <Textarea
                                     value={assignmentNotes}
                                     onChange={(e) => setAssignmentNotes(e.target.value)}
-                                    placeholder={t("complain.assignment_notes_placeholder") !== "complain.assignment_notes_placeholder" ? t("complain.assignment_notes_placeholder") : "Enter assignment notes..."}
+                                    placeholder={t("complain.assignment_notes_placeholder")}
                                     rows={3}
                                 />
                             </div>
+                                </>
+                            )}
                         </div>
                         <DialogFooter>
                             <Button type="button" variant="outline" onClick={handleClose}>
@@ -537,7 +510,13 @@ const ApproveComplainModal: FC<Props> = ({
                             <Button
                                 type="button"
                                 onClick={handleSubmit}
-                                disabled={isLoading || hasNoUsersForRole || isSelectedRoleInvalid || isCeoSelfReassign}
+                                disabled={
+                                    isLoading ||
+                                    isInitialLoading ||
+                                    hasNoUsersForRole ||
+                                    isSelectedRoleInvalid ||
+                                    isCeoSelfReassign
+                                }
                             >
                                 {isLoading ? (
                                     <Loader className="w-4 h-4 animate-spin" />
