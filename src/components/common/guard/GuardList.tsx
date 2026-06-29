@@ -100,8 +100,9 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(
                     userType
                 ),
-            staleTime: 60_000,
-            refetchOnWindowFocus: false,
+            staleTime: 0,
+            refetchOnMount: "always",
+            refetchOnWindowFocus: true,
         }
     );
 

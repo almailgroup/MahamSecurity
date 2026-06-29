@@ -64,6 +64,7 @@ const GuardTypeModal: FC<Props> = ({ open, close, editGuardTypeData, t }) => {
                setBtnLoading(false);
                handleClose();
                queryClient.invalidateQueries(["guardTypeList"]);
+               queryClient.invalidateQueries(["guardTypesForGuardListFilter"]);
             }
             setBtnLoading(false);
          },
@@ -88,6 +89,7 @@ const GuardTypeModal: FC<Props> = ({ open, close, editGuardTypeData, t }) => {
                setBtnLoading(false);
                handleClose();
                queryClient.invalidateQueries(["guardTypeList"]);
+               queryClient.invalidateQueries(["guardTypesForGuardListFilter"]);
             }
             setBtnLoading(false);
          },
