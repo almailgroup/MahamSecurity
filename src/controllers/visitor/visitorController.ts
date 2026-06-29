@@ -1,6 +1,6 @@
 import { StatusCodes } from "http-status-codes";
 import { Request, Response } from "express";
-import { Visitor } from "../../models/visitorModel";
+import { Visitor, VisitorVehicle } from "../../models/visitorModel";
 import {
   prepareErrorResponse,
   preparePaginationResponse,
@@ -14,11 +14,72 @@ import { getCompanyAttendanceTimezone, getCompanyId } from "../../utils/helper/u
 import { User } from "../../models/userModel";
 import { Scheduling } from "../../models/schedulingModel";
 import moment from "moment-timezone";
+import { Document } from "../../models/documentModel";
+
+async function resolveVisitorImageFileUrl(
+  userId: Types.ObjectId,
+  imageRef: string
+): Promise<string> {
+  const trimmed = String(imageRef ?? "").trim();
+  if (!trimmed) {
+    return throwError("attendance.Check_in_image_required", StatusCodes.BAD_REQUEST);
+  }
+
+  const escaped = trimmed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const document = await Document.findOne({
+    user: userId,
+    isDeleted: 0,
+    $or: [{ fileUrl: trimmed }, { fileUrl: { $regex: `${escaped}$` } }],
+  }).select("fileUrl");
+
+  if (!document?.fileUrl) {
+    return throwError("guard.Invalid_profile_image_path", StatusCodes.NOT_FOUND);
+  }
+
+  return document.fileUrl;
+}
+
+async function resolveVisitorVehicles(
+  userId: Types.ObjectId,
+  vehicles: Array<{ vehicleNo?: string; vehicleImage?: string }>
+): Promise<VisitorVehicle[]> {
+  if (!Array.isArray(vehicles) || vehicles.length === 0) {
+    return throwError("validation.vehicle_no_required", StatusCodes.BAD_REQUEST);
+  }
+
+  const resolvedVehicles: VisitorVehicle[] = [];
+  for (const vehicle of vehicles) {
+    const vehicleNo = String(vehicle?.vehicleNo ?? "").trim();
+    const vehicleImageRef = String(vehicle?.vehicleImage ?? "").trim();
+
+    if (!vehicleNo || !vehicleImageRef) {
+      return throwError("validation.vehicle_no_required", StatusCodes.BAD_REQUEST);
+    }
+
+    const vehicleImage = await resolveVisitorImageFileUrl(userId, vehicleImageRef);
+    resolvedVehicles.push({ vehicleNo, vehicleImage });
+  }
+
+  return resolvedVehicles;
+}
 
 export const createVisitor = async (req: Request, res: Response) => {
   try {
     const userId = (req.user as UserPayload)._id;
-    const { site, name, mobile, vehicleNo, purpose, notes, civilId, passportNumber } = req.body;
+    const {
+      site,
+      name,
+      mobile,
+      purpose,
+      notes,
+      civilId,
+      passportNumber,
+      civilIdImage,
+      hasVehicle: hasVehicleInput,
+      vehicles,
+      checkIn,
+    } = req.body;
+
     const currentDate = new Date();
     const startOfDay = new Date(currentDate.setHours(0, 0, 0, 0));
     const endOfDay = new Date(currentDate.setHours(23, 59, 59, 999));
@@ -39,56 +100,31 @@ export const createVisitor = async (req: Request, res: Response) => {
       return throwError("visitor.schedule_not_found", StatusCodes.NOT_FOUND);
     }
 
-    // const now = new Date();
-    // const todayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-    // const rangeEnd = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 2, 23, 59, 59, 999));
+    const checkInDate = checkIn ? new Date(checkIn) : new Date();
 
-    const checkInDate = new Date();
-    // const checkOutDate = new Date();
+    if (!civilIdImage || !String(civilIdImage).trim()) {
+      return throwError("attendance.Check_in_image_required", StatusCodes.BAD_REQUEST);
+    }
 
-    // if (checkInDate < todayStart) {
-    //   return throwError("visitor.Check-in_date_cannot_be_in_the_past", StatusCodes.BAD_REQUEST);
-    // }
+    const hasVehicle = hasVehicleInput !== undefined ? Boolean(hasVehicleInput) : true;
+    const resolvedCivilIdImage = await resolveVisitorImageFileUrl(userId, civilIdImage);
 
-    // if (checkInDate > checkOutDate) {
-    //   return throwError("visitor.Check-in_must_be_before_or_equal_to_check-out", StatusCodes.BAD_REQUEST);
-    // }
-
-    // Check for overlapping visitor entry for same site and mobile
-    // const overlappingVisitor = await Visitor.findOne({
-    //   site,
-    //   mobile,
-    //   isDeleted: 0,
-    //   $or: [
-    //     {
-    //       checkIn: { $lte: checkOutDate },
-    //       checkOut: { $gte: checkInDate }
-    //     }
-    //   ]
-    // });
-
-    // if (overlappingVisitor) {
-    //     return throwError("visitor.Overlapping_visitor_entry_exists", StatusCodes.BAD_REQUEST);
-    // }
-    // const overlappingSchedule = await Scheduling.findOne({
-    //     siteId: site,
-    //     fromDate: { $lte: checkOutDate },
-    //     toDate: { $gte: checkInDate }
-    // });
-
-    // if (overlappingSchedule) {
-    //     return throwError("visitor.Overlapping_site_scheduling_exists", StatusCodes.BAD_REQUEST);
-    // }
+    let resolvedVehicles: VisitorVehicle[] = [];
+    if (hasVehicle) {
+      resolvedVehicles = await resolveVisitorVehicles(userId, vehicles);
+    }
 
     const visitor = await Visitor.create({
       name,
       mobile,
       checkIn: checkInDate,
-      vehicleNo,
       purpose,
       notes,
       guard: userId,
       site,
+      civilIdImage: resolvedCivilIdImage,
+      hasVehicle,
+      vehicles: resolvedVehicles,
       ...(typeof civilId === "string" && civilId.trim() !== ""
         ? { civilId: civilId.trim() }
         : {}),
@@ -269,11 +305,13 @@ export const updateVisitor = async (req: Request, res: Response) => {
       mobile,
       checkIn,
       checkOut,
-      vehicleNo,
       purpose,
       notes,
       civilId,
       passportNumber,
+      civilIdImage,
+      hasVehicle,
+      vehicles,
     } = req.body;
     const userId = (req.user as UserPayload)._id;
     const companyId = await getCompanyId(req);
@@ -300,39 +338,11 @@ export const updateVisitor = async (req: Request, res: Response) => {
       );
     }
 
-    // Overlapping visitor entries (excluding current one)
-    // const overlappingVisitor = await Visitor.findOne({
-    //   _id: { $ne: visitorId }, // exclude current visitor
-    //   mobile: updatedMobile,
-    //   isDeleted: 0,
-    //   $or: [
-    //     {
-    //       checkIn: { $lte: checkOutDate },
-    //       checkOut: { $gte: checkInDate }
-    //     }
-    //   ]
-    // });
-
-    // if (overlappingVisitor) {
-    //     return throwError("visitor.Overlapping_visitor_entry_exists", StatusCodes.BAD_REQUEST);
-    // }
-
-    // // Scheduling conflict check
-    // const overlappingSchedule = await Scheduling.findOne({
-    //     fromDate: { $lte: checkOutDate },
-    //     toDate: { $gte: checkInDate }
-    // });
-
-    // if (overlappingSchedule) {
-    //     return throwError("visitor.Overlapping_site_scheduling_exists", StatusCodes.BAD_REQUEST);
-    // }
-
     // Update fields
     if (name !== undefined) visitor.name = name;
     if (mobile !== undefined) visitor.mobile = mobile;
     if (checkIn !== undefined) visitor.checkIn = updatedCheckIn;
     if (checkOut !== undefined) visitor.checkOut = updatedCheckOut;
-    if (vehicleNo !== undefined) visitor.vehicleNo = vehicleNo;
     if (purpose !== undefined) visitor.purpose = purpose;
     if (notes !== undefined) visitor.notes = notes;
     if (civilId !== undefined) {
@@ -344,6 +354,19 @@ export const updateVisitor = async (req: Request, res: Response) => {
         typeof passportNumber === "string" && passportNumber.trim() !== ""
           ? passportNumber.trim()
           : undefined;
+    }
+    if (civilIdImage !== undefined) {
+      visitor.civilIdImage = await resolveVisitorImageFileUrl(userId, civilIdImage);
+    }
+    if (hasVehicle !== undefined) {
+      visitor.hasVehicle = Boolean(hasVehicle);
+      if (hasVehicle === false) {
+        visitor.vehicles = [];
+      } else if (vehicles !== undefined) {
+        visitor.vehicles = await resolveVisitorVehicles(userId, vehicles);
+      }
+    } else if (vehicles !== undefined && visitor.hasVehicle) {
+      visitor.vehicles = await resolveVisitorVehicles(userId, vehicles);
     }
     await visitor.save();
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "visitor.visitor_updated", {
@@ -438,8 +461,14 @@ export const getVisitorDetails = async (req: Request, res: Response) => {
     } else {
       return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
     }
+
+    const visitorDetails = visitor.toObject();
+    if (!visitorDetails.hasVehicle) {
+      visitorDetails.vehicles = [];
+    }
+
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "visitor.visitor_details", {
-      visitor,
+      visitor: visitorDetails,
     });
   } catch (error: any) {
     return await prepareErrorResponse(

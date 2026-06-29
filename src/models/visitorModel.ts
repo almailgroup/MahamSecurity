@@ -10,6 +10,11 @@ export enum Purpose {
     Other = 6,
 }
 
+export interface VisitorVehicle {
+    vehicleNo: string;
+    vehicleImage: string;
+}
+
 export interface visitorModelDoc {
     guard: mongoose.ObjectId;
     site: mongoose.ObjectId;
@@ -17,13 +22,23 @@ export interface visitorModelDoc {
     mobile: string;
     checkIn: Date;
     checkOut?: Date;
-    vehicleNo?: string;
+    civilIdImage: string;
+    hasVehicle: boolean;
+    vehicles: VisitorVehicle[];
     civilId?: string;
     passportNumber?: string;
     purpose: number;
     notes?: string;
     isDeleted: number;
 }
+
+const VisitorVehicleSchema = new Schema<VisitorVehicle>(
+    {
+        vehicleNo: { type: String },
+        vehicleImage: { type: String },
+    },
+    { _id: false }
+);
 
 const VisitorSchema = new Schema<visitorModelDoc>(
     {
@@ -41,7 +56,9 @@ const VisitorSchema = new Schema<visitorModelDoc>(
         mobile: { type: String },
         checkIn: { type: Date },
         checkOut: { type: Date },
-        vehicleNo: { type: String },
+        civilIdImage: { type: String, required: true },
+        hasVehicle: { type: Boolean, default: true },
+        vehicles: { type: [VisitorVehicleSchema], default: [] },
         civilId: { type: String },
         passportNumber: { type: String },
         purpose: {
