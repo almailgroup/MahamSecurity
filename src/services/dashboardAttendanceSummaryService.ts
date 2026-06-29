@@ -8,6 +8,7 @@ import { Leave } from "../models/leaveModel";
 import { Scheduling } from "../models/schedulingModel";
 import { Shifting } from "../models/shiftingModel";
 import { ManualEntryRequest } from "../models/manualEntryRequestModel";
+import { ProfileUpdateRequest } from "../models/profileUpdateRequestModel";
 import { User } from "../models/userModel";
 import {
   AttendanceApprovalStatus,
@@ -15,6 +16,7 @@ import {
   LeaveApprovalStatus,
   LeaveStatus,
   ManualEntryRequestStatus,
+  ProfileUpdateStatus,
   UserType,
 } from "../utils/enum";
 import { buildApprovalStatusAggregationStages } from "../utils/helper/attendanceApprovalStatusHelper";
@@ -31,6 +33,7 @@ export type DashboardAttendanceCounts = {
   pendingApprovals: number;
   pendingLeaveRequests: number;
   pendingManualEntries: number;
+  pendingProfileRequests: number;
 };
 
 const countPendingAttendanceApprovals = async (
@@ -162,16 +165,39 @@ const countPendingManualEntries = async (
   return ManualEntryRequest.countDocuments(match);
 };
 
+const countPendingProfileRequests = async (
+  companyId: unknown,
+  userType: number,
+  userId: unknown
+): Promise<number> => {
+  const match: Record<string, unknown> = {};
+
+  if (userType === UserType.SITES) {
+    match.siteId = new mongoose.Types.ObjectId(String(userId));
+    match.siteStatus = ProfileUpdateStatus.PENDING;
+  } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+    match.companyId = new mongoose.Types.ObjectId(String(companyId));
+    match.companyStatus = ProfileUpdateStatus.PENDING;
+    match.siteStatus = { $in: [ProfileUpdateStatus.APPROVED, ProfileUpdateStatus.ESCALATED] };
+  } else {
+    return 0;
+  }
+
+  return ProfileUpdateRequest.countDocuments(match);
+};
+
 export const buildDashboardAttendanceSummary = async (
   req: Request
 ): Promise<DashboardAttendanceCounts> => {
   const { userType, _id } = req.user;
   const companyId = await getCompanyId(req);
-  const [pendingApprovals, pendingLeaveRequests, pendingManualEntries] = await Promise.all([
-    countPendingAttendanceApprovals(companyId, userType, _id),
-    countPendingLeaveRequests(companyId, userType, _id),
-    countPendingManualEntries(companyId, userType, _id),
-  ]);
+  const [pendingApprovals, pendingLeaveRequests, pendingManualEntries, pendingProfileRequests] =
+    await Promise.all([
+      countPendingAttendanceApprovals(companyId, userType, _id),
+      countPendingLeaveRequests(companyId, userType, _id),
+      countPendingManualEntries(companyId, userType, _id),
+      countPendingProfileRequests(companyId, userType, _id),
+    ]);
 
   const empty: DashboardAttendanceCounts = {
     onTime: 0,
@@ -182,6 +208,7 @@ export const buildDashboardAttendanceSummary = async (
     pendingApprovals,
     pendingLeaveRequests,
     pendingManualEntries,
+    pendingProfileRequests,
   };
 
   const tz = await getCompanyAttendanceTimezone(String(companyId));
@@ -402,5 +429,6 @@ export const buildDashboardAttendanceSummary = async (
     pendingApprovals,
     pendingLeaveRequests,
     pendingManualEntries,
+    pendingProfileRequests,
   };
 };
