@@ -2434,7 +2434,7 @@
     "company_name": "कंपनी का नाम"
   },
   "feedback": {
-    "employee_feedback": "कर्मचारी फीडबैक",
+    "employee_feedback": "كر्मचारी फीडबैक",
     "select_employee": "कर्मचारी चुनें",
     "search_feedbacks": "फीडबैक खोजें...",
     "date_created": "बनाने की तिथि",
@@ -2477,6 +2477,8 @@
     "guard_name": "गार्ड का नाम",
     "site_name": "साइट का नाम",
     "company_name": "कंपनी का नाम",
+    "select_feedback_type": "फीडबैक प्रकार चुनें",
+    "modal_subtitle": "हम आपकी राय जानना चाहते हैं",
     "give_feedback": "फ़ीडबैक दें",
     "select_user_type_label": "उपयोगकर्ता प्रकार चुनें",
     "user_type_company": "कंपनी",

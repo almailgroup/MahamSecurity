@@ -2493,6 +2493,7 @@
     "site_name": "Site Name",
     "company_name": "Company Name",
     "give_feedback": "Give Feedback",
+    "modal_subtitle": "We'd love to hear from you",
     "select_user_type_label": "Select User Type",
     "user_type_company": "Company",
     "user_type_site": "Site",

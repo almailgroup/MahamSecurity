@@ -1,21 +1,13 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
     EyeIcon,
-    User,
-    CalendarDays,
-    FileText,
-    AlignLeft,
     Plus,
-    Mail,
-    Phone,
-    Paperclip,
     Pencil,
     Trash2,
-    Loader,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -118,22 +110,15 @@ const resolveNoteNameLabel = (noteApiUserType: number, t: (key: string) => strin
 // ─── View Details ─────────────────────────────────────────────────────────────
 
 const NoteDetailRow = ({
-    icon,
     label,
     value,
 }: {
-    icon: ReactNode;
     label: string;
-    value: ReactNode;
+    value: React.ReactNode;
 }) => (
-    <div className="flex items-start gap-3">
-        <span className="mt-0.5 flex-shrink-0 w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
-            {icon}
-        </span>
-        <div className="min-w-0 flex-1">
-            <p className="text-xs text-muted-foreground">{label}</p>
-            <div className="text-sm font-semibold break-words whitespace-pre-wrap">{value}</div>
-        </div>
+    <div className="space-y-1">
+        <p className="text-sm font-bold text-foreground">{label}</p>
+        <div className="text-sm text-muted-foreground break-words whitespace-pre-wrap">{value}</div>
     </div>
 );
 
@@ -157,72 +142,65 @@ const NoteViewDetails = ({
     const hasMobile = Boolean(note.userId?.mobile);
 
     return (
-        <div className="bg-white dark:bg-card border border-border rounded-xl p-4">
-            <div className="space-y-4">
-                {showName && (
-                    <NoteDetailRow
-                        icon={<User className="w-4 h-4 text-slate-500 dark:text-slate-400" />}
-                        label={nameLabel}
-                        value={resolvedName}
+        <div className="space-y-5">
+            {/* Name */}
+            {showName && (
+                <NoteDetailRow label={nameLabel} value={resolvedName} />
+            )}
+
+            {/* Email + Mobile side by side */}
+            {(hasEmail || hasMobile) && (
+                <div className="grid grid-cols-2 gap-4">
+                    {hasEmail && (
+                        <NoteDetailRow
+                            label={t("notes.email") || "Email"}
+                            value={note.userId?.email ?? "-"}
+                        />
+                    )}
+                    {hasMobile && (
+                        <NoteDetailRow
+                            label={t("notes.mobile") || "Mobile"}
+                            value={note.userId?.mobile ?? "-"}
+                        />
+                    )}
+                </div>
+            )}
+
+            {/* Title */}
+            <NoteDetailRow
+                label={t("notes.title")}
+                value={note.title?.trim() ? note.title : "-"}
+            />
+
+            {/* Description */}
+            <NoteDetailRow
+                label={t("notes.description")}
+                value={note.description?.trim() ? note.description : "-"}
+            />
+
+            {/* Date Created */}
+            <NoteDetailRow
+                label={t("notes.date_created")}
+                value={
+                    createdAt
+                        ? formatDateInTimezone(createdAt, companyTimezone, "DD MMM YYYY, hh:mm A")
+                        : "-"
+                }
+            />
+
+            {/* Attachments */}
+            {note.document && note.document.length > 0 && (
+                <div className="space-y-2">
+                    <p className="text-sm font-bold text-foreground">
+                        {t("incident_report.documents_attachments") || "Documents"}
+                    </p>
+                    <IncidentReportViewAttachments
+                        documents={note.document as any}
+                        t={t}
+                        inline
                     />
-                )}
-
-                {showName && hasEmail && (
-                    <NoteDetailRow
-                        icon={<Mail className="w-4 h-4 text-slate-500 dark:text-slate-400" />}
-                        label={t("notes.email") || "Email"}
-                        value={note.userId?.email ?? "-"}
-                    />
-                )}
-
-                {showName && hasMobile && (
-                    <NoteDetailRow
-                        icon={<Phone className="w-4 h-4 text-slate-500 dark:text-slate-400" />}
-                        label={t("notes.mobile") || "Mobile"}
-                        value={note.userId?.mobile ?? "-"}
-                    />
-                )}
-
-                <NoteDetailRow
-                    icon={<FileText className="w-4 h-4 text-slate-500 dark:text-slate-400" />}
-                    label={t("notes.title")}
-                    value={note.title?.trim() ? note.title : "-"}
-                />
-
-                <NoteDetailRow
-                    icon={<AlignLeft className="w-4 h-4 text-slate-500 dark:text-slate-400" />}
-                    label={t("notes.description")}
-                    value={note.description?.trim() ? note.description : "-"}
-                />
-
-                <NoteDetailRow
-                    icon={<CalendarDays className="w-4 h-4 text-slate-500 dark:text-slate-400" />}
-                    label={t("notes.date_created")}
-                    value={
-                        createdAt
-                            ? formatDateInTimezone(createdAt, companyTimezone, "DD MMM YYYY, hh:mm A")
-                            : "-"
-                    }
-                />
-
-                {note.document && note.document.length > 0 && (
-                    <div className="flex items-start gap-3">
-                        <span className="mt-0.5 flex-shrink-0 w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
-                            <Paperclip className="w-4 h-4 text-slate-500 dark:text-slate-400" />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                            <p className="text-xs text-muted-foreground mb-2">
-                                {t("incident_report.documents_attachments") || "Documents"}
-                            </p>
-                            <IncidentReportViewAttachments
-                                documents={note.document as any}
-                                t={t}
-                                inline
-                            />
-                        </div>
-                    </div>
-                )}
-            </div>
+                </div>
+            )}
         </div>
     );
 };
@@ -248,10 +226,12 @@ const NoteViewModal = ({
     return (
         <Dialog open={open} onOpenChange={close}>
             <DialogContent className="max-h-[100dvh] sm:max-h-[90vh] flex flex-col overflow-hidden p-0 sm:max-w-lg">
-                <DialogHeader>
-                    <DialogTitle>{t("notes.note_details")}</DialogTitle>
+                <DialogHeader className="px-5 pt-5 pb-4 border-b border-border flex-shrink-0">
+                    <DialogTitle className="text-base font-semibold">
+                        {t("notes.note_details")}
+                    </DialogTitle>
                 </DialogHeader>
-                <div className="overflow-y-auto flex-1 px-4 pb-4 pt-3 custom-scrollbar">
+                <div className="overflow-y-auto flex-1 px-5 pb-5 pt-4 custom-scrollbar">
                     <NoteViewDetails
                         note={note}
                         t={t}

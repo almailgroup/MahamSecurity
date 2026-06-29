@@ -2477,6 +2477,8 @@
     "guard_name": "گارڈ کا نام",
     "site_name": "سائٹ کا نام",
     "company_name": "کمپنی کا نام",
+    "select_feedback_type": "فیڈ بیک کی قسم منتخب کریں",
+    "modal_subtitle": "ہم آپ کی رائے جاننا چاہتے ہیں",
     "delete_confirm_title": "فیڈ بیک حذف کریں؟",
     "delete_confirm_text": "یہ عمل واپس نہیں کیا جا سکتا۔",
     "give_feedback": "فیڈ بیک دیں",

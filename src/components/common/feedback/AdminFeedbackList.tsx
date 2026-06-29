@@ -1,21 +1,13 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import type { ColumnDef } from "@tanstack/react-table";
-import {
-    EyeIcon,
-    User,
-    CalendarDays,
-    FileText,
-    AlignLeft,
-    Mail,
-    Phone,
-    Paperclip,
-} from "lucide-react";
+import { EyeIcon, ChevronDown, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DataTable } from "@/components/common/tables/DataTable";
 import Loading from "@/components/common/loader";
 import { getFeedbacksApi } from "@/actions/feedbackAction";
@@ -97,24 +89,22 @@ const resolveFeedbackNameLabel = (feedbackApiUserType: number, t: (key: string) 
 // ─── Detail Row ───────────────────────────────────────────────────────────────
 
 const FeedbackDetailRow = ({
-    icon,
     label,
     value,
 }: {
-    icon: ReactNode;
     label: string;
-    value: ReactNode;
+    value: React.ReactNode;
 }) => (
-    <div className="flex items-start gap-3">
-        <span className="mt-0.5 flex-shrink-0 w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
-            {icon}
-        </span>
-        <div className="min-w-0 flex-1">
-            <p className="text-xs text-muted-foreground">{label}</p>
-            <div className="text-sm font-semibold break-words whitespace-pre-wrap">{value}</div>
-        </div>
+    <div className="space-y-1">
+        <p className="text-sm font-bold text-foreground">{label}</p>
+        <div className="text-sm text-muted-foreground break-words whitespace-pre-wrap">{value}</div>
     </div>
 );
+
+// ─── Rating Emoji map ─────────────────────────────────────────────────────────
+
+const RATING_EMOJI: Record<number, string> = { 1: "😢", 2: "😞", 3: "😐", 4: "🙂", 5: "😄" };
+const RATING_LABEL: Record<number, string> = { 1: "Very Sad", 2: "Sad", 3: "Neutral", 4: "Happy", 5: "Very Happy" };
 
 // ─── View Details ─────────────────────────────────────────────────────────────
 
@@ -135,73 +125,72 @@ const FeedbackViewDetails = ({
     const resolvedUser = feedback.createdBy || feedback.userId;
 
     return (
-        <div className="bg-white dark:bg-card border border-border rounded-xl p-4">
-            <div className="space-y-4">
-                {resolvedName !== "-" && (
-                    <FeedbackDetailRow
-                        icon={<User className="w-4 h-4 text-slate-500 dark:text-slate-400" />}
-                        label={nameLabel}
-                        value={resolvedName}
-                    />
-                )}
-                {resolvedUser?.email && (
-                    <FeedbackDetailRow
-                        icon={<Mail className="w-4 h-4 text-slate-500 dark:text-slate-400" />}
-                        label={t("notes.email") || "Email"}
-                        value={resolvedUser.email}
-                    />
-                )}
-                {resolvedUser?.mobile && (
-                    <FeedbackDetailRow
-                        icon={<Phone className="w-4 h-4 text-slate-500 dark:text-slate-400" />}
-                        label={t("notes.mobile") || "Mobile"}
-                        value={resolvedUser.mobile}
-                    />
-                )}
+        <div className="space-y-5">
+            {/* Name */}
+            {resolvedName !== "-" && (
+                <FeedbackDetailRow label={nameLabel} value={resolvedName} />
+            )}
+
+            {/* Email + Mobile — side by side if both exist */}
+            {(resolvedUser?.email || resolvedUser?.mobile) && (
+                <div className="grid grid-cols-2 gap-4">
+                    {resolvedUser?.email && (
+                        <FeedbackDetailRow label={t("notes.email") || "Email"} value={resolvedUser.email} />
+                    )}
+                    {resolvedUser?.mobile && (
+                        <FeedbackDetailRow label={t("notes.mobile") || "Mobile"} value={resolvedUser.mobile} />
+                    )}
+                </div>
+            )}
+
+            {/* Topic + Rating — side by side */}
+            <div className="grid grid-cols-2 gap-4">
                 <FeedbackDetailRow
-                    icon={<FileText className="w-4 h-4 text-slate-500 dark:text-slate-400" />}
                     label={t("feedback.topic") || "Topic"}
                     value={resolveFeedbackTopic(feedback.topic, t)}
                 />
                 {feedback.rating && (
                     <FeedbackDetailRow
-                        icon={<span className="text-base">{ { 1: "😢", 2: "😞", 3: "😐", 4: "😊", 5: "😄" }[feedback.rating] }</span>}
                         label={t("feedback.rating") || "Rating"}
-                        value={{ 1: "Very Sad", 2: "Sad", 3: "Neutral", 4: "Happy", 5: "Very Happy" }[feedback.rating] || "-"}
+                        value={
+                            <span className="flex items-center gap-1.5">
+                                <span className="text-base leading-none">{RATING_EMOJI[feedback.rating]}</span>
+                                <span>{RATING_LABEL[feedback.rating] || "-"}</span>
+                            </span>
+                        }
                     />
                 )}
-                <FeedbackDetailRow
-                    icon={<AlignLeft className="w-4 h-4 text-slate-500 dark:text-slate-400" />}
-                    label={t("feedback.description")}
-                    value={feedback.description?.trim() ? feedback.description : "-"}
-                />
-                <FeedbackDetailRow
-                    icon={<CalendarDays className="w-4 h-4 text-slate-500 dark:text-slate-400" />}
-                    label={t("notes.date_created")}
-                    value={
-                        createdAt
-                            ? formatDateInTimezone(createdAt, companyTimezone, "DD MMM YYYY, hh:mm A")
-                            : "-"
-                    }
-                />
-                {feedback.document && feedback.document.length > 0 && (
-                    <div className="flex items-start gap-3">
-                        <span className="mt-0.5 flex-shrink-0 w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
-                            <Paperclip className="w-4 h-4 text-slate-500 dark:text-slate-400" />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                            <p className="text-xs text-muted-foreground mb-2">
-                                {t("incident_report.documents_attachments") || "Documents"}
-                            </p>
-                            <IncidentReportViewAttachments
-                                documents={feedback.document as any}
-                                t={t}
-                                inline
-                            />
-                        </div>
-                    </div>
-                )}
             </div>
+
+            {/* Description */}
+            <FeedbackDetailRow
+                label={t("feedback.description") || "Description"}
+                value={feedback.description?.trim() ? feedback.description : "-"}
+            />
+
+            {/* Date */}
+            <FeedbackDetailRow
+                label={t("notes.date_created") || "Date Created"}
+                value={
+                    createdAt
+                        ? formatDateInTimezone(createdAt, companyTimezone, "DD MMM YYYY, hh:mm A")
+                        : "-"
+                }
+            />
+
+            {/* Attachments */}
+            {feedback.document && feedback.document.length > 0 && (
+                <div className="space-y-2">
+                    <p className="text-sm font-bold text-foreground">
+                        {t("incident_report.documents_attachments") || "Documents"}
+                    </p>
+                    <IncidentReportViewAttachments
+                        documents={feedback.document as any}
+                        t={t}
+                        inline
+                    />
+                </div>
+            )}
         </div>
     );
 };
@@ -227,10 +216,12 @@ const FeedbackViewModal = ({
     return (
         <Dialog open={open} onOpenChange={close}>
             <DialogContent className="max-h-[100dvh] sm:max-h-[90vh] flex flex-col overflow-hidden p-0 sm:max-w-lg">
-                <DialogHeader>
-                    <DialogTitle>{t("feedback.feedback_details")}</DialogTitle>
+                <DialogHeader className="px-5 pt-5 pb-4 border-b border-border flex-shrink-0">
+                    <DialogTitle className="text-base font-semibold">
+                        {t("feedback.feedback_details") || "Feedback Details"}
+                    </DialogTitle>
                 </DialogHeader>
-                <div className="overflow-y-auto flex-1 px-4 pb-4 pt-3 custom-scrollbar">
+                <div className="overflow-y-auto flex-1 px-5 pb-5 pt-4 custom-scrollbar">
                     <FeedbackViewDetails
                         feedback={feedback}
                         t={t}
@@ -262,13 +253,14 @@ export default function AdminFeedbackList({
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [total, setTotal] = useState(0);
+    const [topicFilter, setTopicFilter] = useState<string>("all");
     const [viewFeedback, setViewFeedback] = useState<FeedbackItem | null>(null);
     const [openViewModal, setOpenViewModal] = useState(false);
 
     const { data: listData, isFetching, isError } = useQuery(
         useMemo(
-            () => ["admin-feedback-list", feedbackApiUserType, currentPage, limit, searchText],
-            [feedbackApiUserType, currentPage, limit, searchText]
+            () => ["admin-feedback-list", feedbackApiUserType, currentPage, limit, searchText, topicFilter],
+            [feedbackApiUserType, currentPage, limit, searchText, topicFilter]
         ),
         async () => {
             const response = await getFeedbacksApi({
@@ -276,6 +268,7 @@ export default function AdminFeedbackList({
                 limit,
                 search: searchText || undefined,
                 userType: feedbackApiUserType,
+                topic: topicFilter !== "all" ? Number(topicFilter) : undefined,
             });
             if (response?.status === 2) {
                 handleApiError(response);
@@ -404,6 +397,28 @@ export default function AdminFeedbackList({
                     showPagination
                     isLoading={isFetching}
                     loadingComponent={<Loading />}
+                    headerFilters={
+                        <Select
+                            value={topicFilter}
+                            onValueChange={(val) => {
+                                setTopicFilter(val);
+                                setCurrentPage(1);
+                            }}
+                        >
+                            <SelectTrigger className="w-[160px]">
+                                <SelectValue placeholder={t("feedback.topic") || "Topic"} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectItem value="all">{t("common.all") || "All"}</SelectItem>
+                                    <SelectItem value="1">{t("feedback.topic_feature") || "Feature"}</SelectItem>
+                                    <SelectItem value="2">{t("feedback.topic_suggestion") || "Suggestion"}</SelectItem>
+                                    <SelectItem value="3">{t("feedback.topic_bug") || "Bug"}</SelectItem>
+                                    <SelectItem value="4">{t("feedback.topic_other") || "Other"}</SelectItem>
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+                    }
                     emptyState={
                         <div className="py-10 text-center text-muted-foreground">
                             {isError ? t("feedback.load_failed") : t("feedback.no_feedbacks_found")}

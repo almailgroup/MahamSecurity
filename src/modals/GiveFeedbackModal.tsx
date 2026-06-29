@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Loader, MessageSquarePlus } from "lucide-react";
-import { toast } from "react-toastify";
+import { Loader } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
     Dialog,
@@ -16,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { type AddFeedbackPayload } from "@/actions/feedbackAction";
 
-// ─── Enums (matching backend schema) ─────────────────────────────────────────
+// ─── Enums ────────────────────────────────────────────────────────────────────
 
 export enum FeedbackRating {
     VERY_SAD = 1,
@@ -32,6 +31,7 @@ export enum FeedbackTopic {
     BUG = 3,
     OTHER = 4,
 }
+
 export enum FeedbackCreatedByType {
     ADMIN = 1,
     SUB_ADMIN = 2,
@@ -42,17 +42,21 @@ export enum FeedbackCreatedByType {
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
+interface FormErrors {
+    topic?: string;
+    rating?: string;
+    description?: string;
+}
+
 interface GiveFeedbackModalProps {
     open: boolean;
     onClose: () => void;
     onSubmit: (payload: AddFeedbackPayload) => Promise<void>;
     t: (key: string) => string;
-    /** Pre-set createdByType — hides the user type selector (for company/site portals) */
     fixedCreatedByType?: number;
 }
 
 // ─── Static Data ──────────────────────────────────────────────────────────────
-
 
 const TOPIC_OPTIONS = [
     { value: FeedbackTopic.FEATURE,    label: "Feature",    labelKey: "feedback.topic_feature" },
@@ -73,7 +77,6 @@ const RATING_OPTIONS = [
 
 const tl = (t: (k: string) => string, key: string, fallback: string): string => {
     const result = t(key);
-    // i18n returns the key itself when translation is missing — fall back to English
     return result === key ? fallback : result;
 };
 
@@ -86,19 +89,17 @@ export default function GiveFeedbackModal({
     t,
     fixedCreatedByType,
 }: GiveFeedbackModalProps) {
-    const [createdByType, setCreatedByType] = useState<number | null>(
-        fixedCreatedByType ?? null
-    );
     const [topic, setTopic]             = useState<number | null>(null);
     const [rating, setRating]           = useState<number | null>(null);
     const [description, setDescription] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [errors, setErrors]           = useState<FormErrors>({});
 
     const resetForm = () => {
-        setCreatedByType(fixedCreatedByType ?? null);
         setTopic(null);
         setRating(null);
         setDescription("");
+        setErrors({});
     };
 
     const handleClose = () => {
@@ -106,27 +107,35 @@ export default function GiveFeedbackModal({
         onClose();
     };
 
-    const handleSubmit = async () => {
-        if (!createdByType) {
-            toast.error(tl(t, "feedback.select_user_type", "Please select a user type"));
-            return;
-        }
+    // Clear individual field error when user selects/types
+    const clearError = (field: keyof FormErrors) => {
+        setErrors((prev) => ({ ...prev, [field]: undefined }));
+    };
+
+    const validate = (): boolean => {
+        const newErrors: FormErrors = {};
         if (!topic) {
-            toast.error(tl(t, "feedback.select_topic", "Please select a topic"));
-            return;
+            newErrors.topic = tl(t, "feedback.select_topic", "Please select a topic");
         }
         if (!rating) {
-            toast.error(tl(t, "feedback.select_rating", "Please select a rating"));
-            return;
+            newErrors.rating = tl(t, "feedback.select_rating", "Please select a rating");
         }
         if (!description.trim()) {
-            toast.error(tl(t, "feedback.enter_description", "Please enter a description"));
-            return;
+            newErrors.description = tl(t, "feedback.enter_description", "Please enter a description");
         }
+        setErrors(newErrors);
+        return Object.keys(newErrors).length === 0;
+    };
+
+    const handleSubmit = async () => {
+        if (!validate()) return;
+
+        const createdByType = fixedCreatedByType ?? null;
+        if (!createdByType) return;
 
         setIsSubmitting(true);
         try {
-            await onSubmit({ createdByType, topic, rating, description: description.trim() });
+            await onSubmit({ createdByType, topic: topic!, rating: rating!, description: description.trim() });
             resetForm();
             onClose();
         } finally {
@@ -140,53 +149,21 @@ export default function GiveFeedbackModal({
 
                 {/* ── Header ─────────────────────────────────────────── */}
                 <DialogHeader className="px-5 pt-5 pb-4 border-b border-border flex-shrink-0">
-                    <div className="flex items-center gap-3">
-                        <span className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-                            <MessageSquarePlus className="w-5 h-5 text-primary" />
-                        </span>
-                        <div>
-                            <DialogTitle className="text-base font-semibold leading-tight">
-                                {tl(t, "feedback.give_feedback", "Give Feedback")}
-                            </DialogTitle>
-                            <p className="text-xs text-muted-foreground mt-0.5">
-                                {tl(t, "feedback.description_placeholder", "We'd love to hear from you")}
-                            </p>
-                        </div>
+                    <div className="flex flex-col">
+                        <DialogTitle className="text-base font-semibold leading-tight">
+                            {tl(t, "feedback.give_feedback", "Give Feedback")}
+                        </DialogTitle>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                            {tl(t, "feedback.modal_subtitle", "We'd love to hear from you")}
+                        </p>
                     </div>
                 </DialogHeader>
 
                 {/* ── Body ───────────────────────────────────────────── */}
                 <div className="overflow-y-auto flex-1 px-5 pb-5 pt-4 space-y-5 custom-scrollbar">
 
-                    {/* User Type — hidden when fixedCreatedByType is set */}
-                    {/* {!fixedCreatedByType && (
-                        <div className="space-y-2">
-                            <Label className="text-sm font-medium flex items-center gap-1">
-                                {tl(t, "feedback.select_user_type_label", "User Type")}
-                                <span className="text-destructive">*</span>
-                            </Label>
-                            <div className="flex flex-wrap gap-2">
-                                {USER_TYPE_OPTIONS.map((opt) => (
-                                    <button
-                                        key={opt.value}
-                                        type="button"
-                                        onClick={() => setCreatedByType(opt.value)}
-                                        className={cn(
-                                            "px-3.5 py-1.5 rounded-lg border text-sm font-medium transition-all duration-150 select-none",
-                                            createdByType === opt.value
-                                                ? "bg-primary text-primary-foreground border-primary shadow-sm"
-                                                : "bg-muted/40 border-border text-foreground hover:border-primary/60 hover:bg-muted"
-                                        )}
-                                    >
-                                        {tl(t, opt.labelKey, opt.label)}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-                    )} */}
-
                     {/* Topic */}
-                    <div className="space-y-2">
+                    <div className="space-y-1.5">
                         <Label className="text-sm font-medium flex items-center gap-1">
                             {tl(t, "feedback.topic", "Topic")}
                             <span className="text-destructive">*</span>
@@ -196,22 +173,32 @@ export default function GiveFeedbackModal({
                                 <button
                                     key={opt.value}
                                     type="button"
-                                    onClick={() => setTopic(opt.value)}
+                                    onClick={() => {
+                                        setTopic(opt.value);
+                                        clearError("topic");
+                                    }}
                                     className={cn(
                                         "flex-1 min-w-[80px] px-3 py-2 rounded-lg border text-sm font-medium transition-all duration-150 text-center select-none",
                                         topic === opt.value
                                             ? "bg-primary/10 text-primary border-primary ring-2 ring-primary/20"
-                                            : "bg-muted/40 border-border text-foreground hover:border-primary/60 hover:bg-muted"
+                                            : errors.topic
+                                                ? "bg-muted/40 border-destructive/60 text-foreground hover:border-destructive hover:bg-muted"
+                                                : "bg-muted/40 border-border text-foreground hover:border-primary/60 hover:bg-muted"
                                     )}
                                 >
                                     {tl(t, opt.labelKey, opt.label)}
                                 </button>
                             ))}
                         </div>
+                        {errors.topic && (
+                            <p className="text-xs text-destructive flex items-center gap-1 mt-1">
+                                {errors.topic}
+                            </p>
+                        )}
                     </div>
 
                     {/* Rating */}
-                    <div className="space-y-2">
+                    <div className="space-y-1.5">
                         <Label className="text-sm font-medium flex items-center gap-1">
                             {tl(t, "feedback.rating", "Rating")}
                             <span className="text-destructive">*</span>
@@ -221,12 +208,17 @@ export default function GiveFeedbackModal({
                                 <button
                                     key={opt.value}
                                     type="button"
-                                    onClick={() => setRating(opt.value)}
+                                    onClick={() => {
+                                        setRating(opt.value);
+                                        clearError("rating");
+                                    }}
                                     className={cn(
                                         "flex flex-col items-center gap-1.5 py-3 rounded-xl border transition-all duration-150 select-none",
                                         rating === opt.value
                                             ? "bg-primary/10 border-primary ring-2 ring-primary/25"
-                                            : "bg-background border-border hover:border-primary/50 hover:bg-muted/50"
+                                            : errors.rating
+                                                ? "bg-background border-destructive/60 hover:border-destructive hover:bg-muted/50"
+                                                : "bg-background border-border hover:border-primary/50 hover:bg-muted/50"
                                     )}
                                 >
                                     <span className="text-2xl leading-none">{opt.emoji}</span>
@@ -239,24 +231,44 @@ export default function GiveFeedbackModal({
                                 </button>
                             ))}
                         </div>
+                        {errors.rating && (
+                            <p className="text-xs text-destructive mt-1">
+                                {errors.rating}
+                            </p>
+                        )}
                     </div>
 
                     {/* Description */}
-                    <div className="space-y-2">
+                    <div className="space-y-1.5">
                         <Label className="text-sm font-medium flex items-center gap-1">
                             {tl(t, "feedback.description", "Description")}
                             <span className="text-destructive">*</span>
                         </Label>
                         <Textarea
                             value={description}
-                            onChange={(e) => setDescription(e.target.value)}
+                            onChange={(e) => {
+                                setDescription(e.target.value);
+                                clearError("description");
+                            }}
                             placeholder={tl(t, "feedback.description_placeholder", "Write your feedback here...")}
-                            className="resize-none min-h-[96px]"
+                            className={cn(
+                                "resize-none min-h-[96px]",
+                                errors.description && "border-destructive focus-visible:ring-destructive/30"
+                            )}
                             maxLength={300}
                         />
-                        <p className="text-xs text-muted-foreground text-right">
-                            {description.length}/300
-                        </p>
+                        <div className="flex items-center justify-between">
+                            {errors.description ? (
+                                <p className="text-xs text-destructive">
+                                    {errors.description}
+                                </p>
+                            ) : (
+                                <span />
+                            )}
+                            <p className="text-xs text-muted-foreground">
+                                {description.length}/300
+                            </p>
+                        </div>
                     </div>
                 </div>
 

@@ -195,13 +195,15 @@ const UserMenu = ({ }: userMenuProps) => {
               </Link>
             </DropdownMenuItem>
           )}
-          <DropdownMenuItem
-            className="hover:cursor-pointer focus:bg-primary rtl:flex-row-reverse gap-2.5"
-            onClick={() => setOpenFeedback(true)}
-          >
-            <MessageSquarePlus className="w-4 h-4" />
-            {t("feedback.give_feedback") || "Give Feedback"}
-          </DropdownMenuItem>
+          {!isAdmin && (
+            <DropdownMenuItem
+              className="hover:cursor-pointer focus:bg-primary rtl:flex-row-reverse gap-2.5"
+              onClick={() => setOpenFeedback(true)}
+            >
+              <MessageSquarePlus className="w-4 h-4" />
+              {t("feedback.give_feedback") || "Give Feedback"}
+            </DropdownMenuItem>
+          )}
         </DropdownMenuGroup>
         <DropdownMenuItem
           className="hover:cursor-pointer focus:bg-primary rtl:flex-row-reverse gap-2.5"

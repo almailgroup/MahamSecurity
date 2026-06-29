@@ -2477,6 +2477,8 @@
     "guard_name": "اسم الحارس",
     "site_name": "اسم الموقع",
     "company_name": "اسم الشركة",
+    "select_feedback_type": "اختر نوع الرأي",
+    "modal_subtitle": "نود سماع رأيك",
     "delete_title"  : "حذف الرأي",
     "delete_confirm" : "هل أنت متأكد أنك تريد حذف هذا الرأي?",
     "give_feedback": "تقديم ملاحظة",
