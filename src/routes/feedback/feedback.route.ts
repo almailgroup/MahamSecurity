@@ -5,28 +5,54 @@ import { validation } from "../../utils/validations/validateRequest";
 import JwtAuth from "../../middlewares/jwtAuth";
 import { UserType } from "../../utils/enum";
 import feedbackController from "../../controllers/feedback/feedback.controller";
-import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 
 const feedbackRoutesArray: RouteProps[] = [
     {
         method: "post",
-        path: "/add-update-feedback",
-        handler: feedbackController.createAndUpdateFeedback,
+        path: "/add-feedback",
+        handler: feedbackController.createFeedback,
         validation: validation("feedbackValidator" as any),
-        middleware: [JwtAuth([UserType.GUARD, UserType.SITES, UserType.COMPANY, UserType.ADMIN])],
+        middleware: [
+            JwtAuth([
+                UserType.GUARD,
+                UserType.SITES,
+                UserType.COMPANY,
+                UserType.ADMIN,
+                UserType.SUB_ADMIN,
+                UserType.SUPERVISOR,
+            ]),
+        ],
     },
     {
         method: "get",
         path: "/get-feedbacks",
         handler: feedbackController.getFeedbacks,
-        middleware: [JwtAuth([UserType.GUARD, UserType.SITES, UserType.COMPANY, UserType.ADMIN])],
+        middleware: [
+            JwtAuth([
+                UserType.ADMIN,
+                UserType.SUB_ADMIN,
+                UserType.GUARD,
+                UserType.SITES,
+                UserType.COMPANY,
+                UserType.SUPERVISOR,
+            ]),
+        ],
     },
     {
         method: "delete",
         path: "/delete-feedback",
         handler: feedbackController.deleteFeedback,
-        middleware: [JwtAuth([UserType.GUARD, UserType.SITES, UserType.COMPANY, UserType.ADMIN])],
-    }
+        middleware: [
+            JwtAuth([
+                UserType.GUARD,
+                UserType.SITES,
+                UserType.COMPANY,
+                UserType.ADMIN,
+                UserType.SUB_ADMIN,
+                UserType.SUPERVISOR,
+            ]),
+        ],
+    },
 ];
 
 const router = Router();

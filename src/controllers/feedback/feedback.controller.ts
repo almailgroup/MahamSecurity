@@ -7,94 +7,31 @@ import {
 import { StatusCodes } from "http-status-codes";
 import mongoose from "mongoose";
 import { UserPayload } from "../../utils/interface/user";
-import { User } from "../../models/userModel";
-import { UserType } from "../../utils/enum";
+import { UserType, FeedbackRating, FeedbackTopic } from "../../utils/enum";
 import { Feedback } from "../../models/feedback.model";
-import { isEmpty } from "lodash";
-import { getCompanyAttendanceTimezone, getCompanyId } from "../../utils/helper/userHelper";
-import { normalizeJoinDateToStoredInstant } from "../../utils/helper/attendanceDateHelper";
-import { Guard } from "../../models/guardModel";
-
+import { User } from "../../models/userModel"
 // CREATE FEEDBACK
-export const createAndUpdateFeedback = async (req: Request, res: Response) => {
+export const createFeedback = async (req: Request, res: Response) => {
     try {
-        const { userType, _id: loginUserId } = req.user as UserPayload;
-        const { feedbackId, title, description, date, document } = req.body;
+        const { _id: loginUserId, userType } = req.user as UserPayload;
+        const { rating, topic, description } = req.body;
 
-        let guardId = null;
-        let siteId = null;
-        let companyId = null;
-        let adminId = null;
+        const newFeedback = new Feedback({
+            rating,
+            topic,
+            description: description?.trim() || "",
+            createdBy: loginUserId,
+            createdByType: userType,
+        });
 
-        if (userType === UserType.GUARD) {
-            const guardData = await Guard.findOne({ user: new mongoose.Types.ObjectId(loginUserId) }).select("_id siteId companyId user");
-            if (!guardData) { return await prepareErrorResponse(req, res, "guard.guard_not_found", StatusCodes.NOT_FOUND); }
-            guardId = guardData.user;
-            siteId = guardData.siteId;
-            companyId = guardData.companyId;
-        } else if (userType === UserType.SITES) {
-            const siteUser: any = await User.findById(loginUserId).select("_id companyId");
-            if (!siteUser) { return await prepareErrorResponse(req, res, "user.User_not_found", StatusCodes.NOT_FOUND); }
-            siteId = loginUserId;
-            companyId = siteUser.companyId;
-        } else if (userType === UserType.COMPANY) {
-            const companyData = await User.findOne({ _id: new mongoose.Types.ObjectId(loginUserId), }).select("_id");
-            if (!companyData) { return await prepareErrorResponse(req, res, "user.User_not_found", StatusCodes.NOT_FOUND); }
-            companyId = companyData._id;
-        } else if (userType === UserType.ADMIN) {
-            const adminData = await User.findOne({ _id: new mongoose.Types.ObjectId(loginUserId), }).select("_id");
-            if (!adminData) { return await prepareErrorResponse(req, res, "user.User_not_found", StatusCodes.NOT_FOUND); }
-            adminId = adminData._id;
-        }
+        await newFeedback.save();
 
-        let normalizedDate = date;
-        if (date !== undefined && date !== null && date !== "") {
-            if (companyId) {
-                const attendanceTz = await getCompanyAttendanceTimezone(companyId.toString());
-                normalizedDate = normalizeJoinDateToStoredInstant(date, attendanceTz);
-            }
-        }
-
-        if (feedbackId) {
-            const existingFeedback = await Feedback.findOne({
-                _id: feedbackId,
-                createdBy: loginUserId,
-                createdByType: userType,
-                isDeleted: 0,
-            });
-            if (!existingFeedback) { return await prepareErrorResponse(req, res,  StatusCodes.NOT_FOUND, "feedback.feedback_not_found"); }
-
-            existingFeedback.title = title;
-            existingFeedback.description = description;
-
-            if (date !== undefined && date !== null && date !== "") {
-                existingFeedback.date = normalizedDate;
-            }
-
-            if (document !== undefined) {
-                existingFeedback.document = document;
-            }
-            await existingFeedback.save();
-
-            return await prepareSuccessResponse(StatusCodes.OK, req, res, "feedback.feedback_updated");
-        } else {
-            const newFeedback = new Feedback({
-                guardId,
-                siteId,
-                companyId,
-                adminId,
-                title,
-                description,
-                date: normalizedDate,
-                document: document || [],
-                createdBy: loginUserId,
-                createdByType: userType,
-            });
-
-            await newFeedback.save();
-
-            return await prepareSuccessResponse(StatusCodes.CREATED, req, res, "feedback.feedback_added");
-        }
+        return await prepareSuccessResponse(
+            StatusCodes.CREATED,
+            req,
+            res,
+            "feedback.feedback_added"
+        );
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -105,94 +42,98 @@ export const createAndUpdateFeedback = async (req: Request, res: Response) => {
     }
 };
 
-// GET All FEEDBACKS
+// GET ALL FEEDBACKS (Admin/SubAdmin only — paginated + searchable)
 export const getFeedbacks = async (req: Request, res: Response) => {
     try {
-        const { _id: userId, userType: loginUserType } = req.user as UserPayload;
-        const companyId = await getCompanyId(req);
+        const { userType: loginUserType } = req.user as UserPayload;
 
-        const page  = parseInt(req.query.page  as string);
+        const page = parseInt(req.query.page as string);
         const limit = parseInt(req.query.limit as string);
-        const skip  = page && limit ? (page - 1) * limit : 0;
-        const search         = (req.query.search   as string)?.trim();
-        const userTypeFilter = req.query.userType as string; // optional filter by createdByType
+        const skip = page && limit ? (page - 1) * limit : 0;
+        const search = (req.query.search as string)?.trim();
 
-        // ── Build scope filter based on who is logged in ──────────────────────
+        // const userType = Number(req.query.userType);
+
+        // optional filters
+        const ratingFilter = req.query.rating as string;
+        const topicFilter = req.query.topic as string;
+
         const scopeFilter: any = { isDeleted: 0 };
 
+        // Admin/SubAdmin -> All records
+        const userTypes: any = (req.query.userType as string)
+            ?.split(",")
+            .map(type => Number(type))
+            .filter(type => !isNaN(type));
+
+        console.log("loginUserType:", loginUserType);
+        console.log("query userType:", req.query.userType);
+        console.log("userTypes:", userTypes);
+        console.log("scopeFilter:", scopeFilter);
+
         if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(loginUserType)) {
-            // Admin/SubAdmin see everything — no extra scope filter
-        } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(loginUserType)) {
-            // const siteIds  = await User.find({ companyId: userId, userType: UserType.SITES, isDeleted: 0 }).distinct("_id");
-            // const guardIds = await Guard.find({ companyId: new mongoose.Types.ObjectId(userId.toString()) }).distinct("user");
-            scopeFilter.$or = [
-                { companyId: new mongoose.Types.ObjectId(companyId.toString()) },
-                // { siteId:    { $in: siteIds } },
-                // { guardId:   { $in: guardIds } },
-            ];
-        } else if (loginUserType === UserType.SITES) {
-            // const guardIds = await Guard.find({ siteId: new mongoose.Types.ObjectId(userId.toString()) }).distinct("user");
-            scopeFilter.$or = [
-                { siteId:  new mongoose.Types.ObjectId(userId.toString()) },
-                // { guardId: { $in: guardIds } },
-            ];
-        } else if (loginUserType === UserType.GUARD) {
-            scopeFilter.guardId = new mongoose.Types.ObjectId(userId.toString());
-        }
-
-        // ── Optional createdByType filter — must stay inside the scope $or ─────
-        // If both scope $or and userTypeFilter are present, wrap in $and so
-        // createdByType doesn't bypass the scope restriction.
-        if (userTypeFilter) {
-            const typeCondition = { createdByType: Number(userTypeFilter) };
-            if (scopeFilter.$or) {
-                // Combine: (scope $or) AND (createdByType = X)
-                scopeFilter.$and = [
-                    { $or: scopeFilter.$or },
-                    typeCondition,
-                ];
-                delete scopeFilter.$or;
-            } else {
-                scopeFilter.createdByType = Number(userTypeFilter);
+            if (userTypes?.length) {
+                scopeFilter.createdByType = {
+                    $in: userTypes,
+                };
             }
+        } else {
+            scopeFilter.createdByType = loginUserType;
         }
 
-        // ── Optional title search ─────────────────────────────────────────────
+        // Optional filter by userType (Only Admin/SubAdmin)
+        if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(loginUserType)) {
+            if (userTypes?.length) {
+                scopeFilter.createdByType = { $in: userTypes };
+            }
+        } else {
+            scopeFilter.createdByType = loginUserType;
+        }
+
+        if (ratingFilter && !isNaN(Number(ratingFilter))) {
+            scopeFilter.rating = Number(ratingFilter);
+        }
+
+        if (topicFilter && !isNaN(Number(topicFilter))) {
+            scopeFilter.topic = Number(topicFilter);
+        }
+
         if (search) {
-            scopeFilter.title = { $regex: search, $options: "i" };
+            scopeFilter.description = {
+                $regex: search,
+                $options: "i",
+            };
         }
+        console.log("scopeFilter ----> ", scopeFilter);
 
-        // ── Query ─────────────────────────────────────────────────────────────
+
         const [feedbacks, total] = await Promise.all([
             Feedback.find(scopeFilter)
-                .populate({ path: "siteId",    select: "name companyName" })
-                .populate({ path: "companyId", select: "name companyName" })
-                .populate({ path: "guardId",   select: "name" })
-                .populate({ path: "adminId",   select: "name" })
+                .populate({
+                    path: "createdBy",
+                    select: "name userType",
+                })
                 .skip(skip)
                 .limit(limit)
                 .sort({ createdAt: -1 })
-                .collation({ locale: "en", strength: 2 })
                 .lean(),
+
             Feedback.countDocuments(scopeFilter),
         ]);
 
-        // Extract names from populated fields
-        const formattedFeedbacks = feedbacks.map((feedback: any) => ({
-            ...feedback,
-            siteName:    (feedback.siteId    as any)?.name || (feedback.siteId    as any)?.companyName || null,
-            companyName: (feedback.companyId as any)?.name || (feedback.companyId as any)?.companyName || null,
-            guardName:   (feedback.guardId   as any)?.name || null,
-            adminName:   (feedback.adminId   as any)?.name || null,
-        }));
-
         const meta = {
             total,
-            page:  page  || 1,
+            page: page || 1,
             limit: limit || total,
         };
 
-        return await preparePaginationResponse(StatusCodes.OK, req, res, formattedFeedbacks, meta);
+        return await preparePaginationResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            feedbacks,
+            meta
+        );
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -203,11 +144,13 @@ export const getFeedbacks = async (req: Request, res: Response) => {
     }
 };
 
+// DELETE FEEDBACK (own only)
 export const deleteFeedback = async (req: Request, res: Response) => {
     try {
-        const { userType, _id: loginUserId } = req.user as UserPayload;
+        const { _id: loginUserId } = req.user as UserPayload;
         const { feedbackId } = req.query;
-        if (!isEmpty(feedbackId) && !mongoose.Types.ObjectId.isValid(feedbackId as string)) {
+
+        if (!feedbackId || !mongoose.Types.ObjectId.isValid(feedbackId as string)) {
             return await prepareErrorResponse(
                 req,
                 res,
@@ -215,18 +158,31 @@ export const deleteFeedback = async (req: Request, res: Response) => {
                 StatusCodes.UNPROCESSABLE_ENTITY
             );
         }
-        const existingFeedback = await Feedback.findOne({
+
+        const existing = await Feedback.findOne({
             _id: feedbackId,
             createdBy: loginUserId,
-            createdByType: userType,
             isDeleted: 0,
         });
-        if (!existingFeedback) {
-            return await prepareErrorResponse(req, res, "feedback.feedback_not_found", StatusCodes.NOT_FOUND);
+
+        if (!existing) {
+            return await prepareErrorResponse(
+                req,
+                res,
+                "feedback.feedback_not_found",
+                StatusCodes.NOT_FOUND
+            );
         }
-        existingFeedback.isDeleted = 1;
-        await existingFeedback.save();
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, "feedback.feedback_deleted");
+
+        existing.isDeleted = 1;
+        await existing.save();
+
+        return await prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            "feedback.feedback_deleted"
+        );
     } catch (error: any) {
         return await prepareErrorResponse(
             req,
@@ -237,10 +193,8 @@ export const deleteFeedback = async (req: Request, res: Response) => {
     }
 };
 
-
-
 export default {
-    createAndUpdateFeedback,
+    createFeedback,
     getFeedbacks,
-    deleteFeedback
+    deleteFeedback,
 };
