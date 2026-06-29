@@ -188,7 +188,7 @@ export function useMenuList(pathname: string): Group[] {
               href: `${webUser}/company`,
               label: t("company_module.company"),
               active:
-                (pathname.includes("company") && !pathname.includes("feedbacks")) ||
+                (pathname.includes("company") && !pathname.includes("feedbacks") && !pathname.includes("notes")) ||
                 pathname.includes("guard/list") ||
                 pathname.includes("site/list") ||
                 pathname.includes("guard/view") ||

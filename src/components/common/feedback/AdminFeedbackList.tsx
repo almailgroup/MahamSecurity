@@ -283,7 +283,11 @@ export default function AdminFeedbackList({
                 return [];
             }
             setTotal(response?.meta?.total ?? 0);
-            return (response?.data as FeedbackItem[]) ?? [];
+            const raw = (response?.data as FeedbackItem[]) ?? [];
+            return raw.map((item) => ({
+                ...item,
+                _resolvedName: resolveFeedbackNameByType(item, feedbackApiUserType),
+            }));
         },
         {
             enabled: !!adminData,
@@ -381,7 +385,7 @@ export default function AdminFeedbackList({
                 <DataTable
                     columns={columns}
                     data={listData || []}
-                    searchKey="description"
+                    searchKey="_resolvedName"
                     searchPlaceholder={t("feedback.search_feedbacks")}
                     onSearch={(val) => {
                         setSearchText(val);

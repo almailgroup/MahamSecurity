@@ -340,7 +340,11 @@ export default function NotesList({
                 return [];
             }
             setTotal(response?.meta?.total ?? 0);
-            return (response?.data as NoteItem[]) ?? [];
+            const raw = (response?.data as NoteItem[]) ?? [];
+            return raw.map((item) => ({
+                ...item,
+                _resolvedName: resolveNoteNameByType(item, noteApiUserType),
+            }));
         },
         {
             enabled: isAuthReady,
@@ -495,7 +499,7 @@ export default function NotesList({
                 <DataTable
                     columns={columns}
                     data={listData || []}
-                    searchKey="title"
+                    searchKey="_resolvedName"
                     searchPlaceholder={t("notes.search_notes")}
                     onSearch={(val) => {
                         setSearchText(val);
