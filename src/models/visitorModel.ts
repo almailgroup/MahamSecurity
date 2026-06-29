@@ -12,7 +12,7 @@ export enum Purpose {
 
 export interface VisitorVehicle {
     vehicleNo: string;
-    vehicleImage: string;
+    vehicleImage: mongoose.Types.ObjectId;
 }
 
 export interface visitorModelDoc {
@@ -20,9 +20,10 @@ export interface visitorModelDoc {
     site: mongoose.ObjectId;
     name: string;
     mobile: string;
+    email?: string;
     checkIn: Date;
     checkOut?: Date;
-    civilIdImage: string;
+    civilIdImage: mongoose.Types.ObjectId;
     hasVehicle: boolean;
     vehicles: VisitorVehicle[];
     civilId?: string;
@@ -35,7 +36,10 @@ export interface visitorModelDoc {
 const VisitorVehicleSchema = new Schema<VisitorVehicle>(
     {
         vehicleNo: { type: String },
-        vehicleImage: { type: String },
+        vehicleImage: {
+            type: Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.DocumentModel,
+        },
     },
     { _id: false }
 );
@@ -54,9 +58,14 @@ const VisitorSchema = new Schema<visitorModelDoc>(
         },
         name: { type: String },
         mobile: { type: String },
+        email: { type: String },
         checkIn: { type: Date },
         checkOut: { type: Date },
-        civilIdImage: { type: String, required: true },
+        civilIdImage: {
+            type: Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.DocumentModel,
+            required: true,
+        },
         hasVehicle: { type: Boolean, default: true },
         vehicles: { type: [VisitorVehicleSchema], default: [] },
         civilId: { type: String },

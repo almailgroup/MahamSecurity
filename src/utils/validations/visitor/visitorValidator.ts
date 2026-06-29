@@ -104,6 +104,10 @@ export const visitorValidator = (req: Request) =>
           });
         }
       }),
+      email: z.preprocess(
+        preprocessEmptyToUndefined,
+        z.string().trim().email(req.t("validation.invalid_email")).optional()
+      ),
       checkIn: z.preprocess(
         (val) => {
           const processed = preprocessEmptyToUndefined(val);
@@ -185,6 +189,10 @@ export const visitorUpdateValidator = (req: Request) =>
         z.string({
           required_error: req.t("validation.mobile_required"),
         })
+      ),
+      email: z.preprocess(
+        preprocessEmptyToUndefined,
+        z.string().trim().email(req.t("validation.invalid_email")).optional()
       ),
       checkIn: z.preprocess(
         (val) => {
