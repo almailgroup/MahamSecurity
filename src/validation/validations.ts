@@ -2455,6 +2455,10 @@ export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>
             start.setHours(0, 0, 0, 0);
             end.setHours(0, 0, 0, 0);
 
+            if (data.type === 3) {
+               return true; // ONE_TIME tasks automatically sync endDate to startDate on backend
+            }
+
             if (data.type === 1 || data.type === 2) {
                return end.getTime() > start.getTime();
             }
