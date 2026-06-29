@@ -99,10 +99,9 @@ export const getFeedbacks = async (req: Request, res: Response) => {
         }
 
         if (search) {
-            scopeFilter.description = {
-                $regex: search,
-                $options: "i",
-            };
+            scopeFilter.$or = [
+                { description: { $regex: search, $options: "i" } },
+            ];
         }
         console.log("scopeFilter ----> ", scopeFilter);
 
