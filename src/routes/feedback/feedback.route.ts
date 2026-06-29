@@ -17,7 +17,6 @@ const feedbackRoutesArray: RouteProps[] = [
                 UserType.GUARD,
                 UserType.SITES,
                 UserType.COMPANY,
-                UserType.ADMIN,
                 UserType.SUB_ADMIN,
                 UserType.SUPERVISOR,
             ]),
@@ -31,25 +30,6 @@ const feedbackRoutesArray: RouteProps[] = [
             JwtAuth([
                 UserType.ADMIN,
                 UserType.SUB_ADMIN,
-                UserType.GUARD,
-                UserType.SITES,
-                UserType.COMPANY,
-                UserType.SUPERVISOR,
-            ]),
-        ],
-    },
-    {
-        method: "delete",
-        path: "/delete-feedback",
-        handler: feedbackController.deleteFeedback,
-        middleware: [
-            JwtAuth([
-                UserType.GUARD,
-                UserType.SITES,
-                UserType.COMPANY,
-                UserType.ADMIN,
-                UserType.SUB_ADMIN,
-                UserType.SUPERVISOR,
             ]),
         ],
     },

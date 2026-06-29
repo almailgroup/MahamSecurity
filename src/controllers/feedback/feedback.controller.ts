@@ -7,7 +7,7 @@ import {
 import { StatusCodes } from "http-status-codes";
 import mongoose from "mongoose";
 import { UserPayload } from "../../utils/interface/user";
-import { UserType, FeedbackRating, FeedbackTopic } from "../../utils/enum";
+import { UserType, FeedbackTopic } from "../../utils/enum";
 import { Feedback } from "../../models/feedback.model";
 import { User } from "../../models/userModel"
 // CREATE FEEDBACK
@@ -65,11 +65,6 @@ export const getFeedbacks = async (req: Request, res: Response) => {
             ?.split(",")
             .map(type => Number(type))
             .filter(type => !isNaN(type));
-
-        console.log("loginUserType:", loginUserType);
-        console.log("query userType:", req.query.userType);
-        console.log("userTypes:", userTypes);
-        console.log("scopeFilter:", scopeFilter);
 
         if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(loginUserType)) {
             if (userTypes?.length) {
@@ -143,57 +138,7 @@ export const getFeedbacks = async (req: Request, res: Response) => {
     }
 };
 
-// DELETE FEEDBACK (own only)
-export const deleteFeedback = async (req: Request, res: Response) => {
-    try {
-        const { _id: loginUserId } = req.user as UserPayload;
-        const { feedbackId } = req.query;
-
-        if (!feedbackId || !mongoose.Types.ObjectId.isValid(feedbackId as string)) {
-            return await prepareErrorResponse(
-                req,
-                res,
-                "feedback.feedbackId_invalid",
-                StatusCodes.UNPROCESSABLE_ENTITY
-            );
-        }
-
-        const existing = await Feedback.findOne({
-            _id: feedbackId,
-            createdBy: loginUserId,
-            isDeleted: 0,
-        });
-
-        if (!existing) {
-            return await prepareErrorResponse(
-                req,
-                res,
-                "feedback.feedback_not_found",
-                StatusCodes.NOT_FOUND
-            );
-        }
-
-        existing.isDeleted = 1;
-        await existing.save();
-
-        return await prepareSuccessResponse(
-            StatusCodes.OK,
-            req,
-            res,
-            "feedback.feedback_deleted"
-        );
-    } catch (error: any) {
-        return await prepareErrorResponse(
-            req,
-            res,
-            error?.message || "error.internal_server_error",
-            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-        );
-    }
-};
-
 export default {
     createFeedback,
     getFeedbacks,
-    deleteFeedback,
 };
