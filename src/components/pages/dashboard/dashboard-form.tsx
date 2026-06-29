@@ -1,7 +1,7 @@
 "use client";
 import ProjectInfoCard from "@/components/common/dashboard/ProjectInfoCard";
 import { ContentLayout } from "@/components/layout/contentLayout";
-import { Building2, Users, MapPin, ClipboardList, UserRound, Clock, UserX, Timer, CalendarOff, ClipboardCheck, CalendarClock, PenLine,AlertTriangle } from "lucide-react";
+import { Building2, Users, MapPin, ClipboardList, UserRound, Clock, UserX, Timer, CalendarOff, ClipboardCheck, CalendarClock, PenLine, AlertTriangle, UserPen } from "lucide-react";
 import { useQuery } from "react-query";
 import { useMemo, useState } from "react";
 import { dashboardCards, packageRevenue, todayAttendanceSummary } from "@/actions/authAction";
@@ -10,7 +10,7 @@ import SiteTable from "@/components/common/dashboard/siteTable";
 import TaskTable from "@/components/common/dashboard/taskTable";
 import { AreaChartCompo } from "@/components/common/chat/AreaChartCompo";
 import moment from "moment";
-import { AttendanceApprovalStatus, DailyAttendanceStatus, LeaveStatus, ManualEntryRequestStatus, UserType } from "@/actions/clientCommon";
+import { AttendanceApprovalStatus, DailyAttendanceStatus, LeaveStatus, ManualEntryRequestStatus, ProfileUpdateStatus, UserType } from "@/actions/clientCommon";
 import { cn } from "@/lib/utils";
 import { useParams } from "next/navigation";
 import { useAuthStore } from "@/hooks/useAuthStore";
@@ -35,6 +35,7 @@ type TodayAttendanceCardsProps = {
     pendingApprovals?: number;
     pendingLeaveRequests?: number;
     pendingManualEntries?: number;
+    pendingProfileRequests?: number;
   };
 };
 
@@ -156,6 +157,21 @@ const TodayAttendanceCards = ({
             )}
           />
         ) : null}
+        <ProjectInfoCard
+          className={"!border-s-rose-500"}
+          countClassName={"text-rose-600"}
+          iconClassName={"bg-rose-100 text-rose-600"}
+          icon={<UserPen size={28} />}
+          title={t("dashboard.pending_profile_requests")}
+          count={formatLocalizedNumber(attendanceCountData?.pendingProfileRequests ?? 0, lng)}
+          badgeVariant={"lightPrimary"}
+          onClick={redirectIfCount(
+            attendanceCountData?.pendingProfileRequests,
+            variant === "site"
+              ? `/profile-update-requests?siteStatus=${ProfileUpdateStatus.PENDING}`
+              : `/profile-update-requests?companyStatus=${ProfileUpdateStatus.PENDING}`
+          )}
+        />
       </div>
     </div>
   );

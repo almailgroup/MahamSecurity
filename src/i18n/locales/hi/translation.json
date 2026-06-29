@@ -1790,6 +1790,7 @@
     "pending_attendance_approvals": "लंबित उपस्थिति अनुमोदन",
     "pending_leave_requests": "लंबित अवकाश अनुरोध",
     "pending_manual_entries": "लंबित मैन्युअल प्रविष्टि",
+    "pending_profile_requests": "लंबित प्रोफ़ाइल अनुरोध",
     "no_attendance_records": "आज के लिए कोई रिकॉर्ड नहीं मिला।",
     "attendance_details_total": "आज {{count}} रिकॉर्ड",
     "guard_availability_list": "कर्मचारी उपलब्धता",

@@ -1790,6 +1790,7 @@
     "pending_attendance_approvals": "طلبات موافقة الحضور المعلقة",
     "pending_leave_requests": "طلبات الإجازة المعلقة",
     "pending_manual_entries": "طلبات الإدخال اليدوي المعلقة",
+    "pending_profile_requests": "طلبات تحديث الملف الشخصي المعلقة",
     "no_attendance_records": "لم يتم العثور على سجلات لليوم.",
     "attendance_details_total": "{{count}} سجل/سجلات لليوم",
     "guard_availability_list": "توفر الموظفين",

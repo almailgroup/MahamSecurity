@@ -1790,6 +1790,7 @@
     "pending_attendance_approvals": "Pending attendance approvals",
     "pending_leave_requests": "Pending leave requests",
     "pending_manual_entries": "Pending manual entries",
+    "pending_profile_requests": "Pending profile requests",
     "no_attendance_records": "No records found for today.",
     "attendance_details_total": "{{count}} record(s) for today",
     "guard_availability_list": "Employee Availability",

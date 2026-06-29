@@ -1790,6 +1790,7 @@
     "pending_attendance_approvals": "زیر التواء حاضری کی منظوری",
     "pending_leave_requests": "زیر التواء چھٹی کی درخواستیں",
     "pending_manual_entries": "زیر التواء دستی اندراج",
+    "pending_profile_requests": "زیر التواء پروفائل درخواستیں",
     "no_attendance_records": "آج کے لیے کوئی ریکارڈ نہیں ملا۔",
     "attendance_details_total": "آج {{count}} ریکارڈ",
     "guard_availability_list": "ملازم کی دستیابی",
