@@ -2,8 +2,9 @@ import { Request, Response } from "express";
 import { prepareErrorResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
 import { User } from "../../models/userModel";
-import { UserType, DailyAttendanceStatus, LeaveStatus } from "../../utils/enum";
+import { UserType, DailyAttendanceStatus, LeaveStatus, SupportTicketStatus } from "../../utils/enum";
 import { Visitor } from "../../models/visitorModel";
+import { SupportTicket } from "../../models/supportTicketModel";
 import { Scheduling } from "../../models/schedulingModel";
 import { Shifting } from "../../models/shiftingModel";
 import { Attendance } from "../../models/attendanceModel";
@@ -73,7 +74,7 @@ export const getDashboard = async (req: Request, res: Response) => {
 
     // ---------- Admin / Sub-Admin ----------
     if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
-      const [totalCompanies, todayCompanies, totalSites, todaySites, totalGuards, todayGuards] =
+      const [totalCompanies, todayCompanies, totalSites, todaySites, totalGuards, todayGuards, activeGuards, pendingCompanySupportTickets] =
         await Promise.all([
           countByUserType(UserType.COMPANY),
           countTodayByUserType(UserType.COMPANY),
@@ -81,27 +82,35 @@ export const getDashboard = async (req: Request, res: Response) => {
           countWithCompanyCheck(UserType.SITES, {}, true),
           countWithCompanyCheck(UserType.GUARD),
           countWithCompanyCheck(UserType.GUARD, {}, true),
+          countWithCompanyCheck(UserType.GUARD, { isActive: 1 }),
+          SupportTicket.countDocuments({
+            isDeleted: 0,
+            status: SupportTicketStatus.OPEN,
+            userType: { $in: [UserType.COMPANY, UserType.SUPERVISOR] },
+          }),
         ]);
 
       dashboardData = {
         company: { totalCompanies, todayCompanies },
         sites: { totalSites, todaySites },
-        guard: { totalGuards, todayGuards },
+        guard: { totalGuards, todayGuards, activeGuards },
+        supportTicket: { pendingCompanySupportTickets },
       };
     }
 
     // ---------- Company / Supervisor ----------
     else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
-      const [totalSites, todaySites, totalGuards, todayGuards] = await Promise.all([
+      const [totalSites, todaySites, totalGuards, todayGuards, activeGuards] = await Promise.all([
         countWithCompanyCheck(UserType.SITES, { companyId }),
         countWithCompanyCheck(UserType.SITES, { companyId }, true),
         countWithCompanyCheck(UserType.GUARD, { companyId }),
         countWithCompanyCheck(UserType.GUARD, { companyId }, true),
+        countWithCompanyCheck(UserType.GUARD, { companyId, isActive: 1 }),
       ]);
 
       dashboardData = {
         sites: { totalSites, todaySites },
-        guard: { totalGuards, todayGuards },
+        guard: { totalGuards, todayGuards, activeGuards },
       };
     }
 
@@ -115,13 +124,19 @@ export const getDashboard = async (req: Request, res: Response) => {
 
       const guardIds = [...new Set(activeSchedules.map((s) => s.guardId).filter(Boolean))];
 
-      const [totalGuards, todayGuards, totalVisitors, todayVisitors] = await Promise.all([
+      const [totalGuards, todayGuards, activeGuards, totalVisitors, todayVisitors] = await Promise.all([
         User.countDocuments({ _id: { $in: guardIds }, userType: UserType.GUARD, isDeleted: 0 }),
         User.countDocuments({
           _id: { $in: guardIds },
           userType: UserType.GUARD,
           isDeleted: 0,
           createdAt: { $gte: todayStart, $lte: todayEnd },
+        }),
+        User.countDocuments({
+          _id: { $in: guardIds },
+          userType: UserType.GUARD,
+          isDeleted: 0,
+          isActive: 1,
         }),
         Visitor.countDocuments({ site: _id, isDeleted: 0 }),
         Visitor.countDocuments({
@@ -154,7 +169,7 @@ export const getDashboard = async (req: Request, res: Response) => {
       }
 
       dashboardData = {
-        guard: { totalGuards, todayGuards },
+        guard: { totalGuards, todayGuards, activeGuards },
         visitor: { totalVisitors, todayVisitors },
         task: { totalTasks, todayTasks },
       };
