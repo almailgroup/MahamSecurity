@@ -6,6 +6,7 @@ import { Calendar, Mail, ArrowLeft } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { getGuardByIdApi } from "@/actions/authAction";
+import { getGuardLeaveBalances } from "@/actions/guardLeavePolicyAction";
 import Image from "next/image";
 import { handleApiError } from "@/lib/validation";
 import React from "react";
@@ -52,6 +53,21 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                 handleApiError(response);
             }
             return response?.data;
+        },
+        {
+            enabled: !!guardId,
+            refetchOnWindowFocus: false,
+        }
+    );
+
+    const { data: guardLeavePolicyData } = useQuery(
+        useMemo(() => ["guard-leave-policy-assignment", guardId], [guardId]),
+        async () => {
+            const response = await getGuardLeaveBalances(guardId);
+            if (response?.status === 2) {
+                return null;
+            }
+            return response?.data ?? null;
         },
         {
             enabled: !!guardId,
@@ -116,6 +132,16 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
             })
             .join(", ");
     }, [guardData?.guard?.weekOffDays, t]);
+
+    const leavePolicyName = useMemo(() => {
+        const assignmentPolicyName = guardLeavePolicyData?.assignment?.policyName?.trim();
+        const guardPolicyName = guardData?.leavePolicyDetails?.policyName?.trim();
+        return assignmentPolicyName || guardPolicyName || t("guard_module.leave_policy_not_assigned");
+    }, [
+        guardLeavePolicyData?.assignment?.policyName,
+        guardData?.leavePolicyDetails?.policyName,
+        t,
+    ]);
 
     // Check if guard documents exist and have items
     const hasGuardDocuments =
@@ -249,6 +275,12 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                                             icon={Calendar}
                                                             label={t("guard_module.weekoff_dates")}
                                                             value={weekOffDaysLabel}
+                                                        />
+                                                        <FormField
+                                                            icon={Calendar}
+                                                            label={t("guard_module.leave_policy")}
+                                                            value={leavePolicyName}
+                                                            preserveCase
                                                         />
                                                     </div>
                                                 </div>
