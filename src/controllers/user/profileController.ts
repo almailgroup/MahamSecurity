@@ -414,14 +414,7 @@ async function accountDeleteRequest(req: Request, res: Response) {
             const guard = await Guard.findOne({ user: user._id });
             if (guard) {
                 const { companyId, siteId } = guard;
-                const body = req.body || {};
-                const deleteReason = typeof body.reason === "string"
-                    ? body.reason.trim()
-                    : typeof body.accountDeleteReason === "string"
-                        ? body.accountDeleteReason.trim()
-                        : typeof body.accountDeleteReason === "string"
-                            ? body.accountDeleteReason.trim()
-                            : null;
+                const deleteReason = req.body.accountDeleteReson
 
                 if (companyId || siteId) {
                     const deleteRequest = new AccountDeleteRequest({
