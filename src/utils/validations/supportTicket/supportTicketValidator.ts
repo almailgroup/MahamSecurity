@@ -12,19 +12,23 @@ const createTicketValidator = (req: Request) =>
         .string({
           required_error: req.t("validation.subject_required"),
         })
-        .min(5, { message: req.t("validation.subject_min_length") })
-        .refine((val) => /[a-zA-Z]/.test(val), {
-          message: req.t("validation.subject_must_contain_letters"),
-        }),
+        .transform((val) => val.trim())
+        .pipe(
+          z
+            .string()
+            .min(5, { message: req.t("validation.subject_min_length") })
+            .refine((val) => /[a-zA-Z]/.test(val), {
+              message: req.t("validation.subject_must_contain_letters"),
+            })
+        ),
       message: z
         .string({ required_error: req.t("validation.message_required") })
-        .min(5, { message: req.t("validation.message_min") })
-        .max(500, { message: req.t("validation.message_max") })
-        .refine(
-          (val) => val === undefined || val === "" || val.trim().length > 0,
-          {
-            message: req.t("validation.message_only_spaces"),
-          }
+        .transform((val) => val.trim())
+        .pipe(
+          z
+            .string()
+            .min(5, { message: req.t("validation.message_min") })
+            .max(500, { message: req.t("validation.message_max") })
         ),
       mediaMessage: z.array(z.string()).optional(),
       assignToRoleId: z.string().optional(),
@@ -48,7 +52,7 @@ const sendMessageValidator = (req: Request) =>
       msgType: z
         .number({ required_error: req.t("validation.msgType_required") })
         .int(),
-      message: z.string().optional(),
+      message: z.string().transform((val) => val.trim()).pipe(z.string().min(1)).optional(),
       mediaMessage: z.array(z.string()).optional(),
     })
     .refine(
