@@ -21,6 +21,8 @@ export type ShiftActionConflict = {
   performedByName?: string;
   performedAt?: Date;
   status: number;
+  companyStatus?: number;
+  siteStatus?: number;
   type?: number;
   rejectionActionType?: number | null;
   penaltyAmount?: number | null;
@@ -245,30 +247,59 @@ export async function buildShiftActionContext(
 
   const performerMap = await resolvePerformerNames(performerIds);
 
-  const enrichWithFirstRecordedAction = (item: ShiftActionConflict): ShiftActionConflict => {
+  const approvalById = new Map(approvals.map((approval) => [String(approval._id), approval]));
+
+  const enrichWithCompanyActionMeta = (item: ShiftActionConflict): ShiftActionConflict => {
+    const approval = approvalById.get(item.approvalRequestId);
+    if (!approval) return item;
+
+    const meta = hydrateApprovalActorStatuses(approval);
+
+    if (meta.companyStatus === AttendanceApprovalStatus.APPROVED && approval.companyApprovedAt) {
+      return {
+        ...item,
+        performedAt: approval.companyApprovedAt,
+        performedByName: approval.companyApprovedBy
+          ? performerMap.get(String(approval.companyApprovedBy))
+          : item.performedByName,
+        companyApprovedAt: approval.companyApprovedAt,
+      };
+    }
+
+    if (meta.companyStatus === AttendanceApprovalStatus.REJECTED) {
+      return {
+        ...item,
+        performedAt: approval.rejectedAt ?? item.performedAt,
+        performedByName: approval.rejectedBy
+          ? performerMap.get(String(approval.rejectedBy))
+          : item.performedByName,
+        rejectionActionType: approval.rejectionActionType ?? null,
+        penaltyAmount: approval.penaltyAmount ?? null,
+      };
+    }
+
+    if (approval.siteApprovedAt || meta.siteStatus === AttendanceApprovalStatus.APPROVED) {
+      return {
+        ...item,
+        performedAt: approval.siteApprovedAt ?? item.performedAt,
+        performedByName: approval.siteApprovedBy
+          ? performerMap.get(String(approval.siteApprovedBy))
+          : item.performedByName,
+        siteApprovedAt: approval.siteApprovedAt ?? null,
+      };
+    }
+
     const firstHistory = firstHistoryByRequestId.get(item.approvalRequestId);
-    if (!firstHistory) return item;
+    if (firstHistory && !item.performedAt) {
+      return {
+        ...item,
+        performedAt: firstHistory.performedAt,
+        performedByName:
+          performerMap.get(String(firstHistory.performedBy)) ?? item.performedByName,
+      };
+    }
 
-    const performedByName =
-      performerMap.get(String(firstHistory.performedBy)) ?? item.performedByName;
-
-    return {
-      ...item,
-      actionLabel: formatHistoryActionLabel(firstHistory, "new"),
-      performedAt: firstHistory.performedAt,
-      performedByName,
-      status: firstHistory.newStatus ?? item.status,
-      rejectionActionType: firstHistory.newRejectionActionType ?? null,
-      penaltyAmount: firstHistory.newPenaltyAmount ?? null,
-      siteApprovedAt:
-        firstHistory.newStatus === AttendanceApprovalStatus.APPROVED
-          ? firstHistory.performedAt
-          : null,
-      companyApprovedAt:
-        firstHistory.newStatus === AttendanceApprovalStatus.APPROVED
-          ? firstHistory.performedAt
-          : null,
-    };
+    return item;
   };
 
   const existingRequestActions: ShiftActionConflict[] = approvals.map((approval, index) => {
@@ -316,7 +347,7 @@ export async function buildShiftActionContext(
         firstHistoryByRequestId.has(item.approvalRequestId)
       );
     })
-    .map(enrichWithFirstRecordedAction);
+    .map(enrichWithCompanyActionMeta);
 
   const scheduling = await Scheduling.findOne({
     _id: triggerApproval.schedulingId,

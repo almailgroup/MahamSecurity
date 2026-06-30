@@ -27,6 +27,7 @@ import { isLeaveWithinCancellationWindow } from "../utils/helper/leaveCancellati
 import { updateDailyAttendanceForLeave } from "../utils/helper/dailyAttendanceHelper";
 import { LeaveDurationType, LeaveType } from "../utils/enum";
 import { sendNotification } from "../controllers/notification/notificationController";
+import { sendNotificationToCompanyAndSupervisors } from "../utils/helper/notificationHelper";
 import { Scheduling } from "../models/schedulingModel";
 
 const toObjectId = (id: string | Types.ObjectId) =>
@@ -88,12 +89,15 @@ const notifyLeaveCancelled = async (
         }
     }
 
-    await sendNotification({
-        senderId: cancelledBy,
-        recipientId: guard.companyId,
-        leaveId: leave._id,
-        notificationType: NotificationType.LEAVE_CANCELLED,
-    });
+    await sendNotificationToCompanyAndSupervisors(
+        String(guard.companyId),
+        {
+            senderId: cancelledBy,
+            leaveId: leave._id,
+            notificationType: NotificationType.LEAVE_CANCELLED,
+        },
+        "leave"
+    );
 };
 
 export const cancelLeave = async (

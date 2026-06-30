@@ -1,11 +1,9 @@
 import moment from "moment-timezone";
 import { leaveModelDoc } from "../../models/leaveModel";
-import { User } from "../../models/userModel";
 import { CompnaySetting } from "../../models/SettingModel";
 import { Scheduling } from "../../models/schedulingModel";
-import { NotificationType, UserType } from "../enum";
-import { sendNotification } from "../../controllers/notification/notificationController";
-import { isPermission } from "../../middlewares/userPermission";
+import { NotificationType } from "../enum";import { sendNotification } from "../../controllers/notification/notificationController";
+import { sendNotificationToCompanyAndSupervisors } from "./notificationHelper";
 import {
     isLeaveCompanyPending,
     isLeaveSitePending,
@@ -34,30 +32,14 @@ export const sendLeavePendingReminderNotifications = async ({
     const sitePending = isLeaveSitePending(leave as leaveModelDoc);
 
     if (companyPending) {
-        await sendNotification({
-            ...baseNotification,
-            senderId: guard._id,
-            recipientId: companyUserId,
-        });
-
-        const supervisors = await User.find({
-            companyId: companyUserId,
-            userType: UserType.SUPERVISOR,
-            isDeleted: 0,
-        }).select("_id");
-
-        for (const supervisor of supervisors) {
-            const hasPermission = await isPermission(supervisor._id.toString(), UserType.SUPERVISOR, {
-                [UserType.SUPERVISOR]: ["leave_list"],
-            });
-            if (hasPermission) {
-                await sendNotification({
-                    ...baseNotification,
-                    senderId: guard._id,
-                    recipientId: supervisor._id,
-                });
-            }
-        }
+        await sendNotificationToCompanyAndSupervisors(
+            companyUserId,
+            {
+                ...baseNotification,
+                senderId: guard._id,
+            },
+            "leave"
+        );
     }
 
     if (companyPending && sitePending) {

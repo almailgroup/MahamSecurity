@@ -673,6 +673,35 @@ export const sendNotification = async (data: any) => {
           break;
         }
 
+    case NotificationType.ATTENDANCE_APPROVAL_REJECTED: {
+      const resolvedType = await resolveAttendanceApprovalType(approvalType, attendanceId);
+      const approverName = senderData?.name || "Manager";
+      const isEarlyCheckOut = resolvedType != null && isCheckOutApprovalType(resolvedType);
+
+      title = isEarlyCheckOut ? "Early Check-out Rejected" : "Late Check-in Rejected";
+      body =
+        message ||
+        (isEarlyCheckOut
+          ? `Your early check-out has been rejected by ${approverName}.`
+          : `Your late check-in has been rejected by ${approverName}.`);
+      if (!message && rejectionReason?.trim()) {
+        body += ` Reason: ${rejectionReason.trim()}`;
+      }
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.ATTENDANCE_APPROVAL_REJECTED,
+        attendanceId,
+        schedulingId,
+        rejectionReason,
+      });
+      break;
+    }
+
     case NotificationType.PROFILE_UPDATE_APPROVED: {
       title = "Profile Update Approved";
       body = message || "Your profile update request has been approved and updated.";

@@ -45,7 +45,10 @@ import {
   updateDailyAttendanceForCheckIn,
   updateDailyAttendanceForCheckOut,
 } from "../../utils/helper/dailyAttendanceHelper";
-import { sendAttendanceApprovalGrantedNotification } from "../../utils/helper/notificationHelper";
+import {
+  sendAttendanceApprovalGrantedNotification,
+  sendAttendanceApprovalRejectedNotification,
+} from "../../utils/helper/notificationHelper";
 import newPayrollController from "../payroll/newPayrollController";
 import { UserPayload } from "../../utils/interface/user";
 
@@ -751,6 +754,15 @@ const rejectAttendanceApproval = async (req: Request, res: Response) => {
       startOfDay,
       endOfDay,
       refDate: refInstant,
+    });
+
+    await sendAttendanceApprovalRejectedNotification({
+      guardId: approval.guardId,
+      senderId: approverObjectId,
+      attendanceId: approval.attendanceId,
+      schedulingId: approval.schedulingId,
+      approvalType: approval.type as AttendanceApprovalType,
+      rejectionReason: rejectionReason.trim(),
     });
 
     return prepareSuccessResponse(StatusCodes.OK, req, res, "attendance.Approval_rejected", {
