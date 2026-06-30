@@ -17,6 +17,8 @@ import CreateTicketModal from "@/modals/CreateTicketModal";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import DatePickerRange from "@/components/ui/DatePicker";
+import { canShowSupportTicketChat } from "@/helpers/supportTicketHelper";
 
 const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const useStore = useAuthStore();
@@ -28,6 +30,8 @@ const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
     const [total, setTotal] = useState(0);
     const [openModal, setOpenModal] = useState(false);
     const [filterOption, setFilterOption] = useState("");
+    const [startDate, setStartDate] = useState<Date | null>(null);
+    const [endDate, setEndDate] = useState<Date | null>(null);
     const router = useRouter();
 
     const {
@@ -36,8 +40,8 @@ const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
         refetch,
     } = useQuery(
         useMemo(
-            () => ["company-site-ticket-list", currentPage, limit, searchText, filterOption],
-            [currentPage, limit, searchText, filterOption]
+            () => ["company-site-ticket-list", currentPage, limit, searchText, filterOption, startDate, endDate],
+            [currentPage, limit, searchText, filterOption, startDate, endDate]
         ),
         async () => {
             const response = await supportTicketList({
@@ -46,6 +50,12 @@ const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
                 limit: limit,
                 status: filterOption,
                 userType: "8", // for site tickets
+                fromDate: startDate
+                    ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD")
+                    : undefined,
+                toDate: endDate
+                    ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD")
+                    : undefined,
             });
             if (response?.status == 2) {
                 handleApiError(response);
@@ -74,6 +84,16 @@ const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
     const handleLimitChange = (newLimit: number) => {
         setLimit(newLimit);
         setCurrentPage(1); // Reset to first page when changing limit
+    };
+
+    const handleSetStartDate = (date: Date | null) => {
+        setStartDate(date);
+        setCurrentPage(1);
+    };
+
+    const handleSetEndDate = (date: Date | null) => {
+        setEndDate(date);
+        setCurrentPage(1);
     };
 
     const handleMessageData = (data: TicketDetailsPayload) => {
@@ -138,6 +158,7 @@ const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
                 return (
                     <TooltipProvider>
                         <div className="flex items-center gap-2">
+                            {canShowSupportTicketChat(row.original) && (
                             <Tooltip>
                                 <TooltipTrigger asChild>
                                     <Button
@@ -152,6 +173,7 @@ const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
                                     <p>{t("general_module.message")}</p>
                                 </TooltipContent>
                             </Tooltip>
+                            )}
                         </div>
                     </TooltipProvider>
                 );
@@ -177,6 +199,17 @@ const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
                 showPagination={true}
                 isLoading={isFetching}
                 loadingComponent={<Loading />}
+                headerDatePicker={
+                    <DatePickerRange
+                        className="!px-0 w-full"
+                        noMaxDate
+                        startDate={startDate}
+                        endDate={endDate}
+                        setStartDate={handleSetStartDate}
+                        setEndDate={handleSetEndDate}
+                        timezone={companyTimezone}
+                    />
+                }
                 headerFilters={
                     <>
                         <Select

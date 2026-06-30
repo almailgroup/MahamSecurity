@@ -8,6 +8,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../../tables/DataTable";
+import {
+    DATA_TABLE_TRUNCATABLE_CLASS,
+    TableTruncatedCell,
+} from "@/components/common/tables/TableTruncatedCell";
 import { Badge } from "@/components/ui/badge";
 import { useRouter } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
@@ -19,9 +23,10 @@ import { UserType } from "@/actions/clientCommon";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
 import ApproveTicketModal from "@/modals/ApproveTicketModal";
-import { getTicketAssignedToLabel, getTicketAssignmentNotesLabel, REVIEW_STATUS_LABELS } from "@/helpers/supportTicketHelper";
+import { getTicketAssignedToLabel, getTicketAssignmentNotesLabel, REVIEW_STATUS_LABELS, canShowSupportTicketChat } from "@/helpers/supportTicketHelper";
 import SupportTicketHistoryModal from "@/modals/SupportTicketHistoryModal";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
+import DatePickerRange from "@/components/ui/DatePicker";
 
 const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const [searchText, setSearchText] = useState("");
@@ -36,6 +41,8 @@ const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
     const companyTimezone = adminData?.attendanceTimezone;
     const isCompanyUser = adminData?.userType === UserType.COMPANY;
     const [reviewStatusFilter, setReviewStatusFilter] = useState("");
+    const [startDate, setStartDate] = useState<Date | null>(null);
+    const [endDate, setEndDate] = useState<Date | null>(null);
     const { permissions } = permissionProvider();
     const router = useRouter();
 
@@ -45,8 +52,8 @@ const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
         refetch,
     } = useQuery(
         useMemo(
-            () => ["guard-ticket-list", currentPage, limit, searchText, filterOption, reviewStatusFilter],
-            [currentPage, limit, searchText, filterOption, reviewStatusFilter]
+            () => ["guard-ticket-list", currentPage, limit, searchText, filterOption, reviewStatusFilter, startDate, endDate],
+            [currentPage, limit, searchText, filterOption, reviewStatusFilter, startDate, endDate]
         ),
         async () => {
             const response = await supportTicketList({
@@ -56,6 +63,12 @@ const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
                 status: filterOption,
                 userType: "5", // for GUARD tickets
                 reviewStatus: reviewStatusFilter,
+                fromDate: startDate
+                    ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD")
+                    : undefined,
+                toDate: endDate
+                    ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD")
+                    : undefined,
             });
             if (response?.status == 2) {
                 handleApiError(response);
@@ -86,6 +99,16 @@ const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
         setCurrentPage(1); // Reset to first page when changing limit
     };
 
+    const handleSetStartDate = (date: Date | null) => {
+        setStartDate(date);
+        setCurrentPage(1);
+    };
+
+    const handleSetEndDate = (date: Date | null) => {
+        setEndDate(date);
+        setCurrentPage(1);
+    };
+
     const handleMessageData = (data: TicketDetailsPayload) => {
         router.push(`chat?id=${data?.ticketId}&type=guard`);
     };
@@ -102,6 +125,7 @@ const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
         {
             accessorKey: "userData.name",
             header: t("ticket.user_name"),
+            cell: ({ row }) => <TableTruncatedCell value={row.original.userData?.name} />,
         },
         {
             accessorKey: "subject",
@@ -120,7 +144,10 @@ const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
         {
             accessorKey: "assignedTo",
             header: t("ticket.assigned_to"),
-            cell: ({ row }) => getTicketAssignedToLabel(row.original, t("ticket.pending_approval")),
+            cell: ({ row }) => {
+                const label = getTicketAssignedToLabel(row.original, t("ticket.pending_approval"));
+                return <TableTruncatedCell value={label} />;
+            },
         },
         ...(isCompanyUser ? [{
             accessorKey: "reviewStatus",
@@ -206,6 +233,7 @@ const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
                                         </TooltipContent>
                                     </Tooltip>
                                 )}
+                                {canShowSupportTicketChat(data) && (
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <Button
@@ -220,6 +248,7 @@ const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
                                         <p>{t("general_module.message")}</p>
                                     </TooltipContent>
                                 </Tooltip>
+                                )}
                             </div>
                         </TooltipProvider>
                     );
@@ -243,6 +272,7 @@ const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
                 t={t}
             />
             <DataTable
+                tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
                 columns={columns}
                 data={listData || []}
                 searchKey="subject ticketNo"
@@ -258,6 +288,17 @@ const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
                 showPagination={true}
                 isLoading={isFetching}
                 loadingComponent={<Loading />}
+                headerDatePicker={
+                    <DatePickerRange
+                        className="!px-0 w-full"
+                        noMaxDate
+                        startDate={startDate}
+                        endDate={endDate}
+                        setStartDate={handleSetStartDate}
+                        setEndDate={handleSetEndDate}
+                        timezone={companyTimezone}
+                    />
+                }
                 headerFilters={
                     <>
                         {isCompanyUser && (

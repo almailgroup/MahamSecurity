@@ -898,10 +898,10 @@ export const dashboardCards = async () => {
     }
 };
 
-// Attendance counts for dashboard: onTime, notIn, late, onLeave
-export const attendanceCounts = async () => {
+// Today attendance summary for dashboard cards
+export const todayAttendanceSummary = async () => {
     try {
-        const response = await createAxiosPrivate().get(ADMIN_API_URL.attendanceCounts);
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.todayAttendanceSummary);
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;
     } catch (error: any) {

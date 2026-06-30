@@ -12,6 +12,10 @@ import ChangePasswordModal from "../guard/ChangePasswordModal";
 import ImagePreviewModal from "../ImagePreviewModal";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
+import {
+    DATA_TABLE_TRUNCATABLE_CLASS,
+    TableTruncatedCell,
+} from "@/components/common/tables/TableTruncatedCell";
 import { Badge } from "@/components/ui/badge";
 import moment from "moment";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -123,10 +127,12 @@ const GuardDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string 
         {
             accessorKey: "name",
             header: t("guard_module.name"),
+            cell: ({ row }) => <TableTruncatedCell value={row.original.name} />,
         },
         {
             accessorKey: "email",
             header: t("guard_module.email"),
+            cell: ({ row }) => <TableTruncatedCell value={row.original.email} />,
         },
         {
             accessorKey: "guardType.title",
@@ -194,6 +200,7 @@ const GuardDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string 
     return (
         <>
             <DataTable
+                tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
                 columns={columns}
                 data={guardDetailsData?.data || []}
                 searchKey="guard.name"

@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-table";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { DATA_TABLE_TRUNCATABLE_CLASS } from "@/components/common/tables/TableTruncatedCell";
 import type { LabeledGuardAvailabilityRow } from "@/lib/guardAvailabilityPresentation";
 
 export const GUARD_AVAILABILITY_COLUMN_WIDTHS = ["8%", "22%", "18%", "16%", "16%", "20%"] as const;
@@ -35,7 +36,7 @@ const GuardAvailabilitySectionTable = ({
     const rows = table.getRowModel().rows;
 
     return (
-        <div className={cn("w-full overflow-x-auto", tableClass)}>
+        <div className={cn("w-full overflow-x-auto", DATA_TABLE_TRUNCATABLE_CLASS, tableClass)}>
             <Table className="table-fixed w-full">
                 <colgroup>
                     {GUARD_AVAILABILITY_COLUMN_WIDTHS.map((width, index) => (
@@ -48,6 +49,7 @@ const GuardAvailabilitySectionTable = ({
                             {headerGroup.headers.map((header, index) => (
                                 <TH
                                     key={header.id}
+                                    className="align-top"
                                     style={{ width: GUARD_AVAILABILITY_COLUMN_WIDTHS[index] }}
                                 >
                                     {header.isPlaceholder
@@ -68,6 +70,7 @@ const GuardAvailabilitySectionTable = ({
                                 {row.getVisibleCells().map((cell, index) => (
                                     <TD
                                         key={cell.id}
+                                        className="max-w-0 align-top"
                                         style={{ width: GUARD_AVAILABILITY_COLUMN_WIDTHS[index] }}
                                     >
                                         {flexRender(cell.column.columnDef.cell, cell.getContext())}

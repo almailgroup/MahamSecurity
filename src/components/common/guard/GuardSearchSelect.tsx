@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 
 export type GuardOption = {
     _id: string;
@@ -76,10 +77,10 @@ export const GuardSearchSelect = ({
     };
 
     return (
-        <div className="relative" ref={containerRef}>
+        <div className="relative w-fit min-w-0 max-w-full" ref={containerRef}>
             <div
                 className={cn(
-                    "flex h-10 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm cursor-text",
+                    "flex h-10 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-2 text-sm cursor-text overflow-hidden",
                     "focus-within:outline-none focus-within:ring-1 focus-within:ring-input",
                     disabled && "cursor-not-allowed opacity-50",
                     triggerClassName
@@ -97,7 +98,9 @@ export const GuardSearchSelect = ({
                 }}
             >
                 {selected && !isOpen ? (
-                    <span className="flex-1 truncate text-md">{selected.name}</span>
+                    <span className="flex-1 min-w-0 truncate text-md" title={selected.name}>
+                        {selected.name}
+                    </span>
                 ) : (
                     <input
                         ref={inputRef}
@@ -117,26 +120,27 @@ export const GuardSearchSelect = ({
             </div>
 
             {isOpen && !disabled && !isLoading && (
-                <div className="absolute z-50 w-full mt-1 bg-card border border-border rounded-md shadow-lg max-h-60 overflow-auto">
-                    {filteredOptions.length > 0 ? (
-                        <div className="p-1">
-                            {filteredOptions.map((guard) => (
+                <div className="absolute z-50 left-0 top-full mt-1 w-full min-w-0 max-w-full overflow-hidden rounded-md border border-border bg-card shadow-lg">
+                    <div className="max-h-60 overflow-y-auto overflow-x-hidden p-1 min-w-0">
+                        {filteredOptions.length > 0 ? (
+                            filteredOptions.map((guard) => (
                                 <button
                                     key={guard._id}
                                     type="button"
+                                    title={guard.name}
                                     className={cn(
-                                        "w-full text-left px-3 py-2 text-sm rounded-sm hover:bg-primary/20",
+                                        "flex w-full max-w-full min-w-0 items-center overflow-hidden rounded-sm px-3 py-2 text-left text-sm hover:bg-primary/20",
                                         value === guard._id && "bg-primary/10 font-medium"
                                     )}
                                     onClick={() => handleSelect(guard._id)}
                                 >
-                                    {guard.name}
+                                    <TableTruncatedCell value={guard.name} className="text-sm" />
                                 </button>
-                            ))}
-                        </div>
-                    ) : (
-                        <div className="px-3 py-2 text-sm text-muted-foreground text-center">{noResultsText}</div>
-                    )}
+                            ))
+                        ) : (
+                            <div className="px-3 py-2 text-sm text-muted-foreground text-center">{noResultsText}</div>
+                        )}
+                    </div>
                 </div>
             )}
         </div>

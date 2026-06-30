@@ -251,6 +251,10 @@ div:where(.swal2-container) div:where(.swal2-popup) {
   --datepicker-accent-hover: hsl(var(--primary) / 0.88);
 }
 
+.react-datepicker-popper-elevated {
+  z-index: 9999 !important;
+}
+
 .react-datepicker__header {
   @apply bg-muted/30 border-border dark:bg-primary/40 dark:border-transparent;
 }
@@ -390,13 +394,65 @@ div:where(.swal2-container) div:where(.swal2-popup) {
   font-weight: bold !important;
 }
 
-.rdp-root {
+.rdp-theme-root {
   --rdp-accent-color: hsl(var(--primary));
+  --rdp-accent-background-color: hsl(var(--primary) / 0.15);
+  --rdp-today-color: hsl(var(--primary));
+  --rdp-selected-border: 2px solid hsl(var(--primary));
+  --rdp-range_start-color: hsl(var(--primary-foreground));
+  --rdp-range_end-color: hsl(var(--primary-foreground));
+  --rdp-range_start-date-background-color: hsl(var(--primary));
+  --rdp-range_end-date-background-color: hsl(var(--primary));
+  --rdp-range_middle-background-color: hsl(var(--primary) / 0.15);
+  --rdp-range_middle-color: hsl(var(--foreground));
 }
 
-.dark .rdp-root,
-[data-theme="dark"] .rdp-root {
+.dark .rdp-theme-root,
+[data-theme="dark"] .rdp-theme-root {
   --rdp-accent-color: hsl(var(--primary));
+  --rdp-accent-background-color: hsl(var(--primary) / 0.2);
+  --rdp-today-color: hsl(var(--primary));
+  --rdp-range_start-color: hsl(var(--primary-foreground));
+  --rdp-range_end-color: hsl(var(--primary-foreground));
+}
+
+/* react-day-picker (AdvanceDatePicker / CustomDatePicker) */
+.custome-datepicker-calendar [role="gridcell"] button:hover:not(:disabled) {
+  background-color: hsl(var(--primary) / 0.12);
+  color: hsl(var(--foreground));
+  border-radius: 9999px;
+}
+
+.custome-datepicker-calendar [data-selected="true"] button {
+  background-color: hsl(var(--primary)) !important;
+  color: hsl(var(--primary-foreground)) !important;
+  border-color: transparent !important;
+  border-radius: 9999px;
+  font-weight: 600;
+}
+
+.custome-datepicker-calendar [data-selected="true"] button:hover {
+  background-color: hsl(var(--primary) / 0.88) !important;
+  color: hsl(var(--primary-foreground)) !important;
+}
+
+.custome-datepicker-calendar [data-today="true"]:not([data-selected="true"]) button {
+  color: hsl(var(--primary)) !important;
+  background-color: hsl(var(--primary) / 0.15) !important;
+  border-color: transparent !important;
+  border-radius: 9999px;
+  font-weight: 700;
+}
+
+/* Keep day cells transparent so button styles show through */
+.custome-datepicker-calendar [data-selected="true"],
+.custome-datepicker-calendar [data-today="true"] {
+  background-color: transparent !important;
+  color: inherit !important;
+}
+
+.custome-datepicker-calendar .rdp-theme-root svg {
+  fill: hsl(var(--primary));
 }
 
 html[dir="rtl"] .react-datepicker__close-icon {

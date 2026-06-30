@@ -31,7 +31,7 @@ const ADMIN_API_URL = {
    getUploadSignedUrl: path(BASE_URL, "/upload/get-upload-signed-url"),
    deleteS3File: path(BASE_URL, "/upload/delete-s3-file"),
    dashboardCards: path(BASE_URL, "/dashboard/get-dashboard"),
-   attendanceCounts: path(BASE_URL, "/dashboard/attendance-counts"),
+   todayAttendanceSummary: path(BASE_URL, "/dashboard/today-attendance-summary"),
    packageRevenue: path(BASE_URL, "/package/package-revenue-graph"),
 
    // company Module

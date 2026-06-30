@@ -61,6 +61,7 @@ interface AttendanceListPayload {
     guardId?: string;
     siteId?: string;
     status?: string;
+    checkInTiming?: string;
 }
 
 export async function attendanceListApi(params: AttendanceListPayload) {

@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
 import Error404Container from "@/components/Other/Error/Error404";
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, History } from "lucide-react";
 import Image from "next/image";
 import SwiperSupportImagePreviewModal from "../SwiperImagePreviewModal";
 import Loading2 from "../loader2";
@@ -15,11 +15,13 @@ import { complainDetails } from "@/actions/complainAction";
 import type { ComplainPayload } from "@/actions/complainTypes";
 import ComplainReplayModal from "@/modals/ComplainReplayModal";
 import ApproveComplainModal from "@/modals/ApproveComplainModal";
+import ComplainHistoryModal from "@/modals/ComplainHistoryModal";
 import IconPdf from "@/components/icons/IconPdf";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { UserType } from "@/actions/clientCommon";
 import permissionProvider from "@/context/PermissionProvider";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
+import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 import {
     canShowComplainApproveButton,
     canShowComplainReplyButton,
@@ -52,6 +54,7 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
     const [openReplyModal, setOpenReplyModal] = useState(false);
     const [editReplyData, setEditReplyData] = useState<ComplainPayload | null>(null);
     const [openApproveModal, setOpenApproveModal] = useState(false);
+    const [openHistoryModal, setOpenHistoryModal] = useState(false);
     const { permissions } = permissionProvider();
 
     useEffect(() => {
@@ -119,6 +122,10 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
     const showReply = canShowComplainReplyButton(complainData, adminData.userType, permissions);
     const showApprove = canShowComplainApproveButton(complainData, adminData.userType);
     const approveModalMode = getComplainApproveModalMode(complainData);
+    const showHistory =
+        [UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
+        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+            permissions.includes("complaint_view_details"));
 
     const complainListPath =
         adminData.userType === UserType.SITES
@@ -148,9 +155,13 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                             <ArrowLeft className="w-5 h-5" />
                         </Button>
                         <div>
-                            <h1 className="text-xl font-semibold tracking-tight">{complainData?.subject || "Complaint Details"}</h1>
-                            <p className="text-sm text-muted-foreground mt-0.5">
-                                {t("site.site_name")}: <span className="font-medium text-foreground">{complainData?.user?.name ?? "-"}</span>
+                            <h1 className="text-xl font-semibold tracking-tight">{complainData?.subject || t("complain.complain_details")}</h1>
+                            <p className="text-sm text-muted-foreground mt-0.5 flex min-w-0 items-center gap-1">
+                                {t("site.site_name")}:
+                                <TableTruncatedCell
+                                    value={complainData?.user?.name}
+                                    className="font-medium text-foreground"
+                                />
                             </p>
                         </div>
                     </div>
@@ -162,10 +173,18 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                                 onClick={() => setOpenApproveModal(true)}
                             >
                                 {approveModalMode === "reassign"
-                                    ? t("complain.assign_complaint") !== "complain.assign_complaint"
-                                        ? t("complain.assign_complaint")
-                                        : t("complain.reassign_complaint")
+                                    ? t("complain.reassign_complaint")
                                     : t("complain.approve_complaint")}
+                            </Button>
+                        )}
+                        {showHistory && (
+                            <Button
+                                size="sm"
+                                variant="lightSecondary"
+                                onClick={() => setOpenHistoryModal(true)}
+                            >
+                                <History className="w-4 h-4 mr-1.5" />
+                                {t("complain.history_title")}
                             </Button>
                         )}
                         {showReply && (
@@ -304,13 +323,16 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                         <Card className="border border-border shadow-sm rounded-xl">
                             <CardContent className="pt-6 space-y-4">
                                 <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground border-b pb-2 mb-3">
-                                    {t("complain.history_title") || "Details"}
+                                    {t("complain.complain_details") || "Details"}
                                 </h2>
                                 
                                 <div className="space-y-3.5 text-sm">
-                                    <div className="flex justify-between items-center py-1 border-b border-border/30">
-                                        <span className="text-muted-foreground">{t("site.site_name")}</span>
-                                        <span className="font-medium text-foreground">{complainData?.user?.name ?? "-"}</span>
+                                    <div className="flex justify-between items-center py-1 border-b border-border/30 gap-2 min-w-0">
+                                        <span className="text-muted-foreground shrink-0">{t("site.site_name")}</span>
+                                        <TableTruncatedCell
+                                            value={complainData?.user?.name}
+                                            className="font-medium text-foreground text-end"
+                                        />
                                     </div>
 
                                     <div className="flex justify-between items-center py-1 border-b border-border/30">
@@ -321,9 +343,7 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                                     {complainData?.assignmentNotes?.trim() && (
                                         <div className="py-1 border-b border-border/30">
                                             <span className="text-muted-foreground block mb-1.5">
-                                                {t("complain.assignment_notes") !== "complain.assignment_notes"
-                                                    ? t("complain.assignment_notes")
-                                                    : t("ticket.assignment_notes")}
+                                                {t("complain.assignment_notes")}
                                             </span>
                                             <p className="text-sm text-foreground whitespace-pre-wrap bg-muted/30 p-3 rounded-md border border-border/50">
                                                 {complainData.assignmentNotes.trim()}
@@ -386,6 +406,15 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                         t={t}
                         mode={approveModalMode}
                         listQueryKey="get-complain-details"
+                    />
+                )}
+                {openHistoryModal && complainData && (
+                    <ComplainHistoryModal
+                        open={openHistoryModal}
+                        close={() => setOpenHistoryModal(false)}
+                        complainId={complainData._id}
+                        complainSubject={complainData.subject}
+                        t={t}
                     />
                 )}
         </>

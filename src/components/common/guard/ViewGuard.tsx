@@ -6,6 +6,7 @@ import { Calendar, Mail, ArrowLeft } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { getGuardByIdApi } from "@/actions/authAction";
+import { getGuardLeaveBalances } from "@/actions/guardLeavePolicyAction";
 import Image from "next/image";
 import { handleApiError } from "@/lib/validation";
 import React from "react";
@@ -17,6 +18,8 @@ import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { sanitizeWeekOffDays, WEEK_OFF_DAYS } from "@/lib/weekOffDays";
+import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
+import { cn } from "@/lib/utils";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
@@ -57,31 +60,62 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
         }
     );
 
+    const { data: guardLeavePolicyData } = useQuery(
+        useMemo(() => ["guard-leave-policy-assignment", guardId], [guardId]),
+        async () => {
+            const response = await getGuardLeaveBalances(guardId);
+            if (response?.status === 2) {
+                return null;
+            }
+            return response?.data ?? null;
+        },
+        {
+            enabled: !!guardId,
+            refetchOnWindowFocus: false,
+        }
+    );
+
     const FormField = ({
         icon: Icon,
         label,
         value,
         className = "",
         preserveCase = false,
+        truncate = false,
     }: {
         icon?: React.ComponentType<{ className?: string }>;
         label: string;
         value: string | undefined;
         className?: string;
         preserveCase?: boolean;
+        truncate?: boolean;
     }) => (
         <div
-            className={`bg-card  rounded-xl p-6 shadow-sm border border-border hover:shadow-md transition-all duration-200 ${className}`}
+            className={`bg-card  rounded-xl p-6 shadow-sm border border-border hover:shadow-md transition-all duration-200 min-w-0 ${className}`}
         >
             <div className="flex items-center gap-3 mb-3">
-                {Icon && <Icon className="w-5 h-5 text-blue-600" />}
+                {Icon && <Icon className="w-5 h-5 text-blue-600 shrink-0" />}
                 <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide">
                     {label}
                 </label>
             </div>
-            <p className={`font-medium text-lg leading-relaxed ${preserveCase ? "normal-case" : "capitalize"}`}>
-                {value || <span className="text-gray-400 italic normal-case">Not specified</span>}
-            </p>
+            {value ? (
+                truncate ? (
+                    <TableTruncatedCell
+                        value={value}
+                        className={cn(
+                            "font-medium text-lg",
+                            preserveCase ? "normal-case" : "capitalize"
+                        )}
+                    />
+                ) : (
+                    <p className={`font-medium text-lg leading-relaxed ${preserveCase ? "normal-case" : "capitalize"}`}>
+                        {value}
+                    </p>
+                )
+            ) : (
+                <span className="text-gray-400 italic normal-case">Not specified</span>
+            )}
         </div>
     );
 
@@ -98,6 +132,16 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
             })
             .join(", ");
     }, [guardData?.guard?.weekOffDays, t]);
+
+    const leavePolicyName = useMemo(() => {
+        const assignmentPolicyName = guardLeavePolicyData?.assignment?.policyName?.trim();
+        const guardPolicyName = guardData?.leavePolicyDetails?.policyName?.trim();
+        return assignmentPolicyName || guardPolicyName || t("guard_module.leave_policy_not_assigned");
+    }, [
+        guardLeavePolicyData?.assignment?.policyName,
+        guardData?.leavePolicyDetails?.policyName,
+        t,
+    ]);
 
     // Check if guard documents exist and have items
     const hasGuardDocuments =
@@ -158,9 +202,12 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                                      )}
                                                  </div>
                                              </div>
-                                             <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
-                                                 {guardData?.name || t("guard_module.guard_profile")}
-                                             </h1>
+                                             <div className="w-full max-w-2xl px-4">
+                                                 <TableTruncatedCell
+                                                     value={guardData?.name || t("guard_module.guard_profile")}
+                                                     className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground text-center"
+                                                 />
+                                             </div>
                                              <p className="text-sm font-medium text-muted-foreground mt-2 max-w-md bg-blue-50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400 px-4 py-1.5 rounded-full inline-block">
                                                  {t("guard_module.guard_profile")}
                                              </p>
@@ -182,12 +229,14 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                                             icon={User}
                                                             label={t("guard_module.name")}
                                                             value={guardData?.name}
+                                                            truncate
                                                         />
                                                         <FormField
                                                             icon={Mail}
                                                             label={t("guard_module.email")}
                                                             value={guardData?.email}
                                                             preserveCase
+                                                            truncate
                                                         />
                                                         <FormField
                                                             icon={Users}
@@ -226,6 +275,12 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                                             icon={Calendar}
                                                             label={t("guard_module.weekoff_dates")}
                                                             value={weekOffDaysLabel}
+                                                        />
+                                                        <FormField
+                                                            icon={Calendar}
+                                                            label={t("guard_module.leave_policy")}
+                                                            value={leavePolicyName}
+                                                            preserveCase
                                                         />
                                                     </div>
                                                 </div>
@@ -353,6 +408,7 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                                                 guardData?.siteDetails?.name ||
                                                                 guardData?.guard?.siteId
                                                             }
+                                                            truncate
                                                         />
                                                         <FormField
                                                             icon={Calendar}

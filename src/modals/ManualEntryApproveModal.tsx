@@ -10,6 +10,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import TimeInput from "@/components/ui/TimeInput";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
+import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import {
     formatManualEntryActionSummary,
@@ -214,15 +215,15 @@ const ManualEntryApproveModal: FC<Props> = ({
                             : t("attendance.manual_entry_approve_override_text")}
                     </p>
 
-                    <div className="rounded-lg border border-border bg-muted/20 p-4 text-sm space-y-2">
-                        <p>
-                            <span className="font-medium">{t("attendance.guard_name")}: </span>
-                            {editData?.guard?.name || "-"}
-                        </p>
-                        <p>
-                            <span className="font-medium">{t("site.site_name")}: </span>
-                            {editData?.site?.name || "-"}
-                        </p>
+                    <div className="rounded-lg border border-border bg-muted/20 p-4 text-sm space-y-2 min-w-0 overflow-hidden">
+                        <div className="min-w-0">
+                            <p className="text-xs text-muted-foreground">{t("attendance.guard_name")}</p>
+                            <TableTruncatedCell value={editData?.guard?.name} />
+                        </div>
+                        <div className="min-w-0">
+                            <p className="text-xs text-muted-foreground">{t("site.site_name")}</p>
+                            <TableTruncatedCell value={editData?.site?.name} />
+                        </div>
                         <p>
                             <span className="font-medium">{t("attendance.approval_shift_date")}: </span>
                             {editData?.date

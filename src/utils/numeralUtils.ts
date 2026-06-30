@@ -165,6 +165,17 @@ export const localizeFormattedDateDigits = (formatted: string, lng: string | und
    return localizeDigitString(formatted, lng);
 };
 
+/** Display date in DD/MM/YYYY with locale-appropriate digits (en/ar/hi/ur). */
+export const formatLocalizedDdMmYyyy = (date: Date, lng?: string | null): string => {
+   if (!date || !moment(date).isValid()) return "";
+   return localizeDigitString(moment(date).format("DD/MM/YYYY"), lng);
+};
+
+/** Localize DD/MM/YYYY-style placeholders for non-Latin locales. */
+export const localizeDatePlaceholder = (placeholder: string, lng?: string | null): string => {
+   return localizeDigitString(placeholder, lng);
+};
+
 const DURATION_UNIT_ABBREVS: Record<string, { hour: string; minute: string }> = {
    en: { hour: "h", minute: "m" },
    ar: { hour: "س", minute: "د" },

@@ -29,6 +29,8 @@ import {
     hasManualEntryActionMismatch,
     resolveManualEntryRequestDisplayStatus,
 } from "@/helpers/manualEntryShiftHelper";
+import { getManualEntryStatusActionTooltip } from "@/helpers/manualEntryStatusHelper";
+import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 import {
     formatManualEntryHistoryActionTaken,
     formatManualEntryHistoryActionTypeLabel,
@@ -44,10 +46,12 @@ import { useQuery, useQueryClient } from "react-query";
 
 const detailFieldClass = "rounded-lg border bg-muted/20 px-4 py-3 space-y-1";
 
-const getStatusLabel = (t: (key: string) => string, row: { status?: number; displayStatus?: number }) =>
-    formatManualEntryRequestStatusLabel(t, resolveManualEntryRequestDisplayStatus(row));
+const getStatusLabel = (
+    t: (key: string) => string,
+    row: { status?: number | null; displayStatus?: number | null }
+) => formatManualEntryRequestStatusLabel(t, resolveManualEntryRequestDisplayStatus(row));
 
-const getStatusVariant = (row: { status?: number; displayStatus?: number }) =>
+const getStatusVariant = (row: { status?: number | null; displayStatus?: number | null }) =>
     getManualEntryStatusBadgeVariant(resolveManualEntryRequestDisplayStatus(row));
 
 export default function ManualEntryDetails({ t, lng = "" }: { t: (key: string) => string; lng?: string }) {
@@ -184,15 +188,19 @@ export default function ManualEntryDetails({ t, lng = "" }: { t: (key: string) =
                             <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                                 <User className="size-5" />
                             </div>
-                            <div className="min-w-0 space-y-1">
-                                <h2 className="text-lg font-semibold truncate">
-                                    {entryData.guard?.name || "-"}
-                                </h2>
+                            <div className="min-w-0 flex-1 space-y-1">
+                                <TableTruncatedCell
+                                    value={entryData.guard?.name}
+                                    className="text-lg font-semibold"
+                                />
                                 {entryData.guard?.email && (
-                                    <p className="flex items-center gap-1.5 text-sm text-muted-foreground truncate">
+                                    <div className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
                                         <Mail className="size-3.5 shrink-0" />
-                                        {entryData.guard.email}
-                                    </p>
+                                        <TableTruncatedCell
+                                            value={entryData.guard.email}
+                                            className="text-sm text-muted-foreground normal-case"
+                                        />
+                                    </div>
                                 )}
                             </div>
                         </div>
@@ -225,6 +233,11 @@ export default function ManualEntryDetails({ t, lng = "" }: { t: (key: string) =
                                 <Badge variant={getStatusVariant(entryData)}>
                                     {getStatusLabel(t, entryData)}
                                 </Badge>
+                                {getManualEntryStatusActionTooltip(entryData, t) ? (
+                                    <p className="text-xs text-muted-foreground">
+                                        {getManualEntryStatusActionTooltip(entryData, t)}
+                                    </p>
+                                ) : null}
                             </div>
                         </div>
                     </div>
@@ -250,13 +263,13 @@ export default function ManualEntryDetails({ t, lng = "" }: { t: (key: string) =
                             </h3>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-                                <div className={detailFieldClass}>
+                                <div className={`${detailFieldClass} min-w-0`}>
                                     <p className="text-xs text-muted-foreground">{t("attendance.guard_name")}</p>
-                                    <p className="font-medium break-words">{entryData.guard?.name || "-"}</p>
+                                    <TableTruncatedCell value={entryData.guard?.name} className="font-medium" />
                                 </div>
-                                <div className={detailFieldClass}>
+                                <div className={`${detailFieldClass} min-w-0`}>
                                     <p className="text-xs text-muted-foreground">{t("site.site_name")}</p>
-                                    <p className="font-medium break-words">{entryData.site?.name || "-"}</p>
+                                    <TableTruncatedCell value={entryData.site?.name} className="font-medium" />
                                 </div>
                                 <div className={detailFieldClass}>
                                     <p className="text-xs text-muted-foreground">
@@ -307,6 +320,11 @@ export default function ManualEntryDetails({ t, lng = "" }: { t: (key: string) =
                                     <Badge variant={getStatusVariant(entryData)}>
                                         {getStatusLabel(t, entryData)}
                                     </Badge>
+                                    {getManualEntryStatusActionTooltip(entryData, t) ? (
+                                        <p className="text-xs text-muted-foreground mt-1">
+                                            {getManualEntryStatusActionTooltip(entryData, t)}
+                                        </p>
+                                    ) : null}
                                 </div>
                             </div>
 

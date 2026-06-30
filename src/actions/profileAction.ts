@@ -76,7 +76,6 @@ export interface CreateCompanySettingsPayload {
     cityId: string;
     logo?: string;
     attendanceTimezone?: string;
-    leavePendingReminderIntervalMinutes?: number;
 }
 
 export async function createCompanySettings(payload: CreateCompanySettingsPayload) {
@@ -264,6 +263,7 @@ export interface CreateAttendanceSettingsPayload {
     supportTicketEscalationInterval?: number;
     complaintReminderMinutes?: number;
     complaintEscalationMinutes?: number;
+    leavePendingReminderIntervalMinutes?: number;
     applyTo?: 0 | 1;
 }
 
@@ -282,38 +282,3 @@ export async function createAttendanceSettings(payload: CreateAttendanceSettings
         );
     }
 }
-
-// export async function updateLeaveReminderSetting(leavePendingReminderIntervalMinutes: number) {
-//     try {
-//         const settingsResponse = await getCompanySettings();
-//         if (settingsResponse?.status === 2) {
-//             return settingsResponse;
-//         }
-
-//         const data = settingsResponse?.data ?? {};
-//         const payload: CreateCompanySettingsPayload = {
-//             companyName: data.companyName ?? "",
-//             address: data.address?.fullAddress ?? "",
-//             city: data.address?.city ?? "",
-//             state: data.address?.state ?? "",
-//             country: data.address?.country ?? "",
-//             zipcode: data.address?.zipCode ?? "",
-//             countryId: data.countryId ?? "",
-//             stateId: data.stateId ?? "",
-//             cityId: data.cityId ?? "",
-//             logo: data.logo,
-//             attendanceTimezone: data.attendanceTimezone,
-//             leavePendingReminderIntervalMinutes,
-//         };
-
-//         return createCompanySettings(payload);
-//     } catch (error: any) {
-//         return JSON.parse(
-//             JSON.stringify({
-//                 error: error.response?.data,
-//                 status: 2,
-//                 errorCode: error.response?.status,
-//             })
-//         );
-//     }
-// }

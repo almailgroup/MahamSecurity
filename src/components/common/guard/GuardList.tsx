@@ -5,6 +5,7 @@ import { Edit, Plus, EyeIcon, Trash2, ArrowLeft, KeyRound } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "react-query";
 import { getGuardList, getGuardTypeList, deleteGuardApi, updateGuardStatusApi } from "@/actions/authAction";
+import { getLeavePoliciesApi } from "@/actions/companyLeavePolicyAction";
 import { sitesList } from "@/actions/siteAction";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -14,6 +15,10 @@ import ImagePreviewModal from "../ImagePreviewModal";
 import ChangePasswordModal from "./ChangePasswordModal";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
+import {
+    DATA_TABLE_TRUNCATABLE_CLASS,
+    TableTruncatedCell,
+} from "@/components/common/tables/TableTruncatedCell";
 import { Badge } from "@/components/ui/badge";
 import moment from "moment";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -61,7 +66,10 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const companyId: any = searchParams.get("id");
     const { permissions } = permissionProvider();
 
-    const [statusFilter, setStatusFilter] = useState("");
+    const isActiveFromUrl = searchParams?.get("isActive")?.trim();
+    const [statusFilter, setStatusFilter] = useState(
+      isActiveFromUrl === "1" || isActiveFromUrl === "2" ? isActiveFromUrl : ""
+    );
     const [guardTypeFilter, setGuardTypeFilter] = useState("");
     const [siteFilter, setSiteFilter] = useState("");
 
@@ -246,6 +254,64 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
         setChangePasswordModal(false);
     };
 
+    const handleAddEmployee = async () => {
+        try {
+            const [guardTypeRes, siteRes, leavePolicyRes] = await Promise.all([
+                getGuardTypeList({ page: 1, limit: 500, isPermission: true }),
+                sitesList({ page: 1, limit: 500, isPermission: true }),
+                getLeavePoliciesApi({ page: 1, limit: 500 }),
+            ]);
+
+            if (guardTypeRes?.status === 2) {
+                handleApiError(guardTypeRes);
+                return;
+            }
+            if (siteRes?.status === 2) {
+                handleApiError(siteRes);
+                return;
+            }
+            if (leavePolicyRes?.status === 2) {
+                handleApiError(leavePolicyRes);
+                return;
+            }
+
+            const guardTypes = ((guardTypeRes?.data ?? []) as { isActive?: number }[]).filter(
+                (item) => item.isActive == 1
+            );
+            const sites = ((siteRes?.data ?? []) as { isActive?: number }[]).filter(
+                (item) => item.isActive !== 0
+            );
+            const leavePolicies = leavePolicyRes?.data ?? [];
+
+            const missingMessages: string[] = [];
+            if (guardTypes.length === 0) {
+                missingMessages.push(t("guard_module.prerequisites_missing_employee_type"));
+            }
+            if (sites.length === 0) {
+                missingMessages.push(t("guard_module.prerequisites_missing_site"));
+            }
+            if (leavePolicies.length === 0) {
+                missingMessages.push(t("guard_module.prerequisites_missing_leave_policy"));
+            }
+
+            if (missingMessages.length > 0) {
+                await Swal.fire({
+                    title: t("guard_module.prerequisites_missing_title"),
+                    icon: "warning",
+                    html: `<ul style="text-align:left;margin:0;padding-left:1.25rem;">${missingMessages
+                        .map((msg) => `<li>${msg}</li>`)
+                        .join("")}</ul>`,
+                });
+                return;
+            }
+
+            router.push("add");
+        } catch (error: unknown) {
+            const message = error instanceof Error ? error.message : t("cms.something_went_wrong");
+            Swal.fire(t("common.error"), message, "error");
+        }
+    };
+
     const handleChangeStatus = async (data: any) => {
         const confirmed = await Swal.fire({
             title: t("guard_module.statusConfirmTitle"),
@@ -358,10 +424,12 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
         {
             accessorKey: "name",
             header: t("guard_module.name"),
+            cell: ({ row }) => <TableTruncatedCell value={row.original.name} />,
         },
         {
             accessorKey: "email",
             header: t("guard_module.email"),
+            cell: ({ row }) => <TableTruncatedCell value={row.original.email} />,
         },
         {
             accessorKey: "guardType.title",
@@ -536,6 +604,7 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
         <>
             <DataTable
                 // title={t("guard_module.guard_list")}
+                tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
                 columns={columns}
                 data={guardData || []}
                 totalCount={total}
@@ -549,19 +618,17 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 isLoading={isLoading}
                 loadingComponent={<Loading />}
                 headerDatePicker={
-                    <div className="flex flex-col gap-3 w-fit">
-                        {/* Row 1: Search */}
-                        <SearchInput
-                            placeholder={t("common.search")}
-                            value={searchInputValue}
-                            onChange={setSearchInputValue}
-                            onSearch={submitSearch}
-                            onClear={handleClearSearch}
-                            className="w-[260px]"
-                        />
-
-                        {/* Row 2: Filters */}
-                        <div className="flex flex-wrap items-center gap-2">
+                    <SearchInput
+                        placeholder={t("common.search")}
+                        value={searchInputValue}
+                        onChange={setSearchInputValue}
+                        onSearch={submitSearch}
+                        onClear={handleClearSearch}
+                        className="w-[260px]"
+                    />
+                }
+                headerFilters={
+                    <div className="flex flex-wrap items-center gap-2">
                             <Select
                                 value={statusFilter}
                                 onValueChange={(value) => {
@@ -627,7 +694,6 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                     </SelectContent>
                                 </Select>
                             )}
-                        </div>
                     </div>
                 }
                 headerActions={
@@ -642,7 +708,7 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                     <TooltipTrigger asChild>
                                         <Button
                                             type="button"
-                                            onClick={() => router.push("add")}
+                                            onClick={handleAddEmployee}
                                             aria-label={t("guard_module.add_guard")}
                                             className="shrink-0"
                                         >

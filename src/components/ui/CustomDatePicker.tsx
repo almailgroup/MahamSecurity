@@ -1,21 +1,27 @@
 "use client";
 
-import { format, parse, isValid } from "date-fns";
+import { parse, isValid } from "date-fns";
 import { Calendar, ChevronDown } from "lucide-react";
 import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DayPicker } from "react-day-picker";
 import "react-day-picker/dist/style.css";
-import classNames from "react-day-picker/style.module.css";
+import { themedDayPickerClassNames } from "@/components/ui/datePickerTheme";
 import moment from "moment";
-import { enUS, ar } from "date-fns/locale";
 import { isRtlLanguage } from "@/i18n/settings";
+import {
+    buildDayPickerFormatters,
+    formatLocalizedMonthLabel,
+    formatLocalizedYearLabel,
+    resolveDateFnsLocale,
+} from "@/utils/dateFnsLocale";
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/i18n/client";
 import { useParams } from "next/navigation";
-import { localizeDigitString } from "@/utils/numeralUtils";
+import { localizeDigitString, convertToEnglishNumerals, formatLocalizedDdMmYyyy, localizeDatePlaceholder } from "@/utils/numeralUtils";
+import { parseYmdToLocalDate } from "@/helpers/timezoneHelper";
 
 type SingleDatePickerProps = {
    date: string | undefined; // Changed from Date | undefined to string | undefined
@@ -44,11 +50,7 @@ export function SingleDatePicker({
    const { t } = useTranslation(lng, "validations");
    const isRTL = isRtlLanguage(lng);
 
-   // Get the appropriate locale for date-fns
-   const locale = useMemo(() => {
-      // date-fns has no `ur` export in this version; use enUS for Urdu UI.
-      return lng === "ar" ? ar : enUS;
-   }, [lng]);
+   const locale = useMemo(() => resolveDateFnsLocale(lng), [lng]);
 
    const [inputValue, setInputValue] = useState("");
    const [isCalendarVisible, setIsCalendarVisible] = useState(false);
@@ -59,14 +61,22 @@ export function SingleDatePicker({
    const inputRef = useRef<any>(null);
    const calendarContainerRef = useRef<HTMLDivElement>(null);
 
-   // Convert formatted string to Date object for internal use
+   const effectiveToday = useMemo(() => {
+      if (today) {
+         return new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      }
+      const now = new Date();
+      return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+   }, [today]);
+
+   // Convert formatted string to Date object for internal use (calendar wall date, no TZ shift)
    const dateObject = useMemo(() => {
       if (!date) return undefined;
+      const fromYmd = parseYmdToLocalDate(date);
+      if (fromYmd) return fromYmd;
+
       const strictDdMmYyyy = moment(date, "DD-MM-YYYY", true);
       if (strictDdMmYyyy.isValid()) return strictDdMmYyyy.toDate();
-
-      const strictYyyyMmDd = moment(date, "YYYY-MM-DD", true);
-      if (strictYyyyMmDd.isValid()) return strictYyyyMmDd.toDate();
 
       const fallback = moment(date);
       return fallback.isValid() ? fallback.toDate() : undefined;
@@ -75,19 +85,19 @@ export function SingleDatePicker({
    useEffect(() => {
       if (date) {
          if (moment(date, "DD-MM-YYYY", true).isValid()) {
-            setInputValue(date.replace(/-/g, "/")); // Convert DD-MM-YYYY to DD/MM/YYYY for display
+            setInputValue(localizeDigitString(date.replace(/-/g, "/"), lng));
          } else if (moment(date, "YYYY-MM-DD", true).isValid()) {
-            setInputValue(format(moment(date, "YYYY-MM-DD").toDate(), "dd/MM/yyyy"));
+            setInputValue(formatLocalizedDdMmYyyy(moment(date, "YYYY-MM-DD").toDate(), lng));
          } else {
             const parsedDate = moment(date).toDate();
             if (isValid(parsedDate)) {
-               setInputValue(format(parsedDate, "dd/MM/yyyy"));
+               setInputValue(formatLocalizedDdMmYyyy(parsedDate, lng));
             }
          }
       } else {
          setInputValue("");
       }
-   }, [date]);
+   }, [date, lng]);
 
    // Set default calendar month based on available date range
    useEffect(() => {
@@ -96,19 +106,17 @@ export function SingleDatePicker({
          // If there's a selected date, show that month
          setCalendarMonth(dateObject);
       } else if (minDate && maxDate) {
-         // If current date is within range, use it; otherwise use minDate
-         const today = new Date();
-         if (today >= minDate && today <= maxDate) {
-            setCalendarMonth(today);
+         if (effectiveToday >= minDate && effectiveToday <= maxDate) {
+            setCalendarMonth(effectiveToday);
          } else {
             setCalendarMonth(minDate);
          }
       } else if (minDate) {
          setCalendarMonth(minDate);
       } else {
-         setCalendarMonth(new Date());
+         setCalendarMonth(effectiveToday);
       }
-   }, [minDate, maxDate, dateObject]); // Now safe to use dateObject since it's memoized
+   }, [minDate, maxDate, dateObject, effectiveToday]);
 
    // Calculate optimal calendar position
    const calculateCalendarPosition = () => {
@@ -150,8 +158,9 @@ export function SingleDatePicker({
          return;
       }
 
+      const normalizedValue = convertToEnglishNumerals(value, lng);
       const datePattern = /(\d{2}\/\d{2}\/\d{4})/;
-      const match = value.match(datePattern);
+      const match = normalizedValue.match(datePattern);
 
       if (match) {
          const parsedDate = parse(match[1], "dd/MM/yyyy", new Date());
@@ -161,7 +170,7 @@ export function SingleDatePicker({
             const isWithinRange =
                (!minDate || parsedDate >= minDate) &&
                (!maxDate || parsedDate <= maxDate) &&
-               (!disabledFuture || parsedDate <= new Date());
+               (!disabledFuture || parsedDate <= effectiveToday);
 
             if (isWithinRange) {
                onDateChange(parsedDate);
@@ -181,7 +190,7 @@ export function SingleDatePicker({
 
       // Restore formatted value if input is invalid
       if (dateObject) {
-         setInputValue(format(dateObject, "dd/MM/yyyy"));
+         setInputValue(formatLocalizedDdMmYyyy(dateObject, lng));
       }
    };
 
@@ -216,9 +225,9 @@ export function SingleDatePicker({
       }
 
       if (disabledFuture) {
-         const today = new Date();
-         today.setHours(23, 59, 59, 999); // End of today
-         disabledConditions.push({ after: today });
+         const endOfToday = new Date(effectiveToday);
+         endOfToday.setHours(23, 59, 59, 999);
+         disabledConditions.push({ after: endOfToday });
       }
 
       return disabledConditions;
@@ -253,7 +262,7 @@ export function SingleDatePicker({
    const getMonthOptions = () => {
       return Array.from({ length: 12 }, (_, i) => ({
          value: i,
-         label: format(new Date(2000, i, 1), "LLLL", { locale }), // 👈 localized month name
+         label: formatLocalizedMonthLabel(i, lng, locale),
       }));
    };
 
@@ -263,12 +272,8 @@ export function SingleDatePicker({
       const endYear = maxDate ? maxDate.getFullYear() : currentYear + 10;
 
       const years = [];
-      const formatter = new Intl.NumberFormat(lng === "ar" ? "ar-EG" : lng === "ur" ? "ur-PK" : "en-US", {
-         useGrouping: false,
-      });
-
       for (let year = startYear; year <= endYear; year++) {
-         years.push({ value: year, label: formatter.format(year) });
+         years.push({ value: year, label: formatLocalizedYearLabel(year, lng) });
       }
 
       return years.reverse();
@@ -288,23 +293,7 @@ export function SingleDatePicker({
       }
    };
 
-   // Memoize formatters for DayPicker
-   const formatters = useMemo(
-      () => ({
-         formatDay: (day: Date) => {
-            const formatter = new Intl.NumberFormat(lng === "ar" ? "ar-EG" : lng === "ur" ? "ur-PK" : "en-US");
-            return formatter.format(day.getDate());
-         },
-         formatWeekdayName: (day: Date) => {
-            return format(day, "EEE", { locale });
-         },
-         formatCaption: (date: Date) => {
-            const formatted = format(date, "LLLL yyyy", { locale });
-            return localizeDigitString(formatted, lng);
-         },
-      }),
-      [lng, locale]
-   ); // Dependencies for formatters
+   const formatters = useMemo(() => buildDayPickerFormatters(lng, locale), [lng, locale]);
 
    return (
       <div className="date-picker-container" ref={calendarRef}>
@@ -316,7 +305,7 @@ export function SingleDatePicker({
                onFocus={handleInputFocus}
                onBlur={handleInputBlur}
                ref={inputRef}
-               placeholder={placeholder}
+               placeholder={localizeDatePlaceholder(placeholder, lng)}
                disabled={disabled}
                className={`w-full ${isRTL ? "ps-10" : "pe-10"
                   }`}
@@ -331,7 +320,7 @@ export function SingleDatePicker({
                onClick={toggleCalendar}
                disabled={disabled}
                className={`absolute ${isRTL ? "start-3" : "end-3"
-                  } top-1/2 transform -translate-y-1/2 text-teal-600 hover:text-teal-700 disabled:opacity-50 disabled:cursor-not-allowed`}
+                  } top-1/2 transform -translate-y-1/2 text-primary hover:text-primary/80 disabled:opacity-50 disabled:cursor-not-allowed`}
                type="button"
             >
                <Calendar size={20} />
@@ -344,7 +333,7 @@ export function SingleDatePicker({
                         <DayPicker
                            mode="single"
                            selected={dateObject}
-                           today={today}
+                           today={effectiveToday}
                            onSelect={(newDate) => {
                               if (newDate) {
                                  // Fix: Ensure we preserve the exact date without timezone issues
@@ -372,24 +361,17 @@ export function SingleDatePicker({
                                  fontSize: "14px",
                               },
                            }}
-                           modifiersClassNames={{
-                              selected: "!bg-primary rounded-full text-white hover:!bg-primary/80",
-                              today: "rounded-full font-bold",
-                           }}
-                           modifiersStyles={{
-                              today: { color: "hsl(var(--primary))", backgroundColor: "hsl(var(--primary) / 0.15)" },
-                           }}
-                           classNames={classNames}
+                           classNames={themedDayPickerClassNames}
                            weekStartsOn={isRTL ? 6 : 1} // Start week on Sunday for Arabic, Monday for others
                            dir={isRTL ? "rtl" : "ltr"}
                            footer={
-                              <div className="flex justify-between items-center mt-3 pt-3 border-t border-gray-200">
+                              <div className="flex justify-between items-center mt-3 pt-3 border-t border-border">
                                  <Button
                                     type="button"
                                     variant="outline"
                                     size="sm"
                                     onClick={handleClearDate}
-                                    className="text-primary border-gray-300 hover:border-gray-400"
+                                    className="text-primary border-border hover:border-primary/40"
                                  >
                                     {t("date_time_picker.clear")}
                                  </Button>

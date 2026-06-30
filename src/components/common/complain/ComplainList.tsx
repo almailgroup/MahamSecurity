@@ -9,6 +9,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import Swal from "sweetalert2";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
+import {
+    DATA_TABLE_TRUNCATABLE_CLASS,
+    TableTruncatedCell,
+} from "@/components/common/tables/TableTruncatedCell";
 import { Badge } from "@/components/ui/badge";
 import { useParams, useRouter } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
@@ -36,6 +40,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import DatePickerRange from "@/components/ui/DatePicker";
 
 type ComplainListProps = {
     t: TranslationFunction;
@@ -59,6 +64,8 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
     const [filterOption, setFilterOption] = useState("");
     const [reviewStatusFilter, setReviewStatusFilter] = useState("");
     const [siteId, setSiteId] = useState<string>("");
+    const [startDate, setStartDate] = useState<Date | null>(null);
+    const [endDate, setEndDate] = useState<Date | null>(null);
     const router = useRouter();
     const routeParams = useParams() as { webUser?: string };
     const webUser = routeParams?.webUser ?? "";
@@ -94,8 +101,8 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
         refetch,
     } = useQuery(
         useMemo(
-            () => ["complain-list", currentPage, limit, searchText, filterOption, reviewStatusFilter, siteId, complainType],
-            [currentPage, limit, searchText, filterOption, reviewStatusFilter, siteId, complainType]
+            () => ["complain-list", currentPage, limit, searchText, filterOption, reviewStatusFilter, siteId, complainType, startDate, endDate],
+            [currentPage, limit, searchText, filterOption, reviewStatusFilter, siteId, complainType, startDate, endDate]
         ),
         async () => {
             const response = await complainListApi({
@@ -106,8 +113,13 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                 reviewStatus: reviewStatusFilter,
                 ...(complainType === ComplainType.GUARD ? {} : { siteId }),
                 complainType,
+                fromDate: startDate
+                    ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD")
+                    : undefined,
+                toDate: endDate
+                    ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD")
+                    : undefined,
             });
-            console.log("response", response);
             if (response?.status == 2) {
                 handleApiError(response);
             }
@@ -135,6 +147,16 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
     const handleLimitChange = (newLimit: number) => {
         setLimit(newLimit);
         setCurrentPage(1); // Reset to first page when changing limit
+    };
+
+    const handleSetStartDate = (date: Date | null) => {
+        setStartDate(date);
+        setCurrentPage(1);
+    };
+
+    const handleSetEndDate = (date: Date | null) => {
+        setEndDate(date);
+        setCurrentPage(1);
     };
 
     const handleEditData = (data: ComplainPayload) => {
@@ -320,6 +342,9 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                         complainType === ComplainType.GUARD
                             ? t("guard_module.guard_name")
                             : t("site.site_name"),
+                    cell: ({ row }: { row: { original: ComplainPayload } }) => (
+                        <TableTruncatedCell value={row.original.user?.name} />
+                    ),
                 },
             ]
             : []),
@@ -341,14 +366,6 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                 return <div title={value}>{truncated}</div>;
             },
         },
-        {
-            accessorKey: "createdAt",
-            header: t("ticket.created_at"),
-            cell: ({ getValue }) => {
-                const value = getValue() as string | undefined;
-                return formatDateInTimezone(value, companyTimezone, "DD MMM YYYY, hh:mm A");
-            },
-        },
         ...(adminData?.userType === UserType.COMPANY
             ? [
                 {
@@ -357,14 +374,10 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                     cell: ({ row }: { row: { original: ComplainPayload } }) => {
                         const label = getComplainAssignedToLabel(
                             row.original,
-                            t("complain.pending_review"),
+                            t("complain.pending"),
                             t("company")
                         );
-                        return (
-                            <div className="max-w-[200px] truncate" title={label}>
-                                {label}
-                            </div>
-                        );
+                        return <TableTruncatedCell value={label} />;
                     },
                 },
               ]
@@ -415,6 +428,14 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                 );
             },
         },
+        {
+            accessorKey: "createdAt",
+            header: t("ticket.created_at"),
+            cell: ({ getValue }) => {
+                const value = getValue() as string | undefined;
+                return formatDateInTimezone(value, companyTimezone, "DD MMM YYYY, hh:mm A");
+            },
+        },
     ];
     const isCompany = [UserType.COMPANY].includes(adminData.userType);
     const isSupervisorWithPermissions =
@@ -449,9 +470,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                                             <TooltipContent>
                                                 <p>
                                                     {getComplainApproveModalMode(row.original) === "reassign"
-                                                        ? t("complain.assign_complaint") !== "complain.assign_complaint"
-                                                            ? t("complain.assign_complaint")
-                                                            : t("complain.reassign_complaint")
+                                                        ? t("complain.reassign_complaint")
                                                         : t("complain.approve_complaint")}
                                                 </p>
                                             </TooltipContent>
@@ -688,6 +707,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
     return (
         <>
             <DataTable
+                tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
                 columns={columns}
                 data={listData || []}
                 searchKey="subject description"
@@ -703,6 +723,17 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                 showPagination={true}
                 isLoading={isFetching}
                 loadingComponent={<Loading />}
+                headerDatePicker={
+                    <DatePickerRange
+                        className="!px-0 w-full"
+                        noMaxDate
+                        startDate={startDate}
+                        endDate={endDate}
+                        setStartDate={handleSetStartDate}
+                        setEndDate={handleSetEndDate}
+                        timezone={companyTimezone}
+                    />
+                }
                 headerFilters={
                     <>
                         <Select
@@ -739,7 +770,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                                 <SelectContent>
                                     <SelectGroup>
                                         <SelectItem value=" ">{t("common.all")}</SelectItem>
-                                        <SelectItem value="0">{t("complain.pending_review")}</SelectItem>
+                                        <SelectItem value="0">{t("complain.pending")}</SelectItem>
                                         <SelectItem value="1">{t("complain.approved")}</SelectItem>
                                         <SelectItem value="2">{t("complain.escalated")}</SelectItem>
                                     </SelectGroup>

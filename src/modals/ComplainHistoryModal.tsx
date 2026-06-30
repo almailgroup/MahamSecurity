@@ -27,7 +27,7 @@ const ComplainHistoryModal: FC<Props> = ({ open, close, complainId, complainSubj
       async () => {
          const response = await complainDetails(complainId);
          if (response?.status == 2) {
-            throw new Error(response?.error?.error || "Failed to load complaint history");
+            throw new Error(response?.error?.error || t("complain.history_load_failed"));
          }
          return response?.data;
       },
@@ -45,7 +45,7 @@ const ComplainHistoryModal: FC<Props> = ({ open, close, complainId, complainSubj
       const reviewActions = ["APPROVED", "ASSIGNED", "REASSIGNED", "ESCALATED", "AUTO_ESCALATED_TO_COMPANY"];
       if (action && reviewActions.includes(action)) {
          const reviewMap: Record<number, string> = {
-            0: t("complain.pending_review"),
+            0: t("complain.pending"),
             1: t("complain.approved"),
             2: t("complain.escalated"),
          };
@@ -53,6 +53,7 @@ const ComplainHistoryModal: FC<Props> = ({ open, close, complainId, complainSubj
       }
 
       const map: Record<number, string> = {
+         0: t("complain.pending"),
          1: t("complain.in_progress"),
          2: t("complain.resolved"),
          3: t("complain.resolved"),

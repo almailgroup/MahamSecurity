@@ -12,6 +12,10 @@ import Swal from "sweetalert2";
 import ImagePreviewModal from "../ImagePreviewModal";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
+import {
+    DATA_TABLE_TRUNCATABLE_CLASS,
+    TableTruncatedCell,
+} from "@/components/common/tables/TableTruncatedCell";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -172,6 +176,7 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
         {
             accessorKey: "guard.name",
             header: t("task.guard_name"),
+            cell: ({ row }) => <TableTruncatedCell value={row.original.guard?.name} />,
         },
         {
             accessorKey: "type",
@@ -252,6 +257,7 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
     return (
         <>
             <DataTable
+                tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
                 columns={columns}
                 data={taskDetailsData?.data || []}
                 searchKey="guard.name"

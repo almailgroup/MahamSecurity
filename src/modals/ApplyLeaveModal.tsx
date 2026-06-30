@@ -28,7 +28,7 @@ import { usePathname, useRouter } from "next/navigation";
 import moment from "moment";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { formatDateInTimezone, getTimezoneCurrentDate } from "@/helpers/timezoneHelper";
+import { formatDateInTimezone, formatPickerDateAsYmd, getTimezoneCurrentDate, getTimezoneTodayLocalDate, toCompanyTimezoneLocalDate } from "@/helpers/timezoneHelper";
 import FileUploader from "@/components/ui/FileUploader";
 import {
    isLeaveTypeEligibleByJoinDate,
@@ -94,6 +94,9 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
    const useStore = useAuthStore();
    const { adminData } = useStore();
    const isGuardApplicant = Number(adminData?.userType) === UserType.GUARD;
+   const companyTimezone = adminData?.attendanceTimezone ?? "";
+   const isCompanyLeaveActor = [UserType.COMPANY, UserType.SUPERVISOR].includes(Number(adminData?.userType));
+   const todayInCompanyTz = getTimezoneTodayLocalDate(companyTimezone);
 
    const isImage = (filename: string) =>
       [".jpeg", ".jpg", ".png", ".gif", ".webp"].some((ext) => filename?.toLowerCase().endsWith(ext));
@@ -210,12 +213,14 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
       if (fromDate && toDate && isValid(fromDate) && isValid(toDate)) {
          if (fromDate <= toDate) {
             const dates = eachDayOfInterval({ start: fromDate, end: toDate });
-            const dateStrings = dates.map((date) => format(date, "yyyy-MM-dd"));
+            const dateStrings = dates
+               .map((date) => formatPickerDateAsYmd(date))
+               .filter((date): date is string => Boolean(date));
             setDateRange(dateStrings);
 
             // Update form fields
-            setFieldValue("fromDate", format(fromDate, "yyyy-MM-dd"));
-            setFieldValue("toDate", format(toDate, "yyyy-MM-dd"));
+            setFieldValue("fromDate", formatPickerDateAsYmd(fromDate) ?? "");
+            setFieldValue("toDate", formatPickerDateAsYmd(toDate) ?? "");
 
             // If Full day mode, automatically set all dates to durationType 3
             if (status === "Fullday") {
@@ -503,8 +508,8 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
    const guardJoinDate = useMemo(() => {
       const joinDate = selectedGuardData?.guard?.joinDate;
       if (!joinDate) return undefined;
-      return moment(joinDate).startOf("day").toDate();
-   }, [selectedGuardData]);
+      return toCompanyTimezoneLocalDate(joinDate, companyTimezone) ?? undefined;
+   }, [selectedGuardData, companyTimezone]);
 
    const policyLeaveOptions = useMemo(() => {
       return snapshotBalances.filter((balance) => {
@@ -584,8 +589,23 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
       setIsInitialized(false);
    };
 
-   const leaveDateWindowMin = useMemo(() => moment().subtract(1, "month").startOf("day").toDate(), [open]);
-   const leaveDateWindowMax = useMemo(() => moment().add(3, "months").endOf("day").toDate(), [open]);
+   const leaveDateWindowMin = useMemo(() => {
+      const today = getTimezoneTodayLocalDate(companyTimezone);
+      const windowStart = new Date(today);
+      if (isCompanyLeaveActor) {
+         windowStart.setMonth(windowStart.getMonth() - 1);
+      } else {
+         windowStart.setDate(windowStart.getDate() - 5);
+      }
+      return windowStart;
+   }, [open, companyTimezone, isCompanyLeaveActor]);
+
+   const leaveDateWindowMax = useMemo(() => {
+      const today = getTimezoneTodayLocalDate(companyTimezone);
+      const windowEnd = new Date(today);
+      windowEnd.setMonth(windowEnd.getMonth() + 3);
+      return windowEnd;
+   }, [open, companyTimezone]);
 
    // Respect guard join date while enforcing company date window.
    const leaveFromMinDate = useMemo(() => {
@@ -595,44 +615,45 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
 
    // Handle fromDate change with validation
    const handleFromDateChange = (value: Date | undefined) => {
-      if (value) {
-         const selectedDate = moment(value).startOf("day");
-         if (selectedDate.isBefore(moment(leaveFromMinDate).startOf("day"))) {
+      const normalized = value ? toCompanyTimezoneLocalDate(value, companyTimezone) ?? undefined : undefined;
+      if (normalized) {
+         if (normalized < leaveFromMinDate) {
             return;
          }
-         if (selectedDate.isAfter(moment(leaveDateWindowMax).endOf("day"))) {
+         if (normalized > leaveDateWindowMax) {
             return;
          }
       }
 
-      setFromDate(value);
+      setFromDate(normalized);
 
-      // If fromDate is greater than toDate, clear toDate
-      if (value && toDate && value > toDate) {
+      if (normalized && toDate && normalized > toDate) {
          setToDate(undefined);
          setFieldValue("toDate", "");
       }
 
-      // Update form field
-      setFieldValue("fromDate", value ? format(value, "yyyy-MM-dd") : "");
+      setFieldValue("fromDate", normalized ? formatPickerDateAsYmd(normalized) ?? "" : "");
       setFieldTouched("fromDate", true);
    };
 
-   // Handle toDate change
    const handleToDateChange = (value: Date | undefined) => {
-      setToDate(value);
-      setFieldValue("toDate", value ? format(value, "yyyy-MM-dd") : "");
+      const normalized = value ? toCompanyTimezoneLocalDate(value, companyTimezone) ?? undefined : undefined;
+      if (normalized) {
+         const minToDate = fromDate && fromDate > leaveFromMinDate ? fromDate : leaveFromMinDate;
+         if (normalized < minToDate) {
+            return;
+         }
+         if (normalized > leaveDateWindowMax) {
+            return;
+         }
+      }
+
+      setToDate(normalized);
+      setFieldValue("toDate", normalized ? formatPickerDateAsYmd(normalized) ?? "" : "");
       setFieldTouched("toDate", true);
    };
 
    useHeadlessDialogEscapeClose(open, handleClose);
-
-   const companyTimezone = adminData?.attendanceTimezone;
-   const todayInCompanyTz = (() => {
-      const ymd = formatDateInTimezone(getTimezoneCurrentDate(companyTimezone), companyTimezone, "YYYY-MM-DD");
-      const d = new Date(ymd + "T00:00:00");
-      return isNaN(d.getTime()) ? new Date() : d;
-   })();
 
    return (
       <Dialog
@@ -714,9 +735,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                  onDateChange={handleToDateChange}
                                  placeholder={t("leave.select_date")}
                                  minDate={
-                                    fromDate
-                                       ? moment(fromDate, "DD-MM-YYYY").toDate()
-                                       : leaveFromMinDate
+                                    fromDate && fromDate > leaveFromMinDate ? fromDate : leaveFromMinDate
                                  }
                                  maxDate={leaveDateWindowMax}
                                  today={todayInCompanyTz}

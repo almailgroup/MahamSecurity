@@ -6,6 +6,10 @@ import { getGuardList, getCompanyNotesList } from "@/actions/authAction";
 import Loading from "../loader";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
+import {
+    DATA_TABLE_TRUNCATABLE_CLASS,
+    TableTruncatedCell,
+} from "@/components/common/tables/TableTruncatedCell";
 import { handleApiError } from "@/lib/validation";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
@@ -131,10 +135,7 @@ export default function GuardNotesList({ t, lng, webUser }: { t: (key: string) =
     {
       accessorKey: "userId.name",
       header: t("notes.employee_name") || "Employee Name",
-      cell: ({ row }) => {
-        const guard = row.original.userId;
-        return <span>{guard?.name ?? "-"}</span>;
-      },
+      cell: ({ row }) => <TableTruncatedCell value={row.original.userId?.name} />,
     },
     {
       accessorKey: "title",
@@ -179,6 +180,7 @@ export default function GuardNotesList({ t, lng, webUser }: { t: (key: string) =
   return (
     <>
       <DataTable
+        tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
         columns={columns}
         data={notesData}
         searchKey="title"
@@ -230,11 +232,14 @@ export default function GuardNotesList({ t, lng, webUser }: { t: (key: string) =
             </DialogHeader>
             <div className="p-6 space-y-6">
               <div className="grid grid-cols-2 gap-4">
-                <div>
+                <div className="min-w-0">
                   <span className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                     {t("notes.employee_name") || "Employee Name"}
                   </span>
-                  <p className="text-sm font-medium text-foreground">{selectedNote.userId?.name ?? "-"}</p>
+                  <TableTruncatedCell
+                    value={selectedNote.userId?.name}
+                    className="text-sm font-medium text-foreground"
+                  />
                 </div>
                 <div>
                   <span className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">

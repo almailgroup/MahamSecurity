@@ -13,6 +13,7 @@ import AttendanceApprovalExistingActionsPanel from "@/components/common/attendan
 import AttendanceApprovalShiftDetailSections from "@/components/common/attendance-approval/AttendanceApprovalShiftDetailSections";
 import AttendanceApprovalApproveModal from "@/modals/AttendanceApprovalApproveModal";
 import AttendanceApprovalRejectModal from "@/modals/AttendanceApprovalRejectModal";
+import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 import { AttendanceApprovalStatus } from "@/actions/clientCommon";
 import { getAttendanceApprovalTypeLabel } from "@/helpers/attendanceApprovalTypeHelper";
 import { useAuthStore } from "@/hooks/useAuthStore";
@@ -27,6 +28,8 @@ import {
     getActorStatusLabel,
     getActorStatusVariant,
     getApprovalActorStatus,
+    getAttendanceSiteActionTooltip,
+    getAttendanceCompanyActionTooltip,
 } from "@/helpers/attendanceApprovalStatusHelper";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -158,15 +161,19 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
                             <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                                 <User className="size-5" />
                             </div>
-                            <div className="min-w-0 space-y-1">
-                                <h2 className="text-lg font-semibold truncate">
-                                    {approvalData.guard?.name || "-"}
-                                </h2>
+                            <div className="min-w-0 flex-1 space-y-1">
+                                <TableTruncatedCell
+                                    value={approvalData.guard?.name}
+                                    className="text-lg font-semibold"
+                                />
                                 {approvalData.guard?.email && (
-                                    <p className="flex items-center gap-1.5 text-sm text-muted-foreground truncate">
+                                    <div className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
                                         <Mail className="size-3.5 shrink-0" />
-                                        {approvalData.guard.email}
-                                    </p>
+                                        <TableTruncatedCell
+                                            value={approvalData.guard.email}
+                                            className="text-sm text-muted-foreground normal-case"
+                                        />
+                                    </div>
                                 )}
                             </div>
                         </div>
@@ -247,12 +254,22 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
                                     <Badge variant={getActorStatusVariant(actorStatuses?.siteStatus ?? AttendanceApprovalStatus.PENDING) as any}>
                                         {getActorStatusLabel(actorStatuses?.siteStatus ?? AttendanceApprovalStatus.PENDING, t)}
                                     </Badge>
+                                    {getAttendanceSiteActionTooltip(approvalData, t) ? (
+                                        <p className="text-xs text-muted-foreground mt-1">
+                                            {getAttendanceSiteActionTooltip(approvalData, t)}
+                                        </p>
+                                    ) : null}
                                 </div>
                                 <div className={detailFieldClass}>
                                     <p className="text-xs text-muted-foreground">{t("attendance.approval_company_status")}</p>
                                     <Badge variant={getActorStatusVariant(actorStatuses?.companyStatus ?? AttendanceApprovalStatus.PENDING) as any}>
                                         {getActorStatusLabel(actorStatuses?.companyStatus ?? AttendanceApprovalStatus.PENDING, t)}
                                     </Badge>
+                                    {getAttendanceCompanyActionTooltip(approvalData, t) ? (
+                                        <p className="text-xs text-muted-foreground mt-1">
+                                            {getAttendanceCompanyActionTooltip(approvalData, t)}
+                                        </p>
+                                    ) : null}
                                 </div>
                                 {getRejectionActionLabel() && (
                                     <div className={detailFieldClass}>

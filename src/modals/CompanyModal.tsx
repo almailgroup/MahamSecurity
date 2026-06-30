@@ -8,7 +8,8 @@ import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { useQuery, useMutation, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
-import { Calendar, Loader, Mail, X } from "lucide-react";
+import { Loader, Mail, X } from "lucide-react";
+import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
 import { InputIcon } from "@/components/ui/input-icon";
 import { addCompanyApi, editCompanyApi, getPackageApi } from "@/actions/authAction";
 import PhoneInput from "@/components/ui/phone-input";
@@ -24,7 +25,13 @@ import {
    SelectValue,
 } from "@/components/ui/select";
 import { createZodValidator, handleApiError } from "@/lib/validation";
-import { filterTimezoneOptions, getTimezonesList, mergeTimezoneSelectedIfMissing } from "@/helpers/timezoneHelper";
+import {
+   filterTimezoneOptions,
+   formatDateInTimezone,
+   getTimezoneTodayLocalDate,
+   getTimezonesList,
+   mergeTimezoneSelectedIfMissing,
+} from "@/helpers/timezoneHelper";
 import moment from "moment";
 
 interface CompanyData {
@@ -61,12 +68,6 @@ const CompanyModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
    const [limit, setLimit] = useState(10);
    const [total, setTotal] = useState(0);
    const [statusFilter, setStatusFilter] = useState<string>("all");
-
-   const formatDateForInput = (date: Date | null) => {
-      if (!date) return "";
-      return new Date(date).toISOString().split("T")[0];
-   };
-   const todayDate = new Date().toISOString().split("T")[0];
 
    const {
       data: packageData,
@@ -197,6 +198,18 @@ const CompanyModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
       editDeviceData?.expiryDate && moment().startOf("day").isBefore(moment(editDeviceData.expiryDate).startOf("day"))
    );
    const isEditMode = !!editDeviceData?._id;
+
+   const todayInCompanyTz = useMemo(
+      () => (values.attendanceTimezone ? getTimezoneTodayLocalDate(values.attendanceTimezone) : undefined),
+      [values.attendanceTimezone]
+   );
+
+   const todayLabelInTimezone = useMemo(() => {
+      if (!values.attendanceTimezone) return "";
+      return formatDateInTimezone(new Date(), values.attendanceTimezone, "DD-MM-YYYY");
+   }, [values.attendanceTimezone]);
+
+   const isExpiryPickerDisabled = isPackageNotExpired || !values.attendanceTimezone;
 
    useHeadlessDialogEscapeClose(open, handleClose);
 
@@ -348,6 +361,12 @@ const CompanyModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
                                        setFieldValue("attendanceTimezone", value);
                                        setFieldTouched("attendanceTimezone", true);
                                        setTimezoneSearch("");
+                                       if (!isEditMode && values.expiryDate) {
+                                          const minDate = getTimezoneTodayLocalDate(value);
+                                          if (values.expiryDate < minDate) {
+                                             setFieldValue("expiryDate", null);
+                                          }
+                                       }
                                     }}
                                  >
                                     <SelectTrigger className="input-class text-muted">
@@ -401,6 +420,11 @@ const CompanyModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
                                     component="span"
                                     className="text-red-600 text-sm"
                                  />
+                                 {values.attendanceTimezone && (
+                                    <p className="text-xs text-muted-foreground">
+                                       {t("company_module.today_in_timezone").replace("{{date}}", todayLabelInTimezone)}
+                                    </p>
+                                 )}
                                  {isEditMode && (
                                     <p className="text-xs text-muted-foreground">
                                        {t("company_module.timezone_locked_message")}
@@ -413,21 +437,21 @@ const CompanyModal: FC<Props> = ({ open, close, editDeviceData, t }) => {
                                  {t("company_module.expiry_date")}
                                  <span className="text-red-600">*</span>
                               </label>
-                              <InputIcon
-                                 name="expiryDate"
-                                 type="date"
-                                 value={formatDateForInput(values.expiryDate)}
-                                 onChange={(e) => {
-                                    const dateValue = e.target.value ? new Date(e.target.value) : null;
-                                    setFieldValue("expiryDate", dateValue);
+                              {!values.attendanceTimezone && (
+                                 <p className="text-xs text-muted-foreground mb-1">
+                                    {t("company_module.select_timezone_before_expiry")}
+                                 </p>
+                              )}
+                              <AdvanceDatePicker
+                                 date={values.expiryDate || undefined}
+                                 onDateChange={(date) => {
+                                    setFieldValue("expiryDate", date ?? null);
+                                    setFieldTouched("expiryDate", true);
                                  }}
-                                 onBlur={() => setFieldTouched("expiryDate", true)}
-                                 min={todayDate}
-                                 prefixIcon={<Calendar className="text-primary" />}
-                                 // labelText={t("company_module.expiry_date")}
-                                 placeholder={t("company_module.expiryDatePlaceholder")}
-                                 className="w-full"
-                                 disabled={isPackageNotExpired}
+                                 placeholder={t("date_time_picker.placeholder")}
+                                 minDate={todayInCompanyTz}
+                                 today={todayInCompanyTz}
+                                 disabled={isExpiryPickerDisabled}
                               />
 
                               <ErrorMessage

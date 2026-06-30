@@ -1,5 +1,37 @@
 import { CompanyLeavePaidType } from "@/components/common/company-leave-policy/companyLeavePolicyEnums";
 
+export const LEAVE_ALPHABETIC_NAME_MAX_LENGTH = 50;
+
+export const LEAVE_ALPHABETIC_NAME_REGEX = /^[A-Za-z]+(?: [A-Za-z]+)*$/;
+
+/** Allows A–Z/a–z and single spaces between words; blocks digits/special chars and max length. */
+export const sanitizeLeaveAlphabeticNameInput = (value: string): string => {
+    let sanitized = "";
+    let previousWasSpace = false;
+
+    for (const char of value) {
+        if ((char >= "A" && char <= "Z") || (char >= "a" && char <= "z")) {
+            sanitized += char;
+            previousWasSpace = false;
+        } else if (char === " " && sanitized.length > 0 && !previousWasSpace) {
+            sanitized += char;
+            previousWasSpace = true;
+        }
+
+        if (sanitized.length >= LEAVE_ALPHABETIC_NAME_MAX_LENGTH) {
+            break;
+        }
+    }
+
+    return sanitized;
+};
+
+export const LEAVE_CARRY_FORWARD_MAX = 100;
+
+/** Strips non-digits for integer-only fields (e.g. carry forward days). */
+export const sanitizeNumericIntegerInput = (value: string, maxLength = 3): string =>
+    value.replace(/\D/g, "").slice(0, maxLength);
+
 export interface AdvanceNoticeDay {
     leaveDays: number;
     applyBeforeDays: number;

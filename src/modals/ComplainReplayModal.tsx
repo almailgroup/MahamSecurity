@@ -246,7 +246,7 @@ const ComplainReplayModal: FC<Props> = ({ open, close, editData, t }) => {
          formik.setFieldValue("replyDocument", [...(formik.values.replyDocument || []), ...processedFiles]);
       } catch (error) {
          console.error("Error processing files:", error);
-         toast.error("Failed to process files");
+         toast.error(t("common.failed_to_process_files"));
       } finally {
          setUploadingFiles(false);
       }
@@ -294,6 +294,14 @@ const ComplainReplayModal: FC<Props> = ({ open, close, editData, t }) => {
                   <form onSubmit={handleSubmit} className="flex flex-col">
 
                      <div className="px-6 pt-5 pb-4 space-y-4">
+                        {editData?.assignmentNotes?.trim() && (
+                           <div className="border-l-2 border-primary/50 pl-3 py-1.5 bg-muted/10 rounded-r-md text-sm text-foreground whitespace-pre-wrap">
+                              <span className="font-semibold text-xs uppercase text-muted-foreground mb-1 block">
+                                 {t("complain.assignment_notes")}
+                              </span>
+                              {editData.assignmentNotes.trim()}
+                           </div>
+                        )}
                         <div>
                            <label htmlFor="name" className="block text-sm font-medium mb-1">
                               {t("general_module.status")}
@@ -422,7 +430,7 @@ const ComplainReplayModal: FC<Props> = ({ open, close, editData, t }) => {
                               </>
                            ) : uploadingFiles ? (
                               <>
-                                 <Loader className="w-4 h-4 animate-spin mr-2" /> Processing...
+                                 <Loader className="w-4 h-4 animate-spin mr-2" /> {t("ticket.processing")}
                               </>
                            ) : editData ? (
                               t("common.update")

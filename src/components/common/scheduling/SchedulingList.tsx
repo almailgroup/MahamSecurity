@@ -10,6 +10,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import Swal from "sweetalert2";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
+import {
+    DATA_TABLE_TRUNCATABLE_CLASS,
+    TableTruncatedCell,
+} from "@/components/common/tables/TableTruncatedCell";
 import { Badge } from "@/components/ui/badge";
 import { handleApiError } from "@/lib/validation";
 import SchedulingModal from "@/modals/SchedulingModal";
@@ -280,11 +284,14 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
             header: t("guard_module.guard_name"),
             cell: ({ row }) => {
                 const data: any = row.original;
-                const guardStatus = data.guard?.isActive; // Get site status from nested site object
+                const guardStatus = data.guard?.isActive;
 
                 return (
-                    <div className="flex flex-col items-start gap-1">
-                        <span className="text-sm">{data.guard?.name || data.name}</span>
+                    <div className="flex min-w-0 flex-col items-start gap-1">
+                        <TableTruncatedCell
+                            value={data.guard?.name || data.name}
+                            className="text-sm"
+                        />
                         {guardStatus !== 1 && guardStatus !== undefined && (
                             <Badge variant="lightDanger" className="text-xs px-1.5 py-0.5">
                                 {t("common.inactived")}
@@ -294,20 +301,19 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                 );
             },
         },
-        // {
-        //     accessorKey: "site.name",
-        //     header: t("site.site_name"),
-        // },
         {
             accessorKey: "site.name",
             header: t("site.site_name"),
             cell: ({ row }) => {
                 const data: any = row.original;
-                const siteStatus = data.site?.isActive; // Get site status from nested site object
+                const siteStatus = data.site?.isActive;
 
                 return (
-                    <div className="flex flex-col items-start gap-1">
-                        <span className="text-sm">{data.site?.name || data.name}</span>
+                    <div className="flex min-w-0 flex-col items-start gap-1">
+                        <TableTruncatedCell
+                            value={data.site?.name || data.name}
+                            className="text-sm"
+                        />
                         {siteStatus !== 1 && siteStatus !== undefined && (
                             <Badge variant="lightDanger" className="text-xs px-1.5 py-0.5">
                                 {t("common.inactived")}
@@ -317,20 +323,19 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                 );
             },
         },
-        // {
-        //     accessorKey: "shift.shiftName",
-        //     header: t("shifting.shift_name"),
-        // },
         {
             accessorKey: "shift.shiftName",
             header: t("shifting.shift_name"),
             cell: ({ row }) => {
                 const data: any = row.original;
-                const shiftStatus = data.shift?.isActive; // Get site status from nested site object
+                const shiftStatus = data.shift?.isActive;
 
                 return (
-                    <div className="flex flex-col items-start gap-1">
-                        <span className="text-sm">{data.shift?.shiftName || data.name}</span>
+                    <div className="flex min-w-0 flex-col items-start gap-1">
+                        <TableTruncatedCell
+                            value={data.shift?.shiftName || data.name}
+                            className="text-sm"
+                        />
                         {shiftStatus !== 1 && shiftStatus !== undefined && (
                             <Badge variant="lightDanger" className="text-xs px-1.5 py-0.5">
                                 {t("common.inactived")}
@@ -499,6 +504,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
     return (
         <>
             <DataTable
+                tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
                 columns={columns}
                 // data={listData || []}
                 data={adminData?.userType === UserType.SITES ? listSchedulingData || [] : listData || []}
@@ -513,51 +519,50 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                 isLoading={isLoading}
                 loadingComponent={<Loading />}
                 headerDatePicker={
-                    <div className="flex flex-col gap-2">
-                        {/* Row 1: Search */}
-                        {/* Row 1: Search */}
-                        <div className="flex items-center px-2">
-                            <div className="relative">
-                                <Input
-                                    placeholder={t("general_module.search")}
-                                    onKeyDown={(ev) => {
-                                        if (ev.key === "Enter") submitSearch();
-                                    }}
-                                    onChange={(e) => setSearchInputValue(e.target.value)}
-                                    type="text"
-                                    value={searchInputValue}
-                                    className="pe-10 w-[260px]"
-                                />
-                                <div className="absolute end-0 top-0 h-full flex items-center">
-                                    {searchInputValue && (
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="sm"
-                                            className="h-full px-2 hover:bg-transparent"
-                                            onClick={handleClearSearch}
-                                        >
-                                            <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
-                                            <span className="sr-only">Clear search</span>
-                                        </Button>
-                                    )}
+                    <div className="flex items-center m-0 p-0">
+                        <div className="relative">
+                            <Input
+                                placeholder={t("general_module.search")}
+                                onKeyDown={(ev) => {
+                                    if (ev.key === "Enter") submitSearch();
+                                }}
+                                onChange={(e) => setSearchInputValue(e.target.value)}
+                                type="text"
+                                value={searchInputValue}
+                                className="pe-10 w-[260px]"
+                            />
+                            <div className="absolute end-0 top-0 h-full flex items-center">
+                                {searchInputValue && (
                                     <Button
                                         type="button"
                                         variant="ghost"
                                         size="sm"
-                                        className="h-full px-3 hover:bg-transparent"
-                                        onClick={submitSearch}
+                                        className="h-full px-2 hover:bg-transparent"
+                                        onClick={handleClearSearch}
                                     >
-                                        <Search className="h-4 w-4 text-muted-foreground" />
-                                        <span className="sr-only">Search</span>
+                                        <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
+                                        <span className="sr-only">Clear search</span>
                                     </Button>
-                                </div>
+                                )}
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-full px-3 hover:bg-transparent"
+                                    onClick={submitSearch}
+                                >
+                                    <Search className="h-4 w-4 text-muted-foreground" />
+                                    <span className="sr-only">Search</span>
+                                </Button>
                             </div>
                         </div>
-                        {/* Row 2: Filters */}
-                        <div className="flex flex-nowrap items-center gap-2">
+                    </div>
+                }
+                headerFilters={
+                    <div className="inline-flex flex-wrap items-center gap-2 m-0 p-0 w-fit">
                             <DatePickerRange
-                                className="w-[230px]"
+                              className="w-[230px] !px-0 -me-2"
+                                inputClassName="h-10 w-full text-sm px-4"
                                 noMaxDate={true}
                                 startDate={startDate}
                                 endDate={endDate}
@@ -572,7 +577,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                     setCurrentPage(1);
                                 }}
                             >
-                                <SelectTrigger className="input-class text-muted w-[160px]">
+                                <SelectTrigger className="input-class text-muted w-[160px] h-10">
                                     <SelectValue placeholder={t("common.select_status")} />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -594,7 +599,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                                 setCurrentPage(1);
                                             }}
                                         >
-                                            <SelectTrigger className="input-class text-muted w-[160px]">
+                                            <SelectTrigger className="input-class text-muted w-[160px] h-10">
                                                 <SelectValue placeholder={t("shifting.select_site")} />
                                             </SelectTrigger>
                                             <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_site") || "Search site..."}>
@@ -618,7 +623,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                                 setCurrentPage(1);
                                             }}
                                         >
-                                            <SelectTrigger className="input-class text-muted w-[160px]">
+                                            <SelectTrigger className="input-class text-muted w-[160px] h-10">
                                                 <SelectValue placeholder={t("scheduling.select_guard")} />
                                             </SelectTrigger>
                                             <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_employee") || "Search employee..."}>
@@ -635,7 +640,6 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                     )}
                                 </>
                             )}
-                        </div>
                     </div>
                 }
                 headerActions={

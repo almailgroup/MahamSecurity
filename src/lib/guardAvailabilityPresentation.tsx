@@ -4,6 +4,7 @@ import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { formatLocalizedNumber } from "@/utils/numeralUtils";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 export type LabeledGuardAvailabilityRow = GuardAvailabilityRow & {
     timeLeftLabel: string;
 };
@@ -67,10 +68,12 @@ export const buildGuardAvailabilityColumns = ({
     {
         accessorKey: "guardName",
         header: t("guard_module.guard_name"),
+        cell: ({ row }) => <TableTruncatedCell value={row.original.guardName} />,
     },
     {
         accessorKey: "siteName",
         header: t("site.site_name"),
+        cell: ({ row }) => <TableTruncatedCell value={row.original.siteName} />,
     },
     {
         accessorKey: "scheduleFrom",

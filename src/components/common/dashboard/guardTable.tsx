@@ -5,9 +5,14 @@ import { getGuardList } from "@/actions/authAction";
 import Loading from "../loader";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
+import {
+    DATA_TABLE_TRUNCATABLE_CLASS,
+    TableTruncatedCell,
+} from "@/components/common/tables/TableTruncatedCell";
 import { Badge } from "@/components/ui/badge";
 import { handleApiError } from "@/lib/validation";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
+import { cn } from "@/lib/utils";
 
 type Guard = {
     _id: string;
@@ -62,10 +67,12 @@ const GuardTable = ({ t, tableClass, lng }: GuardTableProps) => {
         {
             accessorKey: "name",
             header: t("guard_module.guard_name"),
+            cell: ({ row }) => <TableTruncatedCell value={row.original.name} />,
         },
         {
             accessorKey: "email",
             header: t("guard_module.guard_email"),
+            cell: ({ row }) => <TableTruncatedCell value={row.original.email} />,
         },
         {
             accessorKey: "mobile",
@@ -88,7 +95,7 @@ const GuardTable = ({ t, tableClass, lng }: GuardTableProps) => {
     return (
         <>
             <DataTable
-                tableClass={tableClass}
+                tableClass={cn(DATA_TABLE_TRUNCATABLE_CLASS, tableClass)}
                 title={t("guard_module.guard_list")}
                 columns={columns}
                 data={guardData || []}

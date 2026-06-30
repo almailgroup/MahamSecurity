@@ -1,7 +1,7 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { Check, CircleX, Edit, EyeIcon, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect, useRef } from "react";
 import { useQuery } from "react-query";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -9,8 +9,11 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import Swal from "sweetalert2";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
-import { Badge } from "@/components/ui/badge";
-import { useRouter } from "next/navigation";
+import {
+    DATA_TABLE_TRUNCATABLE_CLASS,
+    TableTruncatedCell,
+} from "@/components/common/tables/TableTruncatedCell";
+import { useRouter, useSearchParams } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import LeaveRejectModal from "@/modals/LeaveRejectModal";
@@ -26,20 +29,17 @@ import {
     canCompanyActOnLeave,
     canSiteActOnLeave,
     canUserActOnLeave,
-    getActorStatusLabel,
-    getActorStatusVariant,
-    getLeaveApprovalActorStatus,
     getLeaveDisplayLabel,
-    getAppliedByName,
     getAppliedByTypeLabel,
     canCancelLeave,
-    isLeaveCompanyPending,
 } from "@/helpers/leaveApprovalStatusHelper";
+import LeaveActorStatusBadge from "@/components/common/leave/LeaveActorStatusBadge";
 import {
     getLeaveDurationSummary,
 } from "@/helpers/leaveDurationHelper";
 
 const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
+    const searchParams = useSearchParams();
     const [searchText, setSearchText] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
@@ -47,7 +47,13 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     const [openModal, setOpenModal] = useState(false);
     const [openLeaveModal, setOpenLeaveModal] = useState(false);
     const [editData, setEditData] = useState<LeavePayload | null>(null);
-    const [filterOption, setFilterOption] = useState("");
+    const statusFromUrl = searchParams?.get("status")?.trim();
+    const siteStatusFromUrl = searchParams?.get("siteStatus")?.trim();
+    const companyStatusFromUrl = searchParams?.get("companyStatus")?.trim();
+    const [filterOption, setFilterOption] = useState("all");
+    const [siteFilterOption, setSiteFilterOption] = useState("all");
+    const [companyFilterOption, setCompanyFilterOption] = useState("all");
+    const urlFiltersApplied = useRef(false);
     const [startDate, setStartDate] = useState<Date | null>(null);
     const [endDate, setEndDate] = useState<Date | null>(null);
     const router = useRouter();
@@ -58,6 +64,45 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     const [filterLeave, setFilterLeave] = useState("");
     const [filterLeaveSite, setFilterLeaveSite] = useState("");
     const companyTimezone = adminData?.attendanceTimezone ?? "";
+    const isCompanyView = [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData?.userType);
+
+    const resolveSiteStatusFilter = () => {
+        if (isCompanyView && siteFilterOption !== "all") return siteFilterOption;
+        if (!isCompanyView && filterOption !== "all") return filterOption;
+        return undefined;
+    };
+
+    const resolveCompanyStatusFilter = () => {
+        if (isCompanyView && filterOption !== "all") return filterOption;
+        if (!isCompanyView && companyFilterOption !== "all") return companyFilterOption;
+        return undefined;
+    };
+
+    useEffect(() => {
+        if (!adminData?.userType || urlFiltersApplied.current) return;
+        if (!statusFromUrl && !siteStatusFromUrl && !companyStatusFromUrl) return;
+
+        urlFiltersApplied.current = true;
+
+        if (isCompanyView) {
+            if (siteStatusFromUrl) setSiteFilterOption(siteStatusFromUrl);
+            setFilterOption(companyStatusFromUrl || statusFromUrl || "all");
+            return;
+        }
+
+        setFilterOption(siteStatusFromUrl || statusFromUrl || "all");
+        if (companyStatusFromUrl) {
+            setCompanyFilterOption(companyStatusFromUrl);
+        } else if (statusFromUrl && adminData.userType === UserType.SITES) {
+            setCompanyFilterOption(statusFromUrl);
+        }
+    }, [
+        adminData?.userType,
+        isCompanyView,
+        statusFromUrl,
+        siteStatusFromUrl,
+        companyStatusFromUrl,
+    ]);
 
     const handleSetStartDate = (date: Date | null) => setStartDate(date);
     const handleSetEndDate = (date: Date | null) => setEndDate(date);
@@ -69,15 +114,26 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
         refetch,
     } = useQuery(
         useMemo(
-            () => ["leave-list", currentPage, limit, searchText, filterOption, endDate, filterLeave],
-            [currentPage, limit, searchText, filterOption, endDate, filterLeave]
+            () => [
+                "leave-list",
+                currentPage,
+                limit,
+                searchText,
+                filterOption,
+                siteFilterOption,
+                companyFilterOption,
+                endDate,
+                filterLeave,
+            ],
+            [currentPage, limit, searchText, filterOption, siteFilterOption, companyFilterOption, endDate, filterLeave]
         ),
         async () => {
             const response = await leaveList({
                 search: searchText,
                 page: currentPage,
                 limit: limit,
-                status: filterOption,
+                siteStatus: resolveSiteStatusFilter(),
+                companyStatus: resolveCompanyStatusFilter(),
                 startDate: startDate ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD") : undefined,
                 endDate: endDate ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD") : undefined,
                 leaveType: filterLeave,
@@ -107,15 +163,35 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     // Fixed site leave list query
     const { data: listSiteData, isFetching: isFetchingSiteData, refetch: refetchSiteList } = useQuery(
         useMemo(
-            () => ["site-leave-list", currentPage, limit, searchText, filterOption, endDate, filterLeaveSite],
-            [currentPage, limit, searchText, filterOption, endDate, filterLeaveSite]
+            () => [
+                "site-leave-list",
+                currentPage,
+                limit,
+                searchText,
+                filterOption,
+                siteFilterOption,
+                companyFilterOption,
+                endDate,
+                filterLeaveSite,
+            ],
+            [
+                currentPage,
+                limit,
+                searchText,
+                filterOption,
+                siteFilterOption,
+                companyFilterOption,
+                endDate,
+                filterLeaveSite,
+            ]
         ),
         async () => {
             const response = await siteLeaveList({
                 search: searchText,
                 page: currentPage,
                 limit: limit,
-                status: filterOption,
+                siteStatus: resolveSiteStatusFilter(),
+                companyStatus: resolveCompanyStatusFilter(),
                 startDate: startDate ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD") : undefined,
                 endDate: endDate ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD") : undefined,
                 leaveType: filterLeaveSite,
@@ -179,6 +255,33 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
         setOpenLeaveModal(false);
         setEditLeaveData(null);
     };
+
+    const renderStatusFilterSelect = (
+        value: string,
+        onChange: (next: string) => void,
+        placeholderKey: string
+    ) => (
+        <Select
+            value={value === "all" ? "" : value}
+            onValueChange={(next) => {
+                onChange(next || "all");
+                setCurrentPage(1);
+            }}
+        >
+            <SelectTrigger className="input-class text-muted h-10 w-[160px] shrink-0">
+                <SelectValue placeholder={t(placeholderKey)} />
+            </SelectTrigger>
+            <SelectContent>
+                <SelectGroup>
+                    <SelectItem value="all">{t("common.all")}</SelectItem>
+                    <SelectItem value="1">{t("leave.pending")}</SelectItem>
+                    <SelectItem value="2">{t("leave.approved")}</SelectItem>
+                    <SelectItem value="3">{t("leave.rejected")}</SelectItem>
+                    <SelectItem value="4">{t("leave.cancelled")}</SelectItem>
+                </SelectGroup>
+            </SelectContent>
+        </Select>
+    );
 
     // approve leave
     const handleLeaveApprovedData = async (data: LeavePayload) => {
@@ -259,16 +362,20 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     const canCancelLeaveRow = (row: LeavePayload) =>
         canCancelLeave(row, adminData?.userType, permissions, companyTimezone);
 
-    const userNameColumn =
+    const userNameColumn: ColumnDef<LeavePayload> =
         adminData?.userType !== UserType.SITES
             ? {
-                accessorKey: "userId.name",
-                header: t("leave.user_name"),
-            }
+                  accessorKey: "userId.name",
+                  header: t("leave.user_name"),
+                  cell: ({ row }) => <TableTruncatedCell value={row.original.userId?.name} />,
+              }
             : {
-                accessorKey: "user.name",
-                header: t("leave.user_name"),
-            };
+                  accessorKey: "user.name",
+                  header: t("leave.user_name"),
+                  cell: ({ row }) => (
+                      <TableTruncatedCell value={(row.original as LeavePayload & { user?: { name?: string } }).user?.name} />
+                  ),
+              };
 
     const columns: ColumnDef<LeavePayload>[] = [
         {
@@ -287,7 +394,9 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
         {
             accessorKey: "appliedBy",
             header: t("leave.applied_by"),
-            cell: ({ row }) => getAppliedByName(row.original),
+            cell: ({ row }) => (
+                <TableTruncatedCell value={row.original.appliedBy?.name} />
+            ),
         },
         {
             accessorKey: "appliedByType",
@@ -323,26 +432,12 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
         {
             accessorKey: "siteStatus",
             header: t("attendance.approval_site_status"),
-            cell: ({ row }) => {
-                const { siteStatus } = getLeaveApprovalActorStatus(row.original);
-                return (
-                    <Badge variant={getActorStatusVariant(siteStatus) as any}>
-                        {getActorStatusLabel(siteStatus, t)}
-                    </Badge>
-                );
-            },
+            cell: ({ row }) => <LeaveActorStatusBadge row={row.original} column="site" t={t} />,
         },
         {
             accessorKey: "companyStatus",
             header: t("attendance.approval_company_status"),
-            cell: ({ row }) => {
-                const { companyStatus } = getLeaveApprovalActorStatus(row.original);
-                return (
-                    <Badge variant={getActorStatusVariant(companyStatus) as any}>
-                        {getActorStatusLabel(companyStatus, t)}
-                    </Badge>
-                );
-            },
+            cell: ({ row }) => <LeaveActorStatusBadge row={row.original} column="company" t={t} />,
         },
     ];
     const isSite = [UserType.SITES].includes(adminData.userType);
@@ -369,8 +464,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                     const canCancel = canCancelLeaveRow(row.original);
 
                     return (
-                        <TooltipProvider>
-                            <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2">
                                 {([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
                                     ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                         permissions.includes("leave_view")) ||
@@ -464,7 +558,6 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                                     </Tooltip>
                                 )}
                             </div>
-                        </TooltipProvider>
                     );
                 },
             });
@@ -472,10 +565,12 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     const isLoading = adminData?.userType === UserType.SITES ? isFetchingSiteData : isFetching;
     const tableData = adminData?.userType === UserType.SITES ? listSiteData?.data || [] : listData?.data || [];
     return (
-        <>
+        <TooltipProvider>
+            <>
             <DataTable
                 columns={columns}
                 data={tableData}
+                tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
                 searchKey="guard.name site.name shift.shiftName"
                 searchPlaceholder={t("general_module.search")}
                 onSearch={handleSearch}
@@ -492,26 +587,33 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                 headerFilters={
                     <>
                         <div className="flex flex-wrap gap-2">
-                            <Select
-                                value={filterOption}
-                                onValueChange={(value) => {
-                                    setFilterOption(value.trim());
-                                    setCurrentPage(1);
-                                }}
-                            >
-                                <SelectTrigger className="input-class text-muted w-[160px]">
-                                    <SelectValue placeholder={t("common.select_status")} />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectGroup>
-                                        <SelectItem value=" ">{t("common.all")}</SelectItem>
-                                        <SelectItem value="1">{t("leave.pending")}</SelectItem>
-                                        <SelectItem value="2">{t("leave.approved")}</SelectItem>
-                                        <SelectItem value="3">{t("leave.rejected")}</SelectItem>
-                                        <SelectItem value="4">{t("leave.cancelled")}</SelectItem>
-                                    </SelectGroup>
-                                </SelectContent>
-                            </Select>
+                            {isCompanyView ? (
+                                <>
+                                    {renderStatusFilterSelect(
+                                        siteFilterOption,
+                                        setSiteFilterOption,
+                                        "attendance.approval_filter_site_status"
+                                    )}
+                                    {renderStatusFilterSelect(
+                                        filterOption,
+                                        setFilterOption,
+                                        "attendance.approval_filter_company_status"
+                                    )}
+                                </>
+                            ) : (
+                                <>
+                                    {renderStatusFilterSelect(
+                                        filterOption,
+                                        setFilterOption,
+                                        "attendance.approval_filter_site_status"
+                                    )}
+                                    {renderStatusFilterSelect(
+                                        companyFilterOption,
+                                        setCompanyFilterOption,
+                                        "attendance.approval_filter_company_status"
+                                    )}
+                                </>
+                            )}
 
                             {/* Legacy Paid/Unpaid/Comp/Floater leave type filter removed — use leave policy leave codes */}
                             {/*
@@ -589,7 +691,8 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             {openLeaveModal && (
                 <ApplyLeaveModal open={openLeaveModal} close={handleLeaveApplyModalClose} editData={editLeaveData} t={t} />
             )}
-        </>
+            </>
+        </TooltipProvider>
     );
 };
 

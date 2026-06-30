@@ -20,6 +20,7 @@ import { formatYear } from "@/utils/numeralUtils";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 const getMonthNumber = (monthName: string): number | null => {
@@ -441,9 +442,12 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
                                 />
                               )}
                             </div>
-                            <p className="mt-4 mb-1 font-semibold text-base text-foreground">
-                              {paySlipData?.guard?.name}
-                            </p>
+                            <div className="mt-4 mb-1 min-w-0 px-4">
+                              <TableTruncatedCell
+                                value={paySlipData?.guard?.name}
+                                className="font-semibold text-base text-foreground text-center"
+                              />
+                            </div>
                             <div className="gap-4 border-t border-slate-600 py-4 text-sm grid gap-y-1 dark:border-muted">
                               <div className="grid gap-4 py-2 grid-cols-1 xsm:grid-cols-2 xl:grid-cols-3 xxl:grid-cols-4 border-b dark:border-muted">
                                 {[
@@ -629,7 +633,7 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
         <Card className="md:col-span-3 flex items-center justify-center min-h-[700px] p-6">
           <CardContent className="text-center max-w-lg w-full">
             {/* Main content container with subtle background */}
-            <div className="bg-gradient-to-br from-blue-50/50 to-indigo-50/50 dark:from-blue-950/20 dark:to-indigo-950/20 rounded-2xl p-8 border border-blue-100/50 dark:border-blue-800/30">
+            <div className="bg-gradient-to-br from-blue-50/50 to-indigo-50/50 dark:from-blue-950/20 dark:to-indigo-950/20 rounded-2xl p-8 border border-blue-100/50 dark:border-blue-800/30 min-w-0 overflow-hidden">
               {/* Icon container with enhanced styling */}
               <div className="relative mb-6">
                 <div className="w-20 h-20 bg-white dark:bg-gray-800 rounded-full shadow-lg flex items-center justify-center mx-auto mb-4 ring-4 ring-blue-50 dark:ring-blue-900/30 transition-transform duration-300 hover:scale-105">
@@ -653,9 +657,18 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
               <p className="text-gray-600 dark:text-gray-300 text-lg leading-relaxed">
                 {`The guard was removed on ${formatDateInTimezone(guardData?.deletedAt, companyTimezone, "D MMM, YYYY")}, before their joining date of ${formatDateInTimezone(guardData?.guard?.joinDate, companyTimezone, "D MMM, YYYY")}.`}
               </p>
-              <h5 className="text-lg font-semibold text-primary mb-2">
-                {guardData?.name || "N/A"} ({guardData?.email || "N/A"})
-              </h5>
+              <div className="mb-2 min-w-0 w-full space-y-1">
+                <TableTruncatedCell
+                  value={guardData?.name}
+                  fallback="N/A"
+                  className="text-lg font-semibold text-primary"
+                />
+                <TableTruncatedCell
+                  value={guardData?.email ? `(${guardData.email})` : undefined}
+                  fallback="(N/A)"
+                  className="text-base text-muted-foreground normal-case"
+                />
+              </div>
               {/* Join date info with enhanced styling */}
               {joinDateMoment && (
                 <div className="bg-white/60 dark:bg-gray-800/60 rounded-xl p-4 mb-6 border border-blue-100/50 dark:border-blue-800/30 backdrop-blur-sm">
@@ -686,7 +699,7 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
         <Card className="md:col-span-3 flex items-center justify-center min-h-[700px] p-6">
           <CardContent className="text-center max-w-lg w-full">
             {/* Main content container with subtle background */}
-            <div className="bg-muted/30 dark:bg-muted/20 rounded-2xl p-8 border border-border">
+            <div className="bg-muted/30 dark:bg-muted/20 rounded-2xl p-8 border border-border min-w-0 overflow-hidden">
               {/* Icon container with enhanced styling */}
               <div className="relative mb-6">
                 <div className="w-20 h-20 bg-gray-200 dark:bg-gray-500 rounded-full shadow-sm flex items-center justify-center mx-auto mb-4 ring-4 ring-gray-100 dark:ring-gray-600 transition-transform duration-300 hover:scale-105">
@@ -711,9 +724,18 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
                 {t("salary.guard_not_joined_yet", { joinDate: formatDateInTimezone(guardData?.guard?.joinDate, companyTimezone, "D MMM, YYYY") }) ||
                   "This guard has not joined yet, so no salary data is available."}
               </p>
-              <h5 className="text-lg font-semibold text-muted-foreground mb-2">
-                {guardData?.name || "N/A"} ({guardData?.email || "N/A"})
-              </h5>
+              <div className="mb-2 min-w-0 w-full space-y-1">
+                <TableTruncatedCell
+                  value={guardData?.name}
+                  fallback="N/A"
+                  className="text-lg font-semibold text-muted-foreground"
+                />
+                <TableTruncatedCell
+                  value={guardData?.email ? `(${guardData.email})` : undefined}
+                  fallback="(N/A)"
+                  className="text-base text-muted-foreground normal-case"
+                />
+              </div>
               {/* Join date info with enhanced styling */}
               {joinDateMoment && (
                 <div className="rounded-md p-4 mb-6 border border-input">

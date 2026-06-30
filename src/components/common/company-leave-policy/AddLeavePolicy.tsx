@@ -31,7 +31,13 @@ import {
     leaveTypeValidationSchema,
 } from "@/validation/companyLeavePolicyValidation";
 import { handleApiError } from "@/lib/validation";
-import { buildLeaveTypePayload } from "@/utils/leavePolicyUtils";
+import {
+    buildLeaveTypePayload,
+    LEAVE_ALPHABETIC_NAME_MAX_LENGTH,
+    LEAVE_CARRY_FORWARD_MAX,
+    sanitizeLeaveAlphabeticNameInput,
+    sanitizeNumericIntegerInput,
+} from "@/utils/leavePolicyUtils";
 import {
     checkLeaveYearTypeApi,
     createLeavePolicyApi,
@@ -870,15 +876,28 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                             <Input
                                 name="policyName"
                                 className="text-md"
+                                autoComplete="off"
+                                maxLength={LEAVE_ALPHABETIC_NAME_MAX_LENGTH}
                                 placeholder={t("leavePolicy1.enter_policy_name")}
                                 value={policyFormik.values.policyName}
                                 onChange={(e) => {
-                                    policyFormik.handleChange(e);
-                                    if (e.target.value.length > 0) {
-                                        policyFormik.setFieldTouched("policyName", true, false);
+                                    const cleaned = sanitizeLeaveAlphabeticNameInput(e.target.value);
+                                    void policyFormik.setFieldValue("policyName", cleaned, false);
+                                    if (policyFormik.errors.policyName) {
+                                        policyFormik.setFieldError("policyName", undefined);
                                     }
                                 }}
-                                onBlur={policyFormik.handleBlur}
+                                onBlur={async () => {
+                                    policyFormik.setFieldTouched("policyName", true, false);
+                                    const schemaErrors = await createLeavePolicyZodValidator(policySchema)(
+                                        policyFormik.values as Record<string, unknown>
+                                    );
+                                    if (schemaErrors.policyName) {
+                                        policyFormik.setFieldError("policyName", schemaErrors.policyName);
+                                    } else {
+                                        policyFormik.setFieldError("policyName", undefined);
+                                    }
+                                }}
                             />
                             <ErrorMessage name="policyName" component="div" className="text-red-500 text-sm mt-1" />
                         </div>
@@ -1133,10 +1152,21 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                         <Input
                                             name="leaveName"
                                             className="text-md"
+                                            maxLength={LEAVE_ALPHABETIC_NAME_MAX_LENGTH}
                                             placeholder={t("leavePolicy1.enter_leave_name")}
                                             value={leaveTypeFormik.values.leaveName}
-                                            onChange={(e) => handleFieldChange("leaveName", e.target.value)}
-                                            onBlur={(e) => handleFieldBlur("leaveName", e.target.value)}
+                                            onChange={(e) =>
+                                                handleFieldChange(
+                                                    "leaveName",
+                                                    sanitizeLeaveAlphabeticNameInput(e.target.value)
+                                                )
+                                            }
+                                            onBlur={(e) =>
+                                                handleFieldBlur(
+                                                    "leaveName",
+                                                    sanitizeLeaveAlphabeticNameInput(e.target.value)
+                                                )
+                                            }
                                         />
                                         <ErrorMessage name="leaveName" component="div" className="text-red-500 text-sm mt-1" />
                                     </div>
@@ -1234,13 +1264,23 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                         <Input
                                             name="carryForwardDays"
                                             className="text-md"
-                                            type="number"
-                                            min={0}
-                                            step={1}
+                                            type="text"
+                                            inputMode="numeric"
+                                            maxLength={String(LEAVE_CARRY_FORWARD_MAX).length}
                                             placeholder={t("leavePolicy1.enter_carry_forward_days")}
                                             value={leaveTypeFormik.values.carryForwardDays}
-                                            onChange={(e) => handleFieldChange("carryForwardDays", e.target.value)}
-                                            onBlur={(e) => handleFieldBlur("carryForwardDays", e.target.value)}
+                                            onChange={(e) =>
+                                                handleFieldChange(
+                                                    "carryForwardDays",
+                                                    sanitizeNumericIntegerInput(e.target.value)
+                                                )
+                                            }
+                                            onBlur={(e) =>
+                                                handleFieldBlur(
+                                                    "carryForwardDays",
+                                                    sanitizeNumericIntegerInput(e.target.value)
+                                                )
+                                            }
                                         />
                                         <ErrorMessage
                                             name="carryForwardDays"
