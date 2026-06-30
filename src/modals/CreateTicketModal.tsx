@@ -290,7 +290,12 @@ const CreateTicketModal: FC<Props> = ({ open, close, t, requireAssignTo = false 
                                     onChange={handleFileChange}
                                     multiple
                                     maxFiles={5}
-                                    accept="image/*,.pdf"
+                                    accept={{
+                                       "image/png": [".png"],
+                                       "image/jpeg": [".jpg", ".jpeg"],
+                                       "image/webp": [".webp"],
+                                       "application/pdf": [".pdf"],
+                                    }}
                                     className="my-custom-class"
                                     selectedFiles={values.mediaMessage
                                        .filter((file: any) => file?.file instanceof File)

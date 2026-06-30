@@ -2451,6 +2451,7 @@ export const CreateTicketValidationSchema = (t: any, requireAssignTo = false) =>
    z.object({
       subject: z
          .string()
+         .trim()
          .min(5, { message: t("ticket.subject_min") })
          .max(100, { message: t("ticket.subject_max") })
          .regex(/^[a-zA-Z0-9 ]+$/, {
@@ -2459,14 +2460,15 @@ export const CreateTicketValidationSchema = (t: any, requireAssignTo = false) =>
          .refine((value) => /[a-zA-Z]/.test(value), {
             message: t("ticket.subject_must_include_letter"),
          })
-         .refine((value) => value.trim().length > 0, {
+         .refine((value) => value.length > 0, {
             message: t("ticket.subject_required"),
          }),
       message: z
          .string()
+         .trim()
          .min(5, { message: t("ticket.msg_min") })
          .max(500, { message: t("ticket.msg_max") })
-         .refine((value) => value.trim().length > 0, {
+         .refine((value) => value.length > 0, {
             message: t("ticket.msg_required"),
          }),
       assignToRoleId: requireAssignTo
@@ -2547,6 +2549,7 @@ export const ComplainValidationSchema = (t: any) =>
    z.object({
       subject: z
          .string()
+         .trim()
          .min(5, { message: t("ticket.subject_min") })
          .max(100, { message: t("ticket.subject_max") })
          .regex(/^[a-zA-Z0-9 ]+$/, {
@@ -2555,7 +2558,7 @@ export const ComplainValidationSchema = (t: any) =>
          .refine((value) => /[a-zA-Z]/.test(value), {
             message: t("ticket.subject_must_include_letter"),
          })
-         .refine((value) => value.trim().length > 0, {
+         .refine((value) => value.length > 0, {
             message: t("ticket.subject_required"),
          }),
       description: z
