@@ -87,6 +87,8 @@ export interface ComplainListPayload {
     reviewStatus?: string;
     siteId?: string;
     complainType?: number;
+    fromDate?: string;
+    toDate?: string;
 }
 
 export enum ComplainType {

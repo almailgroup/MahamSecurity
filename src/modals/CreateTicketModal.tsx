@@ -109,7 +109,7 @@ const CreateTicketModal: FC<Props> = ({ open, close, t, requireAssignTo = false 
 
             await createTicketApi(payload);
          } catch (error) {
-            toast.error("An error occurred while creating the ticket.");
+            toast.error(t("ticket.create_error"));
             setBtnLoading(false);
          }
       },
@@ -135,7 +135,7 @@ const CreateTicketModal: FC<Props> = ({ open, close, t, requireAssignTo = false 
             setBtnLoading(false);
          },
          onError: (error) => {
-            toast.error("Failed to create ticket. Please try again.");
+            toast.error(t("ticket.create_failed"));
             setBtnLoading(false);
          },
       }
@@ -276,9 +276,7 @@ const CreateTicketModal: FC<Props> = ({ open, close, t, requireAssignTo = false 
                                        </Select>
                                     ) : (
                                        <div className="p-3 border border-red-500/25 bg-red-500/10 text-red-600 dark:text-red-400 rounded-md text-xs">
-                                          {t("ticket.no_roles_found") !== "ticket.no_roles_found"
-                                             ? t("ticket.no_roles_found")
-                                             : "No roles found. Please create a role in Role Settings first."}
+                                          {t("ticket.no_roles_found")}
                                        </div>
                                     )}
                                     <ErrorMessage name="assignToRoleId" component="span" className="pt-1 text-red-600 text-sm" />
@@ -292,7 +290,12 @@ const CreateTicketModal: FC<Props> = ({ open, close, t, requireAssignTo = false 
                                     onChange={handleFileChange}
                                     multiple
                                     maxFiles={5}
-                                    accept="image/*,.pdf"
+                                    accept={{
+                                       "image/png": [".png"],
+                                       "image/jpeg": [".jpg", ".jpeg"],
+                                       "image/webp": [".webp"],
+                                       "application/pdf": [".pdf"],
+                                    }}
                                     className="my-custom-class"
                                     selectedFiles={values.mediaMessage
                                        .filter((file: any) => file?.file instanceof File)

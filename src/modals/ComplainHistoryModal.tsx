@@ -27,7 +27,7 @@ const ComplainHistoryModal: FC<Props> = ({ open, close, complainId, complainSubj
       async () => {
          const response = await complainDetails(complainId);
          if (response?.status == 2) {
-            throw new Error(response?.error?.error || "Failed to load complaint history");
+            throw new Error(response?.error?.error || t("complain.history_load_failed"));
          }
          return response?.data;
       },

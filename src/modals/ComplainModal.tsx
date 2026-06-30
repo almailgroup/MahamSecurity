@@ -320,7 +320,7 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
          formik.setFieldValue("complainDocument", [...(formik.values.complainDocument || []), ...processedFiles]);
       } catch (error) {
          console.error("Error processing files:", error);
-         toast.error("Failed to process files");
+         toast.error(t("common.failed_to_process_files"));
       } finally {
          setUploadingFiles(false);
       }
@@ -568,7 +568,7 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
                                     </>
                                  ) : uploadingFiles ? (
                                     <>
-                                       <Loader className="w-4 h-4 animate-spin mr-2" /> Processing...
+                                       <Loader className="w-4 h-4 animate-spin mr-2" /> {t("ticket.processing")}
                                     </>
                                  ) : editData ? (
                                     t("common.update")

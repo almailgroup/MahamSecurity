@@ -155,7 +155,7 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                             <ArrowLeft className="w-5 h-5" />
                         </Button>
                         <div>
-                            <h1 className="text-xl font-semibold tracking-tight">{complainData?.subject || "Complaint Details"}</h1>
+                            <h1 className="text-xl font-semibold tracking-tight">{complainData?.subject || t("complain.complain_details")}</h1>
                             <p className="text-sm text-muted-foreground mt-0.5 flex min-w-0 items-center gap-1">
                                 {t("site.site_name")}:
                                 <TableTruncatedCell
@@ -173,9 +173,7 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                                 onClick={() => setOpenApproveModal(true)}
                             >
                                 {approveModalMode === "reassign"
-                                    ? t("complain.assign_complaint") !== "complain.assign_complaint"
-                                        ? t("complain.assign_complaint")
-                                        : t("complain.reassign_complaint")
+                                    ? t("complain.reassign_complaint")
                                     : t("complain.approve_complaint")}
                             </Button>
                         )}
@@ -345,9 +343,7 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                                     {complainData?.assignmentNotes?.trim() && (
                                         <div className="py-1 border-b border-border/30">
                                             <span className="text-muted-foreground block mb-1.5">
-                                                {t("complain.assignment_notes") !== "complain.assignment_notes"
-                                                    ? t("complain.assignment_notes")
-                                                    : t("ticket.assignment_notes")}
+                                                {t("complain.assignment_notes")}
                                             </span>
                                             <p className="text-sm text-foreground whitespace-pre-wrap bg-muted/30 p-3 rounded-md border border-border/50">
                                                 {complainData.assignmentNotes.trim()}
