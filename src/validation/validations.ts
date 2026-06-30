@@ -2949,22 +2949,6 @@ export const EmployeeNoteValidationSchema = (t: any) =>
          .refine((val) => val === "" || val.length >= 5, { message: t("notes.description_min") }),
    });
 
-export const FeedbackValidationSchema = (t: any) =>
-   z.object({
-      title: z
-         .string()
-         .trim()
-         .max(200, { message: t("feedback.title_max") })
-         .refine((val) => val !== "", { message: t("feedback.title_required") })
-         .refine((val) => val === "" || val.length >= 2, { message: t("feedback.title_min") }),
-      description: z
-         .string()
-         .trim()
-         .max(2000, { message: t("feedback.description_max") })
-         .refine((val) => val !== "", { message: t("feedback.description_required") })
-         .refine((val) => val === "" || val.length >= 5, { message: t("feedback.description_min") }),
-   });
-
 export const employeeActivationRejectValidationSchema = (t: any) =>
    z.object({
       rejectReason: z

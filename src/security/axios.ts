@@ -280,8 +280,7 @@ const ADMIN_API_URL = {
 
    // Feedback Module
    getFeedbacks: path(BASE_URL, "/feedback/get-feedbacks"),
-   feedbackAddUpdate: path(BASE_URL, "/feedback/add-update-feedback"),
-   deleteFeedback: path(BASE_URL, "/feedback/delete-feedback"),
+   addFeedback: path(BASE_URL, "/feedback/add-feedback"),
 
    // Incident Report Module
    listIncidentReports: path(BASE_URL, "/incident-report/list-incident-reports"),
