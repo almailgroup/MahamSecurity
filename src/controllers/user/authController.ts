@@ -72,6 +72,7 @@ async function ping(req: Request, res: Response) {
 // Login User
 async function loginUser(req: Request, res: Response) {
   try {
+    console.log(req.body);
     const { type, email, mobile, password, pushToken, deviceId, loginUserType } = <
       SignInBodyPayload
       >req.body;
