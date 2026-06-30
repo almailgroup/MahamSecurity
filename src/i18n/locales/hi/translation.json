@@ -1178,6 +1178,17 @@
     "note_added": "नोट सफलतापूर्वक जोड़ा गया",
     "note_deleted": "नोट सफलतापूर्वक हटा दिया गया"
   },
+  "feedback": {
+    "feedbackId_invalid": "अमान्य फीडबैक आईडी",
+    "feedback_not_found": "फीडबैक नहीं मिला",
+    "feedback_added": "फीडबैक सफलतापूर्वक सबमिट किया गया",
+    "feedback_deleted": "फीडबैक सफलतापूर्वक हटाया गया",
+    "rating_required": "रेटिंग आवश्यक है",
+    "rating_invalid": "रेटिंग 1 से 5 के बीच होनी चाहिए",
+    "topic_required": "विषय आवश्यक है",
+    "topic_invalid": "अमान्य विषय चुना गया",
+    "description_max": "विवरण 300 अक्षरों से अधिक नहीं होना चाहिए"
+  },
   "notification": {
     "Sender_guard_not_found": "प्रेषक कर्मचारी नहीं मिला या किसी कंपनी से संबंधित नहीं है।",
     "No_recipients_found": "अधिसूचना के लिए कोई प्राप्तकर्ता नहीं मिला.",
@@ -1560,8 +1571,8 @@
     "Site_response_updated_successfully": "साइट की प्रतिक्रिया सफलतापूर्वक अपडेट की गई।",
     "Incident_create_in_progress": "इंसिडेंट बनाना पहले से प्रगति में है। कृपया फिर से प्रयास करें।",
     "Incident_closed_by_company": "यह इंसिडेंट रिपोर्ट कंपनी द्वारा बंद कर दी गई है। अब कोई और प्रतिक्रिया जोड़ी या अपडेट नहीं की जा सकती।",
-    "Invalid_incident_report_id":"अमान्य घटना रिपोर्ट आईडी",
-    "Incident_cannot_be_deleted_after_action_taken":"कार्रवाई होने के बाद घटना को हटाया नहीं जा सकता।",
-    "Incident_cannot_be_updated_after_action_taken":"कार्रवाई होने के बाद घटना को अपडेट नहीं किया जा सकता।"
+    "Invalid_incident_report_id": "अमान्य घटना रिपोर्ट आईडी",
+    "Incident_cannot_be_deleted_after_action_taken": "कार्रवाई होने के बाद घटना को हटाया नहीं जा सकता।",
+    "Incident_cannot_be_updated_after_action_taken": "कार्रवाई होने के बाद घटना को अपडेट नहीं किया जा सकता।"
   }
 }

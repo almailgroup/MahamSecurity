@@ -331,3 +331,18 @@ export enum AccountDeleteRequestStatus {
   APPROVED = 2,
   REJECTED = 3,
 }
+
+export enum FeedbackRating {
+  VERY_SAD       = 1, // 😢
+  SAD            = 2, // 😟
+  NEUTRAL        = 3, // 😐
+  HAPPY          = 4, // 🙂
+  VERY_HAPPY     = 5, // 😊
+}
+
+export enum FeedbackTopic {
+  FEATURE    = 1,
+  SUGGESTION = 2,
+  BUG        = 3,
+  OTHER      = 4,
+}

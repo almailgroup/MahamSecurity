@@ -1178,6 +1178,17 @@
     "note_added": "Note added successfully",
     "note_deleted": "Note deleted successfully"
   },
+  "feedback": {
+    "feedbackId_invalid": "Invalid feedback ID",
+    "feedback_not_found": "Feedback not found",
+    "feedback_added": "Feedback submitted successfully",
+    "feedback_deleted": "Feedback deleted successfully",
+    "rating_required": "Rating is required",
+    "rating_invalid": "Rating must be between 1 and 5",
+    "topic_required": "Topic is required",
+    "topic_invalid": "Invalid topic selected",
+    "description_max": "Description must not exceed 300 characters"
+  },
   "notification": {
     "Sender_guard_not_found": "Sender employee not found or does not belong to any company.",
     "No_recipients_found": "No recipients found for the notification.",
