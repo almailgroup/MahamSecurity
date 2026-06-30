@@ -2608,7 +2608,7 @@
     "previous_responses":"previous responses"
   },
   "employee_activation_request": {
-    "employee_activation_requests": "Employee Activation Requests",
+    "employee_activation_requests": "Account Delete Request",
     "employee_activation_request_list": "Employee Activation Request List",
     "request_details": "Employee Activation Request Details",
     "employee_info": "Employee Information",

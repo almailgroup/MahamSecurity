@@ -2596,7 +2596,7 @@
     "previous_responses":"الردود السابقة"
   },
   "employee_activation_request": {
-    "employee_activation_requests": "طلبات تفعيل الموظف",
+    "employee_activation_requests": "طلب حذف الحساب",
     "employee_activation_request_list": "قائمة طلبات تفعيل الموظف",
     "request_details": "تفاصيل طلب تفعيل الموظف",
     "employee_info": "معلومات الموظف",
