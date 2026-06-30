@@ -20,7 +20,7 @@ import { UserType } from "@/actions/clientCommon";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import DatePickerRange from "@/components/ui/DatePicker";
-import { canShowSupportTicketChat } from "@/helpers/supportTicketHelper";
+
 
 const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const [searchText, setSearchText] = useState("");
@@ -167,7 +167,6 @@ const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
                     return (
                         <TooltipProvider>
                             <div className="flex items-center gap-2">
-                                {canShowSupportTicketChat(row.original) && (
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <Button
@@ -182,7 +181,6 @@ const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
                                         <p>{t("general_module.message")}</p>
                                     </TooltipContent>
                                 </Tooltip>
-                                )}
                             </div>
                         </TooltipProvider>
                     );
