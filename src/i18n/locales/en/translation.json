@@ -1237,6 +1237,7 @@
     "description_max_length": "Description must not exceed 1000 characters.",
     "Cannot_revert_to_pending": "Cannot revert task to pending once in progress",
     "in_progress_note_already_exists": "In progress details are already added.",
+    "invalid_priority": "Invalid priority selected.",
     "Cannot_revert_from_completed": "Cannot revert task once it is completed"
   },
   "permission": {

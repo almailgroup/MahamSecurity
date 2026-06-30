@@ -24,7 +24,7 @@ import {
   resolveAttendanceZone,
 } from "../../utils/helper/attendanceDateHelper";
 import { User } from "../../models/userModel";
-import { NotificationType, UserType, TaskType, TaskStatus, TaskActiveStatus, TaskPriority } from "../../utils/enum";
+import { NotificationType, UserType, TaskType, TaskStatus, TaskActiveStatus, TaskPriority, TaskApprovedStatus } from "../../utils/enum";
 import moment from "moment-timezone";
 import { ScheduledTask } from "../../models/scheduledTaskModel";
 import { Scheduling } from "../../models/schedulingModel";
@@ -250,9 +250,19 @@ const scheduleImmediateTaskIfNeeded = async (
         taskEndDate.isSameOrAfter(today, "day");
 
       if (isTodayActive) {
-        const existingScheduledTask = await ScheduledTask.exists({ taskId: task._id, isDeleted: 0 });
-        if (!existingScheduledTask) {
-          await createScheduledTask(task, task.startDate, task.endDate);
+        if (isUpdate) {
+          // Issue 9: Handle ONE_TIME updates properly without unconditionally creating duplicates
+          const filter = { taskId: task._id, isDeleted: 0, status: { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] } };
+          const result = await ScheduledTask.updateMany(filter, { $set: { startDate: task.startDate, endDate: task.endDate, updatedAt: new Date() } });
+          if (result.matchedCount === 0) {
+            const anyExists = await ScheduledTask.exists({ taskId: task._id, isDeleted: 0 });
+            if (!anyExists) await createScheduledTask(task, task.startDate, task.endDate);
+          }
+        } else {
+          const existingScheduledTask = await ScheduledTask.exists({ taskId: task._id, isDeleted: 0 });
+          if (!existingScheduledTask) {
+            await createScheduledTask(task, task.startDate, task.endDate);
+          }
         }
       }
     }
@@ -484,7 +494,8 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
     }
 
     let finalDaysOfWeek = undefined;
-    if (type === TaskType.WEEKLY) {
+    // Issue 4: Use persisted task.type so we don't accidentally require daysOfWeek for non-WEEKLY updates
+    if (type === TaskType.WEEKLY || (task && task.type === TaskType.WEEKLY && daysOfWeek !== undefined)) {
       if (!daysOfWeek || !Array.isArray(daysOfWeek) || daysOfWeek.length === 0) {
         return prepareErrorResponse(req, res, "task.days_of_week_required", StatusCodes.BAD_REQUEST);
       }
@@ -594,7 +605,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
         // Issue #5: Explicit error for changing startDate of an already started task.
         // Why: Instead of silently ignoring it, this explicitly returns an error ("task.cannot_change_start_date_after_started").
         if (existingStartDate.getTime() !== newStartDate.getTime() && existingStartDate.getTime() < todayStartCompanyNormalized.getTime()) {
-           return prepareErrorResponse(req, res, "task.cannot_change_start_date_after_started", StatusCodes.BAD_REQUEST);
+          return prepareErrorResponse(req, res, "task.cannot_change_start_date_after_started", StatusCodes.BAD_REQUEST);
         }
 
         const existingScheduledTask = await ScheduledTask.exists({ taskId: task._id, isDeleted: 0 });
@@ -618,9 +629,10 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
       if (priority !== undefined) {
         task.priority = priority;
       }
-      if (type === TaskType.WEEKLY && finalDaysOfWeek) {
+      // Issue 4: Ensure daysOfWeek is only updated when intentionally provided for WEEKLY tasks
+      if (task.type === TaskType.WEEKLY && finalDaysOfWeek !== undefined) {
         task.daysOfWeek = finalDaysOfWeek;
-      } else {
+      } else if (task.type !== TaskType.WEEKLY) {
         task.daysOfWeek = undefined;
       }
 
@@ -833,6 +845,7 @@ export const getTask = async (req: Request, res: Response) => {
     const startDate = req.query.startDate as string;
     const endDate = req.query.endDate as string;
     const createdBy = (req.query.createdBy as string)?.trim();
+    const pendingApproval = req.query.pendingApproval as string;
     const sortOrder = req.query.sortOrder === "asc" ? 1 : -1;
     const companyId: any = await getCompanyId(req);
     const companyAttendanceTz = await getCompanyAttendanceTimezone(String(companyId));
@@ -903,6 +916,34 @@ export const getTask = async (req: Request, res: Response) => {
     const pipeline: any = [
       { $match: matchStage },
 
+      ...(pendingApproval === String(TaskApprovedStatus.PENDING) ? [
+        {
+          $lookup: {
+            from: "scheduledtasks",
+            let: { tId: "$_id" },
+            pipeline: [
+              {
+                $match: {
+                  $expr: {
+                    $and: [
+                      { $eq: ["$taskId", "$$tId"] },
+                      { $eq: ["$status", TaskStatus.COMPLETED] },
+                      { $eq: ["$isApproved", TaskApprovedStatus.PENDING] },
+                      { $eq: ["$isDeleted", 0] },
+                    ]
+                  }
+                }
+              },
+              { $sort: { updatedAt: -1 } },
+              { $limit: 1 }
+            ],
+            as: "pendingApprovals"
+          }
+        },
+        { $match: { "pendingApprovals.0": { $exists: true } } },
+        { $addFields: { latestPendingDate: { $arrayElemAt: ["$pendingApprovals.updatedAt", 0] } } }
+      ] : []),
+
       // Lookup task documents
       {
         $lookup: {
@@ -963,12 +1004,12 @@ export const getTask = async (req: Request, res: Response) => {
       },
       ...(createdBy
         ? [
-            {
-              $match: {
-                "creatorInfo.name": { $regex: createdBy, $options: "i" },
-              },
+          {
+            $match: {
+              "creatorInfo.name": { $regex: createdBy, $options: "i" },
             },
-          ]
+          },
+        ]
         : []),
 
       // Optional search by task title or guard name
@@ -1025,7 +1066,7 @@ export const getTask = async (req: Request, res: Response) => {
       {
         $facet: {
           data: [
-            { $sort: { createdAt: sortOrder } },
+            { $sort: pendingApproval === String(TaskApprovedStatus.PENDING) ? { latestPendingDate: -1 } : { createdAt: sortOrder } },
             ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
             {
               $project: {
