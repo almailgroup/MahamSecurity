@@ -13,6 +13,7 @@ import Swal from "sweetalert2";
 import Image from "next/image";
 import { X } from "lucide-react";
 import FileUploader from "@/components/ui/FileUploader";
+import { TaskStatus } from "@/actions/clientCommon";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
@@ -26,12 +27,14 @@ interface Props {
 
 export default function TaskPerformModal({ open, close, editData, t, refetch }: Props) {
    const [btnLoading, setBtnLoading] = useState(false);
-   const [status, setStatus] = useState<number>(editData?.status ?? 1);
+   const [status, setStatus] = useState<number>(editData?.status ?? TaskStatus.PENDING);
    const [note, setNote] = useState<string>("");
    const [validationError, setValidationError] = useState<string | null>(null);
 
    // For new images
    const [images, setImages] = useState<any[]>([]);
+
+   const hasInProgressNote = editData?.notes?.some((n: any) => n.type === TaskStatus.IN_PROGRESS) ?? false;
 
    useHeadlessDialogEscapeClose(open, close);
 
@@ -93,7 +96,7 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
       e.preventDefault();
 
       // Validate if marking as completed BEFORE new docs are uploaded
-      if (status === 3) {
+      if (status === TaskStatus.COMPLETED) {
          const hasNewNote = note && note.trim().length > 0;
          const hasNewImages = images.length > 0;
 
@@ -207,7 +210,7 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
                            value={status.toString()}
                            onValueChange={(value) => {
                               setStatus(Number(value));
-                              if (Number(value) !== 3) setValidationError(null);
+                              if (Number(value) !== TaskStatus.COMPLETED) setValidationError(null);
                            }}
                         >
                            <SelectTrigger className="h-10 text-sm">
@@ -215,9 +218,13 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
                            </SelectTrigger>
                            <SelectContent>
                               <SelectGroup>
-                                 <SelectItem value="1">{t("task.pending")}</SelectItem>
-                                 <SelectItem value="2">{t("task.in_progress")}</SelectItem>
-                                 <SelectItem value="3">{t("task.completed")}</SelectItem>
+                                 {status === TaskStatus.PENDING && (
+                                    <SelectItem value={TaskStatus.PENDING.toString()}>{t("task.pending")}</SelectItem>
+                                 )}
+                                 {editData?.status !== TaskStatus.COMPLETED && (
+                                    <SelectItem value={TaskStatus.IN_PROGRESS.toString()}>{t("task.in_progress")}</SelectItem>
+                                 )}
+                                 <SelectItem value={TaskStatus.COMPLETED.toString()}>{t("task.completed")}</SelectItem>
                               </SelectGroup>
                            </SelectContent>
                         </Select>
@@ -225,7 +232,7 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
 
                      <div>
                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-                           {t("task.notes")} {status === 3 && <span className="text-red-500">*</span>}
+                           {t("task.notes")} {status === TaskStatus.COMPLETED && <span className="text-red-500">*</span>}
                         </label>
 
                         {/* Previous notes history */}
@@ -238,7 +245,7 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
                                  {allNotes.map((n: any, idx: number) => (
                                     <div key={idx} className="p-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
                                        <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">
-                                          {n.type === 2 ? t("task.in_progress") : n.type === 3 ? t("task.completed") : t("task.pending")}
+                                          {n.type === TaskStatus.IN_PROGRESS ? t("task.in_progress") : n.type === TaskStatus.COMPLETED ? t("task.completed") : t("task.pending")}
                                           {n.addedAt ? ` · ${new Date(n.addedAt).toLocaleString()}` : ""}
                                        </p>
                                        <p className="text-sm text-gray-700 dark:text-gray-300">{n.text}</p>
@@ -263,7 +270,7 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
 
                      <div>
                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                           {t("task.upload_image")} {status === 3 && <span className="text-red-500">*</span>}
+                           {t("task.upload_image")} {status === TaskStatus.COMPLETED && <span className="text-red-500">*</span>}
                         </label>
                         <FileUploader
                            onChange={handleFileChange}
@@ -273,6 +280,7 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
                            selectedFiles={images.map((img) => img.file)}
                            selectFileText={t("common.select_image")}
                            selectedFilesText={t("common.image_selected")}
+                           fileTypeText={t("file.supported_png_jpg")}
                         />
 
                         {/* Existing uploaded images (read-only) */}
@@ -333,9 +341,15 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
                         </p>
                      )}
 
-                     {status === 1 && (
+                     {status === TaskStatus.PENDING && (
                         <p className="text-orange-600 text-sm mt-1 font-medium">
                            {t("task.please_change_status_to_save", "Please change status to In Progress or Completed to save.")}
+                        </p>
+                     )}
+
+                     {status === TaskStatus.IN_PROGRESS && hasInProgressNote && (
+                        <p className="text-orange-600 text-sm mt-1 font-medium">
+                           {t("task.in_progress_note_exists", "In Progress details are already added. Please change status to Completed to add further updates.")}
                         </p>
                      )}
 
@@ -350,7 +364,7 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
                         <Button
                            type="submit"
                            variant="default"
-                           disabled={btnLoading || status === 1 || (status === 2 && editData?.status === 2 && note.trim().length === 0 && images.length === 0)}
+                           disabled={btnLoading || status === TaskStatus.PENDING || (status === TaskStatus.IN_PROGRESS && hasInProgressNote)}
                         >
                            {btnLoading ? (
                               <span className="flex items-center gap-2">

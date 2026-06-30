@@ -17,6 +17,7 @@ import ProfileUpdateRequestModal from "@/modals/ProfileUpdateRequestModal";
 import moment from "moment";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { UserType } from "@/actions/clientCommon";
+import DatePickerRange from "@/components/ui/DatePicker";
 
 interface Props {
   t: (key: string) => string;
@@ -31,8 +32,20 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
   const [filterCompanyStatus, setFilterCompanyStatus] = useState<string>("");
   const [filterSiteId, setFilterSiteId] = useState<string>("");
   const [searchText, setSearchText] = useState<string>("");
+  const [createdStartDate, setCreatedStartDate] = useState<Date | null>(null);
+  const [createdEndDate, setCreatedEndDate] = useState<Date | null>(null);
   const [openModal, setOpenModal] = useState(false);
   const [selectedRequest, setSelectedRequest] = useState<ProfileUpdateRequestPayload | null>(null);
+
+  const handleSetCreatedStartDate = (date: Date | null) => {
+    setCreatedStartDate(date);
+    setCurrentPage(1);
+  };
+
+  const handleSetCreatedEndDate = (date: Date | null) => {
+    setCreatedEndDate(date);
+    setCurrentPage(1);
+  };
 
   const useStore = useAuthStore();
   const { adminData } = useStore();
@@ -67,8 +80,8 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
   // Load profile requests
   const { data: listData, isFetching } = useQuery(
     useMemo(
-      () => ["profile-update-requests", currentPage, limit, searchText, filterSiteStatus, filterCompanyStatus, filterSiteId],
-      [currentPage, limit, searchText, filterSiteStatus, filterCompanyStatus, filterSiteId]
+      () => ["profile-update-requests", currentPage, limit, searchText, filterSiteStatus, filterCompanyStatus, filterSiteId, createdStartDate, createdEndDate],
+      [currentPage, limit, searchText, filterSiteStatus, filterCompanyStatus, filterSiteId, createdStartDate, createdEndDate]
     ),
     async () => {
       const response = await getProfileUpdateRequestsApi({
@@ -78,6 +91,8 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
         siteStatus: filterSiteStatus || undefined,
         companyStatus: filterCompanyStatus || undefined,
         siteId: filterSiteId || undefined,
+        startDate: createdStartDate ? moment(createdStartDate).format("YYYY-MM-DD") : undefined,
+        endDate: createdEndDate ? moment(createdEndDate).format("YYYY-MM-DD") : undefined,
       });
 
       if (response?.status === 2) {
@@ -128,11 +143,11 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
           </span>
         ),
       },
-      {
+      ...(showSiteFilter ? [{
         accessorKey: "siteId.name",
         header: t("general_module.site"),
-        cell: ({ row }) => row.original.siteId?.name || t("general_module.na"),
-      },
+        cell: ({ row }: any) => row.original.siteId?.name || t("general_module.na"),
+      }] : []),
       {
         accessorKey: "siteStatus",
         header: t("profile_request.site_status"),
@@ -170,6 +185,15 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
             </Badge>
           );
         },
+      },
+      {
+        accessorKey: "createdAt",
+        header: t("profile_request.requested_at") || "Requested At",
+        cell: ({ row }) => (
+          <span className="whitespace-nowrap">
+            {row.original.createdAt ? moment(row.original.createdAt).format("DD/MM/YYYY") : t("general_module.na")}
+          </span>
+        ),
       },
       {
         id: "actions",
@@ -219,6 +243,17 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
         showPagination={true}
         isLoading={isFetching}
         loadingComponent={<Loading />}
+        inlineHeaderFilters
+        headerDatePicker={
+          <DatePickerRange
+            className="!px-0 w-full"
+            noMaxDate
+            startDate={createdStartDate}
+            endDate={createdEndDate}
+            setStartDate={handleSetCreatedStartDate}
+            setEndDate={handleSetCreatedEndDate}
+          />
+        }
         headerFilters={
           <div className="flex flex-wrap items-center gap-2">
             {/* Site Status filter */}

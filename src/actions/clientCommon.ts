@@ -158,3 +158,34 @@ export enum ProfileUpdateStatus {
     REJECTED = 2,
     ESCALATED = 3,
 }
+
+export enum TaskType {
+  DAILY = 1,
+  WEEKLY = 2,
+  ONE_TIME = 3
+}
+
+export enum TaskStatus {
+  PENDING = 1,
+  IN_PROGRESS = 2,
+  COMPLETED = 3,
+  CANCELED = 4,
+}
+
+export enum TaskActiveStatus {
+  ACTIVE = 1,
+  INACTIVE = 2,
+}
+
+export enum TaskPriority {
+  LOW = 1,
+  MEDIUM = 2,
+  HIGH = 3,
+  URGENT = 4,
+}
+
+export enum TaskApprovedStatus {
+  PENDING = 0,
+  APPROVED = 1,
+  REJECTED = 2,
+}

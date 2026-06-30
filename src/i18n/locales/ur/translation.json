@@ -1335,6 +1335,7 @@
     "close": "بند",
     "actions": "اعمال",
     "title": "عنوان",
+    "created_at": "تخلیق کی تاریخ",
     "start_date": "آغاز کی تاریخ",
     "end_date": "اختتامی تاریخ",
     "guard": "ملازم",
@@ -1413,7 +1414,7 @@
     "repeat_on": "پر دہرائیں",
     "select_all": "سب منتخب کریں",
     "deselect_all": "سب کو غیر منتخب کریں",
-    "no_active_schedule_for_guard": "اس گارڈ کے لیے کوئی فعال شیڈول نہیں ملا",
+    "no_active_schedule_for_guard": "اس ملازم کے لیے کوئی فعال شیڈول نہیں ملا",
     "date_required": "تاریخ درکار ہے",
     "one_time": "ایک بار",
     "current_schedule": "موجودہ شیڈول",
@@ -1426,7 +1427,10 @@
     "note_and_document_required": "براہ کرم ایک نوٹ شامل کریں اور کام کو مکمل کے بطور نشان زد کرنے کے لیے کم از کم ایک دستاویز اپ لوڈ کریں۔",
     "Task_Status_Updated": "کام کی حیثیت کامیابی کے ساتھ اپ ڈیٹ ہو گئی۔",
     "status_change_confirm": "کیا آپ واقعی اسٹیٹس کو {{status}} میں تبدیل کرنا چاہتے ہیں؟",
-    "select_task_for": "ٹاسک کو منتخب کریں۔"
+    "select_task_for": "ٹاسک کو منتخب کریں۔",
+    "days_of_week": "ہفتے کے دن",
+    "Cannot_revert_to_pending": "ایک بار جاری ہونے کے بعد کام کو دوبارہ زیر التوا نہیں کیا جا سکتا",
+    "Cannot_revert_from_completed": "کام مکمل ہونے کے بعد اسے دوبارہ تبدیل نہیں کیا جا سکتا"
   },
   "holiday": {
     "holidays_calendar": "تعطیلات کا کیلنڈر",
@@ -1601,7 +1605,9 @@
     "image_size_exceeded": "تصویر کا سائز 5MB سے کم ہونا چاہیے۔ موجودہ سائز: {{size}}MB",
     "pdf_size_exceeded": "PDF کا سائز 30MB سے کم ہونا چاہیے۔ موجودہ سائز: {{size}}MB",
     "max": "زیادہ سے زیادہ",
-    "file": "فائل"
+    "file": "فائل",
+    "files": "فائلیں",
+    "supported_png_jpg": "معاون فائلیں: PNG، JPG، JPEG، WEBP"
   },
   "salary": {
     "release_salary": "تنخواہ جاری کریں۔",
@@ -2218,6 +2224,7 @@
   },
   "profile_request": {
     "profile_update_requests": "پروفائل اپ ڈیٹ کی درخواستیں",
+    "requested_at": "درخواست کی تاریخ",
     "request_details": "پروفائل اپ ڈیٹ کی درخواست کی تفصیلات",
     "general_information": "عام معلومات",
     "current_value": "موجودہ قدر",

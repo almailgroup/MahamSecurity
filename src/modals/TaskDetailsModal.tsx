@@ -30,7 +30,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone, getTimezoneCurrentDate } from "@/helpers/timezoneHelper";
 import { approveScheduledTaskApi } from "@/actions/taskAction";
 import Swal from "sweetalert2";
-import { UserType } from "@/actions/clientCommon";
+import { UserType, TaskType } from "@/actions/clientCommon";
 import { toast } from "react-toastify";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
@@ -58,6 +58,7 @@ interface TaskData {
    images?: string[];
    updatedAt?: string;
    createdAt?: string;
+   userType?: number;
 }
 
 interface Props {
@@ -138,7 +139,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
          startDate: editData?.startDate ? formatDateInTimezone(editData.startDate, companyTimezone, "YYYY-MM-DD") : "",
          note: editData?.note ?? "",
          endDate: editData?.endDate ? formatDateInTimezone(editData.endDate, companyTimezone, "YYYY-MM-DD") : "",
-         type: editData?.type ? editData.type.toString() : "2",
+         type: editData?.type ? editData.type.toString() : String(TaskType.WEEKLY),
          description: editData?.task?.description ?? "",
          scheduledTaskDocuments: editData?.scheduledTaskDocuments ?? [],
          removeTaskDocument: editData?.removeTaskDocument ?? [],
@@ -300,8 +301,8 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
       const isApproving = isApproved === 1;
       const confirmResult = await Swal.fire({
          title: isApproving ? t("task.approve_confirm_title", "Approve Task?") : t("task.reject_confirm_title", "Reject Task?"),
-         text: isApproving 
-            ? t("task.approve_confirm_text", "Are you sure you want to approve this task?") 
+         text: isApproving
+            ? t("task.approve_confirm_text", "Are you sure you want to approve this task?")
             : t("task.reject_confirm_text", "Are you sure you want to reject this task?"),
          icon: "warning",
          showCancelButton: true,
@@ -371,7 +372,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                            <div className="grid grid-cols-2 gap-6">
                               <div>
                                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
-                                    {t("task.guard")}
+                                    {editData?.userType === UserType.SITES ? t("task.site") : t("task.guard")}
                                  </span>
                                  <span className="text-base font-medium text-foreground break-all">
                                     {editData?.guard?.name || guardData?.find((guard: any) => guard._id === values.guardId)?.name ||
@@ -403,6 +404,40 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                  </span>
                                  <span className="text-base font-medium text-foreground break-all">
                                     {values.endDate || "-"}
+                                 </span>
+                              </div>
+                           </div>
+                           {/* Status and Approval Status */}
+                           <div className="grid grid-cols-2 gap-4">
+                              <div>
+                                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
+                                    {t("task.status")}
+                                 </span>
+                                 <span className="text-base font-medium text-foreground break-all">
+                                    {(() => {
+                                       const s = editData?.status ?? 1;
+                                       let label = t("task_status.pending");
+                                       let variant = "lightWarning";
+                                       if (s === 2) { label = t("task_status.in_progress"); variant = "lightPrimary"; }
+                                       else if (s === 3) { label = t("task_status.complete"); variant = "lightSuccess"; }
+                                       else if (s === 4) { label = t("task_status.canceled"); variant = "lightDanger"; }
+                                       return <Badge variant={variant as any}>{label}</Badge>;
+                                    })()}
+                                 </span>
+                              </div>
+                              <div>
+                                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
+                                    {t("task.approval_status") || "Approval Status"}
+                                 </span>
+                                 <span className="text-base font-medium text-foreground break-all">
+                                    {(() => {
+                                       const a = editData?.isApproved ?? 0;
+                                       let label = t("task.approval_pending") || "Pending";
+                                       let variant = "lightWarning";
+                                       if (a === 1) { label = t("task.approval_approved") || "Approved"; variant = "lightSuccess"; }
+                                       else if (a === 2) { label = t("task.approval_rejected") || "Rejected"; variant = "lightDanger"; }
+                                       return <Badge variant={variant as any}>{label}</Badge>;
+                                    })()}
                                  </span>
                               </div>
                            </div>
@@ -551,8 +586,8 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                     <SelectContent>
                                        <SelectGroup>
                                           <SelectLabel>{t("task.select_type")}</SelectLabel>
-                                          <SelectItem value="1">{t("task.daily")}</SelectItem>
-                                          <SelectItem value="2">{t("task.weekly")}</SelectItem>
+                                          <SelectItem value={String(TaskType.DAILY)}>{t("task.daily")}</SelectItem>
+                                          <SelectItem value={String(TaskType.WEEKLY)}>{t("task.weekly")}</SelectItem>
                                        </SelectGroup>
                                     </SelectContent>
                                  </Select>

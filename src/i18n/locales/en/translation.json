@@ -1334,6 +1334,7 @@
     "close": "Close",
     "actions": "Actions",
     "title": "Title",
+    "created_at": "Created At",
     "start_date": "Start Date",
     "end_date": "End Date",
     "guard": "Employee",
@@ -1421,12 +1422,15 @@
     "new_note_and_document_required": "A note and document are required",
     "invalid_days_of_week": "Invalid days of the week provided.",
     "not_completed_cannot_approve": "In-progress or pending tasks cannot be approved.",
-    "no_active_schedule_for_guard": "No active schedule found for this guard",
+    "no_active_schedule_for_guard": "No active schedule found for this employee",
     "date_required": "Date is required",
     "delete_scheduled_task_first": "Please delete the scheduled task first, then update the task date.",
     "select_employee_first": "Select Employee First",
     "description_min": "Description must be at least 2 characters long.",
-    "description_max": "Description must not exceed 1000 characters."
+    "description_max": "Description must not exceed 1000 characters.",
+    "days_of_week": "Days of Week",
+    "Cannot_revert_to_pending": "Cannot revert task to pending once in progress",
+    "Cannot_revert_from_completed": "Cannot revert task once it is completed"
   },
   "holiday": {
     "holidays_calendar": "Holidays Calendar",
@@ -1601,7 +1605,9 @@
     "image_size_exceeded": "Image size must be under 5MB. Current size: {{size}}MB",
     "pdf_size_exceeded": "PDF size must be under 30MB. Current size: {{size}}MB",
     "max": "Max",
-    "file": "file"
+    "file": "file",
+    "files": "files",
+    "supported_png_jpg": "File supported: PNG, JPG, JPEG, WEBP"
   },
   "salary": {
     "release_salary": "Release Salary",
@@ -2225,6 +2231,7 @@
   },
   "profile_request": {
     "profile_update_requests": "Profile Update Requests",
+    "requested_at": "Requested At",
     "request_details": "Profile Update Request Details",
     "general_information": "General Information",
     "current_value": "Current Value",

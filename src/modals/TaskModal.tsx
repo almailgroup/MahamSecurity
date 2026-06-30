@@ -34,7 +34,7 @@ import IconPdf from "@/components/icons/IconPdf";
 import ImagePreviewModal from "@/components/common/ImagePreviewModal";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone, getTimezoneCurrentDate } from "@/helpers/timezoneHelper";
-import { UserType } from "@/actions/clientCommon";
+import { UserType, TaskActiveStatus, TaskType, TaskPriority } from "@/actions/clientCommon";
 import { WEEK_OFF_DAYS } from "@/lib/weekOffDays";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
@@ -61,6 +61,8 @@ interface TaskData {
    guardId?: string;
    siteId?: string;
    daysOfWeek?: number[];
+   createdBy?: { name: string };
+   status?: number;
 }
 
 interface Props {
@@ -191,7 +193,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
       enableReinitialize: true,
       initialValues: {
          taskId: editData?._id ?? "",
-         userType: editData?.userType ? editData.userType.toString() : "5",
+         userType: editData?.userType ? editData.userType.toString() : String(UserType.GUARD),
          guardId: editData?.userType === 5 ? (editData?.guard?._id ?? "") : "",
          siteId: editData?.userType === 8 ? (editData?.guard?._id ?? "") : "",
          scheduleId: editData?.scheduleId ?? "",
@@ -238,6 +240,8 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
 
          const payload: any = {
             ...values,
+            title: values.title?.trim() || "",
+            description: values.description?.trim() || "",
             type: Number(values.type),
             userType: Number(values.userType),
             taskDocument: [...uploadedFileObjects],
@@ -286,6 +290,8 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
       handleBlur,
       values,
       errors,
+      touched,
+      setValues,
    } = formik;
 
    const { data: siteData, isFetching: siteFetching } = useQuery(
@@ -733,30 +739,6 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                               </div>
                            </div>
 
-                           {/* Assignee */}
-                           <div>
-                              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
-                                 {values.userType === "8" ? t("task.site") : t("task.guard")}
-                              </span>
-                              <span className="text-base font-medium text-foreground break-words">
-                                 {values.userType === "8"
-                                    ? (editData?.guard?.name || "N/A")
-                                    : getGuardName()}
-                              </span>
-                           </div>
-
-                           {/* Schedule */}
-                           {values.userType === "5" && values.type.toString() !== "3" && (
-                              <div className="sm:col-span-2">
-                                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
-                                    {t("task.schedule")}
-                                 </span>
-                                 <span className="text-base font-medium text-foreground break-words">
-                                    {selectedSchedule?.label || editData?.scheduleId || "N/A"}
-                                 </span>
-                              </div>
-                           )}
-
                            {/* Start Date */}
                            <div>
                               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
@@ -776,6 +758,75 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                  {values.endDate || "N/A"}
                               </span>
                            </div>
+
+                           {/* Assignee */}
+                           <div>
+                              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
+                                 {values.userType === "8" ? t("task.site") : t("task.guard")}
+                              </span>
+                              <span className="text-base font-medium text-foreground break-words">
+                                 {values.userType === "8"
+                                    ? (editData?.guard?.name || "N/A")
+                                    : getGuardName()}
+                              </span>
+                           </div>
+
+                           {/* Schedule */}
+                           {values.userType === "5" && values.type.toString() !== "3" && (
+                              <div>
+                                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
+                                    {t("task.schedule")}
+                                 </span>
+                                 <span className="text-base font-medium text-foreground break-words">
+                                    {selectedSchedule?.label || editData?.scheduleId || "N/A"}
+                                 </span>
+                              </div>
+                           )}
+
+                           {/* Days of Week (Weekly tasks) */}
+                           {values.type.toString() === "2" && values.daysOfWeek && values.daysOfWeek.length > 0 && (
+                              <div className="sm:col-span-2">
+                                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
+                                    {t("task.days_of_week") || "Days of Week"}
+                                 </span>
+                                 <div className="flex flex-wrap gap-2 mt-1">
+                                    {values.daysOfWeek.map((dayVal) => {
+                                       const dayObj = WEEK_OFF_DAYS.find((d) => d.value === dayVal);
+                                       return (
+                                          <Badge key={dayVal} variant="lightPrimary">
+                                             {dayObj ? t(dayObj.labelKey) : dayVal}
+                                          </Badge>
+                                       );
+                                    })}
+                                 </div>
+                              </div>
+                           )}
+
+                           {/* Created By */}
+                           {editData?.createdBy?.name && (
+                              <div>
+                                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
+                                    {t("task.created_by") || "Created By"}
+                                 </span>
+                                 <span className="text-base font-medium text-foreground break-words">
+                                    {editData.createdBy.name}
+                                 </span>
+                              </div>
+                           )}
+
+                           {/* Status */}
+                           {editData?.status !== undefined && (
+                              <div>
+                                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
+                                    {t("common.status")}
+                                 </span>
+                                 <span className="text-base font-medium text-foreground break-words">
+                                    <Badge variant={editData.status === TaskActiveStatus.ACTIVE ? "lightSuccess" : "lightDanger"}>
+                                       {editData.status === TaskActiveStatus.ACTIVE ? t("common.actived") : t("common.inactived")}
+                                    </Badge>
+                                 </span>
+                              </div>
+                           )}
 
                            {/* Description */}
                            {values.description && (
@@ -837,11 +888,10 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                  <Select
                                     value={values.type.toString()}
                                     onValueChange={(value) => {
-                                       setFieldValue("type", Number(value));
-                                       if (value === "3") {
-                                          setFieldValue("startDate", "");
-                                          setFieldValue("endDate", "");
-                                       }
+                                       setValues({
+                                          ...values,
+                                          type: value,
+                                       });
                                     }}
                                     disabled={isFieldDisabled("type")}
                                  >
@@ -851,9 +901,9 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                     <SelectContent>
                                        <SelectGroup>
                                           <SelectLabel>{t("task.select_type")}</SelectLabel>
-                                          <SelectItem value="3"> {t("task.one_time")}</SelectItem>
-                                          <SelectItem value="1"> {t("task.daily")}</SelectItem>
-                                          <SelectItem value="2"> {t("task.weekly")}</SelectItem>
+                                          <SelectItem value={String(TaskType.ONE_TIME)}> {t("task.one_time")}</SelectItem>
+                                          <SelectItem value={String(TaskType.DAILY)}> {t("task.daily")}</SelectItem>
+                                          <SelectItem value={String(TaskType.WEEKLY)}> {t("task.weekly")}</SelectItem>
                                        </SelectGroup>
                                     </SelectContent>
                                  </Select>
@@ -876,6 +926,10 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                     placeholder={t("task.enter_title")}
                                     // labelText={t("task.title")}
                                     {...getFieldProps("title")}
+                                    onBlur={(e) => {
+                                       setFieldValue("title", e.target.value.trim());
+                                       handleBlur(e);
+                                    }}
                                  />
                                  <ErrorMessage
                                     name="title"
@@ -895,17 +949,16 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                        <Select
                                           value={values.userType}
                                           onValueChange={(value) => {
-                                             setFieldValue("userType", value);
-                                             setFieldValue("guardId", "");
-                                             setFieldValue("siteId", "");
-                                             setFieldValue("scheduleId", "");
-                                             setFieldTouched("guardId", false);
-                                             setFieldTouched("siteId", false);
-                                             setFieldTouched("scheduleId", false);
-                                             if (values.type.toString() !== "3") {
-                                                setFieldValue("startDate", "");
-                                                setFieldValue("endDate", "");
-                                             }
+                                             setValues({
+                                                ...values,
+                                                userType: value,
+                                                guardId: "",
+                                                siteId: "",
+                                                scheduleId: "",
+                                             });
+                                             setFieldTouched("guardId", true);
+                                             setFieldTouched("siteId", true);
+                                             setFieldTouched("scheduleId", true);
                                           }}
                                           disabled={!!editData}
                                        >
@@ -913,8 +966,8 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                              <SelectValue placeholder={t("task.assignee_type")} />
                                           </SelectTrigger>
                                           <SelectContent>
-                                             <SelectItem value="5">{t("task.employee")}</SelectItem>
-                                             <SelectItem value="8">{t("task.site")}</SelectItem>
+                                             <SelectItem value={String(UserType.GUARD)}>{t("task.employee")}</SelectItem>
+                                             <SelectItem value={String(UserType.SITES)}>{t("task.site")}</SelectItem>
                                           </SelectContent>
                                        </Select>
                                     </div>
@@ -926,55 +979,64 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                        <span className="text-red-600">*</span>
                                     </label>
                                     {values.userType?.toString() === "8" ? (
-                                       <Select
-                                          value={values.siteId || ""}
-                                          onValueChange={(value) => {
-                                             setFieldTouched("siteId", true);
-                                             setFieldValue("siteId", value);
-                                          }}
-                                          disabled={!!editData || siteFetching}
-                                       >
-                                          <SelectTrigger className="input-class h-10 text-sm">
-                                             <SelectValue placeholder={t("task.select_site")} />
-                                          </SelectTrigger>
-                                          <SelectContent showSearch={true} searchPlaceholder={t("task.select_site")}>
-                                             <SelectGroup>
-                                                {(siteData || []).map((site: any) => (
-                                                   <SelectItem key={site._id} value={site._id}>
-                                                      {site.name}
-                                                   </SelectItem>
-                                                ))}
-                                             </SelectGroup>
-                                          </SelectContent>
-                                       </Select>
+                                       <>
+                                          <Select
+                                             value={values.siteId || ""}
+                                             onValueChange={(value) => {
+                                                setFieldTouched("siteId", true);
+                                                setFieldValue("siteId", value);
+                                             }}
+                                             disabled={!!editData || siteFetching}
+                                          >
+                                             <SelectTrigger className="input-class h-10 text-sm">
+                                                <SelectValue placeholder={t("task.select_site")} />
+                                             </SelectTrigger>
+                                             <SelectContent showSearch={true} searchPlaceholder={t("task.select_site")}>
+                                                <SelectGroup>
+                                                   {(siteData || []).map((site: any) => (
+                                                      <SelectItem key={site._id} value={site._id}>
+                                                         {site.name}
+                                                      </SelectItem>
+                                                   ))}
+                                                </SelectGroup>
+                                             </SelectContent>
+                                          </Select>
+                                          <ErrorMessage
+                                             name="siteId"
+                                             component="p"
+                                             className="text-red-600 text-sm mt-1"
+                                          />
+                                       </>
                                     ) : (
-                                       <Select
-                                          value={values.guardId || ""}
-                                          onValueChange={(value) => {
-                                             setFieldTouched("guardId", true);
-                                             setFieldValue("guardId", value);
-                                          }}
-                                          disabled={!!editData || guardFetching}
-                                       >
-                                          <SelectTrigger className="input-class h-10 text-sm">
-                                             <SelectValue placeholder={t("task.select_guard")} />
-                                          </SelectTrigger>
-                                          <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_employee") || "Search employee..."}>
-                                             <SelectGroup>
-                                                {(guardData || []).map((guard: any) => (
-                                                   <SelectItem key={guard._id} value={guard._id}>
-                                                      {guard.name}
-                                                   </SelectItem>
-                                                ))}
-                                             </SelectGroup>
-                                          </SelectContent>
-                                       </Select>
+                                       <>
+                                          <Select
+                                             value={values.guardId || ""}
+                                             onValueChange={(value) => {
+                                                setFieldTouched("guardId", true);
+                                                setFieldValue("guardId", value);
+                                             }}
+                                             disabled={!!editData || guardFetching}
+                                          >
+                                             <SelectTrigger className="input-class h-10 text-sm">
+                                                <SelectValue placeholder={t("task.select_guard")} />
+                                             </SelectTrigger>
+                                             <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_employee") || "Search employee..."}>
+                                                <SelectGroup>
+                                                   {(guardData || []).map((guard: any) => (
+                                                      <SelectItem key={guard._id} value={guard._id}>
+                                                         {guard.name}
+                                                      </SelectItem>
+                                                   ))}
+                                                </SelectGroup>
+                                             </SelectContent>
+                                          </Select>
+                                          <ErrorMessage
+                                             name="guardId"
+                                             component="p"
+                                             className="text-red-600 text-sm mt-1"
+                                          />
+                                       </>
                                     )}
-                                    <ErrorMessage
-                                       name={values.userType?.toString() === "8" ? "siteId" : "guardId"}
-                                       component="p"
-                                       className="text-red-600 text-sm mt-1"
-                                    />
                                  </div>
                               </div>
 
@@ -1000,7 +1062,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                        </SelectTrigger>
                                     </Select>
                                     {values.guardId && !scheduleFetching && !selectedSchedule && (
-                                       <p className="text-red-500 text-sm mt-1">{t("task.no_active_schedule_for_guard")}</p>
+                                       <p className="text-red-600 text-sm mt-1">{t("task.no_active_schedule_for_guard")}</p>
                                     )}
                                  </div>
                               )}
@@ -1014,10 +1076,10 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                     <Select
                                        value={values.scheduleId || ""}
                                        onValueChange={(value) => setFieldValue("scheduleId", value)}
-                                       disabled={!!editData || scheduleFetching || (!!values.guardId && !scheduleFetching && (!scheduleData || scheduleData.length === 0))}
+                                       disabled={!!editData || scheduleFetching || !values.guardId || (!scheduleData || scheduleData.length === 0)}
                                     >
                                        <SelectTrigger className="input-class h-10 text-sm">
-                                          <SelectValue placeholder={t("task.select_schedule")} />
+                                          <SelectValue placeholder={!values.guardId ? (t("task.select_guard_first") || "Select Employee First") : t("task.select_schedule")} />
                                        </SelectTrigger>
                                        <SelectContent showSearch={true} searchPlaceholder={t("task.select_schedule")}>
                                           <SelectGroup>
@@ -1029,13 +1091,14 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                           </SelectGroup>
                                        </SelectContent>
                                     </Select>
-                                    <ErrorMessage
-                                       name="scheduleId"
-                                       component="p"
-                                       className="text-red-600 text-sm mt-1"
-                                    />
-                                    {values.guardId && !scheduleFetching && (!scheduleData || scheduleData.length === 0) && (
-                                       <p className="text-red-500 text-sm mt-1">{t("task.no_active_schedule_for_guard")}</p>
+                                    {values.guardId && !scheduleFetching && (!scheduleData || scheduleData.length === 0) ? (
+                                       <p className="text-red-600 text-sm mt-1">{t("task.no_active_schedule_for_guard")}</p>
+                                    ) : (
+                                       <ErrorMessage
+                                          name="scheduleId"
+                                          component="p"
+                                          className="text-red-600 text-sm mt-1"
+                                       />
                                     )}
                                  </div>
                               )}
@@ -1056,15 +1119,13 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                        today={todayInCompanyTz}
                                        disabled={isFieldDisabled("startDate") || (values.userType === "5" && !!values.guardId && !scheduleFetching && (!scheduleData || scheduleData.length === 0))}
                                     />
-                                    <ErrorMessage name="startDate">
-                                       {(msg) => (
-                                          <div className="text-red-500 text-sm mt-1">
-                                             {values.type.toString() === "3" && msg === t("task.start_date_required")
-                                                ? t("task.date_required")
-                                                : msg}
-                                          </div>
-                                       )}
-                                    </ErrorMessage>
+                                    {errors.startDate && touched.startDate && (
+                                       <div className="text-red-600 text-sm mt-1">
+                                          {values.type.toString() === "3"
+                                             ? (t("task.date_required") || "Date is required")
+                                             : (t("task.start_date_required") || "Start date is required")}
+                                       </div>
+                                    )}
                                  </div>
 
                                  {values.type.toString() !== "3" && (
@@ -1085,7 +1146,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                        <ErrorMessage
                                           name="endDate"
                                           component="div"
-                                          className="text-red-500 text-sm mt-1"
+                                          className="text-red-600 text-sm mt-1"
                                        />
                                     </div>
                                  )}
@@ -1148,7 +1209,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                     <ErrorMessage
                                        name="daysOfWeek"
                                        component="div"
-                                       className="text-red-500 text-sm mt-1"
+                                       className="text-red-600 text-sm mt-1"
                                     />
                                  </div>
                               )}
@@ -1160,7 +1221,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                     <span className="text-red-600">*</span>
                                  </label>
                                  <Select
-                                    value={values.priority ? values.priority.toString() : "2"}
+                                    value={values.priority ? values.priority.toString() : String(TaskPriority.MEDIUM)}
                                     onValueChange={(value) => setFieldValue("priority", Number(value))}
                                  >
                                     <SelectTrigger className="input-class text-muted h-10 text-sm">
@@ -1168,10 +1229,10 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                     </SelectTrigger>
                                     <SelectContent>
                                        <SelectGroup>
-                                          <SelectItem value="1">{t("task.low")}</SelectItem>
-                                          <SelectItem value="2">{t("task.medium")}</SelectItem>
-                                          <SelectItem value="3">{t("task.high")}</SelectItem>
-                                          <SelectItem value="4">{t("task.urgent")}</SelectItem>
+                                          <SelectItem value={String(TaskPriority.LOW)}>{t("task.low")}</SelectItem>
+                                          <SelectItem value={String(TaskPriority.MEDIUM)}>{t("task.medium")}</SelectItem>
+                                          <SelectItem value={String(TaskPriority.HIGH)}>{t("task.high")}</SelectItem>
+                                          <SelectItem value={String(TaskPriority.URGENT)}>{t("task.urgent")}</SelectItem>
                                        </SelectGroup>
                                     </SelectContent>
                                  </Select>
@@ -1193,7 +1254,10 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                     name="description"
                                     value={values.description}
                                     onChange={handleChange}
-                                    onBlur={handleBlur}
+                                    onBlur={(e) => {
+                                       setFieldValue("description", e.target.value.trim());
+                                       handleBlur(e);
+                                    }}
                                     placeholder={t("task.enter_description")}
                                     className="flex min-h-[100px] w-full rounded-md text-secondary dark:text-white/80 border border-input outline-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-input bg-transparent disabled:cursor-not-allowed disabled:opacity-50 p-3 resize-none"
                                  />
@@ -1223,8 +1287,8 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                  />
                                  <ErrorMessage
                                     name="taskDocument"
-                                    component="span"
-                                    className="block mt-1 pt-1  text-red-500 text-sm"
+                                    component="div"
+                                    className="block mt-1 pt-1  text-red-600 text-sm"
                                  />
 
                                  <div className="flex flex-wrap mt-2 gap-2">

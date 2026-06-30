@@ -1012,6 +1012,7 @@
     "close": "Schließen",
     "actions": "Aktionen",
     "title": "Titel",
+    "created_at": "Erstellt am",
     "start_date": "Startdatum",
     "end_date": "Enddatum",
     "guard": "Wachmann",
@@ -1101,7 +1102,9 @@
     "images": "Aufgabenbilder",
     "note_and_document_required": "Bitte fügen Sie eine Notiz hinzu und laden Sie mindestens ein Dokument hoch, um die Aufgabe als erledigt zu markieren.",
     "select_task_for": "Wählen Sie Aufgabe aus",
-    "no_active_schedule_for_guard": "Für diesen Wachmann wurde kein aktiver Zeitplan gefunden"
+    "no_active_schedule_for_guard": "Für diesen Mitarbeiter wurde kein aktiver Zeitplan gefunden",
+    "Cannot_revert_to_pending": "Aufgabe kann nicht auf ausstehend zurückgesetzt werden, sobald sie in Bearbeitung ist",
+    "Cannot_revert_from_completed": "Aufgabe kann nach Abschluss nicht zurückgesetzt werden"
   },
   "holiday": {
     "holidays_calendar": "Feiertagskalender",
@@ -1852,6 +1855,7 @@
   },
   "profile_request": {
     "profile_update_requests": "Profilaktualisierungsanfragen",
+    "requested_at": "Angefordert am",
     "request_details": "Details zur Profilaktualisierungsanfrage",
     "general_information": "Allgemeine Informationen",
     "current_value": "Aktueller Wert",

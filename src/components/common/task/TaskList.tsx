@@ -17,7 +17,7 @@ import moment from "moment-timezone";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
-import { UserType } from "@/actions/clientCommon";
+import { UserType, TaskPriority, TaskType, TaskActiveStatus } from "@/actions/clientCommon";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { Badge } from "@/components/ui/badge";
 import { convertToArabicNumerals, convertToEnglishNumerals } from "@/utils/numeralUtils";
@@ -40,6 +40,7 @@ type task = {
     createdBy?: {
         name: string;
     };
+    userType?: number;
 };
 
 const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
@@ -255,7 +256,7 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                     <div className="flex flex-col items-start gap-1">
                         <span className="text-sm">{data.guard?.name || data.name}</span>
 
-                        {guardStatus !== 1 && guardStatus !== undefined && (
+                        {guardStatus !== TaskActiveStatus.ACTIVE && guardStatus !== undefined && (
                             <Badge variant="lightDanger" className="text-xs px-1.5 py-0.5">
                                 {t("common.inactived")}
                             </Badge>
@@ -265,25 +266,25 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
             },
         },
         {
+            accessorKey: "userType",
+            header: t("task.assignee_type") || "Assignee Type",
+            cell: ({ row }) => {
+                const userType = Number(row.original.userType);
+                return <div>{userType === UserType.SITES ? t("task.site") : t("task.guard")}</div>;
+            }
+        },
+        {
             accessorKey: "type",
             header: t("task.type"),
             cell: ({ row }) => {
                 const type = Number(row.original.type);
-                const typeLabel = type === 1 ? t("task.daily") : type === 2 ? t("task.weekly") : type === 3 ? t("task.one_time") : "Unknown";
+                const typeLabel = type === TaskType.DAILY ? t("task.daily") : type === TaskType.WEEKLY ? t("task.weekly") : type === TaskType.ONE_TIME ? t("task.one_time") : "Unknown";
                 return <div>{typeLabel}</div>;
             },
         },
         {
             accessorKey: "title",
             header: t("task.title"),
-        },
-        {
-            accessorKey: "createdBy.name",
-            header: t("task.created_by") || "Created By",
-            cell: ({ row }) => {
-                const data: any = row.original;
-                return <div>{data.createdBy?.name || "-"}</div>;
-            },
         },
         {
             accessorKey: "priority",
@@ -293,9 +294,9 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 const priority = data.priority;
                 const getPriorityBadge = (p: any) => {
                     const num = Number(p);
-                    if (num === 1) return <Badge variant="lightSuccess">{t("task.low")}</Badge>;
-                    if (num === 3) return <Badge variant="lightOrange">{t("task.high")}</Badge>;
-                    if (num === 4) return <Badge variant="lightDanger">{t("task.urgent")}</Badge>;
+                    if (num === TaskPriority.LOW) return <Badge variant="lightSuccess">{t("task.low")}</Badge>;
+                    if (num === TaskPriority.HIGH) return <Badge variant="lightOrange">{t("task.high")}</Badge>;
+                    if (num === TaskPriority.URGENT) return <Badge variant="lightDanger">{t("task.urgent")}</Badge>;
                     return <Badge variant="lightWarning">{t("task.medium")}</Badge>;
                 };
                 return <div>{getPriorityBadge(priority)}</div>;
@@ -323,10 +324,26 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
             cell: ({ row }) => {
                 const status = row.original.status;
                 return (
-                    <Badge variant={status === 1 ? "lightSuccess" : "lightDanger"}>
-                        {status === 1 ? t("common.actived") : t("common.inactived")}
+                    <Badge variant={status === TaskActiveStatus.ACTIVE ? "lightSuccess" : "lightDanger"}>
+                        {status === TaskActiveStatus.ACTIVE ? t("common.actived") : t("common.inactived")}
                     </Badge>
                 );
+            },
+        },
+        {
+            accessorKey: "createdBy.name",
+            header: t("task.created_by") || "Created By",
+            cell: ({ row }) => {
+                const data: any = row.original;
+                return <div>{data.createdBy?.name || "-"}</div>;
+            },
+        },
+        {
+            accessorKey: "createdAt",
+            header: t("task.created_at") || "Created At",
+            cell: ({ getValue }) => {
+                const value = getValue() as string | undefined;
+                return formatDateInTimezone(value, companyTimezone);
             },
         },
         {
@@ -349,7 +366,7 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                     <p>{t("task.view")}</p>
                                 </TooltipContent>
                             </Tooltip>
-                            {row.original.status === 1 && guardStatus == 1 &&
+                            {row.original.status === TaskActiveStatus.ACTIVE && guardStatus === TaskActiveStatus.ACTIVE &&
                                 ([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
                                     ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                         permissions.includes("task_main_update"))) && (
@@ -455,8 +472,8 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                 <SelectContent>
                                     <SelectGroup>
                                         <SelectItem value="all">{t("common.all")}</SelectItem>
-                                        <SelectItem value="8">{t("task.site_task")}</SelectItem>
-                                        <SelectItem value="5">{t("task.employee_task")}</SelectItem>
+                                        <SelectItem value={String(UserType.SITES)}>{t("task.site_task")}</SelectItem>
+                                        <SelectItem value={String(UserType.GUARD)}>{t("task.employee_task")}</SelectItem>
                                     </SelectGroup>
                                 </SelectContent>
                             </Select>
@@ -475,8 +492,8 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                             <SelectContent>
                                 <SelectGroup>
                                     <SelectItem value="all">{t("common.all")}</SelectItem>
-                                    <SelectItem value="1">{t("common.actived")}</SelectItem>
-                                    <SelectItem value="2">{t("common.inactived")}</SelectItem>
+                                    <SelectItem value={String(TaskActiveStatus.ACTIVE)}>{t("common.actived")}</SelectItem>
+                                    <SelectItem value={String(TaskActiveStatus.INACTIVE)}>{t("common.inactived")}</SelectItem>
                                 </SelectGroup>
                             </SelectContent>
                         </Select>
@@ -494,9 +511,9 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                             <SelectContent>
                                 <SelectGroup>
                                     <SelectItem value="all">{t("common.all")}</SelectItem>
-                                    <SelectItem value="3">{t("task.one_time")}</SelectItem>
-                                    <SelectItem value="1">{t("task.daily")}</SelectItem>
-                                    <SelectItem value="2">{t("task.weekly")}</SelectItem>
+                                    <SelectItem value={String(TaskType.ONE_TIME)}>{t("task.one_time")}</SelectItem>
+                                    <SelectItem value={String(TaskType.DAILY)}>{t("task.daily")}</SelectItem>
+                                    <SelectItem value={String(TaskType.WEEKLY)}>{t("task.weekly")}</SelectItem>
                                 </SelectGroup>
                             </SelectContent>
                         </Select>

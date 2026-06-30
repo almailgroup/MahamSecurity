@@ -1335,6 +1335,7 @@
     "close": "إغلاق",
     "actions": "الإجراءات",
     "title": "العنوان",
+    "created_at": "تاريخ الإنشاء",
     "start_date": "تاريخ البداية",
     "end_date": "تاريخ النهاية",
     "guard": "الموظف",
@@ -1417,7 +1418,7 @@
     "repeat_on": "تكرار في",
     "select_all": "تحديد الكل",
     "deselect_all": "إلغاء تحديد الكل",
-    "no_active_schedule_for_guard": "لم يتم العثور على جدول زمني نشط لهذا الحارس",
+    "no_active_schedule_for_guard": "لم يتم العثور على جدول زمني نشط لهذا الموظف",
     "date_required": "التاريخ مطلوب",
     "one_time": "مرة واحدة",
     "current_schedule": "الجدول الحالي",
@@ -1426,7 +1427,10 @@
     "select_employee_first": "اختر الموظف أولاً",
     "description_min": "يجب أن يتكون الوصف من حرفين على الأقل.",
     "description_max": "يجب ألا يتجاوز الوصف 1000 حرف.",
-    "note_and_document_required": "الرجاء إضافة ملاحظة وتحميل مستند واحد على الأقل لوضع علامة على المهمة كمكتملة."
+    "note_and_document_required": "الرجاء إضافة ملاحظة وتحميل مستند واحد على الأقل لوضع علامة على المهمة كمكتملة.",
+    "days_of_week": "أيام الأسبوع",
+    "Cannot_revert_to_pending": "لا يمكن إرجاع المهمة إلى قيد الانتظار بمجرد بدء تقدمها",
+    "Cannot_revert_from_completed": "لا يمكن إرجاع المهمة بمجرد اكتمالها"
   },
   "holiday": {
     "holidays_calendar": "تقويم العطل",
@@ -1601,7 +1605,9 @@
     "image_size_exceeded": "حجم الصورة لازم يكون أقل من 5 ميجابايت، الحجم الحالي: {{size}} ميجابايت",
     "pdf_size_exceeded": "حجم PDF لازم يكون أقل من 30 ميجابايت، الحجم الحالي: {{size}} ميجابايت",
     "max": "الأعلى",
-    "file": "ملف"
+    "file": "ملف",
+    "files": "ملفات",
+    "supported_png_jpg": "الملفات المدعومة: PNG، JPG، JPEG، WEBP"
   },
   "salary": {
     "release_salary": "إصدار الراتب",
@@ -2218,6 +2224,7 @@
   },
   "profile_request": {
     "profile_update_requests": "طلبات تحديث الملف الشخصي",
+    "requested_at": "تاريخ الطلب",
     "request_details": "تفاصيل طلب تحديث الملف الشخصي",
     "general_information": "معلومات عامة",
     "current_value": "القيمة الحالية",

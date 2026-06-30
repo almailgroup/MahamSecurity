@@ -1335,6 +1335,7 @@
     "close": "बंद करना",
     "actions": "कार्रवाई",
     "title": "शीर्षक",
+    "created_at": "बनाए जाने की तारीख",
     "start_date": "आरंभ करने की तिथि",
     "end_date": "अंतिम तिथि",
     "guard": "रक्षक",
@@ -1417,8 +1418,8 @@
     "repeat_on": "पर दोहराएं",
     "select_all": "सभी चुनें",
     "deselect_all": "सभी से चुनाव हटाएं",
-    "no_active_schedule_for_guard": "इस गार्ड के लिए कोई सक्रिय शेड्यूल नहीं मिला",
-    "date_required": "दिनांक आवश्यक है",
+    "no_active_schedule_for_guard": "इस कर्मचारी के लिए कोई सक्रिय शेड्यूल नहीं मिला",
+    "date_required": "तारीख आवश्यक है",
     "one_time": "एक बार",
     "current_schedule": "वर्तमान अनुसूची",
     "select_guard_first": "पहले कर्मचारी चुनें",
@@ -1426,7 +1427,10 @@
     "select_employee_first": "पहले कर्मचारी का चयन करें",
     "description_min": "विवरण कम से कम 2 वर्णों का होना चाहिए।",
     "description_max": "विवरण 1000 वर्णों से अधिक नहीं होना चाहिए।",
-    "note_and_document_required": "कार्य को पूर्ण के रूप में चिह्नित करने के लिए कृपया एक नोट जोड़ें और कम से कम एक दस्तावेज़ अपलोड करें।"
+    "note_and_document_required": "कार्य को पूर्ण के रूप में चिह्नित करने के लिए कृपया एक नोट जोड़ें और कम से कम एक दस्तावेज़ अपलोड करें।",
+    "days_of_week": "सप्ताह के दिन",
+    "Cannot_revert_to_pending": "एक बार प्रगति में होने पर कार्य को वापस लंबित नहीं किया जा सकता",
+    "Cannot_revert_from_completed": "कार्य पूरा होने के बाद उसे वापस नहीं किया जा सकता"
   },
   "holiday": {
     "holidays_calendar": "छुट्टियाँ कैलेंडर",
@@ -1601,7 +1605,9 @@
     "image_size_exceeded": "छवि का आकार 5एमबी से कम होना चाहिए. वर्तमान आकार: {{size}}MB",
     "pdf_size_exceeded": "पीडीएफ का आकार 30 एमबी से कम होना चाहिए। वर्तमान आकार: {{size}}MB",
     "max": "अधिकतम",
-    "file": "फ़ाइल"
+    "file": "फ़ाइल",
+    "files": "फ़ाइलें",
+    "supported_png_jpg": "समर्थित फ़ाइलें: पीएनजी, जेपीजी, जेपीईजी, वेबपी"
   },
   "salary": {
     "release_salary": "वेतन जारी करें",
@@ -2218,6 +2224,7 @@
   },
   "profile_request": {
     "profile_update_requests": "प्रोफ़ाइल अपडेट अनुरोध",
+    "requested_at": "अनुरोध की तिथि",
     "request_details": "प्रोफ़ाइल अपडेट अनुरोध विवरण",
     "general_information": "सामान्य जानकारी",
     "current_value": "वर्तमान मान",

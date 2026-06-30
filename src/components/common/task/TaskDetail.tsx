@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { TaskType, TaskStatus, TaskApprovedStatus } from "@/actions/clientCommon";
 import { useQuery } from "react-query";
 import { getTaskDetailList } from "@/actions/taskAction";
 import Loading from "../loader";
@@ -57,29 +59,29 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
     const [endDate, setEndDate] = useState<Date | null>(null);
 
     const STATUS_LABELS: Record<number, string> = {
-        1: t("task_status.pending"),
-        2: t("task_status.in_progress"),
-        3: t("task_status.complete"),
-        4: t("task_status.canceled"),
+        [TaskStatus.PENDING]: t("task_status.pending"),
+        [TaskStatus.IN_PROGRESS]: t("task_status.in_progress"),
+        [TaskStatus.COMPLETED]: t("task_status.complete"),
+        [TaskStatus.CANCELED]: t("task_status.canceled"),
     } as const;
 
     const STATUS_BADGE_VARIANTS: Record<number, "lightWarning" | "lightPrimary" | "lightSuccess" | "lightDanger"> = {
-        1: "lightWarning", // Pending
-        2: "lightPrimary", // In Progress
-        3: "lightSuccess", // Completed
-        4: "lightDanger", // Canceled
+        [TaskStatus.PENDING]: "lightWarning",
+        [TaskStatus.IN_PROGRESS]: "lightPrimary",
+        [TaskStatus.COMPLETED]: "lightSuccess",
+        [TaskStatus.CANCELED]: "lightDanger",
     };
 
     const APPROVAL_STATUS_LABELS: Record<number, string> = {
-        0: t("task.approval_pending"),
-        1: t("task.approval_approved"),
-        2: t("task.approval_rejected"),
+        [TaskApprovedStatus.PENDING]: t("task.approval_pending"),
+        [TaskApprovedStatus.APPROVED]: t("task.approval_approved"),
+        [TaskApprovedStatus.REJECTED]: t("task.approval_rejected"),
     } as const;
 
     const APPROVAL_BADGE_VARIANTS: Record<number, "lightWarning" | "lightSuccess" | "lightDanger"> = {
-        0: "lightWarning",  // Pending
-        1: "lightSuccess",  // Approved
-        2: "lightDanger",   // Rejected
+        [TaskApprovedStatus.PENDING]: "lightWarning",
+        [TaskApprovedStatus.APPROVED]: "lightSuccess",
+        [TaskApprovedStatus.REJECTED]: "lightDanger",
     };
 
     const { data: taskDetailData, isFetching, refetch } = useQuery(
@@ -184,7 +186,7 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
             header: t("task.type"),
             cell: ({ row }) => {
                 const type = Number(row.original.type);
-                const typeLabel = type === 1 ? t("task.daily") : type === 2 ? t("task.weekly") : type === 3 ? t("task.one_time") : "Unknown";
+                const typeLabel = type === TaskType.DAILY ? t("task.daily") : type === TaskType.WEEKLY ? t("task.weekly") : type === TaskType.ONE_TIME ? t("task.one_time") : "Unknown";
                 return <div>{typeLabel}</div>;
             },
         },
@@ -222,7 +224,7 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
             header: t("task.approval_status"),
             cell: ({ row }) => {
                 const data: any = row.original;
-                const isApproved = data?.isApproved ?? 0;
+                const isApproved = data?.isApproved ?? TaskApprovedStatus.PENDING;
                 return (
                     <Badge variant={(APPROVAL_BADGE_VARIANTS[isApproved] as BadgeProps["variant"]) ?? "default"}>
                         {APPROVAL_STATUS_LABELS[isApproved] ?? t("task.approval_pending")}
@@ -261,7 +263,7 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
                                 </TooltipContent>
                             </Tooltip>
 
-                            {isAssignee && data.status !== 3 && (
+                            {isAssignee && data.status !== TaskStatus.COMPLETED && (
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <Button size="icon-sm" variant="lightPrimary" onClick={() => handlePerformData(row.original)}>
@@ -313,10 +315,10 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
                             <SelectContent>
                                 <SelectGroup>
                                     <SelectItem value=" ">{t("common.all")}</SelectItem>
-                                    <SelectItem value="1">{t("task.pending")}</SelectItem>
-                                    <SelectItem value="2">{t("task.in_progress")}</SelectItem>
-                                    <SelectItem value="3">{t("task.completed")}</SelectItem>
-                                    <SelectItem value="4">{t("task.cancelled")}</SelectItem>
+                                    <SelectItem value={String(TaskStatus.PENDING)}>{t("task.pending")}</SelectItem>
+                                    <SelectItem value={String(TaskStatus.IN_PROGRESS)}>{t("task.in_progress")}</SelectItem>
+                                    <SelectItem value={String(TaskStatus.COMPLETED)}>{t("task.completed")}</SelectItem>
+                                    <SelectItem value={String(TaskStatus.CANCELED)}>{t("task.cancelled")}</SelectItem>
                                 </SelectGroup>
                             </SelectContent>
                         </Select>
@@ -334,9 +336,9 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
                             <SelectContent>
                                 <SelectGroup>
                                     <SelectItem value=" ">{t("common.all")}</SelectItem>
-                                    <SelectItem value="3">{t("task.one_time")}</SelectItem>
-                                    <SelectItem value="1">{t("task.daily")}</SelectItem>
-                                    <SelectItem value="2">{t("task.weekly")}</SelectItem>
+                                    <SelectItem value={String(TaskType.ONE_TIME)}>{t("task.one_time")}</SelectItem>
+                                    <SelectItem value={String(TaskType.DAILY)}>{t("task.daily")}</SelectItem>
+                                    <SelectItem value={String(TaskType.WEEKLY)}>{t("task.weekly")}</SelectItem>
                                 </SelectGroup>
                             </SelectContent>
                         </Select>

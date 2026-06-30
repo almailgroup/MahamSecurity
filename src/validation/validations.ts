@@ -5,6 +5,7 @@ import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { getGuardConditionalExpiryErrors } from "@/lib/guardExpiryValidation";
 import { getGuardPasswordValidationError } from "@/lib/guardPasswordValidation";
 import { PENALTY_AMOUNT_MAX } from "@/helpers/penaltyAmountInputHelper";
+import { UserType, TaskPriority, TaskType } from "@/actions/clientCommon";
 
 const parseLocalYYYYMMDD = (dateString: string | undefined): Date | undefined => {
    if (!dateString) return undefined;
@@ -2271,8 +2272,8 @@ export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>
       .object({
          userType: z
             .preprocess(
-               (val) => (val === undefined || val === null ? 5 : Number(val)),
-               z.number().int()
+               (val) => (val === undefined || val === null ? UserType.GUARD : Number(val)),
+               z.nativeEnum(UserType)
             )
             .optional(),
          guardId: z.string().trim().optional(),
@@ -2280,8 +2281,8 @@ export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>
          scheduleId: z.string().trim().optional(),
          priority: z
             .preprocess(
-               (val) => (val === undefined || val === null ? 2 : Number(val)),
-               z.number().int().min(1).max(4)
+               (val) => (val === undefined || val === null ? TaskPriority.MEDIUM : Number(val)),
+               z.nativeEnum(TaskPriority)
             )
             .optional()
             .default(2),
@@ -2307,8 +2308,8 @@ export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>
             })
             .trim()
             .min(1, { message: t("task.title_required") })
-            .min(2, { message: t("task.title_min") })
-            .max(100, { message: t("task.title_max") }),
+            .max(100, { message: t("task.title_max") })
+            .refine(val => val.length === 0 || val.length >= 2, { message: t("task.title_min") }),
          startDate: z.string().min(1, t("task.start_date_required")),
          // .refine((dateString) => {
          //   if (!dateString) return true;
@@ -2335,8 +2336,8 @@ export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>
          //    }
          // ),
          type: z.preprocess(
-            (val) => (val === undefined || val === null ? 2 : Number(val)),
-            z.number().int()
+            (val) => (val === undefined || val === null ? TaskType.WEEKLY : Number(val)),
+            z.nativeEnum(TaskType)
          ).optional(),
 
          // description: z.string().optional(),
@@ -2345,8 +2346,9 @@ export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>
                required_error: t("task.description_required"),
             })
             .trim()
-            .min(2, { message: t("task.description_min") })
-            .max(1000, { message: t("task.description_max") }),
+            .min(1, { message: t("task.description_required") })
+            .max(1000, { message: t("task.description_max") })
+            .refine(val => val.length === 0 || val.length >= 2, { message: t("task.description_min") }),
 
          // taskDocument: z.array(z.any()).optional(),
          //   taskDocument: z.array(
@@ -2449,8 +2451,8 @@ export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>
       .refine(
          (data) => {
             if (!data.startDate?.trim() || !data.endDate?.trim()) return true;
-            const start = new Date(data.startDate);
-            const end = new Date(data.endDate);
+            const start = new Date(data.startDate as string);
+            const end = new Date(data.endDate as string);
             if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return true;
             start.setHours(0, 0, 0, 0);
             end.setHours(0, 0, 0, 0);

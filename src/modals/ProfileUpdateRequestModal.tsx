@@ -560,7 +560,7 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
                     : "w-auto px-4 text-xs sm:text-sm"
                 }
               >
-                {canAction ? t("general_module.back") : t("common.close")}
+                {t("common.close")}
               </Button>
               {canAction && (
                 <>
