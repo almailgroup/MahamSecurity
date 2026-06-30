@@ -19,7 +19,7 @@ export const routeArray = [
    {
       routeName: "/notification",
       permissionName: [],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN,UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
    },
    {
       routeName: "/settings",

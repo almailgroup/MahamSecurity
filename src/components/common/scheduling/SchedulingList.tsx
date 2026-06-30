@@ -1,7 +1,7 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Edit, EyeIcon, Plus, Trash2, Search, X } from "lucide-react";
+import { SearchInput } from "@/components/ui/search-input";
+import { Edit, EyeIcon, Plus, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import Loading from "../loader";
@@ -151,10 +151,6 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
     const handleSearch = (value: string) => {
         setSearchText(value);
         setCurrentPage(1); // Reset to first page when searching
-    };
-
-    const submitSearch = () => {
-        handleSearch(searchInputValue);
     };
 
     const handleClearSearch = () => {
@@ -519,44 +515,14 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                 isLoading={isLoading}
                 loadingComponent={<Loading />}
                 headerDatePicker={
-                    <div className="flex items-center m-0 p-0">
-                        <div className="relative">
-                            <Input
-                                placeholder={t("general_module.search")}
-                                onKeyDown={(ev) => {
-                                    if (ev.key === "Enter") submitSearch();
-                                }}
-                                onChange={(e) => setSearchInputValue(e.target.value)}
-                                type="text"
-                                value={searchInputValue}
-                                className="pe-10 w-[260px]"
-                            />
-                            <div className="absolute end-0 top-0 h-full flex items-center">
-                                {searchInputValue && (
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="sm"
-                                        className="h-full px-2 hover:bg-transparent"
-                                        onClick={handleClearSearch}
-                                    >
-                                        <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
-                                        <span className="sr-only">Clear search</span>
-                                    </Button>
-                                )}
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-full px-3 hover:bg-transparent"
-                                    onClick={submitSearch}
-                                >
-                                    <Search className="h-4 w-4 text-muted-foreground" />
-                                    <span className="sr-only">Search</span>
-                                </Button>
-                            </div>
-                        </div>
-                    </div>
+                    <SearchInput
+                        placeholder={t("general_module.search")}
+                        value={searchInputValue}
+                        onChange={setSearchInputValue}
+                        onSearch={handleSearch}
+                        onClear={handleClearSearch}
+                        className="w-[260px]"
+                    />
                 }
                 headerFilters={
                     <div className="inline-flex flex-wrap items-center gap-2 m-0 p-0 w-fit">

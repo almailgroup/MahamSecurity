@@ -90,9 +90,10 @@ const AttendanceApprovalApproveModal: FC<Props> = ({
                     <DialogTitle className="pr-8 text-left break-words">{dialogTitle}</DialogTitle>
                 </DialogHeader>
 
-                <div className="flex min-h-0 flex-1 flex-col">
-                    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:pt-5 space-y-5">
+                <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+                    <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain space-y-5 px-4 py-4 sm:px-6 sm:pt-2">
                         <AttendanceApprovalExistingActionsSection
+                            key={editData?._id}
                             isLoading={isShiftContextLoading}
                             shiftContext={shiftContext}
                             companyTimezone={companyTimezone}
@@ -100,6 +101,8 @@ const AttendanceApprovalApproveModal: FC<Props> = ({
                             actualTimeFallback={editData?.actualTime}
                             t={t}
                             variant="highlight"
+                            collapsible
+                            defaultOpen={false}
                         />
 
                         <p className="text-sm text-muted-foreground break-words">{dialogText}</p>

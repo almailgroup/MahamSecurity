@@ -16,6 +16,8 @@ type Props = {
     t: (key: string, options?: Record<string, unknown>) => string;
     className?: string;
     variant?: PanelVariant;
+    collapsible?: boolean;
+    defaultOpen?: boolean;
 };
 
 const shellByVariant: Record<PanelVariant, string> = {
@@ -32,6 +34,8 @@ export default function AttendanceApprovalExistingActionsSection({
     t,
     className = "",
     variant = "default",
+    collapsible = false,
+    defaultOpen = true,
 }: Props) {
     if (isLoading) {
         return (
@@ -65,6 +69,8 @@ export default function AttendanceApprovalExistingActionsSection({
             t={t}
             className={className}
             variant={variant}
+            collapsible={collapsible}
+            defaultOpen={defaultOpen}
         />
     );
 }
