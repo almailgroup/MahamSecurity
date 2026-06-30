@@ -22,6 +22,7 @@ interface taskListPayload {
     status?: string;
     startDate?: string;
     endDate?: string;
+    pendingApproval?: string;
 }
 
 export async function getTaskList(params: taskListPayload) {

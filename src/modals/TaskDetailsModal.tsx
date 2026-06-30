@@ -30,7 +30,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone, getTimezoneCurrentDate } from "@/helpers/timezoneHelper";
 import { approveScheduledTaskApi } from "@/actions/taskAction";
 import Swal from "sweetalert2";
-import { UserType, TaskType } from "@/actions/clientCommon";
+import { UserType, TaskType, TaskPriority, TaskStatus, TaskApprovedStatus } from "@/actions/clientCommon";
 import { toast } from "react-toastify";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
@@ -71,9 +71,9 @@ interface Props {
 
 const getPriorityBadge = (priority: number | undefined, t: (key: string, ...args: any[]) => string) => {
    const num = Number(priority);
-   if (num === 1) return <Badge variant="lightSuccess">{t("task.low")}</Badge>;
-   if (num === 3) return <Badge variant="lightOrange">{t("task.high")}</Badge>;
-   if (num === 4) return <Badge variant="lightDanger">{t("task.urgent")}</Badge>;
+   if (num === TaskPriority.LOW) return <Badge variant="lightSuccess">{t("task.low")}</Badge>;
+   if (num === TaskPriority.HIGH) return <Badge variant="lightOrange">{t("task.high")}</Badge>;
+   if (num === TaskPriority.URGENT) return <Badge variant="lightDanger">{t("task.urgent")}</Badge>;
    return <Badge variant="lightWarning">{t("task.medium")}</Badge>;
 };
 
@@ -298,7 +298,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
    };
 
    const handleApproveTask = async (isApproved: number) => {
-      const isApproving = isApproved === 1;
+      const isApproving = isApproved === TaskApprovedStatus.APPROVED;
       const confirmResult = await Swal.fire({
          title: isApproving ? t("task.approve_confirm_title", "Approve Task?") : t("task.reject_confirm_title", "Reject Task?"),
          text: isApproving
@@ -324,7 +324,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
          if (response.status === 2) {
             toast.error(response.error?.error || "Failed to approve/reject task");
          } else {
-            toast.success(isApproved === 1 ? t("task.scheduled_task_approved") : t("task.scheduled_task_rejected"));
+            toast.success(isApproved === TaskApprovedStatus.APPROVED ? t("task.scheduled_task_approved") : t("task.scheduled_task_rejected"));
             queryClient.invalidateQueries("taskdetails-list");
             close();
          }
@@ -384,7 +384,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                     {t("task.type")}
                                  </span>
                                  <span className="text-base font-medium text-foreground break-all">
-                                    {values.type?.toString() === "1" ? t("task.daily") : values.type?.toString() === "2" ? t("task.weekly") : t("task.one_time")}
+                                    {values.type?.toString() === String(TaskType.DAILY) ? t("task.daily") : values.type?.toString() === String(TaskType.WEEKLY) ? t("task.weekly") : t("task.one_time")}
                                  </span>
                               </div>
                            </div>
@@ -415,12 +415,12 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                  </span>
                                  <span className="text-base font-medium text-foreground break-all">
                                     {(() => {
-                                       const s = editData?.status ?? 1;
+                                       const s = editData?.status ?? TaskStatus.PENDING;
                                        let label = t("task_status.pending");
                                        let variant = "lightWarning";
-                                       if (s === 2) { label = t("task_status.in_progress"); variant = "lightPrimary"; }
-                                       else if (s === 3) { label = t("task_status.complete"); variant = "lightSuccess"; }
-                                       else if (s === 4) { label = t("task_status.canceled"); variant = "lightDanger"; }
+                                       if (s === TaskStatus.IN_PROGRESS) { label = t("task_status.in_progress"); variant = "lightPrimary"; }
+                                       else if (s === TaskStatus.COMPLETED) { label = t("task_status.complete"); variant = "lightSuccess"; }
+                                       else if (s === TaskStatus.CANCELED) { label = t("task_status.canceled"); variant = "lightDanger"; }
                                        return <Badge variant={variant as any}>{label}</Badge>;
                                     })()}
                                  </span>
@@ -431,11 +431,11 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                  </span>
                                  <span className="text-base font-medium text-foreground break-all">
                                     {(() => {
-                                       const a = editData?.isApproved ?? 0;
+                                       const a = editData?.isApproved ?? TaskApprovedStatus.PENDING;
                                        let label = t("task.approval_pending") || "Pending";
                                        let variant = "lightWarning";
-                                       if (a === 1) { label = t("task.approval_approved") || "Approved"; variant = "lightSuccess"; }
-                                       else if (a === 2) { label = t("task.approval_rejected") || "Rejected"; variant = "lightDanger"; }
+                                       if (a === TaskApprovedStatus.APPROVED) { label = t("task.approval_approved") || "Approved"; variant = "lightSuccess"; }
+                                       else if (a === TaskApprovedStatus.REJECTED) { label = t("task.approval_rejected") || "Rejected"; variant = "lightDanger"; }
                                        return <Badge variant={variant as any}>{label}</Badge>;
                                     })()}
                                  </span>
@@ -454,10 +454,10 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                           {allNotes.map((n: any, idx: number) => {
                                              let borderColor = "border-gray-400";
                                              let title = t("task.pending");
-                                             if (n.type === 2) {
+                                             if (n.type === TaskStatus.IN_PROGRESS) {
                                                 borderColor = "border-blue-500";
                                                 title = t("task.in_progress");
-                                             } else if (n.type === 3) {
+                                             } else if (n.type === TaskStatus.COMPLETED) {
                                                 borderColor = "border-green-500";
                                                 title = t("task.completed");
                                              }
@@ -519,13 +519,13 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                  </div>
                               )}
                            <div className="flex justify-end gap-2 !mt-2">
-                              {editData?.status === 3 && editData?.isApproved === 0 && editData?.task?.createdBy === adminData?._id && (
+                              {editData?.status === TaskStatus.COMPLETED && editData?.isApproved === TaskApprovedStatus.PENDING && editData?.task?.createdBy === adminData?._id && (
                                  <>
                                     <Button
                                        type="button"
                                        variant="lightDanger"
                                        disabled={btnLoading}
-                                       onClick={() => handleApproveTask(2)}
+                                       onClick={() => handleApproveTask(TaskApprovedStatus.REJECTED)}
                                     >
                                        {t("common.reject")}
                                     </Button>
@@ -533,7 +533,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                        type="button"
                                        variant="lightPrimary"
                                        disabled={btnLoading}
-                                       onClick={() => handleApproveTask(1)}
+                                       onClick={() => handleApproveTask(TaskApprovedStatus.APPROVED)}
                                     >
                                        {t("common.approve")}
                                     </Button>
@@ -646,10 +646,10 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                           {allNotes.map((n: any, idx: number) => {
                                              let borderColor = "border-gray-400";
                                              let title = t("task.pending");
-                                             if (n.type === 2) {
+                                             if (n.type === TaskStatus.IN_PROGRESS) {
                                                 borderColor = "border-blue-500";
                                                 title = t("task.in_progress");
-                                             } else if (n.type === 3) {
+                                             } else if (n.type === TaskStatus.COMPLETED) {
                                                 borderColor = "border-green-500";
                                                 title = t("task.completed");
                                              }

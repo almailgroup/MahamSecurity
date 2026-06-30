@@ -1363,6 +1363,8 @@
     "deselect_all": "Deselect All",
     "upload_image": "Upload Image",
     "select_type": "Select Type",
+    "select_approval_status": "Approval Status",
+    "pending_approvals_only": "Pending Approvals",
     "guard_required": "Employee is required",
     "site_required": "Site is required",
     "guard_invalid": "Invalid employee ID",
@@ -1430,7 +1432,13 @@
     "description_max": "Description must not exceed 1000 characters.",
     "days_of_week": "Days of Week",
     "Cannot_revert_to_pending": "Cannot revert task to pending once in progress",
-    "Cannot_revert_from_completed": "Cannot revert task once it is completed"
+    "Cannot_revert_from_completed": "Cannot revert task once it is completed",
+    "approve_confirm_title": "Approve Task?",
+    "approve_confirm_text": "Are you sure you want to approve this task?",
+    "reject_confirm_title": "Reject Task?",
+    "reject_confirm_text": "Are you sure you want to reject this task?",
+    "please_change_status_to_save": "Please change status to In Progress or Completed to save.",
+    "in_progress_note_exists": "In Progress details are already added. Please change status to Completed to add further updates."
   },
   "holiday": {
     "holidays_calendar": "Holidays Calendar",

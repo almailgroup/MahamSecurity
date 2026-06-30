@@ -1359,6 +1359,8 @@
     "weekly": "ہفتہ وار",
     "upload_image": "تصویر اپ لوڈ کریں۔",
     "select_type": "قسم منتخب کریں۔",
+    "select_approval_status": "منظوری کی حیثیت",
+    "pending_approvals_only": "زیر التوا منظوری",
     "guard_required": "ملازم کی ضرورت ہے۔",
     "site_required": "سائٹ ضروری ہے",
     "guard_invalid": "غلط ملازم ID",
@@ -1430,7 +1432,13 @@
     "select_task_for": "ٹاسک کو منتخب کریں۔",
     "days_of_week": "ہفتے کے دن",
     "Cannot_revert_to_pending": "ایک بار جاری ہونے کے بعد کام کو دوبارہ زیر التوا نہیں کیا جا سکتا",
-    "Cannot_revert_from_completed": "کام مکمل ہونے کے بعد اسے دوبارہ تبدیل نہیں کیا جا سکتا"
+    "Cannot_revert_from_completed": "کام مکمل ہونے کے بعد اسے دوبارہ تبدیل نہیں کیا جا سکتا",
+    "approve_confirm_title": "ٹاسک منظور کریں؟",
+    "approve_confirm_text": "کیا آپ واقعی اس ٹاسک کو منظور کرنا چاہتے ہیں؟",
+    "reject_confirm_title": "ٹاسک مسترد کریں؟",
+    "reject_confirm_text": "کیا آپ واقعی اس ٹاسک کو مسترد کرنا چاہتے ہیں؟",
+    "please_change_status_to_save": "محفوظ کرنے کے لیے براہ کرم حالت کو جاری یا مکمل میں تبدیل کریں۔",
+    "in_progress_note_exists": "جاری تفصیلات پہلے ہی شامل کر دی گئی ہیں۔ مزید اپ ڈیٹس شامل کرنے کے لیے براہ کرم حالت کو مکمل میں تبدیل کریں۔"
   },
   "holiday": {
     "holidays_calendar": "تعطیلات کا کیلنڈر",

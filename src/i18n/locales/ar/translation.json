@@ -1359,6 +1359,8 @@
     "weekly": "أسبوعي",
     "upload_image": "رفع صورة",
     "select_type": "اختر النوع",
+    "select_approval_status": "حالة الموافقة",
+    "pending_approvals_only": "الموافقات المعلقة",
     "guard_required": "الموظف مطلوب",
     "site_required": "الموقع مطلوب",
     "guard_invalid": "رقم الموظف غير صحيح",
@@ -1430,7 +1432,13 @@
     "note_and_document_required": "الرجاء إضافة ملاحظة وتحميل مستند واحد على الأقل لوضع علامة على المهمة كمكتملة.",
     "days_of_week": "أيام الأسبوع",
     "Cannot_revert_to_pending": "لا يمكن إرجاع المهمة إلى قيد الانتظار بمجرد بدء تقدمها",
-    "Cannot_revert_from_completed": "لا يمكن إرجاع المهمة بمجرد اكتمالها"
+    "Cannot_revert_from_completed": "لا يمكن إرجاع المهمة بمجرد اكتمالها",
+    "approve_confirm_title": "الموافقة على المهمة؟",
+    "approve_confirm_text": "هل أنت متأكد أنك تريد الموافقة على هذه المهمة؟",
+    "reject_confirm_title": "رفض المهمة؟",
+    "reject_confirm_text": "هل أنت متأكد أنك تريد رفض هذه المهمة؟",
+    "please_change_status_to_save": "الرجاء تغيير الحالة إلى قيد التقدم أو مكتمل للحفظ.",
+    "in_progress_note_exists": "تمت إضافة التفاصيل قيد التقدم بالفعل. الرجاء تغيير الحالة إلى مكتمل لإضافة المزيد من التحديثات."
   },
   "holiday": {
     "holidays_calendar": "تقويم العطل",

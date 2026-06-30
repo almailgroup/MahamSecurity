@@ -17,7 +17,7 @@ import moment from "moment-timezone";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
-import { UserType, TaskPriority, TaskType, TaskActiveStatus } from "@/actions/clientCommon";
+import { UserType, TaskPriority, TaskType, TaskActiveStatus, TaskApprovedStatus } from "@/actions/clientCommon";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { Badge } from "@/components/ui/badge";
 import { convertToArabicNumerals, convertToEnglishNumerals } from "@/utils/numeralUtils";
@@ -60,6 +60,7 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const [filterStatus, setFilterStatus] = useState<string>("");
     const [filterCreatedBy, setFilterCreatedBy] = useState<string>("");
     const [filterType, setFilterType] = useState<string>("");
+    const [filterPendingApproval, setFilterPendingApproval] = useState<string>("");
     const [startDate, setStartDate] = useState<Date | null>(null);
     const [endDate, setEndDate] = useState<Date | null>(null);
     const router = useRouter();
@@ -78,8 +79,8 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
         refetch,
     } = useQuery(
         useMemo(
-            () => ["task-list", searchText, currentPage, limit, statusFilter, userType, filterUserType, filterStatus, filterType, startDate, endDate, filterCreatedBy],
-            [searchText, currentPage, limit, statusFilter, userType, filterUserType, filterStatus, filterType, startDate, endDate, filterCreatedBy]
+            () => ["task-list", searchText, currentPage, limit, statusFilter, userType, filterUserType, filterStatus, filterType, filterPendingApproval, startDate, endDate, filterCreatedBy],
+            [searchText, currentPage, limit, statusFilter, userType, filterUserType, filterStatus, filterType, filterPendingApproval, startDate, endDate, filterCreatedBy]
         ),
         async () => {
             const params = {
@@ -89,6 +90,7 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 isActive: statusFilter,
                 userType: filterUserType || userType || undefined,
                 type: filterType || undefined,
+                pendingApproval: filterPendingApproval || undefined,
                 status: filterStatus || undefined,
                 createdBy: filterCreatedBy || undefined,
                 startDate: startDate ? convertToEnglishNumerals(startDate.toString(), lng) : undefined,
@@ -518,6 +520,23 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                             </SelectContent>
                         </Select>
 
+                        <Select
+                            value={filterPendingApproval}
+                            onValueChange={(value) => {
+                                setFilterPendingApproval(value === "all" ? "" : value.trim());
+                                setCurrentPage(1);
+                            }}
+                        >
+                            <SelectTrigger className="input-class text-muted w-[200px]">
+                                <SelectValue placeholder={t("task.select_approval_status")} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectItem value="all">{t("common.all")}</SelectItem>
+                                    <SelectItem value={String(TaskApprovedStatus.PENDING)}>{t("task.pending_approvals_only")}</SelectItem>
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
 
                         <div>
                             <DatePickerRange

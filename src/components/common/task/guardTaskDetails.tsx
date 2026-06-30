@@ -154,26 +154,26 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
 
     const handleDelete = async (data: any) => {
         const confirmed = await Swal.fire({
-            title: "Are you sure?",
-            text: `Do you want to delete Task?`,
+            title: t("task.deleteConfirmTitle"),
+            text: t("task.deleteConfirmText"),
             icon: "warning",
             showCancelButton: true,
             confirmButtonColor: "#3085d6",
             cancelButtonColor: "#d33",
-            confirmButtonText: "Yes",
-            cancelButtonText: "Cancel",
+            confirmButtonText: t("common.yes"),
+            cancelButtonText: t("common.cancel"),
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
                     const response = await deleteTaskDetailsAPi(data._id);
                     if (response.status == 2) {
-                        Swal.fire("Error", `${response.error.error}` || "Failed to delete task", "error");
+                        Swal.fire(t("common.error"), `${response.error.error}` || t("common.failedToDelete"), "error");
                     } else {
-                        Swal.fire("Success", `Task deleted successfully`, "success");
+                        Swal.fire(t("common.success"), t("task.deleteSuccess"), "success");
                         return true;
                     }
                 } catch (error: any) {
-                    Swal.fire("Error", error.message || "Failed to delete task", "error");
+                    Swal.fire(t("common.error"), error.message || t("common.failedToDelete"), "error");
                     return false;
                 }
             },
@@ -391,7 +391,7 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
                     <div className="flex flex-wrap gap-4 items-center">
                         <div className="w-48">
                             <Select value={statusFilter} onValueChange={(val) => { setStatusFilter(val); setCurrentPage(1); }}>
-                                <SelectTrigger>
+                                <SelectTrigger className="input-class text-muted w-full">
                                     <SelectValue placeholder={t("task.status")} />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -405,7 +405,7 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
                         </div>
                         <div className="w-48">
                             <Select value={approvalStatusFilter} onValueChange={(val) => { setApprovalStatusFilter(val); setCurrentPage(1); }}>
-                                <SelectTrigger>
+                                <SelectTrigger className="input-class text-muted w-full">
                                     <SelectValue placeholder={t("task.approval_status")} />
                                 </SelectTrigger>
                                 <SelectContent>

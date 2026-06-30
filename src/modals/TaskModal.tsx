@@ -194,17 +194,17 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
       initialValues: {
          taskId: editData?._id ?? "",
          userType: editData?.userType ? editData.userType.toString() : String(UserType.GUARD),
-         guardId: editData?.userType === 5 ? (editData?.guard?._id ?? "") : "",
-         siteId: editData?.userType === 8 ? (editData?.guard?._id ?? "") : "",
+         guardId: editData?.userType === UserType.GUARD ? (editData?.guard?._id ?? "") : "",
+         siteId: editData?.userType === UserType.SITES ? (editData?.guard?._id ?? "") : "",
          scheduleId: editData?.scheduleId ?? "",
          startDate: editData?.startDate ? formatDateInTimezone(editData.startDate, companyTimezone, "YYYY-MM-DD") : "",
          title: editData?.title ?? "",
          endDate: editData?.endDate ? formatDateInTimezone(editData.endDate, companyTimezone, "YYYY-MM-DD") : "",
-         type: editData?.type ? editData.type.toString() : "1",
+         type: editData?.type ? editData.type.toString() : String(TaskType.DAILY),
          description: editData?.description ?? "",
          taskDocument: editData?.taskDocument ?? [],
          removeTaskDocument: editData?.removeTaskDocument ?? [],
-         priority: editData?.priority ?? 2,
+         priority: editData?.priority ?? TaskPriority.MEDIUM,
          daysOfWeek: editData?.daysOfWeek ?? [],
       },
       validateOnBlur: false,
@@ -247,26 +247,26 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
             taskDocument: [...uploadedFileObjects],
          };
 
-         if (values.userType === "5") {
+         if (values.userType === String(UserType.GUARD)) {
             if (values.guardId) payload.guardId = values.guardId;
             delete payload.siteId;
-            if (values.type.toString() === "3") {
+            if (values.type.toString() === String(TaskType.ONE_TIME)) {
                // Schedule is automatically resolved by backend for ONE_TIME tasks
                delete payload.scheduleId;
             }
-         } else if (values.userType === "8") {
+         } else if (values.userType === String(UserType.SITES)) {
             if (values.siteId) payload.siteId = values.siteId;
             delete payload.guardId;
             delete payload.scheduleId;
          }
 
-         if (values.type.toString() === "3") {
+         if (values.type.toString() === String(TaskType.ONE_TIME)) {
             delete payload.endDate;
          }
 
          if (!payload.startDate) delete payload.startDate;
          if (!payload.endDate) delete payload.endDate;
-         if (values.type.toString() !== "2") {
+         if (values.type.toString() !== String(TaskType.WEEKLY)) {
             delete payload.daysOfWeek;
          }
 
@@ -317,14 +317,14 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
          return response?.data || [];
       },
       {
-         enabled: values?.userType === "5" && !!values?.guardId,
+         enabled: values?.userType === String(UserType.GUARD) && !!values?.guardId,
          refetchOnWindowFocus: false,
       }
    );
 
    const selectedSchedule = useMemo(() => {
-      if (values?.userType !== "5" || !scheduleData) return null;
-      if (values?.type.toString() === "3") {
+      if (values?.userType !== String(UserType.GUARD) || !scheduleData) return null;
+      if (values?.type.toString() === String(TaskType.ONE_TIME)) {
          if (scheduleData.length > 0) return scheduleData[0];
       } else if (values?.scheduleId) {
          return scheduleData.find((s: any) => s.scheduleId === values.scheduleId) || null;
@@ -348,10 +348,10 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
    };
 
    const isTodayShiftPassed = useMemo(() => {
-      if (values.type.toString() === "3") {
+      if (values.type.toString() === String(TaskType.ONE_TIME)) {
          return false;
       }
-      if (values.userType !== "5" || !selectedSchedule?.shift?.startTime) {
+      if (values.userType !== String(UserType.GUARD) || !selectedSchedule?.shift?.startTime) {
          return false;
       }
       const companyTz = companyTimezone || moment.tz.guess();
@@ -368,7 +368,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
          minDate = moment.tz(companyTz).add(1, "days").startOf("day").toDate();
       }
 
-      if (values?.userType === "5" && selectedSchedule) {
+      if (values?.userType === String(UserType.GUARD) && selectedSchedule) {
          const schedFrom = toCompanyTimezoneDate(selectedSchedule.fromDate);
          if (schedFrom && schedFrom > minDate) {
             minDate = schedFrom;
@@ -383,7 +383,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
    }, [values?.userType, selectedSchedule, todayInCompanyTz, isTodayShiftPassed, companyTimezone]);
 
    const startDateMax = useMemo(() => {
-      if (values?.userType === "5" && selectedSchedule) {
+      if (values?.userType === String(UserType.GUARD) && selectedSchedule) {
          return toCompanyTimezoneDate(selectedSchedule.toDate);
       }
       return undefined;
@@ -399,7 +399,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
          minDate = moment.tz(companyTz).add(1, "days").startOf("day").toDate();
       }
 
-      if (values?.userType === "5" && selectedSchedule) {
+      if (values?.userType === String(UserType.GUARD) && selectedSchedule) {
          const schedFrom = toCompanyTimezoneDate(selectedSchedule.fromDate);
          if (schedFrom && schedFrom > minDate) {
             minDate = schedFrom;
@@ -414,7 +414,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
    }, [values?.startDate, values?.userType, selectedSchedule, todayInCompanyTz, isTodayShiftPassed, companyTimezone]);
 
    const endDateMax = useMemo(() => {
-      if (values?.userType === "5" && selectedSchedule) {
+      if (values?.userType === String(UserType.GUARD) && selectedSchedule) {
          return toCompanyTimezoneDate(selectedSchedule.toDate);
       }
       return undefined;
@@ -453,7 +453,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
    useEffect(() => {
       if (viewMode) return;
       const selected = values.daysOfWeek || [];
-      if (values.type.toString() === "2" && selected.length > 0) {
+      if (values.type.toString() === String(TaskType.WEEKLY) && selected.length > 0) {
          const filtered = selected.filter((day: number) => allowedDaysOfWeek.includes(day));
          if (filtered.length !== selected.length) {
             setFieldValue("daysOfWeek", filtered);
@@ -487,7 +487,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
    const isFieldDisabled = (fieldName?: string) => {
       if (viewMode) return true;
       if (editData && (fieldName === "guardId" || fieldName === "siteId" || fieldName === "userType" || fieldName === "type")) return true;
-      if (editData && values.startDate && new Date(values.startDate) < new Date(todayDate) && values.type.toString() !== "3") {
+      if (editData && values.startDate && new Date(values.startDate) < new Date(todayDate) && values.type.toString() !== String(TaskType.ONE_TIME)) {
          return fieldName === "startDate";
       }
       return false;
@@ -496,7 +496,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
    const isEndDateDisabled = (fieldName?: string) => {
       if (viewMode) return true;
       if (editData && (fieldName === "guardId" || fieldName === "siteId" || fieldName === "userType" || fieldName === "type")) return true;
-      if (editData && values.endDate && new Date(values.endDate) < new Date(todayDate) && values.type.toString() !== "3") {
+      if (editData && values.endDate && new Date(values.endDate) < new Date(todayDate) && values.type.toString() !== String(TaskType.ONE_TIME)) {
          return fieldName === "startDate" || fieldName === "endDate";
       }
       return false;
@@ -546,7 +546,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
          setFieldValue("startDate", "");
       }
       setFieldError("startDate", ""); // Clear error when date is selected or cleared
-      if (values.type.toString() !== "3" && values.endDate && date && moment(date).startOf("day").isAfter(moment(values.endDate).startOf("day"))) {
+      if (values.type.toString() !== String(TaskType.ONE_TIME) && values.endDate && date && moment(date).startOf("day").isAfter(moment(values.endDate).startOf("day"))) {
          setFieldValue("endDate", "");
       }
    };
@@ -651,8 +651,8 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
 
    // Helper function to get type label
    const getTypeLabel = () => {
-      if (values.type === "1") return t("task.daily");
-      if (values.type === "2") return t("task.weekly");
+      if (values.type === String(TaskType.DAILY)) return t("task.daily");
+      if (values.type === String(TaskType.WEEKLY)) return t("task.weekly");
       return t("task.one_time");
    };
 
@@ -707,7 +707,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                  {t("task.assignee_type")}
                               </span>
                               <span className="text-base font-medium text-foreground break-words">
-                                 {values.userType === "8" ? t("task.site") : t("task.employee")}
+                                 {values.userType === String(UserType.SITES) ? t("task.site") : t("task.employee")}
                               </span>
                            </div>
 
@@ -723,13 +723,13 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                     let label = t("task.medium");
                                     let variant: "lightSuccess" | "lightPrimary" | "lightOrange" | "lightDanger" | "lightWarning" | "default" = "lightWarning";
 
-                                    if (num === 1) {
+                                    if (num === TaskPriority.LOW) {
                                        label = t("task.low");
                                        variant = "lightSuccess";
-                                    } else if (num === 3) {
+                                    } else if (num === TaskPriority.HIGH) {
                                        label = t("task.high");
                                        variant = "lightOrange";
-                                    } else if (num === 4) {
+                                    } else if (num === TaskPriority.URGENT) {
                                        label = t("task.urgent");
                                        variant = "lightDanger";
                                     }
@@ -762,17 +762,17 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                            {/* Assignee */}
                            <div>
                               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
-                                 {values.userType === "8" ? t("task.site") : t("task.guard")}
+                                 {values.userType === String(UserType.SITES) ? t("task.site") : t("task.guard")}
                               </span>
                               <span className="text-base font-medium text-foreground break-words">
-                                 {values.userType === "8"
+                                 {values.userType === String(UserType.SITES)
                                     ? (editData?.guard?.name || "N/A")
                                     : getGuardName()}
                               </span>
                            </div>
 
                            {/* Schedule */}
-                           {values.userType === "5" && values.type.toString() !== "3" && (
+                           {values.userType === String(UserType.GUARD) && values.type.toString() !== String(TaskType.ONE_TIME) && (
                               <div>
                                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
                                     {t("task.schedule")}
@@ -784,7 +784,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                            )}
 
                            {/* Days of Week (Weekly tasks) */}
-                           {values.type.toString() === "2" && values.daysOfWeek && values.daysOfWeek.length > 0 && (
+                           {values.type.toString() === String(TaskType.WEEKLY) && values.daysOfWeek && values.daysOfWeek.length > 0 && (
                               <div className="sm:col-span-2">
                                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
                                     {t("task.days_of_week") || "Days of Week"}
@@ -974,11 +974,11 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                  )}
 
                                  <div className={adminData?.userType === UserType.SITES ? "md:col-span-2" : ""}>
-                                    <label htmlFor={values.userType?.toString() === "8" ? "siteId" : "guardId"} className="block text-sm font-medium mb-2">
-                                       {values.userType?.toString() === "8" ? t("task.site") : t("task.guard")}
+                                    <label htmlFor={values.userType?.toString() === String(UserType.SITES) ? "siteId" : "guardId"} className="block text-sm font-medium mb-2">
+                                       {values.userType?.toString() === String(UserType.SITES) ? t("task.site") : t("task.guard")}
                                        <span className="text-red-600">*</span>
                                     </label>
-                                    {values.userType?.toString() === "8" ? (
+                                    {values.userType?.toString() === String(UserType.SITES) ? (
                                        <>
                                           <Select
                                              value={values.siteId || ""}
@@ -1041,7 +1041,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                               </div>
 
                               {/* Schedule */}
-                              {values.userType === "5" && values.type.toString() === "3" && (
+                              {values.userType === String(UserType.GUARD) && values.type.toString() === String(TaskType.ONE_TIME) && (
                                  <div>
                                     <label className="block text-sm font-medium mb-2">
                                        {t("task.current_schedule")}
@@ -1067,7 +1067,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                  </div>
                               )}
 
-                              {values.userType === "5" && values.type.toString() !== "3" && (
+                              {values.userType === String(UserType.GUARD) && values.type.toString() !== String(TaskType.ONE_TIME) && (
                                  <div>
                                     <label htmlFor="scheduleId" className="block text-sm font-medium mb-2">
                                        {t("task.schedule")}
@@ -1104,10 +1104,10 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                               )}
 
                               {/* Start Date and End Date */}
-                              <div className={values.type.toString() === "3" ? "w-full" : "grid md:grid-cols-2 grid-cols-1 gap-4"}>
+                              <div className={values.type.toString() === String(TaskType.ONE_TIME) ? "w-full" : "grid md:grid-cols-2 grid-cols-1 gap-4"}>
                                  <div>
                                     <label htmlFor="startDate" className="block text-sm font-medium mb-2">
-                                       {values.type.toString() === "3" ? (t("common.date") || "Date") : t("task.startDate")}
+                                       {values.type.toString() === String(TaskType.ONE_TIME) ? (t("common.date") || "Date") : t("task.startDate")}
                                        <span className="text-red-600">*</span>
                                     </label>
                                     <AdvanceDatePicker
@@ -1117,18 +1117,18 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                        minDate={startDateMin}
                                        maxDate={startDateMax}
                                        today={todayInCompanyTz}
-                                       disabled={isFieldDisabled("startDate") || (values.userType === "5" && !!values.guardId && !scheduleFetching && (!scheduleData || scheduleData.length === 0))}
+                                       disabled={isFieldDisabled("startDate") || (values.userType === String(UserType.GUARD) && !!values.guardId && !scheduleFetching && (!scheduleData || scheduleData.length === 0))}
                                     />
                                     {errors.startDate && touched.startDate && (
                                        <div className="text-red-600 text-sm mt-1">
-                                          {values.type.toString() === "3"
+                                          {values.type.toString() === String(TaskType.ONE_TIME)
                                              ? (t("task.date_required") || "Date is required")
                                              : (t("task.start_date_required") || "Start date is required")}
                                        </div>
                                     )}
                                  </div>
 
-                                 {values.type.toString() !== "3" && (
+                                 {values.type.toString() !== String(TaskType.ONE_TIME) && (
                                     <div>
                                        <label htmlFor="endDate" className="block text-sm font-medium mb-2">
                                           {t("task.endDate")}
@@ -1141,7 +1141,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                           minDate={endDateMin}
                                           maxDate={endDateMax}
                                           today={todayInCompanyTz}
-                                          disabled={isEndDateDisabled("endDate") || (values.userType === "5" && !!values.guardId && !scheduleFetching && (!scheduleData || scheduleData.length === 0))}
+                                          disabled={isEndDateDisabled("endDate") || (values.userType === String(UserType.GUARD) && !!values.guardId && !scheduleFetching && (!scheduleData || scheduleData.length === 0))}
                                        />
                                        <ErrorMessage
                                           name="endDate"
@@ -1152,7 +1152,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                  )}
                               </div>
 
-                              {values.type.toString() === "2" && (
+                              {values.type.toString() === String(TaskType.WEEKLY) && (
                                  <div>
                                     <label className="block text-sm font-medium mb-2">
                                        {t("task.repeat_on")}
@@ -1161,7 +1161,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                     <div className="flex flex-wrap gap-4 items-center">
                                        {WEEK_OFF_DAYS.map(({ value: dayIndex, labelKey }) => {
                                           const isChecked = (values.daysOfWeek || []).includes(dayIndex);
-                                          const isAllowed = allowedDaysOfWeek.includes(dayIndex) && !(values.userType === "5" && !!values.guardId && !scheduleFetching && (!scheduleData || scheduleData.length === 0));
+                                          const isAllowed = allowedDaysOfWeek.includes(dayIndex) && !(values.userType === String(UserType.GUARD) && !!values.guardId && !scheduleFetching && (!scheduleData || scheduleData.length === 0));
                                           return (
                                              <label
                                                 key={dayIndex}
@@ -1187,11 +1187,11 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                              </label>
                                           );
                                        })}
-                                       <label className={`flex items-center space-x-2 ${!(values.userType === "5" && !!values.guardId && !scheduleFetching && (!scheduleData || scheduleData.length === 0)) ? "cursor-pointer" : "cursor-not-allowed opacity-50"}`}>
+                                       <label className={`flex items-center space-x-2 ${!(values.userType === String(UserType.GUARD) && !!values.guardId && !scheduleFetching && (!scheduleData || scheduleData.length === 0)) ? "cursor-pointer" : "cursor-not-allowed opacity-50"}`}>
                                           <input
                                              type="checkbox"
                                              checked={isAllAllowedSelected}
-                                             disabled={values.userType === "5" && !!values.guardId && !scheduleFetching && (!scheduleData || scheduleData.length === 0)}
+                                             disabled={values.userType === String(UserType.GUARD) && !!values.guardId && !scheduleFetching && (!scheduleData || scheduleData.length === 0)}
                                              onChange={() => {
                                                 if (isAllAllowedSelected) {
                                                    setFieldValue("daysOfWeek", []);

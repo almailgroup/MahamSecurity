@@ -303,9 +303,9 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
                 headerFilters={
                     <>
                         <Select
-                            value={filterOption}
+                            value={filterOption || "all"}
                             onValueChange={(value) => {
-                                setFilterOption(value.trim());
+                                setFilterOption(value === "all" ? "" : value.trim());
                                 setCurrentPage(1);
                             }}
                         >
@@ -314,7 +314,7 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectGroup>
-                                    <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                    <SelectItem value="all">{t("common.all")}</SelectItem>
                                     <SelectItem value={String(TaskStatus.PENDING)}>{t("task.pending")}</SelectItem>
                                     <SelectItem value={String(TaskStatus.IN_PROGRESS)}>{t("task.in_progress")}</SelectItem>
                                     <SelectItem value={String(TaskStatus.COMPLETED)}>{t("task.completed")}</SelectItem>
@@ -324,9 +324,9 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
                         </Select>
 
                         <Select
-                            value={filterTask}
+                            value={filterTask || "all"}
                             onValueChange={(value) => {
-                                setFilterTask(value.trim());
+                                setFilterTask(value === "all" ? "" : value.trim());
                                 setCurrentPage(1);
                             }}
                         >
@@ -335,7 +335,7 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectGroup>
-                                    <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                    <SelectItem value="all">{t("common.all")}</SelectItem>
                                     <SelectItem value={String(TaskType.ONE_TIME)}>{t("task.one_time")}</SelectItem>
                                     <SelectItem value={String(TaskType.DAILY)}>{t("task.daily")}</SelectItem>
                                     <SelectItem value={String(TaskType.WEEKLY)}>{t("task.weekly")}</SelectItem>
