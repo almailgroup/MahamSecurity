@@ -75,6 +75,8 @@ const scheduledTaskModelSchema = new Schema<scheduledTaskModelDoc>(
     { timestamps: true }
 );
 
+scheduledTaskModelSchema.index({ taskId: 1, type: 1, startDate: 1, endDate: 1, isDeleted: 1 });
+
 export const ScheduledTask = model<scheduledTaskModelDoc>(
     AppStatic.modelConstants.scheduledTaskModel,
     scheduledTaskModelSchema

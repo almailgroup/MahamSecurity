@@ -127,21 +127,25 @@ const scheduleImmediateTaskIfNeeded = async (
   isUpdate = false
 ) => {
   try {
+    const today = moment.tz(timezone).startOf("day");
+    const taskStartDate = moment.tz(task.startDate, timezone).startOf("day");
+    const taskEndDate = moment.tz(task.endDate, timezone).endOf("day");
+
     if (task.userType !== UserType.SITES) {
+      // Issue #4: Added fromDate and toDate validation. 
+      // Why: So expired schedules do not trigger immediate task generation.
       const schedule = await Scheduling.findOne({
         _id: task.scheduleId,
         isCancel: 1,
         isDeleted: 0,
+        fromDate: { $lte: today.toDate() },
+        toDate: { $gte: today.toDate() },
       });
       if (!schedule) {
         console.log(`Schedule ${task.scheduleId} is inactive, cancelled, or deleted. Skipping immediate task generation.`);
         return;
       }
     }
-
-    const today = moment.tz(timezone).startOf("day");
-    const taskStartDate = moment.tz(task.startDate, timezone).startOf("day");
-    const taskEndDate = moment.tz(task.endDate, timezone).endOf("day");
 
     const weekStart = moment(today).startOf("week"); // Sunday by default
     const weekEnd = moment(today)
@@ -451,12 +455,19 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
         return prepareErrorResponse(req, res, "guard.Guard_not_found", StatusCodes.NOT_FOUND);
       }
 
+      let rangeStart = new Date(startDate?.$date ?? startDate);
+      let rangeEnd = endDate ? new Date(endDate?.$date ?? endDate) : rangeStart;
+
       // 1. Fetch all active schedules for the guard
+      // Issue #2: Added date filters (toDate / fromDate). 
+      // Why: To ensure we don't accidentally validate against expired schedules.
       activeSchedules = await Scheduling.find({
         guardId,
         companyId,
         isDeleted: 0,
         isCancel: 1,
+        toDate: { $gte: rangeStart },
+        fromDate: { $lte: rangeEnd },
       }).sort({ createdAt: -1 });
 
       if (activeSchedules.length === 0) {
@@ -515,11 +526,18 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
 
 
     if (taskId) {
-      // Assignee and type are strictly immutable, so we do not overwrite them.
-      const newStartDate = taskStartDateToSave ? normalizeJoinDateToStoredInstant(taskStartDateToSave, companyAttendanceTz) : task.startDate;
-      let newEndDate = taskEndDateToSave ? normalizeCompanyLocalDayEndToStoredInstant(taskEndDateToSave, companyAttendanceTz) : task.endDate;
-      if (task.type === TaskType.ONE_TIME) {
-        newEndDate = newStartDate;
+      let newStartDate = task.startDate;
+      if (taskStartDateToSave && new Date(taskStartDateToSave).getTime() !== task.startDate.getTime()) {
+        newStartDate = normalizeJoinDateToStoredInstant(taskStartDateToSave, companyAttendanceTz);
+      }
+
+      let newEndDate = task.endDate;
+      if (taskEndDateToSave && new Date(taskEndDateToSave).getTime() !== task.endDate.getTime()) {
+        newEndDate = normalizeCompanyLocalDayEndToStoredInstant(taskEndDateToSave, companyAttendanceTz);
+      }
+
+      if (task.type === TaskType.ONE_TIME && taskStartDateToSave && new Date(taskStartDateToSave).getTime() !== task.startDate.getTime()) {
+        newEndDate = normalizeCompanyLocalDayEndToStoredInstant(taskStartDateToSave, companyAttendanceTz);
       }
 
       // We skip schedule overlap checks on edit because assignment (and therefore schedule) is immutable.
@@ -553,30 +571,50 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
         );
       }
 
-      // Only allow startDate update if existing startDate is today or future
-      const existingStartDate = normalizeJoinDateToStoredInstant(task.startDate, companyAttendanceTz);
-      const existingEndDate = companyLocalDayEndContainingInstant(task.endDate, companyAttendanceTz);
+      const existingStartDate = task.startDate;
+      const existingEndDate = task.endDate;
+
+      // Issue #13: Check that newStartDate is not in the past. 
+      // Why: Throws a validation error similar to endDate so users can't set tasks in the past.
+      const newStartKey = calendarDateKeyInZone(newStartDate, attendanceZone);
+      if (newStartKey < todayKey && existingStartDate.getTime() !== newStartDate.getTime()) {
+        return prepareErrorResponse(
+          req,
+          res,
+          "task.start_date_cannot_be_past",
+          StatusCodes.BAD_REQUEST
+        );
+      }
 
       const isDateChanging = existingStartDate.getTime() !== newStartDate.getTime() || existingEndDate.getTime() !== newEndDate.getTime();
 
+      const todayStartCompanyNormalized = normalizeJoinDateToStoredInstant(todayStartCompany, companyAttendanceTz);
+
       if (isDateChanging) {
+        // Issue #5: Explicit error for changing startDate of an already started task.
+        // Why: Instead of silently ignoring it, this explicitly returns an error ("task.cannot_change_start_date_after_started").
+        if (existingStartDate.getTime() !== newStartDate.getTime() && existingStartDate.getTime() < todayStartCompanyNormalized.getTime()) {
+           return prepareErrorResponse(req, res, "task.cannot_change_start_date_after_started", StatusCodes.BAD_REQUEST);
+        }
+
         const existingScheduledTask = await ScheduledTask.exists({ taskId: task._id, isDeleted: 0 });
         if (existingScheduledTask) {
           return prepareErrorResponse(req, res, "task.delete_scheduled_task_first", StatusCodes.BAD_REQUEST);
         }
       }
 
-      if (existingStartDate.getTime() >= todayStartCompany.getTime() && newStartDate.getTime() >= todayStartCompany.getTime()) {
+      // Issue #5 continued: Safe to update unconditionally now since we explicitly blocked illegal past updates above.
+      if (existingStartDate.getTime() !== newStartDate.getTime()) {
         task.startDate = newStartDate;
       }
-      // Always update valid endDate
-      if (existingEndDate.getTime() >= todayStartCompany.getTime() && newEndDate.getTime() >= todayStartCompany.getTime()) {
+      if (existingEndDate.getTime() !== newEndDate.getTime()) {
         task.endDate = newEndDate;
       }
 
-      // Other field updates
-      task.title = title;
-      task.description = description;
+      // Issue #6: Update logic to only apply changes if values are truthy.
+      // Why: Prevents empty strings/undefined from wiping out existing data unconditionally.
+      task.title = title || task.title;
+      task.description = description || task.description;
       if (priority !== undefined) {
         task.priority = priority;
       }
@@ -987,7 +1025,7 @@ export const getTask = async (req: Request, res: Response) => {
       {
         $facet: {
           data: [
-            { $sort: { startDate: sortOrder } },
+            { $sort: { createdAt: sortOrder } },
             ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
             {
               $project: {
@@ -1480,22 +1518,18 @@ export const updateTask = async (req: Request, res: Response) => {
     }
 
     if (type === 1 || type === 3) {
+      if (task.status === TaskStatus.IN_PROGRESS && status === TaskStatus.PENDING) {
+        return prepareErrorResponse(req, res, "task.Cannot_revert_to_pending", StatusCodes.BAD_REQUEST);
+      }
+      if (task.status === TaskStatus.COMPLETED && (status === TaskStatus.PENDING || status === TaskStatus.IN_PROGRESS)) {
+        return prepareErrorResponse(req, res, "task.Cannot_revert_from_completed", StatusCodes.BAD_REQUEST);
+      }
       task.status = status;
       // const companyId = task?.guardId?.companyId?.toString() || task?.siteId?.companyId?.toString();
       // const taskTitle = task?.taskId?.title;
-      const taskMongoId = task?._id?.toString();
-      const createdBy = task?.taskId?.createdBy?.toString();
+      // const taskMongoId = task?._id?.toString();
+      // const createdBy = task?.taskId?.createdBy?.toString();
 
-      // Send notification ONLY to the creator of the task
-      if (createdBy) {
-        await sendNotification({
-          senderId: userId?.toString(),
-          recipientId: createdBy,
-          notificationType: NotificationType.TASK_STATUS_UPDATE,
-          taskMongoId,
-          taskStatus: status,
-        });
-      }
 
       /* 
       // === OLD BROADCAST NOTIFICATION LOGIC (Commented out for future use) ===
@@ -1566,6 +1600,14 @@ export const updateTask = async (req: Request, res: Response) => {
         if (!task.notes) task.notes = [];
         // Use the status passed from frontend to correctly tag this note (e.g. 3 for completed, 2 for in-progress)
         const noteStatus = req.body.status ?? type;
+
+        if (noteStatus === TaskStatus.IN_PROGRESS) {
+          const hasInProgressNote = task.notes.some((n: any) => n.type === TaskStatus.IN_PROGRESS);
+          if (hasInProgressNote) {
+            return prepareErrorResponse(req, res, "task.in_progress_note_already_exists", StatusCodes.BAD_REQUEST);
+          }
+        }
+
         task.notes.push({ text: note, addedAt: new Date(), type: noteStatus });
       }
 
@@ -1611,6 +1653,20 @@ export const updateTask = async (req: Request, res: Response) => {
     }
 
     await task.save();
+
+    if (type === 1 || type === 3) {
+      const createdBy = task?.taskId?.createdBy?.toString();
+      // Send notification ONLY to the creator of the task
+      if (createdBy) {
+        await sendNotification({
+          senderId: userId?.toString(),
+          recipientId: createdBy,
+          notificationType: NotificationType.TASK_STATUS_UPDATE,
+          taskMongoId: task?._id?.toString(),
+          taskStatus: status,
+        });
+      }
+    }
 
     return prepareSuccessResponse(StatusCodes.OK, req, res, "task.Task_Status_Updated");
   } catch (error: any) {
@@ -1748,15 +1804,6 @@ export const approveScheduledTask = async (req: Request, res: Response) => {
       scheduledTask.isApproved = isApproved;
     } else {
       return prepareErrorResponse(req, res, "task.not_completed_cannot_approve", StatusCodes.BAD_REQUEST);
-    }
-    // For ONE_TIME tasks, update parent Task status
-    if (scheduledTask.taskId.type === TaskType.ONE_TIME) {
-      if (isApproved === 1) { // 1 = Approved
-        scheduledTask.taskId.status = TaskActiveStatus.INACTIVE; // Mark parent as inactive/completed
-      } else if (isApproved === 2) { // 2 = Rejected
-        scheduledTask.taskId.status = TaskActiveStatus.INACTIVE; // Mark parent as inactive/cancelled
-      }
-      await scheduledTask.taskId.save();
     }
 
     await scheduledTask.save();

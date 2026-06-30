@@ -36,17 +36,17 @@ export const taskCreteAndUpdateValidator = (req: Request) =>
                     required_error: req.t("validation.title_required"),
                     invalid_type_error: req.t("validation.title_string"),
                 })
+                .trim()
                 .min(2, req.t("validation.title_min"))
-                .max(100, req.t("validation.title_max"))
-                .transform((val) => val.trim()),
+                .max(100, req.t("validation.title_max")),
             description: z
                 .string({
                     required_error: req.t("task.description_required"),
                     invalid_type_error: req.t("task.description_string"),
                 })
+                .trim()
                 .min(2, req.t("task.description_min_length"))
-                .max(1000, req.t("task.description_max_length"))
-                .transform((val) => val.trim()),
+                .max(1000, req.t("task.description_max_length")),
             startDate: dateStringOrDate.optional(),
             // .refine(
             //     (date) => {
@@ -72,10 +72,10 @@ export const taskCreteAndUpdateValidator = (req: Request) =>
             //     }
             // ),
             type: z
-                .number({ required_error: req.t("validation.type_required") })
-                .int()
-                .min(1)
-                .max(3),
+                .nativeEnum(TaskType, {
+                    required_error: req.t("validation.type_required"),
+                    invalid_type_error: req.t("validation.type_invalid") || req.t("validation.type_required"),
+                }),
             userType: z
                 .number()
                 .int()
@@ -177,8 +177,7 @@ export const updateTaskStatusValidator = (req: Request) =>
                 .min(1)
                 .max(3),
             status: z
-                .number({ required_error: req.t("task.status_required") })
-                .min(1, req.t("task.status_required"))
+                .nativeEnum(TaskStatus, { required_error: req.t("task.status_required") })
                 .refine(
                     (val) =>
                         [

@@ -15,7 +15,6 @@ import { acquireLock, releaseLock } from "../utils/redisLock";
 
 const TASK_SCHEDULER_CRON_LOCK_KEY = "lock:task-scheduler:cron";
 const TASK_SCHEDULER_CRON_LOCK_TTL_MS = 5 * 60 * 1000; // 5 minutes
-let isTaskSchedulerRunning = false;
 
 // Function to check if a scheduled task already exists for the period
 async function scheduledTaskExists(
@@ -74,6 +73,7 @@ export async function createScheduledTask(task: any, startDate: Date, endDate: D
     taskMongoId: savedTask?._id?.toString(),
   });
 
+  /*
   // send notification to supervisor
   const supervisors = await findSupervisorsByCompany(guard?.companyId?.toString());
 
@@ -93,20 +93,18 @@ export async function createScheduledTask(task: any, startDate: Date, endDate: D
       }
     }
   }
+  */
 
   // Check for active schedules and notify site (only for guard tasks)
   // If the task is assigned directly to a site, no guard schedule validation/notification is required.
-  if (task.userType !== UserType.SITES) {
+  //comented for if again notification flow change we will use this
+  /*if (task.userType !== UserType.SITES) {
     const activeSchedules = await Scheduling.find({
       guardId: task.guardId,
       isDeleted: 0,
       isCancel: 1,
-      $or: [
-        {
-          fromDate: { $lte: startDate },
-          toDate: { $gte: startDate },
-        },
-      ],
+      fromDate: { $lte: startDate },
+      toDate: { $gte: startDate },
     }).lean();
 
     if (activeSchedules.length > 0) {
@@ -122,7 +120,7 @@ export async function createScheduledTask(task: any, startDate: Date, endDate: D
         }
       }
     }
-  }
+  }*/
 
   return savedTask;
 }
@@ -183,6 +181,8 @@ async function processCompanyTasks(companyUserId: mongoose.Types.ObjectId, timez
           _id: task.scheduleId,
           isDeleted: 0,
           isCancel: 1,
+          fromDate: { $lte: today },
+          toDate: { $gte: today },
         });
         if (!schedule) {
           console.log(`Schedule ${task.scheduleId} for task ${task._id} is inactive, cancelled, or deleted. Skipping ScheduledTask generation.`);
@@ -194,8 +194,9 @@ async function processCompanyTasks(companyUserId: mongoose.Types.ObjectId, timez
       let executionStart = today;
       let executionEnd = endOfDay;
       if (task.type === TaskType.ONE_TIME) {
-        executionStart = task.startDate;
-        executionEnd = task.endDate;
+        // Build start/end bounds strictly using the company timezone to avoid UTC drift
+        executionStart = moment.tz(moment.utc(task.startDate).format("YYYY-MM-DD"), "YYYY-MM-DD", timezone).startOf("day").toDate();
+        executionEnd = moment.tz(moment.utc(task.endDate).format("YYYY-MM-DD"), "YYYY-MM-DD", timezone).endOf("day").toDate();
       }
 
       const exists = await scheduledTaskExists(task._id, task.type, executionStart, executionEnd);
@@ -207,29 +208,33 @@ async function processCompanyTasks(companyUserId: mongoose.Types.ObjectId, timez
     }
   } catch (error) {
     console.error(`Error processing tasks for companyUserId ${companyUserId}:`, error);
+    throw error; // Re-throw error so the caller knows it failed
   }
 }
 
 // Function to check if it's midnight in a specific timezone and process tasks
 async function processTasks() {
-  if (isTaskSchedulerRunning) {
-    console.log("Task scheduler skipped: previous run still in progress");
-    return;
-  }
-  isTaskSchedulerRunning = true;
-
   const lock = await acquireLock(TASK_SCHEDULER_CRON_LOCK_KEY, TASK_SCHEDULER_CRON_LOCK_TTL_MS);
   if (!lock) {
     console.log("Task scheduler cron skipped: lock not acquired");
-    isTaskSchedulerRunning = false;
     return;
   }
 
   try {
     console.log("Checking all companies for task scheduling in their respective timezones");
 
+    // Fetch active company users to ensure we don't process suspended or deleted companies
+    const activeCompanyUserIds = await User.distinct("_id", {
+      userType: UserType.COMPANY,
+      isActive: 1,
+      isDeleted: 0,
+    });
+
     // Get all active companies with timezone and lastTaskScheduleDate
-    const companies = await Company.find({ isDeleted: 0 }).select("_id attendanceTimezone company lastTaskScheduleDate").lean();
+    const companies = await Company.find({
+      isDeleted: 0,
+      company: { $in: activeCompanyUserIds }
+    }).select("_id attendanceTimezone company lastTaskScheduleDate").lean();
 
     if (!companies.length) {
       console.log("No active companies found");
@@ -246,20 +251,24 @@ async function processTasks() {
       // Check if tasks have already been processed for today in this company's timezone
       if (company.lastTaskScheduleDate !== todayLocalDate) {
         console.log(`Processing daily, one-time, and weekly tasks for companyUserId ${company.company} for date ${todayLocalDate} in timezone ${timezone}`);
-        await processCompanyTasks(company.company as unknown as mongoose.Types.ObjectId, timezone);
 
-        // Mark this company as processed for today so the cron does not repeat the same work
-        await Company.updateOne(
-          { _id: company._id },
-          { $set: { lastTaskScheduleDate: todayLocalDate } }
-        );
+        try {
+          await processCompanyTasks(company.company as unknown as mongoose.Types.ObjectId, timezone);
+
+          // Mark this company as processed for today so the cron does not repeat the same work
+          await Company.updateOne(
+            { _id: company._id },
+            { $set: { lastTaskScheduleDate: todayLocalDate } }
+          );
+        } catch (error) {
+          console.error(`Failed to process tasks for company ${company.company}. Date not updated.`);
+        }
       }
     }
   } catch (error) {
     console.error("Error in processTasks:", error);
   } finally {
     await releaseLock(lock);
-    isTaskSchedulerRunning = false;
   }
 }
 
@@ -267,8 +276,12 @@ async function processTasks() {
 export const initializeTaskSchedulerCron = () => {
   cron.schedule(
     "*/30 * * * *",
-    () => {
-      processTasks();
+    async () => {
+      try {
+        await processTasks();
+      } catch (err) {
+        console.error("Unhandled error in task scheduler cron:", err);
+      }
     },
     {
       scheduled: true,

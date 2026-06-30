@@ -1188,6 +1188,7 @@
     "Task_Not_found": "Task Not Found.",
     "Task_Created": "Task create successfully.",
     "Task_Updated": "Task updated successfully.",
+    "note_and_document_required": "Note and document are required to complete the task.",
     "Task_Id_Missing": "Task ID is required.",
     "Task_already_deleted": "This task has already been deleted.",
     "Task_deleted": "Task deleted successfully.",
@@ -1233,7 +1234,10 @@
     "invalid_days_of_week": "Invalid days of the week provided.",
     "not_completed_cannot_approve": "In-progress or pending tasks cannot be approved.",
     "delete_scheduled_task_first": "Please delete the scheduled task first, then update the task date.",
-    "description_max_length": "Description must not exceed 1000 characters."
+    "description_max_length": "Description must not exceed 1000 characters.",
+    "Cannot_revert_to_pending": "Cannot revert task to pending once in progress",
+    "in_progress_note_already_exists": "In progress details are already added.",
+    "Cannot_revert_from_completed": "Cannot revert task once it is completed"
   },
   "permission": {
     "permissionName_required": "Permission name is required!",
@@ -1433,8 +1437,8 @@
     "Site_response_updated_successfully": "Site response updated successfully.",
     "Incident_create_in_progress": "Incident creation is already in progress. Please try again.",
     "Incident_closed_by_company": "This incident report is closed by the company. No further response can be added or updated.",
-    "Invalid_incident_report_id":"Invalid incident report id",
-    "Incident_cannot_be_deleted_after_action_taken":"Incident cannot be deleted after action taken",
-    "Incident_cannot_be_updated_after_action_taken":"Incident cannot be updated after action taken"
+    "Invalid_incident_report_id": "Invalid incident report id",
+    "Incident_cannot_be_deleted_after_action_taken": "Incident cannot be deleted after action taken",
+    "Incident_cannot_be_updated_after_action_taken": "Incident cannot be updated after action taken"
   }
 }
