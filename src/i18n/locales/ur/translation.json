@@ -1178,6 +1178,17 @@
     "note_added": "نوٹ کامیابی کے ساتھ شامل ہو گیا۔",
     "note_deleted": "نوٹ کامیابی سے حذف ہو گیا۔"
   },
+  "feedback": {
+    "feedbackId_invalid": "غلط فیڈبیک آئی ڈی",
+    "feedback_not_found": "فیڈبیک نہیں ملا",
+    "feedback_added": "فیڈبیک کامیابی سے جمع کر دیا گیا",
+    "feedback_deleted": "فیڈبیک کامیابی سے حذف کر دیا گیا",
+    "rating_required": "ریٹنگ درکار ہے",
+    "rating_invalid": "ریٹنگ 1 اور 5 کے درمیان ہونی چاہیے",
+    "topic_required": "موضوع درکار ہے",
+    "topic_invalid": "غلط موضوع منتخب کیا گیا",
+    "description_max": "تفصیل 300 حروف سے زیادہ نہیں ہونی چاہیے"
+  },
   "notification": {
     "Sender_guard_not_found": "بھیجنے والا ملازم نہیں ملا یا اس کا تعلق کسی کمپنی سے نہیں ہے۔",
     "No_recipients_found": "اطلاع کے لیے کوئی وصول کنندہ نہیں ملا۔",

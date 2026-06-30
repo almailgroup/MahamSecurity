@@ -1178,6 +1178,17 @@
     "note_added": "تمت إضافة الملاحظة بنجاح",
     "note_deleted": "تم حذف الملاحظة بنجاح"
   },
+  "feedback": {
+    "feedbackId_invalid": "معرّف الملاحظات غير صالح",
+    "feedback_not_found": "لم يتم العثور على الملاحظات",
+    "feedback_added": "تم تقديم الملاحظات بنجاح",
+    "feedback_deleted": "تم حذف الملاحظات بنجاح",
+    "rating_required": "التقييم مطلوب",
+    "rating_invalid": "يجب أن يكون التقييم بين 1 و 5",
+    "topic_required": "الموضوع مطلوب",
+    "topic_invalid": "تم اختيار موضوع غير صالح",
+    "description_max": "يجب ألا يتجاوز الوصف 300 حرف"
+  },
   "notification": {
     "Sender_guard_not_found": "موظف المرسل غير موجود أو لا يتبع أي شركة",
     "No_recipients_found": "ما في مستلمين للإشعار",

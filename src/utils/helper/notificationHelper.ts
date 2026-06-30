@@ -520,6 +520,52 @@ export async function getUnreadNotificationCount(userId: string) {
     return await Notification.countDocuments({ userId, isRead: false });
 }
 
+export type CompanySupervisorNotifyModule = "leave" | "attendance";
+
+const SUPERVISOR_LEAVE_MODULE_PERMISSIONS = {
+    [UserType.SUPERVISOR]: ["leave_list"],
+};
+
+const SUPERVISOR_ATTENDANCE_MODULE_PERMISSIONS = {
+    [UserType.SUPERVISOR]: ["attendance_list"],
+};
+
+/** Notify company user and supervisors with module permission. */
+export async function sendNotificationToCompanyAndSupervisors(
+    companyId: mongoose.Types.ObjectId | string,
+    notificationPayload: Record<string, unknown>,
+    module: CompanySupervisorNotifyModule
+) {
+    await sendNotification({
+        ...notificationPayload,
+        recipientId: companyId,
+    });
+
+    const supervisors = await User.find({
+        companyId,
+        userType: UserType.SUPERVISOR,
+        isDeleted: 0,
+    }).select("_id");
+
+    for (const supervisor of supervisors) {
+        const supervisorId = supervisor._id.toString();
+        const hasPermission = await isPermission(
+            supervisorId,
+            UserType.SUPERVISOR,
+            module === "leave"
+                ? SUPERVISOR_LEAVE_MODULE_PERMISSIONS
+                : SUPERVISOR_ATTENDANCE_MODULE_PERMISSIONS
+        );
+
+        if (hasPermission) {
+            await sendNotification({
+                ...notificationPayload,
+                recipientId: supervisor._id,
+            });
+        }
+    }
+}
+
 // Send leave notification
 export const sendLeaveNotifications = async ({
     guard,
@@ -569,33 +615,7 @@ export const sendLeaveNotifications = async ({
 
         // Handle based on creator type
         if (createdByType === UserType.GUARD) {
-            // Guard applied → Notify company and supervisors
-            const companyUser = await User.findOne({ _id: companyId, isDeleted: 0 });
-            if (companyUser) {
-                await sendNotification({
-                    ...baseNotification,
-                    recipientId: companyUser._id,
-                });
-            }
-
-            const supervisors = await User.find({
-                companyId,
-                userType: UserType.SUPERVISOR,
-                isDeleted: 0,
-            }).select("_id");
-
-            for (const supervisor of supervisors) {
-                const hasPermission = await isPermission(supervisor._id.toString(), UserType.SUPERVISOR, {
-                    [UserType.SUPERVISOR]: ["leave_list"],
-                });
-
-                if (hasPermission) {
-                    await sendNotification({
-                        ...baseNotification,
-                        recipientId: supervisor._id,
-                    });
-                }
-            }
+            await sendNotificationToCompanyAndSupervisors(companyId, baseNotification, "leave");
         } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(createdByType)) {
             // Company/Supervisor applied → Notify the guard
             await sendNotification({
@@ -801,7 +821,7 @@ export async function sendAttendanceApprovalRequestNotifications({
     };
 
     await sendNotification({ ...base, recipientId: siteId });
-    await sendNotification({ ...base, recipientId: companyId });
+    await sendNotificationToCompanyAndSupervisors(companyId, base, "attendance");
 }
 
 export async function sendAttendanceApprovalGrantedNotification({
@@ -824,6 +844,32 @@ export async function sendAttendanceApprovalGrantedNotification({
         attendanceId,
         schedulingId,
         approvalType,
+    });
+}
+
+export async function sendAttendanceApprovalRejectedNotification({
+    guardId,
+    senderId,
+    attendanceId,
+    schedulingId,
+    approvalType,
+    rejectionReason,
+}: {
+    guardId: mongoose.Types.ObjectId | string;
+    senderId: mongoose.Types.ObjectId | string;
+    attendanceId: mongoose.Types.ObjectId | string;
+    schedulingId: mongoose.Types.ObjectId | string;
+    approvalType: AttendanceApprovalType;
+    rejectionReason?: string | null;
+}) {
+    await sendNotification({
+        senderId,
+        recipientId: guardId,
+        notificationType: NotificationType.ATTENDANCE_APPROVAL_REJECTED,
+        attendanceId,
+        schedulingId,
+        approvalType,
+        rejectionReason,
     });
 }
 
@@ -876,14 +922,17 @@ export async function sendManualEntryRequestNotification({
     const resolvedGuardName = guardName ?? (await resolveManualEntryGuardName(request.guardId));
     const actionSummary = buildManualEntryActionSummary(request);
 
-    await sendNotification({
-        senderId,
-        recipientId: companyId,
-        notificationType: NotificationType.MANUAL_ENTRY_REQUEST,
-        manualEntryRequestId: request._id,
-        schedulingId: request.schedulingId,
-        message: `${resolvedGuardName}: ${actionSummary}. Please review and approve the manual entry request.`,
-    });
+    await sendNotificationToCompanyAndSupervisors(
+        companyId,
+        {
+            senderId,
+            notificationType: NotificationType.MANUAL_ENTRY_REQUEST,
+            manualEntryRequestId: request._id,
+            schedulingId: request.schedulingId,
+            message: `${resolvedGuardName}: ${actionSummary}. Please review and approve the manual entry request.`,
+        },
+        "attendance"
+    );
 }
 
 export async function sendManualEntryApprovedNotification({

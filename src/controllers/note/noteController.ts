@@ -114,7 +114,7 @@ export const getNotes = async (req: Request, res: Response) => {
         const page  = parseInt(req.query.page  as string);
         const limit = parseInt(req.query.limit as string);
         const skip  = page && limit ? (page - 1) * limit : 0;
-        const search        = (req.query.search   as string)?.trim();
+        const search = (req.query.search   as string)?.trim();
         const userTypeFilter = req.query.userType as string; // optional filter by createdByType
 
         // ── Build scope filter based on who is logged in ──────────────────────
@@ -157,7 +157,10 @@ export const getNotes = async (req: Request, res: Response) => {
 
         // ── Optional title search ─────────────────────────────────────────────
         if (search) {
-            scopeFilter.title = { $regex: search, $options: "i" };
+            scopeFilter.$or =[
+                { title: { $regex: search, $options: "i" } },
+                { description: { $regex: search, $options: "i" } }
+            ];
         }
 
         // ── Query ─────────────────────────────────────────────────────────────

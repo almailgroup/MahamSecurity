@@ -125,6 +125,7 @@ export enum NotificationType {
   INCIDENT_REPORT_COMPANY_RESPONSE = 34,
   ATTENDANCE_APPROVAL_REQUEST = 23,
   ATTENDANCE_APPROVAL_GRANTED = 24,
+  ATTENDANCE_APPROVAL_REJECTED = 42,
   MANUAL_ENTRY_REQUEST = 30,
   MANUAL_ENTRY_APPROVED = 31,
   MANUAL_ENTRY_REJECTED = 32,
@@ -329,4 +330,19 @@ export enum AccountDeleteRequestStatus {
   PENDING = 1,
   APPROVED = 2,
   REJECTED = 3,
+}
+
+export enum FeedbackRating {
+  VERY_SAD       = 1, // 😢
+  SAD            = 2, // 😟
+  NEUTRAL        = 3, // 😐
+  HAPPY          = 4, // 🙂
+  VERY_HAPPY     = 5, // 😊
+}
+
+export enum FeedbackTopic {
+  FEATURE    = 1,
+  SUGGESTION = 2,
+  BUG        = 3,
+  OTHER      = 4,
 }

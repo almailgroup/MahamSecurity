@@ -1,74 +1,53 @@
 import mongoose, { model, Schema } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
-
-export interface FeedbackDocument {
-    name: string;
-    description: string;
-    type: string;
-    fileUrl: string;
-    size: string;
-}
-
-const feedbackDocumentSchema = new Schema<FeedbackDocument>(
-    {
-        name: { type: String, required: true, trim: true },
-        description: { type: String, trim: true, default: "" },
-        type: { type: String, required: true, trim: true },
-        fileUrl: { type: String, required: true, trim: true },
-        size: { type: String, required: true, trim: true }
-    },
-    { _id: false }
-);
+import { FeedbackRating, FeedbackTopic } from "../utils/enum";
 
 export interface feedbackModelDoc {
-    guardId: mongoose.Types.ObjectId;
-    companyId: mongoose.Types.ObjectId;
-    siteId: mongoose.Types.ObjectId;
-    adminId: mongoose.Types.ObjectId;
-    document?: FeedbackDocument[] | null;
-    title: string;
-    description: string;
-    date: Date;
-    isDeleted: number;
+    rating: number;           // FeedbackRating 1–5
+    topic: number;            // FeedbackTopic 1–4
+    description: string;      // max 300 chars
     createdBy: mongoose.Types.ObjectId;
-    createdByType: number;
+    createdByType: number;    // UserType
+    isDeleted: number;
 }
 
 const feedbackModelSchema = new Schema<feedbackModelDoc>(
     {
-        guardId: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: AppStatic.modelConstants.UserModel,
+        rating: {
+            type: Number,
+            enum: Object.values(FeedbackRating).filter((v) => typeof v === "number"),
+            required: true,
         },
-        adminId: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: AppStatic.modelConstants.UserModel,
+        topic: {
+            type: Number,
+            enum: Object.values(FeedbackTopic).filter((v) => typeof v === "number"),
+            required: true,
         },
-        companyId: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: AppStatic.modelConstants.UserModel,
+        description: {
+            type: String,
+            trim: true,
+            maxlength: 300,
+            default: "",
         },
-        siteId: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: AppStatic.modelConstants.UserModel,
-        },
-        document: {
-            type: [feedbackDocumentSchema],
-            default: [],
-        },
-        title: { type: String, trim: true },
-        description: { type: String },
-        date: { type: Date },
-        isDeleted: { type: Number, default: 0, comment: "0 -> No | 1 -> Yes" },
         createdBy: {
             type: mongoose.Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
+            required: true,
         },
         createdByType: {
             type: Number,
+            required: true,
+        },
+        isDeleted: {
+            type: Number,
+            default: 0,
+            comment: "0 -> No | 1 -> Yes",
         },
     },
     { timestamps: true }
 );
 
-export const Feedback = model<feedbackModelDoc>(AppStatic.modelConstants.Feedback, feedbackModelSchema);
+export const Feedback = model<feedbackModelDoc>(
+    AppStatic.modelConstants.Feedback,
+    feedbackModelSchema
+);

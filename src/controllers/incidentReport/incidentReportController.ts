@@ -469,7 +469,7 @@ export const createIncidentReport = async (req: Request, res: Response) => {
                 siteId,
             });
 
-            if(userId!==undefined){
+            if (userId !== undefined) {
                 await sendNotification({
                     senderId: userId,
                     recipientId: companyId,
@@ -726,7 +726,7 @@ export const deleteIncidentReport = async (req: Request, res: Response) => {
 
 export const listIncidentReports = async (req: Request, res: Response) => {
     console.log("hello ----------------------> ");
-    
+
     try {
         const { _id: userId, userType } = req.user as UserPayload;
 
@@ -736,7 +736,7 @@ export const listIncidentReports = async (req: Request, res: Response) => {
         const skip = (page - 1) * limit;
         const reportType = req.query.reportType !== undefined ? parseInt(req.query.reportType as string) : undefined;
         console.log("report type", reportType);
-        
+
         const matchCondition: any = {
             isDeleted: 0,
         };
@@ -789,13 +789,16 @@ export const listIncidentReports = async (req: Request, res: Response) => {
         ]);
 
         const formattedData = data.map((item: any) => {
-            const companyEntries: any[] = item.companyResponse || [];
-            const siteEntries: any[] = item.siteResponse || [];
-            const lastCompany = companyEntries[companyEntries.length - 1];
-            const lastSite = siteEntries[siteEntries.length - 1];
+            const companyEntries = [...(item.companyResponse || [])].reverse();
+            const siteEntries = [...(item.siteResponse || [])].reverse();
+
+            const lastCompany = companyEntries[0];
+            const lastSite = siteEntries[0];
 
             return {
                 ...item,
+                companyResponse: companyEntries,
+                siteResponse: siteEntries,
                 status:
                     userType === UserType.COMPANY
                         ? lastCompany?.action || "pending"
