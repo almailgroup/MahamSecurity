@@ -8,15 +8,31 @@ import { Leave } from "../models/leaveModel";
 import { Scheduling } from "../models/schedulingModel";
 import { Shifting } from "../models/shiftingModel";
 import { ManualEntryRequest } from "../models/manualEntryRequestModel";
+import { ProfileUpdateRequest } from "../models/profileUpdateRequestModel";
+import { complain as Complain } from "../models/complainModel";
+import { SupportTicket } from "../models/supportTicketModel";
 import { User } from "../models/userModel";
 import {
   AttendanceApprovalStatus,
+  ComplainReviewStatus,
+  ComplainStatus,
+  ComplainType,
   DailyAttendanceStatus,
   LeaveApprovalStatus,
   LeaveStatus,
   ManualEntryRequestStatus,
+  ProfileUpdateStatus,
+  SupportTicketAssignType,
+  SupportTicketReviewStatus,
+  SupportTicketStatus,
   UserType,
 } from "../utils/enum";
+import { POST_APPROVAL_COMPLAIN_REVIEW_STATUSES } from "../utils/helper/complainHelper";
+import {
+  buildSupervisorTicketAccessFilter,
+  checkIfRoleIsCeo,
+  POST_APPROVAL_REVIEW_STATUSES,
+} from "../utils/helper/supportTicketHelper";
 import { buildApprovalStatusAggregationStages } from "../utils/helper/attendanceApprovalStatusHelper";
 import { resolveAttendanceZone } from "../utils/helper/attendanceDateHelper";
 import { isLateCheckInAfterShiftStart } from "../utils/helper/attendanceGraceHelper";
@@ -31,6 +47,11 @@ export type DashboardAttendanceCounts = {
   pendingApprovals: number;
   pendingLeaveRequests: number;
   pendingManualEntries: number;
+  pendingProfileRequests: number;
+  pendingEmployeeComplaints: number;
+  pendingSiteComplaints: number;
+  pendingEmployeeSupportTickets: number;
+  pendingSiteSupportTickets: number;
 };
 
 const countPendingAttendanceApprovals = async (
@@ -162,15 +183,211 @@ const countPendingManualEntries = async (
   return ManualEntryRequest.countDocuments(match);
 };
 
+const countPendingProfileRequests = async (
+  companyId: unknown,
+  userType: number,
+  userId: unknown
+): Promise<number> => {
+  const match: Record<string, unknown> = {};
+
+  if (userType === UserType.SITES) {
+    match.siteId = new mongoose.Types.ObjectId(String(userId));
+    match.siteStatus = ProfileUpdateStatus.PENDING;
+  } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+    match.companyId = new mongoose.Types.ObjectId(String(companyId));
+    match.companyStatus = ProfileUpdateStatus.PENDING;
+    match.siteStatus = { $in: [ProfileUpdateStatus.APPROVED, ProfileUpdateStatus.ESCALATED] };
+  } else {
+    return 0;
+  }
+
+  return ProfileUpdateRequest.countDocuments(match);
+};
+
+const countPendingComplaints = async (
+  companyId: unknown,
+  userType: number,
+  userId: unknown,
+  roleId?: unknown
+): Promise<{ employee: number; site: number }> => {
+  const empty = { employee: 0, site: 0 };
+  const baseMatch: Record<string, unknown> = {
+    isDeleted: 0,
+    status: { $ne: ComplainStatus.RESOLVED },
+  };
+
+  const countByComplainType = (complainType: ComplainType, extraMatch: Record<string, unknown>) =>
+    Complain.countDocuments({
+      ...baseMatch,
+      complainType,
+      ...extraMatch,
+    });
+
+  if (userType === UserType.SITES) {
+    const assignedMatch = {
+      assignToSiteId: new mongoose.Types.ObjectId(String(userId)),
+      assignType: UserType.SITES,
+      reviewStatus: { $in: POST_APPROVAL_COMPLAIN_REVIEW_STATUSES },
+    };
+    const [employee, site] = await Promise.all([
+      countByComplainType(ComplainType.GUARD, assignedMatch),
+      countByComplainType(ComplainType.SITE, assignedMatch),
+    ]);
+    return { employee, site };
+  }
+
+  if (userType === UserType.COMPANY) {
+    const companyMatch = {
+      companyId: new mongoose.Types.ObjectId(String(companyId)),
+      reviewStatus: ComplainReviewStatus.PENDING_REVIEW,
+    };
+    const [employee, site] = await Promise.all([
+      countByComplainType(ComplainType.GUARD, companyMatch),
+      countByComplainType(ComplainType.SITE, companyMatch),
+    ]);
+    return { employee, site };
+  }
+
+  if (userType === UserType.SUPERVISOR) {
+    let effectiveRoleId = roleId
+      ? new mongoose.Types.ObjectId(String(roleId))
+      : null;
+    if (!effectiveRoleId) {
+      const supervisor = await User.findById(userId).select("roleId").lean();
+      effectiveRoleId = supervisor?.roleId
+        ? new mongoose.Types.ObjectId(String(supervisor.roleId))
+        : null;
+    }
+    if (!effectiveRoleId) return empty;
+
+    const supervisorMatch = {
+      companyId: new mongoose.Types.ObjectId(String(companyId)),
+      $or: [
+        {
+          assignType: UserType.SUPERVISOR,
+          assignToRoleId: effectiveRoleId,
+          reviewStatus: { $in: POST_APPROVAL_COMPLAIN_REVIEW_STATUSES },
+          $or: [{ assignToUserIds: { $size: 0 } }, { assignToUserIds: { $exists: false } }],
+        },
+        {
+          assignToUserIds: new mongoose.Types.ObjectId(String(userId)),
+          reviewStatus: { $in: POST_APPROVAL_COMPLAIN_REVIEW_STATUSES },
+        },
+      ],
+    };
+    const [employee, site] = await Promise.all([
+      countByComplainType(ComplainType.GUARD, supervisorMatch),
+      countByComplainType(ComplainType.SITE, supervisorMatch),
+    ]);
+    return { employee, site };
+  }
+
+  return empty;
+};
+
+const countPendingSupportTickets = async (
+  companyId: unknown,
+  userType: number,
+  userId: unknown,
+  roleId?: unknown
+): Promise<{ employee: number; site: number }> => {
+  const empty = { employee: 0, site: 0 };
+  const openTicketMatch: Record<string, unknown> = {
+    isDeleted: 0,
+    status: { $ne: SupportTicketStatus.CLOSE },
+  };
+
+  const countByTicketUserType = (
+    ticketUserType: number,
+    extraMatch: Record<string, unknown>
+  ) =>
+    SupportTicket.countDocuments({
+      ...openTicketMatch,
+      userType: ticketUserType,
+      ...extraMatch,
+    });
+
+  if (userType === UserType.SITES) {
+    const assignedMatch = {
+      assignToSiteId: new mongoose.Types.ObjectId(String(userId)),
+      assignType: SupportTicketAssignType.SITE,
+      reviewStatus: { $in: POST_APPROVAL_REVIEW_STATUSES },
+    };
+    const [employee, site] = await Promise.all([
+      countByTicketUserType(UserType.GUARD, assignedMatch),
+      countByTicketUserType(UserType.SITES, assignedMatch),
+    ]);
+    return { employee, site };
+  }
+
+  if (userType === UserType.COMPANY) {
+    const companyUsers = await User.find({
+      companyId: new mongoose.Types.ObjectId(String(companyId)),
+      isDeleted: 0,
+    })
+      .select("_id")
+      .lean();
+    const companyUserIds = companyUsers.map((user) => user._id);
+    const companyMatch = {
+      userId: {
+        $in: [...companyUserIds, new mongoose.Types.ObjectId(String(companyId))],
+      },
+      reviewStatus: SupportTicketReviewStatus.PENDING_REVIEW,
+    };
+    const [employee, site] = await Promise.all([
+      countByTicketUserType(UserType.GUARD, companyMatch),
+      countByTicketUserType(UserType.SITES, companyMatch),
+    ]);
+    return { employee, site };
+  }
+
+  if (userType === UserType.SUPERVISOR) {
+    let effectiveRoleId = roleId
+      ? new mongoose.Types.ObjectId(String(roleId))
+      : null;
+    if (!effectiveRoleId) {
+      const supervisor = await User.findById(userId).select("roleId").lean();
+      effectiveRoleId = supervisor?.roleId
+        ? new mongoose.Types.ObjectId(String(supervisor.roleId))
+        : null;
+    }
+    if (!effectiveRoleId) return empty;
+
+    const isCeo = await checkIfRoleIsCeo(effectiveRoleId);
+    const accessFilter = buildSupervisorTicketAccessFilter(
+      effectiveRoleId,
+      new mongoose.Types.ObjectId(String(userId)),
+      isCeo
+    );
+    const [employee, site] = await Promise.all([
+      countByTicketUserType(UserType.GUARD, accessFilter),
+      countByTicketUserType(UserType.SITES, accessFilter),
+    ]);
+    return { employee, site };
+  }
+
+  return empty;
+};
+
 export const buildDashboardAttendanceSummary = async (
   req: Request
 ): Promise<DashboardAttendanceCounts> => {
-  const { userType, _id } = req.user;
+  const { userType, _id, roleId } = req.user;
   const companyId = await getCompanyId(req);
-  const [pendingApprovals, pendingLeaveRequests, pendingManualEntries] = await Promise.all([
+  const [
+    pendingApprovals,
+    pendingLeaveRequests,
+    pendingManualEntries,
+    pendingProfileRequests,
+    pendingComplaintCounts,
+    pendingSupportTicketCounts,
+  ] = await Promise.all([
     countPendingAttendanceApprovals(companyId, userType, _id),
     countPendingLeaveRequests(companyId, userType, _id),
     countPendingManualEntries(companyId, userType, _id),
+    countPendingProfileRequests(companyId, userType, _id),
+    countPendingComplaints(companyId, userType, _id, roleId),
+    countPendingSupportTickets(companyId, userType, _id, roleId),
   ]);
 
   const empty: DashboardAttendanceCounts = {
@@ -182,6 +399,11 @@ export const buildDashboardAttendanceSummary = async (
     pendingApprovals,
     pendingLeaveRequests,
     pendingManualEntries,
+    pendingProfileRequests,
+    pendingEmployeeComplaints: pendingComplaintCounts.employee,
+    pendingSiteComplaints: pendingComplaintCounts.site,
+    pendingEmployeeSupportTickets: pendingSupportTicketCounts.employee,
+    pendingSiteSupportTickets: pendingSupportTicketCounts.site,
   };
 
   const tz = await getCompanyAttendanceTimezone(String(companyId));
@@ -402,5 +624,10 @@ export const buildDashboardAttendanceSummary = async (
     pendingApprovals,
     pendingLeaveRequests,
     pendingManualEntries,
+    pendingProfileRequests,
+    pendingEmployeeComplaints: pendingComplaintCounts.employee,
+    pendingSiteComplaints: pendingComplaintCounts.site,
+    pendingEmployeeSupportTickets: pendingSupportTicketCounts.employee,
+    pendingSiteSupportTickets: pendingSupportTicketCounts.site,
   };
 };
