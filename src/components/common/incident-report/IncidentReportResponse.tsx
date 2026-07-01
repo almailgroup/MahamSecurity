@@ -28,6 +28,7 @@ import type {
     IncidentReportPayload,
     IncidentReportResponse,
 } from "@/actions/incidentReportTypes";
+import { IncidentReportStatus } from "@/actions/incidentReportTypes";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { IncidentReportResponseValidationSchema } from "@/validation/validations";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
@@ -113,12 +114,14 @@ const IncidentReportResponseFormBody = ({
 
     const initialValues = useMemo(
         () => ({
-            action: resolveIncidentReportResponseStatusValue(responseData),
+            action: isEditing
+                ? resolveIncidentReportResponseStatusValue(responseData)
+                : IncidentReportStatus.UNDER_INVESTIGATION,
             response: responseData?.response || "",
             document: formatIncidentReportResponseDocuments(responseData?.document),
             removeDocument: [] as string[],
         }),
-        [responseData]
+        [responseData, isEditing]
     );
 
     const formik = useFormik({
