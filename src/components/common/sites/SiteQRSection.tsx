@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useQueryClient } from "react-query";
 import { toast } from "react-toastify";
-import { QrCode, RefreshCw, Calendar } from "lucide-react";
+import { QrCode, RefreshCw, Calendar, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CardTitle } from "@/components/ui/card";
 import QRCode from "react-qr-code";
@@ -44,6 +44,48 @@ const SiteQRSection = ({
     // Local state so the QR updates immediately after generate/regenerate without needing a page reload
     const [localQrKey, setLocalQrKey] = useState<string | null | undefined>(qrKey);
     const [localQrGeneratedAt, setLocalQrGeneratedAt] = useState<string | Date | null | undefined>(qrGeneratedAt);
+    const qrRef = useRef<HTMLDivElement>(null);
+
+    const handleDownloadQR = () => {
+        const svgElement = qrRef.current?.querySelector("svg");
+        if (!svgElement) {
+            toast.error("QR Code element not found");
+            return;
+        }
+
+        try {
+            const svgString = new XMLSerializer().serializeToString(svgElement);
+            const svgBlob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
+            const URL = window.URL || window.webkitURL || window;
+            const blobURL = URL.createObjectURL(svgBlob);
+            
+            const image = new Image();
+            image.onload = () => {
+                const canvas = document.createElement("canvas");
+                canvas.width = 512;
+                canvas.height = 512;
+                const context = canvas.getContext("2d");
+                if (context) {
+                    context.fillStyle = "#FFFFFF";
+                    context.fillRect(0, 0, canvas.width, canvas.height);
+                    context.drawImage(image, 0, 0, 512, 512);
+                    const pngURL = canvas.toDataURL("image/png");
+                    
+                    const downloadLink = document.createElement("a");
+                    downloadLink.href = pngURL;
+                    downloadLink.download = `site-qr-code-${siteId || "download"}.png`;
+                    document.body.appendChild(downloadLink);
+                    downloadLink.click();
+                    document.body.removeChild(downloadLink);
+                }
+                URL.revokeObjectURL(blobURL);
+            };
+            image.src = blobURL;
+        } catch (error) {
+            console.error("Error downloading QR code:", error);
+            toast.error("Failed to download QR code");
+        }
+    };
 
     const invalidateAll = (newSiteId: string) => {
         queryClient.invalidateQueries(["get-site-details", newSiteId]);
@@ -95,34 +137,48 @@ const SiteQRSection = ({
                     <QrCode className="w-5 h-5" />
                     {t("site.qr_code") || "QR Code"}
                 </h2>
-                {canManageQR && (displayKey ? (
-                    <Button
-                        size="sm"
-                        variant="outline"
-                        type="button"
-                        onClick={handleQRAction}
-                        disabled={isLoading}
-                        className="flex items-center gap-2"
-                    >
-                        <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
-                        {isLoading
-                            ? (t("site.regenerating") || "Regenerating...")
-                            : (t("site.regenerate_qr") || "Regenerate QR")}
-                    </Button>
-                ) : (
-                    <Button
-                        size="sm"
-                        type="button"
-                        onClick={handleQRAction}
-                        disabled={isLoading}
-                        className="flex items-center gap-2"
-                    >
-                        <QrCode className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
-                        {isLoading
-                            ? (t("site.generating") || "Generating...")
-                            : (t("site.generate_qr") || "Generate QR Code")}
-                    </Button>
-                ))}
+                <div className="flex items-center gap-2">
+                    {displayKey && (
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            type="button"
+                            onClick={handleDownloadQR}
+                            className="flex items-center gap-2"
+                        >
+                            <Download className="w-4 h-4" />
+                            {t("site.download_qr") || "Download QR Code"}
+                        </Button>
+                    )}
+                    {canManageQR && (displayKey ? (
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            type="button"
+                            onClick={handleQRAction}
+                            disabled={isLoading}
+                            className="flex items-center gap-2"
+                        >
+                            <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
+                            {isLoading
+                                ? (t("site.regenerating") || "Regenerating...")
+                                : (t("site.regenerate_qr") || "Regenerate QR")}
+                        </Button>
+                    ) : (
+                        <Button
+                            size="sm"
+                            type="button"
+                            onClick={handleQRAction}
+                            disabled={isLoading}
+                            className="flex items-center gap-2"
+                        >
+                            <QrCode className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
+                            {isLoading
+                                ? (t("site.generating") || "Generating...")
+                                : (t("site.generate_qr") || "Generate QR Code")}
+                        </Button>
+                    ))}
+                </div>
             </div>
 
             {/* Body */}
@@ -130,7 +186,7 @@ const SiteQRSection = ({
                 {displayKey ? (
                 <div className="flex flex-col md:flex-row items-center gap-8">
                     {/* QR Image */}
-                    <div className="flex-shrink-0 p-6 bg-white rounded-2xl shadow-sm border border-border">
+                    <div ref={qrRef} className="flex-shrink-0 p-6 bg-white rounded-2xl shadow-sm border border-border">
                         <QRCode
                             value={displayKey}
                             size={180}
