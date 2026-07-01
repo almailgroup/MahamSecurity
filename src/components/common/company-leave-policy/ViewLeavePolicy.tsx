@@ -1051,21 +1051,25 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
 
     return (
         <Card className="mb-6">
-            <CardHeader className="flex flex-row items-center justify-between border-b pb-4">
+            <CardHeader className="flex flex-col gap-3 border-b px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                 <h2 className="text-lg font-semibold">{t("leavePolicy1.leave_policy_details")}</h2>
                 <Button
                     type="button"
                     variant="outline"
                     size="sm"
                     onClick={() => navigateTo("leave-policy/list")}
+                    className="w-full sm:w-auto"
                 >
                     <ArrowLeft className="h-4 w-4 mr-1" />
                     {t("general_module.back")}
                 </Button>
             </CardHeader>
-            <CardContent>
-                <div className="grid gap-6">
-                    <div className="bg-card rounded-2xl shadow-lg border border-border overflow-hidden">
+            <CardContent className="p-4 xl:p-6 pt-0 xl:pt-0">
+                <div className="dialog-body">
+                    <div className="space-y-4 px-6 py-4">
+                        <div className="bg-background p-6 rounded-xl">
+                            <div className="w-full">
+                                <div className="bg-card rounded-2xl shadow-lg border border-border">
                         <div className="bg-muted/30 border-b border-border px-6 py-4">
                             <h2 className="text-xl font-semibold text-foreground flex items-center gap-2 min-w-0">
                                 <FileText className="w-5 h-5 shrink-0" />
@@ -1076,8 +1080,8 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
                                 />
                             </h2>
                         </div>
-                        <div className="p-6">
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div className="p-4 sm:p-6">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-4 sm:gap-6">
                                 <FormField
                                     icon={FileText}
                                     label={t("leavePolicy1.policy_name")}
@@ -1136,83 +1140,92 @@ const ViewLeavePolicy = ({ t, lng }: { t: (key: string) => string; lng: string }
                                 />
                             </div>
                         </div>
-                    </div>
-
-                    <div>
-                        <h3 className="text-lg font-semibold mb-4">
-                            {t("leavePolicy1.leave_types_in_policy")}
-                        </h3>
-                        <DataTable
-                            tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
-                            columns={columns}
-                            data={filteredLeaveTypes}
-                            totalCount={filteredLeaveTypes.length}
-                            currentPage={1}
-                            limit={filteredLeaveTypes.length || 10}
-                            totalPages={1}
-                            onPageChange={() => {}}
-                            handleLimitChange={() => {}}
-                            showCheckbox={false}
-                            showPagination={false}
-                            isLoading={false}
-                            loadingComponent={<Loading />}
-                            headerDatePicker={
-                                <div className="flex flex-col gap-3 w-fit">
-                                    <SearchInput
-                                        placeholder={t("common.search")}
-                                        value={searchInputValue}
-                                        onChange={setSearchInputValue}
-                                        onSearch={submitSearch}
-                                        onClear={handleClearSearch}
-                                        className="w-[260px]"
-                                    />
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        <Select
-                                            value={statusFilter}
-                                            onValueChange={(value) => setStatusFilter(value.trim())}
-                                        >
-                                            <SelectTrigger className="input-class text-muted h-10 w-[180px]">
-                                                <SelectValue placeholder={t("common.select_status")} />
-                                            </SelectTrigger>
-                                            <SelectContent className="z-50">
-                                                <SelectGroup>
-                                                    <SelectItem value=" ">{t("common.all")}</SelectItem>
-                                                    <SelectItem value="1">{t("leavePolicy1.active")}</SelectItem>
-                                                    <SelectItem value="0">{t("leavePolicy1.inactive")}</SelectItem>
-                                                </SelectGroup>
-                                            </SelectContent>
-                                        </Select>
-                                        <Select
-                                            value={leaveTypeFilter}
-                                            onValueChange={(value) => setLeaveTypeFilter(value.trim())}
-                                        >
-                                            <SelectTrigger className="input-class text-muted h-10 w-[180px]">
-                                                <SelectValue placeholder={t("leavePolicy1.paid_type_label")} />
-                                            </SelectTrigger>
-                                            <SelectContent className="z-50">
-                                                <SelectGroup>
-                                                    <SelectItem value=" ">{t("common.all")}</SelectItem>
-                                                    <SelectItem value="1">{t("leavePolicy1.paid")}</SelectItem>
-                                                    <SelectItem value="0">{t("leavePolicy1.unpaid")}</SelectItem>
-                                                </SelectGroup>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
                                 </div>
-                            }
-                            headerActions={
-                                canEditLeaveType ? (
-                                    <Button
-                                        type="button"
-                                        onClick={handleOpenAddModal}
-                                        className="shrink-0"
-                                    >
-                                        <Plus className="h-4 w-4 mr-1" />
-                                        {t("leavePolicy1.add_leave_type")}
-                                    </Button>
-                                ) : null
-                            }
-                        />
+
+                                <div>
+                                    <h3 className="text-lg font-semibold mt-6 mb-4">
+                                        {t("leavePolicy1.leave_types_in_policy")}
+                                    </h3>
+                        <div className="w-full overflow-x-auto rounded-lg">
+                            <div className="min-w-[700px] lg:min-w-[980px]">
+                                <DataTable
+                                    tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
+                                    columns={columns}
+                                    data={filteredLeaveTypes}
+                                    totalCount={filteredLeaveTypes.length}
+                                    currentPage={1}
+                                    limit={filteredLeaveTypes.length || 10}
+                                    totalPages={1}
+                                    onPageChange={() => {}}
+                                    handleLimitChange={() => {}}
+                                    showCheckbox={false}
+                                    showPagination={false}
+                                    isLoading={false}
+                                    loadingComponent={<Loading />}
+                                    headerDatePicker={
+                                        <div className="flex flex-col gap-3 w-full sm:w-fit">
+                                            <SearchInput
+                                                placeholder={t("common.search")}
+                                                value={searchInputValue}
+                                                onChange={setSearchInputValue}
+                                                onSearch={submitSearch}
+                                                onClear={handleClearSearch}
+                                                className="w-full sm:w-[260px]"
+                                            />
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <Select
+                                                    value={statusFilter}
+                                                    onValueChange={(value) => setStatusFilter(value.trim())}
+                                                >
+                                                    <SelectTrigger className="input-class text-muted h-10 w-full sm:w-[180px]">
+                                                        <SelectValue placeholder={t("common.select_status")} />
+                                                    </SelectTrigger>
+                                                    <SelectContent className="z-50">
+                                                        <SelectGroup>
+                                                            <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                                            <SelectItem value="1">{t("leavePolicy1.active")}</SelectItem>
+                                                            <SelectItem value="0">{t("leavePolicy1.inactive")}</SelectItem>
+                                                        </SelectGroup>
+                                                    </SelectContent>
+                                                </Select>
+                                                <Select
+                                                    value={leaveTypeFilter}
+                                                    onValueChange={(value) => setLeaveTypeFilter(value.trim())}
+                                                >
+                                                    <SelectTrigger className="input-class text-muted h-10 w-full sm:w-[180px]">
+                                                        <SelectValue placeholder={t("leavePolicy1.paid_type_label")} />
+                                                    </SelectTrigger>
+                                                    <SelectContent className="z-50">
+                                                        <SelectGroup>
+                                                            <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                                            <SelectItem value="1">{t("leavePolicy1.paid")}</SelectItem>
+                                                            <SelectItem value="0">{t("leavePolicy1.unpaid")}</SelectItem>
+                                                        </SelectGroup>
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
+                                        </div>
+                                    }
+                                    headerActions={
+                                        canEditLeaveType ? (
+                                            <Button
+                                                type="button"
+                                                onClick={handleOpenAddModal}
+                                                className="shrink-0"
+                                            >
+                                                <Plus className="h-4 w-4 sm:mr-2" />
+                                                <span className="hidden sm:inline">
+                                                    {t("leavePolicy1.add_leave_type")}
+                                                </span>
+                                            </Button>
+                                        ) : null
+                                    }
+                                />
+                            </div>
+                        </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </CardContent>

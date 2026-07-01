@@ -1,7 +1,7 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/search-input";
-import { Edit, Plus, EyeIcon, Trash2, ArrowLeft, KeyRound } from "lucide-react";
+import { Edit, Plus, EyeIcon, Trash2, ArrowLeft, KeyRound, Loader } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "react-query";
 import { getGuardList, getGuardTypeList, deleteGuardApi, updateGuardStatusApi } from "@/actions/authAction";
@@ -56,6 +56,7 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const [imagePreviewModal, setImagePreviewModal] = useState(false);
     const [imagePreviewLink, setImagePreviewLink] = useState<string>("");
     const [changePasswordModal, setChangePasswordModal] = useState(false);
+    const [isAddBtnLoading, setIsAddBtnLoading] = useState(false);
     const [selectedGuard, setSelectedGuard] = useState<{ id: string; name: string } | null>(null);
     const router = useRouter();
     const [editData, setEditData] = useState<Guard | null>(null);
@@ -253,6 +254,7 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     };
 
     const handleAddEmployee = async () => {
+        setIsAddBtnLoading(true);
         try {
             const [guardTypeRes, siteRes, leavePolicyRes] = await Promise.all([
                 getGuardTypeList({ page: 1, limit: 500, isPermission: true }),
@@ -307,6 +309,8 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
         } catch (error: unknown) {
             const message = error instanceof Error ? error.message : t("cms.something_went_wrong");
             Swal.fire(t("common.error"), message, "error");
+        } finally {
+            setIsAddBtnLoading(false);
         }
     };
 
@@ -709,9 +713,16 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                             onClick={handleAddEmployee}
                                             aria-label={t("guard_module.add_guard")}
                                             className="shrink-0"
+                                            disabled={isAddBtnLoading}
                                         >
-                                            <Plus className="h-4 w-4 sm:mr-2" />
-                                            <span className="hidden sm:inline">{t("guard_module.add_guard")}</span>
+                                            {isAddBtnLoading ? (
+                                                <Loader className="w-4 h-4 animate-spin" />
+                                            ) : (
+                                                <>
+                                                    <Plus className="h-4 w-4 sm:mr-2" />
+                                                    <span className="hidden sm:inline">{t("guard_module.add_guard")}</span>
+                                                </>
+                                            )}
                                         </Button>
                                     </TooltipTrigger>
                                     <TooltipContent className="sm:hidden">

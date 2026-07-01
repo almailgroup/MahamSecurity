@@ -1814,7 +1814,7 @@
     "clear_filters": "साफ़ करें",
     "guard_availability_empty": "कोई कर्मचारी उपलब्धता मानदंड से मेल नहीं खाता।",
     "guard_availability_error": "कर्मचारी उपलब्धता लोड नहीं हो सकी।",
-    "expiring_soon_section": "गार्ड कब फ्री होगा",
+    "expiring_soon_section": "शेड्यूल जल्द समाप्त हो रहा है",
     "free_guards_section": "उपलब्ध कर्मचारी"
   },
   "common": {

@@ -2,7 +2,7 @@ import { z, ZodSchema } from "zod";
 import { CompanyLeavePaidType, CompanyLeaveYearType, normalizeCompanyLeaveYearType } from "@/components/common/company-leave-policy/companyLeavePolicyEnums";
 import {
     LEAVE_ALPHABETIC_NAME_MAX_LENGTH,
-    LEAVE_ALPHABETIC_NAME_REGEX,
+    LEAVE_ALPHANUMERIC_NAME_REGEX as LEAVE_ALPHABETIC_NAME_REGEX,
     LEAVE_CARRY_FORWARD_MAX,
 } from "@/utils/leavePolicyUtils";
 

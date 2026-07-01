@@ -2,15 +2,21 @@ import { CompanyLeavePaidType } from "@/components/common/company-leave-policy/c
 
 export const LEAVE_ALPHABETIC_NAME_MAX_LENGTH = 50;
 
-export const LEAVE_ALPHABETIC_NAME_REGEX = /^[A-Za-z]+(?: [A-Za-z]+)*$/;
+export const LEAVE_ALPHANUMERIC_NAME_REGEX = /^[A-Za-z0-9]+(?: [A-Za-z0-9]+)*$/;
 
-/** Allows A–Z/a–z and single spaces between words; blocks digits/special chars and max length. */
+/**
+ * Allows A–Z/a–z/0-9 and single spaces between words; blocks other special chars and enforces max length.
+ */
 export const sanitizeLeaveAlphabeticNameInput = (value: string): string => {
     let sanitized = "";
     let previousWasSpace = false;
 
     for (const char of value) {
-        if ((char >= "A" && char <= "Z") || (char >= "a" && char <= "z")) {
+        if (
+            (char >= "A" && char <= "Z") ||
+            (char >= "a" && char <= "z") ||
+            (char >= "0" && char <= "9")
+        ) {
             sanitized += char;
             previousWasSpace = false;
         } else if (char === " " && sanitized.length > 0 && !previousWasSpace) {
