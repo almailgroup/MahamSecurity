@@ -76,7 +76,8 @@
     "generate_qr": "Generate QR Code",
     "generating": "Generating...",
     "no_qr_yet": "No QR Code Generated",
-    "no_qr_description": "This site was created before the QR attendance feature. Click the button above to generate a QR code."
+    "no_qr_description": "This site was created before the QR attendance feature. Click the button above to generate a QR code.",
+    "download_qr": "Download QR Code"
   },
   "email_setting": {
     "senderName_required": "Sender name is required.",
