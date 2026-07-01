@@ -39,7 +39,7 @@ const visitorRoutesArray: RouteProps[] = [
     },
     {
         method: "delete",
-        path: "/delete-visitor",
+        path: "/delete-visitor/:id",
         handler: visitorController.deleteVisitor,
         middleware: [
             JwtAuth([UserType.GUARD, UserType.SUPERVISOR, UserType.COMPANY, UserType.SITES]),

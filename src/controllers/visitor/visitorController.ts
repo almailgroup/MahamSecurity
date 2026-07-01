@@ -369,14 +369,17 @@ export const updateVisitor = async (req: Request, res: Response) => {
 
 export const deleteVisitor = async (req: Request, res: Response) => {
   try {
-    const visitorId = req.query.visitorId as string;
+    const rawId = req.params.id;
+    const visitorId = Array.isArray(rawId) ? rawId[0] : rawId;
+
+    if (!visitorId || !mongoose.Types.ObjectId.isValid(visitorId)) {
+      return throwError("validation.visitor_id_invalid", StatusCodes.UNPROCESSABLE_ENTITY);
+    }
+
     const visitor = await Visitor.findOne({ _id: visitorId }).populate("guard", "companyId");
     const userType = (req.user as UserPayload).userType;
     const userId = (req.user as UserPayload)._id;
     const companyId: any = await getCompanyId(req);
-    if (!mongoose.Types.ObjectId.isValid(visitorId)) {
-      return throwError("validation.visitor_id_invalid", StatusCodes.UNPROCESSABLE_ENTITY);
-    }
     if (!visitor) {
       return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
     }
