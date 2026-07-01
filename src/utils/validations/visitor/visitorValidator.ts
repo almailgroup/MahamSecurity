@@ -15,27 +15,37 @@ const preprocessBooleanOptional = (val: unknown) => {
   return val;
 };
 
-const visitorDocumentObjectSchema = (req: Request) =>
-  z.object({
-    fileUrl: z.preprocess(
-      preprocessEmptyToUndefined,
-      z
-        .string({
-          required_error: req.t("attendance.Check_in_image_required"),
-        })
-        .min(1, req.t("attendance.Check_in_image_required"))
-    ),
-    fileType: z.string().optional(),
-    fileSize: z.number().optional(),
-    name: z.string().optional(),
-    thumbnail: z.string().optional().nullable(),
-  });
+const visitorDocumentObjectSchema = (req: Request, requiredError?: string) =>
+  z.object(
+    {
+      fileUrl: z.preprocess(
+        preprocessEmptyToUndefined,
+        z
+          .string({
+            required_error: req.t("attendance.Check_in_image_required"),
+          })
+          .min(1, req.t("attendance.Check_in_image_required"))
+      ),
+      fileType: z.string().optional(),
+      fileSize: z.number().optional(),
+      name: z.string().optional(),
+      thumbnail: z.string().optional().nullable(),
+    },
+    requiredError ? { required_error: requiredError } : undefined
+  );
 
-const visitorDocumentUpdateSchema = (req: Request) =>
-  z.union([
-    z.string().min(1, req.t("attendance.Check_in_image_required")),
-    visitorDocumentObjectSchema(req),
-  ]);
+const visitorDocumentUpdateSchema = (req: Request, requiredError?: string) =>
+  z.union(
+    [
+      z.string().min(1, req.t("attendance.Check_in_image_required")),
+      visitorDocumentObjectSchema(req, requiredError),
+    ],
+    requiredError
+      ? {
+          errorMap: () => ({ message: requiredError }),
+        }
+      : undefined
+  );
 
 const vehicleItemSchema = (req: Request) =>
   z.object({
@@ -91,10 +101,8 @@ const validateVehiclesWhenRequired = (
   ctx: z.RefinementCtx,
   requireVehicles: boolean
 ) => {
-  const hasVehicle = data.hasVehicle !== false;
-
-  if (!hasVehicle) {
-    return;
+  if (data.hasVehicle !== true) {
+    return; // vehicles irrelevant when hasVehicle is false
   }
 
   if (requireVehicles && (!Array.isArray(data.vehicles) || data.vehicles.length === 0)) {
@@ -158,6 +166,16 @@ export const visitorValidator = (req: Request) =>
           });
         }
       }),
+      civilId: z.preprocess(
+        preprocessEmptyToUndefined,
+        z
+          .string({
+            required_error: req.t("validation.civil_id_required"),
+          })
+          .min(8, req.t("validation.civil_id_min", { count: 8 }))
+          .max(20, req.t("validation.civil_id_max", { count: 20 }))
+          .regex(/^[A-Za-z0-9]+$/, req.t("validation.civil_id_format"))
+      ),
       email: z.preprocess(
         preprocessEmptyToUndefined,
         z.string().trim().email(req.t("validation.invalid_email")).optional()
@@ -182,9 +200,12 @@ export const visitorValidator = (req: Request) =>
       ),
       civilIdImage: z.preprocess(
         (val) => (val === "" || val === null ? undefined : val),
-        visitorDocumentObjectSchema(req)
+        visitorDocumentObjectSchema(req, req.t("validation.civil_id_image_required"))
       ),
-      hasVehicle: z.preprocess(preprocessBooleanOptional, z.boolean().optional()),
+      hasVehicle: z.preprocess(
+        preprocessBooleanOptional,
+        z.boolean({ required_error: req.t("validation.hasVehicle_required") })
+      ),
       vehicles: z.preprocess(
         (val) => (val === "" || val === null || val === undefined ? undefined : val),
         z.array(vehicleItemSchema(req)).optional()
@@ -197,15 +218,6 @@ export const visitorValidator = (req: Request) =>
           })
           .min(2, req.t("validation.notes_min"))
           .max(255, req.t("validation.notes_max"))
-      ),
-      civilId: z.preprocess(
-        preprocessEmptyToUndefined,
-        z
-          .string()
-          .min(8, req.t("validation.civil_id_min", { count: 8 }))
-          .max(20, req.t("validation.civil_id_max", { count: 20 }))
-          .regex(/^[A-Za-z0-9]+$/, req.t("validation.civil_id_format"))
-          .optional()
       ),
       passportNumber: z.preprocess(
         preprocessEmptyToUndefined,
@@ -239,6 +251,16 @@ export const visitorUpdateValidator = (req: Request) =>
         z.string({
           required_error: req.t("validation.mobile_required"),
         })
+      ),
+      civilId: z.preprocess(
+        preprocessEmptyToUndefined,
+        z
+          .string({
+            required_error: req.t("validation.civil_id_required"),
+          })
+          .min(8, req.t("validation.civil_id_min", { count: 8 }))
+          .max(20, req.t("validation.civil_id_max", { count: 20 }))
+          .regex(/^[A-Za-z0-9]+$/, req.t("validation.civil_id_format"))
       ),
       email: z.preprocess(
         preprocessEmptyToUndefined,
@@ -275,9 +297,12 @@ export const visitorUpdateValidator = (req: Request) =>
       ),
       civilIdImage: z.preprocess(
         preprocessEmptyToUndefined,
-        visitorDocumentUpdateSchema(req).optional()
+        visitorDocumentUpdateSchema(req, req.t("validation.civil_id_image_required")).optional()
       ),
-      hasVehicle: z.preprocess(preprocessBooleanOptional, z.boolean().optional()),
+      hasVehicle: z.preprocess(
+        preprocessBooleanOptional,
+        z.boolean({ required_error: req.t("validation.hasVehicle_required") })
+      ),
       vehicles: z.preprocess(
         (val) => (val === "" || val === null || val === undefined ? undefined : val),
         z.array(vehicleUpdateItemSchema(req)).optional()
@@ -291,15 +316,6 @@ export const visitorUpdateValidator = (req: Request) =>
           .min(2, req.t("validation.notes_min"))
           .max(255, req.t("validation.notes_max"))
       ),
-      civilId: z.preprocess(
-        preprocessEmptyToUndefined,
-        z
-          .string()
-          .min(8, req.t("validation.civil_id_min", { count: 8 }))
-          .max(20, req.t("validation.civil_id_max", { count: 20 }))
-          .regex(/^[A-Za-z0-9]+$/, req.t("validation.civil_id_format"))
-          .optional()
-      ),
       passportNumber: z.preprocess(
         preprocessEmptyToUndefined,
         z
@@ -311,10 +327,6 @@ export const visitorUpdateValidator = (req: Request) =>
       ),
     })
     .superRefine((data, ctx) => {
-      if (data.hasVehicle === undefined || data.hasVehicle === false) {
-        return;
-      }
-
       validateVehiclesWhenRequired(req, data, ctx, true);
     });
 
