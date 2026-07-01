@@ -113,6 +113,7 @@ export const addCompanyIncidentResponse = async (req: Request, res: Response) =>
                     "companyResponse.0.action": action,
                     "companyResponse.0.response": response.trim(),
                     "companyResponse.0.document": document || [],
+                    companyStatus: action,
                 },
             },
             { new: true }
@@ -189,6 +190,7 @@ export const updateCompanyIncidentResponse = async (req: Request, res: Response)
                         document: document || [],
                     },
                 },
+                $set: { companyStatus: action },
             },
             { new: true }
         );
@@ -252,6 +254,7 @@ export const addSiteIncidentResponse = async (req: Request, res: Response) => {
                     "siteResponse.0.action": action,
                     "siteResponse.0.response": response.trim(),
                     "siteResponse.0.document": document || [],
+                    siteStatus: action,
                 },
             },
             { new: true }
@@ -328,6 +331,7 @@ export const updateSiteIncidentResponse = async (req: Request, res: Response) =>
                         document: document || [],
                     },
                 },
+                $set: { siteStatus: action },
             },
             { new: true }
         );
@@ -792,17 +796,12 @@ export const listIncidentReports = async (req: Request, res: Response) => {
             const companyEntries = [...(item.companyResponse || [])].reverse();
             const siteEntries = [...(item.siteResponse || [])].reverse();
 
-            const lastCompany = companyEntries[0];
-            const lastSite = siteEntries[0];
-
             return {
                 ...item,
                 companyResponse: companyEntries,
                 siteResponse: siteEntries,
-                status:
-                    userType === UserType.COMPANY
-                        ? lastCompany?.action || "pending"
-                        : lastSite?.action || "pending",
+                siteStatus:    item.siteStatus    || "pending",
+                companyStatus: item.companyStatus || "pending",
             };
         });
 
