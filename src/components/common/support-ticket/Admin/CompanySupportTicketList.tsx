@@ -174,7 +174,7 @@ const CompanySupportTicket = ({ t, lng }: { t: (key: string) => string; lng: str
                     return (
                         <TooltipProvider>
                             <div className="flex items-center gap-2">
-                                {canShowSupportTicketChat(row.original) && (
+                                {/* {canShowSupportTicketChat(row.original) && ( */}
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <Button
@@ -189,7 +189,7 @@ const CompanySupportTicket = ({ t, lng }: { t: (key: string) => string; lng: str
                                         <p>{t("general_module.message")}</p>
                                     </TooltipContent>
                                 </Tooltip>
-                                )}
+                                {/* )} */}
                             </div>
                         </TooltipProvider>
                     );
