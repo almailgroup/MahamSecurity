@@ -2,8 +2,6 @@
 import { FC } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { UserCircle, MapPin, AlertTriangle, Calendar, Building2 } from "lucide-react";
 import { EmployeeActivationRequestPayload } from "@/actions/employeeActivationRequestAction";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { UserType } from "@/actions/clientCommon";
@@ -32,10 +30,8 @@ const EmployeeActivationViewModal: FC<Props> = ({ open, close, viewData, t }) =>
 
     const rejectReason = (() => {
         if (!viewData) return null;
-
-        const value = viewData.accountDeleteReason  || "";
+        const value = viewData.accountDeleteReason || "";
         if (!value.trim()) return null;
-
         return {
             label: t("employee_activation_request.reject_reason"),
             value,
@@ -46,8 +42,7 @@ const EmployeeActivationViewModal: FC<Props> = ({ open, close, viewData, t }) =>
         <Dialog open={open} onOpenChange={(v) => { if (!v) close(); }}>
             <DialogContent className="max-w-lg rounded-xl shadow-2xl border border-border bg-background">
                 <DialogHeader className="border-b border-border pb-4">
-                    <DialogTitle className="text-lg font-bold flex items-center gap-2 text-foreground">
-                        <UserCircle className="w-5 h-5 text-primary" />
+                    <DialogTitle className="text-lg font-bold text-foreground">
                         {t("employee_activation_request.request_details")}
                     </DialogTitle>
                 </DialogHeader>
@@ -58,8 +53,7 @@ const EmployeeActivationViewModal: FC<Props> = ({ open, close, viewData, t }) =>
                     <div className="bg-card/50 rounded-xl p-4 border border-border/80 space-y-3">
                         <div className="grid grid-cols-2 gap-3 text-sm">
                             <div>
-                                <span className="flex items-center gap-1 text-xs text-muted-foreground mb-1">
-                                    <UserCircle className="w-3 h-3" />
+                                <span className="text-xs text-muted-foreground mb-1 block">
                                     {t("employee_activation_request.employee_name")}
                                 </span>
                                 <span className="font-semibold text-foreground">
@@ -67,8 +61,7 @@ const EmployeeActivationViewModal: FC<Props> = ({ open, close, viewData, t }) =>
                                 </span>
                             </div>
                             <div>
-                                <span className="flex items-center gap-1 text-xs text-muted-foreground mb-1">
-                                    <MapPin className="w-3 h-3" />
+                                <span className="text-xs text-muted-foreground mb-1 block">
                                     {t("general_module.site")}
                                 </span>
                                 <span className="font-semibold text-foreground">
@@ -78,12 +71,11 @@ const EmployeeActivationViewModal: FC<Props> = ({ open, close, viewData, t }) =>
                         </div>
                     </div>
 
-                    {/* Status grid — site status always shown, company status always shown (read-only for site) */}
+                    {/* Status grid */}
                     <div className="grid grid-cols-2 gap-3">
                         {/* Site status */}
                         <div className="bg-card/50 rounded-lg p-3 border border-border/60 space-y-1">
-                            <span className="flex items-center gap-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                                <MapPin className="w-3 h-3" />
+                            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
                                 {t("employee_activation_request.site_status")}
                             </span>
                             <Badge variant={statusVariant(viewData?.siteStatus ?? 1)}>
@@ -91,10 +83,9 @@ const EmployeeActivationViewModal: FC<Props> = ({ open, close, viewData, t }) =>
                             </Badge>
                         </div>
 
-                        {/* Company status — shown to everyone (read-only info for site user) */}
+                        {/* Company status */}
                         <div className="bg-card/50 rounded-lg p-3 border border-border/60 space-y-1">
-                            <span className="flex items-center gap-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                                <Building2 className="w-3 h-3" />
+                            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
                                 {t("employee_activation_request.company_status")}
                             </span>
                             <Badge variant={statusVariant(viewData?.companyStatus ?? 1)}>
@@ -105,8 +96,7 @@ const EmployeeActivationViewModal: FC<Props> = ({ open, close, viewData, t }) =>
 
                     {/* Request date */}
                     {viewData?.createdAt && (
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <Calendar className="w-4 h-4" />
+                        <div className="text-sm text-muted-foreground">
                             <span>
                                 {t("employee_activation_request.requested_on")}:{" "}
                                 <span className="font-medium text-foreground">
@@ -117,27 +107,16 @@ const EmployeeActivationViewModal: FC<Props> = ({ open, close, viewData, t }) =>
                     )}
 
                     {rejectReason && (
-                        <div className="bg-rose-50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-800/40 rounded-xl p-4 flex gap-3 items-start">
-                            <AlertTriangle className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" />
-                            <div>
-                                <h4 className="text-sm font-bold text-rose-800 dark:text-rose-400">
-                                    {rejectReason.label}
-                                </h4>
-                                <p className="text-sm text-rose-700 dark:text-rose-300/95 mt-1 break-all">
-                                    {rejectReason.value}
-                                </p>
-                            </div>
+                        <div className="bg-rose-50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-800/40 rounded-xl p-4">
+                            <h4 className="text-sm font-bold text-rose-800 dark:text-rose-400">
+                                {rejectReason.label}
+                            </h4>
+                            <p className="text-sm text-rose-700 dark:text-rose-300/95 mt-1 break-all">
+                                {rejectReason.value}
+                            </p>
                         </div>
                     )}
                 </div>
-
-                {/* <div className="px-6 pb-6 pt-0">
-                    <div className="border-t border-border pt-4 flex justify-end">
-                        <Button variant= "outline" size="sm" onClick={close} className="px-6">
-                            {t("common.close")}
-                        </Button>
-                    </div>
-                </div> */}
             </DialogContent>
         </Dialog>
     );
