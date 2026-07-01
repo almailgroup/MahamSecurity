@@ -20,6 +20,7 @@ const preprocessNonNegativeInteger = (val: unknown, defaultValue = 0) => {
 };
 
 const ALPHABETIC_NAME_REGEX = /^[A-Za-z]+(?: [A-Za-z]+)*$/;
+const ALPHANUMERIC_NAME_REGEX = /^[A-Za-z0-9]+(?: [A-Za-z0-9]+)*$/;
 
 const buildAlphabeticNameField = (
     req: Request,
@@ -207,11 +208,16 @@ const buildLeaveTypeFieldsSchema = (req: Request) =>
 export const companyLeavePolicyValidator = (req: Request) =>
     z
         .object({
-            policyName: buildAlphabeticNameField(req, {
-                requiredKey: "leavePolicy1.policy_name_required",
-                minLength: 2,
-                minKey: "leavePolicy1.policy_name_min",
-            }),
+            policyName: z.preprocess(
+                preprocessTrimmedString,
+                z
+                    .string({
+                        required_error: req.t("leavePolicy1.policy_name_required"),
+                    })
+                    .min(2, req.t("leavePolicy1.policy_name_min"))
+                    .max(50, req.t("leavePolicy1.name_max_length"))
+                    .regex(ALPHANUMERIC_NAME_REGEX, req.t("leavePolicy1.name_alpha_only"))
+            ),
             leaveYearType: z.preprocess(
                 (val) => normalizeCompanyLeaveYearType(val),
                 z.nativeEnum(CompanyLeaveYearType, {
