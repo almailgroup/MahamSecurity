@@ -22,6 +22,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { sanitizePenaltyAmountInput, isPenaltyAmountFormatValid, isPenaltyAmountWithinRange } from "@/helpers/penaltyAmountInputHelper";
 import { attendanceDayHasPendingManualEntry } from "@/helpers/attendanceManualApprovalHelper";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { cn } from "@/lib/utils";
 import { handleApiError } from "@/lib/validation";
 import { convertToEnglishNumerals } from "@/utils/numeralUtils";
@@ -96,8 +97,15 @@ const ManualEntryCreateModal: FC<Props> = ({ open, close, editData, companyTimez
     const hasAppliedManualEntry = editData?.hasManualEntryAction === true;
     const hideManualEntryActions = !isSiteUser && hasPendingManualEntry;
 
+    const resolvedTimezone = companyTimezone || moment.tz.guess();
+
+    const scheduleDayYmd = useMemo(() => {
+        if (!editData?.date) return "";
+        return formatDateInTimezone(editData.date, resolvedTimezone, "YYYY-MM-DD");
+    }, [editData?.date, resolvedTimezone]);
+
     const shiftContextQueryKey = useMemo(() => {
-        if (!editData?.guard?._id || !editData?.schedule?._id || !editData?.date) {
+        if (!editData?.guard?._id || !editData?.schedule?._id || !scheduleDayYmd) {
             return null;
         }
 
@@ -105,21 +113,21 @@ const ManualEntryCreateModal: FC<Props> = ({ open, close, editData, companyTimez
             "manual-entry-shift-context",
             editData.guard._id,
             editData.schedule._id,
-            moment(editData.date).format("YYYY-MM-DD"),
+            scheduleDayYmd,
         ] as const;
-    }, [editData]);
+    }, [editData, scheduleDayYmd]);
 
     const { data: shiftContext, isLoading: isShiftContextLoading } = useQuery(
         shiftContextQueryKey ?? ["manual-entry-shift-context", "idle"],
         async () => {
-            if (!shiftContextQueryKey || !editData?.guard?._id || !editData?.schedule?._id || !editData?.date) {
+            if (!shiftContextQueryKey || !editData?.guard?._id || !editData?.schedule?._id || !scheduleDayYmd) {
                 return null;
             }
 
             const response = await manualEntryShiftContext({
                 guardId: editData.guard._id,
                 schedulingId: editData.schedule._id,
-                date: convertToEnglishNumerals(moment(editData.date).format("YYYY-MM-DD"), lng),
+                date: convertToEnglishNumerals(scheduleDayYmd, lng),
             });
 
             if (response?.status === 2) {
@@ -179,7 +187,7 @@ const ManualEntryCreateModal: FC<Props> = ({ open, close, editData, companyTimez
     useHeadlessDialogEscapeClose(open, handleClose);
 
     const handleSubmit = async () => {
-        if (!editData?.guard?._id || !editData?.schedule?._id || !editData?.date) return;
+        if (!editData?.guard?._id || !editData?.schedule?._id || !scheduleDayYmd) return;
 
         if (!isSiteUser && hasPendingManualEntry && hasActionSelected) {
             setErrors({
@@ -229,7 +237,7 @@ const ManualEntryCreateModal: FC<Props> = ({ open, close, editData, companyTimez
                 const timesPayload: CreateManualAttendanceTimesPayload = {
                     guardId: editData.guard._id,
                     schedulingId: editData.schedule._id,
-                    date: convertToEnglishNumerals(moment(editData.date).format("YYYY-MM-DD"), lng),
+                    date: convertToEnglishNumerals(scheduleDayYmd, lng),
                     checkInTime: checkInTime.trim(),
                     checkOutTime: checkOutTime.trim(),
                 };
@@ -253,7 +261,7 @@ const ManualEntryCreateModal: FC<Props> = ({ open, close, editData, companyTimez
             const payload: CreateManualEntryPayload = {
                 guardId: editData.guard._id,
                 schedulingId: editData.schedule._id,
-                date: convertToEnglishNumerals(moment(editData.date).format("YYYY-MM-DD"), lng),
+                date: convertToEnglishNumerals(scheduleDayYmd, lng),
                 actionType,
                 reason: reason.trim(),
             };
@@ -345,7 +353,7 @@ const ManualEntryCreateModal: FC<Props> = ({ open, close, editData, companyTimez
                             <Input
                                 value={
                                     editData?.date
-                                        ? moment(editData.date).format("DD/MM/YYYY")
+                                        ? formatDateInTimezone(editData.date, resolvedTimezone, "DD/MM/YYYY")
                                         : "-"
                                 }
                                 readOnly

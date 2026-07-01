@@ -67,7 +67,10 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const companyId: any = searchParams.get("id");
     const { permissions } = permissionProvider();
 
-    const [statusFilter, setStatusFilter] = useState("");
+    const isActiveFromUrl = searchParams?.get("isActive")?.trim();
+    const [statusFilter, setStatusFilter] = useState(
+      isActiveFromUrl === "1" || isActiveFromUrl === "2" ? isActiveFromUrl : ""
+    );
     const [guardTypeFilter, setGuardTypeFilter] = useState("");
     const [siteFilter, setSiteFilter] = useState("");
 

@@ -32,6 +32,9 @@ export const canShowComplainReplyButton = (
     if (!complain) return false;
     if (complain.status === ComplainStatus.RESOLVED) return false;
 
+    const reviewStatus = complain.reviewStatus ?? ComplainReviewStatus.PENDING_REVIEW;
+    if (reviewStatus === ComplainReviewStatus.PENDING_REVIEW) return false;
+
     if (userType === UserType.COMPANY) {
         return canCompanyReplyToComplain(complain);
     }

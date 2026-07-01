@@ -63,7 +63,7 @@ const SupportTicketHistoryModal: FC<Props> = ({ open, close, ticketId, ticketSub
         async () => {
             const response = await fetchEscalationHistory(ticketId);
             if (response?.status == 2) {
-                throw new Error(response?.error?.error || "Failed to load ticket history");
+                throw new Error(response?.error?.error || t("ticket.history_load_failed"));
             }
             return response?.data;
         },

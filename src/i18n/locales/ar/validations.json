@@ -76,7 +76,8 @@
     "generate_qr": "إنشاء رمز QR",
     "generating": "جارٍ الإنشاء...",
     "no_qr_yet": "لم يتم إنشاء رمز QR",
-    "no_qr_description": "تم إنشاء هذا الموقع قبل ميزة حضور QR. انقر على الزر أعلاه لإنشاء رمز QR."
+    "no_qr_description": "تم إنشاء هذا الموقع قبل ميزة حضور QR. انقر على الزر أعلاه لإنشاء رمز QR.",
+    "download_qr": "تنزيل رمز QR"
   },
   "email_setting": {
     "senderName_required": "اسم المرسل مطلوب",

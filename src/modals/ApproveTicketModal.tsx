@@ -107,11 +107,12 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
     );
 
     const roles = useMemo(() => (rolesResponse ?? []) as RoleOption[], [rolesResponse]);
+    const rolesLoaded = rolesResponse !== undefined;
+    const isInitialLoading = isLoadingTicket || (open && !rolesLoaded);
 
     const isSiteAssignment = isGuardTicket && Number(assignType) === ASSIGN_TYPE_SITE;
     const needsRole = isSiteTicket || (isGuardTicket && Number(assignType) === ASSIGN_TYPE_ROLE);
     const needsRoleUsers = open && !!assignToRoleId && !isSiteAssignment;
-    const rolesLoaded = rolesResponse !== undefined;
 
     const selectedRoleId = assignToRoleId || resolveDefaultRoleId(activeTicket, roles);
     const selectedRole = roles.find((role) => role._id === selectedRoleId);
@@ -259,7 +260,9 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
 
     const hasNoUsersForRole = !!(
         needsRole &&
+        rolesLoaded &&
         selectedRoleId &&
+        roleUsersResponse !== undefined &&
         roleUsers.length === 0 &&
         !isFetchingUsers &&
         !isSelectedRoleInvalid
@@ -275,11 +278,7 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
         }
 
         if (hasNoUsersForRole) {
-            toast.error(
-                t("ticket.no_users_for_role_warning") !== "ticket.no_users_for_role_warning"
-                    ? t("ticket.no_users_for_role_warning")
-                    : "No users found for this role. Please choose another role or add a user for this role."
-            );
+            toast.error(t("ticket.no_users_for_role_warning"));
             return;
         }
 
@@ -359,22 +358,10 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
     };
 
     const renderRoleSelect = () => {
-        const labelAssignToSpecificUsers =
-            t("ticket.assign_to_specific_users") !== "ticket.assign_to_specific_users"
-                ? t("ticket.assign_to_specific_users")
-                : "Assign to Specific Users";
-        const labelOptional =
-            t("common.optional") !== "common.optional" ? t("common.optional") : "Optional";
-        const labelLoading =
-            t("common.loading") !== "common.loading" ? t("common.loading") : "Loading...";
-        const placeholderSelectUsers =
-            t("ticket.select_specific_users_placeholder") !== "ticket.select_specific_users_placeholder"
-                ? t("ticket.select_specific_users_placeholder")
-                : "Select specific users...";
-        const labelMultiUserHint =
-            t("ticket.multi_user_assignment_hint") !== "ticket.multi_user_assignment_hint"
-                ? t("ticket.multi_user_assignment_hint")
-                : "Leave empty to assign to all users of this role.";
+        const labelAssignToSpecificUsers = t("ticket.assign_to_specific_users");
+        const labelOptional = t("common.optional");
+        const placeholderSelectUsers = t("ticket.select_specific_users_placeholder");
+        const labelMultiUserHint = t("ticket.multi_user_assignment_hint");
 
         return (
             <div className="space-y-4">
@@ -382,7 +369,9 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
                     <label className="block text-sm font-medium mb-2">
                         {t("ticket.assign_to_supervisor")} <span className="text-red-500">*</span>
                     </label>
-                    {roles.length > 0 ? (
+                    {!rolesLoaded ? (
+                        <Loader className="h-5 w-5 animate-spin text-muted-foreground" />
+                    ) : roles.length > 0 ? (
                         <>
                             <Select value={assignToRoleId} onValueChange={handleRoleChange}>
                                 <SelectTrigger>
@@ -394,12 +383,7 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
                                             <SelectItem key={role._id} value={role._id}>
                                                 {role.roleName}
                                                 {role.hasSupportPermission === false &&
-                                                    ` (${
-                                                        t("ticket.no_support_permission") !==
-                                                        "ticket.no_support_permission"
-                                                            ? t("ticket.no_support_permission")
-                                                            : "No support permission"
-                                                    })`}
+                                                    ` (${t("ticket.no_support_permission")})`}
                                             </SelectItem>
                                         ))}
                                     </SelectGroup>
@@ -407,18 +391,13 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
                             </Select>
                             {isSelectedRoleInvalid && (
                                 <p className="text-red-500 text-xs mt-1">
-                                    {t("ticket.role_no_support_permission_warning") !==
-                                    "ticket.role_no_support_permission_warning"
-                                        ? t("ticket.role_no_support_permission_warning")
-                                        : "This role does not have support ticket permissions."}
+                                    {t("ticket.role_no_support_permission_warning")}
                                 </p>
                             )}
                         </>
                     ) : (
                         <div className="p-3 border border-red-500/25 bg-red-500/10 text-red-600 dark:text-red-400 rounded-md text-xs">
-                            {t("ticket.no_roles_found") !== "ticket.no_roles_found"
-                                ? t("ticket.no_roles_found")
-                                : "No roles found. Please create a role in Role Settings first."}
+                            {t("ticket.no_roles_found")}
                         </div>
                     )}
                 </div>
@@ -427,14 +406,8 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
                         <label className="block text-sm font-medium mb-2">
                             {labelAssignToSpecificUsers} ({labelOptional})
                         </label>
-                        {isFetchingUsers ? (
-                            <>
-                                <p className="text-xs text-muted-foreground flex items-center gap-1">
-                                    <Loader className="w-3 h-3 animate-spin" />
-                                    {labelLoading}
-                                </p>
-                                <p className="text-[10px] text-muted-foreground mt-1">{labelMultiUserHint}</p>
-                            </>
+                        {isFetchingUsers || roleUsersResponse === undefined ? (
+                            <Loader className="h-5 w-5 animate-spin text-muted-foreground" />
                         ) : roleUsers.length > 0 ? (
                             <>
                                 <MultiSelect
@@ -447,9 +420,7 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
                             </>
                         ) : (
                             <div className="p-3 border border-red-500/25 bg-red-500/10 text-red-600 dark:text-red-400 rounded-md text-xs mt-1">
-                                {t("ticket.no_users_for_role_warning") !== "ticket.no_users_for_role_warning"
-                                    ? t("ticket.no_users_for_role_warning")
-                                    : "No users found for this role. Please choose another role or add a user for this role."}
+                                {t("ticket.no_users_for_role_warning")}
                             </div>
                         )}
                     </div>
@@ -469,13 +440,10 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
                 <div className="dialog-body">
                     <div className="flex flex-col">
                         <div className="px-6 pt-5 pb-4 space-y-4">
-                            {isLoadingTicket && (
-                                <p className="text-sm text-muted-foreground flex items-center gap-2">
-                                    <Loader className="w-4 h-4 animate-spin" />
-                                    {t("common.loading")}
-                                </p>
-                            )}
-
+                            {isInitialLoading ? (
+                                <Loader className="h-5 w-5 animate-spin text-muted-foreground" />
+                            ) : (
+                                <>
                             {isSiteTicket && (
                                 <>
                                     <p className="text-sm text-muted-foreground">
@@ -515,10 +483,7 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
                                                 {t("ticket.assign_to_site")}
                                             </label>
                                             {isLoadingDefaultSite ? (
-                                                <p className="text-sm text-muted-foreground flex items-center gap-2">
-                                                    <Loader className="w-4 h-4 animate-spin" />
-                                                    {t("common.loading")}
-                                                </p>
+                                                <Loader className="h-5 w-5 animate-spin text-muted-foreground" />
                                             ) : defaultSite?.name ? (
                                                 <div className="rounded-md border px-3 py-2 text-sm bg-muted/30">
                                                     {defaultSite.name}
@@ -548,6 +513,8 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
                                     className="resize-none"
                                 />
                             </div>
+                                </>
+                            )}
                         </div>
                         <DialogFooter>
                             <Button type="button" variant="outline" onClick={handleClose}>
@@ -559,7 +526,7 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
                                 disabled={
                                     isLoading ||
                                     isAssigning ||
-                                    isLoadingTicket ||
+                                    isInitialLoading ||
                                     hasNoUsersForRole ||
                                     isSelectedRoleInvalid
                                 }

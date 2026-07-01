@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
 import Error404Container from "@/components/Other/Error/Error404";
 import { getAttendanceApprovalDetail, AttendanceApprovalPayload } from "@/actions/attendanceApprovalAction";
-import { ArrowLeft, Clock, Mail, User } from "lucide-react";
+import { ArrowLeft, Mail, User } from "lucide-react";
 import Loading2 from "../loader2";
 import AttendanceApprovalExistingActionsPanel from "@/components/common/attendance-approval/AttendanceApprovalExistingActionsPanel";
 import AttendanceApprovalShiftDetailSections from "@/components/common/attendance-approval/AttendanceApprovalShiftDetailSections";
@@ -22,7 +22,7 @@ import { canCompanySideActOnAttendance } from "@/helpers/attendanceManualApprova
 import { UserType } from "@/actions/clientCommon";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { formatAttendanceCheckInOutDateTime, formatDateInTimezone } from "@/helpers/timezoneHelper";
-import { resolveApprovalRequestActionHistory } from "@/helpers/attendanceApprovalActionUiHelper";
+import { resolveApprovalRequestActionHistory, hasDisplayableActionHistory } from "@/helpers/attendanceApprovalActionUiHelper";
 import {
     canUserActOnApproval,
     getActorStatusLabel,
@@ -43,7 +43,6 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
     const [showError404, setShowError404] = useState(false);
     const [openModal, setOpenModal] = useState(false);
     const [openApproveModal, setOpenApproveModal] = useState(false);
-    const [editData, setEditData] = useState<AttendanceApprovalPayload | null>(null);
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
@@ -55,7 +54,7 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
         }
     }, [approvalId, router]);
 
-    const { data: approvalData, isFetching } = useQuery(
+    const { data: approvalData, isLoading } = useQuery(
         useMemo(() => ["attendance-approval-detail", approvalId], [approvalId]),
         async () => {
             const response = await getAttendanceApprovalDetail(approvalId!);
@@ -92,7 +91,7 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
 
     if (showError404) return <Error404Container />;
 
-    if (isFetching || !approvalData) {
+    if (isLoading || !approvalData) {
         return <Loading2 />;
     }
 
@@ -104,8 +103,10 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
         shiftActionHistoryByRequest,
         approvalData.requestActionHistory
     );
-    const hasHistory =
-        requestActionHistory.length > 0 || shiftActionHistoryByRequest.length > 0;
+    const hasHistory = hasDisplayableActionHistory(
+        requestActionHistory,
+        shiftActionHistoryByRequest
+    );
 
     const shiftDateLabel = approvalData.shiftContext?.shiftDate
         ? formatDateInTimezone(approvalData.shiftContext.shiftDate, companyTimezone)
@@ -131,10 +132,8 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
                                 <Button
                                     size="sm"
                                     variant="outline"
-                                    onClick={() => {
-                                        setEditData(approvalData);
-                                        setOpenModal(true);
-                                    }}
+                                    type="button"
+                                    onClick={() => setOpenModal(true)}
                                 >
                                     {t("general_module.rejected")}
                                 </Button>
@@ -208,12 +207,16 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
                         <TabsTrigger value="request">
                             {t("attendance.approval_details_tab_request")}
                         </TabsTrigger>
-                        <TabsTrigger value="shift-actions">
-                            {t("attendance.approval_details_tab_shift_actions")}
-                        </TabsTrigger>
-                        <TabsTrigger value="history">
-                            {t("attendance.approval_details_tab_history")}
-                        </TabsTrigger>
+                        {hasShiftActions && (
+                            <TabsTrigger value="shift-actions">
+                                {t("attendance.approval_details_tab_shift_actions")}
+                            </TabsTrigger>
+                        )}
+                        {hasHistory && (
+                            <TabsTrigger value="history">
+                                {t("attendance.approval_details_tab_history")}
+                            </TabsTrigger>
+                        )}
                     </TabsList>
 
                     <TabsContent value="request" className="mt-0 space-y-4">
@@ -298,8 +301,8 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
                         </div>
                     </TabsContent>
 
-                    <TabsContent value="shift-actions" className="mt-0">
-                        {hasShiftActions && approvalData.shiftContext ? (
+                    {hasShiftActions && approvalData.shiftContext && (
+                        <TabsContent value="shift-actions" className="mt-0">
                             <div className="rounded-xl border bg-card p-4 sm:p-6">
                                 <AttendanceApprovalExistingActionsPanel
                                     shiftContext={approvalData.shiftContext}
@@ -309,18 +312,11 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
                                     t={t}
                                 />
                             </div>
-                        ) : (
-                            <div className="rounded-xl border border-dashed bg-muted/10 px-6 py-12 text-center">
-                                <Clock className="mx-auto mb-3 size-8 text-muted-foreground/60" />
-                                <p className="text-sm text-muted-foreground">
-                                    {t("attendance.approval_details_no_shift_actions")}
-                                </p>
-                            </div>
-                        )}
-                    </TabsContent>
+                        </TabsContent>
+                    )}
 
-                    <TabsContent value="history" className="mt-0 space-y-4">
-                        {hasHistory ? (
+                    {hasHistory && (
+                        <TabsContent value="history" className="mt-0 space-y-4">
                             <div className="rounded-xl border bg-card p-4 sm:p-6">
                                 <AttendanceApprovalShiftDetailSections
                                     shiftContext={approvalData.shiftContext}
@@ -335,15 +331,8 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
                                     t={t}
                                 />
                             </div>
-                        ) : (
-                            <div className="rounded-xl border border-dashed bg-muted/10 px-6 py-12 text-center">
-                                <Clock className="mx-auto mb-3 size-8 text-muted-foreground/60" />
-                                <p className="text-sm text-muted-foreground">
-                                    {t("attendance.approval_details_no_history")}
-                                </p>
-                            </div>
-                        )}
-                    </TabsContent>
+                        </TabsContent>
+                    )}
                 </Tabs>
             </div>
 
@@ -358,14 +347,13 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
                     t={t}
                 />
             )}
-            {openModal && (
+            {openModal && approvalData && (
                 <AttendanceApprovalRejectModal
                     open={openModal}
                     close={() => {
                         setOpenModal(false);
-                        setEditData(null);
                     }}
-                    editData={editData}
+                    editData={approvalData}
                     companyTimezone={companyTimezone}
                     t={t}
                 />

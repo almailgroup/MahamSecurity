@@ -2451,6 +2451,7 @@ export const CreateTicketValidationSchema = (t: any, requireAssignTo = false) =>
    z.object({
       subject: z
          .string()
+         .trim()
          .min(5, { message: t("ticket.subject_min") })
          .max(100, { message: t("ticket.subject_max") })
          .regex(/^[a-zA-Z0-9 ]+$/, {
@@ -2459,14 +2460,15 @@ export const CreateTicketValidationSchema = (t: any, requireAssignTo = false) =>
          .refine((value) => /[a-zA-Z]/.test(value), {
             message: t("ticket.subject_must_include_letter"),
          })
-         .refine((value) => value.trim().length > 0, {
+         .refine((value) => value.length > 0, {
             message: t("ticket.subject_required"),
          }),
       message: z
          .string()
+         .trim()
          .min(5, { message: t("ticket.msg_min") })
          .max(500, { message: t("ticket.msg_max") })
-         .refine((value) => value.trim().length > 0, {
+         .refine((value) => value.length > 0, {
             message: t("ticket.msg_required"),
          }),
       assignToRoleId: requireAssignTo
@@ -2547,6 +2549,7 @@ export const ComplainValidationSchema = (t: any) =>
    z.object({
       subject: z
          .string()
+         .trim()
          .min(5, { message: t("ticket.subject_min") })
          .max(100, { message: t("ticket.subject_max") })
          .regex(/^[a-zA-Z0-9 ]+$/, {
@@ -2555,7 +2558,7 @@ export const ComplainValidationSchema = (t: any) =>
          .refine((value) => /[a-zA-Z]/.test(value), {
             message: t("ticket.subject_must_include_letter"),
          })
-         .refine((value) => value.trim().length > 0, {
+         .refine((value) => value.length > 0, {
             message: t("ticket.subject_required"),
          }),
       description: z
@@ -2880,6 +2883,13 @@ export const adminSettingValidationSchema = (t: any) =>
          })
          .min(5, { message: t("common_setting.complaintEscalationMinutes_min") })
          .max(10080, { message: t("common_setting.complaintEscalationMinutes_max") }),
+      leavePendingReminderIntervalMinutes: z
+         .number({
+            invalid_type_error: t("leaveSettings.reminderIntervalInvalid"),
+         })
+         .int()
+         .min(1, { message: t("leaveSettings.reminderIntervalInvalid") })
+         .max(10080, { message: t("common_setting.profileUpdateThreshold_max") }),
    }).refine(
       (data) => data.supportTicketReminderInterval < data.supportTicketEscalationInterval,
       {
@@ -2937,22 +2947,6 @@ export const EmployeeNoteValidationSchema = (t: any) =>
          .max(2000, { message: t("notes.description_max") })
          .refine((val) => val !== "", { message: t("notes.description_required") })
          .refine((val) => val === "" || val.length >= 5, { message: t("notes.description_min") }),
-   });
-
-export const FeedbackValidationSchema = (t: any) =>
-   z.object({
-      title: z
-         .string()
-         .trim()
-         .max(200, { message: t("feedback.title_max") })
-         .refine((val) => val !== "", { message: t("feedback.title_required") })
-         .refine((val) => val === "" || val.length >= 2, { message: t("feedback.title_min") }),
-      description: z
-         .string()
-         .trim()
-         .max(2000, { message: t("feedback.description_max") })
-         .refine((val) => val !== "", { message: t("feedback.description_required") })
-         .refine((val) => val === "" || val.length >= 5, { message: t("feedback.description_min") }),
    });
 
 export const employeeActivationRejectValidationSchema = (t: any) =>

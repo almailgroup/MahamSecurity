@@ -25,7 +25,7 @@ import { getGuardByIdApi, getGuardList } from "@/actions/authAction";
 import moment from "moment";
 import { SingleDatePicker } from "@/components/ui/CustomDatePicker";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { formatDateInTimezone, getTimezoneCurrentDate } from "@/helpers/timezoneHelper";
+import { formatDateInTimezone, formatPickerDateAsYmd, getTimezoneTodayLocalDate, parseYmdToLocalDate } from "@/helpers/timezoneHelper";
 import { getCurrentDateInCompanyTimezone, isScheduleCurrentlyActive } from "@/lib/schedulingDateHelper";
 
 // Helper function to convert Arabic numerals to Western numerals
@@ -60,34 +60,10 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
    const { adminData } = useStore();
    const companyTimezone = adminData?.attendanceTimezone;
 
-   /**
-    * Parse a YYYY-MM-DD string directly into a Date object (in local browser time).
-    * No timezone conversion—treats the string as-is in local time.
-    */
-   const parseLocalYYYYMMDD = (dateString: string | undefined): Date | undefined => {
-      if (!dateString) return undefined;
-      const [year, month, day] = dateString.split("-").map(Number);
-      if (!year || !month || !day) return undefined;
-      const date = new Date(year, month - 1, day);
-      return isNaN(date.getTime()) ? undefined : date;
-   };
-
-   /**
-    * Convert a Date from the picker (in browser local time) to YYYY-MM-DD string.
-    * Do NOT apply timezone conversion here—the picker already shows the correct local date.
-    */
-   const dateToYYYYMMDD = (date: Date): string => {
-      const year = date.getFullYear();
-      const month = String(date.getMonth() + 1).padStart(2, "0");
-      const day = String(date.getDate()).padStart(2, "0");
-      return `${year}-${month}-${day}`;
-   };
-
-   const todayInCompanyTz = (() => {
-      const ymd = formatDateInTimezone(getTimezoneCurrentDate(companyTimezone), companyTimezone, "YYYY-MM-DD");
-      const d = new Date(ymd + "T00:00:00");
-      return isNaN(d.getTime()) ? new Date() : d;
-   })();
+   const todayInCompanyTz = useMemo(
+      () => getTimezoneTodayLocalDate(companyTimezone),
+      [companyTimezone]
+   );
 
    const todayYmd = useMemo(
       () => getCurrentDateInCompanyTimezone(companyTimezone),
@@ -229,7 +205,9 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
          guardId: editData?.guard?._id ?? "",
          siteId: editData?.site?._id ?? "",
          shiftId: editData?.shift?._id ?? "",
-         fromDate: editData?.fromDate ? formatDateInTimezone(editData.fromDate, companyTimezone, "YYYY-MM-DD") : formatDateInTimezone(getTimezoneCurrentDate(companyTimezone), companyTimezone, "YYYY-MM-DD"),
+         fromDate: editData?.fromDate
+            ? formatDateInTimezone(editData.fromDate, companyTimezone, "YYYY-MM-DD")
+            : getCurrentDateInCompanyTimezone(companyTimezone),
          toDate: editData?.toDate ? formatDateInTimezone(editData.toDate, companyTimezone, "YYYY-MM-DD") : "",
          instructions: Array.isArray(editData?.instructions)
             ? editData.instructions.map((instruction: any) =>
@@ -241,9 +219,6 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
       validateOnChange: false,
       validate: createZodValidator(schema),
       onSubmit: async (values) => {
-         console.log("Form values:", values);
-
-         // Fix: Create a copy of values and handle empty strings for dates
          // Convert Arabic numerals to English numerals for API submission
          const submitValues = {
             ...values,
@@ -313,14 +288,12 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
 
    // Helper functions to handle date changes - Fixed to properly handle cleared dates
    const handleFromDateChange = (date: Date | undefined) => {
-      // Fix: Handle undefined/cleared dates properly
-      const dateString = date ? dateToYYYYMMDD(date) : "";
+      const dateString = date ? formatPickerDateAsYmd(date) ?? "" : "";
       setFieldValue("fromDate", dateString);
-      setFieldError("fromDate", ""); // Clear error when date is selected or cleared
+      setFieldError("fromDate", "");
 
-      // Clear toDate when it falls before the new from date or before today
       if (values.toDate && date) {
-         const toDate = parseLocalYYYYMMDD(values.toDate);
+         const toDate = parseYmdToLocalDate(values.toDate);
          if (toDate && (date > toDate || toDate < todayInCompanyTz)) {
             setFieldValue("toDate", "");
             setFieldError("toDate", "");
@@ -329,8 +302,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
    };
 
    const handleToDateChange = (date: Date | undefined) => {
-      // Fix: Handle undefined/cleared dates properly
-      const dateString = date ? dateToYYYYMMDD(date) : "";
+      const dateString = date ? formatPickerDateAsYmd(date) ?? "" : "";
       setFieldValue("toDate", dateString);
       setFieldError("toDate", ""); // Clear error when date is selected or cleared
    };
@@ -527,6 +499,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                  onDateChange={handleFromDateChange}
                                  placeholder={t("date_time_picker.placeholder")}
                                  disabled={shouldDisableEditStartFields}
+                                 minDate={shouldDisableEditStartFields ? undefined : todayInCompanyTz}
                                  today={todayInCompanyTz}
                               />
                               <ErrorMessage name="fromDate" component="p" className="text-red-600 text-sm mt-1" />
@@ -544,7 +517,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                  // disabled={shouldDisableFields}
                                  minDate={
                                     values.fromDate
-                                       ? parseLocalYYYYMMDD(values.fromDate)
+                                       ? parseYmdToLocalDate(values.fromDate) ?? undefined
                                        : undefined
                                  }
                                  today={todayInCompanyTz}

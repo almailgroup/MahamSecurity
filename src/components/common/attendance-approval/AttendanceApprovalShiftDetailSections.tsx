@@ -68,7 +68,9 @@ export default function AttendanceApprovalShiftDetailSections({
         formatHistoryActionTakenLabel(t, entry);
 
     const requestHistoryEntries = requestActionHistory ?? [];
-    const shiftHistoryGroups = shiftActionHistoryByRequest ?? [];
+    const shiftHistoryGroups = (shiftActionHistoryByRequest ?? []).filter(
+        (group) => (group.entries?.length ?? 0) > 0
+    );
 
     const requestHistorySection =
         showRequestActionHistory && requestHistoryEntries.length > 0 ? (

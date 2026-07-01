@@ -246,7 +246,7 @@ const ComplainReplayModal: FC<Props> = ({ open, close, editData, t }) => {
          formik.setFieldValue("replyDocument", [...(formik.values.replyDocument || []), ...processedFiles]);
       } catch (error) {
          console.error("Error processing files:", error);
-         toast.error("Failed to process files");
+         toast.error(t("common.failed_to_process_files"));
       } finally {
          setUploadingFiles(false);
       }
@@ -297,9 +297,7 @@ const ComplainReplayModal: FC<Props> = ({ open, close, editData, t }) => {
                         {editData?.assignmentNotes?.trim() && (
                            <div className="border-l-2 border-primary/50 pl-3 py-1.5 bg-muted/10 rounded-r-md text-sm text-foreground whitespace-pre-wrap">
                               <span className="font-semibold text-xs uppercase text-muted-foreground mb-1 block">
-                                 {t("complain.assignment_notes") !== "complain.assignment_notes"
-                                    ? t("complain.assignment_notes")
-                                    : "Assignment Notes"}
+                                 {t("complain.assignment_notes")}
                               </span>
                               {editData.assignmentNotes.trim()}
                            </div>
@@ -432,7 +430,7 @@ const ComplainReplayModal: FC<Props> = ({ open, close, editData, t }) => {
                               </>
                            ) : uploadingFiles ? (
                               <>
-                                 <Loader className="w-4 h-4 animate-spin mr-2" /> Processing...
+                                 <Loader className="w-4 h-4 animate-spin mr-2" /> {t("ticket.processing")}
                               </>
                            ) : editData ? (
                               t("common.update")

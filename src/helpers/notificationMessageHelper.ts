@@ -1,5 +1,6 @@
 "use client";
 
+import moment from "moment";
 import {
     AttendanceApprovalType,
     NotificationType,
@@ -145,11 +146,298 @@ export function getNotificationDescription(
     userType?: UserType,
     lng?: string
 ): string {
+    return resolveNotificationDescription(notification, userType, lng);
+}
+
+const taskStatusMap: Record<number, string> = {
+    1: "Pending",
+    2: "In Progress",
+    3: "Completed",
+    4: "Canceled",
+};
+
+const complainStatusMap: Record<number, string> = {
+    1: "Pending",
+    2: "In Progress",
+    3: "Resolved",
+    4: "Escalated",
+};
+
+function getIncidentReportData(notification: Record<string, unknown>) {
+    return (
+        notification?.incidentReports ||
+        notification?.incidentReportDetails ||
+        notification?.incidentReport ||
+        null
+    );
+}
+
+export function resolveNotificationDescription(
+    notification: Record<string, unknown> | null | undefined,
+    userType?: UserType,
+    lng?: string
+): string {
     if (!notification) return "";
 
     const senderName = (notification?.sender as { name?: string } | undefined)?.name || "Someone";
+    const taskTitle =
+        (notification?.scheduledTask as { task?: { title?: string } } | undefined)?.task?.title || "Unnamed Task";
+    const taskDescription =
+        (notification?.scheduledTask as { task?: { description?: string } } | undefined)?.task?.description ||
+        "Unnamed Task";
+    const guardName =
+        (notification?.scheduledTask as { guard?: { name?: string } } | undefined)?.guard?.name ||
+        resolveLeaveGuardName(notification) ||
+        "Unknown";
+    const message = String(notification?.message ?? "");
+    const notificationType = resolveNotificationTypes(notification);
 
-    switch (resolveNotificationTypes(notification)) {
+    switch (notificationType) {
+        case NotificationType.SOS_NOTIFICATION: {
+            const address =
+                (notification?.address as { fullAddress?: string } | undefined)?.fullAddress || "Unknown location";
+            return translateNotification("notification.sos", { sender: senderName, message, location: address }, lng);
+        }
+
+        case NotificationType.TASK_SCHEDULED: {
+            const schedulingDate = moment(
+                (notification?.scheduledTask as { startDate?: string } | undefined)?.startDate
+            ).format("DD-MM-YYYY");
+            return translateNotification(
+                "notification.taskScheduled",
+                { sender: senderName, title: taskTitle, guard: guardName, description: taskDescription, date: schedulingDate },
+                lng
+            );
+        }
+
+        case NotificationType.TASK_STATUS_UPDATE: {
+            const statusCode =
+                (notification?.taskStatus as number | undefined) ||
+                (notification?.scheduledTask as { status?: number } | undefined)?.status;
+            const statusText = taskStatusMap[statusCode ?? 0] || "Updated";
+            return translateNotification(
+                "notification.taskUpdated",
+                { title: taskTitle, status: statusText, guard: guardName },
+                lng
+            );
+        }
+
+        case NotificationType.SCHEDULING_CREATED: {
+            const sched = notification?.schedulings as { fromDate?: string; toDate?: string; guard?: { name?: string } } | undefined;
+            const fromDate = sched?.fromDate ? moment(sched.fromDate).format("DD MMM YYYY") : "";
+            const toDate = sched?.toDate ? moment(sched.toDate).format("DD MMM YYYY") : "";
+            return translateNotification(
+                "notification.scheduling",
+                { guard: sched?.guard?.name || "A guard", from: fromDate, to: toDate },
+                lng
+            );
+        }
+
+        case NotificationType.COMPLAIN: {
+            return translateNotification(
+                "notification.complain",
+                { sender: senderName, subject: (notification?.complains as { subject?: string } | undefined)?.subject || "a complaint" },
+                lng
+            );
+        }
+
+        case NotificationType.COMPLAIN_STATUS_UPDATE: {
+            const statusCode =
+                (notification?.complainStatus as number | undefined) ||
+                (notification?.complains as { status?: number } | undefined)?.status;
+            const statusText = complainStatusMap[statusCode ?? 0] || "Pending";
+            return translateNotification(
+                "notification.complainStatus",
+                {
+                    subject: (notification?.complains as { subject?: string } | undefined)?.subject || "",
+                    status: statusText,
+                    sender: senderName,
+                },
+                lng
+            );
+        }
+
+        case NotificationType.SUPPORT_TICKET_CREATED: {
+            return translateNotification(
+                "notification.ticketCreated",
+                {
+                    sender: senderName,
+                    subject: (notification?.supportTicketDetails as { subject?: string } | undefined)?.subject || "",
+                },
+                lng
+            );
+        }
+
+        case NotificationType.SUPPORT_TICKET_REPLY: {
+            return translateNotification(
+                "notification.ticketReply",
+                {
+                    sender: senderName,
+                    subject: (notification?.supportTicketDetails as { subject?: string } | undefined)?.subject || "",
+                },
+                lng
+            );
+        }
+
+        case NotificationType.SUPPORT_TICKET_CLOSED: {
+            return translateNotification(
+                "notification.ticketClosed",
+                {
+                    sender: senderName,
+                    subject: (notification?.supportTicketDetails as { subject?: string } | undefined)?.subject || "",
+                },
+                lng
+            );
+        }
+
+        case NotificationType.SUPPORT_TICKET_ASSIGNED: {
+            return translateNotification(
+                "notification.ticketAssigned",
+                {
+                    sender: senderName,
+                    subject: (notification?.supportTicketDetails as { subject?: string } | undefined)?.subject || "",
+                },
+                lng
+            );
+        }
+
+        case NotificationType.SUPPORT_TICKET_ESCALATED: {
+            return translateNotification(
+                "notification.ticketEscalated",
+                {
+                    sender: senderName,
+                    subject: (notification?.supportTicketDetails as { subject?: string } | undefined)?.subject || "",
+                },
+                lng
+            );
+        }
+
+        case NotificationType.SUPPORT_TICKET_REMINDER: {
+            return translateNotification(
+                "notification.ticketReminder",
+                {
+                    sender: senderName,
+                    subject: (notification?.supportTicketDetails as { subject?: string } | undefined)?.subject || "",
+                },
+                lng
+            );
+        }
+
+        case NotificationType.COMPLAIN_ESCALATED: {
+            return translateNotification(
+                "notification.complainEscalated",
+                {
+                    sender: senderName,
+                    subject: (notification?.complains as { subject?: string } | undefined)?.subject || "",
+                },
+                lng
+            );
+        }
+
+        case NotificationType.SELFIE_REMINDER: {
+            return translateNotification("notification.selfieReminder", { sender: senderName }, lng);
+        }
+
+        case NotificationType.COMPLAIN_REPLY: {
+            return translateNotification(
+                "notification.complainReply",
+                {
+                    sender: senderName,
+                    subject: (notification?.complains as { subject?: string } | undefined)?.subject || "",
+                },
+                lng
+            );
+        }
+
+        case NotificationType.COMPLAIN_REPLY_AND_STATUS_UPDATE: {
+            const statusCode =
+                (notification?.complainStatus as number | undefined) ||
+                (notification?.complains as { status?: number } | undefined)?.status;
+            const statusText = complainStatusMap[statusCode ?? 0] || "Updated";
+            return translateNotification(
+                "notification.complainReplyAndStatus",
+                {
+                    sender: senderName,
+                    subject: (notification?.complains as { subject?: string } | undefined)?.subject || "",
+                    status: statusText,
+                },
+                lng
+            );
+        }
+
+        case NotificationType.COMPLAIN_ASSIGNED: {
+            return translateNotification(
+                "notification.complainAssigned",
+                { subject: (notification?.complains as { subject?: string } | undefined)?.subject || "" },
+                lng
+            );
+        }
+
+        case NotificationType.COMPLAIN_REMINDER: {
+            return translateNotification(
+                "notification.complainReminder",
+                { subject: (notification?.complains as { subject?: string } | undefined)?.subject || "" },
+                lng
+            );
+        }
+
+        case NotificationType.SOS_RESPONSE: {
+            const defaultText = `${senderName} replied to your SOS: ${message}`;
+            const translatedText = translateNotification(
+                "notification.sosResponse",
+                { sender: senderName, message },
+                lng
+            );
+            return translatedText !== "notification.sosResponse" ? translatedText : defaultText;
+        }
+
+        case NotificationType.PROFILE_UPDATE_REQUESTED: {
+            if (notification?.senderType === UserType.GUARD) {
+                return translateNotification("notification.profileUpdateRequestedGuard", { guard: senderName }, lng);
+            }
+            if (notification?.senderType === UserType.SITES) {
+                const guard = (notification?.guardDetails as { name?: string } | undefined)?.name || "Guard";
+                return translateNotification("notification.profileUpdateRequestedSite", { guard }, lng);
+            }
+            return message;
+        }
+
+        case NotificationType.PROFILE_UPDATE_APPROVED:
+        case NotificationType.PROFILE_UPDATE_REJECTED:
+            return message;
+
+        case NotificationType.PROFILE_UPDATE_ESCALATED: {
+            const guard = (notification?.guardDetails as { name?: string } | undefined)?.name || "Guard";
+            return translateNotification("notification.profileUpdateEscalated", { guard }, lng);
+        }
+
+        case NotificationType.INCIDENT_REPORT_CREATED: {
+            const report = getIncidentReportData(notification) as { title?: string; subject?: string } | null;
+            return translateNotification(
+                "notification.incidentReportCreated",
+                { sender: senderName, title: report?.title || report?.subject || "" },
+                lng
+            );
+        }
+
+        case NotificationType.INCIDENT_REPORT_SITE_RESPONSE: {
+            const report = getIncidentReportData(notification) as { title?: string; subject?: string } | null;
+            return translateNotification(
+                "notification.incidentReportSiteResponse",
+                { sender: senderName, title: report?.title || report?.subject || "" },
+                lng
+            );
+        }
+
+        case NotificationType.INCIDENT_REPORT_COMPANY_RESPONSE: {
+            const report = getIncidentReportData(notification) as { title?: string; subject?: string } | null;
+            return translateNotification(
+                "notification.incidentReportCompanyResponse",
+                { sender: senderName, title: report?.title || report?.subject || "" },
+                lng
+            );
+        }
+
         case NotificationType.ATTENDANCE_APPROVAL_REQUEST: {
             const approvalType = resolveAttendanceApprovalType(notification);
             if (isCheckOutApprovalType(approvalType)) {
@@ -166,22 +454,43 @@ export function getNotificationDescription(
             return translateNotification("notification.attendanceApprovalGrantedLateCheckIn", { sender: senderName }, lng);
         }
 
+        case NotificationType.ATTENDANCE_APPROVAL_REJECTED: {
+            const approvalType = resolveAttendanceApprovalType(notification);
+            const reason = String(notification?.rejectionReason ?? "").trim();
+            const reasonSuffix = reason
+                ? translateNotification("notification.attendanceApprovalRejectedReasonSuffix", { reason }, lng)
+                : "";
+
+            if (isCheckOutApprovalType(approvalType)) {
+                return translateNotification(
+                    "notification.attendanceApprovalRejectedEarlyCheckOut",
+                    { sender: senderName, reasonSuffix },
+                    lng
+                );
+            }
+            return translateNotification(
+                "notification.attendanceApprovalRejectedLateCheckIn",
+                { sender: senderName, reasonSuffix },
+                lng
+            );
+        }
+
         case NotificationType.MANUAL_ENTRY_REQUEST: {
-            const guardName = resolveManualEntryGuardName(notification);
+            const manualGuardName = resolveManualEntryGuardName(notification);
             const actionSummary = buildManualEntryActionSummaryFromNotification(lng, notification);
-            if (guardName && actionSummary) {
-                return translateNotification("notification.manualEntryRequestDetailed", { guardName, actionSummary }, lng);
+            if (manualGuardName && actionSummary) {
+                return translateNotification("notification.manualEntryRequestDetailed", { guardName: manualGuardName, actionSummary }, lng);
             }
             return translateNotification("notification.manualEntryRequest", { sender: senderName }, lng);
         }
 
         case NotificationType.MANUAL_ENTRY_APPROVED: {
-            const guardName = resolveManualEntryGuardName(notification);
+            const manualGuardName = resolveManualEntryGuardName(notification);
             const actionSummary = buildManualEntryActionSummaryFromNotification(lng, notification);
-            if (guardName && actionSummary) {
+            if (manualGuardName && actionSummary) {
                 return translateNotification(
                     "notification.manualEntryApprovedDetailed",
-                    { guardName, actionSummary, sender: senderName },
+                    { guardName: manualGuardName, actionSummary, sender: senderName },
                     lng
                 );
             }
@@ -189,7 +498,7 @@ export function getNotificationDescription(
         }
 
         case NotificationType.MANUAL_ENTRY_REJECTED: {
-            const guardName = resolveManualEntryGuardName(notification);
+            const manualGuardName = resolveManualEntryGuardName(notification);
             const actionSummary = buildManualEntryActionSummaryFromNotification(lng, notification);
             const req = notification?.manualEntryRequest as { rejectionReason?: string } | undefined;
             const reason = req?.rejectionReason?.trim();
@@ -197,10 +506,10 @@ export function getNotificationDescription(
                 ? translateNotification("notification.manualEntryRejectedReasonSuffix", { reason }, lng)
                 : "";
 
-            if (guardName && actionSummary) {
+            if (manualGuardName && actionSummary) {
                 return translateNotification(
                     "notification.manualEntryRejectedDetailed",
-                    { guardName, actionSummary, sender: senderName, reasonSuffix },
+                    { guardName: manualGuardName, actionSummary, sender: senderName, reasonSuffix },
                     lng
                 );
             }
@@ -231,47 +540,57 @@ export function getNotificationDescription(
         }
 
         case NotificationType.APPROVE_LEAVE: {
-            const guardName = resolveLeaveGuardName(notification) || senderName;
+            const leaveGuardName = resolveLeaveGuardName(notification) || senderName;
             const leave = notification?.leaves as { approvedBy?: { name?: string } } | undefined;
             return translateNotification(
                 "notification.leaveApproved",
-                { guard: guardName, approver: leave?.approvedBy?.name || senderName },
+                { guard: leaveGuardName, approver: leave?.approvedBy?.name || senderName },
                 lng
             );
         }
 
         case NotificationType.REJECT_LEAVE: {
-            const guardName = resolveLeaveGuardName(notification) || senderName;
+            const leaveGuardName = resolveLeaveGuardName(notification) || senderName;
             const leave = notification?.leaves as { approvedBy?: { name?: string } } | undefined;
             return translateNotification(
                 "notification.leaveRejected",
-                { guard: guardName, approver: leave?.approvedBy?.name || senderName },
+                { guard: leaveGuardName, approver: leave?.approvedBy?.name || senderName },
                 lng
             );
         }
 
         case NotificationType.LEAVE_PENDING_REMINDER: {
-            const guardName = resolveLeaveGuardName(notification) || senderName;
+            const leaveGuardName = resolveLeaveGuardName(notification) || senderName;
             return translateNotification(
                 "notification.leavePendingReminder",
-                { guard: guardName, days: resolveLeaveTotalDays(notification) },
+                { guard: leaveGuardName, days: resolveLeaveTotalDays(notification) },
                 lng
             );
         }
 
         case NotificationType.LEAVE_CANCELLED: {
-            const guardName = resolveLeaveGuardName(notification);
+            const leaveGuardName = resolveLeaveGuardName(notification);
             if (Number(userType) === UserType.GUARD) {
                 return translateNotification("notification.leaveCancelledYou", { sender: senderName }, lng);
             }
             return translateNotification(
                 "notification.leaveCancelledOther",
-                { sender: senderName, guard: guardName || translateNotification("leave.user_name", undefined, lng) },
+                { sender: senderName, guard: leaveGuardName || translateNotification("leave.user_name", undefined, lng) },
                 lng
             );
         }
 
-        default:
-            return "";
+        default: {
+            const report = getIncidentReportData(notification) as { title?: string; subject?: string } | null;
+            if (report) {
+                return translateNotification(
+                    "notification.incidentReport",
+                    { sender: senderName, title: report.title || report.subject || "" },
+                    lng
+                );
+            }
+
+            return message;
+        }
     }
 }

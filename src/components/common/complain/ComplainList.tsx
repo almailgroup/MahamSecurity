@@ -40,6 +40,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import DatePickerRange from "@/components/ui/DatePicker";
 
 type ComplainListProps = {
     t: TranslationFunction;
@@ -63,6 +64,8 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
     const [filterOption, setFilterOption] = useState("");
     const [reviewStatusFilter, setReviewStatusFilter] = useState("");
     const [siteId, setSiteId] = useState<string>("");
+    const [startDate, setStartDate] = useState<Date | null>(null);
+    const [endDate, setEndDate] = useState<Date | null>(null);
     const router = useRouter();
     const routeParams = useParams() as { webUser?: string };
     const webUser = routeParams?.webUser ?? "";
@@ -98,8 +101,8 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
         refetch,
     } = useQuery(
         useMemo(
-            () => ["complain-list", currentPage, limit, searchText, filterOption, reviewStatusFilter, siteId, complainType],
-            [currentPage, limit, searchText, filterOption, reviewStatusFilter, siteId, complainType]
+            () => ["complain-list", currentPage, limit, searchText, filterOption, reviewStatusFilter, siteId, complainType, startDate, endDate],
+            [currentPage, limit, searchText, filterOption, reviewStatusFilter, siteId, complainType, startDate, endDate]
         ),
         async () => {
             const response = await complainListApi({
@@ -110,8 +113,13 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                 reviewStatus: reviewStatusFilter,
                 ...(complainType === ComplainType.GUARD ? {} : { siteId }),
                 complainType,
+                fromDate: startDate
+                    ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD")
+                    : undefined,
+                toDate: endDate
+                    ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD")
+                    : undefined,
             });
-            console.log("response", response);
             if (response?.status == 2) {
                 handleApiError(response);
             }
@@ -139,6 +147,16 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
     const handleLimitChange = (newLimit: number) => {
         setLimit(newLimit);
         setCurrentPage(1); // Reset to first page when changing limit
+    };
+
+    const handleSetStartDate = (date: Date | null) => {
+        setStartDate(date);
+        setCurrentPage(1);
+    };
+
+    const handleSetEndDate = (date: Date | null) => {
+        setEndDate(date);
+        setCurrentPage(1);
     };
 
     const handleEditData = (data: ComplainPayload) => {
@@ -452,9 +470,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                                             <TooltipContent>
                                                 <p>
                                                     {getComplainApproveModalMode(row.original) === "reassign"
-                                                        ? t("complain.assign_complaint") !== "complain.assign_complaint"
-                                                            ? t("complain.assign_complaint")
-                                                            : t("complain.reassign_complaint")
+                                                        ? t("complain.reassign_complaint")
                                                         : t("complain.approve_complaint")}
                                                 </p>
                                             </TooltipContent>
@@ -707,6 +723,17 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                 showPagination={true}
                 isLoading={isFetching}
                 loadingComponent={<Loading />}
+                headerDatePicker={
+                    <DatePickerRange
+                        className="!px-0 w-full"
+                        noMaxDate
+                        startDate={startDate}
+                        endDate={endDate}
+                        setStartDate={handleSetStartDate}
+                        setEndDate={handleSetEndDate}
+                        timezone={companyTimezone}
+                    />
+                }
                 headerFilters={
                     <>
                         <Select

@@ -1,4 +1,5 @@
-import { formatDateInTimezone, getTimezoneCurrentDate } from "@/helpers/timezoneHelper";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import moment from "moment-timezone";
 
 export type SchedulingDateRecord = {
     fromDate: string | Date;
@@ -10,7 +11,11 @@ export type SchedulingDateRecord = {
 };
 
 export const getCurrentDateInCompanyTimezone = (attendanceTimezone?: string | null): string => {
-    return formatDateInTimezone(getTimezoneCurrentDate(attendanceTimezone), attendanceTimezone as any, "YYYY-MM-DD");
+    const tz =
+        attendanceTimezone && moment.tz.zone(attendanceTimezone)
+            ? attendanceTimezone
+            : moment.tz.guess();
+    return moment.tz(tz).locale("en").format("YYYY-MM-DD");
 };
 
 export const formatScheduleDateYmd = (date: string | Date, timezone?: string | null): string => {
