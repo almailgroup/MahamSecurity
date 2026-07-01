@@ -131,7 +131,7 @@ export const leaveTypeValidationSchema = (t: (key: string) => string) =>
                         invalid_type_error: t("leavePolicy1.number_of_days_per_year_required"),
                     })
                     .min(1, { message: t("leavePolicy1.number_of_days_per_year_required") })
-                    .max(100, { message: t("leavePolicy1.number_of_days_per_year_max") })
+                    .max(365, { message: t("leavePolicy1.number_of_days_per_year_max") })
                     .int({ message: t("leavePolicy1.number_of_days_per_year_required") })
             ),
             carryForwardDays: z.preprocess(

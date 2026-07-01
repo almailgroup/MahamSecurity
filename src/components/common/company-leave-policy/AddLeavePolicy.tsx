@@ -1246,7 +1246,7 @@ const AddLeavePolicy = ({ t }: { t: (key: string) => string }) => {
                                             className="text-md"
                                             type="number"
                                             min={1}
-                                            max={100}
+                                            max={365}
                                             step={1}
                                             placeholder={t("leavePolicy1.enter_number_of_days_per_year")}
                                             value={leaveTypeFormik.values.numberOfDaysPerYear}

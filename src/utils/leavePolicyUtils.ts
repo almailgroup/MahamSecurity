@@ -32,7 +32,7 @@ export const sanitizeLeaveAlphabeticNameInput = (value: string): string => {
     return sanitized;
 };
 
-export const LEAVE_CARRY_FORWARD_MAX = 100;
+export const LEAVE_CARRY_FORWARD_MAX = 365;
 
 /** Strips non-digits for integer-only fields (e.g. carry forward days). */
 export const sanitizeNumericIntegerInput = (value: string, maxLength = 3): string =>
