@@ -454,6 +454,27 @@ export function resolveNotificationDescription(
             return translateNotification("notification.attendanceApprovalGrantedLateCheckIn", { sender: senderName }, lng);
         }
 
+        case NotificationType.ATTENDANCE_APPROVAL_REJECTED: {
+            const approvalType = resolveAttendanceApprovalType(notification);
+            const reason = String(notification?.rejectionReason ?? "").trim();
+            const reasonSuffix = reason
+                ? translateNotification("notification.attendanceApprovalRejectedReasonSuffix", { reason }, lng)
+                : "";
+
+            if (isCheckOutApprovalType(approvalType)) {
+                return translateNotification(
+                    "notification.attendanceApprovalRejectedEarlyCheckOut",
+                    { sender: senderName, reasonSuffix },
+                    lng
+                );
+            }
+            return translateNotification(
+                "notification.attendanceApprovalRejectedLateCheckIn",
+                { sender: senderName, reasonSuffix },
+                lng
+            );
+        }
+
         case NotificationType.MANUAL_ENTRY_REQUEST: {
             const manualGuardName = resolveManualEntryGuardName(notification);
             const actionSummary = buildManualEntryActionSummaryFromNotification(lng, notification);

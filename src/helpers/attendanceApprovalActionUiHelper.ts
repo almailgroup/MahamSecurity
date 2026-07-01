@@ -95,9 +95,10 @@ export function sortDisplayableActionsByRequestOrder(
 export function formatDisplayApprovalActionLabel(t: TranslationFn, input: ApprovalActionLabelInput): string {
     if (
         input.rejectionActionType != null ||
-        input.companyStatus === AttendanceApprovalStatus.APPROVED ||
-        input.companyStatus === AttendanceApprovalStatus.REJECTED ||
+        input.companyStatus != null ||
+        input.siteStatus != null ||
         input.status === AttendanceApprovalStatus.APPROVED ||
+        input.status === AttendanceApprovalStatus.REJECTED ||
         input.siteApprovedAt ||
         input.type != null
     ) {
@@ -198,4 +199,12 @@ export function resolveApprovalRequestActionHistory(
         requestActionHistory ??
         []
     );
+}
+
+export function hasDisplayableActionHistory(
+    requestActionHistory?: ShiftActionHistoryItem[],
+    shiftActionHistoryByRequest?: ShiftActionHistoryGroup[]
+): boolean {
+    if ((requestActionHistory?.length ?? 0) > 0) return true;
+    return (shiftActionHistoryByRequest ?? []).some((group) => (group.entries?.length ?? 0) > 0);
 }

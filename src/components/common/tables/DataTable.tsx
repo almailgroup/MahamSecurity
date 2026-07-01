@@ -16,11 +16,9 @@ import {
 } from "@tanstack/react-table";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/ui/search-input";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import PaginationCard from "../PaginationCard";
-import { Button } from "@/components/ui/button";
-import { Search, X } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useParams } from "next/navigation";
 import { useTranslation } from "@/i18n/client";
@@ -210,44 +208,14 @@ export function DataTable<TData, TValue>({
                             <div className="flex flex-wrap items-center justify-between gap-4 w-full">
                                 <div className="flex flex-wrap items-center gap-3 min-w-0">
                                     {searchKey && (
-                                        <div className="relative flex items-center w-full max-w-[200px]">
-                                            <div className="relative w-full">
-                                                <Input
-                                                    placeholder={searchPlaceholder || t("common.searchPlaceholder")}
-                                                    onKeyDown={(ev) => {
-                                                        if (ev.key === "Enter") handleSearch();
-                                                    }}
-                                                    onChange={(e) => setSearchValue(e.target.value)}
-                                                    type="text"
-                                                    value={searchValue}
-                                                    className="pe-10 w-full"
-                                                />
-                                                <div className="absolute end-0 top-0 h-full flex items-center">
-                                                    {searchValue && (
-                                                        <Button
-                                                            type="button"
-                                                            variant="ghost"
-                                                            size="sm"
-                                                            className="h-full px-2 hover:bg-transparent"
-                                                            onClick={handleClearSearch}
-                                                        >
-                                                            <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
-                                                            <span className="sr-only">Clear search</span>
-                                                        </Button>
-                                                    )}
-                                                    <Button
-                                                        type="button"
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        className="h-full px-3 hover:bg-transparent"
-                                                        onClick={handleSearch}
-                                                    >
-                                                        <Search className="h-4 w-4 text-muted-foreground" />
-                                                        <span className="sr-only">Search</span>
-                                                    </Button>
-                                                </div>
-                                            </div>
-                                        </div>
+                                        <SearchInput
+                                            placeholder={searchPlaceholder || t("common.searchPlaceholder")}
+                                            value={searchValue}
+                                            onChange={setSearchValue}
+                                            onSearch={handleSearch}
+                                            onClear={handleClearSearch}
+                                            className="w-full max-w-[200px]"
+                                        />
                                     )}
                                     {headerDatePicker && (
                                         <div className="w-[220px] shrink-0">
