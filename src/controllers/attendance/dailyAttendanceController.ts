@@ -16,8 +16,10 @@ import {
   buildPendingManualEntryRequestLookupStages,
   buildAppliedManualEntryRequestLookupStages,
   buildManualEntryAppliedByLookupStages,
+  buildShiftingLookupStage,
 } from "../../utils/helper/attendanceListLookupHelper";
 import { getCompanyAttendanceTimezone, getCompanyId } from "../../utils/helper/userHelper";
+import { alignDailyAttendanceListRow } from "../../utils/helper/dailyAttendanceHelper";
 import { buildIsWeekOffDateFromGuardStage } from "../../utils/helper/weekoffPlanHelper";
 import moment from "moment-timezone";
 import { DailyAttendanceStatus } from "../../utils/enum";
@@ -163,24 +165,7 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
           as: "schedule",
         },
       },
-      {
-        $lookup: {
-          from: "shiftings",
-          localField: "schedule.shiftId",
-          foreignField: "_id",
-          pipeline: [
-            {
-              $project: {
-                _id: 1,
-                shiftName: 1,
-                startTime: 1,
-                endTime: 1,
-              },
-            },
-          ],
-          as: "shifting",
-        },
-      },
+      buildShiftingLookupStage(),
       ...(isAbsentFilter ? [buildAbsentGuardListMatchStage(tz)] : []),
       {
         $lookup: {
@@ -242,6 +227,7 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
         $project: {
           _id: 1,
           date: 1,
+          scheduleId: 1,
           status: 1,
           autoAttendanceStatus: {
             $cond: ["$isWeekoffDate", 5, "$autoAttendanceStatus"],
@@ -282,6 +268,12 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
     const result = await DailyAttendance.aggregate(pipeline);
     const attendances = result[0]?.data || [];
     const total = result[0]?.total[0]?.count || 0;
+
+    await Promise.all(
+      attendances.map((row: Parameters<typeof alignDailyAttendanceListRow>[0]) =>
+        alignDailyAttendanceListRow(row, tz, { companyId: String(companyId) })
+      )
+    );
 
     return preparePaginationResponse(StatusCodes.OK, req, res, attendances, {
       total,
@@ -444,24 +436,7 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
           as: "schedule",
         },
       },
-      {
-        $lookup: {
-          from: "shiftings",
-          localField: "schedule.shiftId",
-          foreignField: "_id",
-          pipeline: [
-            {
-              $project: {
-                _id: 1,
-                shiftName: 1,
-                startTime: 1,
-                endTime: 1,
-              },
-            },
-          ],
-          as: "shifting",
-        },
-      },
+      buildShiftingLookupStage(),
       {
         $lookup: {
           from: "users",
@@ -509,6 +484,7 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
         $project: {
           _id: 1,
           date: 1,
+          scheduleId: 1,
           status: 1,
           autoAttendanceStatus: {
             $cond: ["$isWeekoffDate", 5, "$autoAttendanceStatus"],
@@ -550,6 +526,8 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
         StatusCodes.NOT_FOUND
       );
     }
+
+    await alignDailyAttendanceListRow(attendance, tz, { companyId: String(companyId) });
 
     return prepareSuccessResponse(
       StatusCodes.OK,
@@ -662,24 +640,7 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
           as: "schedule",
         },
       },
-      {
-        $lookup: {
-          from: "shiftings",
-          localField: "schedule.shiftId",
-          foreignField: "_id",
-          pipeline: [
-            {
-              $project: {
-                _id: 1,
-                shiftName: 1,
-                startTime: 1,
-                endTime: 1,
-              },
-            },
-          ],
-          as: "shifting",
-        },
-      },
+      buildShiftingLookupStage(),
       {
         $lookup: {
           from: "users",
@@ -724,6 +685,7 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
         $project: {
           _id: 1,
           date: 1,
+          scheduleId: 1,
           status: 1,
           autoAttendanceStatus: {
             $cond: ["$isWeekoffDate", 5, "$autoAttendanceStatus"],
@@ -754,7 +716,12 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
     const attendances = result[0]?.data || [];
     const total = result[0]?.total[0]?.count || 0;
 
-    console.log("respnse : ",  attendances)
+    await Promise.all(
+      attendances.map((row: Parameters<typeof alignDailyAttendanceListRow>[0]) =>
+        alignDailyAttendanceListRow(row, tz, { companyId: String(companyId) })
+      )
+    );
+
     return preparePaginationResponse(StatusCodes.OK, req, res, attendances, {
       total,
       page: page || 1,

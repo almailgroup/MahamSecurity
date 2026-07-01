@@ -24,6 +24,10 @@ import {
     companyLocalDayBoundsFromInstant,
     resolveAttendanceZone,
 } from "./attendanceDateHelper";
+import {
+    getCompanyGraceSettings,
+    resolveScheduleDayContextForCheckIn,
+} from "./attendanceGraceHelper";
 import { Guard } from "../../models/guardModel";
 import { User } from "../../models/userModel";
 
@@ -485,6 +489,24 @@ export const updateDailyAttendanceForGuardStatus = async (guardId: string, isAct
     );
 };
 
+const removeAttendanceFromOtherDailyRows = async (
+    guardId: string,
+    companyId: string | mongoose.Types.ObjectId,
+    attendanceId: string | mongoose.Types.ObjectId | any,
+    keepDailyAttendanceId: mongoose.Types.ObjectId | string
+) => {
+    await DailyAttendance.updateMany(
+        {
+            guardId,
+            companyId,
+            isDeleted: 0,
+            _id: { $ne: keepDailyAttendanceId },
+            attendanceIds: attendanceId,
+        },
+        { $pull: { attendanceIds: attendanceId } }
+    );
+};
+
 export const updateDailyAttendanceForCheckIn = async (
     guardId: string,
     schedulingId: string,
@@ -503,7 +525,7 @@ export const updateDailyAttendanceForCheckIn = async (
 
         // Create if not exists
         if (!dailyAttendance) {
-            return await createDailyAttendanceIfNotExists({
+            const created = await createDailyAttendanceIfNotExists({
                 guardId,
                 companyId,
                 date: startOfDay,
@@ -511,6 +533,15 @@ export const updateDailyAttendanceForCheckIn = async (
                 scheduleId: schedulingId,
                 attendanceId,
             });
+            if (created) {
+                await removeAttendanceFromOtherDailyRows(
+                    guardId,
+                    companyId,
+                    attendanceId,
+                    created.id
+                );
+            }
+            return created;
         }
 
         // Ensure attendanceId is added
@@ -529,12 +560,122 @@ export const updateDailyAttendanceForCheckIn = async (
         }
 
         await dailyAttendance.save();
+        await removeAttendanceFromOtherDailyRows(
+            guardId,
+            companyId,
+            attendanceId,
+            dailyAttendance.id
+        );
         return dailyAttendance;
     } catch (error) {
         console.error("Error updating daily attendance for check-in:", error);
         throw error;
     }
 };
+
+async function resolveShiftIdForDailyRow(
+    row: {
+        scheduleId?: mongoose.Types.ObjectId | string | null;
+        schedule?: { shiftId?: mongoose.Types.ObjectId | string | null } | null;
+    }
+): Promise<string | null> {
+    if (row.schedule?.shiftId) {
+        return String(row.schedule.shiftId);
+    }
+
+    if (!row.scheduleId) {
+        return null;
+    }
+
+    const schedule = await Scheduling.findOne({ _id: row.scheduleId, isDeleted: 0 })
+        .select("shiftId")
+        .lean();
+
+    return schedule?.shiftId ? String(schedule.shiftId) : null;
+}
+
+function scheduleDayKeysMatch(dayA: Date, dayB: Date, zone: string): boolean {
+    const keyA = moment.tz(moment(dayA).valueOf(), zone).format("YYYY-MM-DD");
+    const keyB = moment.tz(moment(dayB).valueOf(), zone).format("YYYY-MM-DD");
+    return keyA === keyB;
+}
+
+async function filterSessionsForDailyRow<
+    T extends { checkIn: Date | string; _id?: mongoose.Types.ObjectId | string }
+>(
+    sessions: T[],
+    row: { date: Date; scheduleId?: mongoose.Types.ObjectId | string | null; schedule?: { shiftId?: mongoose.Types.ObjectId | string | null } | null },
+    zone: string,
+    earlyCheckInMinutes: number
+): Promise<T[]> {
+    const shiftId = await resolveShiftIdForDailyRow(row);
+    if (!shiftId) {
+        return [];
+    }
+
+    const filtered: T[] = [];
+    for (const session of sessions) {
+        const context = await resolveScheduleDayContextForCheckIn({
+            shiftId,
+            companyTz: zone,
+            checkInUtc: moment.utc(moment(session.checkIn).valueOf()),
+            earlyCheckInMinutes,
+        });
+        if (!context) {
+            continue;
+        }
+        if (scheduleDayKeysMatch(context.startOfDay, row.date, zone)) {
+            filtered.push(session);
+        }
+    }
+    return filtered;
+}
+
+/** Keep only sessions that belong to this row's schedule day; heal stale overnight links. */
+export async function alignDailyAttendanceListRow(
+    row: {
+        _id: mongoose.Types.ObjectId | string;
+        date: Date;
+        scheduleId?: mongoose.Types.ObjectId | string | null;
+        schedule?: { shiftId?: mongoose.Types.ObjectId | string | null } | null;
+        attendances?: Array<{ _id: mongoose.Types.ObjectId | string; checkIn: Date | string }>;
+        shifting?: { startTime?: string | null; endTime?: string | null } | null;
+        effectiveMinutes?: number;
+        grossMinutes?: number;
+    },
+    zone: string,
+    options?: { companyId?: string | mongoose.Types.ObjectId; earlyCheckInMinutes?: number }
+): Promise<void> {
+    const sessions = row.attendances ?? [];
+    if (!sessions.length) {
+        return;
+    }
+
+    let earlyCheckInMinutes = options?.earlyCheckInMinutes;
+    if (earlyCheckInMinutes == null && options?.companyId) {
+        const grace = await getCompanyGraceSettings(options.companyId);
+        earlyCheckInMinutes = grace.earlyCheckInTime;
+    }
+    earlyCheckInMinutes ??= 30;
+
+    const filtered = await filterSessionsForDailyRow(sessions, row, zone, earlyCheckInMinutes);
+
+    row.attendances = filtered;
+
+    if (filtered.length === sessions.length) {
+        return;
+    }
+
+    const validIds = filtered.map((session) => session._id);
+    await DailyAttendance.updateOne({ _id: row._id }, { $set: { attendanceIds: validIds } });
+
+    const dailyAttendance = await DailyAttendance.findById(row._id);
+    if (dailyAttendance && typeof dailyAttendance.calculateAndUpdateHours === "function") {
+        await dailyAttendance.calculateAndUpdateHours();
+        row.effectiveMinutes = dailyAttendance.effectiveMinutes;
+        row.grossMinutes = dailyAttendance.grossMinutes;
+    }
+}
 
 /** Mark guard absent for the day when a late/early approval request is rejected. */
 export const markDailyAttendanceAbsentForDate = async (

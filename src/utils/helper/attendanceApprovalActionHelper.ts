@@ -20,6 +20,7 @@ import {
   recordShiftActionHistory,
   findShiftApprovalsForDay,
 } from "./attendanceShiftActionHistoryHelper";
+import type { ShiftWindow } from "./attendanceGraceHelper";
 import {
   findDailyAttendanceForDay,
   recordDailyAttendanceRejectionAction,
@@ -120,8 +121,9 @@ export async function applyApprovalRequestAction(params: {
   startOfDay: Date;
   endOfDay: Date;
   refDate: Date;
+  shiftWindow?: ShiftWindow | null;
 }) {
-  const { triggerApproval, approverId, rejectionReason, input, startOfDay, endOfDay, refDate } =
+  const { triggerApproval, approverId, rejectionReason, input, startOfDay, endOfDay, refDate, shiftWindow } =
     params;
 
   const rejectedAt = moment.utc().toDate();
@@ -131,7 +133,8 @@ export async function applyApprovalRequestAction(params: {
     triggerApproval.schedulingId,
     triggerApproval.companyId,
     startOfDay,
-    endOfDay
+    endOfDay,
+    shiftWindow
   );
   const dailyBeforeAction = await findDailyAttendanceForDay({
     guardId: triggerApproval.guardId,

@@ -34,7 +34,7 @@ import { verifyAttendanceProfileFace } from "../../utils/helper/attendanceProfil
 import {
   getCompanyGraceSettings,
   getCheckInWindowViolation,
-  getScheduledShiftWindow,
+  resolveScheduleDayContextForCheckIn,
   isEarlyCheckOut,
   isLateCheckIn,
   minutesEarlyFromShiftEnd,
@@ -158,11 +158,16 @@ const checkIn = async (req: Request, res: Response) => {
     const companyTz = await getCompanyAttendanceTimezone(scheduling.companyId.toString());
     const siteId = scheduling.siteId ? String(scheduling.siteId) : undefined;
     const zone = resolveAttendanceZone(companyTz);
-    const startOfDay = moment.tz(nowUtc.valueOf(), zone).startOf("day").toDate();
-    const endOfDay = moment.tz(nowUtc.valueOf(), zone).endOf("day").toDate();
+    const graceSettings = await getCompanyGraceSettings(scheduling.companyId.toString());
+    const checkInTime = nowUtc.toDate();
 
-    const shiftWindow = await getScheduledShiftWindow(String(scheduling.shiftId), companyTz, nowUtc);
-    if (!shiftWindow) {
+    const scheduleDayContext = await resolveScheduleDayContextForCheckIn({
+      shiftId: String(scheduling.shiftId),
+      companyTz,
+      checkInUtc: nowUtc,
+      earlyCheckInMinutes: graceSettings.earlyCheckInTime,
+    });
+    if (!scheduleDayContext) {
       return prepareErrorResponse(
         req,
         res,
@@ -171,8 +176,8 @@ const checkIn = async (req: Request, res: Response) => {
       );
     }
 
-    const graceSettings = await getCompanyGraceSettings(scheduling.companyId.toString());
-    const checkInTime = nowUtc.toDate();
+    const { shiftWindow, startOfDay, endOfDay } = scheduleDayContext;
+
     const checkInWindowViolation = getCheckInWindowViolation(
       checkInTime,
       shiftWindow,
@@ -194,11 +199,12 @@ const checkIn = async (req: Request, res: Response) => {
       isDeleted: 0,
     }).sort({ checkIn: -1 });
 
-    const isOpenAttendanceForToday =
+    const isOpenAttendanceForShiftDay =
       !!existingOpenAttendance &&
-      moment.tz(existingOpenAttendance.checkIn, zone).isSame(moment.tz(nowUtc.valueOf(), zone), "day");
+      moment(existingOpenAttendance.checkIn).isSameOrAfter(moment(shiftWindow.shiftStart)) &&
+      moment(existingOpenAttendance.checkIn).isSameOrBefore(moment(shiftWindow.shiftEnd));
 
-    if (isOpenAttendanceForToday) {
+    if (isOpenAttendanceForShiftDay) {
       return prepareErrorResponse(req, res, "attendance.Already_checked_in", StatusCodes.BAD_REQUEST);
     }
 
@@ -449,10 +455,25 @@ const checkOut = async (req: Request, res: Response) => {
     const companyTz = await getCompanyAttendanceTimezone(scheduling.companyId.toString());
     const siteId = scheduling.siteId ? String(scheduling.siteId) : undefined;
     const nowUtc = moment.utc();
-    const zone = resolveAttendanceZone(companyTz);
     const checkInMoment = moment.utc(attendance.checkIn);
-    const startOfDay = moment.tz(checkInMoment.valueOf(), zone).startOf("day").toDate();
-    const endOfDay = moment.tz(checkInMoment.valueOf(), zone).endOf("day").toDate();
+    const graceSettings = await getCompanyGraceSettings(scheduling.companyId.toString());
+
+    const scheduleDayContext = await resolveScheduleDayContextForCheckIn({
+      shiftId: String(scheduling.shiftId),
+      companyTz,
+      checkInUtc: checkInMoment,
+      earlyCheckInMinutes: graceSettings.earlyCheckInTime,
+    });
+    if (!scheduleDayContext) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "attendance.Shift_times_not_configured",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    const { shiftWindow, startOfDay, endOfDay } = scheduleDayContext;
 
     await updateDailyAttendanceForCheckIn(
       userId,
@@ -466,19 +487,6 @@ const checkOut = async (req: Request, res: Response) => {
     let checkOutTime = nowUtc.toDate();
     if (checkOutTime < attendance.checkIn) {
       checkOutTime = moment(checkOutTime).add(1, "day").toDate();
-    }
-    const shiftWindow = await getScheduledShiftWindow(
-      String(scheduling.shiftId),
-      companyTz,
-      checkInMoment
-    );
-    if (!shiftWindow) {
-      return prepareErrorResponse(
-        req,
-        res,
-        "attendance.Shift_times_not_configured",
-        StatusCodes.BAD_REQUEST
-      );
     }
 
     // Allow check-out once checked in (including before shift start); early check-out approval handled below.
@@ -507,7 +515,6 @@ const checkOut = async (req: Request, res: Response) => {
     }
     const { selfie: verifiedCheckOutSelfie } = profileVerification;
 
-    const graceSettings = await getCompanyGraceSettings(scheduling.companyId.toString());
     // Early check-out approval applies only when the schedule has active shift start/end times.
     const isEarly = shiftWindow
       ? isEarlyCheckOut(checkOutTime, shiftWindow.shiftEnd, graceSettings.earlyCheckOutTime)

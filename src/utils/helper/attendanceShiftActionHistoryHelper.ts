@@ -1,5 +1,6 @@
 import moment from "moment-timezone";
 import mongoose from "mongoose";
+import type { ShiftWindow } from "./attendanceGraceHelper";
 import { AttendanceApproval } from "../../models/attendanceApprovalModel";
 import { AttendanceShiftActionHistory } from "../../models/attendanceShiftActionHistoryModel";
 import { Scheduling } from "../../models/schedulingModel";
@@ -178,14 +179,19 @@ export async function findShiftApprovalsForDay(
   schedulingId: mongoose.Types.ObjectId | string,
   companyId: mongoose.Types.ObjectId | string,
   startOfDay: Date,
-  endOfDay: Date
+  endOfDay: Date,
+  shiftWindow?: ShiftWindow | null
 ) {
+  const actualTimeFilter = shiftWindow
+    ? { $gte: shiftWindow.shiftStart, $lte: shiftWindow.shiftEnd }
+    : { $gte: startOfDay, $lte: endOfDay };
+
   return AttendanceApproval.find({
     guardId,
     schedulingId,
     companyId,
     isDeleted: 0,
-    actualTime: { $gte: startOfDay, $lte: endOfDay },
+    actualTime: actualTimeFilter,
   }).sort({ createdAt: 1 });
 }
 
@@ -207,14 +213,15 @@ export async function buildShiftActionContext(
   triggerApproval: mongoose.HydratedDocument<any>,
   startOfDay: Date,
   endOfDay: Date,
-  options?: { guardName?: string }
+  options?: { guardName?: string; shiftWindow?: ShiftWindow | null }
 ): Promise<ShiftActionContext> {
   const approvals = await findShiftApprovalsForDay(
     triggerApproval.guardId,
     triggerApproval.schedulingId,
     triggerApproval.companyId,
     startOfDay,
-    endOfDay
+    endOfDay,
+    options?.shiftWindow
   );
 
   const historyRows = await AttendanceShiftActionHistory.find({
@@ -469,6 +476,7 @@ export async function listShiftActionHistory(params: {
   companyId: mongoose.Types.ObjectId | string;
   shiftDate: Date;
   endOfDay: Date;
+  shiftWindow?: ShiftWindow | null;
   approvalRequestId?: string;
   fullTimeline?: boolean;
 }) {
@@ -493,7 +501,8 @@ export async function listShiftActionHistory(params: {
     params.schedulingId,
     params.companyId,
     params.shiftDate,
-    params.endOfDay
+    params.endOfDay,
+    params.shiftWindow
   );
 
   const requestMetaById = buildRequestMetaById(approvals);
@@ -639,6 +648,7 @@ export async function listShiftActionHistoryGroupedByRequest(params: {
   companyId: mongoose.Types.ObjectId | string;
   shiftDate: Date;
   endOfDay: Date;
+  shiftWindow?: ShiftWindow | null;
 }): Promise<ShiftActionHistoryGroup[]> {
   const match = {
     guardId: params.guardId,
@@ -656,7 +666,8 @@ export async function listShiftActionHistoryGroupedByRequest(params: {
     params.schedulingId,
     params.companyId,
     params.shiftDate,
-    params.endOfDay
+    params.endOfDay,
+    params.shiftWindow
   );
 
   const requestMetaById = buildRequestMetaById(approvals);
