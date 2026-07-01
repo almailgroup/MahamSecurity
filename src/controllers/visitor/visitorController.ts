@@ -98,49 +98,25 @@ async function resolveVisitorVehiclesForCreate(
 
 async function resolveVisitorVehiclesForUpdate(
   userId: Types.ObjectId,
-  existingVehicles: VisitorVehicle[],
-  vehicles: Array<{ vehicleNo?: string; vehicleImage?: string | VisitorDocumentInput }>
+  vehicles: Array<{ vehicleNo?: string; vehicleImage?: VisitorDocumentInput }>
 ): Promise<VisitorVehicle[]> {
   if (!Array.isArray(vehicles) || vehicles.length === 0) {
     return throwError("validation.vehicle_no_required", StatusCodes.BAD_REQUEST);
   }
 
-  const existingVehicleDocIds = existingVehicles.map((vehicle) => String(vehicle.vehicleImage));
-  const updatedVehicles: VisitorVehicle[] = [];
-
+  const resolvedVehicles: VisitorVehicle[] = [];
   for (const vehicle of vehicles) {
     const vehicleNo = String(vehicle?.vehicleNo ?? "").trim();
-    const vehicleImage = vehicle?.vehicleImage;
 
-    if (!vehicleNo || vehicleImage === undefined || vehicleImage === null || vehicleImage === "") {
+    if (!vehicleNo || !isVisitorDocumentInput(vehicle?.vehicleImage)) {
       return throwError("validation.vehicle_no_required", StatusCodes.BAD_REQUEST);
     }
 
-    if (typeof vehicleImage === "string" && isObjectIdString(vehicleImage) && existingVehicleDocIds.includes(vehicleImage)) {
-      updatedVehicles.push({
-        vehicleNo,
-        vehicleImage: new Types.ObjectId(vehicleImage),
-      });
-      continue;
-    }
-
-    if (isVisitorDocumentInput(vehicleImage)) {
-      const vehicleImageId = await createVisitorDocument(userId, vehicleImage);
-      updatedVehicles.push({ vehicleNo, vehicleImage: vehicleImageId });
-      continue;
-    }
-
-    return throwError("validation.vehicle_no_required", StatusCodes.BAD_REQUEST);
+    const vehicleImageId = await createVisitorDocument(userId, vehicle.vehicleImage);
+    resolvedVehicles.push({ vehicleNo, vehicleImage: vehicleImageId });
   }
 
-  const updatedVehicleDocIds = updatedVehicles.map((vehicle) => String(vehicle.vehicleImage));
-  const removedVehicleDocIds = existingVehicleDocIds.filter(
-    (documentId) => !updatedVehicleDocIds.includes(documentId)
-  );
-
-  await removeVisitorDocuments(userId, removedVehicleDocIds);
-
-  return updatedVehicles;
+  return resolvedVehicles;
 }
 
 export const createVisitor = async (req: Request, res: Response) => {
@@ -395,6 +371,7 @@ export const updateVisitor = async (req: Request, res: Response) => {
       civilIdImage,
       hasVehicle,
       vehicles,
+      removeVehicles,
     } = req.body;
     const userId = (req.user as UserPayload)._id;
     const companyId = await getCompanyId(req);
@@ -452,30 +429,23 @@ export const updateVisitor = async (req: Request, res: Response) => {
         visitor.civilIdImage = await createVisitorDocument(userId, civilIdImage);
       }
     }
-    if (hasVehicle !== undefined) {
-      if (hasVehicle === false) {
-        const existingVehicleDocIds = (visitor.vehicles || []).map((vehicle) =>
-          String(vehicle.vehicleImage)
-        );
-        await removeVisitorDocuments(userId, existingVehicleDocIds);
-        visitor.vehicles = [];
-        visitor.hasVehicle = false;
-      } else {
-        visitor.hasVehicle = true;
-        if (vehicles !== undefined) {
-          visitor.vehicles = await resolveVisitorVehiclesForUpdate(
-            userId,
-            visitor.vehicles || [],
-            vehicles
-          );
-        }
-      }
-    } else if (vehicles !== undefined && visitor.hasVehicle) {
-      visitor.vehicles = await resolveVisitorVehiclesForUpdate(
-        userId,
-        visitor.vehicles || [],
-        vehicles
+    if (removeVehicles && Array.isArray(removeVehicles) && removeVehicles.length > 0) {
+      await removeVisitorDocuments(userId, removeVehicles);
+      visitor.vehicles = (visitor.vehicles || []).filter(
+        (vehicle) => !removeVehicles.includes(String(vehicle.vehicleImage))
       );
+    }
+    if (vehicles && Array.isArray(vehicles) && vehicles.length > 0) {
+      const newVehicles = await resolveVisitorVehiclesForUpdate(userId, vehicles);
+      visitor.vehicles = [...(visitor.vehicles || []), ...newVehicles];
+    }
+    if (hasVehicle !== undefined) {
+      visitor.hasVehicle = hasVehicle;
+      if (hasVehicle === false) {
+        const remainingVehicleDocIds = (visitor.vehicles || []).map((v) => String(v.vehicleImage));
+        await removeVisitorDocuments(userId, remainingVehicleDocIds);
+        visitor.vehicles = [];
+      }
     }
     await visitor.save();
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "visitor.visitor_updated", {
