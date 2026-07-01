@@ -319,7 +319,15 @@ export default function SiteLocationPicker({
                 className="relative w-full rounded-md overflow-hidden border border-border z-0 bg-muted/30"
                 style={{ height }}
             >
-                <div className="absolute top-2 left-2 z-[1] flex w-[min(100%,22rem)] flex-col gap-1.5 sm:w-[min(100%,30rem)]">
+                <div
+                    className="absolute top-2 left-2 z-[1] flex w-[min(100%,22rem)] flex-col gap-1.5 sm:w-[min(100%,30rem)]"
+                    onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                                 event.preventDefault();
+                            event.stopPropagation();
+                        }
+                    }}
+                >
                     {!isLoaded ? (
                         <div className="flex h-9 items-center gap-2 rounded-md border-2 border-slate-300 bg-white px-3 text-xs text-muted-foreground shadow-lg ring-1 ring-black/5 dark:border-border dark:bg-card dark:ring-0 dark:shadow-md">
                             <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden />
