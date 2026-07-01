@@ -19,10 +19,10 @@ import { createZodValidator, handleApiError } from "@/lib/validation";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import {
     AttendanceApprovalPayload,
-    getAttendanceApprovalDetail,
     rejectAttendanceApproval,
     RejectAttendanceApprovalPayload,
 } from "@/actions/attendanceApprovalAction";
+import { loadApprovalShiftContext } from "@/helpers/attendanceApprovalActionUiHelper";
 import { AttendanceApprovalStatus, AttendanceRejectionActionType } from "@/actions/clientCommon";
 import { attendanceApprovalRejectValidationSchema } from "@/validation/validations";
 
@@ -78,18 +78,16 @@ const AttendanceApprovalRejectModal: FC<Props> = ({
     const queryClient = useQueryClient();
     const [btnLoading, setBtnLoading] = useState(false);
 
-    const { data: approvalDetailResponse, isLoading: isApprovalDetailLoading } = useQuery(
-        ["attendance-approval-detail", editData?._id],
+    const { data: shiftContext, isLoading: isShiftContextLoading } = useQuery(
+        ["approval-shift-context-reject", editData?._id],
         async () => {
             if (!editData?._id) return null;
-            const response = await getAttendanceApprovalDetail(editData._id);
-            if (response?.status === 2) return null;
-            return response?.data as AttendanceApprovalPayload;
+            return loadApprovalShiftContext(editData._id);
         },
-        { enabled: open && !!editData?._id, refetchOnWindowFocus: false }
+        { enabled: open && !!editData?._id, refetchOnWindowFocus: false, staleTime: 30_000 }
     );
 
-    const resolvedEditData = approvalDetailResponse ?? editData;
+    const resolvedEditData = editData;
     const actorStatuses = resolvedEditData ? getApprovalActorStatus(resolvedEditData) : null;
     const showSiteRejectionProposal =
         actorStatuses?.siteStatus === AttendanceApprovalStatus.REJECTED &&
@@ -112,8 +110,10 @@ const AttendanceApprovalRejectModal: FC<Props> = ({
         return null;
     };
 
-    const shiftContext = approvalDetailResponse?.shiftContext ?? null;
-    const shiftRequestCount = shiftContext?.existingRequestActions?.length ?? 0;
+    const shiftRequestCount =
+        shiftContext?.existingRequestActions?.length ??
+        resolvedEditData?.shiftContext?.existingRequestActions?.length ??
+        0;
     const schema = attendanceApprovalRejectValidationSchema(t);
 
     const formik = useFormik({
@@ -195,16 +195,19 @@ const AttendanceApprovalRejectModal: FC<Props> = ({
                 </DialogHeader>
 
                 <FormikProvider value={formik}>
-                    <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-                        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:pt-5 space-y-5">
+                    <form onSubmit={handleSubmit} className="flex min-h-0 min-w-0 flex-1 flex-col">
+                        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain space-y-5 px-4 py-4 sm:px-6 sm:pt-2">
                             <AttendanceApprovalExistingActionsSection
-                                isLoading={isApprovalDetailLoading}
-                                shiftContext={shiftContext}
+                                key={resolvedEditData?._id}
+                                isLoading={isShiftContextLoading}
+                                shiftContext={shiftContext ?? resolvedEditData?.shiftContext ?? null}
                                 companyTimezone={companyTimezone}
                                 guardNameFallback={resolvedEditData?.guard?.name}
                                 actualTimeFallback={resolvedEditData?.actualTime}
                                 t={t}
                                 variant="highlight"
+                                collapsible
+                                defaultOpen={false}
                             />
 
                             {showSiteRejectionProposal && (
@@ -333,13 +336,24 @@ const AttendanceApprovalRejectModal: FC<Props> = ({
                         </div>
 
                         <div className="shrink-0 border-t border-border px-4 py-4 sm:px-6">
-                            <Button type="submit" disabled={btnLoading} className="h-11 w-full">
-                                {btnLoading ? (
-                                    <Loader className="w-4 h-4 animate-spin" />
-                                ) : (
-                                    t("site.submit")
-                                )}
-                            </Button>
+                            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={handleClose}
+                                    disabled={btnLoading}
+                                    className="h-11 w-full sm:w-auto"
+                                >
+                                    {t("common.cancel")}
+                                </Button>
+                                <Button type="submit" disabled={btnLoading} className="h-11 w-full sm:w-auto">
+                                    {btnLoading ? (
+                                        <Loader className="w-4 h-4 animate-spin" />
+                                    ) : (
+                                        t("site.submit")
+                                    )}
+                                </Button>
+                            </div>
                         </div>
                     </form>
                 </FormikProvider>

@@ -31,6 +31,8 @@ export interface ShiftActionConflictItem {
     performedByName?: string;
     performedAt?: string;
     status: number;
+    companyStatus?: number;
+    siteStatus?: number;
     type?: number;
     rejectionActionType?: number | null;
     penaltyAmount?: number | null;

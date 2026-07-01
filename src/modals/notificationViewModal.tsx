@@ -619,6 +619,8 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
             return t("notification.attendance_approval_request_details");
          case NotificationType.ATTENDANCE_APPROVAL_GRANTED:
             return t("notification.attendance_approval_granted_details");
+         case NotificationType.ATTENDANCE_APPROVAL_REJECTED:
+            return t("notification.attendance_approval_rejected_details");
          case NotificationType.MANUAL_ENTRY_REQUEST:
             return t("notification.manual_entry_request_details");
          case NotificationType.MANUAL_ENTRY_APPROVED:
@@ -687,6 +689,7 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
             return renderIncidentReportContent();
          case NotificationType.ATTENDANCE_APPROVAL_REQUEST:
          case NotificationType.ATTENDANCE_APPROVAL_GRANTED:
+         case NotificationType.ATTENDANCE_APPROVAL_REJECTED:
             return renderAttendanceApprovalContent();
          case NotificationType.MANUAL_ENTRY_REQUEST:
          case NotificationType.MANUAL_ENTRY_APPROVED:

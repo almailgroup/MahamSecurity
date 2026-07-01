@@ -54,7 +54,7 @@ export function SearchInput({
                value={searchValue}
                onChange={(e) => setSearchValue(e.target.value)}
                onKeyDown={handleKeyDown}
-               className={cn("h-10", searchValue ? "pe-[3.5rem]" : "pe-10")}
+               className={cn("h-10 w-full min-w-0", searchValue ? "pe-16" : "pe-10")}
             />
             <div className="absolute end-0 top-0 flex h-full items-center">
                <div className="flex h-full items-center gap-0">
