@@ -701,15 +701,13 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
                 {
                     id: "siteStatus",
                     accessorFn: (row: IncidentReportPayload) => {
-                        const raw = row.siteResponse;
-                        const last = Array.isArray(raw) ? raw[raw.length - 1] : (raw as any);
+                        const last = resolveIncidentReportResponse(row, "site");
                         return last?.action ?? "";
                     },
                     header: t("incident_report.site_status"),
                     enableSorting: true,
                     cell: ({ row }: { row: { original: IncidentReportPayload } }) => {
-                        const raw = row.original.siteResponse;
-                        const last = Array.isArray(raw) ? raw[raw.length - 1] : (raw as any);
+                        const last = resolveIncidentReportResponse(row.original, "site");
                         const statusInfo = getIncidentReportStatusInfo(last?.action, t);
                         return <Badge variant={statusInfo.variants as any}>{statusInfo.label}</Badge>;
                     },
@@ -719,15 +717,13 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
         {
             id: "companyStatus",
             accessorFn: (row) => {
-                const raw = row.companyResponse;
-                const last = Array.isArray(raw) ? raw[raw.length - 1] : (raw as any);
+                const last = resolveIncidentReportResponse(row, "company");
                 return last?.action ?? "";
             },
             header: t("incident_report.company_status"),
             enableSorting: true,
             cell: ({ row }) => {
-                const raw = row.original.companyResponse;
-                const last = Array.isArray(raw) ? raw[raw.length - 1] : (raw as any);
+                const last = resolveIncidentReportResponse(row.original, "company");
                 const statusInfo = getIncidentReportStatusInfo(last?.action, t);
                 return <Badge variant={statusInfo.variants as any}>{statusInfo.label}</Badge>;
             },
