@@ -205,8 +205,8 @@ export function DataTable<TData, TValue>({
                         <div className="flex flex-col gap-4 w-full">
                             {/* Top row: Search and Actions */}
                             {/* Top row: Search/DatePicker + Actions */}
-                            <div className="flex flex-nowrap items-center justify-between gap-4 w-full">
-                                <div className="flex items-center gap-3 min-w-0">
+                            <div className="flex flex-wrap items-center justify-between gap-4 w-full">
+                                <div className="flex flex-wrap items-center gap-3 min-w-0">
                                     {searchKey && (
                                         <SearchInput
                                             placeholder={searchPlaceholder || t("common.searchPlaceholder")}
@@ -218,7 +218,7 @@ export function DataTable<TData, TValue>({
                                         />
                                     )}
                                     {headerDatePicker && (
-                                        <div className="flex-1 min-w-0 sm:w-[220px]">
+                                        <div className="w-[220px] shrink-0">
                                             {headerDatePicker}
                                         </div>
                                     )}
