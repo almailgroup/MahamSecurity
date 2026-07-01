@@ -411,7 +411,7 @@ export const deleteVisitor = async (req: Request, res: Response) => {
 
 export const getVisitorDetails = async (req: Request, res: Response) => {
   try {
-    const { _id } = req.query;
+    const { id: _id } = req.params;
     const userType = (req.user as UserPayload).userType;
     const userId = (req.user as UserPayload)._id;
     const companyId: any = await getCompanyId(req);

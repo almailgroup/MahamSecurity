@@ -26,7 +26,7 @@ const visitorRoutesArray: RouteProps[] = [
     },
     {
         method: "get",
-        path: "/visitor-details",
+        path: "/visitor-details/:id",
         handler: visitorController.getVisitorDetails,
         middleware: [JwtAuth([UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.SITES])],
     },
