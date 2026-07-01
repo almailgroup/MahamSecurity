@@ -1,7 +1,5 @@
 import { StatusCodes } from "http-status-codes";
 import { Request, Response } from "express";
-import fs from "fs";
-import path from "path";
 import { Visitor, VisitorVehicle } from "../../models/visitorModel";
 import {
   prepareErrorResponse,
@@ -18,47 +16,45 @@ import { Scheduling } from "../../models/schedulingModel";
 import moment from "moment-timezone";
 import { UserDocumentType } from "../../models/documentModel";
 import uploadHelper from "../../utils/helper/uploadHelper";
-import { sanitizeRelativeUploadPath } from "../../utils/helper/imageFileHelper";
 
-const MIME_TYPE_BY_EXTENSION: Record<string, string> = {
-  ".jpg": "image/jpeg",
-  ".jpeg": "image/jpeg",
-  ".png": "image/png",
-  ".gif": "image/gif",
-  ".webp": "image/webp",
-  ".pdf": "application/pdf",
+type VisitorDocumentInput = {
+  name?: string;
+  fileUrl: string;
+  fileType?: string;
+  fileSize?: number;
+  thumbnail?: string | null;
 };
 
 function isObjectIdString(value: string): boolean {
   return mongoose.Types.ObjectId.isValid(value) && String(new mongoose.Types.ObjectId(value)) === value;
 }
 
-function buildUploadDocFromPath(filePath: string) {
-  const normalizedPath = sanitizeRelativeUploadPath(filePath);
-  const extension = path.extname(normalizedPath).toLowerCase();
-  const fileType = MIME_TYPE_BY_EXTENSION[extension] || "application/octet-stream";
-  const absolutePath = path.join(process.cwd(), "uploads", normalizedPath);
-  let fileSize = 0;
+function isVisitorDocumentInput(value: unknown): value is VisitorDocumentInput {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value) &&
+    typeof (value as VisitorDocumentInput).fileUrl === "string" &&
+    (value as VisitorDocumentInput).fileUrl.trim().length > 0
+  );
+}
 
-  if (fs.existsSync(absolutePath)) {
-    fileSize = fs.statSync(absolutePath).size;
-  }
-
+function mapVisitorDocumentForCreate(doc: VisitorDocumentInput) {
   return {
-    name: path.basename(normalizedPath),
-    path: normalizedPath,
-    type: fileType,
-    size: fileSize,
-    thumbnail: undefined,
+    name: doc.name,
+    path: doc.fileUrl,
+    type: doc.fileType,
+    size: doc.fileSize,
+    thumbnail: doc.thumbnail ?? undefined,
   };
 }
 
-async function createVisitorDocumentFromPath(
+async function createVisitorDocument(
   userId: Types.ObjectId,
-  filePath: string
+  document: VisitorDocumentInput
 ): Promise<Types.ObjectId> {
   const [documentId] = await uploadHelper.createDocuments(
-    [buildUploadDocFromPath(filePath)],
+    [mapVisitorDocumentForCreate(document)],
     userId,
     UserDocumentType.VISITOR
   );
@@ -79,7 +75,7 @@ async function removeVisitorDocuments(
 
 async function resolveVisitorVehiclesForCreate(
   userId: Types.ObjectId,
-  vehicles: Array<{ vehicleNo?: string; vehicleImage?: string }>
+  vehicles: Array<{ vehicleNo?: string; vehicleImage?: VisitorDocumentInput }>
 ): Promise<VisitorVehicle[]> {
   if (!Array.isArray(vehicles) || vehicles.length === 0) {
     return throwError("validation.vehicle_no_required", StatusCodes.BAD_REQUEST);
@@ -88,13 +84,12 @@ async function resolveVisitorVehiclesForCreate(
   const resolvedVehicles: VisitorVehicle[] = [];
   for (const vehicle of vehicles) {
     const vehicleNo = String(vehicle?.vehicleNo ?? "").trim();
-    const vehicleImageRef = String(vehicle?.vehicleImage ?? "").trim();
 
-    if (!vehicleNo || !vehicleImageRef) {
+    if (!vehicleNo || !isVisitorDocumentInput(vehicle?.vehicleImage)) {
       return throwError("validation.vehicle_no_required", StatusCodes.BAD_REQUEST);
     }
 
-    const vehicleImageId = await createVisitorDocumentFromPath(userId, vehicleImageRef);
+    const vehicleImageId = await createVisitorDocument(userId, vehicle.vehicleImage);
     resolvedVehicles.push({ vehicleNo, vehicleImage: vehicleImageId });
   }
 
@@ -104,7 +99,7 @@ async function resolveVisitorVehiclesForCreate(
 async function resolveVisitorVehiclesForUpdate(
   userId: Types.ObjectId,
   existingVehicles: VisitorVehicle[],
-  vehicles: Array<{ vehicleNo?: string; vehicleImage?: string }>
+  vehicles: Array<{ vehicleNo?: string; vehicleImage?: string | VisitorDocumentInput }>
 ): Promise<VisitorVehicle[]> {
   if (!Array.isArray(vehicles) || vehicles.length === 0) {
     return throwError("validation.vehicle_no_required", StatusCodes.BAD_REQUEST);
@@ -115,22 +110,27 @@ async function resolveVisitorVehiclesForUpdate(
 
   for (const vehicle of vehicles) {
     const vehicleNo = String(vehicle?.vehicleNo ?? "").trim();
-    const vehicleImageRef = String(vehicle?.vehicleImage ?? "").trim();
+    const vehicleImage = vehicle?.vehicleImage;
 
-    if (!vehicleNo || !vehicleImageRef) {
+    if (!vehicleNo || vehicleImage === undefined || vehicleImage === null || vehicleImage === "") {
       return throwError("validation.vehicle_no_required", StatusCodes.BAD_REQUEST);
     }
 
-    if (isObjectIdString(vehicleImageRef) && existingVehicleDocIds.includes(vehicleImageRef)) {
+    if (typeof vehicleImage === "string" && isObjectIdString(vehicleImage) && existingVehicleDocIds.includes(vehicleImage)) {
       updatedVehicles.push({
         vehicleNo,
-        vehicleImage: new Types.ObjectId(vehicleImageRef),
+        vehicleImage: new Types.ObjectId(vehicleImage),
       });
       continue;
     }
 
-    const vehicleImageId = await createVisitorDocumentFromPath(userId, vehicleImageRef);
-    updatedVehicles.push({ vehicleNo, vehicleImage: vehicleImageId });
+    if (isVisitorDocumentInput(vehicleImage)) {
+      const vehicleImageId = await createVisitorDocument(userId, vehicleImage);
+      updatedVehicles.push({ vehicleNo, vehicleImage: vehicleImageId });
+      continue;
+    }
+
+    return throwError("validation.vehicle_no_required", StatusCodes.BAD_REQUEST);
   }
 
   const updatedVehicleDocIds = updatedVehicles.map((vehicle) => String(vehicle.vehicleImage));
@@ -183,12 +183,12 @@ export const createVisitor = async (req: Request, res: Response) => {
 
     const checkInDate = checkIn ? new Date(checkIn) : new Date();
 
-    if (!civilIdImage || !String(civilIdImage).trim()) {
+    if (!isVisitorDocumentInput(civilIdImage)) {
       return throwError("attendance.Check_in_image_required", StatusCodes.BAD_REQUEST);
     }
 
     const hasVehicle = hasVehicleInput !== undefined ? Boolean(hasVehicleInput) : true;
-    const civilIdImageId = await createVisitorDocumentFromPath(userId, civilIdImage);
+    const civilIdImageId = await createVisitorDocument(userId, civilIdImage);
 
     let resolvedVehicles: VisitorVehicle[] = [];
     if (hasVehicle) {
@@ -443,14 +443,13 @@ export const updateVisitor = async (req: Request, res: Response) => {
           : undefined;
     }
     if (civilIdImage !== undefined) {
-      const civilIdImageRef = String(civilIdImage).trim();
       const currentCivilIdImageId = String(visitor.civilIdImage);
 
-      if (!(isObjectIdString(civilIdImageRef) && civilIdImageRef === currentCivilIdImageId)) {
-        if (!isObjectIdString(civilIdImageRef)) {
-          await removeVisitorDocuments(userId, [currentCivilIdImageId]);
-          visitor.civilIdImage = await createVisitorDocumentFromPath(userId, civilIdImageRef);
-        }
+      if (typeof civilIdImage === "string" && isObjectIdString(civilIdImage) && civilIdImage === currentCivilIdImageId) {
+        // Existing document unchanged
+      } else if (isVisitorDocumentInput(civilIdImage)) {
+        await removeVisitorDocuments(userId, [currentCivilIdImageId]);
+        visitor.civilIdImage = await createVisitorDocument(userId, civilIdImage);
       }
     }
     if (hasVehicle !== undefined) {

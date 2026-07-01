@@ -15,6 +15,28 @@ const preprocessBooleanOptional = (val: unknown) => {
   return val;
 };
 
+const visitorDocumentObjectSchema = (req: Request) =>
+  z.object({
+    fileUrl: z.preprocess(
+      preprocessEmptyToUndefined,
+      z
+        .string({
+          required_error: req.t("attendance.Check_in_image_required"),
+        })
+        .min(1, req.t("attendance.Check_in_image_required"))
+    ),
+    fileType: z.string().optional(),
+    fileSize: z.number().optional(),
+    name: z.string().optional(),
+    thumbnail: z.string().optional().nullable(),
+  });
+
+const visitorDocumentUpdateSchema = (req: Request) =>
+  z.union([
+    z.string().min(1, req.t("attendance.Check_in_image_required")),
+    visitorDocumentObjectSchema(req),
+  ]);
+
 const vehicleItemSchema = (req: Request) =>
   z.object({
     vehicleNo: z.preprocess(
@@ -26,14 +48,46 @@ const vehicleItemSchema = (req: Request) =>
         .regex(/^[A-Za-z0-9]+$/, req.t("validation.vehicle_no_alphanumeric"))
     ),
     vehicleImage: z.preprocess(
-      preprocessEmptyToUndefined,
-      z.string().min(1, req.t("attendance.Check_in_image_required"))
+      (val) => (val === "" || val === null ? undefined : val),
+      visitorDocumentObjectSchema(req)
     ),
   });
 
+const vehicleUpdateItemSchema = (req: Request) =>
+  z.object({
+    vehicleNo: z.preprocess(
+      preprocessEmptyToUndefined,
+      z
+        .string()
+        .min(2, req.t("validation.vehicle_no_min"))
+        .max(50, req.t("validation.vehicle_no_max"))
+        .regex(/^[A-Za-z0-9]+$/, req.t("validation.vehicle_no_alphanumeric"))
+    ),
+    vehicleImage: z.preprocess(
+      preprocessEmptyToUndefined,
+      visitorDocumentUpdateSchema(req).optional()
+    ),
+  });
+
+const hasValidVehicleImage = (vehicleImage: unknown): boolean => {
+  if (typeof vehicleImage === "string") {
+    return vehicleImage.trim().length > 0;
+  }
+
+  if (vehicleImage && typeof vehicleImage === "object" && !Array.isArray(vehicleImage)) {
+    const fileUrl = (vehicleImage as { fileUrl?: unknown }).fileUrl;
+    return typeof fileUrl === "string" && fileUrl.trim().length > 0;
+  }
+
+  return false;
+};
+
 const validateVehiclesWhenRequired = (
   req: Request,
-  data: { hasVehicle?: boolean; vehicles?: Array<{ vehicleNo?: string; vehicleImage?: string }> },
+  data: {
+    hasVehicle?: boolean;
+    vehicles?: Array<{ vehicleNo?: string; vehicleImage?: unknown }>;
+  },
   ctx: z.RefinementCtx,
   requireVehicles: boolean
 ) => {
@@ -64,7 +118,7 @@ const validateVehiclesWhenRequired = (
         path: ["vehicles", index, "vehicleNo"],
       });
     }
-    if (!vehicle?.vehicleImage?.trim()) {
+    if (!hasValidVehicleImage(vehicle?.vehicleImage)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: req.t("attendance.Check_in_image_required"),
@@ -127,12 +181,8 @@ export const visitorValidator = (req: Request) =>
         })
       ),
       civilIdImage: z.preprocess(
-        preprocessEmptyToUndefined,
-        z
-          .string({
-            required_error: req.t("attendance.Check_in_image_required"),
-          })
-          .min(1, req.t("attendance.Check_in_image_required"))
+        (val) => (val === "" || val === null ? undefined : val),
+        visitorDocumentObjectSchema(req)
       ),
       hasVehicle: z.preprocess(preprocessBooleanOptional, z.boolean().optional()),
       vehicles: z.preprocess(
@@ -225,12 +275,12 @@ export const visitorUpdateValidator = (req: Request) =>
       ),
       civilIdImage: z.preprocess(
         preprocessEmptyToUndefined,
-        z.string().min(1, req.t("attendance.Check_in_image_required")).optional()
+        visitorDocumentUpdateSchema(req).optional()
       ),
       hasVehicle: z.preprocess(preprocessBooleanOptional, z.boolean().optional()),
       vehicles: z.preprocess(
         (val) => (val === "" || val === null || val === undefined ? undefined : val),
-        z.array(vehicleItemSchema(req)).optional()
+        z.array(vehicleUpdateItemSchema(req)).optional()
       ),
       notes: z.preprocess(
         preprocessEmptyToUndefined,
