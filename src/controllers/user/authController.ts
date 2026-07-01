@@ -62,6 +62,7 @@ const detector = new DeviceDetector({
 
 // Auth Ping
 async function ping(req: Request, res: Response) {
+  console.log("Ping request received at:", new Date().toISOString());
   return await prepareSuccessResponse(
     StatusCodes.OK,
     req,
