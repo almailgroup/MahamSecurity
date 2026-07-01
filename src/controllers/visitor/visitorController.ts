@@ -14,110 +14,16 @@ import { getCompanyAttendanceTimezone, getCompanyId } from "../../utils/helper/u
 import { User } from "../../models/userModel";
 import { Scheduling } from "../../models/schedulingModel";
 import moment from "moment-timezone";
-import { UserDocumentType } from "../../models/documentModel";
-import uploadHelper from "../../utils/helper/uploadHelper";
-
-type VisitorDocumentInput = {
-  name?: string;
-  fileUrl: string;
-  fileType?: string;
-  fileSize?: number;
-  thumbnail?: string | null;
-};
-
-function isObjectIdString(value: string): boolean {
-  return mongoose.Types.ObjectId.isValid(value) && String(new mongoose.Types.ObjectId(value)) === value;
-}
-
-function isVisitorDocumentInput(value: unknown): value is VisitorDocumentInput {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    !Array.isArray(value) &&
-    typeof (value as VisitorDocumentInput).fileUrl === "string" &&
-    (value as VisitorDocumentInput).fileUrl.trim().length > 0
-  );
-}
-
-function mapVisitorDocumentForCreate(doc: VisitorDocumentInput) {
-  return {
-    name: doc.name,
-    path: doc.fileUrl,
-    type: doc.fileType,
-    size: doc.fileSize,
-    thumbnail: doc.thumbnail ?? undefined,
-  };
-}
-
-async function createVisitorDocument(
-  userId: Types.ObjectId,
-  document: VisitorDocumentInput
-): Promise<Types.ObjectId> {
-  const [documentId] = await uploadHelper.createDocuments(
-    [mapVisitorDocumentForCreate(document)],
-    userId,
-    UserDocumentType.VISITOR
-  );
-
-  return documentId;
-}
-
-async function removeVisitorDocuments(
-  userId: Types.ObjectId,
-  documentIds: string[]
-): Promise<void> {
-  if (!documentIds.length) {
-    return;
-  }
-
-  await uploadHelper.removeDocuments(documentIds, userId.toString(), UserDocumentType.VISITOR);
-}
-
-async function resolveVisitorVehiclesForCreate(
-  userId: Types.ObjectId,
-  vehicles: Array<{ vehicleNo?: string; vehicleImage?: VisitorDocumentInput }>
-): Promise<VisitorVehicle[]> {
-  if (!Array.isArray(vehicles) || vehicles.length === 0) {
-    return throwError("validation.vehicle_no_required", StatusCodes.BAD_REQUEST);
-  }
-
-  const resolvedVehicles: VisitorVehicle[] = [];
-  for (const vehicle of vehicles) {
-    const vehicleNo = String(vehicle?.vehicleNo ?? "").trim();
-
-    if (!vehicleNo || !isVisitorDocumentInput(vehicle?.vehicleImage)) {
-      return throwError("validation.vehicle_no_required", StatusCodes.BAD_REQUEST);
-    }
-
-    const vehicleImageId = await createVisitorDocument(userId, vehicle.vehicleImage);
-    resolvedVehicles.push({ vehicleNo, vehicleImage: vehicleImageId });
-  }
-
-  return resolvedVehicles;
-}
-
-async function resolveVisitorVehiclesForUpdate(
-  userId: Types.ObjectId,
-  vehicles: Array<{ vehicleNo?: string; vehicleImage?: VisitorDocumentInput }>
-): Promise<VisitorVehicle[]> {
-  if (!Array.isArray(vehicles) || vehicles.length === 0) {
-    return throwError("validation.vehicle_no_required", StatusCodes.BAD_REQUEST);
-  }
-
-  const resolvedVehicles: VisitorVehicle[] = [];
-  for (const vehicle of vehicles) {
-    const vehicleNo = String(vehicle?.vehicleNo ?? "").trim();
-
-    if (!vehicleNo || !isVisitorDocumentInput(vehicle?.vehicleImage)) {
-      return throwError("validation.vehicle_no_required", StatusCodes.BAD_REQUEST);
-    }
-
-    const vehicleImageId = await createVisitorDocument(userId, vehicle.vehicleImage);
-    resolvedVehicles.push({ vehicleNo, vehicleImage: vehicleImageId });
-  }
-
-  return resolvedVehicles;
-}
+import {
+  createVisitorDocument,
+  isObjectIdString,
+  isVisitorDocumentInput,
+  removeVisitorDocuments,
+} from "../../utils/helper/visitorDocumentHelper";
+import {
+  resolveVisitorVehiclesForCreate,
+  resolveVisitorVehiclesForUpdate,
+} from "../../utils/helper/visitorHelper";
 
 export const createVisitor = async (req: Request, res: Response) => {
   try {
