@@ -1,6 +1,7 @@
 import moment from "moment-timezone";
 import mongoose from "mongoose";
 import { CompnaySetting } from "../../models/SettingModel";
+import { Scheduling } from "../../models/schedulingModel";
 import { Shifting } from "../../models/shiftingModel";
 import { SettingType } from "../enum";
 import { resolveAttendanceZone } from "./attendanceDateHelper";
@@ -20,6 +21,13 @@ export type CompanyGraceSettings = {
 export type ShiftWindow = {
   shiftStart: Date;
   shiftEnd: Date;
+};
+
+export type ScheduleDayContext = {
+  shiftWindow: ShiftWindow | null;
+  startOfDay: Date;
+  endOfDay: Date;
+  zone: string;
 };
 
 export async function getCompanyGraceSettings(
@@ -54,6 +62,47 @@ export function hasValidShiftTimes(
   return !!(start && end && SHIFT_TIME_PATTERN.test(start) && SHIFT_TIME_PATTERN.test(end));
 }
 
+export function buildScheduledShiftWindow(
+  dayKey: string,
+  startTime: string,
+  endTime: string,
+  zone: string
+): ShiftWindow {
+  let shiftStart = moment.tz(`${dayKey} ${startTime}`, "YYYY-MM-DD HH:mm", zone);
+  let shiftEnd = moment.tz(`${dayKey} ${endTime}`, "YYYY-MM-DD HH:mm", zone);
+
+  if (!shiftEnd.isAfter(shiftStart)) {
+    shiftEnd = shiftEnd.add(1, "day");
+  }
+
+  return {
+    shiftStart: shiftStart.utc().toDate(),
+    shiftEnd: shiftEnd.utc().toDate(),
+  };
+}
+
+function isWithinCheckInWindow(
+  checkInUtc: moment.Moment,
+  shiftWindow: ShiftWindow,
+  earlyCheckInMinutes: number
+): boolean {
+  const allowedStart = moment(getAllowedCheckInStart(shiftWindow.shiftStart, earlyCheckInMinutes));
+  const shiftEnd = moment(shiftWindow.shiftEnd);
+  return !checkInUtc.isBefore(allowedStart) && !checkInUtc.isAfter(shiftEnd);
+}
+
+/** Company-local day bounds for the schedule day that owns `shiftStart`. */
+export function getScheduleDayBoundsFromShiftStart(
+  shiftStart: Date,
+  zone: string
+): { startOfDay: Date; endOfDay: Date } {
+  const dayKey = moment.tz(shiftStart, zone).format("YYYY-MM-DD");
+  return {
+    startOfDay: moment.tz(dayKey, "YYYY-MM-DD", zone).startOf("day").toDate(),
+    endOfDay: moment.tz(dayKey, "YYYY-MM-DD", zone).endOf("day").toDate(),
+  };
+}
+
 export async function getScheduledShiftWindow(
   shiftId: mongoose.Types.ObjectId | string | null | undefined,
   companyTz: string,
@@ -77,20 +126,198 @@ export async function getScheduledShiftWindow(
 
   const zone = resolveAttendanceZone(companyTz);
   const dayKey = moment.tz(referenceUtc.valueOf(), zone).format("YYYY-MM-DD");
-
   const startTime = shift.startTime.trim();
   const endTime = shift.endTime.trim();
-  let shiftStart = moment.tz(`${dayKey} ${startTime}`, "YYYY-MM-DD HH:mm", zone);
-  let shiftEnd = moment.tz(`${dayKey} ${endTime}`, "YYYY-MM-DD HH:mm", zone);
 
-  if (!shiftEnd.isAfter(shiftStart)) {
-    shiftEnd = shiftEnd.add(1, "day");
+  return buildScheduledShiftWindow(dayKey, startTime, endTime, zone);
+}
+
+/**
+ * Resolve the scheduled shift window for a live check-in.
+ * Overnight shifts (e.g. 23:35–06:00) may belong to the previous calendar day
+ * when checking in after midnight but before shift end.
+ */
+export async function getScheduledShiftWindowForCheckIn(
+  shiftId: mongoose.Types.ObjectId | string | null | undefined,
+  companyTz: string,
+  checkInUtc: moment.Moment,
+  earlyCheckInMinutes: number
+): Promise<ShiftWindow | null> {
+  if (!shiftId || !mongoose.Types.ObjectId.isValid(String(shiftId))) {
+    return null;
+  }
+
+  const shift = await Shifting.findOne({
+    _id: shiftId,
+    isDeleted: 0,
+    isActive: 1,
+  })
+    .select("startTime endTime")
+    .lean();
+
+  if (!hasValidShiftTimes(shift?.startTime, shift?.endTime)) {
+    return null;
+  }
+
+  const zone = resolveAttendanceZone(companyTz);
+  const startTime = shift.startTime.trim();
+  const endTime = shift.endTime.trim();
+  const checkIn = moment(checkInUtc.valueOf());
+  const localDay = moment.tz(checkInUtc.valueOf(), zone);
+  const todayKey = localDay.format("YYYY-MM-DD");
+  const yesterdayKey = localDay.clone().subtract(1, "day").format("YYYY-MM-DD");
+
+  const todayWindow = buildScheduledShiftWindow(todayKey, startTime, endTime, zone);
+  const yesterdayWindow = buildScheduledShiftWindow(yesterdayKey, startTime, endTime, zone);
+
+  if (isWithinCheckInWindow(checkIn, todayWindow, earlyCheckInMinutes)) {
+    return todayWindow;
+  }
+  if (isWithinCheckInWindow(checkIn, yesterdayWindow, earlyCheckInMinutes)) {
+    return yesterdayWindow;
+  }
+
+  const isOvernight = !moment(endTime, "HH:mm").isAfter(moment(startTime, "HH:mm"));
+  if (isOvernight && checkIn.isBefore(moment(todayWindow.shiftStart))) {
+    return yesterdayWindow;
+  }
+
+  return todayWindow;
+}
+
+/** Shift window + company-local schedule day bounds for linking daily attendance. */
+export async function resolveScheduleDayContextForCheckIn(params: {
+  shiftId: mongoose.Types.ObjectId | string | null | undefined;
+  companyTz: string;
+  checkInUtc: moment.Moment;
+  earlyCheckInMinutes: number;
+}): Promise<{ shiftWindow: ShiftWindow; startOfDay: Date; endOfDay: Date; zone: string } | null> {
+  const zone = resolveAttendanceZone(params.companyTz);
+  const shiftWindow = await getScheduledShiftWindowForCheckIn(
+    params.shiftId,
+    params.companyTz,
+    params.checkInUtc,
+    params.earlyCheckInMinutes
+  );
+  if (!shiftWindow) {
+    return null;
+  }
+
+  const { startOfDay, endOfDay } = getScheduleDayBoundsFromShiftStart(shiftWindow.shiftStart, zone);
+  return { shiftWindow, startOfDay, endOfDay, zone };
+}
+
+/** Schedule day from scheduling + reference instant (overnight shifts use shift-start date). */
+export async function resolveScheduleDayContextFromScheduling(params: {
+  schedulingId: mongoose.Types.ObjectId | string;
+  companyId: mongoose.Types.ObjectId | string;
+  companyTz: string;
+  referenceInstant: Date | moment.Moment;
+  earlyCheckInMinutes?: number;
+}): Promise<ScheduleDayContext | null> {
+  const scheduling = await Scheduling.findOne({
+    _id: params.schedulingId,
+    companyId: params.companyId,
+    isDeleted: 0,
+  })
+    .select("shiftId")
+    .lean();
+
+  if (!scheduling?.shiftId) {
+    return null;
+  }
+
+  let earlyCheckInMinutes = params.earlyCheckInMinutes;
+  if (earlyCheckInMinutes == null) {
+    const grace = await getCompanyGraceSettings(params.companyId);
+    earlyCheckInMinutes = grace.earlyCheckInTime;
+  }
+
+  const resolved = await resolveScheduleDayContextForCheckIn({
+    shiftId: String(scheduling.shiftId),
+    companyTz: params.companyTz,
+    checkInUtc: moment.utc(moment(params.referenceInstant).valueOf()),
+    earlyCheckInMinutes,
+  });
+
+  if (!resolved) {
+    return null;
   }
 
   return {
-    shiftStart: shiftStart.utc().toDate(),
-    shiftEnd: shiftEnd.utc().toDate(),
+    shiftWindow: resolved.shiftWindow,
+    startOfDay: resolved.startOfDay,
+    endOfDay: resolved.endOfDay,
+    zone: resolved.zone,
   };
+}
+
+/** Approval / pending flows — shift schedule day when configured, else calendar day fallback. */
+export async function resolveApprovalScheduleDayContext(params: {
+  schedulingId: mongoose.Types.ObjectId | string;
+  companyId: mongoose.Types.ObjectId | string;
+  companyTz: string;
+  referenceInstant: Date | moment.Moment;
+}): Promise<ScheduleDayContext> {
+  const fromShift = await resolveScheduleDayContextFromScheduling(params);
+  if (fromShift) {
+    return fromShift;
+  }
+
+  const zone = resolveAttendanceZone(params.companyTz);
+  const instantMs = moment(params.referenceInstant).valueOf();
+  return {
+    shiftWindow: null,
+    startOfDay: moment.tz(instantMs, zone).startOf("day").toDate(),
+    endOfDay: moment.tz(instantMs, zone).endOf("day").toDate(),
+    zone,
+  };
+}
+
+/** True when a session check-in falls inside the shift window for a schedule calendar day. */
+export function attendanceSessionBelongsToScheduleDay(
+  checkIn: Date,
+  scheduleDayStart: Date,
+  shiftStartTime: string,
+  shiftEndTime: string,
+  zone: string
+): boolean {
+  const dayKey = moment.tz(scheduleDayStart, zone).format("YYYY-MM-DD");
+  const window = buildScheduledShiftWindow(
+    dayKey,
+    shiftStartTime.trim(),
+    shiftEndTime.trim(),
+    zone
+  );
+  const checkInMoment = moment(checkIn);
+  return (
+    checkInMoment.isSameOrAfter(moment(window.shiftStart)) &&
+    checkInMoment.isSameOrBefore(moment(window.shiftEnd))
+  );
+}
+
+export function filterAttendanceSessionsForScheduleDay<
+  T extends { checkIn: Date | string; _id?: mongoose.Types.ObjectId | string }
+>(
+  sessions: T[],
+  scheduleDayStart: Date,
+  shiftStartTime: string | null | undefined,
+  shiftEndTime: string | null | undefined,
+  zone: string
+): T[] {
+  if (!hasValidShiftTimes(shiftStartTime, shiftEndTime)) {
+    return sessions;
+  }
+
+  return sessions.filter((session) =>
+    attendanceSessionBelongsToScheduleDay(
+      new Date(session.checkIn),
+      scheduleDayStart,
+      shiftStartTime!.trim(),
+      shiftEndTime!.trim(),
+      zone
+    )
+  );
 }
 
 export type ShiftWindowViolation = "before_start" | "after_end";

@@ -22,7 +22,10 @@ import { isCheckInApprovalType } from "../../utils/helper/attendanceApprovalType
 import { applyApprovalRequestAction } from "../../utils/helper/attendanceApprovalActionHelper";
 import { buildAttendanceApprovalActionLockKey } from "../../utils/helper/attendanceRedisLockHelper";
 import { acquireLock, releaseLock } from "../../utils/redisLock";
-import { enrichApprovalRowsWithRepeatFlags } from "../../utils/helper/attendanceApprovalListHelper";
+import {
+  enrichApprovalRowsWithRepeatFlags,
+  enrichApprovalRowsWithScheduleTimes,
+} from "../../utils/helper/attendanceApprovalListHelper";
 import {
   attachApprovalStatusMeta,
   buildApprovalStatusAggregationStages,
@@ -49,8 +52,32 @@ import {
   sendAttendanceApprovalGrantedNotification,
   sendAttendanceApprovalRejectedNotification,
 } from "../../utils/helper/notificationHelper";
+import { resolveApprovalScheduleDayContext } from "../../utils/helper/attendanceGraceHelper";
 import newPayrollController from "../payroll/newPayrollController";
 import { UserPayload } from "../../utils/interface/user";
+
+async function resolveApprovalDayContext(params: {
+  schedulingId: mongoose.Types.ObjectId | string;
+  companyId: mongoose.Types.ObjectId | string;
+  companyTz: string;
+  approvalType: AttendanceApprovalType | number;
+  attendance?: { checkIn: Date; checkOut?: Date | null } | null;
+  actualTime?: Date | null;
+}) {
+  const refInstant =
+    params.attendance != null
+      ? isCheckInApprovalType(params.approvalType)
+        ? params.attendance.checkIn
+        : params.attendance.checkOut ?? params.attendance.checkIn
+      : params.actualTime;
+
+  return resolveApprovalScheduleDayContext({
+    schedulingId: params.schedulingId,
+    companyId: params.companyId,
+    companyTz: params.companyTz,
+    referenceInstant: refInstant ?? new Date(0),
+  });
+}
 
 const listAttendanceApprovals = async (req: Request, res: Response) => {
   try {
@@ -150,6 +177,7 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
           attendanceId: 1,
           guardId: 1,
           siteId: 1,
+          companyId: 1,
           schedulingId: 1,
           type: 1,
           siteStatus: "$_siteStatus",
@@ -191,8 +219,10 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
     ]);
     const total = countRows[0]?.total ?? 0;
 
-    const enrichedRows = (await enrichApprovalRowsWithRepeatFlags(rows, companyTz)).map((row) =>
-      attachApprovalStatusMeta(row)
+    const companyIdStr = String(companyId);
+    const withScheduleTimes = await enrichApprovalRowsWithScheduleTimes(rows, companyTz, companyIdStr);
+    const enrichedRows = (await enrichApprovalRowsWithRepeatFlags(withScheduleTimes, companyTz, companyIdStr)).map(
+      (row) => attachApprovalStatusMeta(row)
     );
 
     // Backfill legacy rows where company approved but attendance/payroll finalize never ran.
@@ -292,15 +322,19 @@ const getAttendanceApprovalDetail = async (req: Request, res: Response) => {
     await reconcileStuckApprovedApproval(approval._id);
 
     const companyTz = await getCompanyAttendanceTimezone(String(companyId));
-    const zone = resolveAttendanceZone(companyTz);
-    const refInstant = approval.actualTime;
-    const startOfDay = moment.tz(moment(refInstant).valueOf(), zone).startOf("day").toDate();
-    const endOfDay = moment.tz(moment(refInstant).valueOf(), zone).endOf("day").toDate();
+    const { startOfDay, endOfDay, shiftWindow } = await resolveApprovalDayContext({
+      schedulingId: approval.schedulingId,
+      companyId: approval.companyId ?? companyId,
+      companyTz,
+      approvalType: approval.type,
+      actualTime: approval.actualTime,
+    });
 
     const approvalDoc = await AttendanceApproval.findOne({ _id: approval._id, isDeleted: 0 });
     const shiftContext = approvalDoc
       ? await buildShiftActionContext(approvalDoc, startOfDay, endOfDay, {
           guardName: approval.guard?.name,
+          shiftWindow,
         })
       : null;
 
@@ -313,6 +347,7 @@ const getAttendanceApprovalDetail = async (req: Request, res: Response) => {
         companyId: historyCompanyId,
         shiftDate: startOfDay,
         endOfDay,
+        shiftWindow,
         approvalRequestId: approvalRequestId,
         fullTimeline: true,
       }),
@@ -322,13 +357,19 @@ const getAttendanceApprovalDetail = async (req: Request, res: Response) => {
         companyId: historyCompanyId,
         shiftDate: startOfDay,
         endOfDay,
+        shiftWindow,
       }),
     ]);
 
     const [enrichedApproval] = approvalDoc
       ? await enrichApprovalRowsWithRepeatFlags(
-          [{ ...approvalDoc.toObject(), guard: approval.guard }],
-          companyTz
+          await enrichApprovalRowsWithScheduleTimes(
+            [{ ...approvalDoc.toObject(), guard: approval.guard }],
+            companyTz,
+            approval.companyId ?? companyId
+          ),
+          companyTz,
+          approval.companyId ?? companyId
         )
       : [{ ...approval, sameShiftRequestSequence: 1, isRepeatCheckIn: false, isRepeatCheckOut: false }];
 
@@ -359,12 +400,16 @@ const finalizeApprovedRequest = async (
   }
 ) => {
   const companyTz = await getCompanyAttendanceTimezone(approval.companyId.toString());
-  const zone = resolveAttendanceZone(companyTz);
   const refInstant = isCheckInApprovalType(approval.type)
     ? attendance.checkIn
-    : attendance.checkOut;
-  const startOfDay = moment.tz(moment(refInstant).valueOf(), zone).startOf("day").toDate();
-  const endOfDay = moment.tz(moment(refInstant).valueOf(), zone).endOf("day").toDate();
+    : attendance.checkOut ?? attendance.checkIn;
+  const { startOfDay, endOfDay } = await resolveApprovalDayContext({
+    schedulingId: approval.schedulingId,
+    companyId: approval.companyId,
+    companyTz,
+    approvalType: approval.type,
+    attendance,
+  });
 
   const previousCompanyStatus = approval.companyStatus ?? AttendanceApprovalStatus.PENDING;
   await approval.save();
@@ -531,11 +576,13 @@ const approveAttendanceApproval = async (req: Request, res: Response) => {
       });
       if (attendance) {
         const companyTz = await getCompanyAttendanceTimezone(approval.companyId.toString());
-        const zone = resolveAttendanceZone(companyTz);
-        const refInstant = isCheckInApprovalType(approval.type)
-          ? attendance.checkIn
-          : attendance.checkOut;
-        const startOfDay = moment.tz(moment(refInstant).valueOf(), zone).startOf("day").toDate();
+        const { startOfDay } = await resolveApprovalDayContext({
+          schedulingId: approval.schedulingId,
+          companyId: approval.companyId,
+          companyTz,
+          approvalType: approval.type,
+          attendance,
+        });
 
         await recordShiftActionHistory({
           companyId: approval.companyId,
@@ -572,12 +619,16 @@ const approveAttendanceApproval = async (req: Request, res: Response) => {
     }
 
     const companyTz = await getCompanyAttendanceTimezone(approval.companyId.toString());
-    const zone = resolveAttendanceZone(companyTz);
     const refInstant = isCheckInApprovalType(approval.type)
       ? attendance.checkIn
-      : attendance.checkOut;
-    const startOfDay = moment.tz(moment(refInstant).valueOf(), zone).startOf("day").toDate();
-    const endOfDay = moment.tz(moment(refInstant).valueOf(), zone).endOf("day").toDate();
+      : attendance.checkOut ?? attendance.checkIn;
+    const { startOfDay, endOfDay } = await resolveApprovalDayContext({
+      schedulingId: approval.schedulingId,
+      companyId: approval.companyId,
+      companyTz,
+      approvalType: approval.type,
+      attendance,
+    });
 
     if (previousCompanyStatus === AttendanceApprovalStatus.REJECTED || actorMeta.siteStatus === AttendanceApprovalStatus.REJECTED) {
       const historyContext =
@@ -685,12 +736,16 @@ const rejectAttendanceApproval = async (req: Request, res: Response) => {
     }
 
     const companyTz = await getCompanyAttendanceTimezone(approval.companyId.toString());
-    const zone = resolveAttendanceZone(companyTz);
     const refInstant = isCheckInApprovalType(approval.type)
       ? attendance.checkIn
-      : attendance.checkOut;
-    const startOfDay = moment.tz(moment(refInstant).valueOf(), zone).startOf("day").toDate();
-    const endOfDay = moment.tz(moment(refInstant).valueOf(), zone).endOf("day").toDate();
+      : attendance.checkOut ?? attendance.checkIn;
+    const { startOfDay, endOfDay, shiftWindow } = await resolveApprovalDayContext({
+      schedulingId: approval.schedulingId,
+      companyId: approval.companyId,
+      companyTz,
+      approvalType: approval.type,
+      attendance,
+    });
     const actionType = Number(rejectionActionType) as AttendanceRejectionActionType;
     const approverObjectId = new mongoose.Types.ObjectId(String(approverId));
     const rejectionInput = {
@@ -754,6 +809,7 @@ const rejectAttendanceApproval = async (req: Request, res: Response) => {
       startOfDay,
       endOfDay,
       refDate: refInstant,
+      shiftWindow,
     });
 
     await sendAttendanceApprovalRejectedNotification({

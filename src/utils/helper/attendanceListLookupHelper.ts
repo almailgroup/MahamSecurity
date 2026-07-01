@@ -183,6 +183,38 @@ export function buildManualEntryAppliedByLookupStages(): PipelineStage[] {
   ];
 }
 
+/** Resolve shift times from the first linked schedule row (reliable when schedule is still an array). */
+export function buildShiftingLookupStage(): PipelineStage {
+  return {
+    $lookup: {
+      from: "shiftings",
+      let: { shiftId: { $arrayElemAt: ["$schedule.shiftId", 0] } },
+      pipeline: [
+        {
+          $match: {
+            $expr: {
+              $and: [
+                { $ne: ["$$shiftId", null] },
+                { $eq: ["$_id", "$$shiftId"] },
+                { $eq: ["$isDeleted", 0] },
+              ],
+            },
+          },
+        },
+        {
+          $project: {
+            _id: 1,
+            shiftName: 1,
+            startTime: 1,
+            endTime: 1,
+          },
+        },
+      ],
+      as: "shifting",
+    },
+  };
+}
+
 /** Sub-pipeline stages for $lookup from attendances collection (enriches approval rejection badges). */
 export const attendanceRecordsLookupPipeline: Record<string, unknown>[] = [
   {
