@@ -69,19 +69,6 @@ const vehicleUpdateItemSchema = (req: Request) =>
     ),
   });
 
-const hasValidVehicleImage = (vehicleImage: unknown): boolean => {
-  if (typeof vehicleImage === "string") {
-    return vehicleImage.trim().length > 0;
-  }
-
-  if (vehicleImage && typeof vehicleImage === "object" && !Array.isArray(vehicleImage)) {
-    const fileUrl = (vehicleImage as { fileUrl?: unknown }).fileUrl;
-    return typeof fileUrl === "string" && fileUrl.trim().length > 0;
-  }
-
-  return false;
-};
-
 const validateVehiclesWhenRequired = (
   req: Request,
   data: {
@@ -105,27 +92,6 @@ const validateVehiclesWhenRequired = (
     });
     return;
   }
-
-  if (!Array.isArray(data.vehicles)) {
-    return;
-  }
-
-  data.vehicles.forEach((vehicle, index) => {
-    if (!vehicle?.vehicleNo?.trim()) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: req.t("validation.vehicle_no_required"),
-        path: ["vehicles", index, "vehicleNo"],
-      });
-    }
-    if (!hasValidVehicleImage(vehicle?.vehicleImage)) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: req.t("attendance.Check_in_image_required"),
-        path: ["vehicles", index, "vehicleImage"],
-      });
-    }
-  });
 };
 
 export const visitorValidator = (req: Request) =>
