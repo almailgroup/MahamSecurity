@@ -12,7 +12,7 @@ export default function AdminAdminFeedbacksPage() {
     const { t } = useTranslation(lng);
 
     return (
-        <ContentLayout title={t("feedback.admin_feedback")}>
+        <ContentLayout title={t("feedback.subadmin_feedback")}>
             <AdminFeedbackList t={t} lng={lng} feedbackApiUserType={UserType.ADMIN} />
         </ContentLayout>
     );

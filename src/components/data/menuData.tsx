@@ -309,14 +309,9 @@ export function useMenuList(pathname: string): Group[] {
               icon: <NotebookTabs className="size-5" />,
               submenus: [
                 {
-                  href: `/${lng}/${webUser}/guard-notes/guard`,
-                  label: t("notes.guard_notes"),
-                  active: pathname.includes("guard-notes/guard"),
-                },
-                {
-                  href: `/${lng}/${webUser}/guard-notes/site`,
-                  label: t("notes.site_notes"),
-                  active: pathname.includes("guard-notes/site"),
+                  href: `/${lng}/${webUser}/guard-notes/admin`,
+                  label: t("notes.admin_notes"),
+                  active: pathname.includes("guard-notes/admin"),
                 },
                 {
                   href: `/${lng}/${webUser}/guard-notes/company`,
@@ -324,9 +319,14 @@ export function useMenuList(pathname: string): Group[] {
                   active: pathname.includes("guard-notes/company"),
                 },
                 {
-                  href: `/${lng}/${webUser}/guard-notes/admin`,
-                  label: t("notes.admin_notes"),
-                  active: pathname.includes("guard-notes/admin"),
+                  href: `/${lng}/${webUser}/guard-notes/site`,
+                  label: t("notes.site_notes"),
+                  active: pathname.includes("guard-notes/site"),
+                },
+                {
+                  href: `/${lng}/${webUser}/guard-notes/guard`,
+                  label: t("notes.guard_notes"),
+                  active: pathname.includes("guard-notes/guard"),
                 },
               ],
             },
@@ -348,13 +348,13 @@ export function useMenuList(pathname: string): Group[] {
               submenus: [
                 {
                   href: `/${lng}/${webUser}/feedbacks/admin`,
-                  label: t("feedback.admin_feedback") || "Admin Feedback",
+                  label: t("feedback.subadmin_feedback") || "Sub Admin Feedback",
                   active: pathname.includes("feedbacks/admin"),
                 },
                 {
-                  href: `/${lng}/${webUser}/feedbacks/guard`,
-                  label: t("feedback.guard_feedback"),
-                  active: pathname.includes("feedbacks/guard"),
+                  href: `/${lng}/${webUser}/feedbacks/company`,
+                  label: t("feedback.company_feedback"),
+                  active: pathname.includes("feedbacks/company"),
                 },
                 {
                   href: `/${lng}/${webUser}/feedbacks/site`,
@@ -362,9 +362,9 @@ export function useMenuList(pathname: string): Group[] {
                   active: pathname.includes("feedbacks/site"),
                 },
                 {
-                  href: `/${lng}/${webUser}/feedbacks/company`,
-                  label: t("feedback.company_feedback"),
-                  active: pathname.includes("feedbacks/company"),
+                  href: `/${lng}/${webUser}/feedbacks/guard`,
+                  label: t("feedback.guard_feedback"),
+                  active: pathname.includes("feedbacks/guard"),
                 },
               ],
             },
@@ -639,16 +639,6 @@ export function useMenuList(pathname: string): Group[] {
               active: pathname.includes("guard-notes"),
               icon: <NotebookTabs className="size-5" />,
               submenus: [
-                {
-                  href: `/${lng}/${webUser}/guard-notes/guard`,
-                  label: t("notes.guard_notes"),
-                  active: pathname.includes("guard-notes/guard"),
-                },
-                {
-                  href: `/${lng}/${webUser}/guard-notes/site`,
-                  label: t("notes.site_notes"),
-                  active: pathname.includes("guard-notes/site"),
-                },
                 ...([UserType.COMPANY].includes(adminData.userType) ||
                   ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("employee_list_notes"))
                   ? [
@@ -659,6 +649,16 @@ export function useMenuList(pathname: string): Group[] {
                     },
                   ]
                   : []),
+                  {
+                    href: `/${lng}/${webUser}/guard-notes/site`,
+                    label: t("notes.site_notes"),
+                    active: pathname.includes("guard-notes/site"),
+                  },
+                  {
+                    href: `/${lng}/${webUser}/guard-notes/guard`,
+                    label: t("notes.guard_notes"),
+                    active: pathname.includes("guard-notes/guard"),
+                  },
               ],
             },
           ],
@@ -1172,14 +1172,14 @@ export function useMenuList(pathname: string): Group[] {
               icon: <NotebookTabs className="size-5" />,
               submenus: [
                 {
-                  href: `/${lng}/${webUser}/guard-notes/guard`,
-                  label: t("notes.guard_notes"),
-                  active: pathname.includes("guard-notes/guard"),
-                },
-                {
                   href: `/${lng}/${webUser}/guard-notes/site`,
                   label: t("notes.site_notes"),
                   active: pathname.includes("guard-notes/site"),
+                },
+                {
+                  href: `/${lng}/${webUser}/guard-notes/guard`,
+                  label: t("notes.guard_notes"),
+                  active: pathname.includes("guard-notes/guard"),
                 },
               ],
             },

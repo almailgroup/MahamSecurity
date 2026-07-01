@@ -104,7 +104,7 @@ const FeedbackDetailRow = ({
 // ─── Rating Emoji map ─────────────────────────────────────────────────────────
 
 const RATING_EMOJI: Record<number, string> = { 1: "😢", 2: "😞", 3: "😐", 4: "🙂", 5: "😄" };
-const RATING_LABEL: Record<number, string> = { 1: "Very Sad", 2: "Sad", 3: "Neutral", 4: "Happy", 5: "Very Happy" };
+const RATING_LABEL: Record<number, string> = { 1: "Very Bad", 2: "Bad", 3: "Neutral", 4: "Good", 5: "Excellent" };
 
 // ─── View Details ─────────────────────────────────────────────────────────────
 
@@ -151,7 +151,7 @@ const FeedbackViewDetails = ({
                 />
                 {feedback.rating && (
                     <FeedbackDetailRow
-                        label={t("feedback.rating") || "Rating"}
+                        label={t("feedback.satisfaction") || "Satisfaction"}
                         value={
                             <span className="flex items-center gap-1.5">
                                 <span className="text-base leading-none">{RATING_EMOJI[feedback.rating]}</span>
@@ -254,13 +254,14 @@ export default function AdminFeedbackList({
     const [limit, setLimit] = useState(10);
     const [total, setTotal] = useState(0);
     const [topicFilter, setTopicFilter] = useState<string>("all");
+    const [ratingFilter, setRatingFilter] = useState<string>("all");
     const [viewFeedback, setViewFeedback] = useState<FeedbackItem | null>(null);
     const [openViewModal, setOpenViewModal] = useState(false);
 
     const { data: listData, isFetching, isError } = useQuery(
         useMemo(
-            () => ["admin-feedback-list", feedbackApiUserType, currentPage, limit, searchText, topicFilter],
-            [feedbackApiUserType, currentPage, limit, searchText, topicFilter]
+            () => ["admin-feedback-list", feedbackApiUserType, currentPage, limit, searchText, topicFilter, ratingFilter],
+            [feedbackApiUserType, currentPage, limit, searchText, topicFilter, ratingFilter]
         ),
         async () => {
             const response = await getFeedbacksApi({
@@ -269,6 +270,7 @@ export default function AdminFeedbackList({
                 search: searchText || undefined,
                 userType: feedbackApiUserType,
                 topic: topicFilter !== "all" ? Number(topicFilter) : undefined,
+                rating: ratingFilter !== "all" ? Number(ratingFilter) : undefined,
             });
             if (response?.status === 2) {
                 handleApiError(response);
@@ -314,12 +316,16 @@ export default function AdminFeedbackList({
         },
         {
             accessorKey: "rating",
-            header: t("feedback.rating") || "Rating",
+            header: t("feedback.satisfaction") || "Satisfaction",
             cell: ({ row }: any) => {
                 const rating = row.original.rating;
                 if (!rating) return <div>-</div>;
-                const emojis: Record<number, string> = { 1: "😢", 2: "😞", 3: "😐", 4: "😊", 5: "😄" };
-                return <div className="text-xl">{emojis[rating] || "-"}</div>;
+                return (
+                    <div className="flex items-center gap-1.5">
+                        <span className="text-lg leading-none">{RATING_EMOJI[rating] || "-"}</span>
+                        <span className="text-sm">{RATING_LABEL[rating] || "-"}</span>
+                    </div>
+                );
             },
         },
         {
@@ -398,26 +404,50 @@ export default function AdminFeedbackList({
                     isLoading={isFetching}
                     loadingComponent={<Loading />}
                     headerFilters={
-                        <Select
-                            value={topicFilter}
-                            onValueChange={(val) => {
-                                setTopicFilter(val);
-                                setCurrentPage(1);
-                            }}
-                        >
-                            <SelectTrigger className="w-[160px]">
-                                <SelectValue placeholder={t("feedback.topic") || "Topic"} />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectGroup>
-                                    <SelectItem value="all">{t("common.all") || "All"}</SelectItem>
-                                    <SelectItem value="1">{t("feedback.topic_feature") || "Feature"}</SelectItem>
-                                    <SelectItem value="2">{t("feedback.topic_suggestion") || "Suggestion"}</SelectItem>
-                                    <SelectItem value="3">{t("feedback.topic_bug") || "Bug"}</SelectItem>
-                                    <SelectItem value="4">{t("feedback.topic_other") || "Other"}</SelectItem>
-                                </SelectGroup>
-                            </SelectContent>
-                        </Select>
+                        <>
+                            <Select
+                                value={topicFilter === "all" ? "" : topicFilter}
+                                onValueChange={(val) => {
+                                    setTopicFilter(val || "all");
+                                    setCurrentPage(1);
+                                }}
+                            >
+                                <SelectTrigger className="w-[150px]">
+                                    <SelectValue placeholder={t("feedback.topic") || "Select Topic"} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        <SelectItem value="all">{t("common.all") || "All"}</SelectItem>
+                                        <SelectItem value="1">{t("feedback.topic_feature") || "Feature"}</SelectItem>
+                                        <SelectItem value="2">{t("feedback.topic_suggestion") || "Suggestion"}</SelectItem>
+                                        <SelectItem value="3">{t("feedback.topic_bug") || "Bug"}</SelectItem>
+                                        <SelectItem value="4">{t("feedback.topic_other") || "Other"}</SelectItem>
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+
+                            <Select
+                                value={ratingFilter === "all" ? "" : ratingFilter}
+                                onValueChange={(val) => {
+                                    setRatingFilter(val || "all");
+                                    setCurrentPage(1);
+                                }}
+                            >
+                                <SelectTrigger className="w-[180px]">
+                                    <SelectValue placeholder={t("feedback.satisfaction") || "Select Satisfaction"} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        <SelectItem value="all">{t("common.all") || "All"}</SelectItem>
+                                        <SelectItem value="1">😢 {t("feedback.rating_very_bad") || "Very Bad"}</SelectItem>
+                                        <SelectItem value="2">😞 {t("feedback.rating_bad") || "Bad"}</SelectItem>
+                                        <SelectItem value="3">😐 {t("feedback.rating_neutral") || "Neutral"}</SelectItem>
+                                        <SelectItem value="4">🙂 {t("feedback.rating_good") || "Good"}</SelectItem>
+                                        <SelectItem value="5">😄 {t("feedback.rating_excellent") || "Excellent"}</SelectItem>
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                        </>
                     }
                     emptyState={
                         <div className="py-10 text-center text-muted-foreground">

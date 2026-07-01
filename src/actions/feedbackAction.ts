@@ -32,6 +32,7 @@ export interface GetFeedbacksParams {
     userType?: number | string;
     companyId?: string;
     topic?: number;
+    rating?: number;
 }
 
 export async function getFeedbacksApi(params: GetFeedbacksParams) {
