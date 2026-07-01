@@ -91,6 +91,23 @@ function isWithinCheckInWindow(
   return !checkInUtc.isBefore(allowedStart) && !checkInUtc.isAfter(shiftEnd);
 }
 
+export type SchedulingDateBounds = {
+  fromDate: Date;
+  toDate: Date;
+};
+
+/** True when a shift's schedule calendar day falls inside scheduling from/to (company TZ). */
+export function isScheduleDayWithinSchedulingBounds(
+  scheduleDayKey: string,
+  bounds: SchedulingDateBounds,
+  zone: string
+): boolean {
+  const dayStart = moment.tz(scheduleDayKey, "YYYY-MM-DD", zone).startOf("day");
+  const schedFrom = moment.tz(moment(bounds.fromDate).valueOf(), zone).startOf("day");
+  const schedTo = moment.tz(moment(bounds.toDate).valueOf(), zone).startOf("day");
+  return dayStart.isSameOrAfter(schedFrom) && dayStart.isSameOrBefore(schedTo);
+}
+
 /** Company-local day bounds for the schedule day that owns `shiftStart`. */
 export function getScheduleDayBoundsFromShiftStart(
   shiftStart: Date,
@@ -141,7 +158,8 @@ export async function getScheduledShiftWindowForCheckIn(
   shiftId: mongoose.Types.ObjectId | string | null | undefined,
   companyTz: string,
   checkInUtc: moment.Moment,
-  earlyCheckInMinutes: number
+  earlyCheckInMinutes: number,
+  schedulingBounds?: SchedulingDateBounds | null
 ): Promise<ShiftWindow | null> {
   if (!shiftId || !mongoose.Types.ObjectId.isValid(String(shiftId))) {
     return null;
@@ -167,22 +185,38 @@ export async function getScheduledShiftWindowForCheckIn(
   const todayKey = localDay.format("YYYY-MM-DD");
   const yesterdayKey = localDay.clone().subtract(1, "day").format("YYYY-MM-DD");
 
-  const todayWindow = buildScheduledShiftWindow(todayKey, startTime, endTime, zone);
-  const yesterdayWindow = buildScheduledShiftWindow(yesterdayKey, startTime, endTime, zone);
+  const isDayAllowed = (dayKey: string) =>
+    !schedulingBounds || isScheduleDayWithinSchedulingBounds(dayKey, schedulingBounds, zone);
 
-  if (isWithinCheckInWindow(checkIn, todayWindow, earlyCheckInMinutes)) {
-    return todayWindow;
-  }
-  if (isWithinCheckInWindow(checkIn, yesterdayWindow, earlyCheckInMinutes)) {
-    return yesterdayWindow;
+  const tryMatchingWindow = (dayKey: string): ShiftWindow | null => {
+    if (!isDayAllowed(dayKey)) {
+      return null;
+    }
+    const window = buildScheduledShiftWindow(dayKey, startTime, endTime, zone);
+    if (isWithinCheckInWindow(checkIn, window, earlyCheckInMinutes)) {
+      return window;
+    }
+    return null;
+  };
+
+  const todayMatch = tryMatchingWindow(todayKey);
+  if (todayMatch) {
+    return todayMatch;
   }
 
-  const isOvernight = !moment(endTime, "HH:mm").isAfter(moment(startTime, "HH:mm"));
-  if (isOvernight && checkIn.isBefore(moment(todayWindow.shiftStart))) {
-    return yesterdayWindow;
+  const yesterdayMatch = tryMatchingWindow(yesterdayKey);
+  if (yesterdayMatch) {
+    return yesterdayMatch;
   }
 
-  return todayWindow;
+  if (isDayAllowed(todayKey)) {
+    return buildScheduledShiftWindow(todayKey, startTime, endTime, zone);
+  }
+  if (isDayAllowed(yesterdayKey)) {
+    return buildScheduledShiftWindow(yesterdayKey, startTime, endTime, zone);
+  }
+
+  return buildScheduledShiftWindow(todayKey, startTime, endTime, zone);
 }
 
 /** Shift window + company-local schedule day bounds for linking daily attendance. */
@@ -191,13 +225,15 @@ export async function resolveScheduleDayContextForCheckIn(params: {
   companyTz: string;
   checkInUtc: moment.Moment;
   earlyCheckInMinutes: number;
+  schedulingBounds?: SchedulingDateBounds | null;
 }): Promise<{ shiftWindow: ShiftWindow; startOfDay: Date; endOfDay: Date; zone: string } | null> {
   const zone = resolveAttendanceZone(params.companyTz);
   const shiftWindow = await getScheduledShiftWindowForCheckIn(
     params.shiftId,
     params.companyTz,
     params.checkInUtc,
-    params.earlyCheckInMinutes
+    params.earlyCheckInMinutes,
+    params.schedulingBounds
   );
   if (!shiftWindow) {
     return null;
@@ -220,7 +256,7 @@ export async function resolveScheduleDayContextFromScheduling(params: {
     companyId: params.companyId,
     isDeleted: 0,
   })
-    .select("shiftId")
+    .select("shiftId fromDate toDate")
     .lean();
 
   if (!scheduling?.shiftId) {
@@ -238,6 +274,7 @@ export async function resolveScheduleDayContextFromScheduling(params: {
     companyTz: params.companyTz,
     checkInUtc: moment.utc(moment(params.referenceInstant).valueOf()),
     earlyCheckInMinutes,
+    schedulingBounds: { fromDate: scheduling.fromDate, toDate: scheduling.toDate },
   });
 
   if (!resolved) {
