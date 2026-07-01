@@ -199,10 +199,11 @@ export const visitorUpdateValidator = (req: Request) =>
           const processed = preprocessEmptyToUndefined(val);
           return processed ? new Date(processed as string) : undefined;
         },
-        z.date({
-          required_error: req.t("validation.checkIn_required"),
-          invalid_type_error: req.t("validation.checkIn_invalid"),
-        })
+        z
+          .date({
+            invalid_type_error: req.t("validation.checkIn_invalid"),
+          })
+          .optional()
       ),
       checkOut: z.preprocess(
         (val) => {
@@ -260,12 +261,11 @@ export const visitorUpdateValidator = (req: Request) =>
       ),
     })
     .superRefine((data, ctx) => {
-      if (data.hasVehicle === false) {
+      if (data.hasVehicle === undefined || data.hasVehicle === false) {
         return;
       }
 
-      const requireVehicles = data.hasVehicle === true;
-      validateVehiclesWhenRequired(req, data, ctx, requireVehicles);
+      validateVehiclesWhenRequired(req, data, ctx, true);
     });
 
 export default {
