@@ -71,7 +71,10 @@ const IncidentReportViewDetails = ({
     showSiteName?: boolean;
     reportType?: IncidentReportType;
 }) => {
-    const statusInfo = getIncidentReportStatusInfo(report.status, t);
+    const companyLastResponse = resolveIncidentReportResponse(report, "company");
+    const statusInfo = companyLastResponse?.action
+        ? getIncidentReportStatusInfo(companyLastResponse.action, t)
+        : getIncidentReportStatusInfo(report.status, t);
     const title = report.title || report.subject || "-";
     const [showFullDescription, setShowFullDescription] = useState(false);
     const employeeName = report.guard?.name || (typeof report.guardId === "object" ? report.guardId?.name : undefined) || report.user?.name || "-";
@@ -272,7 +275,7 @@ const IncidentReportViewDetails = ({
 
                         <div className="flex-1 min-w-0">
                             <p className="text-xs text-muted-foreground">
-                                {t("shifting.description")}
+                                {t("incident_report.description")}
                             </p>
 
                             <p
