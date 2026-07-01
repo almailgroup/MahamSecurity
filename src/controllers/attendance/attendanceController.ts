@@ -166,6 +166,7 @@ const checkIn = async (req: Request, res: Response) => {
       companyTz,
       checkInUtc: nowUtc,
       earlyCheckInMinutes: graceSettings.earlyCheckInTime,
+      schedulingBounds: { fromDate: scheduling.fromDate, toDate: scheduling.toDate },
     });
     if (!scheduleDayContext) {
       return prepareErrorResponse(
@@ -463,6 +464,7 @@ const checkOut = async (req: Request, res: Response) => {
       companyTz,
       checkInUtc: checkInMoment,
       earlyCheckInMinutes: graceSettings.earlyCheckInTime,
+      schedulingBounds: { fromDate: scheduling.fromDate, toDate: scheduling.toDate },
     });
     if (!scheduleDayContext) {
       return prepareErrorResponse(
