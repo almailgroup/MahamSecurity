@@ -66,11 +66,11 @@ const TOPIC_OPTIONS = [
 ];
 
 const RATING_OPTIONS = [
-    { value: FeedbackRating.VERY_SAD,   emoji: "😢", label: "Very Sad",   labelKey: "feedback.rating_very_sad" },
-    { value: FeedbackRating.SAD,        emoji: "😞", label: "Sad",        labelKey: "feedback.rating_sad" },
+    { value: FeedbackRating.VERY_SAD,   emoji: "😢", label: "Very Bad",   labelKey: "feedback.rating_very_bad" },
+    { value: FeedbackRating.SAD,        emoji: "😞", label: "Bad",        labelKey: "feedback.rating_bad" },
     { value: FeedbackRating.NEUTRAL,    emoji: "😐", label: "Neutral",    labelKey: "feedback.rating_neutral" },
-    { value: FeedbackRating.HAPPY,      emoji: "🙂", label: "Happy",      labelKey: "feedback.rating_happy" },
-    { value: FeedbackRating.VERY_HAPPY, emoji: "😄", label: "Very Happy", labelKey: "feedback.rating_very_happy" },
+    { value: FeedbackRating.HAPPY,      emoji: "🙂", label: "Good",       labelKey: "feedback.rating_good" },
+    { value: FeedbackRating.VERY_HAPPY, emoji: "😄", label: "Excellent",  labelKey: "feedback.rating_excellent" },
 ];
 
 // ─── Helper ───────────────────────────────────────────────────────────────────
@@ -200,7 +200,7 @@ export default function GiveFeedbackModal({
                     {/* Rating */}
                     <div className="space-y-1.5">
                         <Label className="text-sm font-medium flex items-center gap-1">
-                            {tl(t, "feedback.rating", "Rating")}
+                            {tl(t, "feedback.satisfaction", "Satisfaction")}
                             <span className="text-destructive">*</span>
                         </Label>
                         <div className="grid grid-cols-5 gap-2">
@@ -213,7 +213,7 @@ export default function GiveFeedbackModal({
                                         clearError("rating");
                                     }}
                                     className={cn(
-                                        "flex flex-col items-center gap-1.5 py-3 rounded-xl border transition-all duration-150 select-none",
+                                        "flex flex-col items-center gap-1.5 py-3 px-1 rounded-xl border transition-all duration-150 select-none",
                                         rating === opt.value
                                             ? "bg-primary/10 border-primary ring-2 ring-primary/25"
                                             : errors.rating
@@ -223,7 +223,7 @@ export default function GiveFeedbackModal({
                                 >
                                     <span className="text-2xl leading-none">{opt.emoji}</span>
                                     <span className={cn(
-                                        "text-[10px] font-medium leading-tight text-center px-1",
+                                        "text-[10px] font-medium leading-tight text-center",
                                         rating === opt.value ? "text-primary" : "text-muted-foreground"
                                     )}>
                                         {tl(t, opt.labelKey, opt.label)}
