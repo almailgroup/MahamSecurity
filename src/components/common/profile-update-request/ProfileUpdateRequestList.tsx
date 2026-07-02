@@ -69,7 +69,7 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
   );
 
   // Load profile requests
-  const { data: listData, isFetching, isInitialLoading } = useQuery(
+  const { data: listData, isFetching } = useQuery(
     useMemo(
       () => ["profile-update-requests", currentPage, limit, searchText, filterSiteStatus, filterCompanyStatus, filterSiteId],
       [currentPage, limit, searchText, filterSiteStatus, filterCompanyStatus, filterSiteId]
@@ -229,7 +229,7 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
         handleLimitChange={handleLimitChange}
         showCheckbox={false}
         showPagination={true}
-        isLoading={isInitialLoading}
+        isLoading={isFetching}
         loadingComponent={<Loading />}
         headerFilters={
           <div className="flex flex-wrap items-center gap-2">
