@@ -24,3 +24,9 @@ export function normalizeWeekOffDays(input: unknown): number[] {
 
   return result.sort((a, b) => a - b);
 }
+
+export function areWeekOffDaysEqual(first: unknown, second: unknown): boolean {
+  const left = normalizeWeekOffDays(first);
+  const right = normalizeWeekOffDays(second);
+  return left.length === right.length && left.every((day, index) => day === right[index]);
+}

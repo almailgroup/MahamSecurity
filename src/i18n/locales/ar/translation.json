@@ -690,6 +690,7 @@
     "leave_policy_change_preview": "تم إنشاء معاينة تغيير سياسة الإجازة.",
     "leave_policy_changed": "تم تحديث سياسة الإجازة بنجاح.",
     "leave_policy_change_blocked_pending": "لا يمكن تغيير سياسة الإجازة بينما يوجد لدى الموظف طلبات إجازة معلقة.",
+    "weekoff_change_blocked_pending": "لا يمكن تحديث أيام الإجازة الأسبوعية بينما يوجد لدى الموظف طلبات إجازة معلقة.",
     "leave_policy_use_confirm_endpoint": "استخدم نقطة تأكيد تغيير سياسة الإجازة لتغيير السياسة المعينة.",
     "leave_policy_already_assigned": "سياسة الإجازة هذه معينة للموظف بالفعل.",
     "leave_assignment_not_found": "لا يوجد تعيين نشط لسياسة الإجازة لهذا الموظف.",
