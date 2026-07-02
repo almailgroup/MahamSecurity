@@ -283,7 +283,7 @@ const IncidentReportViewDetails = ({
                             </p>
 
                             <p
-                                className={`w-full text-sm font-semibold break-words whitespace-pre-wrap ${!showFullDescription ? "line-clamp-2" : ""
+                                className={`w-full text-sm font-semibold break-words whitespace-pre-wrap ${report.description && report.description.length > 120 && !showFullDescription ? "line-clamp-2" : ""
                                     }`}
                             >
                                 {report.description || "-"}
@@ -299,8 +299,8 @@ const IncidentReportViewDetails = ({
                                         className="mt-1 text-sm text-blue-600 dark:text-blue-400 font-medium hover:text-blue-700 dark:hover:text-blue-300 hover:underline"
                                     >
                                         {showFullDescription
-                                            ? "Show Less"
-                                            : "Show More"}
+                                            ? t("general_module.show_less") || "Show Less"
+                                            : t("general_module.show_more") || "Show More"}
                                     </button>
                                 )}
                         </div>
@@ -534,6 +534,7 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
         {
             enabled: !!contextId,
             refetchOnWindowFocus: false,
+            keepPreviousData: true,
         }
     );
 

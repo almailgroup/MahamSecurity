@@ -128,7 +128,9 @@
     "supervisor": "المشرف",
     "joining_date": "تاريخ انضمام الموظف",
     "account_delete_confirmation_message": "هل تريد حذف الحساب؟",
-    "delete_acoount": "حذف الحساب"
+    "delete_acoount": "حذف الحساب",
+    "show_more": "عرض المزيد",
+    "show_less": "عرض أقل"
   },
   "authenticator": {
     "title": "مصدق جوجل",
@@ -2667,6 +2669,7 @@
     "guard_incident_reports": "تقارير حوادث الحراس",
     "incident_report_list": "تقارير الحوادث",
     "title": "العنوان",
+    "description": "الوصف",
     "response": "الرد",
     "action": "الإجراء",
     "documents_attachments": "المستندات/المرفقات",

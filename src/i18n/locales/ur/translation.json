@@ -128,7 +128,9 @@
     "supervisor": "سپروائزر",
     "joining_date": "ملازم کی شمولیت کی تاریخ",
     "account_delete_confirmation_message": "کیا آپ اکاؤنٹ حذف کرنا چاہتے ہیں؟",
-    "delete_acoount": "اکاؤنٹ حذف کریں۔"
+    "delete_acoount": "اکاؤنٹ حذف کریں۔",
+    "show_more": "مزید دکھائیں",
+    "show_less": "کم دکھائیں"
   },
   "authenticator": {
     "title": "Google Authenticator",
@@ -2667,6 +2669,7 @@
     "guard_incident_reports": "گارڈ واقعات کی رپورٹس",
     "incident_report_list": "واقعات کی رپورٹس",
     "title": "عنوان",
+    "description": "تفصیل",
     "response": "جواب",
     "action": "عمل",
     "documents_attachments": "دستاویزات/منسلکات",

@@ -128,7 +128,9 @@
     "supervisor": "Supervisor",
     "joining_date": "Employee Joining Date",
     "account_delete_confirmation_message": "You want to delete account?",
-    "delete_acoount": "Delete Account"
+    "delete_acoount": "Delete Account",
+    "show_more": "Show More",
+    "show_less": "Show Less"
   },
   "authenticator": {
     "title": "Google Authenticator",
@@ -2667,6 +2669,7 @@
     "guard_incident_reports": "Guard Incident Reports",
     "incident_report_list": "Incident Reports",
     "title": "Title",
+    "description": "Description",
     "response": "Response",
     "action": "Action",
     "documents_attachments": "Documents/Attachments",
