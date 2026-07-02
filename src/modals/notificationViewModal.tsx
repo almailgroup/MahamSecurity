@@ -584,8 +584,6 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
             return t("notification.leave_status_update_details");
          case NotificationType.LEAVE_PENDING_REMINDER:
             return t("notification.leave_pending_reminder_details");
-         case NotificationType.LEAVE_CANCELLED:
-            return t("notification.leave_cancelled_details");
          case NotificationType.SCHEDULING_CREATED:
             return t("notification.scheduling_created_details");
          case NotificationType.COMPLAIN:
@@ -660,7 +658,6 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
             return renderLeaveAppliedContent();
          case NotificationType.APPROVE_LEAVE:
          case NotificationType.REJECT_LEAVE:
-         case NotificationType.LEAVE_CANCELLED:
             return renderLeaveStatusUpdateContent();
          case NotificationType.SCHEDULING_CREATED:
             return renderSchedulingCreatedContent();

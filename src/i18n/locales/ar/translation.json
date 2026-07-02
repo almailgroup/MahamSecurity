@@ -2005,7 +2005,6 @@
     "leaveCancelledYou": "ألغى {{sender}} طلب إجازتك.",
     "leaveCancelledOther": "ألغى {{sender}} طلب إجازة {{guard}}.",
     "leave_pending_reminder_details": "تفاصيل تذكير الإجازة المعلقة",
-    "leave_cancelled_details": "تفاصيل إلغاء الإجازة",
     "scheduling": "تم تعيين جدول جديد لـ {{guard}} من {{from}} إلى {{to}}",
     "complain": "{{sender}} قدم بلاغ بعنوان \"{{subject}}\"",
     "complainStatus": "تم تغيير حالة البلاغ \"{{subject}}\" إلى \"{{status}}\" بواسطة {{sender}}",

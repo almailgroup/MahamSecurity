@@ -2005,7 +2005,6 @@
     "leaveCancelledYou": "{{sender}} ने आपका अवकाश अनुरोध रद्द किया।",
     "leaveCancelledOther": "{{sender}} ने {{guard}} का अवकाश अनुरोध रद्द किया।",
     "leave_pending_reminder_details": "लंबित अवकाश अनुस्मारक विवरण",
-    "leave_cancelled_details": "अवकाश रद्द विवरण",
     "scheduling": "{{guard}} को {{from}} से {{to}} तक एक नया शेड्यूल सौंपा गया है।",
     "complain": "{{sender}} ने \"{{subject}}\" शीर्षक से एक शिकायत दर्ज की। कृपया इसकी समीक्षा करें.",
     "complainStatus": "शिकायत \"{{subject}}\" को {{sender}} द्वारा \"{{status}}\" के रूप में चिह्नित किया गया है।",

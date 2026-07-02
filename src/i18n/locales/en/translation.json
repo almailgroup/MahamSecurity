@@ -2005,7 +2005,6 @@
     "leaveCancelledYou": "{{sender}} cancelled your leave request.",
     "leaveCancelledOther": "{{sender}} cancelled {{guard}}'s leave request.",
     "leave_pending_reminder_details": "Pending Leave Reminder Details",
-    "leave_cancelled_details": "Leave Cancelled Details",
     "scheduling": "A new scheduling has been assigned to {{guard}} from {{from}} to {{to}}.",
     "complain": "{{sender}} raised a complaint titled \"{{subject}}\". Please review it.",
     "complainStatus": "Complaint \"{{subject}}\" has been marked as \"{{status}}\" by {{sender}}.",

@@ -2005,7 +2005,6 @@
     "leaveCancelledYou": "{{sender}} نے آپ کی چھٹی درخواست منسوخ کر دی۔",
     "leaveCancelledOther": "{{sender}} نے {{guard}} کی چھٹی درخواست منسوخ کر دی۔",
     "leave_pending_reminder_details": "زیر التواء چھٹی یاد دہانی کی تفصیلات",
-    "leave_cancelled_details": "چھٹی منسوخی کی تفصیلات",
     "scheduling": "ایک نیا شیڈولنگ {{guard}} کو {{from}} سے {{to}} کو تفویض کیا گیا ہے۔",
     "complain": "{{sender}} نے \"{{subject}}\" کے عنوان سے ایک شکایت اٹھائی۔ براہ کرم اس کا جائزہ لیں۔",
     "complainStatus": "شکایت \"{{subject}}\" کو {{sender}} نے \"{{status}}\" کے بطور نشان زد کیا ہے۔",
