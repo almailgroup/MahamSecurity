@@ -15,7 +15,7 @@ import Loading from "../loader";
 import { GuardSearchSelect } from "@/components/common/guard/GuardSearchSelect";
 import { listIncidentReportsApi, deleteIncidentReportApi } from "@/actions/incidentReportAction";
 import type { IncidentReportPayload } from "@/actions/incidentReportTypes";
-import { IncidentReportType } from "@/actions/incidentReportTypes";
+import { IncidentReportType, IncidentReportStatus } from "@/actions/incidentReportTypes";
 import { getGuardList, getProfile } from "@/actions/authAction";
 import { getOneSite } from "@/actions/siteAction";
 import { UserType } from "@/actions/clientCommon";
@@ -37,6 +37,9 @@ import {
     getIncidentReportActionLabel,
     getIncidentReportStatusInfo,
     hasIncidentReportResponse,
+    hasCompanyTakenActionOnIncidentReport,
+    isSiteResponseClosed,
+    isCompanyResponseClosed,
     matchesIncidentReportType,
 } from "./incidentReportStatus";
 import { resolveSiteCompanyId, resolveSiteCompanyName } from "./incidentReportAddress";
@@ -71,7 +74,10 @@ const IncidentReportViewDetails = ({
     showSiteName?: boolean;
     reportType?: IncidentReportType;
 }) => {
-    const statusInfo = getIncidentReportStatusInfo(report.status, t);
+    const companyLastResponse = resolveIncidentReportResponse(report, "company");
+    const statusInfo = companyLastResponse?.action
+        ? getIncidentReportStatusInfo(companyLastResponse.action, t)
+        : getIncidentReportStatusInfo(report.siteStatus ?? report.status, t);
     const title = report.title || report.subject || "-";
     const [showFullDescription, setShowFullDescription] = useState(false);
     const employeeName = report.guard?.name || (typeof report.guardId === "object" ? report.guardId?.name : undefined) || report.user?.name || "-";
@@ -83,8 +89,9 @@ const IncidentReportViewDetails = ({
 
 
         if (!responses) return null;
+        // Latest record pehla show karo (reverse order)
         const responseList = Array.isArray(responses)
-            ? responses
+            ? [...responses].reverse()
             : [responses];
 
         const validResponses = responseList.filter(
@@ -272,7 +279,7 @@ const IncidentReportViewDetails = ({
 
                         <div className="flex-1 min-w-0">
                             <p className="text-xs text-muted-foreground">
-                                {t("shifting.description")}
+                                {t("incident_report.description")}
                             </p>
 
                             <p
@@ -681,7 +688,7 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
         },
         {
             accessorKey: "description",
-            header: t("shifting.description"),
+            header: t("incident_report.description") || t("feedback.description") || "Description",
             cell: ({ row }) => {
                 const value = row.original.description || "-";
                 const truncated = value.length > 30 ? `${value.slice(0, 30)}...` : value;
@@ -700,17 +707,14 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
             ? [
                 {
                     id: "siteStatus",
-                    accessorFn: (row: IncidentReportPayload) => {
-                        const raw = row.siteResponse;
-                        const last = Array.isArray(raw) ? raw[raw.length - 1] : (raw as any);
-                        return last?.action ?? "";
-                    },
+                    accessorFn: (row: IncidentReportPayload) => row.siteStatus ?? "",
                     header: t("incident_report.site_status"),
                     enableSorting: true,
                     cell: ({ row }: { row: { original: IncidentReportPayload } }) => {
-                        const raw = row.original.siteResponse;
-                        const last = Array.isArray(raw) ? raw[raw.length - 1] : (raw as any);
-                        const statusInfo = getIncidentReportStatusInfo(last?.action, t);
+                        const statusInfo = getIncidentReportStatusInfo(
+                            row.original.siteStatus ?? IncidentReportStatus.PENDING,
+                            t
+                        );
                         return <Badge variant={statusInfo.variants as any}>{statusInfo.label}</Badge>;
                     },
                 } as ColumnDef<IncidentReportPayload>,
@@ -719,16 +723,17 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
         {
             id: "companyStatus",
             accessorFn: (row) => {
-                const raw = row.companyResponse;
-                const last = Array.isArray(raw) ? raw[raw.length - 1] : (raw as any);
+                const last = resolveIncidentReportResponse(row, "company");
                 return last?.action ?? "";
             },
             header: t("incident_report.company_status"),
             enableSorting: true,
             cell: ({ row }) => {
-                const raw = row.original.companyResponse;
-                const last = Array.isArray(raw) ? raw[raw.length - 1] : (raw as any);
-                const statusInfo = getIncidentReportStatusInfo(last?.action, t);
+                const last = resolveIncidentReportResponse(row.original, "company");
+                const statusInfo = getIncidentReportStatusInfo(
+                    last?.action ?? IncidentReportStatus.PENDING,
+                    t
+                );
                 return <Badge variant={statusInfo.variants as any}>{statusInfo.label}</Badge>;
             },
         },
@@ -738,7 +743,13 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
             cell: ({ row }) => {
                 const responseData = resolveIncidentReportResponse(row.original, responseOwner);
                 const hasResponse = hasIncidentReportResponse(responseData);
-                const canManageResponse = canManageIncidentReportResponse(row.original);
+                // Site user: block response if company has already taken any action
+                const companyHasActed = isSiteUser && hasCompanyTakenActionOnIncidentReport(row.original);
+                // Owner-based close check: site user -> siteResponse closed, company user -> companyResponse closed
+                const isResponseClosedForOwner = isSiteUser
+                    ? isSiteResponseClosed(row.original)
+                    : isCompanyResponseClosed(row.original);
+                const canManageResponse = canManageIncidentReportResponse(row.original) && !companyHasActed && !isResponseClosedForOwner;
                 const canEdit = canEditSiteIncidentReport({
                     report: row.original,
                     ...permissionContext,

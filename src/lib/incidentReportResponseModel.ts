@@ -78,7 +78,13 @@ export const resolveIncidentReportResponse = (
     // Handle both array (new schema) and single object (legacy/old data)
     if (Array.isArray(raw)) {
         if (raw.length === 0) return undefined;
-        return raw[raw.length - 1];
+        // Sort oldest → newest, return last (latest)
+        const sorted = [...raw].sort((a, b) => {
+            const aTime = (a as any).createdAt ? new Date((a as any).createdAt).getTime() : 0;
+            const bTime = (b as any).createdAt ? new Date((b as any).createdAt).getTime() : 0;
+            return aTime - bTime;
+        });
+        return sorted[sorted.length - 1];
     }
     return raw as unknown as IncidentReportResponse;
 };
@@ -90,8 +96,19 @@ export const resolveAllIncidentReportResponses = (
     const resolvedOwner = resolveIncidentReportResponseOwner(owner);
     const raw = resolvedOwner === "site" ? report.siteResponse : report.companyResponse;
     if (!raw) return [];
-    if (Array.isArray(raw)) return raw;
-    return [raw as unknown as IncidentReportResponse];
+
+    const arr: IncidentReportResponse[] = Array.isArray(raw)
+        ? [...raw]
+        : [raw as unknown as IncidentReportResponse];
+
+    // Sort oldest → newest so last element is always the latest
+    arr.sort((a, b) => {
+        const aTime = (a as any).createdAt ? new Date((a as any).createdAt).getTime() : 0;
+        const bTime = (b as any).createdAt ? new Date((b as any).createdAt).getTime() : 0;
+        return aTime - bTime;
+    });
+
+    return arr;
 };
 
 export const getIncidentReportResponseTitle = (

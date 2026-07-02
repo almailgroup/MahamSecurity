@@ -17,6 +17,8 @@ export interface IncidentReportResponse {
     action?: IncidentActionStatus | string | number;
     response?: string;
     document?: IncidentReportDocument[] | string[];
+    createdAt?: string;
+    updatedAt?: string;
 }
 
 export enum IncidentActionStatus {
@@ -52,7 +54,9 @@ export interface IncidentReportPayload {
     latitude?: string | number;
     longitude?: string | number;
     status?: IncidentReportStatus | string;
+    siteStatus?: string;
     createdAt?: string;
+    updatedAt?: string;
     createdByType?: number;
     createdById?: string;
     document?: IncidentReportDocument[] | string[];
