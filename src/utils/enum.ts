@@ -120,6 +120,7 @@ export enum NotificationType {
   SUPPORT_TICKET_ESCALATED = 28,
   SUPPORT_TICKET_REMINDER = 29,
   COMPLAIN_REMINDER = 41,
+  TASK_REMINDER = 26,
   INCIDENT_REPORT_SITE_RESPONSE = 25,
   INCIDENT_REPORT_CREATED = 33,
   INCIDENT_REPORT_COMPANY_RESPONSE = 34,
@@ -185,6 +186,7 @@ export enum AttendanceShiftHistoryEventType {
 export enum TaskType {
   DAILY = 1,
   WEEKLY = 2,
+  ONE_TIME = 3
 }
 
 export enum TaskStatus {
@@ -192,6 +194,11 @@ export enum TaskStatus {
   IN_PROGRESS = 2,
   COMPLETED = 3,
   CANCELED = 4,
+}
+
+export enum TaskActiveStatus {
+  ACTIVE = 1,
+  INACTIVE = 2,
 }
 
 export enum RolePermissionType {
@@ -263,6 +270,19 @@ export enum ProfileUpdateStatus {
 export enum IsSiteTransfer {
   NO = 0,
   YES = 1,
+}
+
+export enum TaskPriority {
+  LOW = 1,
+  MEDIUM = 2,
+  HIGH = 3,
+  URGENT = 4,
+}
+
+export enum TaskApprovedStatus {
+  PENDING = 0,
+  APPROVED = 1,
+  REJECTED = 2,
 }
 
 export enum IncidentActionStatus {

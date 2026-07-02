@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { Request } from "express";
-import { TaskStatus } from "../../enum";
+import { TaskStatus, UserType, TaskPriority, TaskApprovedStatus, TaskType } from "../../enum";
 
 const dateStringOrDate = z.preprocess((arg) => {
     if (typeof arg === "string" || arg instanceof Date) {
@@ -14,28 +14,39 @@ export const taskCreteAndUpdateValidator = (req: Request) =>
     z
         .object({
             guardId: z
-                .string({
-                    required_error: req.t("task.guard_required"),
-                })
-                .min(1, req.t("task.guard_required"))
-                .refine((val) => /^[a-f\d]{24}$/i.test(val), {
+                .string()
+                .optional()
+                .refine((val) => !val || /^[a-f\d]{24}$/i.test(val), {
                     message: req.t("task.guard_invalid"),
+                }),
+            siteId: z
+                .string()
+                .optional()
+                .refine((val) => !val || /^[a-f\d]{24}$/i.test(val), {
+                    message: req.t("task.site_invalid"),
+                }),
+            scheduleId: z
+                .string()
+                .optional()
+                .refine((val) => !val || /^[a-f\d]{24}$/i.test(val), {
+                    message: req.t("task.schedule_invalid"),
                 }),
             title: z
                 .string({
                     required_error: req.t("validation.title_required"),
                     invalid_type_error: req.t("validation.title_string"),
                 })
+                .trim()
                 .min(2, req.t("validation.title_min"))
-                .max(55, req.t("validation.title_max"))
-                .transform((val) => val.trim()),
+                .max(100, req.t("validation.title_max")),
             description: z
                 .string({
                     required_error: req.t("task.description_required"),
                     invalid_type_error: req.t("task.description_string"),
                 })
+                .trim()
                 .min(2, req.t("task.description_min_length"))
-                .transform((val) => val.trim()),
+                .max(1000, req.t("task.description_max_length")),
             startDate: dateStringOrDate.optional(),
             // .refine(
             //     (date) => {
@@ -48,33 +59,109 @@ export const taskCreteAndUpdateValidator = (req: Request) =>
             //         message: req.t("task.start_date_cannot_be_past"),
             //     }
             // ),
-            endDate: dateStringOrDate.optional().refine(
-                (date) => {
-                    if (!date) return true; // allow undefined
-                    const today = new Date();
-                    today.setHours(0, 0, 0, 0);
-                    return date >= today;
-                },
-                {
-                    message: req.t("task.end_date_cannot_be_past"),
-                }
-            ),
+            endDate: dateStringOrDate.optional(),
+            // .refine(
+            //     (date) => {
+            //         if (!date) return true; // allow undefined
+            //         const today = new Date();
+            //         today.setHours(0, 0, 0, 0);
+            //         return date >= today;
+            //     },
+            //     {
+            //         message: req.t("task.end_date_cannot_be_past"),
+            //     }
+            // ),
             type: z
-                .number({ required_error: req.t("validation.type_required") })
+                .nativeEnum(TaskType, {
+                    required_error: req.t("validation.type_required"),
+                    invalid_type_error: req.t("validation.type_invalid") || req.t("validation.type_required"),
+                }),
+            userType: z
+                .number()
                 .int()
-                .min(1)
-                .max(2),
+                .refine((val) => [UserType.GUARD, UserType.SITES].includes(val), {
+                    message: req.t("validation.invalid_user_type"),
+                })
+                .optional()
+                .default(UserType.GUARD),
+            priority: z
+                .nativeEnum(TaskPriority, {
+                    invalid_type_error: req.t("validation.priority_invalid"),
+                })
+                .optional()
+                .default(TaskPriority.MEDIUM),
+            daysOfWeek: z
+                .array(z.number().int().min(0).max(6))
+                .max(7)
+                .refine((arr) => arr.length === new Set(arr).size, {
+                    message: "daysOfWeek must contain unique integers between 0 and 6 only",
+                })
+                .optional(),
         })
         .refine(
             (data) => {
+                if (data.type === TaskType.DAILY || data.type === TaskType.WEEKLY) {
+                    return !!data.endDate;
+                }
+                return true;
+            },
+            {
+                message: req.t("validation.endDate_required"),
+                path: ["endDate"],
+            }
+        )
+        .refine(
+            (data) => {
+                if (data.type === TaskType.ONE_TIME) {
+                    return true;
+                }
                 if (data.startDate && data.endDate) {
-                    return data.endDate >= data.startDate;
+                    if (data.type === TaskType.DAILY || data.type === TaskType.WEEKLY) {
+                        return data.endDate.getTime() > data.startDate.getTime();
+                    }
+                    return data.endDate.getTime() >= data.startDate.getTime();
                 }
                 return true;
             },
             {
                 message: req.t("task.end_date_must_be_after_start_date"),
                 path: ["endDate"],
+            }
+        )
+        .refine(
+            (data) => {
+                if (data.userType === UserType.SITES) {
+                    return !!data.siteId && data.siteId.trim().length > 0;
+                }
+                return true;
+            },
+            {
+                message: req.t("task.site_required"),
+                path: ["siteId"],
+            }
+        )
+        .refine(
+            (data) => {
+                if (data.userType === UserType.GUARD) {
+                    return !!data.guardId && data.guardId.trim().length > 0;
+                }
+                return true;
+            },
+            {
+                message: req.t("task.guard_required"),
+                path: ["guardId"],
+            }
+        )
+        .refine(
+            (data) => {
+                if (data.userType === UserType.GUARD && data.type !== TaskType.ONE_TIME) {
+                    return !!data.scheduleId && data.scheduleId.trim().length > 0;
+                }
+                return true;
+            },
+            {
+                message: req.t("task.schedule_required"),
+                path: ["scheduleId"],
             }
         );
 
@@ -88,10 +175,9 @@ export const updateTaskStatusValidator = (req: Request) =>
                 .number({ required_error: req.t("task.update_type_required") })
                 .int()
                 .min(1)
-                .max(2),
+                .max(3),
             status: z
-                .number({ required_error: req.t("task.status_required") })
-                .min(1, req.t("task.status_required"))
+                .nativeEnum(TaskStatus, { required_error: req.t("task.status_required") })
                 .refine(
                     (val) =>
                         [
@@ -116,7 +202,7 @@ export const updateTaskStatusValidator = (req: Request) =>
         })
         .refine(
             (data) => {
-                if (data.type === 1) {
+                if (data.type === 1 || data.type === 3) {
                     return data.status !== undefined;
                 }
                 return true;
@@ -139,7 +225,20 @@ export const updateTaskStatusValidator = (req: Request) =>
 //     }
 // );
 
+export const approveScheduledTaskValidator = (req: Request) =>
+    z.object({
+        scheduledTaskId: z
+            .string({ required_error: req.t("task.task_id_required") })
+            .min(1, req.t("task.task_id_required")),
+        isApproved: z
+            .nativeEnum(TaskApprovedStatus, {
+                required_error: req.t("task.status_required"),
+                invalid_type_error: req.t("task.status_invalid"),
+            }),
+    });
+
 export default {
     taskCreteAndUpdateValidator,
     updateTaskStatusValidator,
+    approveScheduledTaskValidator,
 };

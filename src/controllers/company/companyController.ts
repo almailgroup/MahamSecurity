@@ -13,7 +13,9 @@ import { DateFormat } from "../../models/dateFormatModel";
 import { TimeFormat } from "../../models/timeFormatModel";
 import { throwError } from "../../utils/handler/errorHandler";
 import { User } from "../../models/userModel";
-import { Days, SettingType, UserType } from "../../utils/enum";
+import { Task } from "../../models/taskModel";
+import { ScheduledTask } from "../../models/scheduledTaskModel";
+import { Days, SettingType, UserType, TaskActiveStatus } from "../../utils/enum";
 import { UserPayload } from "../../utils/interface/user";
 import mongoose, { Types } from "mongoose";
 import { isEmpty } from "lodash";
@@ -423,6 +425,38 @@ export const deleteCompany = async (req: Request, res: Response) => {
             await invalidateAllUserTokens(user._id.toString());
         });
         await Promise.all(promises);
+
+        // Deactivate and delete all related tasks
+        const userIds = relatedUsers.map((u) => u._id);
+        await Task.updateMany(
+            {
+                $or: [
+                    { createdBy: { $in: userIds } },
+                    { guardId: { $in: userIds } },
+                    { siteId: { $in: userIds } }
+                ]
+            },
+            {
+                $set: {
+                    isDeleted: 1,
+                    status: TaskActiveStatus.INACTIVE
+                }
+            }
+        );
+
+        await ScheduledTask.updateMany(
+            {
+                $or: [
+                    { guardId: { $in: userIds } },
+                    { siteId: { $in: userIds } }
+                ]
+            },
+            {
+                $set: {
+                    isDeleted: 1
+                }
+            }
+        );
         await company.save();
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "company.Company_deleted");
     } catch (error: any) {
@@ -472,6 +506,42 @@ export const updateCompanyStatus = async (req: Request, res: Response) => {
                 await invalidateAllUserTokens(user._id.toString());
             });
             await Promise.all(promises);
+
+            const userIds = relatedUsers.map((u) => u._id);
+            
+            // Inactivate all tasks belonging to this company's users
+            await Task.updateMany(
+                {
+                    $or: [
+                        { createdBy: { $in: userIds } },
+                        { guardId: { $in: userIds } },
+                        { siteId: { $in: userIds } }
+                    ],
+                    isDeleted: 0 
+                },
+                {
+                    $set: {
+                        status: TaskActiveStatus.INACTIVE
+                    }
+                }
+            );
+
+            // Delete existing scheduled tasks so they don't run while company is inactive
+            // (When reactivated, the cron job will automatically generate fresh ones)
+            await ScheduledTask.updateMany(
+                {
+                    $or: [
+                        { guardId: { $in: userIds } },
+                        { siteId: { $in: userIds } }
+                    ],
+                    isDeleted: 0
+                },
+                {
+                    $set: {
+                        isDeleted: 1
+                    }
+                }
+            );
         }
 
         // Prepare success message

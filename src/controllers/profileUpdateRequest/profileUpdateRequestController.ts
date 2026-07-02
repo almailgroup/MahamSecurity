@@ -12,7 +12,12 @@ import {
     prepareSuccessResponse,
 } from "../../utils/handler/responseHandler";
 import { UserPayload } from "../../utils/interface/user";
-import { getCompanyId } from "../../utils/helper/userHelper";
+import { getCompanyId, getCompanyAttendanceTimezone, findSupervisorsByCompany } from "../../utils/helper/userHelper";
+import { isPermission } from "../../middlewares/userPermission";
+import {
+    normalizeCompanyLocalDayEndToStoredInstant,
+    normalizeJoinDateToStoredInstant,
+} from "../../utils/helper/attendanceDateHelper";
 import { sendNotification } from "../notification/notificationController";
 import mongoose, { Types } from "mongoose";
 import { acquireLock, releaseLock } from "../../utils/redisLock";
@@ -464,6 +469,24 @@ export const getProfileUpdateRequests = async (req: Request, res: Response) => {
         if (req.query.siteId) {
             match.siteId = new Types.ObjectId(req.query.siteId as string);
         }
+        const tzCompanyId = await getCompanyId(req);
+        const companyAttendanceTz = await getCompanyAttendanceTimezone(String(tzCompanyId));
+        if (req.query.startDate && req.query.endDate) {
+            const filterStart = normalizeJoinDateToStoredInstant(req.query.startDate as string, companyAttendanceTz);
+            const filterEnd = normalizeCompanyLocalDayEndToStoredInstant(req.query.endDate as string, companyAttendanceTz);
+            match.createdAt = {
+                $gte: filterStart,
+                $lte: filterEnd,
+            };
+        } else if (req.query.startDate) {
+            match.createdAt = {
+                $gte: normalizeJoinDateToStoredInstant(req.query.startDate as string, companyAttendanceTz),
+            };
+        } else if (req.query.endDate) {
+            match.createdAt = {
+                $lte: normalizeCompanyLocalDayEndToStoredInstant(req.query.endDate as string, companyAttendanceTz),
+            };
+        }
         if (req.query.search) {
             const searchRegex = new RegExp(String(req.query.search).trim(), "i");
             const matchingUsers = await User.find({
@@ -724,6 +747,29 @@ export const actionProfileUpdateRequest = async (req: Request, res: Response) =>
                     guardId: request.guardId,
                     message: `${guardUser?.name || "Guard"}'s profile update request has been approved by the site supervisor and is pending your approval.`,
                 });
+
+                // send notification to supervisor
+                const supervisors = await findSupervisorsByCompany(request.companyId.toString());
+
+                if (supervisors.length > 0) {
+                    for (const supervisor of supervisors) {
+                        const isUserPermission = await isPermission(
+                            supervisor?._id.toString(),
+                            UserType.SUPERVISOR,
+                            { [UserType.SUPERVISOR]: ["view_request_profile_list"] }
+                        );
+                        if (isUserPermission) {
+                            await sendNotification({
+                                senderId: userId,
+                                recipientId: supervisor?._id.toString(),
+                                notificationType: NotificationType.PROFILE_UPDATE_REQUESTED,
+                                profileRequestId: request._id,
+                                guardId: request.guardId,
+                                message: `${guardUser?.name || "Guard"}'s profile update request has been approved by the site supervisor and is pending your approval.`,
+                            });
+                        }
+                    }
+                }
             } else {
                 request.siteStatus = ProfileUpdateStatus.REJECTED;
                 request.status = ProfileUpdateStatus.REJECTED;
