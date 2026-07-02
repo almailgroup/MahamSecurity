@@ -3,8 +3,7 @@
 import type { FC } from "react";
 import { useMemo } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Loader, X } from "lucide-react";
+import { ModalLoader } from "@/components/common/loader2";
 import { useQuery } from "react-query";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { complainDetails } from "@/actions/complainAction";
@@ -98,10 +97,7 @@ const ComplainHistoryModal: FC<Props> = ({ open, close, complainId, complainSubj
             </DialogHeader>
             <div className="px-6 py-4">
                {isFetching ? (
-                  <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
-                     <Loader className="h-4 w-4 animate-spin" />
-                     <span>{t("common.loading")}</span>
-                  </div>
+                  <ModalLoader />
                ) : isError ? (
                   <p className="py-8 text-center text-sm text-red-600">
                      {t("complain.history_load_failed")}

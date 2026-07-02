@@ -160,12 +160,12 @@ export default function SosDetailsModal({ sosId, isOpen, onClose }: SosDetailsMo
                                             loading="lazy"
                                             allowFullScreen
                                             referrerPolicy="no-referrer-when-downgrade"
-                                            src={`https://maps.google.com/maps?q=${sos.location.coordinates[1]},${sos.location.coordinates[0]}&z=15&output=embed`}
+                                            src={`https://maps.google.com/maps?q=${sos.location.coordinates[0]},${sos.location.coordinates[1]}&z=15&output=embed`}
                                         ></iframe>
                                         <div className="bg-white dark:bg-background p-3 flex items-center gap-2 cursor-pointer border-t">
                                             <MapIcon size={18} className="text-primary" />
                                             <a
-                                                href={`https://www.google.com/maps?q=${sos.location.coordinates[1]},${sos.location.coordinates[0]}`}
+                                                href={`https://www.google.com/maps?q=${sos.location.coordinates[0]},${sos.location.coordinates[1]}`}
                                                 target="_blank"
                                                 rel="noreferrer"
                                                 className="text-primary font-semibold text-sm hover:underline"
