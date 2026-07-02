@@ -412,39 +412,6 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
-    ...(cmpProfileRequestList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: `${webUser}/profile-update-requests`,
-              label: t("profile_request.profile_update_requests"),
-              active: pathname.includes("profile-update-requests"),
-              icon: <GuardIcon className="size-5" />,
-              submenus: [],
-            },
-          ],
-        },
-      ]
-      : []),
-
-    ...(cmpEmployeeActivationRequestList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: `${webUser}/employee-activation-requests`,
-              label: t("employee_activation_request.employee_activation_requests"),
-              active: pathname.includes("employee-activation-requests"),
-              icon: <GuardIcon className="size-5" />,
-              submenus: [],
-            },
-          ],
-        },
-      ]
-      : []),
 
     ...(cmpSiteList
       ? [
@@ -534,56 +501,46 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
-    ...(cmpLeavePolicyList
+    ...(cmpLeavePolicyList || cmpLeaveList
       ? [
         {
           groupLabel: "",
           menus: [
             {
-              href: `${webUser}/leave-policy/list`,
-              label: t("leavePolicy.leave_policy"),
-              active: pathname.includes("/leave-policy/list") || pathname.includes("/leave-policy/add") || pathname.includes("/leave-policy/view"),
-              icon: <LeavePolicyIcon className="size-5" />,
-              submenus: [],
-            },
-          ],
-        },
-      ]
-      : []),
-
-    ...(cmpCMSList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: `${webUser}/cms`,
-              label: t("cms.cms"),
-              active: pathname.includes("/cms"),
-              icon: <LeavePolicyIcon className="size-5" />,
-              submenus: [],
-            },
-          ],
-        },
-      ]
-      : []),
-
-    ...(cmpLeaveList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: `${webUser}/leave`,
-              label: t("leave.leave"),
+              href: "",
+              label: t("leave_management.leave_management") || "Leave Management",
               active:
-                pathname.includes("/leave") &&
-                !pathname.includes("/leave-policy/list") &&
-                !pathname.includes("/leave-policy/add") &&
-                !pathname.includes("/leave-policy/view") &&
-                !pathname.includes("/leave-setting"),
-              icon: <LeaveIcon className="size-5" />,
-              submenus: [],
+                pathname.includes("/leave-policy") ||
+                (pathname.includes("/leave") && !pathname.includes("/leave-setting")),
+              icon: <LeavePolicyIcon className="size-5" />,
+              submenus: [
+                ...(cmpLeavePolicyList
+                  ? [
+                    {
+                      href: `/${lng}/${webUser}/leave-policy/list`,
+                      label: t("leavePolicy.leave_policy"),
+                      active:
+                        pathname.includes("/leave-policy/list") ||
+                        pathname.includes("/leave-policy/add") ||
+                        pathname.includes("/leave-policy/view"),
+                    },
+                  ]
+                  : []),
+                ...(cmpLeaveList
+                  ? [
+                    {
+                      href: `/${lng}/${webUser}/leave`,
+                      label: t("leave.leave"),
+                      active:
+                        pathname.includes("/leave") &&
+                        !pathname.includes("/leave-policy/list") &&
+                        !pathname.includes("/leave-policy/add") &&
+                        !pathname.includes("/leave-policy/view") &&
+                        !pathname.includes("/leave-setting"),
+                    },
+                  ]
+                  : []),
+              ],
             },
           ],
         },
@@ -610,6 +567,45 @@ export function useMenuList(pathname: string): Group[] {
         },
       ]
       : []),
+    ...(cmpAttendanceList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: "",
+              label: t("attendance.attendance"),
+              active:
+                (pathname.includes("attendance") && !pathname.includes("attendance-days-setting")) ||
+                pathname.includes("attendance-approval") ||
+                pathname.includes("manual-entry"),
+              icon: <AttendanceIcon className="size-5" />,
+              submenus: [
+                {
+                  href: `/${lng}/${webUser}/attendance`,
+                  label: t("attendance.attendance"),
+                  active:
+                    pathname.includes("attendance") &&
+                    !pathname.includes("attendance-days-setting") &&
+                    !pathname.includes("attendance-approval") &&
+                    !pathname.includes("manual-entry"),
+                },
+                {
+                  href: `/${lng}/${webUser}/attendance-approval`,
+                  label: t("attendance.approval_list"),
+                  active: pathname.includes("attendance-approval"),
+                },
+                {
+                  href: `/${lng}/${webUser}/manual-entry`,
+                  label: t("attendance.manual_entry_list"),
+                  active: pathname.includes("manual-entry"),
+                },
+              ],
+            },
+          ],
+        },
+      ]
+      : []),
 
     ...(cmpTaskList
       ? [
@@ -628,38 +624,17 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
-    ...(cmpNotesList
+    ...(cmpVisitorList
       ? [
         {
           groupLabel: "",
           menus: [
             {
-              href: "",
-              label: t("notes.notes_list") || "Notes",
-              active: pathname.includes("guard-notes"),
-              icon: <NotebookTabs className="size-5" />,
-              submenus: [
-                ...([UserType.COMPANY].includes(adminData.userType) ||
-                  ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("employee_list_notes"))
-                  ? [
-                    {
-                      href: `/${lng}/${webUser}/guard-notes/company`,
-                      label: t("notes.company_notes"),
-                      active: pathname.includes("guard-notes/company"),
-                    },
-                  ]
-                  : []),
-                  {
-                    href: `/${lng}/${webUser}/guard-notes/site`,
-                    label: t("notes.site_notes"),
-                    active: pathname.includes("guard-notes/site"),
-                  },
-                  {
-                    href: `/${lng}/${webUser}/guard-notes/guard`,
-                    label: t("notes.guard_notes"),
-                    active: pathname.includes("guard-notes/guard"),
-                  },
-              ],
+              href: `${webUser}/visitor`,
+              label: t("visitor.visitor"),
+              active: pathname.includes("visitor"),
+              icon: <VisitorsIcon className="size-5" />,
+              submenus: [],
             },
           ],
         },
@@ -695,6 +670,232 @@ export function useMenuList(pathname: string): Group[] {
         },
       ]
       : []),
+    ...(cmpComplainList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: "",
+              label: t("complain.complain"),
+              active:
+                pathname.includes("complain/site") ||
+                pathname.includes("complain/guard") ||
+                pathname.includes("complain/details"),
+              icon: <SchedulingIcon className="size-5" />,
+              submenus: [
+                {
+                  href: `/${lng}/${webUser}/complain/site`,
+                  label: t("complain.site_complain"),
+                  active: pathname.includes("complain/site"),
+                },
+                {
+                  href: `/${lng}/${webUser}/complain/guard`,
+                  label: t("complain.guard_complain"),
+                  active: pathname.includes("complain/guard"),
+                },
+              ],
+            },
+          ],
+        },
+      ]
+      : []),
+
+    ...(cmpSosList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/sos`,
+              label: t("sos.sos"),
+              active: pathname.includes("/sos"),
+              icon: <SupportTicketIcon className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
+
+    ...(cmpNotesList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: "",
+              label: t("notes.notes_list") || "Notes",
+              active: pathname.includes("guard-notes"),
+              icon: <NotebookTabs className="size-5" />,
+              submenus: [
+                ...([UserType.COMPANY].includes(adminData.userType) ||
+                  ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("employee_list_notes"))
+                  ? [
+                    {
+                      href: `/${lng}/${webUser}/guard-notes/company`,
+                      label: t("notes.company_notes"),
+                      active: pathname.includes("guard-notes/company"),
+                    },
+                  ]
+                  : []),
+                {
+                  href: `/${lng}/${webUser}/guard-notes/site`,
+                  label: t("notes.site_notes"),
+                  active: pathname.includes("guard-notes/site"),
+                },
+                {
+                  href: `/${lng}/${webUser}/guard-notes/guard`,
+                  label: t("notes.guard_notes"),
+                  active: pathname.includes("guard-notes/guard"),
+                },
+              ],
+            },
+          ],
+        },
+      ]
+      : []),
+
+    ...(cmpProfileRequestList || cmpEmployeeActivationRequestList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: "",
+              label: t("employee_request.employee_requests") || "Employee Requests",
+              active:
+                pathname.includes("profile-update-requests") ||
+                pathname.includes("employee-activation-requests"),
+              icon: <GuardIcon className="size-5" />,
+              submenus: [
+                ...(cmpProfileRequestList
+                  ? [
+                    {
+                      href: `/${lng}/${webUser}/profile-update-requests`,
+                      label: t("profile_request.profile_update_requests"),
+                      active: pathname.includes("profile-update-requests"),
+                    },
+                  ]
+                  : []),
+                ...(cmpEmployeeActivationRequestList
+                  ? [
+                    {
+                      href: `/${lng}/${webUser}/employee-activation-requests`,
+                      label: t("employee_activation_request.employee_activation_requests"),
+                      active: pathname.includes("employee-activation-requests"),
+                    },
+                  ]
+                  : []),
+              ],
+            },
+          ],
+        },
+      ]
+      : []),
+    ...(cmpRolePermissionList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: "",
+              label: t("role.role_permission"),
+              active:
+                pathname.includes("role/list") ||
+                pathname.includes("role/add") ||
+                pathname.includes("role/edit") ||
+                pathname.includes("supervisor/list"),
+              icon: <RolePermissionIcon className="size-5" />,
+              submenus: [
+                ...([UserType.COMPANY].includes(adminData.userType) ||
+                  ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                    permissions.includes("supervisor_list"))
+                  ? [
+                    {
+                      href: `/${lng}/${webUser}/supervisor/list`,
+                      label: t("role.supervisor_list"),
+                      active: pathname.includes("supervisor/list"),
+                    },
+                  ]
+                  : []),
+                ...([UserType.COMPANY].includes(adminData.userType) ||
+                  ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                    permissions.includes("supervisor_role_list"))
+                  ? [
+                    {
+                      href: `/${lng}/${webUser}/role/list`,
+                      label: t("role.role_list"),
+                      active:
+                        pathname.includes("role/list") ||
+                        pathname.includes("role/add") ||
+                        pathname.includes("role/edit"),
+                    },
+                  ]
+                  : []),
+              ],
+            },
+          ],
+        },
+      ]
+      : []),
+
+    ...(cmpSupportTicketList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: "",
+              label: t("general_module.support_ticket"),
+              active:
+                pathname.includes("support-ticket/admin") ||
+                pathname.includes("support-ticket/guard") ||
+                pathname.includes("support-ticket/chat") ||
+                pathname.includes("support-ticket/site"),
+              icon: <SupportTicketIcon className="size-5" />,
+              submenus: [
+                {
+                  href: `/${lng}/${webUser}/support-ticket/admin`,
+                  label: t("general_module.admin"),
+                  active:
+                    pathname.includes("support-ticket/admin") || (pathname.includes("support-ticket/chat") && ticketType === "admin"),
+                },
+                {
+                  href: `/${lng}/${webUser}/support-ticket/guard`,
+                  label: t("general_module.guard"),
+                  active:
+                    pathname.includes("support-ticket/guard") || (pathname.includes("support-ticket/chat") && ticketType === "guard"),
+                },
+                {
+                  href: `/${lng}/${webUser}/support-ticket/site`,
+                  label: t("general_module.site"),
+                  active:
+                    pathname.includes("/support-ticket/site") || (pathname.includes("support-ticket/chat") && ticketType === "site"),
+                },
+              ],
+            },
+          ],
+        },
+      ]
+      : []),
+    ...(cmpCMSList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/cms`,
+              label: t("cms.cms"),
+              active: pathname.includes("/cms"),
+              icon: <LeavePolicyIcon className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
+
 
     ...(cmpSettingList
       ? [
@@ -766,199 +967,6 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
-    ...(cmpVisitorList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: `${webUser}/visitor`,
-              label: t("visitor.visitor"),
-              active: pathname.includes("visitor"),
-              icon: <VisitorsIcon className="size-5" />,
-              submenus: [],
-            },
-          ],
-        },
-      ]
-      : []),
-
-    ...(cmpAttendanceList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: "",
-              label: t("attendance.attendance"),
-              active:
-                (pathname.includes("attendance") && !pathname.includes("attendance-days-setting")) ||
-                pathname.includes("attendance-approval") ||
-                pathname.includes("manual-entry"),
-              icon: <AttendanceIcon className="size-5" />,
-              submenus: [
-                {
-                  href: `/${lng}/${webUser}/attendance`,
-                  label: t("attendance.attendance"),
-                  active:
-                    pathname.includes("attendance") &&
-                    !pathname.includes("attendance-days-setting") &&
-                    !pathname.includes("attendance-approval") &&
-                    !pathname.includes("manual-entry"),
-                },
-                {
-                  href: `/${lng}/${webUser}/attendance-approval`,
-                  label: t("attendance.approval_list"),
-                  active: pathname.includes("attendance-approval"),
-                },
-                {
-                  href: `/${lng}/${webUser}/manual-entry`,
-                  label: t("attendance.manual_entry_list"),
-                  active: pathname.includes("manual-entry"),
-                },
-              ],
-            },
-          ],
-        },
-      ]
-      : []),
-
-    ...(cmpComplainList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: "",
-              label: t("complain.complain"),
-              active:
-                pathname.includes("complain/site") ||
-                pathname.includes("complain/guard") ||
-                pathname.includes("complain/details"),
-              icon: <SchedulingIcon className="size-5" />,
-              submenus: [
-                {
-                  href: `/${lng}/${webUser}/complain/site`,
-                  label: t("complain.site_complain"),
-                  active: pathname.includes("complain/site"),
-                },
-                {
-                  href: `/${lng}/${webUser}/complain/guard`,
-                  label: t("complain.guard_complain"),
-                  active: pathname.includes("complain/guard"),
-                },
-              ],
-            },
-          ],
-        },
-      ]
-      : []),
-
-    ...(cmpRolePermissionList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: "",
-              label: t("role.role_permission"),
-              active:
-                pathname.includes("role/list") ||
-                pathname.includes("role/add") ||
-                pathname.includes("role/edit") ||
-                pathname.includes("supervisor/list"),
-              icon: <RolePermissionIcon className="size-5" />,
-              submenus: [
-                ...([UserType.COMPANY].includes(adminData.userType) ||
-                  ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                    permissions.includes("supervisor_list"))
-                  ? [
-                    {
-                      href: `/${lng}/${webUser}/supervisor/list`,
-                      label: t("role.supervisor_list"),
-                      active: pathname.includes("supervisor/list"),
-                    },
-                  ]
-                  : []),
-                ...([UserType.COMPANY].includes(adminData.userType) ||
-                  ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                    permissions.includes("supervisor_role_list"))
-                  ? [
-                    {
-                      href: `/${lng}/${webUser}/role/list`,
-                      label: t("role.role_list"),
-                      active:
-                        pathname.includes("role/list") ||
-                        pathname.includes("role/add") ||
-                        pathname.includes("role/edit"),
-                    },
-                  ]
-                  : []),
-              ],
-            },
-          ],
-        },
-      ]
-      : []),
-
-    ...(cmpSosList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: `${webUser}/sos`,
-              label: t("sos.sos"),
-              active: pathname.includes("/sos"),
-              icon: <SupportTicketIcon className="size-5" />,
-              submenus: [],
-            },
-          ],
-        },
-      ]
-      : []),
-
-    ...(cmpSupportTicketList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: "",
-              label: t("general_module.support_ticket"),
-              active:
-                pathname.includes("support-ticket/admin") ||
-                pathname.includes("support-ticket/guard") ||
-                pathname.includes("support-ticket/chat") ||
-                pathname.includes("support-ticket/site"),
-              icon: <SupportTicketIcon className="size-5" />,
-              submenus: [
-                {
-                  href: `/${lng}/${webUser}/support-ticket/admin`,
-                  label: t("general_module.admin"),
-                  active:
-                    pathname.includes("support-ticket/admin") || (pathname.includes("support-ticket/chat") && ticketType === "admin"),
-                },
-                {
-                  href: `/${lng}/${webUser}/support-ticket/guard`,
-                  label: t("general_module.guard"),
-                  active:
-                    pathname.includes("support-ticket/guard") || (pathname.includes("support-ticket/chat") && ticketType === "guard"),
-                },
-                {
-                  href: `/${lng}/${webUser}/support-ticket/site`,
-                  label: t("general_module.site"),
-                  active:
-                    pathname.includes("/support-ticket/site") || (pathname.includes("support-ticket/chat") && ticketType === "site"),
-                },
-              ],
-            },
-          ],
-        },
-      ]
-      : []),
-
-
 
     // For sites
     ...(adminData?.userType === UserType.SITES
@@ -980,11 +988,42 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: `${webUser}/profile-update-requests`,
-              label: t("profile_request.profile_update_requests"),
-              active: pathname.includes("profile-update-requests"),
-              icon: <GuardIcon className="size-5" />,
+              href: `${webUser}/shifting`,
+              label: t("shifting.shifting"),
+              active: pathname.includes("shifting"),
+              icon: <ShiftingIcon className="size-5" />,
               submenus: [],
+            },
+          ],
+        },
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/instruction`,
+              label: t("instruction.instruction"),
+              active: pathname.includes("instruction"),
+              icon: <InstructionIcon className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: "",
+              label: t("scheduling.scheduling"),
+              active: pathname.includes("scheduling"),
+              icon: <SchedulingIcon className="size-5" />,
+              submenus: [
+                {
+                  href: `/${lng}/${webUser}/scheduling`,
+                  label: t("scheduling.scheduling_list"),
+                  active:
+                    pathname.includes("/scheduling") && !pathname.includes("employee-availability"),
+                },
+              ],
             },
           ],
         },
@@ -993,15 +1032,19 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: `${webUser}/employee-activation-requests`,
-              label: t("employee_activation_request.employee_activation_requests"),
-              active: pathname.includes("employee-activation-requests"),
-              icon: <GuardIcon className="size-5" />,
+              href: `${webUser}/leave`,
+              label: t("leave.leave"),
+              active:
+                pathname.includes("/leave") &&
+                !pathname.includes("/leave-policy/list") &&
+                !pathname.includes("/leave-policy/add") &&
+                !pathname.includes("/leave-policy/view") &&
+                !pathname.includes("/leave-setting"),
+              icon: <LeaveIcon className="size-5" />,
               submenus: [],
             },
           ],
         },
-
         {
           groupLabel: "",
           menus: [
@@ -1041,23 +1084,6 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: `${webUser}/leave`,
-              label: t("leave.leave"),
-              active:
-                pathname.includes("/leave") &&
-                !pathname.includes("/leave-policy/list") &&
-                !pathname.includes("/leave-policy/add") &&
-                !pathname.includes("/leave-policy/view") &&
-                !pathname.includes("/leave-setting"),
-              icon: <LeaveIcon className="size-5" />,
-              submenus: [],
-            },
-          ],
-        },
-        {
-          groupLabel: "",
-          menus: [
-            {
               href: `${webUser}/guard-task`,
               label: t("task.task"),
               active: pathname.includes("/task-detail") || pathname.includes("/guard-task"),
@@ -1078,53 +1104,38 @@ export function useMenuList(pathname: string): Group[] {
             },
           ],
         },
-
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: `${webUser}/instruction`,
-              label: t("instruction.instruction"),
-              active: pathname.includes("instruction"),
-              icon: <InstructionIcon className="size-5" />,
-              submenus: [],
-            },
-          ],
-        },
-
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: `${webUser}/shifting`,
-              label: t("shifting.shifting"),
-              active: pathname.includes("shifting"),
-              icon: <ShiftingIcon className="size-5" />,
-              submenus: [],
-            },
-          ],
-        },
-
         {
           groupLabel: "",
           menus: [
             {
               href: "",
-              label: t("scheduling.scheduling"),
-              active: pathname.includes("scheduling"),
-              icon: <SchedulingIcon className="size-5" />,
+              label: t("incident_report.incident_reports"),
+              active:
+                pathname.includes("incident-reports/site") ||
+                pathname.includes("incident-reports/guard") ||
+                (pathname.includes("incident-reports") &&
+                  !pathname.includes("incident-reports/site") &&
+                  !pathname.includes("incident-reports/guard")),
+              icon: <FileWarning className="size-5" />,
               submenus: [
                 {
-                  href: `/${lng}/${webUser}/scheduling`,
-                  label: t("scheduling.scheduling_list"),
+                  href: `/${lng}/${webUser}/incident-reports/site`,
+                  label: t("incident_report.site_incident_reports"),
                   active:
-                    pathname.includes("/scheduling") && !pathname.includes("employee-availability"),
+                    pathname.includes("incident-reports/site") ||
+                    (pathname.includes("incident-reports") &&
+                      !pathname.includes("incident-reports/site") &&
+                      !pathname.includes("incident-reports/guard")),
+                },
+                {
+                  href: `/${lng}/${webUser}/incident-reports/guard`,
+                  label: t("incident_report.guard_incident_reports"),
+                  active: pathname.includes("incident-reports/guard"),
                 },
               ],
             },
           ],
         },
-
         {
           groupLabel: "",
           menus: [
@@ -1190,28 +1201,21 @@ export function useMenuList(pathname: string): Group[] {
           menus: [
             {
               href: "",
-              label: t("incident_report.incident_reports"),
+              label: t("employee_request.employee_requests") || "Employee Requests",
               active:
-                pathname.includes("incident-reports/site") ||
-                pathname.includes("incident-reports/guard") ||
-                (pathname.includes("incident-reports") &&
-                  !pathname.includes("incident-reports/site") &&
-                  !pathname.includes("incident-reports/guard")),
-              icon: <FileWarning className="size-5" />,
+                pathname.includes("profile-update-requests") ||
+                pathname.includes("employee-activation-requests"),
+              icon: <GuardIcon className="size-5" />,
               submenus: [
                 {
-                  href: `/${lng}/${webUser}/incident-reports/site`,
-                  label: t("incident_report.site_incident_reports"),
-                  active:
-                    pathname.includes("incident-reports/site") ||
-                    (pathname.includes("incident-reports") &&
-                      !pathname.includes("incident-reports/site") &&
-                      !pathname.includes("incident-reports/guard")),
+                  href: `/${lng}/${webUser}/profile-update-requests`,
+                  label: t("profile_request.profile_update_requests"),
+                  active: pathname.includes("profile-update-requests"),
                 },
                 {
-                  href: `/${lng}/${webUser}/incident-reports/guard`,
-                  label: t("incident_report.guard_incident_reports"),
-                  active: pathname.includes("incident-reports/guard"),
+                  href: `/${lng}/${webUser}/employee-activation-requests`,
+                  label: t("employee_activation_request.employee_activation_requests"),
+                  active: pathname.includes("employee-activation-requests"),
                 },
               ],
             },

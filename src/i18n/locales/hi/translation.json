@@ -2763,6 +2763,12 @@
     "site_reject_reason": "साइट अस्वीकार कारण",
     "company_reject_reason": "कंपनी अस्वीकार कारण"
   },
+  "employee_request": {
+    "employee_requests": "कर्मचारी अनुरोध"
+  },
+  "leave_management": {
+    "leave_management": "अवकाश प्रबंधन"
+  },
   "support": {
     "company_cannot_chat_after_approval": "मंजूरी के बाद आप इस टिकट पर संदेश नहीं भेज सकते।",
     "company_cannot_chat_after_escalation": "एस्केलेशन के बाद आप इस टिकट पर संदेश नहीं भेज सकते।",
