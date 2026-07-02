@@ -868,7 +868,7 @@ export const sendNotification = async (data: any) => {
 
     case NotificationType.INCIDENT_REPORT_COMPANY_RESPONSE: {
       title = "Incident Report Response Updated";
-      body = `Company responded to incident report: "${message || "Response updated"}"`;
+      body = `Company responded to incident report: "${message || "Response updated"}" | Status: ${data?.status ?? "pending"}`;
 
       notification = await createNotification({
         userId: recipientId,
@@ -879,13 +879,15 @@ export const sendNotification = async (data: any) => {
         notificationType: NotificationType.INCIDENT_REPORT_COMPANY_RESPONSE,
         incidentReportId,
         siteId,
+        status: data?.status ?? null,
+        siteStatus: data?.siteStatus ?? null,
       });
       break;
     }
 
     case NotificationType.INCIDENT_REPORT_SITE_RESPONSE: {
       title = "Incident Report Site Response Updated";
-      body = `Site responded to incident report: "${message || "Response updated"}"`;
+      body = `Site responded to incident report: "${message || "Response updated"}" | Site Status: ${data?.siteStatus ?? "pending"}`;
 
       notification = await createNotification({
         userId: recipientId,
@@ -896,6 +898,8 @@ export const sendNotification = async (data: any) => {
         notificationType: NotificationType.INCIDENT_REPORT_SITE_RESPONSE,
         incidentReportId,
         siteId,
+        status: data?.status ?? null,
+        siteStatus: data?.siteStatus ?? null,
       });
       break;
     }

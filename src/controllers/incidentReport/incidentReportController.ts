@@ -73,9 +73,9 @@ function hasSiteResponse(incident: any): boolean {
     );
 }
 
-// Block site if company has taken ANY action (status != pending)
+// Block site only if company has CLOSED the incident
 function isIncidentActedByCompany(incident: any): boolean {
-    return incident?.status !== IncidentActionStatus.PENDING;
+    return incident?.status === IncidentActionStatus.CLOSE;
 }
 
 function isIncidentClosedByCompany(incident: any): boolean {
@@ -125,14 +125,26 @@ export const addCompanyIncidentResponse = async (req: Request, res: Response) =>
             { new: true }
         );
 
-        await sendNotification({
-            senderId: userId.toString(),
-            recipientId: incident.siteId.toString(),
-            notificationType: NotificationType.INCIDENT_REPORT_COMPANY_RESPONSE,
-            message: response,
-            incidentReportId: incidentReportId.toString(),
-            siteId: incident.siteId.toString(),
-        });
+        // Notify site + guard (if exists)
+        const notifyTargets = [
+            incident.siteId?.toString(),
+            incident.guardId?.toString(),
+        ].filter(Boolean);
+
+        await Promise.all(
+            notifyTargets.map((recipientId) =>
+                sendNotification({
+                    senderId:         userId.toString(),
+                    recipientId:      recipientId!,
+                    notificationType: NotificationType.INCIDENT_REPORT_COMPANY_RESPONSE,
+                    message:          response,
+                    incidentReportId: incidentReportId.toString(),
+                    siteId:           incident.siteId.toString(),
+                    status:           action,
+                    siteStatus:       incident.siteStatus ?? null,
+                })
+            )
+        );
 
         return await prepareSuccessResponse(
             StatusCodes.CREATED,
@@ -201,14 +213,26 @@ export const updateCompanyIncidentResponse = async (req: Request, res: Response)
             { new: true }
         );
 
-        await sendNotification({
-            senderId: userId.toString(),
-            recipientId: incident.siteId.toString(),
-            notificationType: NotificationType.INCIDENT_REPORT_COMPANY_RESPONSE,
-            message: response,
-            incidentReportId: incidentReportId.toString(),
-            siteId: incident.siteId.toString(),
-        });
+        // Notify site + guard (if exists)
+        const notifyTargetsUpdate = [
+            incident.siteId?.toString(),
+            incident.guardId?.toString(),
+        ].filter(Boolean);
+
+        await Promise.all(
+            notifyTargetsUpdate.map((recipientId) =>
+                sendNotification({
+                    senderId:         userId.toString(),
+                    recipientId:      recipientId!,
+                    notificationType: NotificationType.INCIDENT_REPORT_COMPANY_RESPONSE,
+                    message:          response,
+                    incidentReportId: incidentReportId.toString(),
+                    siteId:           incident.siteId.toString(),
+                    status:           action,
+                    siteStatus:       incident.siteStatus ?? null,
+                })
+            )
+        );
 
         return await prepareSuccessResponse(
             StatusCodes.OK,
@@ -268,14 +292,26 @@ export const addSiteIncidentResponse = async (req: Request, res: Response) => {
             { new: true }
         );
 
-        await sendNotification({
-            senderId: userId.toString(),
-            recipientId: incident.companyId.toString(),
-            notificationType: NotificationType.INCIDENT_REPORT_SITE_RESPONSE,
-            message: response,
-            incidentReportId: incidentReportId.toString(),
-            siteId: incident.siteId.toString(),
-        });
+        // Notify company + guard (if exists)
+        const notifySiteAdd = [
+            incident.companyId?.toString(),
+            incident.guardId?.toString(),
+        ].filter(Boolean);
+
+        await Promise.all(
+            notifySiteAdd.map((recipientId) =>
+                sendNotification({
+                    senderId:         userId.toString(),
+                    recipientId:      recipientId!,
+                    notificationType: NotificationType.INCIDENT_REPORT_SITE_RESPONSE,
+                    message:          response,
+                    incidentReportId: incidentReportId.toString(),
+                    siteId:           incident.siteId.toString(),
+                    status:           incident.status ?? null,
+                    siteStatus:       action,
+                })
+            )
+        );
 
         return await prepareSuccessResponse(
             StatusCodes.CREATED,
@@ -344,14 +380,26 @@ export const updateSiteIncidentResponse = async (req: Request, res: Response) =>
             { new: true }
         );
 
-        await sendNotification({
-            senderId: userId.toString(),
-            recipientId: incident.companyId.toString(),
-            notificationType: NotificationType.INCIDENT_REPORT_SITE_RESPONSE,
-            message: response,
-            incidentReportId: incidentReportId.toString(),
-            siteId: incident.siteId.toString(),
-        });
+        // Notify company + guard (if exists)
+        const notifySiteUpdate = [
+            incident.companyId?.toString(),
+            incident.guardId?.toString(),
+        ].filter(Boolean);
+
+        await Promise.all(
+            notifySiteUpdate.map((recipientId) =>
+                sendNotification({
+                    senderId:         userId.toString(),
+                    recipientId:      recipientId!,
+                    notificationType: NotificationType.INCIDENT_REPORT_SITE_RESPONSE,
+                    message:          response,
+                    incidentReportId: incidentReportId.toString(),
+                    siteId:           incident.siteId.toString(),
+                    status:           incident.status ?? null,
+                    siteStatus:       action,
+                })
+            )
+        );
 
         return await prepareSuccessResponse(
             StatusCodes.OK,
