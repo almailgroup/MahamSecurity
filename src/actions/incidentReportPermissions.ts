@@ -26,27 +26,60 @@ export const isIncidentReportClosed = (report: IncidentReportPayload): boolean =
     );
 };
 
+// Site response closed check: siteResponse ni last action "close" hoy to site response na kari shake
+export const isSiteResponseClosed = (report: IncidentReportPayload): boolean => {
+    const raw = report.siteResponse;
+    const lastSiteResponse = Array.isArray(raw)
+        ? raw[raw.length - 1]
+        : (raw as unknown as IncidentReportResponse | undefined);
+    const siteAction = normalizeStatusKey(lastSiteResponse?.action);
+    const siteStatus = normalizeStatusKey(report.siteStatus);
+
+    return (
+        siteAction === IncidentReportStatus.CLOSE.toLowerCase() ||
+        siteStatus === IncidentReportStatus.CLOSE.toLowerCase()
+    );
+};
+
+// Company response closed check: companyResponse ni last action "close" hoy to company response na kari shake
+export const isCompanyResponseClosed = (report: IncidentReportPayload): boolean =>
+    isIncidentReportClosed(report);
+
 export const canManageIncidentReportResponse = (report: IncidentReportPayload): boolean =>
     !isIncidentReportClosed(report);
 
 export const hasCompanyTakenActionOnIncidentReport = (report: IncidentReportPayload): boolean => {
     const raw = report.companyResponse;
-    if (!raw) return false;
-    const lastResponse = Array.isArray(raw)
-        ? (raw.length === 0 ? undefined : raw[raw.length - 1])
-        : (raw as unknown as IncidentReportResponse);
-    if (!lastResponse) return false;
 
-    const companyAction = normalizeStatusKey(lastResponse?.action);
-    const hasStatusChange = Boolean(
-        companyAction && companyAction !== IncidentReportStatus.PENDING.toLowerCase()
-    );
-    const hasResponseContent = Boolean(
-        lastResponse?.response?.trim() ||
-        (Array.isArray(lastResponse?.document) && lastResponse.document.length > 0)
+    // companyResponse array check karvo
+    if (raw) {
+        const lastResponse = Array.isArray(raw)
+            ? (raw.length === 0 ? undefined : raw[raw.length - 1])
+            : (raw as unknown as IncidentReportResponse);
+
+        if (lastResponse) {
+            const companyAction = normalizeStatusKey(lastResponse?.action);
+            const hasStatusChange = Boolean(
+                companyAction && companyAction !== IncidentReportStatus.PENDING.toLowerCase()
+            );
+            const hasResponseContent = Boolean(
+                lastResponse?.response?.trim() ||
+                (Array.isArray(lastResponse?.document) && lastResponse.document.length > 0)
+            );
+
+            if (hasStatusChange || hasResponseContent) return true;
+        }
+    }
+
+    // Fallback: report.status check karvo — je company portal thi set thay chhe
+    const reportStatus = normalizeStatusKey(report.status);
+    const isNonPendingStatus = Boolean(
+        reportStatus &&
+        reportStatus !== IncidentReportStatus.PENDING.toLowerCase() &&
+        reportStatus !== IncidentReportStatus.OPEN.toLowerCase()
     );
 
-    return hasStatusChange || hasResponseContent;
+    return isNonPendingStatus;
 };
 
 export const isSiteCreatedIncidentReport = (report: IncidentReportPayload): boolean =>

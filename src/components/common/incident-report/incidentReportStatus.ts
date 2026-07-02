@@ -78,7 +78,6 @@ export const INCIDENT_ACTION_OPTIONS = [
 ] as const;
 
 export const INCIDENT_RESPONSE_SELECTABLE_ACTIONS = [
-    IncidentActionStatus.PENDING,
     IncidentActionStatus.UNDER_INVESTIGATION,
     IncidentActionStatus.CLOSE,
 ] as const;
@@ -195,6 +194,8 @@ export {
     canSiteUserMutateIncidentReport,
     hasCompanyTakenActionOnIncidentReport,
     isSiteCreatedIncidentReport,
+    isSiteResponseClosed,
+    isCompanyResponseClosed,
 } from "@/actions/incidentReportPermissions";
 
 export const canEditSiteIncidentReport = ({
