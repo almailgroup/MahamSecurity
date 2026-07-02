@@ -43,7 +43,7 @@ import { checkUserPermission } from "../../middlewares/userPermission";
 import { isEmpty } from "lodash";
 import { Salary } from "../../models/salaryModel";
 import { removeDocuments as removeDocumentsUploadHelper } from "../../utils/helper/uploadHelper";
-import { getActiveAssignment } from "../../services/guardLeavePolicyService";
+import { getActiveAssignment, incrementTakenDays } from "../../services/guardLeavePolicyService";
 import {
   applyCompanyAction,
   applyCompanyApprovedLeaveSideEffects,
@@ -456,6 +456,10 @@ const applyLeave = async (req: Request, res: Response) => {
     const leave = new Leave(leaveFields);
     await leave.save();
 
+    if (leave.leaveCode) {
+      await incrementTakenDays(userId, leave.leaveCode, leave.totalDays);
+    }
+
     if (attachments.length > 0) {
       await createDocuments(attachments, userId, leave._id);
     }
@@ -690,7 +694,17 @@ const getLeaveList = async (req: Request, res: Response) => {
           pipeline: [{ $project: { name: 1, userType: 1 } }],
         },
       },
-      { $unwind: { path: "$cancelledByUser", preserveNullAndEmptyArrays: true } }
+      { $unwind: { path: "$cancelledByUser", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: "companyleavetypes",
+          localField: "companyLeaveTypeId",
+          foreignField: "_id",
+          as: "companyLeaveTypeDoc",
+          pipeline: [{ $project: { leaveName: 1 } }],
+        },
+      },
+      { $unwind: { path: "$companyLeaveTypeDoc", preserveNullAndEmptyArrays: true } }
     );
 
     // If search is present, filter by user name/email inside aggregation
@@ -730,6 +744,7 @@ const getLeaveList = async (req: Request, res: Response) => {
               reason: 1,
               status: 1,
               leaveCode: 1,
+              leaveName: "$companyLeaveTypeDoc.leaveName",
               companyLeaveTypeId: 1,
               siteStatus: 1,
               companyStatus: 1,
@@ -1170,7 +1185,23 @@ const getLeaveDetails = async (req: Request, res: Response) => {
         },
       },
       {
+        $lookup: {
+          from: "companyleavetypes",
+          localField: "companyLeaveTypeId",
+          foreignField: "_id",
+          as: "companyLeaveTypeDoc",
+          pipeline: [{ $project: { leaveName: 1 } }],
+        },
+      },
+      {
+        $unwind: {
+          path: "$companyLeaveTypeDoc",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
         $addFields: {
+          leaveName: "$companyLeaveTypeDoc.leaveName",
           siteActionBy: {
             $cond: {
               if: { $ifNull: ["$siteActionByUser._id", false] },
@@ -1226,6 +1257,7 @@ const getLeaveDetails = async (req: Request, res: Response) => {
           siteActionByUser: 0,
           companyActionByUser: 0,
           cancelledByUser: 0,
+          companyLeaveTypeDoc: 0,
         },
       },
       {

@@ -290,24 +290,6 @@ export const sendNotification = async (data: any) => {
       break;
     }
 
-    case NotificationType.LEAVE_CANCELLED: {
-      const leaveData: any = await Leave.findOne({ _id: leaveId }).populate("userId", "name");
-      title = "Leave Cancelled";
-      body = `${senderData?.name} cancelled ${receiverData?.userType === UserType.GUARD ? "your" : `${leaveData?.userId?.name}'s`
-        } leave request.`;
-
-      notification = await createNotification({
-        userId: recipientId,
-        senderId,
-        message: body,
-        notificationType: NotificationType.LEAVE_CANCELLED,
-        userType: receiverData?.userType,
-        senderType: senderData?.userType,
-        leaveId,
-      });
-      break;
-    }
-
     case NotificationType.SCHEDULING_CREATED: {
       const schedulingData: any = await Scheduling.findOne({ _id: schedulingId }).populate(
         "guardId",

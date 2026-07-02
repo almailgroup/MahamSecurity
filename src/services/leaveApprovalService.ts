@@ -14,7 +14,6 @@ import {
 } from "../utils/enum";
 import {
     getActiveAssignment,
-    incrementTakenDays,
     decrementTakenDays,
     validateLeaveBalanceByTypeId,
 } from "./guardLeavePolicyService";
@@ -163,10 +162,6 @@ export const applyCompanyAction = async (
     await leave!.save({ session });
 
     if (action === LeaveApprovalStatus.APPROVED) {
-        if (leave!.leaveCode) {
-            await incrementTakenDays(leave!.userId, leave!.leaveCode, leave!.totalDays, session);
-        }
-
         await updateAttendanceForLeave(leave!, true, leave!.leaveType as LeaveType);
 
         if (guard?.companyId) {
@@ -187,7 +182,7 @@ export const applyCompanyAction = async (
             isApproved: true,
         });
     } else {
-        if (wasApproved && leave!.leaveCode) {
+        if (leave!.leaveCode) {
             await decrementTakenDays(leave!.userId, leave!.leaveCode, leave!.totalDays, session);
         }
 
@@ -272,10 +267,6 @@ export const applyCompanyApprovedLeaveSideEffects = async (
     leave: leaveModelDoc,
     guardId: string | Types.ObjectId
 ) => {
-    if (leave.leaveCode) {
-        await incrementTakenDays(guardId, leave.leaveCode, leave.totalDays);
-    }
-
     const guardUser = await User.findById(guardId).select("companyId").lean();
     const tz = guardUser?.companyId
         ? await getCompanyAttendanceTimezone(String(guardUser.companyId))
