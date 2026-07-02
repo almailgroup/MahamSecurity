@@ -128,7 +128,9 @@
     "supervisor": "पर्यवेक्षक",
     "joining_date": "कर्मचारी ज्वाइनिंग तिथि",
     "account_delete_confirmation_message": "आप खाता हटाना चाहते हैं?",
-    "delete_acoount": "खाता हटा दो"
+    "delete_acoount": "खाता हटा दो",
+    "show_more": "अधिक दिखाएं",
+    "show_less": "कम दिखाएं"
   },
   "authenticator": {
     "title": "गूगल प्रमाणक",
@@ -2666,6 +2668,7 @@
     "guard_incident_reports": "गार्ड घटना रिपोर्ट",
     "incident_report_list": "घटना रिपोर्ट",
     "title": "शीर्षक",
+    "description": "विवरण",
     "response": "प्रतिक्रिया",
     "action": "कार्रवाई",
     "documents_attachments": "दस्तावेज़/संलग्नक",

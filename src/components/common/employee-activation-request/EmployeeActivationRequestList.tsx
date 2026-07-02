@@ -46,6 +46,7 @@ const EmployeeActivationRequestList = ({
     const {
         data: listData,
         isFetching,
+        isInitialLoading,
         refetch,
     } = useQuery(
         useMemo(
