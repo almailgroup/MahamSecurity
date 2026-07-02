@@ -2763,6 +2763,12 @@
     "site_reject_reason": "Site Reject Reason",
     "company_reject_reason": "Company Reject Reason"
   },
+  "employee_request": {
+    "employee_requests": "Employee Requests"
+  },
+  "leave_management": {
+    "leave_management": "Leave Management"
+  },
   "support": {
     "company_cannot_chat_after_approval": "You cannot send messages to this ticket after approval.",
     "company_cannot_chat_after_escalation": "You cannot send messages to this ticket after escalation.",

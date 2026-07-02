@@ -2763,6 +2763,12 @@
     "site_reject_reason": "سائٹ مسترد کرنے کی وجہ",
     "company_reject_reason": "کمپنی مسترد کرنے کی وجہ"
   },
+  "employee_request": {
+    "employee_requests": "ملازم کی درخواستیں"
+  },
+  "leave_management": {
+    "leave_management": "چھٹی کا انتظام"
+  },
   "support": {
     "company_cannot_chat_after_approval": "منظوری کے بعد آپ اس ٹکٹ پر پیغامات نہیں भीج سکتے۔",
     "company_cannot_chat_after_escalation": "تصعید کے بعد آپ اس ٹکٹ پر پیغامات نہیں بھیج سکتے۔",

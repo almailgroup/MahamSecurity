@@ -2763,6 +2763,12 @@
     "site_reject_reason": "سبب رفض الموقع",
     "company_reject_reason": "سبب رفض الشركة"
   },
+  "employee_request": {
+    "employee_requests": "طلبات الموظفين"
+  },
+  "leave_management": {
+    "leave_management": "إدارة الإجازات"
+  },
   "support": {
     "company_cannot_chat_after_approval": "لا يمكنك إرسال رسائل إلى هذه التذكرة بعد الموافقة عليها.",
     "company_cannot_chat_after_escalation": "لا يمكنك إرسال رسائل إلى هذه التذكرة بعد التصعيد.",
