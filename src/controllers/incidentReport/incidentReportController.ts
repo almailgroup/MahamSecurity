@@ -140,6 +140,8 @@ export const addCompanyIncidentResponse = async (req: Request, res: Response) =>
                     message:          response,
                     incidentReportId: incidentReportId.toString(),
                     siteId:           incident.siteId.toString(),
+                    status:           action,
+                    siteStatus:       incident.siteStatus ?? null,
                 })
             )
         );
@@ -226,6 +228,8 @@ export const updateCompanyIncidentResponse = async (req: Request, res: Response)
                     message:          response,
                     incidentReportId: incidentReportId.toString(),
                     siteId:           incident.siteId.toString(),
+                    status:           action,
+                    siteStatus:       incident.siteStatus ?? null,
                 })
             )
         );
@@ -303,6 +307,8 @@ export const addSiteIncidentResponse = async (req: Request, res: Response) => {
                     message:          response,
                     incidentReportId: incidentReportId.toString(),
                     siteId:           incident.siteId.toString(),
+                    status:           incident.status ?? null,
+                    siteStatus:       action,
                 })
             )
         );
@@ -389,6 +395,8 @@ export const updateSiteIncidentResponse = async (req: Request, res: Response) =>
                     message:          response,
                     incidentReportId: incidentReportId.toString(),
                     siteId:           incident.siteId.toString(),
+                    status:           incident.status ?? null,
+                    siteStatus:       action,
                 })
             )
         );
