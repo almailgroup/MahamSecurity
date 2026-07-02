@@ -40,6 +40,7 @@ import {
 import { sendPayslip } from "../../email";
 import { isAttendanceSessionCountable } from "../../utils/helper/attendanceApprovalStatusHelper";
 import { markSalaryAttendanceUpdateForAttendance } from "../../services/attendanceSalaryGuardService";
+import { ENV } from "../../utils/config/envConfig";
 
 // Get Dashboard summury data
 const getPayrollDashboardSummary = async (req: Request, res: Response) => {
@@ -1619,13 +1620,15 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
     result.guardJoinDate = moment(result?.guard?.guardDetails?.joinDate).format("DD-MM-YYYY");
     result.salaryInWord = toWords(Math.floor(result?.payrollSummary?.netSalary || 0));
     const logoPath = result?.company?.companyDetails?.logo
-      ? path.join(__dirname, `../../../uploads/${result?.company?.companyDetails?.logo}`)
+      ? result?.company?.companyDetails?.logo
       : null;
 
     result.cmpLogo =
-      logoPath && fs.existsSync(logoPath)
-        ? `data:image/svg+xml;base64,${fs.readFileSync(logoPath).toString("base64")}`
+      logoPath
+        ? `${ENV.AWS_BASE_URL}/${logoPath}`
         : null;
+    console.log(result);
+
     const filePath = path.join(__dirname, "../../views/salary.ejs");
     const template = fs.readFileSync(filePath, "utf-8");
     const html = ejs.render(template, result);
