@@ -1315,6 +1315,117 @@ export const getTaskDetails = async (req: Request, res: Response) => {
   }
 };
 
+// Get single scheduled task details
+export const getScheduleTaskDetails = async (req: Request, res: Response) => {
+  try {
+    const { _id: userId } = req.user as UserPayload;
+    const scheduledTaskId = req.query.scheduledTaskId as string;
+
+    if (!scheduledTaskId || !mongoose.Types.ObjectId.isValid(scheduledTaskId)) {
+      return prepareErrorResponse(req, res, "task.Invalid_Scheduled_Task_Id", StatusCodes.BAD_REQUEST);
+    }
+
+    const result = await ScheduledTask.aggregate([
+      {
+        $match: {
+          _id: new mongoose.Types.ObjectId(scheduledTaskId),
+          isDeleted: 0,
+          guardId: new mongoose.Types.ObjectId(userId)
+        },
+      },
+      {
+        $lookup: {
+          from: "tasks",
+          localField: "taskId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                _id: 1,
+                title: 1,
+                description: 1,
+                startDate: 1,
+                endDate: 1,
+                type: 1,
+                userType: 1,
+                priority: 1,
+                scheduleId: 1,
+                guardId: 1,
+                siteId: 1,
+                daysOfWeek: 1,
+                createdBy: 1,
+              },
+            },
+          ],
+          as: "task",
+        },
+      },
+      { $unwind: { path: "$task", preserveNullAndEmptyArrays: true } },
+      // Lookup scheduled task documents
+      {
+        $lookup: {
+          from: "documents",
+          let: { scheduledTaskId: "$_id" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ["$task", "$$scheduledTaskId"] },
+                    { $eq: ["$type", UserDocumentType.SCHEDULED_TASK] },
+                    { $eq: ["$isDeleted", 0] },
+                  ],
+                },
+              },
+            },
+            {
+              $project: {
+                _id: 1,
+                name: 1,
+                fileUrl: 1,
+                fileType: 1,
+                fileSize: 1,
+              },
+            },
+          ],
+          as: "scheduledTaskDocuments",
+        },
+      },
+      {
+        $project: {
+          _id: 1,
+          startDate: 1,
+          endDate: 1,
+          type: 1,
+          notes: 1,
+          status: 1,
+          isApproved: 1,
+          scheduleId: 1,
+          userType: 1,
+          task: 1,
+          scheduledTaskDocuments: 1,
+          createdAt: 1,
+          updatedAt: 1,
+        },
+      },
+    ]);
+
+    if (!result || result.length === 0) {
+      return prepareErrorResponse(req, res, "task.Task_Not_found", StatusCodes.NOT_FOUND);
+    }
+
+    return prepareSuccessResponse(StatusCodes.OK, req, res, "task.Task_Details_fetched_successfully", result[0]);
+  } catch (error: any) {
+    console.log(error);
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
 // Get scheduled task
 export const getScheduledTask = async (req: Request, res: Response) => {
   try {
@@ -1865,6 +1976,7 @@ export default {
   getTask,
   getTaskDetails,
   getScheduledTask,
+  getScheduleTaskDetails,
   updateTask,
   deletetask,
   deleteScheduledTask,

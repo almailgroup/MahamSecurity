@@ -1201,6 +1201,7 @@
     "site_invalid": "Site is invalid",
     "Invalid_Task_Id": "Invalid task id.",
     "Task_Details_Fetched": "Task details fetched successfully.",
+    "Task_Details_fetched_successfully": "Task details fetched successfully.",
     "Task_Status_Updated": "Task status updated successfully.",
     "task_id_required": "Task id is required.",
     "status_required": "Status is required.",

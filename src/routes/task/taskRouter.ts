@@ -46,6 +46,14 @@ const taskRoutesArray: RouteProps[] = [
         middleware: [JwtAuth([UserType.GUARD, UserType.SITES])],
     },
     {
+        method: "get",
+        path: "/schedule-task-details",
+        handler: taskController.getScheduleTaskDetails,
+        middleware: [
+            JwtAuth([ UserType.GUARD])
+        ],
+    },
+    {
         method: "put",
         path: "/guard/update-task",
         handler: taskController.updateTask,

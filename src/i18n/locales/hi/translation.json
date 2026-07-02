@@ -1200,6 +1200,7 @@
     "site_invalid": "साइट अमान्य है",
     "Invalid_Task_Id": "अमान्य कार्य आईडी.",
     "Task_Details_Fetched": "कार्य विवरण सफलतापूर्वक लाया गया।",
+    "Task_Details_fetched_successfully": "कार्य विवरण सफलतापूर्वक लाया गया।",
     "Task_Status_Updated": "कार्य स्थिति सफलतापूर्वक अपडेट की गई.",
     "task_id_required": "कार्य आईडी आवश्यक है.",
     "status_required": "स्थिति आवश्यक है.",

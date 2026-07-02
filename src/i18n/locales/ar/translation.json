@@ -1200,6 +1200,7 @@
     "site_invalid": "الموقع غير صالح",
     "Invalid_Task_Id": "معرّف المهمة غير صالح",
     "Task_Details_Fetched": "تم جلب تفاصيل المهمة بنجاح",
+    "Task_Details_fetched_successfully": "تم جلب تفاصيل المهمة بنجاح",
     "Task_Status_Updated": "تم تحديث حالة المهمة بنجاح",
     "task_id_required": "معرّف المهمة مطلوب",
     "status_required": "الحالة مطلوبة",

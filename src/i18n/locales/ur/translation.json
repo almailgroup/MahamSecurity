@@ -1200,6 +1200,7 @@
     "site_invalid": "سائٹ غلط ہے",
     "Invalid_Task_Id": "غلط ٹاسک آئی ڈی۔",
     "Task_Details_Fetched": "کام کی تفصیلات کامیابی سے حاصل کی گئیں۔",
+    "Task_Details_fetched_successfully": "کام کی تفصیلات کامیابی سے حاصل کی گئیں۔",
     "Task_Status_Updated": "کام کی حیثیت کامیابی کے ساتھ اپ ڈیٹ ہو گئی۔",
     "task_id_required": "ٹاسک آئی ڈی درکار ہے۔",
     "status_required": "حیثیت درکار ہے۔",
