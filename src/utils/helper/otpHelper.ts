@@ -8,6 +8,7 @@ import { User } from "../../models/userModel";
 import { checkLoginUserType } from "./authHelper";
 import { sendEmailOtp } from "../../email";
 import { Company } from "../../models/companyModel";
+import smsController from "../../sms/smsController";
 let env = ENV.NODE_ENV ?? "";
 
 export function generateRandomOTP(length: number = 4) {
@@ -21,7 +22,7 @@ export function sendOtp(mobile: string): string {
     let digits = "0123456789";
     let OTP = "";
     let len = digits.length;
-    for (let i = 0; i < length; i++) {
+    for (let i = 0; i < 4; i++) {
         OTP += digits[Math.floor(Math.random() * len)];
     }
     return OTP;
@@ -41,7 +42,9 @@ export async function generateOtpToken(
     } else {
         query.email = data;
     }
-    // if (type == 1) await smsController.sendSMS(data, otp);
+    if (type == 1 && ["production"].includes(env)) {
+        await smsController.sendSMS(data, otp);
+    }
     if (type == 2) {
         const user: any = await User.findOne(query).populate({
             path: "companyId",
@@ -134,14 +137,12 @@ async function verifyMobileOtp({
 
         if (verifyType !== tokenVerifyType) return throwError("auth.invalid_verify_type", StatusCodes.UNPROCESSABLE_ENTITY);
 
-        if (otp != redisOtp) return throwError("validation.invalid_otp", StatusCodes.BAD_REQUEST);
-
         // Check OTP expiry (1 minute)
         const now = Date.now();
         const otpExpiryTime = parseInt(ENV.OTP_EXPIRY_TIME || "60000");
         if (now - timestamp > otpExpiryTime) return throwError("auth.otp_expired", StatusCodes.UNPROCESSABLE_ENTITY);
 
-        // await smsController.verifySMSOtp(data, String(otp));
+        if (otp != redisOtp) return throwError("validation.invalid_otp", StatusCodes.BAD_REQUEST);
         let jsonData = {
             userId: userId,
             type: 1,

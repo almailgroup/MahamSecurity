@@ -45,6 +45,13 @@ interface EnvConfig {
     AWS_REKOGNITION_SIMILARITY_THRESHOLD: string;
 
     QR_HMAC_SECRET: string;
+
+    TWILIO_ACCOUNT_SID: string;
+    TWILIO_AUTH_TOKEN: string;
+    TWILIO_PHONE_NUMBER: string;
+    TWILIO_SENDGRID_API_KEY: string;
+    TWILIO_FROM_EMAIL: string;
+    TWILIO_REPLY_TO: string;
 }
 
 const getEnv = <T extends keyof EnvConfig>(key: T): EnvConfig[T] => {
