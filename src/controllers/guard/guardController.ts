@@ -11,7 +11,7 @@ import {
 import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
 import { LeaveStatus, UserType } from "../../utils/enum";
-import { createAssignmentFromPolicy } from "../../services/guardLeavePolicyService";
+import { createAssignmentFromPolicy, hasPendingLeaves } from "../../services/guardLeavePolicyService";
 import { bcryptPassword } from "../../utils/helper/passwordHelper";
 import {
   getCompanyId,
@@ -45,7 +45,7 @@ import { sendEmailAndPwdUser } from "../../email";
 import { PayrollSetting } from "../../models/payrollSettingModel";
 import { Leave } from "../../models/leaveModel";
 import { Company } from "../../models/companyModel";
-import { normalizeWeekOffDays } from "../../utils/helper/weekOffDaysHelper";
+import { normalizeWeekOffDays, areWeekOffDaysEqual } from "../../utils/helper/weekOffDaysHelper";
 import faceRecognitionService from "../../services/faceRecognitionService";
 import { acquireLock, releaseLock } from "../../utils/redisLock";
 import { Mongoose } from "mongoose";
@@ -1177,7 +1177,22 @@ async function updateGuard(req: Request, res: Response) {
     const attendanceTz = await getCompanyAttendanceTimezone(companyIdFromUser.toString());
 
     if (weekOffDays !== undefined) {
-      guardUpdateData.weekOffDays = normalizeWeekOffDays(weekOffDays);
+      const normalizedWeekOffDays = normalizeWeekOffDays(weekOffDays);
+      const currentWeekOffDays = normalizeWeekOffDays(existingGuardProfile?.weekOffDays);
+
+      if (!areWeekOffDaysEqual(normalizedWeekOffDays, currentWeekOffDays)) {
+        if (await hasPendingLeaves(guardId)) {
+          if (session.inTransaction()) await session.abortTransaction();
+          return await prepareErrorResponse(
+            req,
+            res,
+            "guard.weekoff_change_blocked_pending",
+            StatusCodes.CONFLICT
+          );
+        }
+      }
+
+      guardUpdateData.weekOffDays = normalizedWeekOffDays;
     }
 
     await User.findByIdAndUpdate(guardId, { $set: userUpdateData }, { session });

@@ -27,10 +27,11 @@ export async function verifyEnv() {
 
         WEB_URL: z.string(),
 
-        AWS_REGION:z.string(),
-        AWS_ACCESS_KEY_ID:z.string(),
-        AWS_SECRET_ACCESS_KEY:z.string(),
-        AWS_S3_BUCKET:z.string(),
+        AWS_REGION: z.string(),
+        AWS_ACCESS_KEY_ID: z.string(),
+        AWS_SECRET_ACCESS_KEY: z.string(),
+        AWS_S3_BUCKET: z.string(),
+        AWS_BASE_URL: z.string(),
 
         QR_HMAC_SECRET: z.string().min(16),
     });

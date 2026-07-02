@@ -690,6 +690,7 @@
     "leave_policy_change_preview": "چھٹی پالیسی تبدیلی کا پیش نظارہ تیار ہوا۔",
     "leave_policy_changed": "چھٹی پالیسی کامیابی سے اپ ڈیٹ ہو گئی۔",
     "leave_policy_change_blocked_pending": "جب ملازم کی زیر التواء چھٹی درخواستیں ہوں تو پالیسی نہیں بدلی جا سکتی۔",
+    "weekoff_change_blocked_pending": "جب ملازم کی زیر التواء چھٹی درخواستیں ہوں تو ہفتہ وار تعطیل کے دن اپ ڈیٹ نہیں کیے جا سکتے۔",
     "leave_policy_use_confirm_endpoint": "تفویض شدہ چھٹی پالیسی بدلنے کے لیے تصدیق endpoint استعمال کریں۔",
     "leave_policy_already_assigned": "یہ چھٹی پالیسی پہلے سے ملازم کو تفویض ہے۔",
     "leave_assignment_not_found": "اس ملازم کے لیے کوئی فعال چھٹی پالیسی تفویض نہیں ملی۔",

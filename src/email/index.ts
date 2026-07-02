@@ -1,6 +1,9 @@
 import { tokenVerificationType } from "../utils/enum";
 import eventEmitter from "../utils/event";
+import { ENV } from "../utils/config/envConfig";
 import { SendPayslip } from "./mailController";
+
+const shouldSendEmail = (): boolean => ["production"].includes(ENV.NODE_ENV ?? "");
 
 export const sendEmailOtp = async (
   email: string,
@@ -11,6 +14,8 @@ export const sendEmailOtp = async (
   cmpEmail?: string,
   cmpName?: string
 ) => {
+  if (!shouldSendEmail()) return;
+
   try {
     eventEmitter.emit("send_email_otp", {
       email,
@@ -27,6 +32,8 @@ export const sendEmailOtp = async (
 };
 
 export const sendPayslip = async (data: SendPayslip) => {
+  if (!shouldSendEmail()) return;
+
   try {
     eventEmitter.emit("send_payslip", data);
   } catch (err: any) {
@@ -42,6 +49,8 @@ export const sendEmailAndPwdUser = async (
   cmpEmail: string,
   userType: number
 ) => {
+  if (!shouldSendEmail()) return;
+
   try {
     eventEmitter.emit("send_email_pwd_user", {
       email,

@@ -690,6 +690,7 @@
     "leave_policy_change_preview": "अवकाश नीति परिवर्तन पूर्वावलोकन तैयार किया गया।",
     "leave_policy_changed": "अवकाश नीति सफलतापूर्वक अपडेट की गई।",
     "leave_policy_change_blocked_pending": "जब कर्मचारी की लंबित अवकाश अनुरोध हैं तो नीति नहीं बदली जा सकती।",
+    "weekoff_change_blocked_pending": "जब कर्मचारी की लंबित अवकाश अनुरोध हैं तो साप्ताहिक अवकाश दिन अपडेट नहीं किए जा सकते।",
     "leave_policy_use_confirm_endpoint": "निर्धारित अवकाश नीति बदलने के लिए पुष्टि एंडपॉइंट का उपयोग करें।",
     "leave_policy_already_assigned": "यह अवकाश नीति पहले से कर्मचारी को असाइन है।",
     "leave_assignment_not_found": "इस कर्मचारी के लिए कोई सक्रिय अवकाश नीति असाइनमेंट नहीं मिला।",
