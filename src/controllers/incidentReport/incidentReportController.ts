@@ -73,9 +73,9 @@ function hasSiteResponse(incident: any): boolean {
     );
 }
 
-// Block site if company has taken ANY action (status != pending)
+// Block site only if company has CLOSED the incident
 function isIncidentActedByCompany(incident: any): boolean {
-    return incident?.status !== IncidentActionStatus.PENDING;
+    return incident?.status === IncidentActionStatus.CLOSE;
 }
 
 function isIncidentClosedByCompany(incident: any): boolean {
