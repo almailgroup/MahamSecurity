@@ -42,6 +42,8 @@ export interface incidentReportModelDoc {
     };
     siteResponse?: IncidentResponseEntry[] | null;
     companyResponse?: IncidentResponseEntry[] | null;
+    siteStatus: IncidentActionStatus;
+    status: IncidentActionStatus;
     isDeleted: number;
 }
 
@@ -51,7 +53,7 @@ const incidentDocumentSchema = new Schema<IncidentDocument>(
         description: { type: String, trim: true, default: "" },
         type: { type: String, required: true, trim: true },
         fileUrl: { type: String, required: true, trim: true },
-        size: {type: String, required: true, trim: true}
+        size: { type: String, required: true, trim: true }
     },
     { _id: false }
 );
@@ -131,6 +133,19 @@ const incidentReportSchema = new Schema<incidentReportModelDoc>(
         companyResponse: {
             type: [incidentResponseEntrySchema],
             default: [],
+        },
+
+        // Latest status snapshot — updated directly when company/site adds a response
+        siteStatus: {
+            type:    String,
+            enum:    Object.values(IncidentActionStatus),
+            default: IncidentActionStatus.PENDING,
+        },
+        status: {
+            type:    String,
+            enum:    Object.values(IncidentActionStatus),
+            default: IncidentActionStatus.PENDING,
+            comment: "Reflects company's latest action",
         },
 
         isDeleted: { type: Number, default: 0 },

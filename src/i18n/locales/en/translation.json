@@ -1571,6 +1571,7 @@
     "Site_response_updated_successfully": "Site response updated successfully.",
     "Incident_create_in_progress": "Incident creation is already in progress. Please try again.",
     "Incident_closed_by_company": "This incident report is closed by the company. No further response can be added or updated.",
+    "Incident_acted_by_company": "The company has already taken action on this incident. Site cannot add or update a response.",
     "Invalid_incident_report_id": "Invalid incident report id",
     "Incident_cannot_be_deleted_after_action_taken": "Incident cannot be deleted after action taken",
     "Incident_cannot_be_updated_after_action_taken": "Incident cannot be updated after action taken"
