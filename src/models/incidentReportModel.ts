@@ -43,7 +43,7 @@ export interface incidentReportModelDoc {
     siteResponse?: IncidentResponseEntry[] | null;
     companyResponse?: IncidentResponseEntry[] | null;
     siteStatus: IncidentActionStatus;
-    companyStatus: IncidentActionStatus;
+    status: IncidentActionStatus;
     isDeleted: number;
 }
 
@@ -141,10 +141,11 @@ const incidentReportSchema = new Schema<incidentReportModelDoc>(
             enum:    Object.values(IncidentActionStatus),
             default: IncidentActionStatus.PENDING,
         },
-        companyStatus: {
+        status: {
             type:    String,
             enum:    Object.values(IncidentActionStatus),
             default: IncidentActionStatus.PENDING,
+            comment: "Reflects company's latest action",
         },
 
         isDeleted: { type: Number, default: 0 },

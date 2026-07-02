@@ -73,13 +73,17 @@ function hasSiteResponse(incident: any): boolean {
     );
 }
 
+// Block site if company has taken ANY action (status != pending)
+function isIncidentActedByCompany(incident: any): boolean {
+    return incident?.status !== IncidentActionStatus.PENDING;
+}
+
 function isIncidentClosedByCompany(incident: any): boolean {
     const entries: any[] = incident?.companyResponse || [];
     if (entries.length === 0) return false;
     const last = entries[entries.length - 1];
     return last?.action === IncidentActionStatus.CLOSE;
 }
-
 export const addCompanyIncidentResponse = async (req: Request, res: Response) => {
     try {
         const { incidentReportId, action, response, document } = req.body;
@@ -105,16 +109,18 @@ export const addCompanyIncidentResponse = async (req: Request, res: Response) =>
             );
         }
 
-        // Update the first (pending) entry's response/action/document
+        // Push first entry into companyResponse
         const updatedIncident = await IncidentReport.findByIdAndUpdate(
             incidentReportId,
             {
-                $set: {
-                    "companyResponse.0.action": action,
-                    "companyResponse.0.response": response.trim(),
-                    "companyResponse.0.document": document || [],
-                    companyStatus: action,
+                $push: {
+                    companyResponse: {
+                        action,
+                        response: response.trim(),
+                        document: document || [],
+                    },
                 },
+                $set: { status: action },
             },
             { new: true }
         );
@@ -190,7 +196,7 @@ export const updateCompanyIncidentResponse = async (req: Request, res: Response)
                         document: document || [],
                     },
                 },
-                $set: { companyStatus: action },
+                $set: { status: action },
             },
             { new: true }
         );
@@ -237,25 +243,27 @@ export const addSiteIncidentResponse = async (req: Request, res: Response) => {
             );
         }
 
-        if (isIncidentClosedByCompany(incident)) {
+        if (isIncidentActedByCompany(incident)) {
             return await prepareErrorResponse(
                 req,
                 res,
-                "incident.Incident_closed_by_company",
+                "incident.Incident_acted_by_company",
                 StatusCodes.BAD_REQUEST
             );
         }
 
-        // Update the first (pending) entry's response/action/document
+        // Push first entry into siteResponse
         const updatedIncident = await IncidentReport.findByIdAndUpdate(
             incidentReportId,
             {
-                $set: {
-                    "siteResponse.0.action": action,
-                    "siteResponse.0.response": response.trim(),
-                    "siteResponse.0.document": document || [],
-                    siteStatus: action,
+                $push: {
+                    siteResponse: {
+                        action,
+                        response: response.trim(),
+                        document: document || [],
+                    },
                 },
+                $set: { siteStatus: action },
             },
             { new: true }
         );
@@ -311,11 +319,11 @@ export const updateSiteIncidentResponse = async (req: Request, res: Response) =>
             );
         }
 
-        if (isIncidentClosedByCompany(incident)) {
+        if (isIncidentActedByCompany(incident)) {
             return await prepareErrorResponse(
                 req,
                 res,
-                "incident.Incident_closed_by_company",
+                "incident.Incident_acted_by_company",
                 StatusCodes.BAD_REQUEST
             );
         }
@@ -431,8 +439,6 @@ export const createIncidentReport = async (req: Request, res: Response) => {
         delete cleanAddress.latitude;
         delete cleanAddress.longitude;
 
-        const initialResponse = [{ action: IncidentActionStatus.PENDING, response: "", document: [] as any[] }];
-
         const incidentData = await IncidentReport.create({
             siteId,
             companyId,
@@ -455,9 +461,8 @@ export const createIncidentReport = async (req: Request, res: Response) => {
             location: finalLocation,
             isDeleted: 0,
 
-            // Initial pending entry so array is never empty
-            siteResponse: initialResponse,
-            companyResponse: initialResponse,
+            siteResponse: [],
+            companyResponse: [],
         });
         console.log(incidentData, 'incidentData');
         if (userType === UserType.GUARD) {
@@ -792,24 +797,24 @@ export const listIncidentReports = async (req: Request, res: Response) => {
             IncidentReport.countDocuments(matchCondition),
         ]);
 
-        const formattedData = data.map((item: any) => {
-            const companyEntries = [...(item.companyResponse || [])].reverse();
-            const siteEntries = [...(item.siteResponse || [])].reverse();
+        // const formattedData = data.map((item: any) => {
+        //     const companyEntries = [...(item.companyResponse || [])].reverse();
+        //     const siteEntries = [...(item.siteResponse || [])].reverse();
 
-            return {
-                ...item,
-                companyResponse: companyEntries,
-                siteResponse: siteEntries,
-                siteStatus:    item.siteStatus    || "pending",
-                companyStatus: item.companyStatus || "pending",
-            };
-        });
+        //     return {
+        //         ...item,
+        //         companyResponse: companyEntries,
+        //         siteResponse: siteEntries,
+        //         siteStatus: item.siteStatus || "pending",
+        //         status:     item.status     || "pending",
+        //     };
+        // });
 
         return await preparePaginationResponse(
             StatusCodes.OK,
             req,
             res,
-            formattedData,
+            data,
             {
                 total,
                 page,
