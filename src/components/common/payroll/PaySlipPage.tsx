@@ -453,50 +453,39 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
                                 {[
                                   [
                                     t("salary.emp_number"),
-                                    paySlipData?.guard?.guardDetails?.guardNumber ??
-                                    t("general_module.na"),
+                                    paySlipData?.guard?.guardDetails?.guardNumber || "-",
                                   ],
                                   [
                                     t("salary.date_joined"),
-                                    formatDateInTimezone(paySlipData?.guard?.guardDetails?.joinDate, companyTimezone) ??
-                                    t("general_module.na"),
-                                  ],
-                                  [
-                                    t("salary.job_title"),
-                                    paySlipData?.guard?.jobTitle ?? t("salary.security_guard"),
+                                    (paySlipData?.guard?.guardDetails?.joinDate ? formatDateInTimezone(paySlipData?.guard?.guardDetails?.joinDate, companyTimezone) : null) || "-",
                                   ],
                                   [
                                     t("salary.guard_type"),
-                                    paySlipData?.guard?.guardDetails?.guardType?.title ??
-                                    t("general_module.na"),
+                                    paySlipData?.guard?.guardDetails?.guardType?.title || "-",
                                   ],
                                   [
                                     t("salary.email"),
-                                    paySlipData?.guard?.email ?? t("general_module.na"),
+                                    paySlipData?.guard?.email || "-",
                                   ],
                                   [
                                     t("salary.mobile_number"),
-                                    paySlipData?.guard?.mobile ?? t("general_module.na"),
+                                    paySlipData?.guard?.mobile || "-",
                                   ],
                                   [
                                     t("salary.account_holder"),
-                                    paySlipData?.payrollSetting?.bankDetails?.accountHolderName ??
-                                    t("general_module.na"),
+                                    paySlipData?.payrollSetting?.bankDetails?.accountHolderName || "-",
                                   ],
                                   [
                                     t("salary.bank_name1"),
-                                    paySlipData?.payrollSetting?.bankDetails?.bankName ??
-                                    t("general_module.na"),
+                                    paySlipData?.payrollSetting?.bankDetails?.bankName || "-",
                                   ],
                                   [
                                     t("salary.bank_swift_code"),
-                                    paySlipData?.payrollSetting?.bankDetails?.swiftCode ??
-                                    t("general_module.na"),
+                                    paySlipData?.payrollSetting?.bankDetails?.swiftCode || "-",
                                   ],
                                   [
                                     t("salary.account_no"),
-                                    paySlipData?.payrollSetting?.bankDetails?.accountNumber ??
-                                    t("general_module.na"),
+                                    paySlipData?.payrollSetting?.bankDetails?.accountNumber || "-",
                                   ],
                                 ].map(([label, value], i) => (
                                   <div key={i} className="flex flex-col">
@@ -510,13 +499,13 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
                               <h5 className="text-sm font-semibold mt-6 mb-2 text-foreground">
                                 {t("salary.salary_details")}
                               </h5>
-                              <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-4 gap-4 text-sm border-t border-slate-400 dark:border-muted">
+                              <div className="grid grid-cols-3 md:grid-cols-3 lg:grid-cols-3 gap-4 text-sm border-t border-slate-400 dark:border-muted">
                                 <div className="mt-2">
                                   <p className="text-sm text-muted-foreground">
                                     {t("salary.actual_payable_days")}
                                   </p>
                                   <p className="text-foreground text-base font-medium">
-                                    {paySlipData?.summary?.totalPresentDays}
+                                    {paySlipData?.summary?.totalPresentDays ?? 0}
                                   </p>
                                 </div>
                                 <div className="mt-2">
@@ -524,15 +513,7 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
                                     {t("salary.total_working_days")}
                                   </p>
                                   <p className="text-foreground text-base font-medium">
-                                    {paySlipData?.summary?.totalWorkingDays}
-                                  </p>
-                                </div>
-                                <div className="mt-2">
-                                  <p className="text-sm text-muted-foreground">
-                                    {t("salary.loss_of_pay_days")}
-                                  </p>
-                                  <p className="text-foreground text-base font-medium">
-                                    {paySlipData?.summary?.leaves?.unpaid}
+                                    {paySlipData?.summary?.totalWorkingDays ?? 0}
                                   </p>
                                 </div>
                                 <div className="mt-2">
@@ -540,7 +521,7 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
                                     {t("salary.holidays")}
                                   </p>
                                   <p className="text-foreground text-base font-medium">
-                                    {paySlipData?.summary?.totalHolidays}
+                                    {paySlipData?.summary?.totalHolidays ?? 0}
                                   </p>
                                 </div>
                               </div>
@@ -567,19 +548,19 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
                       </div> */}
                               <div className="flex justify-between">
                                 <span>{t("salary.present_days_wage")}:</span>
-                                <span>${paySlipData?.payrollSummary?.presentDaysWage?.toFixed(2)}</span>
+                                <span>${(paySlipData?.payrollSummary?.presentDaysWage ?? 0).toFixed(2)}</span>
                               </div>
                               <div className="flex justify-between">
                                 <span>{t("salary.overtime_amount")}:</span>
-                                <span>${paySlipData?.payrollSummary?.overTimeAmount?.toFixed(2)}</span>
+                                <span>${(paySlipData?.payrollSummary?.overTimeAmount ?? 0).toFixed(2)}</span>
                               </div>
                               <div className="flex justify-between">
                                 <span>{t("salary.bonus")}:</span>
-                                <span>${paySlipData?.bonus?.toFixed(2)}</span>
+                                <span>${(paySlipData?.bonus ?? 0).toFixed(2)}</span>
                               </div>
                               <div className="flex justify-between">
                                 <span>{t("salary.unpaid_leave_cut")}:</span>
-                                <span>${paySlipData?.payrollSummary?.unpaidLeaveCut?.toFixed(2)}</span>
+                                <span>${(paySlipData?.payrollSummary?.unpaidLeaveCut ?? 0).toFixed(2)}</span>
                               </div>
                               {/* <div className="flex justify-between">
                         <span>Tax Amount:</span>
@@ -590,7 +571,7 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
                             <div className="bg-gray-200 my-4 p-2 dark:bg-muted rounded-sm">
                               <div className="flex justify-between text-sm font-semibold sm:w-[60%] lg:w-[40%] ms-auto">
                                 <span>{t("salary.payable_salary")}:</span>
-                                <span>${paySlipData?.payrollSummary?.netSalary?.toFixed(2)}</span>
+                                <span>${(paySlipData?.payrollSummary?.netSalary ?? 0).toFixed(2)}</span>
                               </div>
                               <div className="flex justify-between text-sm sm:w-[60%] lg:w-[40%] font-semibold  ms-auto">
                                 <span>{t("salary.salary_in_words")}:</span>
