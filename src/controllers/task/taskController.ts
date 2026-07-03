@@ -465,12 +465,12 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
         return prepareErrorResponse(req, res, "guard.Guard_not_found", StatusCodes.NOT_FOUND);
       }
 
-      let rangeStart = new Date(startDate?.$date ?? startDate);
-      let rangeEnd = endDate ? new Date(endDate?.$date ?? endDate) : rangeStart;
+      const taskStartInput = startDate?.$date ?? startDate;
+      const taskEndInput = (endDate?.$date ?? endDate) || taskStartInput;
+      const rangeStart = normalizeJoinDateToStoredInstant(taskStartInput, companyAttendanceTz);
+      const rangeEnd = normalizeCompanyLocalDayEndToStoredInstant(taskEndInput, companyAttendanceTz);
 
-      // 1. Fetch all active schedules for the guard
-      // Issue #2: Added date filters (toDate / fromDate). 
-      // Why: To ensure we don't accidentally validate against expired schedules.
+      // 1. Fetch all active schedules for the guard (dates normalized to company timezone)
       activeSchedules = await Scheduling.find({
         guardId,
         companyId,
