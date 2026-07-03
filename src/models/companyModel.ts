@@ -25,6 +25,7 @@ export interface companyModelDoc {
   /** IANA zone (e.g. Asia/Kolkata) for daily attendance calendar day and cron. */
   attendanceTimezone?: string | null;
   lastScheduleTransferDate?: string | null;
+  lastTaskScheduleDate?: string | null;
 }
 
 const companyModelSchema = new Schema<companyModelDoc>(
@@ -64,6 +65,11 @@ const companyModelSchema = new Schema<companyModelDoc>(
       trim: true,
     },
     lastScheduleTransferDate: {
+      type: String,
+      default: null,
+      trim: true,
+    },
+    lastTaskScheduleDate: {
       type: String,
       default: null,
       trim: true,

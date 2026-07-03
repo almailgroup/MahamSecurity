@@ -90,7 +90,7 @@ export const sendNotification = async (data: any) => {
   let apns;
   let android;
   const receiverData = await User.findOne({ _id: recipientId });
-  const senderData = await User.findOne({ _id: senderId });
+  const senderData = senderId ? await User.findOne({ _id: senderId }) : null;
   switch (Number(notificationType)) {
     case NotificationType.SOS_NOTIFICATION: {
       title = "SOS Alert Triggered!";
@@ -154,7 +154,8 @@ export const sendNotification = async (data: any) => {
     case NotificationType.TASK_SCHEDULED: {
       const findTaskScheduled: any = await ScheduledTask.findOne({ _id: taskMongoId })
         .populate("taskId", "title description")
-        .populate("guardId", "name email");
+        .populate("guardId", "name email")
+        .populate("siteId", "name email");
       const companyUserId =
         senderData?.userType === UserType.COMPANY
           ? senderData?._id
@@ -166,9 +167,13 @@ export const sendNotification = async (data: any) => {
       const schedulingDate = moment
         .tz(findTaskScheduled.startDate, attendanceZone)
         .format("DD-MM-YYYY");
+
+      const assigneeName = findTaskScheduled?.userType === UserType.SITES
+        ? (findTaskScheduled?.siteId?.name || "the site")
+        : (findTaskScheduled?.guardId?.name || "the guard");
+
       title = "Task Scheduled";
-      body = `${senderData?.name} has assigned the task "${findTaskScheduled?.taskId?.title}" to ${receiverData?.userType == UserType.GUARD ? "you" : findTaskScheduled?.guardId?.name
-        } — ${findTaskScheduled?.taskId?.description} on ${schedulingDate}.`;
+      body = `${senderData?.name} has assigned the task "${findTaskScheduled?.taskId?.title}" to ${assigneeName} — ${findTaskScheduled?.taskId?.description} on ${schedulingDate}.`;
 
       notification = await createNotification({
         userId: recipientId,
@@ -207,6 +212,22 @@ export const sendNotification = async (data: any) => {
         notificationType: NotificationType.TASK_STATUS_UPDATE,
         taskId: taskMongoId,
         taskStatus,
+      });
+      break;
+    }
+
+    case NotificationType.TASK_REMINDER: {
+      const findTask: any = await ScheduledTask.findOne({ _id: taskMongoId })
+        .populate("taskId", "title description");
+      title = "Task Reminder";
+      body = `Reminder: Please perform your task "${findTask?.taskId?.title}"`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        userType: receiverData?.userType,
+        message: body,
+        notificationType: NotificationType.TASK_REMINDER,
+        taskId: taskMongoId,
       });
       break;
     }
@@ -283,24 +304,6 @@ export const sendNotification = async (data: any) => {
         senderId,
         message: body,
         notificationType: NotificationType.LEAVE_PENDING_REMINDER,
-        userType: receiverData?.userType,
-        senderType: senderData?.userType,
-        leaveId,
-      });
-      break;
-    }
-
-    case NotificationType.LEAVE_CANCELLED: {
-      const leaveData: any = await Leave.findOne({ _id: leaveId }).populate("userId", "name");
-      title = "Leave Cancelled";
-      body = `${senderData?.name} cancelled ${receiverData?.userType === UserType.GUARD ? "your" : `${leaveData?.userId?.name}'s`
-        } leave request.`;
-
-      notification = await createNotification({
-        userId: recipientId,
-        senderId,
-        message: body,
-        notificationType: NotificationType.LEAVE_CANCELLED,
         userType: receiverData?.userType,
         senderType: senderData?.userType,
         leaveId,
@@ -868,7 +871,7 @@ export const sendNotification = async (data: any) => {
 
     case NotificationType.INCIDENT_REPORT_COMPANY_RESPONSE: {
       title = "Incident Report Response Updated";
-      body = `Company responded to incident report: "${message || "Response updated"}"`;
+      body = `Company responded to incident report: "${message || "Response updated"}" | Status: ${data?.status ?? "pending"}`;
 
       notification = await createNotification({
         userId: recipientId,
@@ -879,13 +882,15 @@ export const sendNotification = async (data: any) => {
         notificationType: NotificationType.INCIDENT_REPORT_COMPANY_RESPONSE,
         incidentReportId,
         siteId,
+        status: data?.status ?? null,
+        siteStatus: data?.siteStatus ?? null,
       });
       break;
     }
 
     case NotificationType.INCIDENT_REPORT_SITE_RESPONSE: {
       title = "Incident Report Site Response Updated";
-      body = `Site responded to incident report: "${message || "Response updated"}"`;
+      body = `Site responded to incident report: "${message || "Response updated"}" | Site Status: ${data?.siteStatus ?? "pending"}`;
 
       notification = await createNotification({
         userId: recipientId,
@@ -896,6 +901,8 @@ export const sendNotification = async (data: any) => {
         notificationType: NotificationType.INCIDENT_REPORT_SITE_RESPONSE,
         incidentReportId,
         siteId,
+        status: data?.status ?? null,
+        siteStatus: data?.siteStatus ?? null,
       });
       break;
     }
@@ -1001,6 +1008,27 @@ async function notificationList(req: Request, res: Response) {
               },
             },
             {
+              $lookup: {
+                from: "users",
+                localField: "siteId",
+                foreignField: "_id",
+                pipeline: [
+                  {
+                    $project: {
+                      name: 1,
+                    },
+                  },
+                ],
+                as: "site",
+              },
+            },
+            {
+              $unwind: {
+                path: "$site",
+                preserveNullAndEmptyArrays: true,
+              },
+            },
+            {
               $project: {
                 _id: 1,
                 startDate: 1,
@@ -1008,6 +1036,7 @@ async function notificationList(req: Request, res: Response) {
                 status: 1,
                 task: 1,
                 guard: 1,
+                site: 1,
               },
             },
           ],

@@ -5,7 +5,7 @@ const MASK_FIELDS = ["password", "token", "accessToken", "refreshToken", "author
 
 const maskSensitiveData = (data: any): any => {
   if (!data || typeof data !== "object") return data;
-  
+
   const maskedData = Array.isArray(data) ? [...data] : { ...data };
   for (const key in maskedData) {
     if (MASK_FIELDS.includes(key.toLowerCase())) {
@@ -18,8 +18,18 @@ const maskSensitiveData = (data: any): any => {
 };
 
 export const apiLoggerMiddleware = (req: Request, res: Response, next: NextFunction) => {
+  const url = req.originalUrl || req.url;
+
+  // Exclude Country List, State, City, and download-salary-slip APIs from being logged to the logger file
+  const excludePaths = ["/download-salary-slip", "/list-countries", "/list-states", "/list-cities"];
+  const shouldExclude = excludePaths.some(path => url.toLowerCase().includes(path));
+
+  if (shouldExclude) {
+    return next();
+  }
+
   const start = Date.now();
-  
+
   // Extract Request Info
   const requestInfo = {
     method: req.method,
@@ -57,7 +67,7 @@ export const apiLoggerMiddleware = (req: Request, res: Response, next: NextFunct
   // Log on finish
   res.on("finish", () => {
     const duration = Date.now() - start;
-    
+
     // Attempt to parse response body if it's a JSON string
     let parsedResponseBody = responseBody;
     if (typeof responseBody === "string") {

@@ -1,5 +1,5 @@
 import moment from "moment-timezone";
-import mongoose, { ClientSession, Types } from "mongoose";
+import { ClientSession, Types } from "mongoose";
 import { StatusCodes } from "http-status-codes";
 import { Leave, leaveModelDoc } from "../models/leaveModel";
 import { User } from "../models/userModel";
@@ -8,7 +8,6 @@ import {
     LeaveApprovalStatus,
     LeaveCancelledByType,
     LeaveStatus,
-    NotificationType,
     UserType,
 } from "../utils/enum";
 import { decrementTakenDays } from "./guardLeavePolicyService";
@@ -25,10 +24,7 @@ import {
 } from "./leaveSalaryGuardService";
 import { isLeaveWithinCancellationWindow } from "../utils/helper/leaveCancellationWindowHelper";
 import { updateDailyAttendanceForLeave } from "../utils/helper/dailyAttendanceHelper";
-import { LeaveDurationType, LeaveType } from "../utils/enum";
-import { sendNotification } from "../controllers/notification/notificationController";
-import { sendNotificationToCompanyAndSupervisors } from "../utils/helper/notificationHelper";
-import { Scheduling } from "../models/schedulingModel";
+import { LeaveDurationType } from "../utils/enum";
 
 const toObjectId = (id: string | Types.ObjectId) =>
     id instanceof Types.ObjectId ? id : new Types.ObjectId(String(id));
@@ -45,59 +41,6 @@ const revertAttendanceForLeave = async (leave: leaveModelDoc) => {
             { hasLeaveApplied: false, leaveType: null }
         );
     }
-};
-
-const notifyLeaveCancelled = async (
-    leave: leaveModelDoc,
-    cancelledBy: Types.ObjectId,
-    guardId: Types.ObjectId
-) => {
-    const guard = await User.findById(guardId).select("_id companyId").lean();
-    if (!guard?.companyId) return;
-
-    await sendNotification({
-        senderId: cancelledBy,
-        recipientId: guardId,
-        leaveId: leave._id,
-        notificationType: NotificationType.LEAVE_CANCELLED,
-    });
-
-    const schedules = await Scheduling.find({
-        guardId,
-        isDeleted: 0,
-        isCancel: 1,
-    }).select("siteId fromDate toDate");
-
-    const notifiedSiteIds = new Set<string>();
-    for (const schedule of schedules) {
-        const scheduleFrom = moment(schedule.fromDate).startOf("day").utc();
-        const scheduleTo = moment(schedule.toDate).endOf("day").utc();
-        for (const entry of leave.leaveDate ?? []) {
-            const leaveDay = moment(entry.date).startOf("day").utc();
-            if (leaveDay.isBetween(scheduleFrom, scheduleTo, undefined, "[]")) {
-                const siteIdStr = String(schedule.siteId);
-                if (!notifiedSiteIds.has(siteIdStr)) {
-                    await sendNotification({
-                        senderId: cancelledBy,
-                        recipientId: schedule.siteId,
-                        leaveId: leave._id,
-                        notificationType: NotificationType.LEAVE_CANCELLED,
-                    });
-                    notifiedSiteIds.add(siteIdStr);
-                }
-            }
-        }
-    }
-
-    await sendNotificationToCompanyAndSupervisors(
-        String(guard.companyId),
-        {
-            senderId: cancelledBy,
-            leaveId: leave._id,
-            notificationType: NotificationType.LEAVE_CANCELLED,
-        },
-        "leave"
-    );
 };
 
 export const cancelLeave = async (
@@ -118,6 +61,8 @@ export const cancelLeave = async (
     const guardId = leave!.userId;
     const zone = await resolveGuardAttendanceZone(guardId);
     const wasApproved = isLeaveFinalApproved(leave!);
+    const wasPending = isLeaveCompanyPending(leave!);
+    const shouldRestoreBalance = Boolean(leave!.leaveCode) && (wasApproved || wasPending);
 
     if (!isLeaveWithinCancellationWindow(leave!, zone)) {
         throwError("leave.Cannot_cancel_leave_outside_window", StatusCodes.BAD_REQUEST);
@@ -161,8 +106,11 @@ export const cancelLeave = async (
     syncLegacyLeaveStatus(leave!);
     await leave!.save({ session });
 
-    if (wasApproved && leave!.leaveCode) {
-        await decrementTakenDays(guardId, leave!.leaveCode, leave!.totalDays, session);
+    if (shouldRestoreBalance) {
+        await decrementTakenDays(guardId, leave!.leaveCode!, leave!.totalDays, session);
+    }
+
+    if (wasApproved) {
         await revertAttendanceForLeave(leave!);
 
         const guard = await User.findById(guardId).select("companyId").session(session ?? null);
@@ -176,8 +124,6 @@ export const cancelLeave = async (
             );
         }
     }
-
-    await notifyLeaveCancelled(leave!, toObjectId(actor._id), toObjectId(guardId));
 
     return leave!;
 };

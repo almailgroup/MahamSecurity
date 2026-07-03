@@ -1,15 +1,25 @@
 import mongoose, { model, Schema } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
-import { TaskStatus, TaskType } from "../utils/enum";
+import { TaskApprovedStatus, TaskStatus, TaskType, UserType } from "../utils/enum";
 
 export interface scheduledTaskModelDoc {
-    guardId: mongoose.Types.ObjectId;
+    guardId?: mongoose.Types.ObjectId | null;
+    siteId?: mongoose.Types.ObjectId | null;
+    scheduleId?: mongoose.Types.ObjectId | null;
     taskId: mongoose.Types.ObjectId;
     startDate: Date;
     endDate: Date;
     type: number;
+    userType: number;
     status: number;
-    note: string;
+    lastRemindedAt?: Date | null;
+    notes?: {
+        text: string;
+        addedAt: Date;
+        type: number;
+    }[];
+    images: string[];
+    isApproved: number;
     isDeleted: number;
 }
 
@@ -18,7 +28,20 @@ const scheduledTaskModelSchema = new Schema<scheduledTaskModelDoc>(
         guardId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
-            required: true,
+            required: false,
+            default: null,
+        },
+        siteId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+            required: false,
+            default: null,
+        },
+        scheduleId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.SchedulingModel,
+            required: false,
+            default: null,
         },
         taskId: {
             type: mongoose.Schema.Types.ObjectId,
@@ -28,12 +51,31 @@ const scheduledTaskModelSchema = new Schema<scheduledTaskModelDoc>(
         startDate: { type: Date },
         endDate: { type: Date },
         type: { type: Number, enum: TaskType },
+        userType: {
+            type: Number,
+            enum: UserType,
+            default: UserType.GUARD,
+        },
         status: { type: Number, enum: TaskStatus, default: TaskStatus.PENDING },
-        note: { type: String },
+        lastRemindedAt: { type: Date, default: null },
+        notes: {
+            type: [
+                {
+                    text: { type: String },
+                    addedAt: { type: Date, default: Date.now },
+                    type: { type: Number },
+                },
+            ],
+            default: [],
+        },
+        images: { type: [String], default: [] },
+        isApproved: { type: Number, enum: TaskApprovedStatus, default: TaskApprovedStatus.PENDING },
         isDeleted: { type: Number, default: 0, comment: "0 -> No | 1 -> Yes" },
     },
     { timestamps: true }
 );
+
+scheduledTaskModelSchema.index({ taskId: 1, type: 1, startDate: 1, endDate: 1, isDeleted: 1 });
 
 export const ScheduledTask = model<scheduledTaskModelDoc>(
     AppStatic.modelConstants.scheduledTaskModel,

@@ -5,6 +5,7 @@ import nodemailer from "nodemailer";
 import { ENV } from "../utils/config/envConfig";
 import { tokenVerificationType, UserType } from "../utils/enum";
 import { Salary } from "../models/salaryModel";
+import twilioEmailController, { parseEmailAddress } from "./twilioEmailController";
 
 const {
   MAIL_URL: url,
@@ -19,6 +20,7 @@ const {
   WEB_URL: webUrl,
   PLAYSTORE_URL: androidAppLink,
   APPSTORE_URL: iosAppLink,
+  TWILIO_REPLY_TO: twilioReplyTo,
 } = ENV;
 
 const zeptomail = require("zeptomail");
@@ -54,6 +56,8 @@ const sendEmailOtp = async (data: SendEmailOtp) => {
     const webOrgName = webName;
     const webOrgMail = `"${data.userType === UserType.COMPANY ? webOrgName : data.cmpName || webOrgName
       }" <${data.userType === UserType.COMPANY ? smtpFromEmail : data.cmpEmail || smtpFromEmail}>`;
+    const fromName =
+      data.userType === UserType.COMPANY ? webOrgName : data.cmpName || webOrgName;
 
     // Set template path and subject
     const location_file = path.join(
@@ -78,10 +82,7 @@ const sendEmailOtp = async (data: SendEmailOtp) => {
       verificationType: data.tokenVerificationType,
     });
 
-    // Send mail based on configured mail client
-    const mailClient = process.env.EMAIL_CLIENT?.toLowerCase() || "smtp";
-
-    switch (mailClient) {
+    switch (mailClient.toLowerCase()) {
       case "client":
         ejs.renderFile(
           location_file,
@@ -93,7 +94,7 @@ const sendEmailOtp = async (data: SendEmailOtp) => {
             webOrgName,
             verificationType: data.tokenVerificationType,
           },
-          async function (err: any, htmlBody: any) {
+          async function (err: any, clientHtmlBody: any) {
             if (err) {
               console.log(err);
             } else {
@@ -111,7 +112,7 @@ const sendEmailOtp = async (data: SendEmailOtp) => {
                     },
                   ],
                   subject: subject,
-                  htmlbody: htmlBody,
+                  htmlbody: clientHtmlBody,
                 })
                 .then((resp: any) => {
                   console.log("Email sent:", resp?.request_id);
@@ -122,6 +123,17 @@ const sendEmailOtp = async (data: SendEmailOtp) => {
             }
           }
         );
+        break;
+
+      case "twilio":
+        await twilioEmailController.sendEmail({
+          to: data.email!,
+          fromName,
+          replyTo : twilioReplyTo,
+          subject,
+          html: htmlBody,
+        });
+        console.log("Email sent via Twilio SendGrid.");
         break;
 
       case "smtp":
@@ -136,7 +148,7 @@ const sendEmailOtp = async (data: SendEmailOtp) => {
         break;
     }
   } catch (err: any) {
-    console.error("sendEmailOtp error:", err?.error?.details || err);
+    console.error("sendEmailOtp error:", err?.response?.body || err?.error?.details || err);
   }
 };
 
@@ -201,6 +213,54 @@ const sendPayslip = async (data: SendPayslip) => {
       } catch (error: any) {
         console.log("Client Email error:", error?.error?.details || error);
       }
+      break;
+
+    case "twilio":
+      try {
+        const htmlBody = await ejs.renderFile(location_file, {
+          month: data.month,
+          year: data.year,
+          webOrgName: webOrgName,
+          name: data?.name,
+        });
+
+        const response = await twilioEmailController.sendEmail({
+          to: data.to!,
+          fromName: webOrgName,
+          replyTo: twilioReplyTo,
+          subject,
+          html: htmlBody,
+          attachments:
+            data.filename && data.uploadFilePath
+              ? [
+                  {
+                    filename: data.filename,
+                    path: data.uploadFilePath,
+                    contentType: "application/pdf",
+                  },
+                ]
+              : [],
+        });
+
+        if (response.statusCode === 202 && data.uploadFilePath) {
+          fs.unlink(data.uploadFilePath, (err) => {
+            if (err) {
+              console.error(`Error deleting file ${data.uploadFilePath}: ${err}`);
+              return false;
+            } else {
+              console.log("Image deleted successfully.");
+              return true;
+            }
+          });
+          if (data.salaryId) {
+            await Salary.updateOne({ _id: data.salaryId }, { isEmailSent: true });
+          }
+        }
+      } catch (error) {
+        console.log("Twilio Email error:", error);
+      }
+      break;
+
     case "smtp":
     default:
       try {
@@ -261,6 +321,8 @@ const sendEmailPwdUsers = async (data: SendEmailPwdUserData) => {
   const webOrgLink = data.userType == UserType.SITES ? `${webUrl}/site` : `${webUrl}/company`;
   const webOrgMail = `"${data.userType === UserType.COMPANY ? webOrgName : data.cmpName || webOrgName
     }" <${data.userType === UserType.COMPANY ? smtpFromEmail : data.cmpEmail || smtpFromEmail}>`;
+  const fromName =
+    data.userType === UserType.COMPANY ? webOrgName : data.cmpName || webOrgName;
 
   let location_file = path.join(__dirname, "/sendUserCreadMail.ejs");
   const subject = `Login Credentials`;
@@ -308,25 +370,52 @@ const sendEmailPwdUsers = async (data: SendEmailPwdUserData) => {
           }
         }
       );
+      break;
+
+    case "twilio":
+      {
+        const htmlBody = await ejs.renderFile(location_file, {
+          email: data.email,
+          password: data.password,
+          name: data.name,
+          cmpName: data.cmpName,
+          userType: String(data.userType),
+          webOrgLink,
+          webOrgName,
+          iosAppLink,
+          androidAppLink,
+        });
+        await twilioEmailController.sendEmail({
+          to: data.email,
+          fromName,
+          replyTo : twilioReplyTo,
+          subject,
+          html: htmlBody,
+        });
+      }
+      break;
+
     case "smtp":
     default:
-      const htmlBody = await ejs.renderFile(location_file, {
-        email: data.email,
-        password: data.password,
-        name: data.name,
-        cmpName: data.cmpName,
-        userType: String(data.userType),
-        webOrgLink,
-        webOrgName,
-        iosAppLink,
-        androidAppLink,
-      });
-      await transporter.sendMail({
-        from: webOrgMail,
-        to: data.email,
-        subject: subject,
-        html: htmlBody,
-      });
+      {
+        const htmlBody = await ejs.renderFile(location_file, {
+          email: data.email,
+          password: data.password,
+          name: data.name,
+          cmpName: data.cmpName,
+          userType: String(data.userType),
+          webOrgLink,
+          webOrgName,
+          iosAppLink,
+          androidAppLink,
+        });
+        await transporter.sendMail({
+          from: webOrgMail,
+          to: data.email,
+          subject: subject,
+          html: htmlBody,
+        });
+      }
   }
 };
 

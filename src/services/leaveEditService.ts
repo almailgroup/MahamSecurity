@@ -13,7 +13,7 @@ import {
     isSalaryReleasedForLeaveDates,
     resolveGuardAttendanceZone,
 } from "./leaveSalaryGuardService";
-import { getActiveAssignment } from "./guardLeavePolicyService";
+import { decrementTakenDays, getActiveAssignment, incrementTakenDays } from "./guardLeavePolicyService";
 import { Guard } from "../models/guardModel";
 import { getEarliestLeaveDate } from "./leavePolicyRulesService";
 import { User } from "../models/userModel";
@@ -179,6 +179,8 @@ export const editGuardLeave = async (
     const activeAssignment = await getActiveAssignment(guardId);
     let snapshotFields: Awaited<ReturnType<typeof resolveSnapshotLeaveFields>> | null = null;
     let resolvedLeaveType = leave!.leaveType;
+    const previousLeaveCode = leave!.leaveCode;
+    const previousTotalDays = leave!.totalDays;
 
     if (activeAssignment) {
         const typeId = payload.companyLeaveTypeId ?? leave!.companyLeaveTypeId;
@@ -191,13 +193,24 @@ export const editGuardLeave = async (
             .session(session ?? null)
             .lean();
 
-        snapshotFields = await resolveSnapshotLeaveFields(guardId, typeId, totalDays, {
-            totalDays,
-            earliestLeaveDate: getEarliestLeaveDate(normalizedLeaveDate, zone),
-            attendanceZone: zone,
-            joinDate: guardProfile?.joinDate,
-            attachmentCount: options?.attachmentCount ?? 0,
-        });
+        if (previousLeaveCode) {
+            await decrementTakenDays(guardId, previousLeaveCode, previousTotalDays, session);
+        }
+
+        try {
+            snapshotFields = await resolveSnapshotLeaveFields(guardId, typeId, totalDays, {
+                totalDays,
+                earliestLeaveDate: getEarliestLeaveDate(normalizedLeaveDate, zone),
+                attendanceZone: zone,
+                joinDate: guardProfile?.joinDate,
+                attachmentCount: options?.attachmentCount ?? 0,
+            });
+        } catch (error) {
+            if (previousLeaveCode) {
+                await incrementTakenDays(guardId, previousLeaveCode, previousTotalDays, session);
+            }
+            throw error;
+        }
         resolvedLeaveType = snapshotFields.leaveType;
     }
 
@@ -213,6 +226,10 @@ export const editGuardLeave = async (
     leave!.lastReminderSentAt = null;
     leave!.reminderCount = 0;
     await leave!.save({ session });
+
+    if (snapshotFields?.leaveCode) {
+        await incrementTakenDays(guardId, snapshotFields.leaveCode, totalDays, session);
+    }
 
     return { leave: leave!, isReplacement: false };
 };

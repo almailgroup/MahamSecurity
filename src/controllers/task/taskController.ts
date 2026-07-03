@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import mongoose from "mongoose";
 import { Task } from "../../models/taskModel";
-import { UserDocumentType } from "../../models/documentModel";
+import { Document, UserDocumentType } from "../../models/documentModel";
 import {
   prepareErrorResponse,
   preparePaginationResponse,
@@ -13,6 +13,8 @@ import {
   findSupervisorsByCompany,
   getCompanyAttendanceTimezone,
   getCompanyId,
+  getShiftStartTimeForDay,
+  getShiftEndTimeForDay,
 } from "../../utils/helper/userHelper";
 import {
   calendarDateKeyInZone,
@@ -22,13 +24,13 @@ import {
   resolveAttendanceZone,
 } from "../../utils/helper/attendanceDateHelper";
 import { User } from "../../models/userModel";
-import { NotificationType, UserType, TaskType } from "../../utils/enum";
+import { NotificationType, UserType, TaskType, TaskStatus, TaskActiveStatus, TaskPriority, TaskApprovedStatus } from "../../utils/enum";
 import moment from "moment-timezone";
 import { ScheduledTask } from "../../models/scheduledTaskModel";
 import { Scheduling } from "../../models/schedulingModel";
 import { UserPayload } from "../../utils/interface/user";
 import { sendNotification } from "../notification/notificationController";
-import { createScheduledTask } from "../../cronjobs/taskScheduler";
+import { createScheduledTask, isGuardUnavailableForTaskOnDate } from "../../cronjobs/taskScheduler";
 import { checkUserPermission, isPermission } from "../../middlewares/userPermission";
 
 // Helper function to schedule immediate task if needed
@@ -118,6 +120,7 @@ import { checkUserPermission, isPermission } from "../../middlewares/userPermiss
 //   }
 // };
 
+
 const scheduleImmediateTaskIfNeeded = async (
   task: any,
   timezone: string,
@@ -128,45 +131,57 @@ const scheduleImmediateTaskIfNeeded = async (
     const taskStartDate = moment.tz(task.startDate, timezone).startOf("day");
     const taskEndDate = moment.tz(task.endDate, timezone).endOf("day");
 
+    if (task.userType !== UserType.SITES) {
+      // Issue #4: Added fromDate and toDate validation. 
+      // Why: So expired schedules do not trigger immediate task generation.
+      const schedule = await Scheduling.findOne({
+        _id: task.scheduleId,
+        isCancel: 1,
+        isDeleted: 0,
+        fromDate: { $lte: today.toDate() },
+        toDate: { $gte: today.toDate() },
+      });
+      if (!schedule) {
+        console.log(`Schedule ${task.scheduleId} is inactive, cancelled, or deleted. Skipping immediate task generation.`);
+        return;
+      }
+    }
+
     const weekStart = moment(today).startOf("week"); // Sunday by default
     const weekEnd = moment(today)
       .endOf("week")
       .set({ hour: 18, minute: 29, second: 59, millisecond: 999 });
 
     if (task.type === TaskType.WEEKLY) {
-      // Check if the task falls within this company-local week
-      const isWithinCurrentWeek =
-        taskStartDate.isSameOrBefore(weekEnd, "day") &&
-        taskEndDate.isSameOrAfter(weekStart, "day");
+      // Check if today falls within task's active date range
+      const isWithinDateRange =
+        taskStartDate.isSameOrBefore(today, "day") &&
+        taskEndDate.isSameOrAfter(today, "day");
 
-      if (isWithinCurrentWeek) {
-        // Clamp effective dates within this week
-        const effectiveStart = moment.max(taskStartDate, weekStart).set({
-          hour: 18,
-          minute: 30,
-          second: 0,
-          millisecond: 0,
-        });
+      // Check if today is one of the active days of the week for this weekly task
+      const currentDayOfWeek = today.day(); // 0 = Sunday, 1 = Monday, etc.
+      const isTodayActive =
+        task.daysOfWeek &&
+        task.daysOfWeek.includes(currentDayOfWeek);
 
-        const effectiveEnd = moment.min(taskEndDate, weekEnd).set({
-          hour: 18,
-          minute: 29,
-          second: 59,
-          millisecond: 999,
-        });
+      if (isWithinDateRange && isTodayActive) {
+        const startTime = today.toDate();
+        const endTime = today.clone().endOf("day").toDate();
 
-        const filter = {
+        const filter: any = {
           taskId: task._id,
-          startDate: { $gte: weekStart.toDate(), $lte: weekEnd.toDate() },
-          endDate: { $gte: weekStart.toDate(), $lte: weekEnd.toDate() },
+          startDate: { $gte: startTime, $lte: endTime },
+          endDate: { $gte: startTime, $lte: endTime },
           isDeleted: 0,
         };
 
         if (isUpdate) {
+          // Only update if it's pending or in progress
+          filter.status = { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] };
           const update = {
             $set: {
-              startDate: effectiveStart.toDate(),
-              endDate: effectiveEnd.toDate(),
+              startDate: startTime,
+              endDate: endTime,
               type: task?.type,
               updatedAt: new Date(),
             },
@@ -175,43 +190,80 @@ const scheduleImmediateTaskIfNeeded = async (
           const result = await ScheduledTask.updateOne(filter, update);
 
           if (result.matchedCount === 0) {
-            await createScheduledTask(task, effectiveStart.toDate(), effectiveEnd.toDate());
+            await createScheduledTask(task, startTime, endTime);
           }
         } else {
-          await createScheduledTask(task, effectiveStart.toDate(), effectiveEnd.toDate());
+          await createScheduledTask(task, startTime, endTime);
+        }
+      }
+    }
+    if (task.type === TaskType.DAILY) {
+      // Check if today falls within task's active date range
+      const isWithinDateRange =
+        taskStartDate.isSameOrBefore(today, "day") &&
+        taskEndDate.isSameOrAfter(today, "day");
+
+      // Check if today is one of the active days of the week
+      const currentDayOfWeek = today.day(); // 0 = Sunday, 1 = Monday, etc.
+      const isTodayActive =
+        !task.daysOfWeek ||
+        task.daysOfWeek.length === 0 ||
+        task.daysOfWeek.includes(currentDayOfWeek);
+
+      if (isWithinDateRange && isTodayActive) {
+        const startTime = today.toDate();
+        const endTime = today.clone().endOf("day").toDate();
+
+        const filter: any = {
+          taskId: task._id,
+          startDate: { $gte: startTime, $lte: endTime },
+          endDate: { $gte: startTime, $lte: endTime },
+          isDeleted: 0,
+        };
+
+        if (isUpdate) {
+          // Only update if it's pending or in progress
+          filter.status = { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] };
+          const update = {
+            $set: {
+              startDate: startTime,
+              endDate: endTime,
+              type: task?.type,
+              updatedAt: new Date(),
+            },
+          };
+
+          const result = await ScheduledTask.updateOne(filter, update);
+
+          if (result.matchedCount === 0) {
+            await createScheduledTask(task, startTime, endTime);
+          }
+        } else {
+          await createScheduledTask(task, startTime, endTime);
         }
       }
     }
 
-    if (task.type === TaskType.DAILY && taskStartDate.isSame(today, "day")) {
-      const startTime = moment(today).set({
-        hour: 18,
-        minute: 30,
-        second: 0,
-        millisecond: 0,
-      });
+    if (task.type === TaskType.ONE_TIME) {
+      const isTodayActive =
+        taskStartDate.isSameOrBefore(today, "day") &&
+        taskEndDate.isSameOrAfter(today, "day");
 
-      const endTime = moment(today)
-        .add(1, "day")
-        .set({ hour: 18, minute: 29, second: 59, millisecond: 999 });
-
-      const filter = {
-        taskId: task._id,
-        startDate: startTime.toDate(),
-        endDate: endTime.toDate(),
-        isDeleted: 0,
-      };
-
-      if (isUpdate) {
-        await ScheduledTask.updateOne(filter, {
-          $set: {
-            startDate: startTime.toDate(),
-            endDate: endTime.toDate(),
-            updatedAt: new Date(),
-          },
-        });
-      } else {
-        await createScheduledTask(task, startTime.toDate(), endTime.toDate());
+      if (isTodayActive) {
+        if (isUpdate) {
+          // Issue 9: Handle ONE_TIME updates properly without unconditionally creating duplicates
+          const filter = { taskId: task._id, isDeleted: 0, status: { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] } };
+          const result = await ScheduledTask.updateMany(filter, { $set: { startDate: task.startDate, endDate: task.endDate, updatedAt: new Date() } });
+          if (result.matchedCount === 0) {
+            const anyExists = await ScheduledTask.exists({ taskId: task._id, isDeleted: 0 });
+            if (!anyExists) await createScheduledTask(task, task.startDate, task.endDate);
+          }
+        } else {
+          const existingScheduledTask = await ScheduledTask.exists({ taskId: task._id, isDeleted: 0 });
+          if (!existingScheduledTask) {
+            await createScheduledTask(task, task.startDate, task.endDate);
+          }
+        }
       }
     }
   } catch (error) {
@@ -236,19 +288,148 @@ const guardHasActiveSchedule = async (
   return !!schedule;
 };
 
+const validateGuardAvailableForTaskAssignment = async (params: {
+  guardId: string;
+  companyId: mongoose.Types.ObjectId;
+  timezone: string;
+  type: TaskType;
+  rangeStart: Date;
+  rangeEnd: Date;
+  daysOfWeek?: number[];
+}): Promise<boolean> => {
+  const { guardId, companyId, timezone, type, rangeStart, rangeEnd, daysOfWeek } = params;
+  const guardObjectId = new mongoose.Types.ObjectId(guardId);
+  const datesToCheck: Date[] = [];
+
+  if (type === TaskType.ONE_TIME) {
+    datesToCheck.push(rangeStart);
+  } else {
+    const today = moment.tz(timezone).startOf("day");
+    const taskStart = moment.tz(rangeStart, timezone).startOf("day");
+    const taskEnd = moment.tz(rangeEnd, timezone).endOf("day");
+    const isWithinRange =
+      today.isSameOrAfter(taskStart, "day") && today.isSameOrBefore(taskEnd, "day");
+
+    if (!isWithinRange) {
+      return true;
+    }
+
+    const currentDayOfWeek = today.day();
+    let isTodayActive = true;
+    if (type === TaskType.WEEKLY) {
+      isTodayActive = !!(daysOfWeek && daysOfWeek.includes(currentDayOfWeek));
+    } else if (type === TaskType.DAILY) {
+      isTodayActive =
+        !daysOfWeek || daysOfWeek.length === 0 || daysOfWeek.includes(currentDayOfWeek);
+    }
+
+    if (isTodayActive) {
+      datesToCheck.push(today.toDate());
+    } else {
+      return true;
+    }
+  }
+
+  for (const date of datesToCheck) {
+    const unavailable = await isGuardUnavailableForTaskOnDate(
+      guardObjectId,
+      companyId,
+      date,
+      timezone
+    );
+    if (unavailable) {
+      return false;
+    }
+  }
+
+  return true;
+};
+
+// Get Active Schedules for Guard
+export const getActiveSchedulesForGuard = async (req: Request, res: Response) => {
+  try {
+    const { _id: userId, userType } = req.user as UserPayload;
+    const { guardId } = req.query;
+    if (!guardId || !mongoose.Types.ObjectId.isValid(guardId as string)) {
+      return prepareErrorResponse(req, res, "task.guard_invalid", StatusCodes.BAD_REQUEST);
+    }
+    const companyId = await getCompanyId(req);
+    const companyAttendanceTz = await getCompanyAttendanceTimezone(String(companyId));
+    const todayLocal = moment.tz(companyAttendanceTz).startOf("day");
+    const todayUtc = todayLocal.utc().toDate();
+
+    const queryFilter: any = {
+      guardId,
+      companyId,
+      isDeleted: 0,
+      isCancel: 1,
+      toDate: { $gte: todayUtc },
+    };
+
+    if (userType === UserType.SITES) {
+      queryFilter.siteId = new mongoose.Types.ObjectId(userId);
+    }
+
+    const activeSchedules = await Scheduling.find(queryFilter)
+      .populate({
+        path: "siteId",
+        match: { isActive: 1, isDeleted: 0 },
+        select: "name",
+      })
+      .populate({
+        path: "shiftId",
+        match: { isActive: 1, isDeleted: 0 },
+        select: "startTime endTime",
+      })
+      .sort({ fromDate: 1 });
+
+    const formattedSchedules = activeSchedules
+      .filter(schedule => schedule.siteId)
+      .map(schedule => {
+        const siteName = (schedule.siteId as any)?.name || "Unknown Site";
+        const fromDateFormatted = moment(schedule.fromDate).format("DD-MMM-YYYY");
+        const toDateFormatted = moment(schedule.toDate).format("DD-MMM-YYYY");
+        return {
+          scheduleId: schedule._id,
+          label: `${siteName} | ${fromDateFormatted} → ${toDateFormatted}`,
+          fromDate: schedule.fromDate,
+          toDate: schedule.toDate,
+          shift: schedule.shiftId ? {
+            startTime: (schedule.shiftId as any).startTime,
+            endTime: (schedule.shiftId as any).endTime,
+          } : null,
+        };
+      });
+
+    return prepareSuccessResponse(StatusCodes.OK, req, res, "task.Active_schedules_fetched", formattedSchedules);
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
 // Create and update task
 export const createAndUpdateTask = async (req: Request, res: Response) => {
   try {
     const {
       taskId,
       guardId,
+      siteId,
+      scheduleId,
       title,
       description,
       startDate,
       endDate,
       type,
+      daysOfWeek,
       taskDocument,
       removeTaskDocument,
+      userType: bodyUserType,
+      priority,
     } = req.body;
     const { userType, _id: loginUserID } = req.user as UserPayload;
 
@@ -258,46 +439,197 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
         : ["task_main_list", "task_main_add"],
     });
 
+    const assignedUserType = bodyUserType !== undefined ? Number(bodyUserType) : UserType.GUARD;
+
+    if (userType === UserType.SITES && assignedUserType === UserType.SITES) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "task.site_cannot_create_task_for_itself",
+        StatusCodes.FORBIDDEN
+      );
+    }
+
     // Get current user's company ID from token
     const companyId: any = await getCompanyId(req);
     const companyAttendanceTz = await getCompanyAttendanceTimezone(String(companyId));
     const attendanceZone = resolveAttendanceZone(companyAttendanceTz);
 
-    const guard = await User.findOne({
-      _id: guardId,
-      companyId,
-      userType: UserType.GUARD,
-      isDeleted: 0,
-    });
+    let finalScheduleId: any = null;
+    let selectedSchedule: any = null;
+    let activeSchedules: any[] = [];
 
-    if (!guard) {
-      return prepareErrorResponse(req, res, "guard.Guard_not_found", StatusCodes.NOT_FOUND);
-    }
-
-    let task;
+    let task: any = null;
 
     if (taskId) {
       task = await Task.findOne({ _id: taskId, isDeleted: 0 });
       if (!task) {
         return prepareErrorResponse(req, res, "task.Task_Not_found", StatusCodes.NOT_FOUND);
       }
-      // Update guardId if changed
-      if (task.guardId.toString() !== guardId) {
-        task.guardId = guardId;
-      }
-      const todayStartCompany = moment.tz(new Date(), attendanceZone).startOf("day").toDate();
 
-      const rawStart = startDate?.$date ?? startDate;
-      const rawEnd = endDate?.$date ?? endDate;
-      const newStartDate = rawStart
-        ? normalizeJoinDateToStoredInstant(rawStart, companyAttendanceTz)
-        : task.startDate;
-      const newEndDate = rawEnd
-        ? normalizeCompanyLocalDayEndToStoredInstant(rawEnd, companyAttendanceTz)
-        : task.endDate;
+      // Check task permissions: only creator can edit
+      if (task.createdBy && task.createdBy.toString() !== loginUserID.toString()) {
+        return prepareErrorResponse(req, res, "auth.unauthorized_access", StatusCodes.FORBIDDEN);
+      }
+
+      if (task.status === TaskActiveStatus.INACTIVE) {
+        return prepareErrorResponse(req, res, "task.inactive_task_cannot_be_updated", StatusCodes.BAD_REQUEST);
+      }
+
+      // Immutable check: type, userType, guardId, siteId, scheduleId are ALWAYS immutable on edit.
+      // We will simply ignore those fields from the request payload and keep the existing values.
+      // We will also keep startDate and endDate immutable if it is a ONE_TIME task.
+
+      const isUserTypeChanged = assignedUserType !== task.userType;
+      const isGuardIdChanged = task.userType === UserType.GUARD
+        ? (guardId !== task.guardId?.toString())
+        : (siteId !== task.siteId?.toString());
+      const isTypeChanged = type !== task.type;
+
+      if (isUserTypeChanged || isGuardIdChanged || isTypeChanged) {
+        return prepareErrorResponse(
+          req,
+          res,
+          "task.cannot_modify_immutable_fields",
+          StatusCodes.BAD_REQUEST
+        );
+      }
+    }
+
+    if (assignedUserType === UserType.SITES) {
+      const site = await User.findOne({
+        _id: siteId,
+        companyId,
+        userType: UserType.SITES,
+        isActive: 1,
+        isDeleted: 0,
+      });
+
+      if (!site) {
+        return prepareErrorResponse(req, res, "user.site_not_found", StatusCodes.NOT_FOUND);
+      }
+      finalScheduleId = null;
+    } else {
+      const guard = await User.findOne({
+        _id: guardId,
+        companyId,
+        userType: UserType.GUARD,
+        isActive: 1,
+        isDeleted: 0,
+      });
+
+      if (!guard) {
+        return prepareErrorResponse(req, res, "guard.Guard_not_found", StatusCodes.NOT_FOUND);
+      }
+
+      let rangeStart = new Date(startDate?.$date ?? startDate);
+      let rangeEnd = endDate ? new Date(endDate?.$date ?? endDate) : rangeStart;
+
+      // 1. Fetch all active schedules for the guard
+      // Issue #2: Added date filters (toDate / fromDate). 
+      // Why: To ensure we don't accidentally validate against expired schedules.
+      activeSchedules = await Scheduling.find({
+        guardId,
+        companyId,
+        isDeleted: 0,
+        isCancel: 1,
+        toDate: { $gte: rangeStart },
+        fromDate: { $lte: rangeEnd },
+      }).sort({ createdAt: -1 });
+
+      if (activeSchedules.length === 0) {
+        return prepareErrorResponse(
+          req,
+          res,
+          "task.No_active_schedule",
+          StatusCodes.BAD_REQUEST
+        );
+      }
+
+      // Schedule is automatically resolved in the date validation step below.
+      // We don't require scheduleId from the payload anymore.
+    }
+
+    let finalDaysOfWeek = undefined;
+    // Issue 4: Use persisted task.type so we don't accidentally require daysOfWeek for non-WEEKLY updates
+    if (type === TaskType.WEEKLY || (task && task.type === TaskType.WEEKLY && daysOfWeek !== undefined)) {
+      if (!daysOfWeek || !Array.isArray(daysOfWeek) || daysOfWeek.length === 0) {
+        return prepareErrorResponse(req, res, "task.days_of_week_required", StatusCodes.BAD_REQUEST);
+      }
+      const uniqueDays = Array.from(new Set(daysOfWeek));
+      if (uniqueDays.some(d => typeof d !== 'number' || d < 0 || d > 6)) {
+        return prepareErrorResponse(req, res, "task.invalid_days_of_week", StatusCodes.BAD_REQUEST);
+      }
+      finalDaysOfWeek = uniqueDays;
+    }
+
+    const todayStartCompany = moment.tz(new Date(), attendanceZone).startOf("day").toDate();
+    const todayEndCompany = moment.tz(new Date(), attendanceZone).endOf("day").toDate();
+
+    let taskStartDateToSave = startDate?.$date ?? startDate;
+    let taskEndDateToSave = endDate?.$date ?? endDate;
+
+    if (type === TaskType.ONE_TIME && !taskId) {
+      taskEndDateToSave = taskStartDateToSave;
+    }
+
+    if (!taskId) {
+      if (taskStartDateToSave) {
+        const targetStartDate = normalizeJoinDateToStoredInstant(taskStartDateToSave, companyAttendanceTz);
+        const taskStartDate = moment.tz(targetStartDate, companyAttendanceTz).startOf("day");
+        const todayStart = moment.tz(companyAttendanceTz).startOf("day");
+        if (taskStartDate.isBefore(todayStart)) {
+          return prepareErrorResponse(req, res, "task.start_date_cannot_be_past", StatusCodes.BAD_REQUEST);
+        }
+      }
+      if (taskEndDateToSave) {
+        const targetEndDate = normalizeCompanyLocalDayEndToStoredInstant(taskEndDateToSave, companyAttendanceTz);
+        const taskEndDate = moment.tz(targetEndDate, companyAttendanceTz).startOf("day");
+        const todayStart = moment.tz(companyAttendanceTz).startOf("day");
+        if (taskEndDate.isBefore(todayStart)) {
+          return prepareErrorResponse(req, res, "task.end_date_cannot_be_past", StatusCodes.BAD_REQUEST);
+        }
+      }
+    }
+
+
+    if (taskId) {
+      let newStartDate = task.startDate;
+      if (taskStartDateToSave && new Date(taskStartDateToSave).getTime() !== task.startDate.getTime()) {
+        newStartDate = normalizeJoinDateToStoredInstant(taskStartDateToSave, companyAttendanceTz);
+      }
+
+      let newEndDate = task.endDate;
+      if (taskEndDateToSave && new Date(taskEndDateToSave).getTime() !== task.endDate.getTime()) {
+        newEndDate = normalizeCompanyLocalDayEndToStoredInstant(taskEndDateToSave, companyAttendanceTz);
+      }
+
+      if (task.type === TaskType.ONE_TIME && taskStartDateToSave && new Date(taskStartDateToSave).getTime() !== task.startDate.getTime()) {
+        newEndDate = normalizeCompanyLocalDayEndToStoredInstant(taskStartDateToSave, companyAttendanceTz);
+      }
+
+      // We skip schedule overlap checks on edit because assignment (and therefore schedule) is immutable.
+      // But we still validate that the new date range doesn't completely violate the originally assigned schedule.
+      if (task.userType === UserType.GUARD && task.scheduleId) {
+        const originallyAssignedSchedule = await Scheduling.findById(task.scheduleId);
+        if (originallyAssignedSchedule) {
+          const scheduleStart = new Date(originallyAssignedSchedule.fromDate);
+          const scheduleEnd = new Date(originallyAssignedSchedule.toDate);
+          const isWithinSelected = newStartDate >= scheduleStart && newEndDate <= scheduleEnd;
+
+          if (!isWithinSelected) {
+            return prepareErrorResponse(
+              req,
+              res,
+              "task.Task_dates_must_be_within_schedule",
+              StatusCodes.BAD_REQUEST
+            );
+          }
+        }
+      }
       // Allow endDate update if not in the past (company-local calendar)
       const todayKey = calendarDateKeyInZone(new Date(), attendanceZone);
-      const newEndKey = calendarDateKeyInZone(rawEnd || task.endDate, attendanceZone);
+      const newEndKey = calendarDateKeyInZone(newEndDate, attendanceZone);
       if (newEndKey < todayKey) {
         return prepareErrorResponse(
           req,
@@ -307,38 +639,79 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
         );
       }
 
-      const hasSchedule = await guardHasActiveSchedule(
-        guardId,
-        companyId,
-        newStartDate,
-        newEndDate
-      );
-      if (!hasSchedule) {
+      const existingStartDate = task.startDate;
+      const existingEndDate = task.endDate;
+
+      // Issue #13: Check that newStartDate is not in the past. 
+      // Why: Throws a validation error similar to endDate so users can't set tasks in the past.
+      const newStartKey = calendarDateKeyInZone(newStartDate, attendanceZone);
+      if (newStartKey < todayKey && existingStartDate.getTime() !== newStartDate.getTime()) {
         return prepareErrorResponse(
           req,
           res,
-          "task.Guard_schedule_required",
+          "task.start_date_cannot_be_past",
           StatusCodes.BAD_REQUEST
         );
       }
 
-      // Only allow startDate update if existing startDate is today or future
-      const existingStartDate = normalizeJoinDateToStoredInstant(task.startDate, companyAttendanceTz);
-      const existingEndDate = companyLocalDayEndContainingInstant(task.endDate, companyAttendanceTz);
+      const isDateChanging = existingStartDate.getTime() !== newStartDate.getTime() || existingEndDate.getTime() !== newEndDate.getTime();
 
-      if (existingStartDate.getTime() >= todayStartCompany.getTime() && newStartDate.getTime() >= todayStartCompany.getTime()) {
-        task.startDate = newStartDate;
+      const todayStartCompanyNormalized = normalizeJoinDateToStoredInstant(todayStartCompany, companyAttendanceTz);
+
+      if (isDateChanging) {
+        // Issue #5: Explicit error for changing startDate of an already started task.
+        // Why: Instead of silently ignoring it, this explicitly returns an error ("task.cannot_change_start_date_after_started").
+        if (existingStartDate.getTime() !== newStartDate.getTime() && existingStartDate.getTime() < todayStartCompanyNormalized.getTime()) {
+          return prepareErrorResponse(req, res, "task.cannot_change_start_date_after_started", StatusCodes.BAD_REQUEST);
+        }
+
+        const existingScheduledTask = await ScheduledTask.exists({ taskId: task._id, isDeleted: 0 });
+        if (existingScheduledTask) {
+          return prepareErrorResponse(req, res, "task.delete_scheduled_task_first", StatusCodes.BAD_REQUEST);
+        }
       }
 
-      // Always update valid endDate
-      if (existingEndDate.getTime() >= todayStartCompany.getTime() && newEndDate.getTime() >= todayStartCompany.getTime()) {
+      // Issue #5 continued: Safe to update unconditionally now since we explicitly blocked illegal past updates above.
+      if (existingStartDate.getTime() !== newStartDate.getTime()) {
+        task.startDate = newStartDate;
+      }
+      if (existingEndDate.getTime() !== newEndDate.getTime()) {
         task.endDate = newEndDate;
       }
 
-      // Other field updates
-      task.title = title;
-      task.description = description;
-      task.type = type;
+      // Issue #6: Update logic to only apply changes if values are truthy.
+      // Why: Prevents empty strings/undefined from wiping out existing data unconditionally.
+      task.title = title || task.title;
+      task.description = description || task.description;
+      if (priority !== undefined) {
+        task.priority = priority;
+      }
+      // Issue 4: Ensure daysOfWeek is only updated when intentionally provided for WEEKLY tasks
+      if (task.type === TaskType.WEEKLY && finalDaysOfWeek !== undefined) {
+        task.daysOfWeek = finalDaysOfWeek;
+      } else if (task.type !== TaskType.WEEKLY) {
+        task.daysOfWeek = undefined;
+      }
+
+      if (task.userType === UserType.GUARD && task.guardId) {
+        const isAvailable = await validateGuardAvailableForTaskAssignment({
+          guardId: task.guardId.toString(),
+          companyId: new mongoose.Types.ObjectId(String(companyId)),
+          timezone: attendanceZone,
+          type: task.type,
+          rangeStart: newStartDate,
+          rangeEnd: newEndDate,
+          daysOfWeek: task.type === TaskType.WEEKLY ? (finalDaysOfWeek ?? task.daysOfWeek) : undefined,
+        });
+        if (!isAvailable) {
+          return prepareErrorResponse(
+            req,
+            res,
+            "task.guard_unavailable_on_task_date",
+            StatusCodes.BAD_REQUEST
+          );
+        }
+      }
 
       await task.save();
 
@@ -353,60 +726,178 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
         );
       }
     } else {
-      // Prevent duplicate task: same guard, overlapping date, same title
-      const normalizedTitle = title.trim().toLowerCase();
 
       const rangeStart = normalizeJoinDateToStoredInstant(
-        startDate?.$date ?? startDate,
+        taskStartDateToSave,
         companyAttendanceTz
       );
       const rangeEnd = normalizeCompanyLocalDayEndToStoredInstant(
-        endDate?.$date ?? endDate,
+        taskEndDateToSave,
         companyAttendanceTz
       );
-      const hasSchedule = await guardHasActiveSchedule(
-        guardId,
-        companyId,
-        rangeStart,
-        rangeEnd
-      );
-      if (!hasSchedule) {
-        return prepareErrorResponse(
-          req,
-          res,
-          "task.Guard_schedule_required",
-          StatusCodes.BAD_REQUEST
-        );
-      }
-      const existingTask = await Task.findOne({
-        guardId,
-        isDeleted: 0,
-        title: new RegExp(`^${normalizedTitle}$`, "i"), // case-insensitive match
-        startDate: { $lte: rangeEnd },
-        endDate: { $gte: rangeStart },
-      });
 
-      if (existingTask) {
-        return prepareErrorResponse(
-          req,
-          res,
-          "task.Task_already_exists_for_guard_in_same_timeframe",
-          StatusCodes.CONFLICT
-        );
+      if (assignedUserType === UserType.GUARD) {
+        if (type === TaskType.ONE_TIME && scheduleId) {
+          finalScheduleId = scheduleId;
+          const matchedSchedule = activeSchedules.find(s => s._id.toString() === finalScheduleId.toString());
+          if (!matchedSchedule) {
+            return prepareErrorResponse(req, res, "task.schedule_invalid", StatusCodes.BAD_REQUEST);
+          }
+          selectedSchedule = matchedSchedule;
+
+          const sStart = new Date(selectedSchedule.fromDate);
+          const sEnd = new Date(selectedSchedule.toDate);
+          if (rangeStart < sStart || rangeEnd > sEnd) {
+            return prepareErrorResponse(req, res, "task.Task_dates_must_be_within_schedule", StatusCodes.BAD_REQUEST);
+          }
+        } else if (type === TaskType.ONE_TIME) {
+          // Find overlapping schedules
+          const overlappingSchedules = activeSchedules.filter(s => {
+            const sStart = new Date(s.fromDate);
+            const sEnd = new Date(s.toDate);
+            return rangeStart <= sEnd && rangeEnd >= sStart;
+          });
+
+          if (overlappingSchedules.length === 0) {
+            return prepareErrorResponse(
+              req,
+              res,
+              "task.Task_dates_must_be_within_schedule",
+              StatusCodes.BAD_REQUEST
+            );
+          }
+
+          // Validate dates fall entirely within at least one schedule bounds
+          const encompassingSchedules = overlappingSchedules.filter(s => {
+            const sStart = new Date(s.fromDate);
+            const sEnd = new Date(s.toDate);
+            return rangeStart >= sStart && rangeEnd <= sEnd;
+          });
+
+          if (encompassingSchedules.length === 0) {
+            return prepareErrorResponse(
+              req,
+              res,
+              "task.Task_cannot_span_multiple_schedules",
+              StatusCodes.BAD_REQUEST
+            );
+          }
+
+          // Auto-select the most recent encompassing schedule
+          selectedSchedule = encompassingSchedules[0];
+          finalScheduleId = selectedSchedule._id;
+        } else {
+          // Use provided scheduleId for DAILY and WEEKLY tasks
+          finalScheduleId = scheduleId;
+          const matchedSchedule = activeSchedules.find(s => s._id.toString() === finalScheduleId.toString());
+          if (!matchedSchedule) {
+            return prepareErrorResponse(req, res, "task.schedule_invalid", StatusCodes.BAD_REQUEST);
+          }
+          selectedSchedule = matchedSchedule;
+
+          const sStart = new Date(selectedSchedule.fromDate);
+          const sEnd = new Date(selectedSchedule.toDate);
+          if (rangeStart < sStart || rangeEnd > sEnd) {
+            return prepareErrorResponse(req, res, "task.Task_dates_must_be_within_schedule", StatusCodes.BAD_REQUEST);
+          }
+        }
+
+        if (userType === UserType.SITES && selectedSchedule.siteId?.toString() !== loginUserID.toString()) {
+          return prepareErrorResponse(req, res, "auth.unauthorized_access", StatusCodes.FORBIDDEN);
+        }
+
+        // Check if daily task is being assigned, priority is not URGENT, and shift has already started today
+        // Check if task is being assigned and shift has already started today
+        const populatedSchedule = await Scheduling.findById(selectedSchedule._id).populate("shiftId");
+        if (populatedSchedule && populatedSchedule.shiftId) {
+          const shift = populatedSchedule.shiftId as any;
+          if (shift.startTime) {
+            const currentLocalTime = moment.tz(companyAttendanceTz);
+
+            const targetStartDate = taskStartDateToSave ? normalizeJoinDateToStoredInstant(taskStartDateToSave, companyAttendanceTz) : (task ? task.startDate : new Date());
+            const targetEndDate = taskEndDateToSave ? normalizeCompanyLocalDayEndToStoredInstant(taskEndDateToSave, companyAttendanceTz) : (task ? task.endDate : new Date());
+
+            // Check if today falls within task's active date range
+            const todayStart = moment.tz(companyAttendanceTz).startOf("day");
+            const taskStartDate = moment.tz(targetStartDate, companyAttendanceTz).startOf("day");
+            const taskEndDate = moment.tz(targetEndDate, companyAttendanceTz).endOf("day");
+
+            const isWithinRange = todayStart.isSameOrAfter(taskStartDate) && todayStart.isSameOrBefore(taskEndDate);
+
+            // Check if today is one of the days of week
+            const currentDayOfWeek = todayStart.day();
+            const isTodayActive = !daysOfWeek || daysOfWeek.length === 0 || daysOfWeek.includes(currentDayOfWeek);
+
+            if (isWithinRange && isTodayActive) {
+              const shiftStartToday = getShiftStartTimeForDay(shift.startTime, todayStart, companyAttendanceTz);
+              const shiftEndToday = getShiftEndTimeForDay(shift.startTime, shift.endTime, todayStart, companyAttendanceTz);
+
+              if (shiftStartToday && currentLocalTime.isAfter(shiftStartToday)) {
+                if (type !== TaskType.ONE_TIME) {
+                  return prepareErrorResponse(
+                    req,
+                    res,
+                    "task.guard_shift_has_started",
+                    StatusCodes.BAD_REQUEST
+                  );
+                }
+              }
+
+              if (shiftEndToday && currentLocalTime.isAfter(shiftEndToday)) {
+                if (type === TaskType.ONE_TIME) {
+                  return prepareErrorResponse(
+                    req,
+                    res,
+                    "task.guard_shift_has_ended",
+                    StatusCodes.BAD_REQUEST
+                  );
+                }
+              }
+            }
+          }
+        }
       }
-      // Creating new task — assume dates are validated on front-end
+
+      if (assignedUserType === UserType.GUARD && guardId) {
+        const isAvailable = await validateGuardAvailableForTaskAssignment({
+          guardId: String(guardId),
+          companyId: new mongoose.Types.ObjectId(String(companyId)),
+          timezone: attendanceZone,
+          type,
+          rangeStart,
+          rangeEnd,
+          daysOfWeek: type === TaskType.WEEKLY ? finalDaysOfWeek : undefined,
+        });
+        if (!isAvailable) {
+          return prepareErrorResponse(
+            req,
+            res,
+            "task.guard_unavailable_on_task_date",
+            StatusCodes.BAD_REQUEST
+          );
+        }
+      }
+
+      // Creating new task
       task = await Task.create({
-        guardId,
+        guardId: assignedUserType === UserType.GUARD ? guardId : null,
+        siteId: assignedUserType === UserType.SITES ? siteId : null,
+        scheduleId: finalScheduleId,
         title,
         description,
         startDate: rangeStart,
         endDate: rangeEnd,
         type,
+        daysOfWeek: type === TaskType.WEEKLY ? finalDaysOfWeek : undefined,
+        userType: assignedUserType,
+        createdBy: loginUserID,
+        status: TaskActiveStatus.ACTIVE,
+        priority,
         isDeleted: 0,
       });
 
       // Schedule immediately if needed for new task
-      await scheduleImmediateTaskIfNeeded(task, attendanceZone);
+      await scheduleImmediateTaskIfNeeded(task, attendanceZone, false);
     }
 
     // Upload attached documents if any
@@ -445,8 +936,12 @@ export const getTask = async (req: Request, res: Response) => {
     const search = (req.query.search as string)?.trim();
     const guardId = req.query.guardId as string;
     const type = req.query.type as string;
+    const userType = req.query.userType as string;
+    const status = req.query.status as string;
     const startDate = req.query.startDate as string;
     const endDate = req.query.endDate as string;
+    const createdBy = (req.query.createdBy as string)?.trim();
+    const pendingApproval = req.query.pendingApproval as string;
     const sortOrder = req.query.sortOrder === "asc" ? 1 : -1;
     const companyId: any = await getCompanyId(req);
     const companyAttendanceTz = await getCompanyAttendanceTimezone(String(companyId));
@@ -455,27 +950,95 @@ export const getTask = async (req: Request, res: Response) => {
       isDeleted: 0,
     };
 
+    const reqUser = (req as any).user;
+    if (reqUser?.userType === UserType.SITES) {
+      const siteIdObj = new mongoose.Types.ObjectId(reqUser.id);
+      const activeSchedules = await Scheduling.find({
+        siteId: siteIdObj,
+        isDeleted: 0,
+        isCancel: 1,
+      }).lean();
+      const allowedGuardIds = [...new Set(activeSchedules.map((s: any) => s.guardId.toString()))].map(
+        (idStr) => new mongoose.Types.ObjectId(idStr)
+      );
+
+      matchStage.$or = [
+        { siteId: siteIdObj },
+        { guardId: { $in: allowedGuardIds } }
+      ];
+    }
+
     if (guardId) {
-      matchStage.guardId = new mongoose.Types.ObjectId(guardId);
+      const guardOrSiteQuery = {
+        $or: [
+          { guardId: new mongoose.Types.ObjectId(guardId) },
+          { siteId: new mongoose.Types.ObjectId(guardId) },
+        ]
+      };
+
+      if (matchStage.$or) {
+        matchStage.$and = [
+          { $or: matchStage.$or },
+          guardOrSiteQuery
+        ];
+        delete matchStage.$or;
+      } else {
+        matchStage.$or = guardOrSiteQuery.$or;
+      }
     }
     if (type) {
       matchStage.type = +type;
     }
-    if (startDate || endDate) {
-      matchStage.startDate = {};
-      if (startDate) {
-        matchStage.startDate.$gte = normalizeJoinDateToStoredInstant(startDate, companyAttendanceTz);
-      }
-      if (endDate) {
-        matchStage.startDate.$lte = normalizeCompanyLocalDayEndToStoredInstant(
-          endDate,
-          companyAttendanceTz
-        );
-      }
+    if (userType) {
+      matchStage.userType = +userType;
+    }
+    if (status) {
+      matchStage.status = +status;
+    }
+    if (startDate && endDate) {
+      const filterStart = normalizeJoinDateToStoredInstant(startDate, companyAttendanceTz);
+      const filterEnd = normalizeCompanyLocalDayEndToStoredInstant(endDate, companyAttendanceTz);
+      // Show tasks that overlap with the selected filter range
+      matchStage.startDate = { $lte: filterEnd };
+      matchStage.endDate = { $gte: filterStart };
+    } else if (startDate) {
+      const filterStart = normalizeJoinDateToStoredInstant(startDate, companyAttendanceTz);
+      matchStage.endDate = { $gte: filterStart };
+    } else if (endDate) {
+      const filterEnd = normalizeCompanyLocalDayEndToStoredInstant(endDate, companyAttendanceTz);
+      matchStage.startDate = { $lte: filterEnd };
     }
 
     const pipeline: any = [
       { $match: matchStage },
+
+      ...(pendingApproval === String(TaskApprovedStatus.PENDING) ? [
+        {
+          $lookup: {
+            from: "scheduledtasks",
+            let: { tId: "$_id" },
+            pipeline: [
+              {
+                $match: {
+                  $expr: {
+                    $and: [
+                      { $eq: ["$taskId", "$$tId"] },
+                      { $eq: ["$status", TaskStatus.COMPLETED] },
+                      { $eq: ["$isApproved", TaskApprovedStatus.PENDING] },
+                      { $eq: ["$isDeleted", 0] },
+                    ]
+                  }
+                }
+              },
+              { $sort: { updatedAt: -1 } },
+              { $limit: 1 }
+            ],
+            as: "pendingApprovals"
+          }
+        },
+        { $match: { "pendingApprovals.0": { $exists: true } } },
+        { $addFields: { latestPendingDate: { $arrayElemAt: ["$pendingApprovals.updatedAt", 0] } } }
+      ] : []),
 
       // Lookup task documents
       {
@@ -499,22 +1062,77 @@ export const getTask = async (req: Request, res: Response) => {
         },
       },
 
-      // Lookup guard info (based on task.guardId)
+      // Lookup guard/site info (based on task.guardId or task.siteId)
       {
         $lookup: {
           from: "users",
-          localField: "guardId",
-          foreignField: "_id",
+          let: { guardId: "$guardId", siteId: "$siteId" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $or: [
+                    { $eq: ["$_id", "$$guardId"] },
+                    { $eq: ["$_id", "$$siteId"] }
+                  ]
+                }
+              }
+            }
+          ],
           as: "guardInfo",
         },
       },
       { $unwind: { path: "$guardInfo", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: "schedulings",
+          let: { scheduleId: "$scheduleId" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $eq: ["$_id", "$$scheduleId"]
+                }
+              }
+            },
+            {
+              $lookup: {
+                from: "users",
+                localField: "siteId",
+                foreignField: "_id",
+                as: "siteInfo"
+              }
+            },
+            { $unwind: { path: "$siteInfo", preserveNullAndEmptyArrays: true } },
+          ],
+          as: "scheduleObj"
+        }
+      },
+      { $unwind: { path: "$scheduleObj", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: "users",
+          localField: "createdBy",
+          foreignField: "_id",
+          as: "creatorInfo",
+        },
+      },
+      { $unwind: { path: "$creatorInfo", preserveNullAndEmptyArrays: true } },
       {
         $match: {
           "guardInfo.companyId": new mongoose.Types.ObjectId(companyId),
           "guardInfo.isDeleted": 0,
         },
       },
+      ...(createdBy
+        ? [
+          {
+            $match: {
+              "creatorInfo.name": { $regex: createdBy, $options: "i" },
+            },
+          },
+        ]
+        : []),
 
       // Optional search by task title or guard name
       ...(search
@@ -539,6 +1157,14 @@ export const getTask = async (req: Request, res: Response) => {
           startDate: { $first: "$startDate" },
           endDate: { $first: "$endDate" },
           type: { $first: "$type" },
+          status: { $first: "$status" },
+          priority: { $first: "$priority" },
+          scheduleId: { $first: "$scheduleId" },
+          userType: { $first: "$userType" },
+          guardId: { $first: "$guardId" },
+          siteId: { $first: "$siteId" },
+          daysOfWeek: { $first: "$daysOfWeek" },
+          createdAt: { $first: "$createdAt" },
           guard: {
             $first: {
               _id: "$guardInfo._id",
@@ -549,14 +1175,21 @@ export const getTask = async (req: Request, res: Response) => {
               companyId: "$guardInfo.companyId",
             },
           },
+          scheduleObj: { $first: "$scheduleObj" },
           taskDocuments: { $first: "$taskDocuments" },
+          createdBy: {
+            $first: {
+              _id: "$creatorInfo._id",
+              name: "$creatorInfo.name"
+            }
+          },
         },
       },
 
       {
         $facet: {
           data: [
-            { $sort: { startDate: sortOrder } },
+            { $sort: pendingApproval === String(TaskApprovedStatus.PENDING) ? { latestPendingDate: -1 } : { createdAt: sortOrder } },
             ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
             {
               $project: {
@@ -566,8 +1199,17 @@ export const getTask = async (req: Request, res: Response) => {
                 startDate: 1,
                 endDate: 1,
                 type: 1,
+                status: 1,
+                priority: 1,
+                scheduleId: 1,
+                userType: 1,
+                guardId: 1,
+                siteId: 1,
+                daysOfWeek: 1,
                 createdAt: 1,
                 guard: 1,
+                createdBy: 1,
+                scheduleObj: 1,
                 taskDocument: {
                   $map: {
                     input: "$taskDocuments",
@@ -590,7 +1232,15 @@ export const getTask = async (req: Request, res: Response) => {
     ];
 
     const result = await Task.aggregate(pipeline);
-    const tasks = result[0]?.data || [];
+    const tasks = result[0]?.data?.map((t: any) => {
+      if (t.scheduleObj) {
+        const siteName = t.scheduleObj.siteInfo?.name || "Unknown Site";
+        const fromDateFormatted = moment(t.scheduleObj.fromDate).format("DD-MMM-YYYY");
+        const toDateFormatted = moment(t.scheduleObj.toDate).format("DD-MMM-YYYY");
+        t.scheduleLabel = `${siteName} | ${fromDateFormatted} to ${toDateFormatted}`;
+      }
+      return t;
+    }) || [];
     const total = result[0]?.total[0]?.count || 0;
 
     const meta = {
@@ -624,6 +1274,7 @@ export const getTaskDetails = async (req: Request, res: Response) => {
     const guardId = req.query.guardId as string;
     const startDate = req.query.startDate as string;
     const endDate = req.query.endDate as string;
+    const isApproved = req.query.isApproved as string;
 
     if (!taskId || !mongoose.Types.ObjectId.isValid(taskId)) {
       return prepareErrorResponse(req, res, "task.Invalid_Task_Id", StatusCodes.BAD_REQUEST);
@@ -633,14 +1284,16 @@ export const getTaskDetails = async (req: Request, res: Response) => {
       isDeleted: 0,
     };
 
-    if (startDate || endDate) {
-      match.startDate = {};
-      if (startDate) {
-        match.startDate.$gte = normalizeJoinDateToStoredInstant(startDate, companyAttendanceTz);
-      }
-      if (endDate) {
-        match.startDate.$lte = normalizeCompanyLocalDayEndToStoredInstant(endDate, companyAttendanceTz);
-      }
+    if (startDate && endDate) {
+      const filterStart = normalizeJoinDateToStoredInstant(startDate, companyAttendanceTz);
+      const filterEnd = normalizeCompanyLocalDayEndToStoredInstant(endDate, companyAttendanceTz);
+      // Show scheduled tasks whose startDate AND endDate both fall within the selected filter range
+      match.startDate = { $gte: filterStart, $lte: filterEnd };
+      match.endDate = { $lte: filterEnd };
+    } else if (startDate) {
+      match.startDate = { $gte: normalizeJoinDateToStoredInstant(startDate, companyAttendanceTz) };
+    } else if (endDate) {
+      match.endDate = { $lte: normalizeCompanyLocalDayEndToStoredInstant(endDate, companyAttendanceTz) };
     }
     if (type) {
       match.type = +type;
@@ -650,6 +1303,9 @@ export const getTaskDetails = async (req: Request, res: Response) => {
     }
     if (status) {
       match.status = +status;
+    }
+    if (isApproved) {
+      match.isApproved = +isApproved;
     }
 
     const result = await ScheduledTask.aggregate([
@@ -670,6 +1326,13 @@ export const getTaskDetails = async (req: Request, res: Response) => {
                 startDate: 1,
                 endDate: 1,
                 type: 1,
+                userType: 1,
+                priority: 1,
+                scheduleId: 1,
+                guardId: 1,
+                siteId: 1,
+                daysOfWeek: 1,
+                createdBy: 1,
               },
             },
           ],
@@ -680,9 +1343,18 @@ export const getTaskDetails = async (req: Request, res: Response) => {
       {
         $lookup: {
           from: "users",
-          localField: "guardId",
-          foreignField: "_id",
+          let: { guardId: "$guardId", siteId: "$siteId" },
           pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $or: [
+                    { $eq: ["$_id", "$$guardId"] },
+                    { $eq: ["$_id", "$$siteId"] }
+                  ]
+                }
+              }
+            },
             {
               $project: {
                 _id: 1,
@@ -739,8 +1411,12 @@ export const getTaskDetails = async (req: Request, res: Response) => {
           startDate: 1,
           endDate: 1,
           type: 1,
-          note: 1,
+          notes: 1,
           status: 1,
+          isApproved: 1,
+          scheduleId: 1,
+          userType: 1,
+          images: 1,
           guard: 1,
           task: 1,
           scheduledTaskDocuments: 1,
@@ -775,6 +1451,117 @@ export const getTaskDetails = async (req: Request, res: Response) => {
   }
 };
 
+// Get single scheduled task details
+export const getScheduleTaskDetails = async (req: Request, res: Response) => {
+  try {
+    const { _id: userId } = req.user as UserPayload;
+    const scheduledTaskId = req.query.scheduledTaskId as string;
+
+    if (!scheduledTaskId || !mongoose.Types.ObjectId.isValid(scheduledTaskId)) {
+      return prepareErrorResponse(req, res, "task.Invalid_Scheduled_Task_Id", StatusCodes.BAD_REQUEST);
+    }
+
+    const result = await ScheduledTask.aggregate([
+      {
+        $match: {
+          _id: new mongoose.Types.ObjectId(scheduledTaskId),
+          isDeleted: 0,
+          guardId: new mongoose.Types.ObjectId(userId)
+        },
+      },
+      {
+        $lookup: {
+          from: "tasks",
+          localField: "taskId",
+          foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                _id: 1,
+                title: 1,
+                description: 1,
+                startDate: 1,
+                endDate: 1,
+                type: 1,
+                userType: 1,
+                priority: 1,
+                scheduleId: 1,
+                guardId: 1,
+                siteId: 1,
+                daysOfWeek: 1,
+                createdBy: 1,
+              },
+            },
+          ],
+          as: "task",
+        },
+      },
+      { $unwind: { path: "$task", preserveNullAndEmptyArrays: true } },
+      // Lookup scheduled task documents
+      {
+        $lookup: {
+          from: "documents",
+          let: { scheduledTaskId: "$_id" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ["$task", "$$scheduledTaskId"] },
+                    { $eq: ["$type", UserDocumentType.SCHEDULED_TASK] },
+                    { $eq: ["$isDeleted", 0] },
+                  ],
+                },
+              },
+            },
+            {
+              $project: {
+                _id: 1,
+                name: 1,
+                fileUrl: 1,
+                fileType: 1,
+                fileSize: 1,
+              },
+            },
+          ],
+          as: "scheduledTaskDocuments",
+        },
+      },
+      {
+        $project: {
+          _id: 1,
+          startDate: 1,
+          endDate: 1,
+          type: 1,
+          notes: 1,
+          status: 1,
+          isApproved: 1,
+          scheduleId: 1,
+          userType: 1,
+          task: 1,
+          scheduledTaskDocuments: 1,
+          createdAt: 1,
+          updatedAt: 1,
+        },
+      },
+    ]);
+
+    if (!result || result.length === 0) {
+      return prepareErrorResponse(req, res, "task.Task_Not_found", StatusCodes.NOT_FOUND);
+    }
+
+    return prepareSuccessResponse(StatusCodes.OK, req, res, "task.Task_Details_fetched_successfully", result[0]);
+  } catch (error: any) {
+    console.log(error);
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
 // Get scheduled task
 export const getScheduledTask = async (req: Request, res: Response) => {
   try {
@@ -786,6 +1573,7 @@ export const getScheduledTask = async (req: Request, res: Response) => {
     const endDate = req.query.endDate as string;
     const status = req.query.status as string;
     const type = req.query.type as string;
+    const isApproved = req.query.isApproved as string;
 
     const companyId: any = await getCompanyId(req);
     const companyAttendanceTz = await getCompanyAttendanceTimezone(String(companyId));
@@ -795,37 +1583,8 @@ export const getScheduledTask = async (req: Request, res: Response) => {
     };
 
     if (userType === UserType.SITES) {
-      const activeSchedules = await Scheduling.find({
-        siteId: userId,
-        isDeleted: 0,
-        isCancel: 1,
-      }).lean();
-      const guardDateConditions = activeSchedules
-        .filter((s) => s.guardId && s.fromDate && s.toDate)
-        .map((s) => ({
-          guardId: s.guardId,
-          $and: [
-            {
-              startDate: {
-                $gte: normalizeJoinDateToStoredInstant(s.fromDate, companyAttendanceTz),
-              },
-            },
-            {
-              endDate: {
-                $lte: normalizeCompanyLocalDayEndToStoredInstant(s.toDate, companyAttendanceTz),
-              },
-            },
-          ],
-        }));
-      if (guardDateConditions.length > 0) {
-        match.$or = guardDateConditions;
-      } else {
-        return preparePaginationResponse(StatusCodes.OK, req, res, [], {
-          total: 0,
-          page: page || 1,
-          limit: limit || 0,
-        });
-      }
+      match.siteId = new mongoose.Types.ObjectId(userId);
+      match.userType = UserType.SITES;
     } else if (userType === UserType.GUARD) {
       match.guardId = new mongoose.Types.ObjectId(userId);
     }
@@ -847,6 +1606,9 @@ export const getScheduledTask = async (req: Request, res: Response) => {
     }
     if (type) {
       match.type = +type;
+    }
+    if (isApproved) {
+      match.isApproved = +isApproved;
     }
     const tasks = await ScheduledTask.aggregate([
       {
@@ -887,6 +1649,12 @@ export const getScheduledTask = async (req: Request, res: Response) => {
                 endDate: 1,
                 type: 1,
                 isDeleted: 1,
+                userType: 1,
+                priority: 1,
+                scheduleId: 1,
+                guardId: 1,
+                siteId: 1,
+                daysOfWeek: 1,
                 // taskDocuments: 1,
               },
             },
@@ -903,9 +1671,18 @@ export const getScheduledTask = async (req: Request, res: Response) => {
       {
         $lookup: {
           from: "users",
-          localField: "guardId",
-          foreignField: "_id",
+          let: { guardId: "$guardId", siteId: "$siteId" },
           pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $or: [
+                    { $eq: ["$_id", "$$guardId"] },
+                    { $eq: ["$_id", "$$siteId"] }
+                  ]
+                }
+              }
+            },
             {
               $project: {
                 _id: 1,
@@ -960,8 +1737,12 @@ export const getScheduledTask = async (req: Request, res: Response) => {
           startDate: 1,
           endDate: 1,
           type: 1,
-          note: 1,
+          notes: 1,
           status: 1,
+          isApproved: 1,
+          scheduleId: 1,
+          userType: 1,
+          images: 1,
           guard: 1,
           task: 1,
           scheduledTaskDocuments: 1,
@@ -1009,25 +1790,43 @@ export const getScheduledTask = async (req: Request, res: Response) => {
 // Update task status
 export const updateTask = async (req: Request, res: Response) => {
   try {
-    const { _id: userId } = req.user as UserPayload;
+    const { _id: userId, userType } = req.user as UserPayload;
     const { taskId, type, note, status, scheduleDocument, scheduleremoveDocument } = req.body;
-    const task: any = await ScheduledTask.findOne({
-      _id: taskId,
-      isDeleted: 0,
-      guardId: userId,
-    })
+
+    const queryFilter: any = { _id: taskId, isDeleted: 0 };
+    if (userType === UserType.SITES) {
+      queryFilter.siteId = userId;
+    } else {
+      queryFilter.guardId = userId;
+    }
+
+    const task: any = await ScheduledTask.findOne(queryFilter)
       .populate({ path: "guardId", select: "companyId name" })
+      .populate({ path: "siteId", select: "companyId name" })
       .populate({ path: "taskId" });
 
     if (!task) {
       return prepareErrorResponse(req, res, "task.Task_Not_found", StatusCodes.NOT_FOUND);
     }
 
-    if (type === 1) {
+    if (type === 1 || type === 3) {
+      if (task.status === TaskStatus.IN_PROGRESS && status === TaskStatus.PENDING) {
+        return prepareErrorResponse(req, res, "task.Cannot_revert_to_pending", StatusCodes.BAD_REQUEST);
+      }
+      if (task.status === TaskStatus.COMPLETED && (status === TaskStatus.PENDING || status === TaskStatus.IN_PROGRESS)) {
+        return prepareErrorResponse(req, res, "task.Cannot_revert_from_completed", StatusCodes.BAD_REQUEST);
+      }
       task.status = status;
-      const companyId = task?.guardId?.companyId?.toString();
-      const taskTitle = task?.taskId?.title;
-      const taskMongoId = task?._id?.toString();
+      // const companyId = task?.guardId?.companyId?.toString() || task?.siteId?.companyId?.toString();
+      // const taskTitle = task?.taskId?.title;
+      // const taskMongoId = task?._id?.toString();
+      // const createdBy = task?.taskId?.createdBy?.toString();
+
+
+      /* 
+      // === OLD BROADCAST NOTIFICATION LOGIC (Commented out for future use) ===
+      const companyId = task?.guardId?.companyId?.toString() || task?.siteId?.companyId?.toString();
+      
       // send to company
       if (companyId) {
         await sendNotification({
@@ -1037,55 +1836,88 @@ export const updateTask = async (req: Request, res: Response) => {
           taskMongoId,
           taskStatus: status,
         });
-      }
 
-      // send notification to supervisor
-      const supervisors = await findSupervisorsByCompany(companyId);
+        // send notification to supervisor
+        const supervisors = await findSupervisorsByCompany(companyId);
 
-      if (supervisors.length > 0) {
-        for (const supervisor of supervisors) {
-          const isUserPermission = await isPermission(
-            supervisor?._id.toString(),
-            UserType.SUPERVISOR,
-            { [UserType.SUPERVISOR]: ["task_scheduled_list"] }
-          );
-          if (isUserPermission) {
-            await sendNotification({
-              senderId: userId?.toString(),
-              recipientId: supervisor?._id.toString(),
-              notificationType: NotificationType.TASK_STATUS_UPDATE,
-              taskMongoId,
-              taskStatus: status,
-            });
+        if (supervisors.length > 0) {
+          for (const supervisor of supervisors) {
+            const isUserPermission = await isPermission(
+              supervisor?._id.toString(),
+              UserType.SUPERVISOR,
+              { [UserType.SUPERVISOR]: ["task_scheduled_list"] }
+            );
+            if (isUserPermission) {
+              await sendNotification({
+                senderId: userId?.toString(),
+                recipientId: supervisor?._id.toString(),
+                notificationType: NotificationType.TASK_STATUS_UPDATE,
+                taskMongoId,
+                taskStatus: status,
+              });
+            }
           }
         }
       }
-      // send to sites
-      const activeSchedules = await Scheduling.findOne({
-        guardId: userId,
-        isDeleted: 0,
-        isCancel: 1,
-        $or: [
-          {
-            fromDate: { $lte: task.startDate },
-            toDate: { $gte: task.startDate },
-          },
-        ],
-      }).lean();
 
-      if (activeSchedules) {
-        await sendNotification({
-          senderId: userId?.toString(),
-          recipientId: activeSchedules?.siteId?.toString(),
-          notificationType: NotificationType.TASK_STATUS_UPDATE,
-          taskMongoId,
-          taskStatus: status,
-        });
+      // send to sites
+      if (userType !== UserType.SITES) {
+        const activeSchedules = await Scheduling.findOne({
+          guardId: userId,
+          isDeleted: 0,
+          isCancel: 1,
+          $or: [
+            {
+              fromDate: { $lte: task.startDate },
+              toDate: { $gte: task.startDate },
+            },
+          ],
+        }).lean();
+
+        if (activeSchedules) {
+          await sendNotification({
+            senderId: userId?.toString(),
+            recipientId: activeSchedules?.siteId?.toString(),
+            notificationType: NotificationType.TASK_STATUS_UPDATE,
+            taskMongoId,
+            taskStatus: status,
+          });
+        }
       }
-    } else if (type === 2) {
-      task.note = note;
+      */
+    }
+
+    if (type === 2 || type === 3) {
+      if (note && note.trim().length > 0) {
+        if (!task.notes) task.notes = [];
+        // Use the status passed from frontend to correctly tag this note (e.g. 3 for completed, 2 for in-progress)
+        const noteStatus = req.body.status ?? type;
+
+        if (noteStatus === TaskStatus.IN_PROGRESS) {
+          const existingNoteIndex = task.notes.findIndex((n: any) => n.type === TaskStatus.IN_PROGRESS);
+          if (existingNoteIndex !== -1) {
+            task.notes[existingNoteIndex].text = note;
+            task.notes[existingNoteIndex].addedAt = new Date();
+            task.markModified('notes');
+          } else {
+            task.notes.push({ text: note, addedAt: new Date(), type: noteStatus });
+          }
+        } else {
+          task.notes.push({ text: note, addedAt: new Date(), type: noteStatus });
+        }
+      }
+
+      // Also support direct images array if sent (set this first so new uploads can be appended)
+      if (req.body.images && Array.isArray(req.body.images)) {
+        task.images = req.body.images;
+      }
 
       if (Array.isArray(scheduleremoveDocument) && scheduleremoveDocument.length > 0) {
+        // Fetch paths of removed documents to filter them out from images
+        const removedDocs = await Document.find({ _id: { $in: scheduleremoveDocument } }).select("fileUrl");
+        const removedUrls = removedDocs.map(d => d.fileUrl);
+        task.images = (task.images || []).filter((img: string) => !removedUrls.includes(img));
+
         await uploadHelper.removeDocuments(
           scheduleremoveDocument,
           userId.toString(),
@@ -1100,10 +1932,37 @@ export const updateTask = async (req: Request, res: Response) => {
           UserDocumentType.SCHEDULED_TASK,
           taskId
         );
+        // Append new images URLs
+        const newUrls = scheduleDocument.map(doc => doc.path).filter(Boolean);
+        task.images = [...(task.images || []), ...newUrls];
+      }
+    }
+
+    if (task.status === 3) {
+      const hasNote = task.notes && task.notes.length > 0;
+      const taskDocs = await Document.find({ task: task._id, type: UserDocumentType.SCHEDULED_TASK, isDeleted: 0 }).lean();
+      const hasImages = (task.images && task.images.length > 0) || taskDocs.length > 0;
+
+      if (!hasNote || !hasImages) {
+        return prepareErrorResponse(req, res, "task.note_and_document_required", StatusCodes.BAD_REQUEST);
       }
     }
 
     await task.save();
+
+    if (type === 1 || type === 3) {
+      const createdBy = task?.taskId?.createdBy?.toString();
+      // Send notification ONLY to the creator of the task
+      if (createdBy) {
+        await sendNotification({
+          senderId: userId?.toString(),
+          recipientId: createdBy,
+          notificationType: NotificationType.TASK_STATUS_UPDATE,
+          taskMongoId: task?._id?.toString(),
+          taskStatus: status,
+        });
+      }
+    }
 
     return prepareSuccessResponse(StatusCodes.OK, req, res, "task.Task_Status_Updated");
   } catch (error: any) {
@@ -1135,14 +1994,20 @@ export const deletetask = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "task.Task_Not_found", StatusCodes.NOT_FOUND);
     }
 
+    // Check task permissions: only creator can delete
+    if (task.createdBy && task.createdBy.toString() !== req.user._id.toString()) {
+      return prepareErrorResponse(req, res, "auth.unauthorized_access", StatusCodes.FORBIDDEN);
+    }
+
     if (task.isDeleted === 1) {
       return prepareErrorResponse(req, res, "task.Task_already_deleted", StatusCodes.BAD_REQUEST);
     }
 
+    const assigneeId = task.userType === UserType.SITES ? task.siteId : task.guardId;
     const guard = await User.findOne({
-      _id: task.guardId,
+      _id: assigneeId,
       companyId,
-      userType: UserType.GUARD,
+      userType: task.userType || UserType.GUARD,
       isDeleted: 0,
     });
 
@@ -1155,9 +2020,26 @@ export const deletetask = async (req: Request, res: Response) => {
       );
     }
 
+    // Check if any associated scheduled task is in progress or completed
+    const activeScheduledTasks = await ScheduledTask.findOne({
+      taskId: task._id,
+      isDeleted: 0,
+      status: { $in: [TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED] }
+    });
+
+    if (activeScheduledTasks) {
+      return prepareErrorResponse(req, res, "task.delete_scheduled_task_first", StatusCodes.BAD_REQUEST);
+    }
+
     // Soft delete
     task.isDeleted = 1;
     await task.save();
+
+    // Soft delete associated scheduled tasks
+    await ScheduledTask.updateMany(
+      { taskId: task._id, isDeleted: 0 },
+      { $set: { isDeleted: 1 } }
+    );
 
     return prepareSuccessResponse(StatusCodes.OK, req, res, "task.Task_deleted");
   } catch (error: any) {
@@ -1178,10 +2060,14 @@ export const deleteScheduledTask = async (req: Request, res: Response) => {
 
     const task: any = await ScheduledTask.findOne({
       _id: taskId,
-    }).populate("guardId", "companyId");
+    })
+      .populate("guardId", "companyId")
+      .populate("siteId", "companyId");
+
+    const taskCompanyId = task?.guardId?.companyId || task?.siteId?.companyId;
 
     // Task not found
-    if (!task || task.guardId?.companyId?.toString() !== companyId.toString()) {
+    if (!task || taskCompanyId?.toString() !== companyId.toString()) {
       return prepareErrorResponse(req, res, "task.Scheduled_Task_Not_found", StatusCodes.NOT_FOUND);
     }
 
@@ -1209,12 +2095,57 @@ export const deleteScheduledTask = async (req: Request, res: Response) => {
   }
 };
 
+export const approveScheduledTask = async (req: Request, res: Response) => {
+  try {
+    const { _id: userId } = req.user as UserPayload;
+    const { scheduledTaskId, isApproved } = req.body;
+
+    const scheduledTask: any = await ScheduledTask.findOne({
+      _id: scheduledTaskId,
+      isDeleted: 0,
+    }).populate("taskId");
+
+    if (!scheduledTask || !scheduledTask.taskId) {
+      return prepareErrorResponse(req, res, "task.Scheduled_Task_Not_found", StatusCodes.NOT_FOUND);
+    }
+
+    if (scheduledTask.taskId.createdBy.toString() !== userId.toString()) {
+      return prepareErrorResponse(req, res, "task.only_creator_can_approve", StatusCodes.FORBIDDEN);
+    }
+
+    if (scheduledTask.isApproved !== TaskApprovedStatus.PENDING) {
+      return prepareErrorResponse(req, res, "task.task_already_approved_rejected", StatusCodes.BAD_REQUEST);
+    }
+
+    if (scheduledTask.status === TaskStatus.COMPLETED) {
+      scheduledTask.isApproved = isApproved;
+    } else {
+      return prepareErrorResponse(req, res, "task.not_completed_cannot_approve", StatusCodes.BAD_REQUEST);
+    }
+    
+
+    await scheduledTask.save();
+
+    return prepareSuccessResponse(StatusCodes.OK, req, res, "task.scheduled_task_approved");
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
 export default {
   createAndUpdateTask,
   getTask,
   getTaskDetails,
   getScheduledTask,
+  getScheduleTaskDetails,
   updateTask,
   deletetask,
   deleteScheduledTask,
+  getActiveSchedulesForGuard,
+  approveScheduledTask,
 };

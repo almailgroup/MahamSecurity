@@ -39,12 +39,20 @@ interface EnvConfig {
     AWS_REGION: string;
     AWS_ACCESS_KEY_ID: string;
     AWS_SECRET_ACCESS_KEY: string;
+    AWS_BASE_URL: string;
 
     FFMPEG_PATH: string;
     FFPROBE_PATH: string;
     AWS_REKOGNITION_SIMILARITY_THRESHOLD: string;
 
     QR_HMAC_SECRET: string;
+
+    TWILIO_ACCOUNT_SID: string;
+    TWILIO_AUTH_TOKEN: string;
+    TWILIO_PHONE_NUMBER: string;
+    TWILIO_SENDGRID_API_KEY: string;
+    TWILIO_FROM_EMAIL: string;
+    TWILIO_REPLY_TO: string;
 }
 
 const getEnv = <T extends keyof EnvConfig>(key: T): EnvConfig[T] => {
