@@ -442,6 +442,17 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                  </span>
                               </div>
                            </div>
+                           {/* Description */}
+                           {values.description && (
+                              <div>
+                                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
+                                    {t("task.description")}
+                                 </span>
+                                 <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap break-words">
+                                    {values.description}
+                                 </p>
+                              </div>
+                           )}
                            {/* notes history */}
                            {(() => {
                               const allNotes: { text: string; addedAt?: string; type: number }[] = [
@@ -524,7 +535,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                  <>
                                     <Button
                                        type="button"
-                                       variant="lightDanger"
+                                       variant="danger"
                                        disabled={btnLoading}
                                        onClick={() => handleApproveTask(TaskApprovedStatus.REJECTED)}
                                     >
@@ -532,7 +543,8 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                     </Button>
                                     <Button
                                        type="button"
-                                       variant="lightPrimary"
+                                       variant="default"
+                                       className="bg-emerald-600 hover:bg-emerald-700 text-white"
                                        disabled={btnLoading}
                                        onClick={() => handleApproveTask(TaskApprovedStatus.APPROVED)}
                                     >

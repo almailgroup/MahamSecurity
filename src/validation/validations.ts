@@ -2303,7 +2303,7 @@ export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>
             .trim()
             .min(1, { message: t("task.title_required") })
             .max(100, { message: t("task.title_max") })
-            .refine(val => val.length === 0 || val.length >= 2, { message: t("task.title_min") }),
+            .refine(val => val.length === 0 || val.length >= 5, { message: t("task.title_min") }),
          startDate: z.string().min(1, t("task.start_date_required")),
          // .refine((dateString) => {
          //   if (!dateString) return true;
@@ -2342,7 +2342,7 @@ export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>
             .trim()
             .min(1, { message: t("task.description_required") })
             .max(1000, { message: t("task.description_max") })
-            .refine(val => val.length === 0 || val.length >= 2, { message: t("task.description_min") }),
+            .refine(val => val.length === 0 || val.length >= 10, { message: t("task.description_min") }),
 
          // taskDocument: z.array(z.any()).optional(),
          //   taskDocument: z.array(

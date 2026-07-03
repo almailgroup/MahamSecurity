@@ -15,6 +15,7 @@ import {
     DATA_TABLE_TRUNCATABLE_CLASS,
     TableTruncatedCell,
 } from "@/components/common/tables/TableTruncatedCell";
+import { ToggleableTitle } from "@/components/common/ToggleableTitle";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import DatePickerRange from "@/components/ui/DatePicker";
@@ -59,6 +60,7 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
     const [imagePreviewLink, setImagePreviewLink] = useState<string | undefined>("");
     const [filterOption, setFilterOption] = useState("");
     const [filterTask, setFilterTask] = useState("");
+    const [filterPendingApproval, setFilterPendingApproval] = useState("");
     const [startDate, setStartDate] = useState<Date | null>(null);
     const [endDate, setEndDate] = useState<Date | null>(null);
 
@@ -90,16 +92,17 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
 
     const { data: taskDetailData, isFetching, refetch } = useQuery(
         useMemo(
-            () => ["taskdetail-list", searchText, currentPage, limit, filterOption, filterTask, endDate],
-            [searchText, currentPage, limit, filterOption, filterTask, endDate]
+            () => ["taskdetail-list", searchText, currentPage, limit, filterOption, filterTask, filterPendingApproval, startDate, endDate],
+            [searchText, currentPage, limit, filterOption, filterTask, filterPendingApproval, startDate, endDate]
         ),
         async () => {
             const params = {
                 search: searchText,
                 page: currentPage,
                 limit,
-                status: filterOption,
-                type: filterTask,
+                status: filterOption || undefined,
+                type: filterTask || undefined,
+                isApproved: filterPendingApproval || undefined,
                 startDate: startDate ? convertToEnglishNumerals(startDate.toString(), lng) : "", // Convert Arabic numerals to English
                 endDate: endDate ? convertToEnglishNumerals(endDate.toString(), lng) : "", // Convert Arabic numerals to English
             };
@@ -135,8 +138,15 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
 
     const handleViewBaseData = (data: any) => {
         const baseTask = data?.task ? { ...data.task } : null;
-        if (baseTask && data?.guard) {
-            baseTask.guard = data.guard;
+        if (baseTask) {
+            if (data?.guard) {
+                baseTask.guard = data.guard;
+            }
+            if (data?.taskDocuments) {
+                baseTask.taskDocument = data.taskDocuments;
+            } else if (data?.taskDocument) {
+                baseTask.taskDocument = data.taskDocument;
+            }
         }
         setBaseTaskData(baseTask);
         setBaseTaskModal(true);
@@ -178,7 +188,7 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
             header: t("task.title") || "Task Title",
             cell: ({ row }) => {
                 const title = row.original?.task?.title || "-";
-                return <div>{title}</div>;
+                return <ToggleableTitle title={title} t={t} />;
             }
         },
         {
@@ -309,7 +319,7 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
                 headerFilters={
                     <>
                         <Select
-                            value={filterOption || "all"}
+                            value={filterOption || undefined}
                             onValueChange={(value) => {
                                 setFilterOption(value === "all" ? "" : value.trim());
                                 setCurrentPage(1);
@@ -324,13 +334,12 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
                                     <SelectItem value={String(TaskStatus.PENDING)}>{t("task.pending")}</SelectItem>
                                     <SelectItem value={String(TaskStatus.IN_PROGRESS)}>{t("task.in_progress")}</SelectItem>
                                     <SelectItem value={String(TaskStatus.COMPLETED)}>{t("task.completed")}</SelectItem>
-                                    <SelectItem value={String(TaskStatus.CANCELED)}>{t("task.cancelled")}</SelectItem>
                                 </SelectGroup>
                             </SelectContent>
                         </Select>
 
                         <Select
-                            value={filterTask || "all"}
+                            value={filterTask || undefined}
                             onValueChange={(value) => {
                                 setFilterTask(value === "all" ? "" : value.trim());
                                 setCurrentPage(1);
@@ -345,6 +354,26 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
                                     <SelectItem value={String(TaskType.ONE_TIME)}>{t("task.one_time")}</SelectItem>
                                     <SelectItem value={String(TaskType.DAILY)}>{t("task.daily")}</SelectItem>
                                     <SelectItem value={String(TaskType.WEEKLY)}>{t("task.weekly")}</SelectItem>
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+
+                        <Select
+                            value={filterPendingApproval || undefined}
+                            onValueChange={(value) => {
+                                setFilterPendingApproval(value === "all" ? "" : value.trim());
+                                setCurrentPage(1);
+                            }}
+                        >
+                            <SelectTrigger className="input-class text-muted w-[200px]">
+                                <SelectValue placeholder={t("task.select_approval_status")} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectItem value="all">{t("common.all")}</SelectItem>
+                                    <SelectItem value={String(TaskApprovedStatus.PENDING)}>{t("task.pending")}</SelectItem>
+                                    <SelectItem value={String(TaskApprovedStatus.APPROVED)}>{t("task.approved")}</SelectItem>
+                                    <SelectItem value={String(TaskApprovedStatus.REJECTED)}>{t("task.rejected")}</SelectItem>
                                 </SelectGroup>
                             </SelectContent>
                         </Select>

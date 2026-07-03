@@ -9,6 +9,7 @@ import {
     DATA_TABLE_TRUNCATABLE_CLASS,
     TableTruncatedCell,
 } from "@/components/common/tables/TableTruncatedCell";
+import { ToggleableTitle } from "@/components/common/ToggleableTitle";
 import { Badge } from "@/components/ui/badge";
 import { handleApiError } from "@/lib/validation";
 import moment from "moment";
@@ -82,7 +83,7 @@ const TaskTable = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
         {
             accessorKey: "task.title",
             header: t("task.task_title"),
-            cell: ({ row }) => <TableTruncatedCell value={row.original.task?.title} />,
+            cell: ({ row }) => <ToggleableTitle title={row.original.task?.title} t={t} />,
         },
         {
             accessorKey: "guard.name",
