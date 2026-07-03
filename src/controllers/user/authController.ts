@@ -103,7 +103,7 @@ async function loginUser(req: Request, res: Response) {
       return throwError("user.user_not_login_web", StatusCodes.FORBIDDEN);
     }
     if (
-      [UserType.ADMIN, UserType.SUB_ADMIN, UserType.SITES].includes(user.userType) &&
+      [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(user.userType) &&
       (isReactNative || isFlutter)
     ) {
       return throwError("user.user_not_login_app", StatusCodes.FORBIDDEN);
