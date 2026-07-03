@@ -633,6 +633,7 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
+
     ...(cmpSettingList
       ? [
         {
@@ -648,19 +649,6 @@ export function useMenuList(pathname: string): Group[] {
                 pathname.includes("settings/attendance-days-setting"),
               icon: <SettingsIcon className="size-5" />,
               submenus: [
-                /* Availability Settings — submenu hidden from sidebar; uncomment to show again
-                ...([UserType.COMPANY].includes(adminData.userType) ||
-                  ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                    permissions.includes("availability_setting_view"))
-                  ? [
-                    {
-                      href: `/${lng}/${webUser}/settings/availability-setting`,
-                      label: t("general_module.availability_setting"),
-                      active: pathname.includes("settings/availability-setting"),
-                    },
-                  ]
-                  : []),
-                */
                 ...([UserType.COMPANY].includes(adminData.userType) ||
                   ([UserType.SUPERVISOR].includes(adminData.userType) &&
                     permissions.includes("holiday_setting_view"))
@@ -775,52 +763,6 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
-    ...(cmpVisitorList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: `${webUser}/visitor`,
-              label: t("visitor.visitor"),
-              active: pathname.includes("visitor"),
-              icon: <VisitorsIcon className="size-5" />,
-              submenus: [],
-            },
-          ],
-        },
-      ]
-      : []),
-
-    ...(cmpIncidentReportList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: "",
-              label: t("incident_report.incident_reports"),
-              active:
-                pathname.includes("incident-reports/site") ||
-                pathname.includes("incident-reports/guard"),
-              icon: <FileWarning className="size-5" />,
-              submenus: [
-                {
-                  href: `/${lng}/${webUser}/incident-reports/site`,
-                  label: t("incident_report.site_incident_reports"),
-                  active: pathname.includes("incident-reports/site"),
-                },
-                {
-                  href: `/${lng}/${webUser}/incident-reports/guard`,
-                  label: t("incident_report.guard_incident_reports"),
-                  active: pathname.includes("incident-reports/guard"),
-                },
-              ],
-            },
-          ],
-        },
-      ]
-      : []),
     ...(cmpComplainList
       ? [
         {
@@ -1041,77 +983,6 @@ export function useMenuList(pathname: string): Group[] {
               active: pathname.includes("/cms"),
               icon: <LeavePolicyIcon className="size-5" />,
               submenus: [],
-            },
-          ],
-        },
-      ]
-      : []),
-
-
-    ...(cmpSettingList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: "",
-              label: t("general_module.settings"),
-              active:
-                pathname.includes("settings/holiday-setting") ||
-                pathname.includes("settings/availability-setting") ||
-                // pathname.includes("settings/leave-setting") ||
-                pathname.includes("settings/attendance-days-setting"),
-              icon: <SettingsIcon className="size-5" />,
-              submenus: [
-                /* Availability Settings — submenu hidden from sidebar; uncomment to show again
-                ...([UserType.COMPANY].includes(adminData.userType) ||
-                  ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                    permissions.includes("availability_setting_view"))
-                  ? [
-                    {
-                      href: `/${lng}/${webUser}/settings/availability-setting`,
-                      label: t("general_module.availability_setting"),
-                      active: pathname.includes("settings/availability-setting"),
-                    },
-                  ]
-                  : []),
-                */
-                ...([UserType.COMPANY].includes(adminData.userType) ||
-                  ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                    permissions.includes("holiday_setting_view"))
-                  ? [
-                    {
-                      href: `/${lng}/${webUser}/settings/holiday-setting`,
-                      label: t("general_module.holiday_setting"),
-                      active: pathname.includes("settings/holiday-setting"),
-                    },
-                  ]
-                  : []),
-                /* Leave Settings — submenu hidden from sidebar; uncomment to show again
-                ...([UserType.COMPANY].includes(adminData.userType) ||
-                  ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                    permissions.includes("leave_setting_view"))
-                  ? [
-                    {
-                      href: `/${lng}/${webUser}/settings/leave-setting`,
-                      label: t("general_module.leave_setting"),
-                      active: pathname.includes("/settings/leave-setting"),
-                    },
-                  ]
-                  : []),
-                */
-                ...([UserType.COMPANY].includes(adminData.userType) ||
-                  ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                    permissions.includes("common_setting_view"))
-                  ? [
-                    {
-                      href: `/${lng}/${webUser}/settings/common-setting`,
-                      label: t("general_module.common_setting"),
-                      active: pathname.includes("/settings/common-setting"),
-                    },
-                  ]
-                  : []),
-              ],
             },
           ],
         },

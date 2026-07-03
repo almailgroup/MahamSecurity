@@ -655,7 +655,8 @@
     "deleteSuccess": "यह शेड्यूलिंग सफलतापूर्वक हटा दी गई है",
     "scheduling_details": "शेड्यूलिंग विवरण",
     "site_locked_active_schedule": "चल रहे शेड्यूल के लिए साइट नहीं बदली जा सकती।",
-    "Cannot_reactivate_cancelled_scheduling": "एक बार रद्द होने के बाद शेड्यूल को पुन: सक्रिय नहीं किया जा सकता है"
+    "Cannot_reactivate_cancelled_scheduling": "एक बार रद्द होने के बाद शेड्यूल को पुन: सक्रिय नहीं किया जा सकता है",
+    "delete_tasks_inactive": "इस शेड्यूल के सभी असाइन किए गए कार्य निष्क्रिय हो जाएंगे।"
   },
   "instruction": {
     "instruction_list": "अनुदेश सूची",

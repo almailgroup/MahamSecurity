@@ -655,7 +655,8 @@
     "deleteSuccess": "تم حذف هذه الجدولة بنجاح",
     "scheduling_details": "تفاصيل الجدولة",
     "site_locked_active_schedule": "لا يمكن تغيير الموقع لجدول قيد التنفيذ.",
-    "Cannot_reactivate_cancelled_scheduling": "لا يمكن إعادة تنشيط الجدول بمجرد إلغائه"
+    "Cannot_reactivate_cancelled_scheduling": "لا يمكن إعادة تنشيط الجدول بمجرد إلغائه",
+    "delete_tasks_inactive": "سيتم تعطيل جميع المهام المخصصة لهذا الجدول."
   },
   "instruction": {
     "instruction_list": "قائمة التعليمات",
