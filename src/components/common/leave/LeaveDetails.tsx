@@ -345,7 +345,7 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
                                             const cancelledByTooltip = getLeaveCancelledByTooltip(leaveData, t);
                                             return (
                                                 <div className="flex flex-col gap-2">
-                                                    <Badge className={`${getBadgeClass(leaveData?.status)} text-sm`}>
+                                                    <Badge className={`${getBadgeClass(leaveData?.status)} w-fit self-start text-sm`}>
                                                         {cancelled
                                                             ? t("leave.cancelled")
                                                             : getLeaveStatusLabel(companyStatus)}
@@ -391,9 +391,20 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
                                         </label>
                                     </div>
                                     <div className="font-medium text-lg leading-relaxed">
-                                        <Badge className="bg-blue-100 text-blue-800 border-blue-200 text-sm">
-                                            {getLeaveDisplayLabel(leaveData, t)}
-                                        </Badge>
+                                        {leaveData?.leaveName ? (
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <span>{leaveData.leaveName}</span>
+                                                {leaveData.leaveCode ? (
+                                                    <Badge className="w-fit bg-blue-100 text-blue-800 border-blue-200 text-sm">
+                                                        {leaveData.leaveCode}
+                                                    </Badge>
+                                                ) : null}
+                                            </div>
+                                        ) : (
+                                            <Badge className="w-fit self-start bg-blue-100 text-blue-800 border-blue-200 text-sm">
+                                                {getLeaveDisplayLabel(leaveData, t)}
+                                            </Badge>
+                                        )}
                                     </div>
                                 </div>
 
@@ -457,36 +468,41 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
                                         {formatDateInTimezone(leaveData?.createdAt, companyTimezone, "DD MMM YYYY") || <span className="text-gray-400 italic">-</span>}
                                     </div>
                                 </div>
-                            </div>
 
-                            {/* Leave Dates */}
-                            <div>
-                                <h3 className="text-base font-semibold mb-3 text-foreground">{t("leave.leave_date")}</h3>
-                                <div className="border border-border rounded-xl overflow-hidden">
-                                    <div className="divide-y divide-border">
+                                <div className="bg-card rounded-xl p-6 shadow-sm border border-border hover:shadow-md transition-all duration-200">
+                                    <div className="flex items-center gap-3 mb-3">
+                                        <Calendar className="w-5 h-5 text-blue-600" />
+                                        <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide">
+                                            {t("leave.leave_date")}
+                                        </label>
+                                    </div>
+                                    <div className="font-medium text-lg leading-relaxed">
                                         {leaveData?.leaveDate && leaveData.leaveDate.length > 0 ? (
-                                            leaveData.leaveDate.map((item: any, index: number) => (
-                                                <div key={index} className="flex items-center justify-between px-6 py-4">
-                                                    <Badge className="bg-blue-100 text-blue-800 border border-blue-200 dark:bg-primary dark:text-primary-foreground dark:border-transparent">
-                                                        {formatDateInTimezone(item.date, companyTimezone, "DD MMM YYYY")}
-                                                    </Badge>
-                                                    <Badge
-                                                        className={`text-xs ${
-                                                            item.durationType === LeaveDurationType.FULL_DAY
-                                                                ? "bg-purple-100 text-purple-800 border-purple-200"
-                                                                : item.durationType === LeaveDurationType.FIRST_HALF
-                                                                    ? "bg-blue-100 text-blue-800 border-blue-200"
-                                                                    : "bg-amber-100 text-amber-800 border-amber-200"
-                                                        }`}
+                                            <div className="flex flex-col gap-2">
+                                                {leaveData.leaveDate.map((item: any, index: number) => (
+                                                    <div
+                                                        key={index}
+                                                        className="flex flex-wrap items-center gap-2"
                                                     >
-                                                        {getLeaveDurationLabel(item.durationType, t)}
-                                                    </Badge>
-                                                </div>
-                                            ))
-                                        ) : (
-                                            <div className="px-6 py-4 text-center text-muted-foreground">
-                                                {t("leave.no_available_leaves")}
+                                                        <Badge className="w-fit bg-blue-100 text-blue-800 border border-blue-200 dark:bg-primary dark:text-primary-foreground dark:border-transparent">
+                                                            {formatDateInTimezone(item.date, companyTimezone, "DD MMM YYYY")}
+                                                        </Badge>
+                                                        <Badge
+                                                            className={`w-fit text-xs ${
+                                                                item.durationType === LeaveDurationType.FULL_DAY
+                                                                    ? "bg-purple-100 text-purple-800 border-purple-200"
+                                                                    : item.durationType === LeaveDurationType.FIRST_HALF
+                                                                        ? "bg-blue-100 text-blue-800 border-blue-200"
+                                                                        : "bg-amber-100 text-amber-800 border-amber-200"
+                                                            }`}
+                                                        >
+                                                            {getLeaveDurationLabel(item.durationType, t)}
+                                                        </Badge>
+                                                    </div>
+                                                ))}
                                             </div>
+                                        ) : (
+                                            <span className="text-gray-400 italic">{t("leave.no_available_leaves")}</span>
                                         )}
                                     </div>
                                 </div>
@@ -573,14 +589,14 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
                                 </h2>
                             </div>
                             <div className="p-6">
-                                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                                <div className="flex flex-wrap gap-4">
                                     {leaveData.document.map((attachment: any, idx: number) => {
                                         const imageTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
                                         const isImageFile = imageTypes.includes(attachment.fileType);
                                         return (
                                             <div
                                                 key={idx}
-                                                className="bg-card rounded-xl border border-border p-2 flex flex-col items-center justify-center hover:shadow-md transition-all duration-200"
+                                                className="w-[180px] shrink-0 bg-card rounded-xl border border-border p-2 flex flex-col items-center justify-center hover:shadow-md transition-all duration-200"
                                             >
                                                 {isImageFile ? (
                                                     <Image
@@ -588,15 +604,15 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
                                                         src={`${BASE_URL}/${attachment.fileUrl}`}
                                                         alt="media"
                                                         height={180}
-                                                        width={200}
-                                                        className="object-cover cursor-pointer rounded-lg"
+                                                        width={180}
+                                                        className="h-[180px] w-full object-cover cursor-pointer rounded-lg"
                                                     />
                                                 ) : (
                                                     <div
-                                                        className="w-full h-[140px] flex flex-col items-center justify-center cursor-pointer"
+                                                        className="h-[140px] w-full flex flex-col items-center justify-center cursor-pointer"
                                                         onClick={() => handleIconClick(attachment.fileUrl)}
                                                     >
-                                                        <IconPdf className="w-[40%]" />
+                                                        <IconPdf className="h-16 w-16" />
                                                     </div>
                                                 )}
                                             </div>

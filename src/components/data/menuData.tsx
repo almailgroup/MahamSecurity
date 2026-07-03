@@ -567,6 +567,145 @@ export function useMenuList(pathname: string): Group[] {
         },
       ]
       : []),
+
+    // ...(cmpTaskList
+    //   ? [
+    //     {
+    //       groupLabel: "",
+    //       menus: [
+    //         {
+    //           href: `${webUser}/task`,
+    //           label: t("task.task"),
+    //           active: pathname.includes("/task") && !pathname.includes("/guard-task"),
+    //           icon: <ListTodo className="size-5" />,
+    //           submenus: [],
+    //         },
+    //       ],
+    //     },
+    //   ]
+    //   : []),
+
+    ...(cmpNotesList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/guard-notes`,
+              label: t("notes.employee_notes") || "Employee Notes",
+              active: pathname.includes("guard-notes"),
+              icon: <NotebookTabs className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
+
+
+    ...(cmpIncidentReportList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: "",
+              label: t("incident_report.incident_reports"),
+              active:
+                pathname.includes("incident-reports/site") ||
+                pathname.includes("incident-reports/guard"),
+              icon: <FileWarning className="size-5" />,
+              submenus: [
+                {
+                  href: `/${lng}/${webUser}/incident-reports/site`,
+                  label: t("incident_report.site_incident_reports"),
+                  active: pathname.includes("incident-reports/site"),
+                },
+                {
+                  href: `/${lng}/${webUser}/incident-reports/guard`,
+                  label: t("incident_report.guard_incident_reports"),
+                  active: pathname.includes("incident-reports/guard"),
+                },
+              ],
+            },
+          ],
+        },
+      ]
+      : []),
+
+
+    ...(cmpSettingList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: "",
+              label: t("general_module.settings"),
+              active:
+                pathname.includes("settings/holiday-setting") ||
+                pathname.includes("settings/availability-setting") ||
+                pathname.includes("settings/leave-setting") ||
+                pathname.includes("settings/attendance-days-setting"),
+              icon: <SettingsIcon className="size-5" />,
+              submenus: [
+                ...([UserType.COMPANY].includes(adminData.userType) ||
+                  ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                    permissions.includes("holiday_setting_view"))
+                  ? [
+                    {
+                      href: `/${lng}/${webUser}/settings/holiday-setting`,
+                      label: t("general_module.holiday_setting"),
+                      active: pathname.includes("settings/holiday-setting"),
+                    },
+                  ]
+                  : []),
+                ...([UserType.COMPANY].includes(adminData.userType) ||
+                  ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                    permissions.includes("leave_setting_view"))
+                  ? [
+                    {
+                      href: `/${lng}/${webUser}/settings/leave-setting`,
+                      label: t("general_module.leave_setting"),
+                      active: pathname.includes("/settings/leave-setting"),
+                    },
+                  ]
+                  : []),
+                ...([UserType.COMPANY].includes(adminData.userType) ||
+                  ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                    permissions.includes("common_setting_view"))
+                  ? [
+                    {
+                      href: `/${lng}/${webUser}/settings/common-setting`,
+                      label: t("general_module.common_setting"),
+                      active: pathname.includes("/settings/common-setting"),
+                    },
+                  ]
+                  : []),
+              ],
+            },
+          ],
+        },
+      ]
+      : []),
+
+    ...(cmpVisitorList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/visitor`,
+              label: t("visitor.visitor"),
+              active: pathname.includes("visitor"),
+              icon: <VisitorsIcon className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
+
     ...(cmpAttendanceList
       ? [
         {
@@ -624,52 +763,6 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
-    ...(cmpVisitorList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: `${webUser}/visitor`,
-              label: t("visitor.visitor"),
-              active: pathname.includes("visitor"),
-              icon: <VisitorsIcon className="size-5" />,
-              submenus: [],
-            },
-          ],
-        },
-      ]
-      : []),
-
-    ...(cmpIncidentReportList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: "",
-              label: t("incident_report.incident_reports"),
-              active:
-                pathname.includes("incident-reports/site") ||
-                pathname.includes("incident-reports/guard"),
-              icon: <FileWarning className="size-5" />,
-              submenus: [
-                {
-                  href: `/${lng}/${webUser}/incident-reports/site`,
-                  label: t("incident_report.site_incident_reports"),
-                  active: pathname.includes("incident-reports/site"),
-                },
-                {
-                  href: `/${lng}/${webUser}/incident-reports/guard`,
-                  label: t("incident_report.guard_incident_reports"),
-                  active: pathname.includes("incident-reports/guard"),
-                },
-              ],
-            },
-          ],
-        },
-      ]
-      : []),
     ...(cmpComplainList
       ? [
         {
@@ -897,77 +990,6 @@ export function useMenuList(pathname: string): Group[] {
       : []),
 
 
-    ...(cmpSettingList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: "",
-              label: t("general_module.settings"),
-              active:
-                pathname.includes("settings/holiday-setting") ||
-                pathname.includes("settings/availability-setting") ||
-                // pathname.includes("settings/leave-setting") ||
-                pathname.includes("settings/attendance-days-setting"),
-              icon: <SettingsIcon className="size-5" />,
-              submenus: [
-                /* Availability Settings — submenu hidden from sidebar; uncomment to show again
-                ...([UserType.COMPANY].includes(adminData.userType) ||
-                  ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                    permissions.includes("availability_setting_view"))
-                  ? [
-                    {
-                      href: `/${lng}/${webUser}/settings/availability-setting`,
-                      label: t("general_module.availability_setting"),
-                      active: pathname.includes("settings/availability-setting"),
-                    },
-                  ]
-                  : []),
-                */
-                ...([UserType.COMPANY].includes(adminData.userType) ||
-                  ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                    permissions.includes("holiday_setting_view"))
-                  ? [
-                    {
-                      href: `/${lng}/${webUser}/settings/holiday-setting`,
-                      label: t("general_module.holiday_setting"),
-                      active: pathname.includes("settings/holiday-setting"),
-                    },
-                  ]
-                  : []),
-                /* Leave Settings — submenu hidden from sidebar; uncomment to show again
-                ...([UserType.COMPANY].includes(adminData.userType) ||
-                  ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                    permissions.includes("leave_setting_view"))
-                  ? [
-                    {
-                      href: `/${lng}/${webUser}/settings/leave-setting`,
-                      label: t("general_module.leave_setting"),
-                      active: pathname.includes("/settings/leave-setting"),
-                    },
-                  ]
-                  : []),
-                */
-                ...([UserType.COMPANY].includes(adminData.userType) ||
-                  ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                    permissions.includes("common_setting_view"))
-                  ? [
-                    {
-                      href: `/${lng}/${webUser}/settings/common-setting`,
-                      label: t("general_module.common_setting"),
-                      active: pathname.includes("/settings/common-setting"),
-                    },
-                  ]
-                  : []),
-              ],
-            },
-          ],
-        },
-      ]
-      : []),
-
-
     // For sites
     ...(adminData?.userType === UserType.SITES
       ? [
@@ -1084,11 +1106,40 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: `${webUser}/guard-task`,
-              label: t("task.task"),
-              active: pathname.includes("/task-detail") || pathname.includes("/guard-task"),
-              icon: <TaskIcon className="size-5" />,
+              // href: `${webUser}/guard-task`,
+              href: `${webUser}/leave`,
+              label: t("leave.leave"),
+              active:
+                pathname.includes("/leave") &&
+                !pathname.includes("/leave-policy/list") &&
+                !pathname.includes("/leave-policy/add") &&
+                !pathname.includes("/leave-policy/view") &&
+                !pathname.includes("/leave-setting"),
+              icon: <LeaveIcon className="size-5" />,
               submenus: [],
+            },
+          ],
+        },
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: "",
+              label: t("task.task"),
+              active: pathname.includes("/task-detail") || pathname.includes("/guard-task") || pathname.includes("/task"),
+              icon: <TaskIcon className="size-5" />,
+              submenus: [
+                {
+                  href: `/${lng}/${webUser}/guard-task`,
+                  label: t("task.site_task") || "Site Task",
+                  active: pathname.includes("/guard-task"),
+                },
+                {
+                  href: `/${lng}/${webUser}/task?userType=5`,
+                  label: t("task.employee_task") || "Employee Task",
+                  active: (pathname.includes("/task") && searchParams?.get("userType") === "5") || pathname.includes("/task-details"),
+                },
+              ],
             },
           ],
         },

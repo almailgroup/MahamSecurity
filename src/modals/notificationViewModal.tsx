@@ -584,8 +584,6 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
             return t("notification.leave_status_update_details");
          case NotificationType.LEAVE_PENDING_REMINDER:
             return t("notification.leave_pending_reminder_details");
-         case NotificationType.LEAVE_CANCELLED:
-            return t("notification.leave_cancelled_details");
          case NotificationType.SCHEDULING_CREATED:
             return t("notification.scheduling_created_details");
          case NotificationType.COMPLAIN:
@@ -635,6 +633,8 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
             return t("notification.profile_update_rejected_details");
          case NotificationType.PROFILE_UPDATE_ESCALATED:
             return t("notification.profile_update_escalated_details");
+         case NotificationType.TASK_REMINDER:
+            return t("notification.task_reminder_details");
          default:
             return t("notification.details");
       }
@@ -660,7 +660,6 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
             return renderLeaveAppliedContent();
          case NotificationType.APPROVE_LEAVE:
          case NotificationType.REJECT_LEAVE:
-         case NotificationType.LEAVE_CANCELLED:
             return renderLeaveStatusUpdateContent();
          case NotificationType.SCHEDULING_CREATED:
             return renderSchedulingCreatedContent();
@@ -699,6 +698,7 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
          case NotificationType.PROFILE_UPDATE_APPROVED:
          case NotificationType.PROFILE_UPDATE_REJECTED:
          case NotificationType.PROFILE_UPDATE_ESCALATED:
+         case NotificationType.TASK_REMINDER:
             return renderProfileUpdateContent();
 
          default:
