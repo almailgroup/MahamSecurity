@@ -989,6 +989,32 @@ export const getTask = async (req: Request, res: Response) => {
       { $unwind: { path: "$guardInfo", preserveNullAndEmptyArrays: true } },
       {
         $lookup: {
+          from: "schedulings",
+          let: { scheduleId: "$scheduleId" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $eq: ["$_id", "$$scheduleId"]
+                }
+              }
+            },
+            {
+              $lookup: {
+                from: "users",
+                localField: "siteId",
+                foreignField: "_id",
+                as: "siteInfo"
+              }
+            },
+            { $unwind: { path: "$siteInfo", preserveNullAndEmptyArrays: true } },
+          ],
+          as: "scheduleObj"
+        }
+      },
+      { $unwind: { path: "$scheduleObj", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
           from: "users",
           localField: "createdBy",
           foreignField: "_id",
@@ -1053,6 +1079,7 @@ export const getTask = async (req: Request, res: Response) => {
               companyId: "$guardInfo.companyId",
             },
           },
+          scheduleObj: { $first: "$scheduleObj" },
           taskDocuments: { $first: "$taskDocuments" },
           createdBy: {
             $first: {
@@ -1086,6 +1113,7 @@ export const getTask = async (req: Request, res: Response) => {
                 createdAt: 1,
                 guard: 1,
                 createdBy: 1,
+                scheduleObj: 1,
                 taskDocument: {
                   $map: {
                     input: "$taskDocuments",
@@ -1108,7 +1136,15 @@ export const getTask = async (req: Request, res: Response) => {
     ];
 
     const result = await Task.aggregate(pipeline);
-    const tasks = result[0]?.data || [];
+    const tasks = result[0]?.data?.map((t: any) => {
+      if (t.scheduleObj) {
+        const siteName = t.scheduleObj.siteInfo?.name || "Unknown Site";
+        const fromDateFormatted = moment(t.scheduleObj.fromDate).format("DD-MMM-YYYY");
+        const toDateFormatted = moment(t.scheduleObj.toDate).format("DD-MMM-YYYY");
+        t.scheduleLabel = `${siteName} | ${fromDateFormatted} to ${toDateFormatted}`;
+      }
+      return t;
+    }) || [];
     const total = result[0]?.total[0]?.count || 0;
 
     const meta = {
@@ -1142,6 +1178,7 @@ export const getTaskDetails = async (req: Request, res: Response) => {
     const guardId = req.query.guardId as string;
     const startDate = req.query.startDate as string;
     const endDate = req.query.endDate as string;
+    const isApproved = req.query.isApproved as string;
 
     if (!taskId || !mongoose.Types.ObjectId.isValid(taskId)) {
       return prepareErrorResponse(req, res, "task.Invalid_Task_Id", StatusCodes.BAD_REQUEST);
@@ -1170,6 +1207,9 @@ export const getTaskDetails = async (req: Request, res: Response) => {
     }
     if (status) {
       match.status = +status;
+    }
+    if (isApproved) {
+      match.isApproved = +isApproved;
     }
 
     const result = await ScheduledTask.aggregate([
@@ -1437,6 +1477,7 @@ export const getScheduledTask = async (req: Request, res: Response) => {
     const endDate = req.query.endDate as string;
     const status = req.query.status as string;
     const type = req.query.type as string;
+    const isApproved = req.query.isApproved as string;
 
     const companyId: any = await getCompanyId(req);
     const companyAttendanceTz = await getCompanyAttendanceTimezone(String(companyId));
@@ -1469,6 +1510,9 @@ export const getScheduledTask = async (req: Request, res: Response) => {
     }
     if (type) {
       match.type = +type;
+    }
+    if (isApproved) {
+      match.isApproved = +isApproved;
     }
     const tasks = await ScheduledTask.aggregate([
       {
@@ -1754,13 +1798,22 @@ export const updateTask = async (req: Request, res: Response) => {
         const noteStatus = req.body.status ?? type;
 
         if (noteStatus === TaskStatus.IN_PROGRESS) {
-          const hasInProgressNote = task.notes.some((n: any) => n.type === TaskStatus.IN_PROGRESS);
-          if (hasInProgressNote) {
-            return prepareErrorResponse(req, res, "task.in_progress_note_already_exists", StatusCodes.BAD_REQUEST);
+          const existingNoteIndex = task.notes.findIndex((n: any) => n.type === TaskStatus.IN_PROGRESS);
+          if (existingNoteIndex !== -1) {
+            task.notes[existingNoteIndex].text = note;
+            task.notes[existingNoteIndex].addedAt = new Date();
+            task.markModified('notes');
+          } else {
+            task.notes.push({ text: note, addedAt: new Date(), type: noteStatus });
           }
+        } else {
+          task.notes.push({ text: note, addedAt: new Date(), type: noteStatus });
         }
+      }
 
-        task.notes.push({ text: note, addedAt: new Date(), type: noteStatus });
+      // Also support direct images array if sent (set this first so new uploads can be appended)
+      if (req.body.images && Array.isArray(req.body.images)) {
+        task.images = req.body.images;
       }
 
       if (Array.isArray(scheduleremoveDocument) && scheduleremoveDocument.length > 0) {
@@ -1786,11 +1839,6 @@ export const updateTask = async (req: Request, res: Response) => {
         // Append new images URLs
         const newUrls = scheduleDocument.map(doc => doc.path).filter(Boolean);
         task.images = [...(task.images || []), ...newUrls];
-      }
-
-      // Also support direct images array if sent
-      if (req.body.images && Array.isArray(req.body.images)) {
-        task.images = req.body.images;
       }
     }
 
@@ -1876,9 +1924,26 @@ export const deletetask = async (req: Request, res: Response) => {
       );
     }
 
+    // Check if any associated scheduled task is in progress or completed
+    const activeScheduledTasks = await ScheduledTask.findOne({
+      taskId: task._id,
+      isDeleted: 0,
+      status: { $in: [TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED] }
+    });
+
+    if (activeScheduledTasks) {
+      return prepareErrorResponse(req, res, "task.delete_scheduled_task_first", StatusCodes.BAD_REQUEST);
+    }
+
     // Soft delete
     task.isDeleted = 1;
     await task.save();
+
+    // Soft delete associated scheduled tasks
+    await ScheduledTask.updateMany(
+      { taskId: task._id, isDeleted: 0 },
+      { $set: { isDeleted: 1 } }
+    );
 
     return prepareSuccessResponse(StatusCodes.OK, req, res, "task.Task_deleted");
   } catch (error: any) {
@@ -1952,11 +2017,16 @@ export const approveScheduledTask = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "task.only_creator_can_approve", StatusCodes.FORBIDDEN);
     }
 
+    if (scheduledTask.isApproved !== TaskApprovedStatus.PENDING) {
+      return prepareErrorResponse(req, res, "task.task_already_approved_rejected", StatusCodes.BAD_REQUEST);
+    }
+
     if (scheduledTask.status === TaskStatus.COMPLETED) {
       scheduledTask.isApproved = isApproved;
     } else {
       return prepareErrorResponse(req, res, "task.not_completed_cannot_approve", StatusCodes.BAD_REQUEST);
     }
+    
 
     await scheduledTask.save();
 

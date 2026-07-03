@@ -1353,14 +1353,15 @@
     "days_of_week_required": "أيام الأسبوع مطلوبة للمهام الأسبوعية.",
     "invalid_days_of_week": "تم تقديم أيام غير صالحة من الأسبوع.",
     "not_completed_cannot_approve": "لا يمكن الموافقة على المهام الجارية أو المعلقة.",
-    "delete_scheduled_task_first": "يرجى حذف المهمة المجدولة أولاً ، ثم تحديث تاريخ المهمة.",
+    "delete_scheduled_task_first": "يرجى حذف المهمة المجدولة أولاً.",
     "description_max_length": "يجب ألا يتجاوز الوصف 1000 حرف.",
     "guard_shift_has_started": "لقد بدأ تغيير الحراسة، لذا لا يمكنك تعيين مهمة لهذا اليوم.",
     "guard_shift_has_ended": "انتهت وردية الحارس، لذا لا يمكنك تعيين مهمة لمرة واحدة لهذا اليوم.",
     "Cannot_revert_to_pending": "لا يمكن إرجاع المهمة إلى قيد الانتظار بمجرد بدء تقدمها",
     "in_progress_note_already_exists": "تفاصيل قيد التنفيذ تمت إضافتها بالفعل.",
     "invalid_priority": "أولوية غير صالحة محددة.",
-    "Cannot_revert_from_completed": "لا يمكن إرجاع المهمة بمجرد اكتمالها"
+    "Cannot_revert_from_completed": "لا يمكن التراجع عن المهمة بمجرد اكتمالها",
+    "task_already_approved_rejected": "تمت الموافقة على المهمة أو رفضها بالفعل."
   },
   "permission": {
     "permissionName_required": "اسم الصلاحية مطلوب",

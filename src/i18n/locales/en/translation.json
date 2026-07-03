@@ -182,7 +182,7 @@
     "creds_not_verified": "First verify your old Credentials",
     "title_required": "Title is required.",
     "title_string": "Title must be a string.",
-    "title_min": "Title must be at least 2 characters long",
+    "title_min": "Title must be at least 5 characters long",
     "title_max": "Title must not exceed 100 characters",
     "title_invalid_chars": "Title Special characters are not allowed.",
     "user_id_invalid": "Invalid user id.",
@@ -1339,7 +1339,7 @@
     "Task_already_exists_for_guard_in_same_timeframe": "A task already exists for this employee in the same timeframe.",
     "Guard_schedule_required": "Please add a schedule for this employee before assigning the task.",
     "description_required": "Description is required.",
-    "description_min_length": "Description must be at least 2 characters long.",
+    "description_min_length": "Description must be at least 10 characters long.",
     "No_active_schedule": "No active schedule available for the selected employee.",
     "Task_dates_must_be_within_schedule": "Task dates must be within the selected schedule period.",
     "Task_cannot_span_multiple_schedules": "Task cannot span across multiple schedules.",
@@ -1356,12 +1356,13 @@
     "days_of_week_required": "Days of the week are required for weekly tasks.",
     "invalid_days_of_week": "Invalid days of the week provided.",
     "not_completed_cannot_approve": "In-progress or pending tasks cannot be approved.",
-    "delete_scheduled_task_first": "Please delete the scheduled task first, then update the task date.",
+    "delete_scheduled_task_first": "Please delete the scheduled task first.",
     "description_max_length": "Description must not exceed 1000 characters.",
     "Cannot_revert_to_pending": "Cannot revert task to pending once in progress",
     "in_progress_note_already_exists": "In progress details are already added.",
     "invalid_priority": "Invalid priority selected.",
-    "Cannot_revert_from_completed": "Cannot revert task once it is completed"
+    "Cannot_revert_from_completed": "Cannot revert task once it is completed",
+    "task_already_approved_rejected": "Task is already approved or rejected."
   },
   "permission": {
     "permissionName_required": "Permission name is required!",
