@@ -192,6 +192,11 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
 
     // update status
     const handleChangeStatus = async (data: SchedulingPayload) => {
+        if (data.isCancel === 2) {
+            Swal.fire(t("common.error"), t("scheduling.Cannot_reactivate_cancelled_scheduling"), "error");
+            return;
+        }
+
         const action = data.isCancel === 1 ? t("common.cancell") : t("common.active");
         const status = data.isCancel === 1 ? t("common.cancelled") : t("common.activated");
 

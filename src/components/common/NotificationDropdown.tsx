@@ -154,12 +154,12 @@ const NotificationDropdown = ({ t, lng, webUser }: { t: TranslationFunction; web
                           >
                             <Avatar className="w-8 h-8">
                               <AvatarImage
-                                src={`${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${notification.sender.profileImage}`}
-                                alt={`${notification.sender.name}`}
+                                src={`${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${notification.sender?.profileImage}`}
+                                alt={`${notification.sender?.name || ""}`}
                               />
                               <AvatarFallback className="bg-card border border-primary/20">
-                                {notification.sender.name?.charAt(0).toUpperCase()}
-                                {notification.sender.name?.charAt(1).toUpperCase()}
+                                {notification.sender?.name?.charAt(0).toUpperCase() || "?"}
+                                {notification.sender?.name?.charAt(1).toUpperCase() || ""}
                               </AvatarFallback>
                             </Avatar>
                             <div className="overflow-hidden flex-1">

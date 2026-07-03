@@ -71,6 +71,8 @@ export interface ListParams {
     companyStatus?: string;
     siteId?: string;
     search?: string;
+    startDate?: string;
+    endDate?: string;
 }
 
 export async function getProfileUpdateRequestsApi(params: ListParams) {

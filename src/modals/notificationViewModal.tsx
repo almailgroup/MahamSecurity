@@ -633,6 +633,8 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
             return t("notification.profile_update_rejected_details");
          case NotificationType.PROFILE_UPDATE_ESCALATED:
             return t("notification.profile_update_escalated_details");
+         case NotificationType.TASK_REMINDER:
+            return t("notification.task_reminder_details");
          default:
             return t("notification.details");
       }
@@ -696,6 +698,7 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
          case NotificationType.PROFILE_UPDATE_APPROVED:
          case NotificationType.PROFILE_UPDATE_REJECTED:
          case NotificationType.PROFILE_UPDATE_ESCALATED:
+         case NotificationType.TASK_REMINDER:
             return renderProfileUpdateContent();
 
          default:

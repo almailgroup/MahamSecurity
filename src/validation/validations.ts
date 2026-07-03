@@ -5,6 +5,7 @@ import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { getGuardConditionalExpiryErrors } from "@/lib/guardExpiryValidation";
 import { getGuardPasswordValidationError } from "@/lib/guardPasswordValidation";
 import { PENALTY_AMOUNT_MAX } from "@/helpers/penaltyAmountInputHelper";
+import { UserType, TaskPriority, TaskType } from "@/actions/clientCommon";
 
 const parseLocalYYYYMMDD = (dateString: string | undefined): Date | undefined => {
    if (!dateString) return undefined;
@@ -2263,10 +2264,29 @@ export const applyLeaveValidationSchema = (t: any) =>
 export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>
    z
       .object({
-         guardId: z
-            .string()
-            .trim()
-            .min(1, { message: t("task.guard_required") }),
+         userType: z
+            .preprocess(
+               (val) => (val === undefined || val === null ? UserType.GUARD : Number(val)),
+               z.nativeEnum(UserType)
+            )
+            .optional(),
+         guardId: z.string().trim().optional(),
+         siteId: z.string().trim().optional(),
+         scheduleId: z.string().trim().optional(),
+         priority: z
+            .preprocess(
+               (val) => (val === undefined || val === null ? TaskPriority.MEDIUM : Number(val)),
+               z.nativeEnum(TaskPriority)
+            )
+            .optional()
+            .default(2),
+         daysOfWeek: z
+            .array(z.number().int().min(0).max(6))
+            .max(7)
+            .refine((arr) => arr.length === new Set(arr).size, {
+               message: "daysOfWeek must contain unique integers between 0 and 6 only",
+            })
+            .optional(),
          // guardId: z
          //   .string({
          //     required_error: t("task.guard_required"),
@@ -2276,15 +2296,14 @@ export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>
          //     message: t("task.guard_invalid"),
          //   }),
 
-         title: z.preprocess(
-            (val) => (val === "" ? undefined : val),
-            z
-               .string({
-                  required_error: t("task.title_required"),
-               })
-               .min(2, { message: t("task.title_min") })
-               .max(55, { message: t("task.title_max") })
-         ),
+         title: z
+            .string({
+               required_error: t("task.title_required"),
+            })
+            .trim()
+            .min(1, { message: t("task.title_required") })
+            .max(100, { message: t("task.title_max") })
+            .refine(val => val.length === 0 || val.length >= 2, { message: t("task.title_min") }),
          startDate: z.string().min(1, t("task.start_date_required")),
          // .refine((dateString) => {
          //   if (!dateString) return true;
@@ -2296,24 +2315,24 @@ export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>
          //   message: t("task.start_date_cannot_be_past"),
          // }),
 
-         endDate: z
-            .string()
-            .min(1, t("task.end_date_required"))
-            .refine(
-               (dateString) => {
-                  if (!dateString) return true;
-                  const date = parseLocalYYYYMMDD(dateString);
-                  if (!date) return false;
-                  const today = getTodayInTimezone(companyTimezone);
-                  console.log("Validating endDate:", { date, today });
-                  return date >= today;
-               },
-               {
-                  message: t("task.end_date_cannot_be_past"),
-               }
-            ),
-         // type: z.number().optional(),
-         // type: z.string().nonempty("Type is required"),
+         endDate: z.preprocess(preprocessEmptyValue, z.string().optional()),
+         // .refine(
+         //    (dateString) => {
+         //       if (!dateString) return true;
+         //       const date = parseLocalYYYYMMDD(dateString);
+         //       if (!date) return false;
+         //       const today = getTodayInTimezone(companyTimezone);
+         //       console.log("Validating endDate:", { date, today });
+         //       return date >= today;
+         //    },
+         //    {
+         //       message: t("task.end_date_cannot_be_past"),
+         //    }
+         // ),
+         type: z.preprocess(
+            (val) => (val === undefined || val === null ? TaskType.WEEKLY : Number(val)),
+            z.nativeEnum(TaskType)
+         ).optional(),
 
          // description: z.string().optional(),
          description: z
@@ -2321,7 +2340,9 @@ export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>
                required_error: t("task.description_required"),
             })
             .trim()
-            .min(1, t("task.description_required")),
+            .min(1, { message: t("task.description_required") })
+            .max(1000, { message: t("task.description_max") })
+            .refine(val => val.length === 0 || val.length >= 2, { message: t("task.description_min") }),
 
          // taskDocument: z.array(z.any()).optional(),
          //   taskDocument: z.array(
@@ -2411,17 +2432,85 @@ export const taskAddValidationSchema = (t: any, companyTimezone?: string) =>
       })
       .refine(
          (data) => {
+            if (data.type === 1 || data.type === 2) {
+               return !!data.endDate && data.endDate.trim().length > 0;
+            }
+            return true;
+         },
+         {
+            message: t("task.end_date_required"),
+            path: ["endDate"],
+         }
+      )
+      .refine(
+         (data) => {
             if (!data.startDate?.trim() || !data.endDate?.trim()) return true;
-            const start = new Date(data.startDate);
-            const end = new Date(data.endDate);
+            const start = new Date(data.startDate as string);
+            const end = new Date(data.endDate as string);
             if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return true;
             start.setHours(0, 0, 0, 0);
             end.setHours(0, 0, 0, 0);
+
+            if (data.type === 3) {
+               return true; // ONE_TIME tasks automatically sync endDate to startDate on backend
+            }
+
+            if (data.type === 1 || data.type === 2) {
+               return end.getTime() > start.getTime();
+            }
             return end.getTime() >= start.getTime();
          },
          {
             message: t("task.end_date_must_be_after_start_date"),
             path: ["endDate"],
+         }
+      )
+      .refine(
+         (data) => {
+            if (data.userType === 8) {
+               return !!data.siteId && data.siteId.trim().length > 0;
+            }
+            return true;
+         },
+         {
+            message: t("task.site_required"),
+            path: ["siteId"],
+         }
+      )
+      .refine(
+         (data) => {
+            if (data.userType === 5) {
+               return !!data.guardId && data.guardId.trim().length > 0;
+            }
+            return true;
+         },
+         {
+            message: t("task.guard_required"),
+            path: ["guardId"],
+         }
+      )
+      .refine(
+         (data) => {
+            if (data.userType === 5 && data.type !== 3) {
+               return !!data.scheduleId && data.scheduleId.trim().length > 0;
+            }
+            return true;
+         },
+         {
+            message: t("task.schedule_required"),
+            path: ["scheduleId"],
+         }
+      )
+      .refine(
+         (data) => {
+            if (data.type === 2) {
+               return !!data.daysOfWeek && data.daysOfWeek.length > 0;
+            }
+            return true;
+         },
+         {
+            message: t("task.days_of_week_required"),
+            path: ["daysOfWeek"],
          }
       );
 

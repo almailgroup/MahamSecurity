@@ -1,5 +1,6 @@
 "use client";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Edit, Trash2, Plus, EyeIcon, FileText } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
@@ -17,12 +18,15 @@ import {
     TableTruncatedCell,
 } from "@/components/common/tables/TableTruncatedCell";
 import moment from "moment";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
-import { UserType } from "@/actions/clientCommon";
+import { UserType, TaskPriority, TaskType, TaskActiveStatus, TaskApprovedStatus } from "@/actions/clientCommon";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { Badge } from "@/components/ui/badge";
+import { convertToArabicNumerals, convertToEnglishNumerals } from "@/utils/numeralUtils";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import DatePickerRange from "@/components/ui/DatePicker";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 
 type task = {
@@ -35,6 +39,12 @@ type task = {
     guard?: {
         name: string;
     };
+    priority?: number;
+    status: number;
+    createdBy?: {
+        name: string;
+    };
+    userType?: number;
 };
 
 const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
@@ -50,11 +60,21 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const [imagePreviewLink, setImagePreviewLink] = useState<string | undefined>("");
     const [statusFilter, setStatusFilter] = useState<string>("all");
     const [isInstructionModalOpen, setIsInstructionModalOpen] = useState(false);
+    const [filterUserType, setFilterUserType] = useState<string>("");
+    const [filterStatus, setFilterStatus] = useState<string>("");
+    const [filterCreatedBy, setFilterCreatedBy] = useState<string>("");
+    const [filterType, setFilterType] = useState<string>("");
+    const [filterPendingApproval, setFilterPendingApproval] = useState<string>("");
+    const [startDate, setStartDate] = useState<Date | null>(null);
+    const [endDate, setEndDate] = useState<Date | null>(null);
     const router = useRouter();
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
     const companyTimezone = adminData?.attendanceTimezone ?? "";
+
+    const searchParams = useSearchParams();
+    const userType = searchParams?.get("userType") || "";
 
     const {
         data: taskData,
@@ -63,8 +83,8 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
         refetch,
     } = useQuery(
         useMemo(
-            () => ["task-list", searchText, currentPage, limit, statusFilter],
-            [searchText, currentPage, limit, statusFilter]
+            () => ["task-list", searchText, currentPage, limit, statusFilter, userType, filterUserType, filterStatus, filterType, filterPendingApproval, startDate, endDate, filterCreatedBy],
+            [searchText, currentPage, limit, statusFilter, userType, filterUserType, filterStatus, filterType, filterPendingApproval, startDate, endDate, filterCreatedBy]
         ),
         async () => {
             const params = {
@@ -72,6 +92,13 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 page: currentPage,
                 limit,
                 isActive: statusFilter,
+                userType: filterUserType || userType || undefined,
+                type: filterType || undefined,
+                pendingApproval: filterPendingApproval || undefined,
+                status: filterStatus || undefined,
+                createdBy: filterCreatedBy || undefined,
+                startDate: startDate ? convertToEnglishNumerals(startDate.toString(), lng) : undefined,
+                endDate: endDate ? convertToEnglishNumerals(endDate.toString(), lng) : undefined,
             };
             const response = await getTaskList(params);
             setTotal(response.meta.total);
@@ -195,7 +222,7 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                     if (response.status == 2) {
                         Swal.fire(t("common.error"), `${response.error.error}` || t("common.failedToDelete"), "error");
                     } else {
-                        Swal.fire("Success", `${data.title} Task deleted successfully`, "success");
+                        Swal.fire(t("common.success"), `${data.title} ${t("task.deleteSuccess") || "Task deleted successfully"}`, "success");
                         return true;
                     }
                 } catch (error: any) {
@@ -238,7 +265,7 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                             className="text-sm"
                         />
 
-                        {guardStatus !== 1 && guardStatus !== undefined && (
+                        {guardStatus !== TaskActiveStatus.ACTIVE && guardStatus !== undefined && (
                             <Badge variant="lightDanger" className="text-xs px-1.5 py-0.5">
                                 {t("common.inactived")}
                             </Badge>
@@ -248,11 +275,19 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
             },
         },
         {
+            accessorKey: "userType",
+            header: t("task.assignee_type") || "Assignee Type",
+            cell: ({ row }) => {
+                const userType = Number(row.original.userType);
+                return <div>{userType === UserType.SITES ? t("task.site") : t("task.guard")}</div>;
+            }
+        },
+        {
             accessorKey: "type",
             header: t("task.type"),
             cell: ({ row }) => {
-                const type = row.original.type;
-                const typeLabel = type === 1 ? "Daily" : type === 2 ? "Weekly" : "Unknown";
+                const type = Number(row.original.type);
+                const typeLabel = type === TaskType.DAILY ? t("task.daily") : type === TaskType.WEEKLY ? t("task.weekly") : type === TaskType.ONE_TIME ? t("task.one_time") : "Unknown";
                 return <div>{typeLabel}</div>;
             },
         },
@@ -260,6 +295,22 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
             accessorKey: "title",
             header: t("task.title"),
             cell: ({ row }) => <TableTruncatedCell value={row.original.title} />,
+        },
+        {
+            accessorKey: "priority",
+            header: t("task.priority"),
+            cell: ({ row }) => {
+                const data: any = row.original;
+                const priority = data.priority;
+                const getPriorityBadge = (p: any) => {
+                    const num = Number(p);
+                    if (num === TaskPriority.LOW) return <Badge variant="lightSuccess">{t("task.low")}</Badge>;
+                    if (num === TaskPriority.HIGH) return <Badge variant="lightOrange">{t("task.high")}</Badge>;
+                    if (num === TaskPriority.URGENT) return <Badge variant="lightDanger">{t("task.urgent")}</Badge>;
+                    return <Badge variant="lightWarning">{t("task.medium")}</Badge>;
+                };
+                return <div>{getPriorityBadge(priority)}</div>;
+            },
         },
         {
             accessorKey: "startDate",
@@ -272,6 +323,34 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
         {
             accessorKey: "endDate",
             header: t("task.end_date"),
+            cell: ({ getValue }) => {
+                const value = getValue() as string | undefined;
+                return formatDateInTimezone(value, companyTimezone);
+            },
+        },
+        {
+            accessorKey: "status",
+            header: t("common.status"),
+            cell: ({ row }) => {
+                const status = row.original.status;
+                return (
+                    <Badge variant={status === TaskActiveStatus.ACTIVE ? "lightSuccess" : "lightDanger"}>
+                        {status === TaskActiveStatus.ACTIVE ? t("common.actived") : t("common.inactived")}
+                    </Badge>
+                );
+            },
+        },
+        {
+            accessorKey: "createdBy.name",
+            header: t("task.created_by") || "Created By",
+            cell: ({ row }) => {
+                const data: any = row.original;
+                return <div>{data.createdBy?.name || "-"}</div>;
+            },
+        },
+        {
+            accessorKey: "createdAt",
+            header: t("task.created_at") || "Created At",
             cell: ({ getValue }) => {
                 const value = getValue() as string | undefined;
                 return formatDateInTimezone(value, companyTimezone);
@@ -297,12 +376,12 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                     <p>{t("task.view")}</p>
                                 </TooltipContent>
                             </Tooltip>
-                            {guardStatus == 1 &&
-                                ([UserType.COMPANY].includes(adminData.userType) ||
+                            {row.original.status === TaskActiveStatus.ACTIVE && guardStatus === TaskActiveStatus.ACTIVE &&
+                                ([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
                                     ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                         permissions.includes("task_main_update"))) && (
                                     <>
-                                        {moment.utc(row.original.endDate).local().isSameOrAfter(moment(), "day") && (
+                                        {moment(row.original.endDate).tz(companyTimezone || moment.tz.guess()).isSameOrAfter(moment.tz(companyTimezone || moment.tz.guess()).startOf("day")) && (
                                             <Tooltip>
                                                 <TooltipTrigger asChild>
                                                     <Button
@@ -320,12 +399,12 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                         )}
                                     </>
                                 )}
-                            {([UserType.COMPANY].includes(adminData.userType) ||
+                            {([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
                                 ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                     permissions.includes("task_main_delete"))) && (
                                     <>
                                         {/* {moment.utc(row.original.startDate).local().isAfter(moment(), "day") && ( */}
-                                            {moment.utc(row.original.startDate).local().isSameOrAfter(moment(), "day") && (
+                                        {moment(row.original.startDate).tz(companyTimezone || moment.tz.guess()).isSameOrAfter(moment.tz(companyTimezone || moment.tz.guess()).startOf("day")) && (
                                             <Tooltip>
                                                 <TooltipTrigger asChild>
                                                     <Button
@@ -343,7 +422,7 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                         )}
                                     </>
                                 )}
-                            {([UserType.COMPANY].includes(adminData.userType) ||
+                            {([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
                                 ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                     permissions.includes("task_scheduled_list"))) && (
                                     <Tooltip>
@@ -388,29 +467,101 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 showPagination={true}
                 isLoading={isFetching}
                 loadingComponent={<Loading />}
-                // headerFilters={
-                //     < Select
-                //         value={statusFilter}
-                //         onValueChange={(value) => {
-                //             setStatusFilter(value.trim());
-                //             setCurrentPage(1);
-                //         }}
-                //     >
-                //         <SelectTrigger className="input-class text-muted w-[150px]">
-                //             <SelectValue placeholder="Select Status" />
-                //         </SelectTrigger>
-                //         <SelectContent>
-                //             <SelectGroup>
-                //                 <SelectItem value=" ">All</SelectItem>
-                //                 <SelectItem value="1">Active</SelectItem>
-                //                 <SelectItem value="2">Inactive</SelectItem>
-                //             </SelectGroup>
-                //         </SelectContent>
-                //     </Select>
-                // }
+                headerFilters={
+                    <>
+                        {adminData?.userType !== UserType.SITES && (
+                            <Select
+                                value={filterUserType}
+                                onValueChange={(value) => {
+                                    setFilterUserType(value === "all" ? "" : value.trim());
+                                    setCurrentPage(1);
+                                }}
+                            >
+                                <SelectTrigger className="input-class text-muted w-[160px]">
+                                    <SelectValue placeholder={t("task.select_task_for")} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        <SelectItem value="all">{t("common.all")}</SelectItem>
+                                        <SelectItem value={String(UserType.SITES)}>{t("task.site_task")}</SelectItem>
+                                        <SelectItem value={String(UserType.GUARD)}>{t("task.employee_task")}</SelectItem>
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                        )}
+
+                        <Select
+                            value={filterStatus}
+                            onValueChange={(value) => {
+                                setFilterStatus(value === "all" ? "" : value.trim());
+                                setCurrentPage(1);
+                            }}
+                        >
+                            <SelectTrigger className="input-class text-muted w-[160px]">
+                                <SelectValue placeholder={t("common.select_status")} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectItem value="all">{t("common.all")}</SelectItem>
+                                    <SelectItem value={String(TaskActiveStatus.ACTIVE)}>{t("common.actived")}</SelectItem>
+                                    <SelectItem value={String(TaskActiveStatus.INACTIVE)}>{t("common.inactived")}</SelectItem>
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+
+                        <Select
+                            value={filterType}
+                            onValueChange={(value) => {
+                                setFilterType(value === "all" ? "" : value.trim());
+                                setCurrentPage(1);
+                            }}
+                        >
+                            <SelectTrigger className="input-class text-muted w-[160px]">
+                                <SelectValue placeholder={t("task.select_type")} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectItem value="all">{t("common.all")}</SelectItem>
+                                    <SelectItem value={String(TaskType.ONE_TIME)}>{t("task.one_time")}</SelectItem>
+                                    <SelectItem value={String(TaskType.DAILY)}>{t("task.daily")}</SelectItem>
+                                    <SelectItem value={String(TaskType.WEEKLY)}>{t("task.weekly")}</SelectItem>
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+
+                        <Select
+                            value={filterPendingApproval}
+                            onValueChange={(value) => {
+                                setFilterPendingApproval(value === "all" ? "" : value.trim());
+                                setCurrentPage(1);
+                            }}
+                        >
+                            <SelectTrigger className="input-class text-muted w-[200px]">
+                                <SelectValue placeholder={t("task.select_approval_status")} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectItem value="all">{t("common.all")}</SelectItem>
+                                    <SelectItem value={String(TaskApprovedStatus.PENDING)}>{t("task.pending_approvals_only")}</SelectItem>
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+
+                        <div>
+                            <DatePickerRange
+                                noMaxDate={true}
+                                startDate={startDate}
+                                endDate={endDate}
+                                setStartDate={setStartDate}
+                                setEndDate={setEndDate}
+                                timezone={companyTimezone}
+                            />
+                        </div>
+                    </>
+                }
                 headerActions={
                     <>
-                        {([UserType.COMPANY].includes(adminData.userType) ||
+                        {([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
                             ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("task_main_add"))) && (
                                 <Button type="button" onClick={() => setTaskModal(true)}>
                                     <Plus className="mr-2 h-4 w-4" />
@@ -437,3 +588,4 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
 };
 
 export default TaskList;
+
