@@ -9,9 +9,12 @@ import { TaskStatus } from "../utils/enum";
 import { User } from "../models/userModel";
 import { Company } from "../models/companyModel";
 import { sendNotification } from "../controllers/notification/notificationController";
-import { findSupervisorsByCompany } from "../utils/helper/userHelper";
+import { findSupervisorsByCompany, getCompanyAttendanceTimezone } from "../utils/helper/userHelper";
 import { isPermission } from "../middlewares/userPermission";
 import { acquireLock, releaseLock } from "../utils/redisLock";
+import { HolidaySetting } from "../models/holidaySettingModel";
+import { findApprovedLeaveForGuardDate } from "../utils/helper/dailyAttendanceHelper";
+import { isGuardUserWeekoffOnDate } from "../utils/helper/weekoffPlanHelper";
 
 const TASK_SCHEDULER_CRON_LOCK_KEY = "lock:task-scheduler:cron";
 const TASK_SCHEDULER_CRON_LOCK_TTL_MS = 5 * 60 * 1000; // 5 minutes
@@ -33,6 +36,28 @@ async function scheduledTaskExists(
   return !!existingTask;
 }
 
+export async function isGuardUnavailableForTaskOnDate(
+  guardUserId: mongoose.Types.ObjectId,
+  companyUserId: mongoose.Types.ObjectId,
+  date: Date,
+  timezone: string
+): Promise<boolean> {
+  const startOfDay = moment.tz(moment(date).valueOf(), timezone).startOf("day").toDate();
+  const endOfDay = moment.tz(moment(date).valueOf(), timezone).endOf("day").toDate();
+
+  const [holiday, leave, onWeekoff] = await Promise.all([
+    HolidaySetting.findOne({
+      user: companyUserId,
+      date: { $gte: startOfDay, $lte: endOfDay },
+      isDeleted: 0,
+    }).lean(),
+    findApprovedLeaveForGuardDate(guardUserId, startOfDay, endOfDay),
+    isGuardUserWeekoffOnDate(guardUserId, startOfDay, timezone),
+  ]);
+
+  return !!(holiday || leave || onWeekoff);
+}
+
 // Function to create a new scheduled task
 export async function createScheduledTask(task: any, startDate: Date, endDate: Date) {
   const isSiteTask = task.userType === UserType.SITES;
@@ -43,6 +68,23 @@ export async function createScheduledTask(task: any, startDate: Date, endDate: D
   if (!guard) {
     console.log(`Assignee ${assigneeId} is inactive, deleted, or not found. Skipping ScheduledTask creation.`);
     return null;
+  }
+
+  if (!isSiteTask && guard.companyId) {
+    const timezone = await getCompanyAttendanceTimezone(guard.companyId);
+    const unavailable = await isGuardUnavailableForTaskOnDate(
+      assigneeId,
+      new mongoose.Types.ObjectId(String(guard.companyId)),
+      startDate,
+      timezone
+    );
+    if (unavailable) {
+      const localDate = moment.tz(moment(startDate).valueOf(), timezone).format("YYYY-MM-DD");
+      console.log(
+        `Guard ${assigneeId} has leave, week-off, or holiday on ${localDate}. Skipping ScheduledTask creation for task ${task._id}.`
+      );
+      return null;
+    }
   }
 
   const newScheduledTask = new ScheduledTask({
