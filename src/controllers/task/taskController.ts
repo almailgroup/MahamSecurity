@@ -30,7 +30,7 @@ import { ScheduledTask } from "../../models/scheduledTaskModel";
 import { Scheduling } from "../../models/schedulingModel";
 import { UserPayload } from "../../utils/interface/user";
 import { sendNotification } from "../notification/notificationController";
-import { createScheduledTask } from "../../cronjobs/taskScheduler";
+import { createScheduledTask, isGuardUnavailableForTaskOnDate } from "../../cronjobs/taskScheduler";
 import { checkUserPermission, isPermission } from "../../middlewares/userPermission";
 
 // Helper function to schedule immediate task if needed
@@ -286,6 +286,63 @@ const guardHasActiveSchedule = async (
     toDate: { $gte: rangeEnd },
   });
   return !!schedule;
+};
+
+const validateGuardAvailableForTaskAssignment = async (params: {
+  guardId: string;
+  companyId: mongoose.Types.ObjectId;
+  timezone: string;
+  type: TaskType;
+  rangeStart: Date;
+  rangeEnd: Date;
+  daysOfWeek?: number[];
+}): Promise<boolean> => {
+  const { guardId, companyId, timezone, type, rangeStart, rangeEnd, daysOfWeek } = params;
+  const guardObjectId = new mongoose.Types.ObjectId(guardId);
+  const datesToCheck: Date[] = [];
+
+  if (type === TaskType.ONE_TIME) {
+    datesToCheck.push(rangeStart);
+  } else {
+    const today = moment.tz(timezone).startOf("day");
+    const taskStart = moment.tz(rangeStart, timezone).startOf("day");
+    const taskEnd = moment.tz(rangeEnd, timezone).endOf("day");
+    const isWithinRange =
+      today.isSameOrAfter(taskStart, "day") && today.isSameOrBefore(taskEnd, "day");
+
+    if (!isWithinRange) {
+      return true;
+    }
+
+    const currentDayOfWeek = today.day();
+    let isTodayActive = true;
+    if (type === TaskType.WEEKLY) {
+      isTodayActive = !!(daysOfWeek && daysOfWeek.includes(currentDayOfWeek));
+    } else if (type === TaskType.DAILY) {
+      isTodayActive =
+        !daysOfWeek || daysOfWeek.length === 0 || daysOfWeek.includes(currentDayOfWeek);
+    }
+
+    if (isTodayActive) {
+      datesToCheck.push(today.toDate());
+    } else {
+      return true;
+    }
+  }
+
+  for (const date of datesToCheck) {
+    const unavailable = await isGuardUnavailableForTaskOnDate(
+      guardObjectId,
+      companyId,
+      date,
+      timezone
+    );
+    if (unavailable) {
+      return false;
+    }
+  }
+
+  return true;
 };
 
 // Get Active Schedules for Guard
@@ -636,6 +693,26 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
         task.daysOfWeek = undefined;
       }
 
+      if (task.userType === UserType.GUARD && task.guardId) {
+        const isAvailable = await validateGuardAvailableForTaskAssignment({
+          guardId: task.guardId.toString(),
+          companyId: new mongoose.Types.ObjectId(String(companyId)),
+          timezone: attendanceZone,
+          type: task.type,
+          rangeStart: newStartDate,
+          rangeEnd: newEndDate,
+          daysOfWeek: task.type === TaskType.WEEKLY ? (finalDaysOfWeek ?? task.daysOfWeek) : undefined,
+        });
+        if (!isAvailable) {
+          return prepareErrorResponse(
+            req,
+            res,
+            "task.guard_unavailable_on_task_date",
+            StatusCodes.BAD_REQUEST
+          );
+        }
+      }
+
       await task.save();
 
       // Schedule immediately if needed after update
@@ -781,6 +858,25 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
         }
       }
 
+      if (assignedUserType === UserType.GUARD && guardId) {
+        const isAvailable = await validateGuardAvailableForTaskAssignment({
+          guardId: String(guardId),
+          companyId: new mongoose.Types.ObjectId(String(companyId)),
+          timezone: attendanceZone,
+          type,
+          rangeStart,
+          rangeEnd,
+          daysOfWeek: type === TaskType.WEEKLY ? finalDaysOfWeek : undefined,
+        });
+        if (!isAvailable) {
+          return prepareErrorResponse(
+            req,
+            res,
+            "task.guard_unavailable_on_task_date",
+            StatusCodes.BAD_REQUEST
+          );
+        }
+      }
 
       // Creating new task
       task = await Task.create({
