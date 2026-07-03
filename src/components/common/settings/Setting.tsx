@@ -3,7 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AccountSetting from "./AccountSetting";
 import ChangePassword from "./ChangePassword";
-import EmailSettings from "./EmailSettings";
+// import EmailSettings from "./EmailSettings";
 import CompanySetting from "./CompanySetting";
 import SiteQRSection from "@/components/common/sites/SiteQRSection";
 import { UserType } from "@/actions/clientCommon";
@@ -27,12 +27,12 @@ const Setting = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
         if ([UserType.SUB_ADMIN].includes(adminData.userType)) {
             const profileAllowed = permissions.includes("admin_profile_view");
             const passwordAllowed = permissions.includes("admin_changes_password");
-            const emailAllowed = permissions.includes("smtp_view");
+            // const emailAllowed = permissions.includes("smtp_view");
 
             const priorityTabs = [
                 { key: "account", allowed: profileAllowed },
                 { key: "password", allowed: passwordAllowed },
-                { key: "emailSetting", allowed: emailAllowed },
+                // { key: "emailSetting", allowed: emailAllowed },
             ];
 
             const current = priorityTabs.find((tab) => tab.key === activeTab);
@@ -93,7 +93,7 @@ const Setting = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                         <span className="me-2">{t("general_module.change_password")}</span>
                                     </TabsTrigger>
                                 )}
-                            {([UserType.ADMIN].includes(adminData.userType) ||
+                            {/* {([UserType.ADMIN].includes(adminData.userType) ||
                                 ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("smtp_view"))) && (
                                     <TabsTrigger
                                         className="w-full justify-center lg:justify-start px-0 sm:px-2"
@@ -101,7 +101,7 @@ const Setting = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                     >
                                         <span className="me-2">{t("general_module.email_setting")}</span>
                                     </TabsTrigger>
-                                )}
+                                )} */}
                             {([UserType.COMPANY].includes(adminData.userType) ||
                                 ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                     permissions.includes("company_setting_view"))) && (
@@ -131,9 +131,9 @@ const Setting = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                     <TabsContent value="password">
                         <ChangePassword t={t} />
                     </TabsContent>
-                    <TabsContent value="emailSetting">
+                    {/* <TabsContent value="emailSetting">
                         <EmailSettings t={t} />
-                    </TabsContent>
+                    </TabsContent> */}
                     <TabsContent value="companySetting">
                         <CompanySetting t={t} />
                     </TabsContent>

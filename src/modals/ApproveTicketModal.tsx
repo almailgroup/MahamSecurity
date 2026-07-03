@@ -8,6 +8,7 @@ import { toast } from "react-toastify";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { ModalLoader } from "@/components/common/loader2";
 import {
     approveSupportTicket,
     assignSupportTicket,
@@ -407,7 +408,10 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
                             {labelAssignToSpecificUsers} ({labelOptional})
                         </label>
                         {isFetchingUsers || roleUsersResponse === undefined ? (
-                            <Loader className="h-5 w-5 animate-spin text-muted-foreground" />
+                            <div className="flex items-center gap-2 rounded-md border border-border/50 bg-muted/30 px-3 py-2.5 text-sm text-muted-foreground">
+                                <Loader className="h-4 w-4 shrink-0 animate-spin" />
+                                <span>{t("ticket.fetching_role_users")}</span>
+                            </div>
                         ) : roleUsers.length > 0 ? (
                             <>
                                 <MultiSelect
@@ -441,7 +445,7 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
                     <div className="flex flex-col">
                         <div className="px-6 pt-5 pb-4 space-y-4">
                             {isInitialLoading ? (
-                                <Loader className="h-5 w-5 animate-spin text-muted-foreground" />
+                                <ModalLoader />
                             ) : (
                                 <>
                             {isSiteTicket && (

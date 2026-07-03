@@ -207,7 +207,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                             <p className="text-xs text-gray-500 mt-1">{t("common_setting.late_checkin_note")}</p>
                                             <ErrorMessage name="lateCheckInTime" component="span" className="text-red-600 text-sm block mt-1" />
                                         </div>
-                                        {/* Early check-in allowance — hidden for now
+                                        {/* Early check-in allowance — hidden for now */}
                                         <div>
                                             <label htmlFor="earlyCheckInTime" className="block text-md font-medium mb-2">
                                                 {t("common_setting.early_checkin_time")}
@@ -230,7 +230,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                             <p className="text-xs text-gray-500 mt-1">{t("common_setting.early_checkin_note")}</p>
                                             <ErrorMessage name="earlyCheckInTime" component="span" className="text-red-600 text-sm block mt-1" />
                                         </div>
-                                        */}
+                                       
                                         <div>
                                             <label htmlFor="earlyCheckOutTime" className="block text-md font-medium mb-2">
                                                 {t("common_setting.early_checkout_time")}

@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import type React from "react";
 import { Input } from "@/components/ui/input";
 import { type FC, useState, useMemo, useEffect, useRef } from "react";
@@ -9,7 +10,6 @@ import { useQuery, useQueryClient } from "react-query";
 import { X } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
-import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 import {
    Select,
    SelectContent,
@@ -28,6 +28,10 @@ import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
 import Image from "next/image";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone, getTimezoneCurrentDate } from "@/helpers/timezoneHelper";
+import { approveScheduledTaskApi } from "@/actions/taskAction";
+import Swal from "sweetalert2";
+import { UserType, TaskType, TaskPriority, TaskStatus, TaskApprovedStatus } from "@/actions/clientCommon";
+import { toast } from "react-toastify";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 const todayDate = new Date().toISOString().split("T")[0];
@@ -41,6 +45,7 @@ interface TaskData {
    _id: string;
    guard?: Guard;
    note: string;
+   notes?: { text: string; addedAt: string; type: number }[];
    startDate: string;
    endDate: string;
    type: number;
@@ -48,15 +53,29 @@ interface TaskData {
    scheduledTaskDocuments?: any;
    removeTaskDocument?: any;
    task?: any;
+   status?: number;
+   isApproved?: number;
+   images?: string[];
+   updatedAt?: string;
+   createdAt?: string;
+   userType?: number;
 }
 
 interface Props {
    open: boolean;
    close: () => void;
    editData: TaskData | null;
-   t: (key: string) => string;
+   t: (key: string, ...args: any[]) => string;
    viewMode?: boolean;
 }
+
+const getPriorityBadge = (priority: number | undefined, t: (key: string, ...args: any[]) => string) => {
+   const num = Number(priority);
+   if (num === TaskPriority.LOW) return <Badge variant="lightSuccess">{t("task.low")}</Badge>;
+   if (num === TaskPriority.HIGH) return <Badge variant="lightOrange">{t("task.high")}</Badge>;
+   if (num === TaskPriority.URGENT) return <Badge variant="lightDanger">{t("task.urgent")}</Badge>;
+   return <Badge variant="lightWarning">{t("task.medium")}</Badge>;
+};
 
 const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) => {
    const queryClient = useQueryClient();
@@ -109,6 +128,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
          refetchOnWindowFocus: false,
       }
    );
+   console.log({ guardData });
 
    console.log("Edit Edit", editData);
 
@@ -120,7 +140,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
          startDate: editData?.startDate ? formatDateInTimezone(editData.startDate, companyTimezone, "YYYY-MM-DD") : "",
          note: editData?.note ?? "",
          endDate: editData?.endDate ? formatDateInTimezone(editData.endDate, companyTimezone, "YYYY-MM-DD") : "",
-         type: editData?.type ? editData.type.toString() : "2",
+         type: editData?.type ? editData.type.toString() : String(TaskType.WEEKLY),
          description: editData?.task?.description ?? "",
          scheduledTaskDocuments: editData?.scheduledTaskDocuments ?? [],
          removeTaskDocument: editData?.removeTaskDocument ?? [],
@@ -182,17 +202,41 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
    useHeadlessDialogEscapeClose(imagePreviewModal, handleImageModalClose);
 
    useEffect(() => {
+      let combinedImages: any[] = [];
+
+      // Load documents
       if (editData?.scheduledTaskDocuments && editData.scheduledTaskDocuments.length > 0) {
-         const formattedImages = editData.scheduledTaskDocuments.map((doc: any) => {
+         const formattedDocs = editData.scheduledTaskDocuments.map((doc: any) => {
             const imagePath = `${BASE_URL}/${doc.fileUrl}`;
-            console.log("imagePath", imagePath);
             return {
                path: imagePath,
                name: doc.name,
                _id: doc._id,
             };
          });
-         formik.setFieldValue("scheduledTaskDocuments", formattedImages);
+         combinedImages = [...combinedImages, ...formattedDocs];
+      }
+
+      // Load direct images added by guard/site app
+      if (editData?.images && editData.images.length > 0) {
+         const existingPaths = new Set(combinedImages.map(img => img.path));
+
+         const formattedDirectImages = editData.images
+            .map((imgUrl: string, index: number) => {
+               const imagePath = `${BASE_URL}/${imgUrl}`;
+               return {
+                  path: imagePath,
+                  name: `image-${index}`,
+                  _id: `img-${index}`,
+               };
+            })
+            .filter((img: any) => !existingPaths.has(img.path));
+
+         combinedImages = [...combinedImages, ...formattedDirectImages];
+      }
+
+      if (combinedImages.length > 0) {
+         formik.setFieldValue("scheduledTaskDocuments", combinedImages);
       }
    }, [editData]);
 
@@ -254,6 +298,44 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
       formik.setFieldValue("scheduledTaskDocuments", updatedDocs);
    };
 
+   const handleApproveTask = async (isApproved: number) => {
+      const isApproving = isApproved === TaskApprovedStatus.APPROVED;
+      const confirmResult = await Swal.fire({
+         title: isApproving ? t("task.approve_confirm_title", "Approve Task?") : t("task.reject_confirm_title", "Reject Task?"),
+         text: isApproving
+            ? t("task.approve_confirm_text", "Are you sure you want to approve this task?")
+            : t("task.reject_confirm_text", "Are you sure you want to reject this task?"),
+         icon: "warning",
+         showCancelButton: true,
+         confirmButtonColor: isApproving ? "#10b981" : "#ef4444",
+         cancelButtonColor: "#6b7280",
+         confirmButtonText: isApproving ? t("common.approve", "Approve") : t("common.reject", "Reject"),
+         cancelButtonText: t("common.cancel", "Cancel"),
+      });
+
+      if (!confirmResult.isConfirmed) return;
+
+      try {
+         setBtnLoading(true);
+         const response = await approveScheduledTaskApi({
+            scheduledTaskId: editData?._id || "",
+            isApproved
+         });
+
+         if (response.status === 2) {
+            toast.error(response.error?.error || "Failed to approve/reject task");
+         } else {
+            toast.success(isApproved === TaskApprovedStatus.APPROVED ? t("task.scheduled_task_approved") : t("task.scheduled_task_rejected"));
+            queryClient.invalidateQueries("taskdetails-list");
+            close();
+         }
+      } catch (error: any) {
+         toast.error(error.message || "Failed to process task");
+      } finally {
+         setBtnLoading(false);
+      }
+   };
+
    const getModalTitle = () => {
       return t("task.view_task_detail");
    };
@@ -272,264 +354,155 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                   close();
                }
             }}>
+            <DialogContent className="max-h-[90vh] overflow-y-auto custom-scrollbar p-0" onInteractOutside={(e) => e.preventDefault()}>
+               <DialogHeader className="px-6 py-4 border-b">
+                  <DialogTitle className="flex items-center gap-3">
+                     {getModalTitle()}
+                     {isViewMode && (
+                        getPriorityBadge(editData?.task?.priority, t)
+                     )}
+                  </DialogTitle>
+               </DialogHeader>
+               <div className="dialog-body">
+                  <FormikProvider value={formik}>
+                     {isViewMode ? (
+                        <div className="space-y-6 px-6 py-4">
+                           {/* Priority removed from here, now in header */}
 
-
-            
-               <DialogContent>
-                  <DialogHeader><DialogTitle>
-                        {getModalTitle()}
-                     </DialogTitle></DialogHeader>
-                  <div className="dialog-body">
-                     <FormikProvider value={formik}>
-                        {isViewMode ? (
-                           <div className="space-y-4 px-6 py-4">
-                              {/* Guard and Type */}
-                              <div className="grid grid-cols-2 gap-4">
-                                 <div>
-                                    <label className="block text-sm font-medium mb-1 text-gray-900 dark:text-gray-100">
-                                       {t("task.guard")}
-                                    </label>
-                                    <div className="min-w-0 text-sm text-gray-600 dark:text-gray-400">
-                                       <TableTruncatedCell
-                                          value={guardData?.find((guard: any) => guard._id === values.guardId)?.name}
-                                          fallback={t("general_module.not_assigned")}
-                                       />
-                                    </div>
-                                 </div>
-                                 <div>
-                                    <label className="block text-sm font-medium mb-1 text-gray-900 dark:text-gray-100">
-                                       {t("task.type")}
-                                    </label>
-                                    <div className="text-sm text-gray-600 dark:text-gray-400">
-                                       {values.type === "1" ? t("task.daily") : t("task.weekly")}
-                                    </div>
-                                 </div>
+                           {/* Guard and Type */}
+                           <div className="grid grid-cols-2 gap-6">
+                              <div>
+                                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
+                                    {editData?.userType === UserType.SITES ? t("task.site") : t("task.guard")}
+                                 </span>
+                                 <span className="text-base font-medium text-foreground break-all">
+                                    {editData?.guard?.name || guardData?.find((guard: any) => guard._id === values.guardId)?.name ||
+                                       t("general_module.not_assigned")}
+                                 </span>
                               </div>
-                              {/* Start Date and End Date */}
-                              <div className="grid grid-cols-2 gap-4">
-                                 <div>
-                                    <label className="block text-sm font-medium mb-1 text-gray-900 dark:text-gray-100">
-                                       {t("task.startDate")}
-                                    </label>
-                                    <div className="text-sm text-gray-600 dark:text-gray-400">
-                                       {values.startDate || "-"}
-                                    </div>
-                                 </div>
-                                 <div>
-                                    <label className="block text-sm font-medium mb-1 text-gray-900 dark:text-gray-100">
-                                       {t("task.endDate")}
-                                    </label>
-                                    <div className="text-sm text-gray-600 dark:text-gray-400">
-                                       {values.endDate || "-"}
-                                    </div>
-                                 </div>
+                              <div>
+                                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
+                                    {t("task.type")}
+                                 </span>
+                                 <span className="text-base font-medium text-foreground break-all">
+                                    {values.type?.toString() === String(TaskType.DAILY) ? t("task.daily") : values.type?.toString() === String(TaskType.WEEKLY) ? t("task.weekly") : t("task.one_time")}
+                                 </span>
                               </div>
-                              {/* note */}
-                              {editData?.note && (
-                                 <div>
-                                    <label className="block text-sm font-medium mb-1">{t("task.notes")}</label>
-                                    {isViewMode ? (
-                                       <div className="text-sm text-gray-600 dark:text-gray-400">
-                                          {values.note || "-"}
-                                       </div>
-                                    ) : (
-                                       <>
-                                          <Input id="note" type="text" {...getFieldProps("note")} />
-                                          <ErrorMessage
-                                             name="title"
-                                             component="span"
-                                             className="pt-1 text-red-600 text-sm"
-                                          />
-                                       </>
-                                    )}
-                                 </div>
-                              )}
-                              {/* Images */}
-                              {formik.values.scheduledTaskDocuments &&
-                                 formik.values.scheduledTaskDocuments.length > 0 && (
-                                    <div>
-                                       <label className="block text-sm font-medium mb-1">{t("task.images")}</label>
-                                       <div className="flex flex-wrap mt-2 gap-2">
-                                          {formik.values.scheduledTaskDocuments.map((file: any, idx: any) => (
-                                             <div
-                                                key={idx}
-                                                className="relative w-24 h-24 border rounded overflow-hidden cursor-pointer hover:opacity-80 transition-opacity"
-                                                onClick={() => handleClickImage(file.path || "/placeholder.svg")}
-                                             >
-                                                <Image
-                                                   src={file.path || "/placeholder.svg"}
-                                                   alt={`preview-${idx}`}
-                                                   className="object-cover"
-                                                   fill
-                                                />
-                                             </div>
-                                          ))}
-                                       </div>
-                                    </div>
-                                 )}
                            </div>
-                        ) : (
-                           <form onSubmit={handleSubmit} className="flex flex-col"><div className="px-6 pt-5 pb-4 space-y-4">
-                                 {/* Guard and Type */}
-                                 <div className="grid grid-cols-2 gap-4">
-                                    <div>
-                                       <label className="block text-sm font-medium mb-1">{t("task.guard")}</label>
-                                       {isViewMode ? (
-                                          <div className="min-w-0 p-2 bg-gray-50 rounded-md border text-sm">
-                                             <TableTruncatedCell
-                                                value={guardData?.find((guard: any) => guard._id === values.guardId)?.name}
-                                                fallback={t("general_module.not_assigned")}
-                                             />
-                                          </div>
-                                       ) : (
-                                          <>
-                                             <Select
-                                                value={getFieldProps("guardId").value || ""}
-                                                onValueChange={(value) => setFieldValue("guardId", value)}
-                                                disabled={isFieldDisabled("guardId") || guardFetching}
-                                             >
-                                                <SelectTrigger className="input-class h-10 text-sm">
-                                                   <SelectValue placeholder={t("task.select_guard")} />
-                                                </SelectTrigger>
-                                                <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_employee") || "Search employee..."}>
-                                                   <SelectGroup>
-                                                      {(guardData || []).map((guard: any) => (
-                                                         <SelectItem key={guard._id} value={guard._id}>
-                                                            {guard.name}
-                                                         </SelectItem>
-                                                      ))}
-                                                   </SelectGroup>
-                                                </SelectContent>
-                                             </Select>
-                                             <ErrorMessage
-                                                name="guardId"
-                                                component="p"
-                                                className="text-red-600 text-sm mt-1"
-                                             />
-                                          </>
-                                       )}
-                                    </div>
-                                    <div>
-                                       <label className="block text-sm font-medium mb-1">{t("task.type")}</label>
-                                       {isViewMode ? (
-                                          <div className="p-2 bg-gray-50 rounded-md border text-sm">
-                                             {values.type === "1" ? t("task.daily") : t("task.weekly")}
-                                          </div>
-                                       ) : (
-                                          <>
-                                             <Select
-                                                value={values.type.toString()}
-                                                onValueChange={(value) => setFieldValue("type", Number(value))}
-                                             >
-                                                <SelectTrigger className="input-class text-muted h-10 text-sm">
-                                                   <SelectValue placeholder="Select Type" />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                   <SelectGroup>
-                                                      <SelectLabel>{t("task.select_type")}</SelectLabel>
-                                                      <SelectItem value="1">{t("task.daily")}</SelectItem>
-                                                      <SelectItem value="2">{t("task.weekly")}</SelectItem>
-                                                   </SelectGroup>
-                                                </SelectContent>
-                                             </Select>
-                                             <ErrorMessage
-                                                name="type"
-                                                component="span"
-                                                className="text-red-600 text-sm mt-1"
-                                             />
-                                          </>
-                                       )}
-                                    </div>
-                                 </div>
-                                 {/* Start Date and End Date */}
-                                 <div className="grid grid-cols-2 gap-4">
-                                    <div>
-                                       <label className="block text-sm font-medium mb-1">{t("task.startDate")}</label>
-                                       {isViewMode ? (
-                                          <div className="p-2 bg-gray-50 rounded-md border text-sm">
-                                             {values.startDate || "-"}
-                                          </div>
-                                       ) : (
-                                          <>
-                                             <AdvanceDatePicker
-                                                date={parseLocalYYYYMMDD(values.startDate)}
-                                                onDateChange={handleStartDateChange}
-                                                placeholder={t("date_time_picker.placeholder")}
-                                                minDate={todayInCompanyTz}
-                                                today={todayInCompanyTz}
-                                                disabled={isFieldDisabled("startDate")}
-                                             />
-                                             <ErrorMessage
-                                                name="startDate"
-                                                component="div"
-                                                className="text-red-500 text-sm mt-1"
-                                             />
-                                          </>
-                                       )}
-                                    </div>
-                                    <div>
-                                       <label className="block text-sm font-medium mb-1">{t("task.endDate")}</label>
-                                       {isViewMode ? (
-                                          <div className="p-2 bg-gray-50 rounded-md border text-sm">
-                                             {values.endDate || "-"}
-                                          </div>
-                                       ) : (
-                                          <>
-                                             <AdvanceDatePicker
-                                                date={parseLocalYYYYMMDD(values.endDate)}
-                                                onDateChange={handleEndDateChange}
-                                                placeholder={t("date_time_picker.placeholder")}
-                                                minDate={parseLocalYYYYMMDD(values.startDate) ?? todayInCompanyTz}
-                                                today={todayInCompanyTz}
-                                                disabled={isEndDateDisabled("endDate")}
-                                             />
-                                             <ErrorMessage
-                                                name="endDate"
-                                                component="div"
-                                                className="text-red-500 text-sm mt-1"
-                                             />
-                                          </>
-                                       )}
-                                    </div>
-                                 </div>
-                                 {/* note */}
-                                 {editData?.note && (
-                                    <div>
-                                       <label className="block text-sm font-medium mb-1">{t("task.notes")}</label>
-                                       {isViewMode ? (
-                                          <div className="p-2 bg-gray-50 rounded-md border text-sm min-h-[40px]">
-                                             {values.note || "-"}
-                                          </div>
-                                       ) : (
-                                          <>
-                                             <Input id="note" type="text" {...getFieldProps("note")} />
-                                             <ErrorMessage
-                                                name="title"
-                                                component="span"
-                                                className="pt-1 text-red-600 text-sm"
-                                             />
-                                          </>
-                                       )}
-                                    </div>
-                                 )}
-                                 {/* Images */}
+                           {/* Start Date and End Date */}
+                           <div className="grid grid-cols-2 gap-4">
+                              <div>
+                                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
+                                    {t("task.startDate")}
+                                 </span>
+                                 <span className="text-base font-medium text-foreground break-all">
+                                    {values.startDate || "-"}
+                                 </span>
+                              </div>
+                              <div>
+                                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
+                                    {t("task.endDate")}
+                                 </span>
+                                 <span className="text-base font-medium text-foreground break-all">
+                                    {values.endDate || "-"}
+                                 </span>
+                              </div>
+                           </div>
+                           {/* Status and Approval Status */}
+                           <div className="grid grid-cols-2 gap-4">
+                              <div>
+                                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
+                                    {t("task.status")}
+                                 </span>
+                                 <span className="text-base font-medium text-foreground break-all">
+                                    {(() => {
+                                       const s = editData?.status ?? TaskStatus.PENDING;
+                                       let label = t("task_status.pending");
+                                       let variant = "lightWarning";
+                                       if (s === TaskStatus.IN_PROGRESS) { label = t("task_status.in_progress"); variant = "lightPrimary"; }
+                                       else if (s === TaskStatus.COMPLETED) { label = t("task_status.complete"); variant = "lightSuccess"; }
+                                       else if (s === TaskStatus.CANCELED) { label = t("task_status.canceled"); variant = "lightDanger"; }
+                                       return <Badge variant={variant as any}>{label}</Badge>;
+                                    })()}
+                                 </span>
+                              </div>
+                              <div>
+                                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
+                                    {t("task.approval_status") || "Approval Status"}
+                                 </span>
+                                 <span className="text-base font-medium text-foreground break-all">
+                                    {(() => {
+                                       const a = editData?.isApproved ?? TaskApprovedStatus.PENDING;
+                                       let label = t("task.approval_pending") || "Pending";
+                                       let variant = "lightWarning";
+                                       if (a === TaskApprovedStatus.APPROVED) { label = t("task.approval_approved") || "Approved"; variant = "lightSuccess"; }
+                                       else if (a === TaskApprovedStatus.REJECTED) { label = t("task.approval_rejected") || "Rejected"; variant = "lightDanger"; }
+                                       return <Badge variant={variant as any}>{label}</Badge>;
+                                    })()}
+                                 </span>
+                              </div>
+                           </div>
+                           {/* notes history */}
+                           {(() => {
+                              const allNotes: { text: string; addedAt?: string; type: number }[] = [
+                                 ...(editData?.notes || []),
+                              ];
+                              return allNotes.length > 0 ? (
                                  <div>
-                                    {((formik.values.scheduledTaskDocuments &&
-                                       formik.values.scheduledTaskDocuments.length > 0) ||
-                                       !isViewMode) && (
-                                          <label className="block text-sm font-medium mb-1">{t("task.images")}</label>
-                                       )}
-                                    {!isViewMode && (
-                                       <input
-                                          ref={fileInputRef}
-                                          type="file"
-                                          accept="image/*"
-                                          multiple
-                                          onChange={handleFileChange}
-                                       />
-                                    )}
+                                    <label className="block text-sm font-medium mb-2">{t("task.notes")}</label>
+                                    <div className="mb-4 ml-2 mt-1">
+                                       <div className="relative space-y-6 pb-2">
+                                          {allNotes.map((n: any, idx: number) => {
+                                             let borderColor = "border-gray-400";
+                                             let title = t("task.pending");
+                                             if (n.type === TaskStatus.IN_PROGRESS) {
+                                                borderColor = "border-blue-500";
+                                                title = t("task.in_progress");
+                                             } else if (n.type === TaskStatus.COMPLETED) {
+                                                borderColor = "border-green-500";
+                                                title = t("task.completed");
+                                             }
+
+                                             return (
+                                                <div key={idx} className="relative pl-6">
+                                                   {/* Timeline connecting line */}
+                                                   {idx !== allNotes.length - 1 && (
+                                                      <span className="absolute left-[4.5px] top-4 bottom-[-24px] w-px bg-gray-200 dark:bg-gray-700" />
+                                                   )}
+                                                   {/* Timeline dot */}
+                                                   <span className={`absolute left-0 top-1.5 w-2.5 h-2.5 rounded-full border-2 bg-white dark:bg-gray-950 z-10 ${borderColor}`} />
+
+                                                   <div className="flex flex-col">
+                                                      <h4 className="text-sm font-semibold text-gray-900 dark:text-white">
+                                                         {title}
+                                                      </h4>
+
+                                                      {(n.text || n.addedAt) && (
+                                                         <div className="mt-1 flex flex-col gap-0.5">
+                                                            {n.text && <span className="text-sm text-gray-700 dark:text-gray-300">{n.text}</span>}
+                                                            {n.addedAt && (
+                                                               <span className="text-[11px] text-gray-400 dark:text-gray-500 font-medium">
+                                                                  {new Date(n.addedAt).toLocaleString()}
+                                                               </span>
+                                                            )}
+                                                         </div>
+                                                      )}
+                                                   </div>
+                                                </div>
+                                             );
+                                          })}
+                                       </div>
+                                    </div>
+                                 </div>
+                              ) : null;
+                           })()}
+                           {/* Images */}
+                           {formik.values.scheduledTaskDocuments &&
+                              formik.values.scheduledTaskDocuments.length > 0 && (
+                                 <div>
+                                    <label className="block text-sm font-medium mb-1">{t("task.images")}</label>
                                     <div className="flex flex-wrap mt-2 gap-2">
-                                       {(formik.values.scheduledTaskDocuments || []).map((file: any, idx: any) => (
+                                       {formik.values.scheduledTaskDocuments.map((file: any, idx: any) => (
                                           <div
                                              key={idx}
                                              className="relative w-24 h-24 border rounded overflow-hidden cursor-pointer hover:opacity-80 transition-opacity"
@@ -541,28 +514,227 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                                 className="object-cover"
                                                 fill
                                              />
-                                             {!isViewMode && (
-                                                <button
-                                                   type="button"
-                                                   className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 z-10"
-                                                   onClick={(e) => {
-                                                      e.stopPropagation(); // Prevent triggering the image click
-                                                      handleRemoveImage(idx);
-                                                   }}
-                                                >
-                                                   <X className="h-3 w-3" />
-                                                </button>
-                                             )}
                                           </div>
                                        ))}
                                     </div>
                                  </div>
-                              </div></form>
-                        )}
-                     </FormikProvider>
-                  </div>
-               </DialogContent>
-            </Dialog>
+                              )}
+                           <div className="flex justify-end gap-2 !mt-2">
+                              {editData?.status === TaskStatus.COMPLETED && editData?.isApproved === TaskApprovedStatus.PENDING && editData?.task?.createdBy === adminData?._id && (
+                                 <>
+                                    <Button
+                                       type="button"
+                                       variant="lightDanger"
+                                       disabled={btnLoading}
+                                       onClick={() => handleApproveTask(TaskApprovedStatus.REJECTED)}
+                                    >
+                                       {t("common.reject")}
+                                    </Button>
+                                    <Button
+                                       type="button"
+                                       variant="lightPrimary"
+                                       disabled={btnLoading}
+                                       onClick={() => handleApproveTask(TaskApprovedStatus.APPROVED)}
+                                    >
+                                       {t("common.approve")}
+                                    </Button>
+                                 </>
+                              )}
+                              <Button type="button" variant="outline" onClick={close}>
+                                 {t("common.close")}
+                              </Button>
+                           </div>
+                        </div>
+                     ) : (
+                        <form onSubmit={handleSubmit} className="flex flex-col"><div className="px-6 pt-5 pb-4 space-y-4">
+                           {/* Guard and Type */}
+                           <div className="grid grid-cols-2 gap-4">
+                              <div>
+                                 <label className="block text-sm font-medium mb-1">{t("task.guard")}</label>
+                                 <Select
+                                    value={getFieldProps("guardId").value || ""}
+                                    onValueChange={(value) => setFieldValue("guardId", value)}
+                                    disabled={isFieldDisabled("guardId") || guardFetching}
+                                 >
+                                    <SelectTrigger className="input-class h-10 text-sm">
+                                       <SelectValue placeholder={t("task.select_guard")} />
+                                    </SelectTrigger>
+                                    <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_employee") || "Search employee..."}>
+                                       <SelectGroup>
+                                          {(guardData || []).map((guard: any) => (
+                                             <SelectItem key={guard._id} value={guard._id}>
+                                                {guard.name}
+                                             </SelectItem>
+                                          ))}
+                                       </SelectGroup>
+                                    </SelectContent>
+                                 </Select>
+                                 <ErrorMessage
+                                    name="guardId"
+                                    component="p"
+                                    className="text-red-600 text-sm mt-1"
+                                 />
+                              </div>
+                              <div>
+                                 <label className="block text-sm font-medium mb-1">{t("task.type")}</label>
+                                 <Select
+                                    value={values.type.toString()}
+                                    onValueChange={(value) => setFieldValue("type", Number(value))}
+                                 >
+                                    <SelectTrigger className="input-class text-muted h-10 text-sm">
+                                       <SelectValue placeholder="Select Type" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                       <SelectGroup>
+                                          <SelectLabel>{t("task.select_type")}</SelectLabel>
+                                          <SelectItem value={String(TaskType.DAILY)}>{t("task.daily")}</SelectItem>
+                                          <SelectItem value={String(TaskType.WEEKLY)}>{t("task.weekly")}</SelectItem>
+                                       </SelectGroup>
+                                    </SelectContent>
+                                 </Select>
+                                 <ErrorMessage
+                                    name="type"
+                                    component="span"
+                                    className="text-red-600 text-sm mt-1"
+                                 />
+                              </div>
+                           </div>
+                           {/* Start Date and End Date */}
+                           <div className="grid grid-cols-2 gap-4">
+                              <div>
+                                 <label className="block text-sm font-medium mb-1">{t("task.startDate")}</label>
+                                 <AdvanceDatePicker
+                                    date={parseLocalYYYYMMDD(values.startDate)}
+                                    onDateChange={handleStartDateChange}
+                                    placeholder={t("date_time_picker.placeholder")}
+                                    minDate={todayInCompanyTz}
+                                    today={todayInCompanyTz}
+                                    disabled={isFieldDisabled("startDate")}
+                                 />
+                                 <ErrorMessage
+                                    name="startDate"
+                                    component="div"
+                                    className="text-red-500 text-sm mt-1"
+                                 />
+                              </div>
+                              <div>
+                                 <label className="block text-sm font-medium mb-1">{t("task.endDate")}</label>
+                                 <AdvanceDatePicker
+                                    date={parseLocalYYYYMMDD(values.endDate)}
+                                    onDateChange={handleEndDateChange}
+                                    placeholder={t("date_time_picker.placeholder")}
+                                    minDate={parseLocalYYYYMMDD(values.startDate) ?? todayInCompanyTz}
+                                    today={todayInCompanyTz}
+                                    disabled={isEndDateDisabled("endDate")}
+                                 />
+                                 <ErrorMessage
+                                    name="endDate"
+                                    component="div"
+                                    className="text-red-500 text-sm mt-1"
+                                 />
+                              </div>
+                           </div>
+                           {/* notes history */}
+                           {(() => {
+                              const allNotes: { text: string; addedAt?: string; type: number }[] = [
+                                 ...(editData?.notes || []),
+                              ];
+                              return allNotes.length > 0 ? (
+                                 <div>
+                                    <label className="block text-sm font-medium mb-2">{t("task.notes")}</label>
+                                    <div className="mb-4 ml-2 mt-1">
+                                       <div className="relative border-l border-gray-200 dark:border-gray-700 space-y-6 pb-2">
+                                          {allNotes.map((n: any, idx: number) => {
+                                             let borderColor = "border-gray-400";
+                                             let title = t("task.pending");
+                                             if (n.type === TaskStatus.IN_PROGRESS) {
+                                                borderColor = "border-blue-500";
+                                                title = t("task.in_progress");
+                                             } else if (n.type === TaskStatus.COMPLETED) {
+                                                borderColor = "border-green-500";
+                                                title = t("task.completed");
+                                             }
+
+                                             return (
+                                                <div key={idx} className="relative pl-6">
+                                                   {/* Timeline dot */}
+                                                   <span className={`absolute -left-[5px] top-1.5 w-2.5 h-2.5 rounded-full border-2 bg-white dark:bg-gray-950 ${borderColor}`} />
+
+                                                   <div className="flex flex-col">
+                                                      <h4 className="text-sm font-semibold text-gray-900 dark:text-white">
+                                                         {title}
+                                                      </h4>
+
+                                                      {(n.text || n.addedAt) && (
+                                                         <div className="mt-1 flex flex-col gap-0.5">
+                                                            {n.text && <span className="text-sm text-gray-700 dark:text-gray-300">{n.text}</span>}
+                                                            {n.addedAt && (
+                                                               <span className="text-[11px] text-gray-400 dark:text-gray-500 font-medium">
+                                                                  {new Date(n.addedAt).toLocaleString()}
+                                                               </span>
+                                                            )}
+                                                         </div>
+                                                      )}
+                                                   </div>
+                                                </div>
+                                             );
+                                          })}
+                                       </div>
+                                    </div>
+                                 </div>
+                              ) : null;
+                           })()}
+                           {/* Images */}
+                           <div>
+                              {((formik.values.scheduledTaskDocuments &&
+                                 formik.values.scheduledTaskDocuments.length > 0) ||
+                                 !isViewMode) && (
+                                    <label className="block text-sm font-medium mb-1">{t("task.images")}</label>
+                                 )}
+                              {!isViewMode && (
+                                 <input
+                                    ref={fileInputRef}
+                                    type="file"
+                                    accept="image/*"
+                                    multiple
+                                    onChange={handleFileChange}
+                                 />
+                              )}
+                              <div className="flex flex-wrap mt-2 gap-2">
+                                 {(formik.values.scheduledTaskDocuments || []).map((file: any, idx: any) => (
+                                    <div
+                                       key={idx}
+                                       className="relative w-24 h-24 border rounded overflow-hidden cursor-pointer hover:opacity-80 transition-opacity"
+                                       onClick={() => handleClickImage(file.path || "/placeholder.svg")}
+                                    >
+                                       <Image
+                                          src={file.path || "/placeholder.svg"}
+                                          alt={`preview-${idx}`}
+                                          className="object-cover"
+                                          fill
+                                       />
+                                       {!isViewMode && (
+                                          <button
+                                             type="button"
+                                             className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 z-10"
+                                             onClick={(e) => {
+                                                e.stopPropagation(); // Prevent triggering the image click
+                                                handleRemoveImage(idx);
+                                             }}
+                                          >
+                                             <X className="h-3 w-3" />
+                                          </button>
+                                       )}
+                                    </div>
+                                 ))}
+                              </div>
+                           </div>
+                        </div></form>
+                     )}
+                  </FormikProvider>
+               </div>
+            </DialogContent>
+         </Dialog>
          {/* Image Preview Modal */}
          <Dialog
             open={imagePreviewModal}

@@ -1,10 +1,25 @@
 import type { TicketDetailsPayload } from "@/actions/supportTicketAction";
+import { UserType } from "@/actions/clientCommon";
 
 const POST_APPROVAL_REVIEW_STATUSES = [1, 2]; // APPROVED, ESCALATED
 export const PENDING_REVIEW_STATUS = 0;
 
-export const canShowSupportTicketChat = (ticket: TicketDetailsPayload | null | undefined) => {
+export const canShowSupportTicketChat = (
+    ticket: TicketDetailsPayload | null | undefined,
+    viewerUserType?: number
+) => {
     if (!ticket) return false;
+
+    if (viewerUserType === UserType.SITES && ticket.userType === UserType.SITES) {
+        return true;
+    }
+
+    if (viewerUserType === UserType.COMPANY || viewerUserType === UserType.SUPERVISOR) {
+        const reviewStatus = ticket.reviewStatus;
+        if (reviewStatus === undefined || reviewStatus === null) return true;
+        return reviewStatus !== PENDING_REVIEW_STATUS;
+    }
+
     const reviewStatus = ticket.reviewStatus;
     if (reviewStatus === undefined || reviewStatus === null) return true;
     return reviewStatus !== PENDING_REVIEW_STATUS;

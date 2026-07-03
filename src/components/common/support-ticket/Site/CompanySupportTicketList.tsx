@@ -158,7 +158,7 @@ const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
                 return (
                     <TooltipProvider>
                         <div className="flex items-center gap-2">
-                            {canShowSupportTicketChat(row.original) && (
+                            {canShowSupportTicketChat(row.original, adminData?.userType) && (
                             <Tooltip>
                                 <TooltipTrigger asChild>
                                     <Button

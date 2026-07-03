@@ -233,7 +233,7 @@ const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
                                         </TooltipContent>
                                     </Tooltip>
                                 )}
-                                {canShowSupportTicketChat(data) && (
+                                {canShowSupportTicketChat(data, adminData?.userType) && (
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <Button

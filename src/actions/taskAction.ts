@@ -17,6 +17,12 @@ interface taskListPayload {
     search?: string;
     isActive?: string;
     guardId?: string;
+    userType?: string;
+    type?: string;
+    status?: string;
+    startDate?: string;
+    endDate?: string;
+    pendingApproval?: string;
 }
 
 export async function getTaskList(params: taskListPayload) {
@@ -49,8 +55,9 @@ export interface taskAddPayload {
     title: string;
     description: string;
     startDate: string; // changed from number to string
-    endDate: string; // changed from number to string
+    endDate?: string; // changed from number to string
     type: number;
+    daysOfWeek?: number[];
     taskDocument?: TaskDocument[];
     removeTaskDocument: string[];
     _id?: string;
@@ -85,8 +92,9 @@ export interface taskEditPayload {
     title: string;
     description: string;
     startDate: string;
-    endDate: string;
+    endDate?: string;
     type: number;
+    daysOfWeek?: number[];
     taskDocument?: TaskDocument[];
     removeTaskDocument: string[];
     _id?: string;
@@ -193,6 +201,68 @@ interface taskListPayload {
 export async function getTaskDetailList(params: taskListPayload) {
     try {
         const response = await createAxiosPrivate().get(ADMIN_API_URL.getTaskDetail, { params: params });
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+
+export async function getActiveSchedulesForGuard(guardId: string) {
+    try {
+        const response = await createAxiosPrivate().get(`${ADMIN_API_URL.taskActiveSchedules}?guardId=${guardId}`);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+
+export interface approveScheduledTaskPayload {
+    scheduledTaskId: string;
+    isApproved: number;
+}
+
+export async function approveScheduledTaskApi(payload: approveScheduledTaskPayload) {
+    try {
+        const response = await createAxiosPrivate().put(ADMIN_API_URL.approveScheduledTask, payload);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+
+export interface updateGuardTaskPayload {
+    taskId: string;
+    type: number;
+    status?: number;
+    note?: string;
+    scheduleDocument?: any[];
+    scheduleremoveDocument?: string[];
+}
+
+export async function updateGuardTaskApi(payload: updateGuardTaskPayload) {
+    try {
+        const response = await createAxiosPrivate().put(ADMIN_API_URL.updateGuardTask, payload);
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;
     } catch (error: any) {

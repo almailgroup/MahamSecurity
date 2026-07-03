@@ -27,7 +27,7 @@ import { TABLE_TRUNCATED_TD_CLASS } from "@/components/common/tables/TableTrunca
 import { formatLocalizedNumber } from "@/utils/numeralUtils";
 
 interface DataTableProps<TData, TValue> {
-    title?: string;
+    title?: string | React.ReactNode;
     columns: ColumnDef<TData, TValue>[];
     data: TData[];
     searchKey?: string;

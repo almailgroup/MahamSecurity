@@ -1,13 +1,16 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { Trash2, EyeIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Trash2, EyeIcon, Search, X } from "lucide-react";
+import React, { useMemo, useState, useEffect } from "react";
 import { useQuery } from "react-query";
 import { getTaskDetailsList, deleteTaskDetailsAPi } from "@/actions/taskAction";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import TaskDetailsModal from "@/modals/TaskDetailsModal";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import Swal from "sweetalert2";
 import ImagePreviewModal from "../ImagePreviewModal";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -21,10 +24,12 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
-import { UserType } from "@/actions/clientCommon";
+import { UserType, TaskType, TaskPriority, TaskActiveStatus, TaskStatus, TaskApprovedStatus } from "@/actions/clientCommon";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import moment from "moment-timezone";
+import DatePickerRange from "@/components/ui/DatePicker";
 
 type task = {
     _id: string;
@@ -36,6 +41,9 @@ type task = {
     guard?: {
         name: string;
     };
+    task?: any;
+    userType?: number;
+    status?: number;
 };
 
 const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
@@ -50,6 +58,10 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
     const [imagePreviewModal, setImagePreviewModal] = useState(false);
     const [imagePreviewLink, setImagePreviewLink] = useState<string | undefined>("");
     const [statusFilter, setStatusFilter] = useState<string>("all");
+    const [approvalStatusFilter, setApprovalStatusFilter] = useState<string>("all");
+    const [startDate, setStartDate] = useState<Date | null>(null);
+    const [endDate, setEndDate] = useState<Date | null>(null);
+    const [showFullDescription, setShowFullDescription] = useState(false);
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const companyTimezone = adminData?.attendanceTimezone ?? "";
@@ -59,17 +71,29 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
     const taskId: any = searchParams.get("id");
 
     const STATUS_LABELS: Record<number, string> = {
-        1: t("task_status.pending"),
-        2: t("task_status.in_progress"),
-        3: t("task_status.complete"),
-        4: t("task_status.canceled"),
+        [TaskStatus.PENDING]: t("task_status.pending"),
+        [TaskStatus.IN_PROGRESS]: t("task_status.in_progress"),
+        [TaskStatus.COMPLETED]: t("task_status.complete"),
+        [TaskStatus.CANCELED]: t("task_status.canceled"),
     } as const;
 
     const STATUS_BADGE_VARIANTS: Record<number, "lightWarning" | "lightPrimary" | "lightSuccess" | "lightDanger"> = {
-        1: "lightWarning", // Pending
-        2: "lightPrimary", // In Progress
-        3: "lightSuccess", // Completed
-        4: "lightDanger", // Canceled
+        [TaskStatus.PENDING]: "lightWarning",
+        [TaskStatus.IN_PROGRESS]: "lightPrimary",
+        [TaskStatus.COMPLETED]: "lightSuccess",
+        [TaskStatus.CANCELED]: "lightDanger",
+    };
+
+    const APPROVAL_STATUS_LABELS: Record<number, string> = {
+        [TaskApprovedStatus.PENDING]: t("task.approval_pending"),
+        [TaskApprovedStatus.APPROVED]: t("task.approval_approved"),
+        [TaskApprovedStatus.REJECTED]: t("task.approval_rejected"),
+    } as const;
+
+    const APPROVAL_BADGE_VARIANTS: Record<number, "lightWarning" | "lightSuccess" | "lightDanger"> = {
+        [TaskApprovedStatus.PENDING]: "lightWarning",
+        [TaskApprovedStatus.APPROVED]: "lightSuccess",
+        [TaskApprovedStatus.REJECTED]: "lightDanger",
     };
 
     const {
@@ -134,26 +158,26 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
 
     const handleDelete = async (data: any) => {
         const confirmed = await Swal.fire({
-            title: "Are you sure?",
-            text: `Do you want to delete Task?`,
+            title: t("task.deleteConfirmTitle"),
+            text: t("task.deleteConfirmText"),
             icon: "warning",
             showCancelButton: true,
             confirmButtonColor: "#3085d6",
             cancelButtonColor: "#d33",
-            confirmButtonText: "Yes",
-            cancelButtonText: "Cancel",
+            confirmButtonText: t("common.yes"),
+            cancelButtonText: t("common.cancel"),
             showLoaderOnConfirm: true,
             preConfirm: async () => {
                 try {
                     const response = await deleteTaskDetailsAPi(data._id);
                     if (response.status == 2) {
-                        Swal.fire("Error", `${response.error.error}` || "Failed to delete task", "error");
+                        Swal.fire(t("common.error"), `${response.error.error}` || t("common.failedToDelete"), "error");
                     } else {
-                        Swal.fire("Success", `Task deleted successfully`, "success");
+                        Swal.fire(t("common.success"), t("task.deleteSuccess"), "success");
                         return true;
                     }
                 } catch (error: any) {
-                    Swal.fire("Error", error.message || "Failed to delete task", "error");
+                    Swal.fire(t("common.error"), error.message || t("common.failedToDelete"), "error");
                     return false;
                 }
             },
@@ -182,8 +206,8 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
             accessorKey: "type",
             header: t("task.type"),
             cell: ({ row }) => {
-                const type = row.original.type;
-                const typeLabel = type === 1 ? "Daily" : type === 2 ? "Weekly" : "Unknown";
+                const type = Number(row.original.type);
+                const typeLabel = type === TaskType.DAILY ? t("task.daily") : type === TaskType.WEEKLY ? t("task.weekly") : type === TaskType.ONE_TIME ? t("task.one_time") : "Unknown";
                 return <div>{typeLabel}</div>;
             },
         },
@@ -217,6 +241,19 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
             },
         },
         {
+            accessorKey: "isApproved",
+            header: t("task.approval_status"),
+            cell: ({ row }) => {
+                const data: any = row.original;
+                const isApproved = data?.isApproved ?? TaskApprovedStatus.PENDING;
+                return (
+                    <Badge variant={(APPROVAL_BADGE_VARIANTS[isApproved] as BadgeProps["variant"]) ?? "default"}>
+                        {APPROVAL_STATUS_LABELS[isApproved] ?? t("task.approval_pending")}
+                    </Badge>
+                );
+            },
+        },
+        {
             id: "actions",
             header: t("task.actions"),
             cell: ({ row }) => {
@@ -235,7 +272,8 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
                             </Tooltip>
                             {([UserType.COMPANY].includes(adminData.userType) ||
                                 ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                                    permissions.includes("task_scheduled_delete"))) && (
+                                    permissions.includes("task_scheduled_delete"))) &&
+                                row.original.status === TaskActiveStatus.ACTIVE && (
                                     <Tooltip>
                                         <TooltipTrigger asChild>
                                             <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
@@ -254,30 +292,158 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
         },
     ];
 
+    const taskInfo = taskDetailsData?.data?.[0]?.task;
+
+    const getPriorityBadge = (priority: number | undefined) => {
+        const num = Number(priority);
+        if (num === TaskPriority.LOW) return <Badge variant="lightSuccess">{t("task.low")}</Badge>;
+        if (num === TaskPriority.HIGH) return <Badge variant="lightOrange">{t("task.high")}</Badge>;
+        if (num === TaskPriority.URGENT) return <Badge variant="lightDanger">{t("task.urgent")}</Badge>;
+        return <Badge variant="lightWarning">{t("task.medium")}</Badge>;
+    };
+
+    const plainTextDesc = taskInfo?.description ? taskInfo.description.replace(/<[^>]+>/g, '') : '';
+    const wordsArray = plainTextDesc.trim().split(/\s+/).filter(Boolean);
+    const isLongDescription = wordsArray.length > 10;
+    const truncatedDesc = wordsArray.slice(0, 10).join(' ') + '...';
+
+    const filteredData = useMemo(() => {
+        let result = taskDetailsData?.data || [];
+        if (statusFilter !== "all") {
+            result = result.filter((item: any) => item.status?.toString() === statusFilter);
+        }
+        if (approvalStatusFilter !== "all") {
+            result = result.filter((item: any) => (item.isApproved ?? TaskApprovedStatus.PENDING).toString() === approvalStatusFilter);
+        }
+        if (startDate) {
+            const start = moment(startDate).startOf("day");
+            result = result.filter((item: any) => moment(item.startDate).isSameOrAfter(start));
+        }
+        if (endDate) {
+            const end = moment(endDate).endOf("day");
+            result = result.filter((item: any) => moment(item.startDate).isSameOrBefore(end));
+        }
+        return result;
+    }, [taskDetailsData?.data, statusFilter, approvalStatusFilter, startDate, endDate]);
+
+    const paginatedData = useMemo(() => {
+        const startIndex = (currentPage - 1) * limit;
+        return filteredData.slice(startIndex, startIndex + limit);
+    }, [filteredData, currentPage, limit]);
+
+    const displayTotal = filteredData.length;
+
     return (
         <>
             <DataTable
+                className="relative"
                 tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
+                title={
+                    <>
+                        {taskInfo && (
+                            <div className="flex flex-col mb-2 pr-20 sm:pr-24">
+                                <div className="flex items-center gap-3 mb-2">
+                                    <h2 className="text-xl font-semibold">{taskInfo.title}</h2>
+                                    {getPriorityBadge(taskInfo?.priority)}
+                                </div>
+                                {taskInfo.description && (
+                                    <div className="flex items-start w-full text-sm text-gray-600 dark:text-gray-300">
+                                        <div className="w-full break-words max-h-[60vh] overflow-y-auto">
+                                            {showFullDescription ? (
+                                                <>
+                                                    <span dangerouslySetInnerHTML={{ __html: taskInfo.description }} />
+                                                    {isLongDescription && (
+                                                        <button
+                                                            type="button"
+                                                            className="text-xs text-primary hover:underline font-medium ml-1 cursor-pointer inline-flex"
+                                                            onClick={() => setShowFullDescription(!showFullDescription)}
+                                                        >
+                                                            {t("common.see_less")}
+                                                        </button>
+                                                    )}
+                                                </>
+                                            ) : (
+                                                <>
+                                                    {isLongDescription ? (
+                                                        <>
+                                                            <span>{truncatedDesc}</span>
+                                                            <button
+                                                                type="button"
+                                                                className="text-xs text-primary hover:underline font-medium ml-1 cursor-pointer inline-flex"
+                                                                onClick={() => setShowFullDescription(!showFullDescription)}
+                                                            >
+                                                                {t("common.see_more")}
+                                                            </button>
+                                                        </>
+                                                    ) : (
+                                                        <span dangerouslySetInnerHTML={{ __html: taskInfo.description }} />
+                                                    )}
+                                                </>
+                                            )}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>)}
+
+                        <Button className="absolute top-6 right-6 ps-2" size="sm" onClick={() => navigateTo("task")}>
+                            <ArrowLeft className="me-1" /> {t("general_module.back")}
+                        </Button>
+                    </>
+                }
                 columns={columns}
-                data={taskDetailsData?.data || []}
-                searchKey="guard.name"
-                searchPlaceholder={t("common.search")}
-                onSearch={handleSearch}
-                totalCount={total}
+                data={paginatedData}
+                inlineHeaderFilters={true}
+                headerFilters={
+                    <div className="flex flex-wrap gap-4 items-center">
+                        <div className="w-48">
+                            <Select value={statusFilter} onValueChange={(val) => { setStatusFilter(val); setCurrentPage(1); }}>
+                                <SelectTrigger className="input-class text-muted w-full">
+                                    <SelectValue placeholder={t("task.status")} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">{t("common.all")} {t("task.status")}</SelectItem>
+                                    <SelectItem value={String(TaskStatus.PENDING)}>{t("task_status.pending")}</SelectItem>
+                                    <SelectItem value={String(TaskStatus.IN_PROGRESS)}>{t("task_status.in_progress")}</SelectItem>
+                                    <SelectItem value={String(TaskStatus.COMPLETED)}>{t("task_status.complete")}</SelectItem>
+                                    <SelectItem value={String(TaskStatus.CANCELED)}>{t("task_status.canceled")}</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="w-48">
+                            <Select value={approvalStatusFilter} onValueChange={(val) => { setApprovalStatusFilter(val); setCurrentPage(1); }}>
+                                <SelectTrigger className="input-class text-muted w-full">
+                                    <SelectValue placeholder={t("task.approval_status")} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">{t("common.all")} {t("task.approval_status")}</SelectItem>
+                                    <SelectItem value={String(TaskApprovedStatus.PENDING)}>{t("task.approval_pending")}</SelectItem>
+                                    <SelectItem value={String(TaskApprovedStatus.APPROVED)}>{t("task.approval_approved")}</SelectItem>
+                                    <SelectItem value={String(TaskApprovedStatus.REJECTED)}>{t("task.approval_rejected")}</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="w-[220px] shrink-0">
+                            <DatePickerRange
+                                noMaxDate={true}
+                                startDate={startDate}
+                                endDate={endDate}
+                                setStartDate={(date) => { setStartDate(date); setCurrentPage(1); }}
+                                setEndDate={(date) => { setEndDate(date); setCurrentPage(1); }}
+                                timezone={companyTimezone}
+                            />
+                        </div>
+                    </div>
+                }
+                totalCount={displayTotal}
                 currentPage={currentPage}
                 limit={limit}
-                totalPages={Math.ceil(total / limit)}
+                totalPages={Math.ceil(displayTotal / limit)}
                 onPageChange={handlePageChange}
                 handleLimitChange={handleLimitChange}
                 showCheckbox={false}
                 showPagination={true}
                 isLoading={isFetching}
                 loadingComponent={<Loading />}
-                headerActions={
-                    <Button className={"ps-2"} size={"sm"} onClick={() => navigateTo("task")}>
-                        <ArrowLeft className="me-1" /> {t("general_module.back")}
-                    </Button>
-                }
             />
 
             {/* Add the TaskModal component here - this was missing! */}
