@@ -603,6 +603,7 @@ interface guardListPayload {
     guardTypeId?: string;
     siteId?: string;
     isPermission?: boolean;
+    activeScheduleOnly?: string;
 }
 export async function getGuardList(params: guardListPayload) {
     try {

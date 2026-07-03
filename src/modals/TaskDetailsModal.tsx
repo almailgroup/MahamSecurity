@@ -120,7 +120,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
       useMemo(() => ["guard-list"], []),
       async () => {
          const isPermission = true;
-         const response = await getGuardList({ isActive: "1", isPermission: isPermission });
+         const response = await getGuardList({ isActive: "1", isPermission: isPermission, activeScheduleOnly: "1" });
          return response?.data;
       },
       {
