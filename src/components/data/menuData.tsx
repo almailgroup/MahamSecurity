@@ -568,22 +568,22 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
-    ...(cmpTaskList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: `${webUser}/task`,
-              label: t("task.task"),
-              active: pathname.includes("/task") && !pathname.includes("/guard-task"),
-              icon: <ListTodo className="size-5" />,
-              submenus: [],
-            },
-          ],
-        },
-      ]
-      : []),
+    // ...(cmpTaskList
+    //   ? [
+    //     {
+    //       groupLabel: "",
+    //       menus: [
+    //         {
+    //           href: `${webUser}/task`,
+    //           label: t("task.task"),
+    //           active: pathname.includes("/task") && !pathname.includes("/guard-task"),
+    //           icon: <ListTodo className="size-5" />,
+    //           submenus: [],
+    //         },
+    //       ],
+    //     },
+    //   ]
+    //   : []),
 
     ...(cmpNotesList
       ? [
