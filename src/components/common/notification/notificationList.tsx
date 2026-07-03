@@ -297,7 +297,7 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
                                                         </Avatar>
                                                         <div className="flex min-w-0 flex-col gap-1.5">
                                                             <TableTruncatedCell
-                                                                value={notification.sender.name|| "System"}
+                                                                value={notification?.sender?.name || "System"}
                                                                 className="font-medium text-base"
                                                             />
                                                             <p className="line-clamp-1 text-secondary/80 dark:text-white/70">
