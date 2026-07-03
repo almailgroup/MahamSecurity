@@ -180,7 +180,11 @@ const IncidentReportResponseFormBody = ({
                     : await submitAddResponseApi(payload);
 
                 if (data?.status === 2) {
-                    toast.error(resolveIncidentReportMutationErrorMessage(data, t, "response"));
+                    const errorMessage = resolveIncidentReportMutationErrorMessage(data, t, "response");
+                    // Duplicate toast prevent - same toastId as frontend check
+                    toast.error(errorMessage, {
+                        toastId: "incident-report-closed",
+                    });
                     handleApiError(data?.error, setFieldError);
                     setBtnLoading(false);
                     return;

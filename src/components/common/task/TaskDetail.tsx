@@ -1,10 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { TaskType, TaskStatus, TaskApprovedStatus } from "@/actions/clientCommon";
 import { useQuery } from "react-query";
 import { getTaskDetailList } from "@/actions/taskAction";
 import Loading from "../loader";
 import TaskDetailsModal from "@/modals/TaskDetailsModal";
+import TaskPerformModal from "@/modals/TaskPerformModal";
 import ImagePreviewModal from "../ImagePreviewModal";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
@@ -18,6 +21,11 @@ import DatePickerRange from "@/components/ui/DatePicker";
 import { convertToEnglishNumerals, formatTableRowIndex } from "@/utils/numeralUtils";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { EyeIcon, CheckCircle, Info } from "lucide-react";
+import TaskModal from "@/modals/TaskModal";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Button } from "@/components/ui/button";
+import { UserType } from "@/actions/clientCommon";
 
 type task = {
     _id: string;
@@ -29,6 +37,8 @@ type task = {
     guard?: {
         name: string;
     };
+    task?: any;
+    userType?: number;
 };
 
 const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
@@ -37,6 +47,9 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
     const companyTimezone = adminData?.attendanceTimezone ?? "";
     const [searchText, setSearchText] = useState("");
     const [taskDetailsModal, setTaskDetailsModal] = useState(false);
+    const [taskPerformModal, setTaskPerformModal] = useState(false);
+    const [baseTaskModal, setBaseTaskModal] = useState(false);
+    const [baseTaskData, setBaseTaskData] = useState(null);
     const [editData, setEditData] = useState(null);
     const [viewMode, setViewMode] = useState(false);
     const [currentPage, setCurrentPage] = useState(1);
@@ -50,20 +63,32 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
     const [endDate, setEndDate] = useState<Date | null>(null);
 
     const STATUS_LABELS: Record<number, string> = {
-        1: t("task_status.pending"),
-        2: t("task_status.in_progress"),
-        3: t("task_status.complete"),
-        4: t("task_status.canceled"),
+        [TaskStatus.PENDING]: t("task_status.pending"),
+        [TaskStatus.IN_PROGRESS]: t("task_status.in_progress"),
+        [TaskStatus.COMPLETED]: t("task_status.complete"),
+        [TaskStatus.CANCELED]: t("task_status.canceled"),
     } as const;
 
     const STATUS_BADGE_VARIANTS: Record<number, "lightWarning" | "lightPrimary" | "lightSuccess" | "lightDanger"> = {
-        1: "lightWarning", // Pending
-        2: "lightPrimary", // In Progress
-        3: "lightSuccess", // Completed
-        4: "lightDanger", // Canceled
+        [TaskStatus.PENDING]: "lightWarning",
+        [TaskStatus.IN_PROGRESS]: "lightPrimary",
+        [TaskStatus.COMPLETED]: "lightSuccess",
+        [TaskStatus.CANCELED]: "lightDanger",
     };
 
-    const { data: taskDetailData, isFetching } = useQuery(
+    const APPROVAL_STATUS_LABELS: Record<number, string> = {
+        [TaskApprovedStatus.PENDING]: t("task.approval_pending"),
+        [TaskApprovedStatus.APPROVED]: t("task.approval_approved"),
+        [TaskApprovedStatus.REJECTED]: t("task.approval_rejected"),
+    } as const;
+
+    const APPROVAL_BADGE_VARIANTS: Record<number, "lightWarning" | "lightSuccess" | "lightDanger"> = {
+        [TaskApprovedStatus.PENDING]: "lightWarning",
+        [TaskApprovedStatus.APPROVED]: "lightSuccess",
+        [TaskApprovedStatus.REJECTED]: "lightDanger",
+    };
+
+    const { data: taskDetailData, isFetching, refetch } = useQuery(
         useMemo(
             () => ["taskdetail-list", searchText, currentPage, limit, filterOption, filterTask, endDate],
             [searchText, currentPage, limit, filterOption, filterTask, endDate]
@@ -102,6 +127,31 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
 
     const totalPages = useMemo(() => Math.ceil(total / limit), [total, limit]);
 
+    const handleViewData = (data: any) => {
+        setTaskDetailsModal(true);
+        setEditData(data);
+        setViewMode(true);
+    };
+
+    const handleViewBaseData = (data: any) => {
+        const baseTask = data?.task ? { ...data.task } : null;
+        if (baseTask && data?.guard) {
+            baseTask.guard = data.guard;
+        }
+        setBaseTaskData(baseTask);
+        setBaseTaskModal(true);
+    };
+
+    const handleBaseModalClose = () => {
+        setBaseTaskModal(false);
+        setBaseTaskData(null);
+    };
+
+    const handlePerformData = (data: any) => {
+        setTaskPerformModal(true);
+        setEditData(data);
+    };
+
     const handlePageChange = (page: number) => {
         setCurrentPage(page);
     };
@@ -124,6 +174,14 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
             ),
         },
         {
+            accessorKey: "task.title",
+            header: t("task.title") || "Task Title",
+            cell: ({ row }) => {
+                const title = row.original?.task?.title || "-";
+                return <div>{title}</div>;
+            }
+        },
+        {
             accessorKey: "guard.name",
             header: t("task.guard_name"),
             cell: ({ row }) => <TableTruncatedCell value={row.original.guard?.name} />,
@@ -132,8 +190,8 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
             accessorKey: "type",
             header: t("task.type"),
             cell: ({ row }) => {
-                const type = row.original.type;
-                const typeLabel = type === 1 ? "Daily" : type === 2 ? "Weekly" : "Unknown";
+                const type = Number(row.original.type);
+                const typeLabel = type === TaskType.DAILY ? t("task.daily") : type === TaskType.WEEKLY ? t("task.weekly") : type === TaskType.ONE_TIME ? t("task.one_time") : "Unknown";
                 return <div>{typeLabel}</div>;
             },
         },
@@ -166,6 +224,67 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
                 );
             },
         },
+        {
+            accessorKey: "isApproved",
+            header: t("task.approval_status"),
+            cell: ({ row }) => {
+                const data: any = row.original;
+                const isApproved = data?.isApproved ?? TaskApprovedStatus.PENDING;
+                return (
+                    <Badge variant={(APPROVAL_BADGE_VARIANTS[isApproved] as BadgeProps["variant"]) ?? "default"}>
+                        {APPROVAL_STATUS_LABELS[isApproved] ?? t("task.approval_pending")}
+                    </Badge>
+                );
+            },
+        },
+        {
+            id: "actions",
+            header: t("task.actions"),
+            cell: ({ row }) => {
+                const data: any = row.original;
+                const isAssignee = adminData?.userType === UserType.SITES && data.userType === UserType.SITES;
+
+                return (
+                    <TooltipProvider>
+                        <div className="flex items-center gap-2">
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button size="icon-sm" variant="lightSecondary" onClick={() => handleViewBaseData(row.original)}>
+                                        <Info size={20} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("task.view_task_detail")}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button size="icon-sm" variant="lightSecondary" onClick={() => handleViewData(row.original)}>
+                                        <EyeIcon size={20} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("task.view")}</p>
+                                </TooltipContent>
+                            </Tooltip>
+
+                            {isAssignee && data.status !== TaskStatus.COMPLETED && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button size="icon-sm" variant="lightPrimary" onClick={() => handlePerformData(row.original)}>
+                                            <CheckCircle size={20} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("task.perform_task")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
+                        </div>
+                    </TooltipProvider>
+                );
+            },
+        },
     ];
 
     return (
@@ -190,9 +309,9 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
                 headerFilters={
                     <>
                         <Select
-                            value={filterOption}
+                            value={filterOption || "all"}
                             onValueChange={(value) => {
-                                setFilterOption(value.trim());
+                                setFilterOption(value === "all" ? "" : value.trim());
                                 setCurrentPage(1);
                             }}
                         >
@@ -201,19 +320,19 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectGroup>
-                                    <SelectItem value=" ">{t("common.all")}</SelectItem>
-                                    <SelectItem value="1">{t("task.pending")}</SelectItem>
-                                    <SelectItem value="2">{t("task.in_progress")}</SelectItem>
-                                    <SelectItem value="3">{t("task.completed")}</SelectItem>
-                                    <SelectItem value="4">{t("task.cancelled")}</SelectItem>
+                                    <SelectItem value="all">{t("common.all")}</SelectItem>
+                                    <SelectItem value={String(TaskStatus.PENDING)}>{t("task.pending")}</SelectItem>
+                                    <SelectItem value={String(TaskStatus.IN_PROGRESS)}>{t("task.in_progress")}</SelectItem>
+                                    <SelectItem value={String(TaskStatus.COMPLETED)}>{t("task.completed")}</SelectItem>
+                                    <SelectItem value={String(TaskStatus.CANCELED)}>{t("task.cancelled")}</SelectItem>
                                 </SelectGroup>
                             </SelectContent>
                         </Select>
 
                         <Select
-                            value={filterOption}
+                            value={filterTask || "all"}
                             onValueChange={(value) => {
-                                setFilterTask(value.trim());
+                                setFilterTask(value === "all" ? "" : value.trim());
                                 setCurrentPage(1);
                             }}
                         >
@@ -222,9 +341,10 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectGroup>
-                                    <SelectItem value=" ">{t("common.all")}</SelectItem>
-                                    <SelectItem value="1">{t("task.daily")}</SelectItem>
-                                    <SelectItem value="2">{t("task.weekly")}</SelectItem>
+                                    <SelectItem value="all">{t("common.all")}</SelectItem>
+                                    <SelectItem value={String(TaskType.ONE_TIME)}>{t("task.one_time")}</SelectItem>
+                                    <SelectItem value={String(TaskType.DAILY)}>{t("task.daily")}</SelectItem>
+                                    <SelectItem value={String(TaskType.WEEKLY)}>{t("task.weekly")}</SelectItem>
                                 </SelectGroup>
                             </SelectContent>
                         </Select>
@@ -254,6 +374,25 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
                 />
             )}
 
+            {taskPerformModal && (
+                <TaskPerformModal
+                    open={taskPerformModal}
+                    close={() => setTaskPerformModal(false)}
+                    editData={editData}
+                    t={t}
+                    refetch={refetch}
+                />
+            )}
+
+            {baseTaskModal && (
+                <TaskModal
+                    open={baseTaskModal}
+                    close={handleBaseModalClose}
+                    editData={baseTaskData}
+                    t={t}
+                    viewMode={true}
+                />
+            )}
             {imagePreviewModal && (
                 <ImagePreviewModal
                     modalOpen={imagePreviewModal}

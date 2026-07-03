@@ -235,7 +235,7 @@ const SiteSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string
                                         </TooltipContent>
                                     </Tooltip>
                                 )}
-                                {canShowSupportTicketChat(data) && (
+                                {canShowSupportTicketChat(data, adminData?.userType) && (
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <Button

@@ -59,20 +59,39 @@ export const hasCompanyTakenActionOnIncidentReport = (report: IncidentReportPayl
 
         if (lastResponse) {
             const companyAction = normalizeStatusKey(lastResponse?.action);
-            const hasStatusChange = Boolean(
-                companyAction && companyAction !== IncidentReportStatus.PENDING.toLowerCase()
+            // "Under Investigation" ne skip karo - fakt "Close" thi j block
+            const isBlockingStatus = Boolean(
+                companyAction &&
+                companyAction !== IncidentReportStatus.PENDING.toLowerCase() &&
+                companyAction !== IncidentReportStatus.OPEN.toLowerCase() &&
+                companyAction !== IncidentReportStatus.UNDER_INVESTIGATION.toLowerCase()
             );
             const hasResponseContent = Boolean(
                 lastResponse?.response?.trim() ||
                 (Array.isArray(lastResponse?.document) && lastResponse.document.length > 0)
             );
 
-            if (hasStatusChange || hasResponseContent) return true;
+            // Agar status "close" hoy to block, baki "under investigation" allow
+            if (companyAction === IncidentReportStatus.CLOSE.toLowerCase()) return true;
+            
+            // Agar "under investigation" hoy to allow (return false)
+            if (companyAction === IncidentReportStatus.UNDER_INVESTIGATION.toLowerCase()) return false;
+
+            // Baki non-pending status thi block
+            if (isBlockingStatus || hasResponseContent) return true;
         }
     }
 
     // Fallback: report.status check karvo — je company portal thi set thay chhe
     const reportStatus = normalizeStatusKey(report.status);
+    
+    // "close" status thi block
+    if (reportStatus === IncidentReportStatus.CLOSE.toLowerCase()) return true;
+    
+    // "under investigation" thi allow
+    if (reportStatus === IncidentReportStatus.UNDER_INVESTIGATION.toLowerCase()) return false;
+
+    // Baki non-pending, non-open status thi block
     const isNonPendingStatus = Boolean(
         reportStatus &&
         reportStatus !== IncidentReportStatus.PENDING.toLowerCase() &&
