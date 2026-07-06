@@ -99,6 +99,7 @@ export async function deleteVisitor(id: string) {
   }
 }
 
+<<<<<<< Updated upstream
 export async function getVisitorScanHistory(id: string) {
   try {
     const response = await createAxiosPrivate().get(`${ADMIN_API_URL.visitorScanHistory}/${id}`);
@@ -134,6 +135,11 @@ export async function getPublicVisitorPass(id: string) {
 export async function getVisitorDetails(id: string) {
   try {
     const response = await createAxiosPrivate().get(`${ADMIN_API_URL.visitorDetails}/${id}`);
+=======
+export async function getPublicVisitorPass(id: string) {
+  try {
+    const response = await createAxiosPrivate().get(`${ADMIN_API_URL.publicVisitorPass}/${id}`);
+>>>>>>> Stashed changes
     const responseDataObject: DataResponse = response.data;
     return responseDataObject;
   } catch (error: any) {
