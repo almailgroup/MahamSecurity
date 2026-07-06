@@ -491,7 +491,9 @@ async function getAllPayrollSettings(req: Request, res: Response) {
                 basicWage: 1,
                 grossWage: 1,
                 netWage: 1,
-                effectedDate: 1,
+                effectedDate: {
+                  $dateToString: { format: "%Y-%m", date: "$effectedDate" },
+                },
                 taxDeductions: 1,
                 taxDeductionsType: 1,
                 pfContribution: 1,
