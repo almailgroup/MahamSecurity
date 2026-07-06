@@ -382,6 +382,7 @@
     "visitorId_invalid": "معرّف الزائر غير صالح",
     "civil_id_required": "معرّف المدني مطلوب",
     "civil_id_image_required": "صورة معرّف المدني مطلوبة",
+    "document_image_required": "صورة المستند مطلوبة",
     "hasVehicle_required": "يرجى تحديد ما إذا كان الزائر لديه مركبة.",
     "packageId_invalid": "معرّف الباقة غير صالح",
     "expiry_date_required": "تاريخ الانتهاء مطلوب",
@@ -624,7 +625,10 @@
     "penaltyAmount_required": "مبلغ الغرامة مطلوب.",
     "penaltyAmount_must_be_positive": "يجب أن يكون مبلغ الغرامة أكبر من صفر.",
     "penaltyAmount_invalid": "يجب أن يكون مبلغ الغرامة رقمًا صالحًا.",
-    "penaltyAmount_max": "لا يمكن أن يتجاوز مبلغ الغرامة 99999.99."
+    "penaltyAmount_max": "لا يمكن أن يتجاوز مبلغ الغرامة 99999.99.",
+    "location_required": "الموقع مطلوب.",
+    "location_min": "يجب ألا يقل الموقع عن حرفين.",
+    "location_max": "لا يمكن أن يتجاوز الموقع 100 حرف."
   },
   "guardType": {
     "GuardType_created": "تم إنشاء نوع الموظف بنجاح",
@@ -847,7 +851,9 @@
     "visitor_details": "تفاصيل الزائر",
     "schedule_not_found": "جدولك غير متاح حالياً، ما تقدر تضيف زائر",
     "visitor_data_not_found": "بيانات الزائر غير موجودة",
-    "visitor_id_invalid": "معرّف الزائر غير صالح"
+    "visitor_id_invalid": "معرّف الزائر غير صالح",
+    "visitor_scan_recorded": "تم مسح رمز الاستجابة السريعة للزائر وتحديث سجل التتبع بنجاح.",
+    "visitor_history_fetched": "تم جلب سجل تتبع الزائر بنجاح."
   },
   "shifting": {
     "Shift_created": "تم إنشاء الوردية بنجاح",

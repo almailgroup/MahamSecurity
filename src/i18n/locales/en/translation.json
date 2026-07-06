@@ -382,6 +382,7 @@
     "visitorId_invalid": "Invalid Visitor ID.",
     "civil_id_required": "Civil ID is required.",
     "civil_id_image_required": "Civil ID image is required.",
+    "document_image_required": "Document image is required.",
     "hasVehicle_required": "Please specify whether the visitor has a vehicle.",
     "packageId_invalid": "Invalid Package ID.",
     "expiry_date_required": "Expiry date is required.",
@@ -624,7 +625,10 @@
     "penaltyAmount_required": "Penalty amount is required.",
     "penaltyAmount_must_be_positive": "Penalty amount must be greater than zero.",
     "penaltyAmount_invalid": "Penalty amount must be a valid number.",
-    "penaltyAmount_max": "Penalty amount cannot exceed 99999.99."
+    "penaltyAmount_max": "Penalty amount cannot exceed 99999.99.",
+    "location_required": "Location is required.",
+    "location_min": "Location must be at least 2 characters.",
+    "location_max": "Location cannot exceed 100 characters."
   },
   "guardType": {
     "GuardType_created": "Employee type created successfully.",
@@ -847,7 +851,9 @@
     "visitor_details": "Visitor details",
     "schedule_not_found": "Your schedule is currently unavailable, so you cannot add a new visitor.",
     "visitor_data_not_found": "Visitor data not found.",
-    "visitor_id_invalid": "Visitor id invalid"
+    "visitor_id_invalid": "Visitor id invalid",
+    "visitor_scan_recorded": "Visitor QR code scanned and tracking history updated successfully.",
+    "visitor_history_fetched": "Visitor tracking history retrieved successfully."
   },
   "shifting": {
     "Shift_created": "Shift created successfully.",

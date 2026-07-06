@@ -382,6 +382,7 @@
     "visitorId_invalid": "अमान्य विज़िटर आईडी.",
     "civil_id_required": "सिविल आईडी आवश्यक है.",
     "civil_id_image_required": "सिविल आईडी छवि आवश्यक है.",
+    "document_image_required": "दस्तावेज़ की छवि आवश्यक है.",
     "hasVehicle_required": "कृपया बताएं कि विज़िटर के पास वाहन है या नहीं.",
     "packageId_invalid": "अमान्य पैकेज आईडी.",
     "expiry_date_required": "समाप्ति तिथि आवश्यक है.",
@@ -624,7 +625,10 @@
     "penaltyAmount_required": "जुर्माना राशि आवश्यक है।",
     "penaltyAmount_must_be_positive": "जुर्माना राशि शून्य से अधिक होनी चाहिए।",
     "penaltyAmount_invalid": "जुर्माना राशि एक मान्य संख्या होनी चाहिए।",
-    "penaltyAmount_max": "जुर्माना राशि 99999.99 से अधिक नहीं हो सकती।"
+    "penaltyAmount_max": "जुर्माना राशि 99999.99 से अधिक नहीं हो सकती।",
+    "location_required": "स्थान आवश्यक है।",
+    "location_min": "स्थान कम से कम 2 अक्षर का होना चाहिए।",
+    "location_max": "स्थान 100 वर्णों से अधिक नहीं हो सकता।"
   },
   "guardType": {
     "GuardType_created": "कर्मचारी प्रकार सफलतापूर्वक बनाया गया.",
@@ -847,7 +851,9 @@
     "visitor_details": "आगंतुक विवरण",
     "schedule_not_found": "आपका शेड्यूल फिलहाल अनुपलब्ध है, इसलिए आप कोई नया विज़िटर नहीं जोड़ सकते।",
     "visitor_data_not_found": "विज़िटर डेटा नहीं मिला.",
-    "visitor_id_invalid": "विज़िटर आईडी अमान्य"
+    "visitor_id_invalid": "विज़िटर आईडी अमान्य",
+    "visitor_scan_recorded": "आगंतुक क्यूआर कोड स्कैन किया गया और ट्रैकिंग इतिहास सफलतापूर्वक अपडेट किया गया।",
+    "visitor_history_fetched": "आगंतुक ट्रैकिंग इतिहास सफलतापूर्वक प्राप्त किया गया।"
   },
   "shifting": {
     "Shift_created": "शिफ्ट सफलतापूर्वक बनाई गई.",

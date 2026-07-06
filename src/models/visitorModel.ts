@@ -23,7 +23,7 @@ export interface visitorModelDoc {
     email?: string;
     checkIn: Date;
     checkOut?: Date;
-    civilIdImage: mongoose.Types.ObjectId;
+    documentImage: mongoose.Types.ObjectId;
     hasVehicle: boolean;
     vehicles: VisitorVehicle[];
     civilId?: string;
@@ -31,6 +31,7 @@ export interface visitorModelDoc {
     purpose: number;
     notes?: string;
     isDeleted: number;
+    visitorPassId?: string;
 }
 
 const VisitorVehicleSchema = new Schema<VisitorVehicle>(
@@ -61,7 +62,7 @@ const VisitorSchema = new Schema<visitorModelDoc>(
         email: { type: String },
         checkIn: { type: Date },
         checkOut: { type: Date },
-        civilIdImage: {
+        documentImage: {
             type: Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.DocumentModel,
             required: true,
@@ -77,6 +78,7 @@ const VisitorSchema = new Schema<visitorModelDoc>(
         },
         notes: { type: String },
         isDeleted: { type: Number, default: 0, comment: "0 -> No | 1 -> Yes" },
+        visitorPassId: { type: String, unique: true, sparse: true },
     },
     {
         timestamps: true,

@@ -21,9 +21,11 @@ import {
   removeVisitorDocuments,
 } from "../../utils/helper/visitorDocumentHelper";
 import {
+  generateUniquePassId,
   resolveVisitorVehiclesForCreate,
   resolveVisitorVehiclesForUpdate,
 } from "../../utils/helper/visitorHelper";
+import { VisitorScanHistory } from "../../models/visitorScanHistoryModel";
 
 export const createVisitor = async (req: Request, res: Response) => {
   try {
@@ -37,7 +39,7 @@ export const createVisitor = async (req: Request, res: Response) => {
       notes,
       civilId,
       passportNumber,
-      civilIdImage,
+      documentImage,
       hasVehicle: hasVehicleInput,
       vehicles,
       checkIn,
@@ -65,19 +67,21 @@ export const createVisitor = async (req: Request, res: Response) => {
 
     const checkInDate = checkIn ? new Date(checkIn) : new Date();
 
-    if (!isVisitorDocumentInput(civilIdImage)) {
+    if (!isVisitorDocumentInput(documentImage)) {
       return throwError("attendance.Check_in_image_required", StatusCodes.BAD_REQUEST);
     }
 
     const hasVehicle = hasVehicleInput !== undefined ? Boolean(hasVehicleInput) : true;
-    const civilIdImageId = await createVisitorDocument(userId, civilIdImage);
+    const documentImageId = await createVisitorDocument(userId, documentImage);
 
     let resolvedVehicles: VisitorVehicle[] = [];
     if (hasVehicle) {
       resolvedVehicles = await resolveVisitorVehiclesForCreate(userId, vehicles);
     }
 
-    const visitor = await Visitor.create({
+    const passId = await generateUniquePassId();
+
+    await Visitor.create({
       name,
       mobile,
       checkIn: checkInDate,
@@ -85,9 +89,10 @@ export const createVisitor = async (req: Request, res: Response) => {
       notes,
       guard: userId,
       site,
-      civilIdImage: civilIdImageId,
+      documentImage: documentImageId,
       hasVehicle,
       vehicles: resolvedVehicles,
+      visitorPassId: passId,
       ...(typeof email === "string" && email.trim() !== "" ? { email: email.trim() } : {}),
       ...(typeof civilId === "string" && civilId.trim() !== ""
         ? { civilId: civilId.trim() }
@@ -97,9 +102,7 @@ export const createVisitor = async (req: Request, res: Response) => {
         : {}),
     });
 
-    return await prepareSuccessResponse(StatusCodes.OK, req, res, "visitor.Visitor_created", {
-      visitor,
-    });
+    return await prepareSuccessResponse(StatusCodes.OK, req, res, "visitor.Visitor_created");
   } catch (error: any) {
     return await prepareErrorResponse(
       req,
@@ -274,7 +277,7 @@ export const updateVisitor = async (req: Request, res: Response) => {
       notes,
       civilId,
       passportNumber,
-      civilIdImage,
+      documentImage,
       hasVehicle,
       vehicles,
       removeVehicles,
@@ -325,14 +328,14 @@ export const updateVisitor = async (req: Request, res: Response) => {
           ? passportNumber.trim()
           : undefined;
     }
-    if (civilIdImage !== undefined) {
-      const currentCivilIdImageId = String(visitor.civilIdImage);
+    if (documentImage !== undefined) {
+      const currentDocumentImageId = String(visitor.documentImage);
 
-      if (typeof civilIdImage === "string" && isObjectIdString(civilIdImage) && civilIdImage === currentCivilIdImageId) {
+      if (typeof documentImage === "string" && isObjectIdString(documentImage) && documentImage === currentDocumentImageId) {
         // Existing document unchanged
-      } else if (isVisitorDocumentInput(civilIdImage)) {
-        await removeVisitorDocuments(userId, [currentCivilIdImageId]);
-        visitor.civilIdImage = await createVisitorDocument(userId, civilIdImage);
+      } else if (isVisitorDocumentInput(documentImage)) {
+        await removeVisitorDocuments(userId, [currentDocumentImageId]);
+        visitor.documentImage = await createVisitorDocument(userId, documentImage);
       }
     }
     if (removeVehicles && Array.isArray(removeVehicles) && removeVehicles.length > 0) {
@@ -431,7 +434,7 @@ export const getVisitorDetails = async (req: Request, res: Response) => {
         select: "name email mobile profileImage",
       })
       .populate({
-        path: "civilIdImage",
+        path: "documentImage",
         select: "fileUrl fileType fileSize",
       })
       .populate({
@@ -476,10 +479,173 @@ export const getVisitorDetails = async (req: Request, res: Response) => {
   }
 };
 
+export const scanVisitorQR = async (req: Request, res: Response) => {
+  try {
+    const userId = (req.user as UserPayload)._id;
+    const { visitorId, location } = req.body;
+
+    const queryFilter = mongoose.Types.ObjectId.isValid(visitorId)
+      ? { _id: visitorId, isDeleted: 0 }
+      : { visitorPassId: visitorId, isDeleted: 0 };
+
+    const visitor = await Visitor.findOne(queryFilter)
+      .populate({
+        path: "documentImage",
+        select: "fileUrl fileType fileSize",
+      })
+      .populate({
+        path: "vehicles.vehicleImage",
+        select: "fileUrl fileType fileSize",
+      });
+
+    if (!visitor) {
+      return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    const scanHistory = await VisitorScanHistory.create({
+      visitor: visitor._id,
+      scannedBy: userId,
+      location,
+    });
+
+    const movementHistory = await VisitorScanHistory.find({ visitor: visitor._id })
+      .populate({
+        path: "scannedBy",
+        select: "name userType",
+      })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    return await prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "visitor.visitor_scan_recorded",
+      {
+        scanHistory,
+        visitor,
+        movementHistory,
+      }
+    );
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+export const getVisitorScanHistory = async (req: Request, res: Response) => {
+  try {
+    const { id: visitorId } = req.params;
+    const visitorIdString = visitorId as string;
+
+    const queryFilter = mongoose.Types.ObjectId.isValid(visitorIdString)
+      ? { _id: visitorIdString, isDeleted: 0 }
+      : { visitorPassId: visitorIdString, isDeleted: 0 };
+
+    const visitor = await Visitor.findOne(queryFilter)
+      .populate({
+        path: "guard",
+        select: "name email mobile profileImage companyId",
+      })
+      .populate({
+        path: "site",
+        select: "name email mobile profileImage",
+      })
+      .populate({
+        path: "documentImage",
+        select: "fileUrl fileType fileSize",
+      })
+      .populate({
+        path: "vehicles.vehicleImage",
+        select: "fileUrl fileType fileSize",
+      });
+
+    if (!visitor) {
+      return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    const movementHistory = await VisitorScanHistory.find({ visitor: visitor._id })
+      .populate({
+        path: "scannedBy",
+        select: "name userType",
+      })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    return await prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "visitor.visitor_history_fetched",
+      {
+        visitor,
+        movementHistory,
+      }
+    );
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+export const getPublicVisitorPass = async (req: Request, res: Response) => {
+  try {
+    const { id: visitorId } = req.params;
+    const visitorIdString = visitorId as string;
+
+    const queryFilter = mongoose.Types.ObjectId.isValid(visitorIdString)
+      ? { _id: visitorIdString, isDeleted: 0 }
+      : { visitorPassId: visitorIdString, isDeleted: 0 };
+
+    const visitor = await Visitor.findOne(queryFilter)
+      .populate({
+        path: "site",
+        select: "name email mobile profileImage",
+      })
+      .populate({
+        path: "vehicles.vehicleImage",
+        select: "fileUrl fileType fileSize",
+      })
+      .select("name email mobile checkIn checkOut visitorPassId purpose hasVehicle vehicles site");
+
+    if (!visitor) {
+      return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    return await prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "visitor.visitor_history_fetched",
+      {
+        visitor,
+      }
+    );
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
 export default {
   createVisitor,
   getVisitor,
   updateVisitor,
   deleteVisitor,
   getVisitorDetails,
+  scanVisitorQR,
+  getVisitorScanHistory,
+  getPublicVisitorPass,
 };

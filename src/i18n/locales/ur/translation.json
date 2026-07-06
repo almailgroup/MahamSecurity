@@ -382,6 +382,7 @@
     "visitorId_invalid": "غلط وزیٹر ID۔",
     "civil_id_required": "سول ID درکار ہے۔",
     "civil_id_image_required": "سول ID کی تصویر درکار ہے۔",
+    "document_image_required": "دستاویز کی تصویر درکار ہے۔",
     "hasVehicle_required": "براہ کرم بتائیں کہ آیا وزیٹر کے پاس گاڑی ہے یا نہیں۔",
     "packageId_invalid": "غلط پیکیج ID۔",
     "expiry_date_required": "میعاد ختم ہونے کی تاریخ درکار ہے۔",
@@ -624,7 +625,10 @@
     "penaltyAmount_required": "جرمانے کی رقم ضروری ہے۔",
     "penaltyAmount_must_be_positive": "جرمانے کی رقم صفر سے زیادہ ہونی چاہیے۔",
     "penaltyAmount_invalid": "جرمانے کی رقم ایک درست نمبر ہونی چاہیے۔",
-    "penaltyAmount_max": "جرمانے کی رقم 99999.99 سے زیادہ نہیں ہو سکتی۔"
+    "penaltyAmount_max": "جرمانے کی رقم 99999.99 سے زیادہ نہیں ہو سکتی۔",
+    "location_required": "مقام ضروری ہے۔",
+    "location_min": "مقام کم از کم 2 حروف کا ہونا چاہیے۔",
+    "location_max": "مقام 100 حروف سے زیادہ نہیں ہو سکتا۔"
   },
   "guardType": {
     "GuardType_created": "ملازم کی قسم کامیابی کے ساتھ بنائی گئی۔",
@@ -847,7 +851,9 @@
     "visitor_details": "وزیٹر کی تفصیلات",
     "schedule_not_found": "آپ کا شیڈول فی الحال دستیاب نہیں ہے، اس لیے آپ نیا وزیٹر شامل نہیں کر سکتے۔",
     "visitor_data_not_found": "وزیٹر کا ڈیٹا نہیں ملا۔",
-    "visitor_id_invalid": "وزیٹر کی شناخت غلط ہے۔"
+    "visitor_id_invalid": "وزیٹر کی شناخت غلط ہے۔",
+    "visitor_scan_recorded": "وزیٹر QR کوڈ اسکین کیا گیا اور ٹریکنگ ہسٹری کامیابی سے اپ ڈیٹ ہو گئی۔",
+    "visitor_history_fetched": "وزیٹر ٹریکنگ ہسٹری کامیابی سے حاصل کر لی گئی۔"
   },
   "shifting": {
     "Shift_created": "شفٹ کامیابی سے بن گئی۔",

@@ -84,6 +84,7 @@ export default {
   //visitor validator
   visitorValidator: visitorValidator.visitorValidator,
   visitorUpdateValidator: visitorValidator.visitorUpdateValidator,
+  visitorScanValidator: visitorValidator.visitorScanValidator,
 
   //package validator
   packageValidator: packageValidator.packageValidator,
