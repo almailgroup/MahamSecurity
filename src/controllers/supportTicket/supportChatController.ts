@@ -149,7 +149,6 @@ async function buildTicketSearchQuery(req: Request, userType: UserType, userId: 
         const companyId: any = await getCompanyId(req);
         const companyUsers = await User.find({
             companyId: companyId,
-            isDeleted: 0,
         }).select("_id");
         const companyUserIds = companyUsers?.length != 0 ? companyUsers.map((u) => u._id) : [];
 
@@ -309,6 +308,8 @@ async function listOfTicket(req: Request, res: Response) {
                                 name: 1,
                                 profileImage: 1,
                                 userType: 1,
+                                isActive: 1,
+                                isDeleted: 1,
                             },
                         },
                     ],
@@ -431,6 +432,8 @@ async function getTicketData(req: Request, res: Response) {
                                 name: 1,
                                 profileImage: 1,
                                 userType: 1,
+                                isActive: 1,
+                                isDeleted: 1,
                             },
                         },
                     ],
