@@ -429,11 +429,20 @@ async function getAllGuards(req: Request, res: Response) {
     }
     const regex = search ? { $regex: search, $options: "i" } : null;
     if (userType === UserType.SITES) {
-      const activeSchedules = await Scheduling.find({
+      const activeScheduleOnly = req.query.activeScheduleOnly as string;
+      const scheduleMatch: any = {
         siteId: userId,
         isDeleted: 0,
         isCancel: 1,
-      }).lean();
+      };
+
+      if (activeScheduleOnly === "1") {
+        const attendanceTz = await getCompanyAttendanceTimezone(companyId.toString());
+        const todayStartUtc = moment().tz(attendanceTz).startOf("day").utc().toDate();
+        scheduleMatch.toDate = { $gte: todayStartUtc };
+      }
+
+      const activeSchedules = await Scheduling.find(scheduleMatch).lean();
       const guardIds = [...new Set(activeSchedules.map((s) => s.guardId.toString()))].map(
         (idStr) => new mongoose.Types.ObjectId(idStr)
       );
