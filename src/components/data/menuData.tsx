@@ -585,24 +585,6 @@ export function useMenuList(pathname: string): Group[] {
     //   ]
     //   : []),
 
-    ...(cmpNotesList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: `${webUser}/guard-notes`,
-              label: t("notes.employee_notes") || "Employee Notes",
-              active: pathname.includes("guard-notes"),
-              icon: <NotebookTabs className="size-5" />,
-              submenus: [],
-            },
-          ],
-        },
-      ]
-      : []),
-
-
     ...(cmpIncidentReportList
       ? [
         {
