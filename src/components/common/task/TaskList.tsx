@@ -17,6 +17,7 @@ import {
     DATA_TABLE_TRUNCATABLE_CLASS,
     TableTruncatedCell,
 } from "@/components/common/tables/TableTruncatedCell";
+import { ToggleableTitle } from "@/components/common/ToggleableTitle";
 import moment from "moment";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuthStore } from "@/hooks/useAuthStore";
@@ -222,7 +223,7 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                     if (response.status == 2) {
                         Swal.fire(t("common.error"), `${response.error.error}` || t("common.failedToDelete"), "error");
                     } else {
-                        Swal.fire(t("common.success"), `${data.title} ${t("task.deleteSuccess") || "Task deleted successfully"}`, "success");
+                        Swal.fire(t("common.success"), t("task.deleteSuccess") || "Task deleted successfully", "success");
                         return true;
                     }
                 } catch (error: any) {
@@ -253,7 +254,7 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
         // },
         {
             accessorKey: "guard.name",
-            header: t("task.guard_name"),
+            header: (adminData?.userType === UserType.COMPANY || adminData?.userType === UserType.SUB_ADMIN) ? (t("task.employee_or_site") || "Employee / Site") : t("task.guard_name"),
             cell: ({ row }) => {
                 const data: any = row.original;
                 const guardStatus = data.guard?.isActive; // Get site status from nested site object
@@ -294,7 +295,7 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
         {
             accessorKey: "title",
             header: t("task.title"),
-            cell: ({ row }) => <TableTruncatedCell value={row.original.title} />,
+            cell: ({ row }) => <ToggleableTitle title={row.original.title} t={t} />,
         },
         {
             accessorKey: "priority",
@@ -341,19 +342,29 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
             },
         },
         {
-            accessorKey: "createdBy.name",
-            header: t("task.created_by") || "Created By",
-            cell: ({ row }) => {
-                const data: any = row.original;
-                return <div>{data.createdBy?.name || "-"}</div>;
-            },
-        },
-        {
             accessorKey: "createdAt",
             header: t("task.created_at") || "Created At",
-            cell: ({ getValue }) => {
+            cell: ({ row, getValue }) => {
                 const value = getValue() as string | undefined;
-                return formatDateInTimezone(value, companyTimezone);
+                const formattedDate = formatDateInTimezone(value, companyTimezone);
+                const createdBy = row.original.createdBy?.name;
+
+                if (createdBy) {
+                    return (
+                        <TooltipProvider>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <div className="cursor-help w-fit">{formattedDate}</div>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("task.created_by") || "Created By"}: {createdBy}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        </TooltipProvider>
+                    );
+                }
+
+                return <div>{formattedDate}</div>;
             },
         },
         {

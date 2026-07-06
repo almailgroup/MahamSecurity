@@ -655,7 +655,8 @@
     "deleteSuccess": "یہ شیڈولنگ کامیابی کے ساتھ حذف کر دی گئی ہے۔",
     "scheduling_details": "شیڈولنگ کی تفصیلات",
     "site_locked_active_schedule": "جاری شیڈول کے لیے سائٹ تبدیل نہیں کی جا سکتی۔",
-    "Cannot_reactivate_cancelled_scheduling": "منسوخ ہونے کے بعد شیڈول کو دوبارہ فعال نہیں کیا جا سکتا"
+    "Cannot_reactivate_cancelled_scheduling": "منسوخ ہونے کے بعد شیڈول کو دوبارہ فعال نہیں کیا جا سکتا",
+    "delete_tasks_inactive": "اس شیڈول کے تمام تفویض شدہ کام غیر فعال ہو جائیں گے۔"
   },
   "instruction": {
     "instruction_list": "ہدایات کی فہرست",
@@ -1424,6 +1425,7 @@
     "UPCOMING": "آنے والا"
   },
   "task": {
+    "task_documents": "کام کی دستاویزات",
     "created_by": "کی طرف سے بنایا گیا",
     "employee_document": "ملازم کی دستاویز",
     "max_5_files": "زیادہ سے زیادہ 5 فائلیں",
@@ -1459,6 +1461,7 @@
     "site": "سائٹ",
     "select_site": "سائٹ منتخب کریں",
     "guard_name": "ملازم کا نام",
+    "employee_or_site": "ملازم / سائٹ",
     "enter_title": "ایک عنوان درج کریں۔",
     "select_guard": "ملازم کو منتخب کریں۔",
     "no_guard_found": "کوئی ملازم نہیں ملا",
@@ -1476,12 +1479,18 @@
     "select_type": "قسم منتخب کریں۔",
     "select_approval_status": "منظوری کی حیثیت",
     "pending_approvals_only": "زیر التوا منظوری",
+    "pending": "زیر التوا",
+    "approved": "منظور شدہ",
+    "rejected": "مسترد کر دیا",
+    "approval_pending": "منظوری زیر التوا ہے",
+    "approval_approved": "منظور شدہ",
+    "approval_rejected": "مسترد کر دیا",
     "guard_required": "ملازم کی ضرورت ہے۔",
     "site_required": "سائٹ ضروری ہے",
     "guard_invalid": "غلط ملازم ID",
     "title_required": "عنوان درکار ہے۔",
     "title_max": "عنوان 100 حروف سے زیادہ نہیں ہونا چاہیے",
-    "title_min": "عنوان کم از کم 2 حروف کا ہونا چاہیے۔",
+    "title_min": "عنوان کم از کم 5 حروف کا ہونا چاہیے۔",
     "start_date_required": "آغاز کی تاریخ درکار ہے۔",
     "start_date_cannot_be_past": "تاریخ آغاز ماضی میں نہیں ہو سکتی",
     "end_date_required": "اختتامی تاریخ درکار ہے۔",
@@ -1526,6 +1535,8 @@
     "approval_rejected": "مسترد شدہ",
     "existing_images": "موجودہ تصاویر",
     "new_note_and_document_required": "ایک نوٹ اور دستاویز درکار ہے۔",
+    "note_is_required": "ایک نوٹ درکار ہے",
+    "document_is_required": "ایک دستاویز درکار ہے",
     "invalid_days_of_week": "فراہم کردہ ہفتے کے غلط دن۔",
     "not_completed_cannot_approve": "جاری یا زیر التواء کاموں کو منظور نہیں کیا جا سکتا۔",
     "repeat_on": "پر دہرائیں",
@@ -1536,9 +1547,9 @@
     "one_time": "ایک بار",
     "current_schedule": "موجودہ شیڈول",
     "select_guard_first": "پہلے ملازم کو منتخب کریں",
-    "delete_scheduled_task_first": "براہ کرم پہلے شیڈول کردہ ٹاسک کو حذف کریں، پھر ٹاسک کی تاریخ اپ ڈیٹ کریں۔",
+    "delete_scheduled_task_first": "براہ کرم پہلے شیڈول کردہ ٹاسک کو حذف کریں۔",
     "select_employee_first": "پہلے ملازم کو منتخب کریں",
-    "description_min": "تفصیل کم از کم 2 حروف پر مشتمل ہونی چاہیے۔",
+    "description_min": "تفصیل کم از کم 10 حروف پر مشتمل ہونی چاہیے۔",
     "description_max": "تفصیل 1000 حروف سے زیادہ نہیں ہونی چاہیے۔",
     "note_or_document_required": "براہ کرم ایک نوٹ شامل کریں یا کام کو مکمل کے بطور نشان زد کرنے کے لیے کم از کم ایک دستاویز اپ لوڈ کریں۔",
     "note_and_document_required": "براہ کرم ایک نوٹ شامل کریں اور کام کو مکمل کے بطور نشان زد کرنے کے لیے کم از کم ایک دستاویز اپ لوڈ کریں۔",
@@ -1553,7 +1564,8 @@
     "reject_confirm_title": "ٹاسک مسترد کریں؟",
     "reject_confirm_text": "کیا آپ واقعی اس ٹاسک کو مسترد کرنا چاہتے ہیں؟",
     "please_change_status_to_save": "محفوظ کرنے کے لیے براہ کرم حالت کو جاری یا مکمل میں تبدیل کریں۔",
-    "in_progress_note_exists": "جاری تفصیلات پہلے ہی شامل کر دی گئی ہیں۔ مزید اپ ڈیٹس شامل کرنے کے لیے براہ کرم حالت کو مکمل میں تبدیل کریں۔"
+    "in_progress_note_exists": "جاری تفصیلات پہلے ہی شامل کر دی گئی ہیں۔ مزید اپ ڈیٹس شامل کرنے کے لیے براہ کرم حالت کو مکمل میں تبدیل کریں۔",
+    "upload_document": "??????? ?? ??? ????"
   },
   "holiday": {
     "holidays_calendar": "تعطیلات کا کیلنڈر",
@@ -2018,7 +2030,9 @@
     "status": "Status",
     "date": "تاریخ",
     "see_more": "مزید دیکھیں",
-    "see_less": "کم دیکھیں"
+    "see_less": "کم دیکھیں",
+    "select_file": "???? ????? ????",
+    "file_selected": "???? ????? ?? ???"
   },
   "validation": {
     "password_min": "پاس ورڈ کم از کم 8 حروف کا ہونا چاہیے",
@@ -2706,7 +2720,7 @@
     "site_feedback": "سائٹ فیڈ بیک",
     "company_feedback": "کمپنی فیڈ بیک",
     "admin_feedback": "ایڈمن فیڈ بیک",
-    "subadmin_feedback":"",
+    "subadmin_feedback": "",
     "select_feedback_type": "فیڈ بیک کی قسم منتخب کریں",
     "add_feedback": "فیڈ بیک شامل کریں",
     "add_site_feedback": "سائٹ فیڈ بیک شامل کریں",

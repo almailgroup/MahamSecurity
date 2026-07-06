@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -27,13 +27,34 @@ interface Props {
 export default function TaskPerformModal({ open, close, editData, t, refetch }: Props) {
    const [btnLoading, setBtnLoading] = useState(false);
    const [status, setStatus] = useState<number>(editData?.status ?? TaskStatus.PENDING);
-   const [note, setNote] = useState<string>("");
-   const [validationError, setValidationError] = useState<string | null>(null);
+   const [note, setNote] = useState<string>(() => {
+      const inProgressNote = editData?.notes?.find((n: any) => n.type === TaskStatus.IN_PROGRESS);
+      return inProgressNote?.text || "";
+   });
+   const [noteError, setNoteError] = useState<string | null>(null);
+   const [imageError, setImageError] = useState<string | null>(null);
    const [images, setImages] = useState<any[]>([]);
+   const [removedDocuments, setRemovedDocuments] = useState<string[]>([]);
+   const [removedImages, setRemovedImages] = useState<string[]>([]);
 
    const hasInProgressNote = editData?.notes?.some((n: any) => n.type === TaskStatus.IN_PROGRESS) ?? false;
 
    useHeadlessDialogEscapeClose(open, close);
+
+   useEffect(() => {
+      if (status === TaskStatus.COMPLETED && editData?.status === TaskStatus.IN_PROGRESS) {
+         setNote("");
+         setImages([]);
+         setRemovedDocuments([]);
+         setRemovedImages([]);
+      } else if (status === TaskStatus.IN_PROGRESS && editData?.status === TaskStatus.IN_PROGRESS) {
+         const inProgressNote = editData?.notes?.find((n: any) => n.type === TaskStatus.IN_PROGRESS);
+         setNote(inProgressNote?.text || "");
+         setImages([]);
+         setRemovedDocuments([]);
+         setRemovedImages([]);
+      }
+   }, [status, editData]);
 
    const handleFileChange = (files: File[]) => {
       if (files.length === 0) return;
@@ -64,21 +85,35 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
             preview: URL.createObjectURL(file),
          })),
       ]);
-      setValidationError(null);
+      setImageError(null);
    };
 
-   const handleRemoveImage = (indexToRemove: number) => {
-      setImages((prev) => prev.filter((_, index) => index !== indexToRemove));
+   const handleRemoveImage = (index: number) => {
+      setImages(prev => prev.filter((_, i) => i !== index));
+   };
+
+   const handleRemoveExisting = (item: any) => {
+      if (item.id) {
+         setRemovedDocuments(prev => [...prev, item.id]);
+      } else if (item.imgUrl) {
+         setRemovedImages(prev => [...prev, item.imgUrl]);
+      }
    };
 
    const handleSubmit = async (e: React.FormEvent) => {
       e.preventDefault();
 
       if (status === TaskStatus.COMPLETED) {
-         if (!note.trim() || images.length === 0) {
-            setValidationError(t("task.new_note_and_document_required"));
-            return;
+         let hasError = false;
+         if (!note.trim()) {
+            setNoteError(t("task.note_is_required"));
+            hasError = true;
          }
+         if (images.length === 0) {
+            setImageError(t("task.document_is_required"));
+            hasError = true;
+         }
+         if (hasError) return;
       }
 
       setBtnLoading(true);
@@ -96,12 +131,16 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
                }));
             }
 
+            const remainingImages = (editData?.images || []).filter((img: string) => !removedImages.includes(img));
+
             const noteRes = await updateGuardTaskApi({
                taskId: editData?._id,
                type: GuardTaskUpdateType.NOTE_UPDATE,
                note,
                status,
                scheduleDocument: uploadedImages.length > 0 ? uploadedImages : undefined,
+               scheduleremoveDocument: removedDocuments.length > 0 ? removedDocuments : undefined,
+               images: remainingImages,
             });
 
             if (noteRes.status === 2) {
@@ -174,7 +213,10 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
                         value={status.toString()}
                         onValueChange={(value) => {
                            setStatus(Number(value));
-                           if (Number(value) !== TaskStatus.COMPLETED) setValidationError(null);
+                           if (Number(value) !== TaskStatus.COMPLETED) {
+                              setNoteError(null);
+                              setImageError(null);
+                           }
                         }}
                      >
                         <SelectTrigger className="input-class h-10 text-sm">
@@ -205,7 +247,7 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
                      {(() => {
                         const allNotes: { text: string; addedAt?: string; type: number }[] = [
                            ...(editData?.notes || []),
-                        ];
+                        ].filter(n => n.type !== TaskStatus.IN_PROGRESS);
                         return allNotes.length > 0 ? (
                            <div className="space-y-2 mb-3">
                               {allNotes.map((n: any, idx: number) => (
@@ -231,11 +273,12 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
                         rows={3}
                         onChange={(e) => {
                            setNote(e.target.value);
-                           setValidationError(null);
+                           setNoteError(null);
                         }}
                         placeholder={t("task.enter_notes")}
-                        className="resize-none"
+                        className={`resize-none ${noteError ? 'border-red-500' : ''}`}
                      />
+                     {noteError && <p className="text-red-600 text-sm mt-1">{noteError}</p>}
                   </div>
 
                   {/* Upload Images */}
@@ -254,15 +297,19 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
                         selectedFilesText={t("common.image_selected")}
                         fileTypeText={t("file.supported_png_jpg")}
                      />
+                     {imageError && <p className="text-red-600 text-sm mt-1">{imageError}</p>}
 
-                     {/* Existing uploaded images (read-only) */}
-                     {(() => {
-                        const existingDocs = (editData?.scheduledTaskDocuments || []).map((doc: any) => ({
-                           url: `${BASE_URL}/${doc.fileUrl}`,
-                        }));
+                     {/* Existing uploaded images (hidden when completing task) */}
+                     {status !== TaskStatus.COMPLETED && (() => {
+                        const existingDocs = (editData?.scheduledTaskDocuments || [])
+                           .filter((doc: any) => !removedDocuments.includes(doc._id))
+                           .map((doc: any) => ({
+                              url: `${BASE_URL}/${doc.fileUrl}`,
+                              id: doc._id
+                           }));
                         const existingImages = (editData?.images || [])
-                           .filter((imgUrl: string) => !existingDocs.some((d: any) => d.url.endsWith(imgUrl)))
-                           .map((imgUrl: string) => ({ url: `${BASE_URL}/${imgUrl}` }));
+                           .filter((imgUrl: string) => !removedImages.includes(imgUrl) && !existingDocs.some((d: any) => d.url.endsWith(imgUrl)))
+                           .map((imgUrl: string) => ({ url: `${BASE_URL}/${imgUrl}`, imgUrl }));
                         const allExisting = [...existingDocs, ...existingImages];
                         return allExisting.length > 0 ? (
                            <div className="mt-3">
@@ -276,6 +323,13 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
                                        className="relative w-24 h-24 border rounded overflow-hidden"
                                     >
                                        <Image src={img.url} alt={`existing-${idx}`} className="object-cover" fill />
+                                       <button
+                                          type="button"
+                                          onClick={() => handleRemoveExisting(img)}
+                                          className="absolute top-1 right-1 bg-white dark:bg-gray-800 rounded-full p-0.5 shadow z-10"
+                                       >
+                                          <X className="w-4 h-4 text-gray-700 dark:text-gray-200" />
+                                       </button>
                                     </div>
                                  ))}
                               </div>
@@ -305,18 +359,10 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
                      )}
                   </div>
 
-                  {/* Validation / hint messages */}
-                  {validationError && (
-                     <p className="text-red-600 text-sm">{validationError}</p>
-                  )}
+                  {/* Hint messages */}
                   {status === TaskStatus.PENDING && (
                      <p className="text-yellow-600 text-sm font-medium">
                         {t("task.please_change_status_to_save")}
-                     </p>
-                  )}
-                  {status === TaskStatus.IN_PROGRESS && hasInProgressNote && (
-                     <p className="text-yellow-600 text-sm font-medium">
-                        {t("task.in_progress_note_exists")}
                      </p>
                   )}
                </div>
@@ -329,8 +375,7 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
                      type="submit"
                      disabled={
                         btnLoading ||
-                        status === TaskStatus.PENDING ||
-                        (status === TaskStatus.IN_PROGRESS && hasInProgressNote)
+                        status === TaskStatus.PENDING
                      }
                   >
                      {btnLoading ? (

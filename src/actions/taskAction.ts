@@ -196,6 +196,9 @@ interface taskListPayload {
     search?: string;
     status?: string;
     type?: string;
+    isApproved?: string;
+    startDate?: string;
+    endDate?: string;
 }
 
 export async function getTaskDetailList(params: taskListPayload) {
@@ -258,6 +261,7 @@ export interface updateGuardTaskPayload {
     note?: string;
     scheduleDocument?: any[];
     scheduleremoveDocument?: string[];
+    images?: string[];
 }
 
 export async function updateGuardTaskApi(payload: updateGuardTaskPayload) {
