@@ -491,6 +491,7 @@ async function getAllPayrollSettings(req: Request, res: Response) {
                 basicWage: 1,
                 grossWage: 1,
                 netWage: 1,
+                effectedDate: 1,
                 taxDeductions: 1,
                 taxDeductionsType: 1,
                 pfContribution: 1,
