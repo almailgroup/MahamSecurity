@@ -22,6 +22,11 @@ import IssuePenaltyModal from "@/modals/IssuePenaltyModal";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import permissionProvider from "@/context/PermissionProvider";
 
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useAppNavigation } from "@/hooks/useAppNavigation";
+import AttendanceApprovalList from "@/components/common/attendance-approval/AttendanceApprovalList";
+import ManualEntryList from "@/components/common/manual-entry/ManualEntryList";
+
 interface Props {
     t: (key: string, options?: any) => string;
     lng: string;
@@ -42,13 +47,26 @@ const PenaltyList = ({ t, lng }: Props) => {
     const userType = adminData?.userType;
     const companyTimezone = adminData?.attendanceTimezone || "UTC";
     const { permissions } = permissionProvider();
+    const { navigateTo } = useAppNavigation();
 
+    const canViewAttendance =
+        userType === UserType.COMPANY ||
+        userType === UserType.SITES ||
+        (userType === UserType.SUPERVISOR && permissions.includes("attendance_list"));
+
+    const [activeTab, setActiveTab] = useState("standard");
+    const queryClient = useQueryClient();
+
+    // ==========================================
+    // Tab 1: Standard Penalties State
+    // ==========================================
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [searchText, setSearchText] = useState("");
     const [statusFilter, setStatusFilter] = useState("ALL");
     const [startDate, setStartDate] = useState<Date | null>(null);
     const [endDate, setEndDate] = useState<Date | null>(null);
+
     const [isIssueModalOpen, setIsIssueModalOpen] = useState(false);
     const [rejectModalOpen, setRejectModalOpen] = useState(false);
     const [rejectPenaltyId, setRejectPenaltyId] = useState<string | null>(null);
@@ -56,33 +74,13 @@ const PenaltyList = ({ t, lng }: Props) => {
     const [approvePenaltyId, setApprovePenaltyId] = useState<string | null>(null);
     const [approveAmount, setApproveAmount] = useState<number | null>(null);
     const [approveComment, setApproveComment] = useState<string | null>(null);
-    const queryClient = useQueryClient();
 
-    const handleSearch = (value: string) => {
-        setSearchText(value);
-        setCurrentPage(1);
-    };
 
-    const handlePageChange = (page: number) => {
-        setCurrentPage(page);
-    };
-
-    const handleLimitChange = (newLimit: number) => {
-        setLimit(newLimit);
-        setCurrentPage(1);
-    };
-
-    const handleSetStartDate = (date: Date | null) => {
-        setStartDate(date);
-        setCurrentPage(1);
-    };
-
-    const handleSetEndDate = (date: Date | null) => {
-        setEndDate(date);
-        setCurrentPage(1);
-    };
-
-    // Query penalties list
+    // ==========================================
+    // Queries & Mutations
+    // ==========================================
+    
+    // Tab 1 Query
     const { data: listData, isFetching, refetch } = useQuery(
         useMemo(
             () => [
@@ -104,21 +102,18 @@ const PenaltyList = ({ t, lng }: Props) => {
                 ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD")
                 : undefined;
 
-            const response = await getPenaltiesApi({
+            return await getPenaltiesApi({
                 page: currentPage,
-                limit,
+                limit: limit,
                 search: searchText.trim() || undefined,
                 status: statusFilter === "ALL" ? undefined : statusFilter,
                 fromDate: formattedFromDate,
                 toDate: formattedToDate,
             });
-            return response;
         },
-        {
-            keepPreviousData: true,
-            refetchOnWindowFocus: false,
-        }
+        { keepPreviousData: true, refetchOnWindowFocus: false }
     );
+
 
     const { mutateAsync: rejectPenalty } = useMutation(
         async (payload: { id: string; rejectReason: string }) => {
@@ -146,7 +141,7 @@ const PenaltyList = ({ t, lng }: Props) => {
 
     const { mutateAsync: approvePenalty } = useMutation(
         async (payload: { id: string; companyPenaltyAmount?: number | null }) => {
-            return await reviewPenaltyApi(payload.id, {
+            return await reviewReviewPenaltyApi(payload.id, {
                 status: PenaltyStatus.APPROVED,
                 companyPenaltyAmount: payload.companyPenaltyAmount,
             });
@@ -168,6 +163,11 @@ const PenaltyList = ({ t, lng }: Props) => {
             },
         }
     );
+
+    // Review Penalty API helper fallback
+    const reviewReviewPenaltyApi = async (id: string, payload: any) => {
+        return await reviewPenaltyApi(id, payload);
+    };
 
     const handleOpenRejectModal = (id: string) => {
         setRejectPenaltyId(id);
@@ -236,10 +236,9 @@ const PenaltyList = ({ t, lng }: Props) => {
         return badge;
     };
 
-    const handleNavigateDetails = (id: string) => {
-        router.push(`/${lng}/${webUser}/penalties/details?id=${id}`);
-    };
-
+    // ==========================================
+    // Tab 1 Columns
+    // ==========================================
     const columns: ColumnDef<any>[] = useMemo(() => {
         const cols: ColumnDef<any>[] = [
             {
@@ -314,7 +313,7 @@ const PenaltyList = ({ t, lng }: Props) => {
                                             <Button
                                                 size="icon-sm"
                                                 variant="lightPrimary"
-                                                onClick={() => handleNavigateDetails(row.original._id)}
+                                                onClick={() => navigateTo(`penalties/details?id=${row.original._id}`)}
                                             >
                                                 <EyeIcon size={18} />
                                             </Button>
@@ -368,66 +367,89 @@ const PenaltyList = ({ t, lng }: Props) => {
             return cols.filter((col: any) => col.accessorKey !== "siteName");
         }
         return cols;
-    }, [limit, currentPage, lng, userType, permissions, companyTimezone, t]);
+    }, [limit, currentPage, lng, userType, permissions, companyTimezone, t, navigateTo]);
 
-    const total = listData?.meta?.total ?? 0;
-    const totalPages = Math.ceil(total / limit);
 
     return (
         <div className="space-y-6">
-            <DataTable
-                columns={columns}
-                data={listData?.data || []}
-                searchKey="guardName"
-                searchPlaceholder={t("common.search") || "Search..."}
-                onSearch={handleSearch}
-                inlineHeaderFilters
-                totalCount={total}
-                currentPage={currentPage}
-                limit={limit}
-                totalPages={totalPages}
-                onPageChange={handlePageChange}
-                handleLimitChange={handleLimitChange}
-                showCheckbox={false}
-                showPagination={true}
-                isLoading={isFetching}
-                headerActions={
-                    ([UserType.SITES, UserType.COMPANY].includes(userType) ||
-                        (userType === UserType.SUPERVISOR && permissions.includes("penalty_add"))) && (
-                        <Button
-                            onClick={() => setIsIssueModalOpen(true)}
-                            className="flex items-center gap-1.5"
-                        >
-                            <NotebookTabs className="w-4 h-4" />
-                            {t("penalty.issue_penalty") || "Issue Penalty"}
-                        </Button>
-                    )
-                }
-                headerDatePicker={
-                    <DatePickerRange
-                        className="!px-0 w-full"
-                        noMaxDate={true}
-                        startDate={startDate}
-                        endDate={endDate}
-                        setStartDate={handleSetStartDate}
-                        setEndDate={handleSetEndDate}
-                        timezone={companyTimezone}
+            <Tabs value={activeTab} onValueChange={(val) => { setActiveTab(val); }} className="space-y-6">
+                {canViewAttendance && (
+                    <TabsList className="grid w-full grid-cols-3 max-w-[500px]">
+                        <TabsTrigger value="standard">{t("penalty.penalties") || "Penalties"}</TabsTrigger>
+                        <TabsTrigger value="attendance">{t("attendance.approval_list") || "Attendance Approval"}</TabsTrigger>
+                        <TabsTrigger value="manual">{t("attendance.manual_entry_list") || "Manual Entry"}</TabsTrigger>
+                    </TabsList>
+                )}
+
+                <TabsContent value="standard" className="mt-0">
+                    <DataTable
+                        columns={columns}
+                        data={listData?.data || []}
+                        searchKey="guardName"
+                        searchPlaceholder={t("common.search") || "Search..."}
+                        onSearch={(val) => { setSearchText(val); setCurrentPage(1); }}
+                        inlineHeaderFilters
+                        totalCount={listData?.meta?.total ?? 0}
+                        currentPage={currentPage}
+                        limit={limit}
+                        totalPages={Math.ceil((listData?.meta?.total ?? 0) / limit)}
+                        onPageChange={(page) => setCurrentPage(page)}
+                        handleLimitChange={(l) => { setLimit(l); setCurrentPage(1); }}
+                        showCheckbox={false}
+                        showPagination={true}
+                        isLoading={isFetching}
+                        headerActions={
+                            ([UserType.SITES, UserType.COMPANY].includes(userType) ||
+                                (userType === UserType.SUPERVISOR && permissions.includes("penalty_add"))) && (
+                                <Button
+                                    onClick={() => setIsIssueModalOpen(true)}
+                                    className="flex items-center gap-1.5"
+                                  >
+                                    <NotebookTabs className="w-4 h-4" />
+                                    {t("penalty.issue_penalty") || "Issue Penalty"}
+                                </Button>
+                            )
+                        }
+                        headerDatePicker={
+                            <DatePickerRange
+                                className="!px-0 w-full"
+                                noMaxDate={true}
+                                startDate={startDate}
+                                endDate={endDate}
+                                setStartDate={(d) => { setStartDate(d); setCurrentPage(1); }}
+                                setEndDate={(d) => { setEndDate(d); setCurrentPage(1); }}
+                                timezone={companyTimezone}
+                            />
+                        }
+                        headerFilters={
+                            <Select value={statusFilter} onValueChange={(val) => { setStatusFilter(val); setCurrentPage(1); }}>
+                                <SelectTrigger className="w-[180px] h-9">
+                                    <SelectValue placeholder={t("penalty.status") || "Status"} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="ALL">{t("common.all") || "All"}</SelectItem>
+                                    <SelectItem value="PENDING">{t("penalty.pending") || "Pending"}</SelectItem>
+                                    <SelectItem value="APPROVED">{t("penalty.approved") || "Approved"}</SelectItem>
+                                    <SelectItem value="REJECTED">{t("penalty.rejected") || "Rejected"}</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        }
                     />
-                }
-                headerFilters={
-                    <Select value={statusFilter} onValueChange={(val) => { setStatusFilter(val); setCurrentPage(1); }}>
-                        <SelectTrigger className="w-[180px] h-9">
-                            <SelectValue placeholder={t("penalty.status") || "Status"} />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="ALL">{t("common.all") || "All"}</SelectItem>
-                            <SelectItem value="PENDING">{t("penalty.pending") || "Pending"}</SelectItem>
-                            <SelectItem value="APPROVED">{t("penalty.approved") || "Approved"}</SelectItem>
-                            <SelectItem value="REJECTED">{t("penalty.rejected") || "Rejected"}</SelectItem>
-                        </SelectContent>
-                    </Select>
-                }
-            />
+                </TabsContent>
+
+                {canViewAttendance && (
+                    <>
+                        <TabsContent value="attendance" className="mt-0">
+                            <AttendanceApprovalList t={t} lng={lng} hasPenalty="true" />
+                        </TabsContent>
+
+                        <TabsContent value="manual" className="mt-0">
+                            <ManualEntryList t={t} lng={lng} hasPenalty="true" />
+                        </TabsContent>
+                    </>
+                )}
+            </Tabs>
+
             <IssuePenaltyModal
                 open={isIssueModalOpen}
                 close={() => setIsIssueModalOpen(false)}

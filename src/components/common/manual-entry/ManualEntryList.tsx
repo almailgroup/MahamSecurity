@@ -51,7 +51,15 @@ const getStatusLabel = (
 const getStatusVariant = (row: { status?: number | null; displayStatus?: number | null }) =>
     getManualEntryStatusBadgeVariant(resolveManualEntryRequestDisplayStatus(row));
 
-export default function ManualEntryList({ t, lng }: { t: (key: string) => string; lng: string }) {
+export default function ManualEntryList({
+    t,
+    lng,
+    hasPenalty,
+}: {
+    t: (key: string) => string;
+    lng: string;
+    hasPenalty?: string;
+}) {
     const searchParams = useSearchParams();
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
@@ -108,8 +116,9 @@ export default function ManualEntryList({ t, lng }: { t: (key: string) => string
                 statusFilter,
                 createdFromParam,
                 createdToParam,
+                hasPenalty,
             ],
-            [currentPage, limit, searchText, statusFilter, createdFromParam, createdToParam]
+            [currentPage, limit, searchText, statusFilter, createdFromParam, createdToParam, hasPenalty]
         ),
         async () => {
             const response = await manualEntryList({
@@ -119,6 +128,7 @@ export default function ManualEntryList({ t, lng }: { t: (key: string) => string
                 status: statusFilter === "all" ? undefined : Number(statusFilter),
                 fromDate: createdFromParam,
                 toDate: createdToParam,
+                hasPenalty,
             });
             if (response?.status === 2) {
                 handleApiError(response);

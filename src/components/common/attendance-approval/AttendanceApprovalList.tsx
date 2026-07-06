@@ -39,7 +39,15 @@ import {
     getAttendanceCompanyActionTooltip,
 } from "@/helpers/attendanceApprovalStatusHelper";
 import ApprovalActorStatusBadge from "@/components/common/approval/ApprovalActorStatusBadge";
-const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
+const AttendanceApprovalList = ({
+    t,
+    lng,
+    hasPenalty,
+}: {
+    t: (key: string) => string;
+    lng: string;
+    hasPenalty?: string;
+}) => {
     const searchParams = useSearchParams();
     const [searchText, setSearchText] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
@@ -125,8 +133,9 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
                 companyFilterOption,
                 startDate,
                 endDate,
+                hasPenalty,
             ],
-            [currentPage, limit, searchText, filterOption, siteFilterOption, companyFilterOption, startDate, endDate]
+            [currentPage, limit, searchText, filterOption, siteFilterOption, companyFilterOption, startDate, endDate, hasPenalty]
         ),
         async () => {
             const siteStatus = resolveSiteStatusFilter();
@@ -144,6 +153,7 @@ const AttendanceApprovalList = ({ t, lng }: { t: (key: string) => string; lng: s
                 toDate: endDate
                     ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD")
                     : undefined,
+                hasPenalty,
             });
 
             if (response?.status == 2) {
