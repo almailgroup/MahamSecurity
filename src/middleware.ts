@@ -35,7 +35,15 @@ export function middleware(request: NextRequest) {
       `/${pathLanguage}/end-user-license`,
    ];
 
-   if (securityPublicPaths.includes(pathname)) {
+   // Prefix-based public paths (dynamic segments like /visitor-pass/:id)
+   const securityPublicPrefixes = [
+      `/${pathLanguage}/visitor-pass`,
+   ];
+
+   if (
+      securityPublicPaths.includes(pathname) ||
+      securityPublicPrefixes.some(prefix => pathname.startsWith(prefix))
+   ) {
       return NextResponse.next();
    }
 
