@@ -18,16 +18,6 @@ const maskSensitiveData = (data: any): any => {
 };
 
 export const apiLoggerMiddleware = (req: Request, res: Response, next: NextFunction) => {
-  const url = req.originalUrl || req.url;
-
-  // Exclude Country List, State, City, and download-salary-slip APIs from being logged to the logger file
-  const excludePaths = ["/download-salary-slip", "/list-countries", "/list-states", "/list-cities"];
-  const shouldExclude = excludePaths.some(path => url.toLowerCase().includes(path));
-
-  if (shouldExclude) {
-    return next();
-  }
-
   const start = Date.now();
 
   // Extract Request Info
