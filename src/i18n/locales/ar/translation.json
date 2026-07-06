@@ -656,7 +656,8 @@
     "deleteSuccess": "تم حذف هذه الجدولة بنجاح",
     "scheduling_details": "تفاصيل الجدولة",
     "site_locked_active_schedule": "لا يمكن تغيير الموقع لجدول قيد التنفيذ.",
-    "Cannot_reactivate_cancelled_scheduling": "لا يمكن إعادة تنشيط الجدول بمجرد إلغائه"
+    "Cannot_reactivate_cancelled_scheduling": "لا يمكن إعادة تنشيط الجدول بمجرد إلغائه",
+    "delete_tasks_inactive": "سيتم تعطيل جميع المهام المخصصة لهذا الجدول."
   },
   "instruction": {
     "instruction_list": "قائمة التعليمات",
@@ -1383,7 +1384,8 @@
     "UPCOMING": "قادم"
   },
   "task": {
-    "created_by": "تم الإنشاء بواسطة",
+    "task_documents": "مستندات المهمة",
+    "created_by": "إنشاء بواسطة",
     "employee_document": "مستند الموظف",
     "max_5_files": "حد أقصى 5 ملفات",
     "id": "معرف",
@@ -1418,6 +1420,7 @@
     "site": "الموقع",
     "select_site": "اختر الموقع",
     "guard_name": "اسم الموظف",
+    "employee_or_site": "الموظف / الموقع",
     "enter_title": "أدخل عنوان",
     "select_guard": "اختر الموظف",
     "no_guard_found": "لا يوجد موظف",
@@ -1435,12 +1438,18 @@
     "select_type": "اختر النوع",
     "select_approval_status": "حالة الموافقة",
     "pending_approvals_only": "الموافقات المعلقة",
+    "pending": "قيد الانتظار",
+    "approved": "تمت الموافقة",
+    "rejected": "مرفوض",
+    "approval_pending": "في انتظار الموافقة",
+    "approval_approved": "تمت الموافقة",
+    "approval_rejected": "مرفوض",
     "guard_required": "الموظف مطلوب",
     "site_required": "الموقع مطلوب",
     "guard_invalid": "رقم الموظف غير صحيح",
     "title_required": "العنوان مطلوب",
     "title_max": "يجب ألا يتجاوز العنوان 100 حرف",
-    "title_min": "العنوان لازم يكون حرفين على الأقل",
+    "title_min": "العنوان لازم يكون 5 أحرف على الأقل",
     "start_date_required": "تاريخ البداية مطلوب",
     "start_date_cannot_be_past": "تاريخ البداية ما يكون في الماضي",
     "end_date_required": "تاريخ النهاية مطلوب",
@@ -1489,6 +1498,8 @@
     "approval_rejected": "مرفوض",
     "existing_images": "الصور الموجودة",
     "new_note_and_document_required": "مطلوب مذكرة ووثيقة",
+    "note_is_required": "مطلوب ملاحظة",
+    "document_is_required": "مطلوب مستند",
     "invalid_days_of_week": "تم تقديم أيام غير صالحة من الأسبوع.",
     "not_completed_cannot_approve": "لا يمكن الموافقة على المهام الجارية أو المعلقة.",
     "repeat_on": "تكرار في",
@@ -1499,9 +1510,9 @@
     "one_time": "مرة واحدة",
     "current_schedule": "الجدول الحالي",
     "select_guard_first": "اختر الموظف أولاً",
-    "delete_scheduled_task_first": "يرجى حذف المهمة المجدولة أولاً ، ثم تحديث تاريخ المهمة.",
+    "delete_scheduled_task_first": "يرجى حذف المهمة المجدولة أولاً.",
     "select_employee_first": "اختر الموظف أولاً",
-    "description_min": "يجب أن يتكون الوصف من حرفين على الأقل.",
+    "description_min": "يجب أن يتكون الوصف من 10 أحرف على الأقل.",
     "description_max": "يجب ألا يتجاوز الوصف 1000 حرف.",
     "note_and_document_required": "الرجاء إضافة ملاحظة وتحميل مستند واحد على الأقل لوضع علامة على المهمة كمكتملة.",
     "days_of_week": "أيام الأسبوع",
@@ -1512,7 +1523,8 @@
     "reject_confirm_title": "رفض المهمة؟",
     "reject_confirm_text": "هل أنت متأكد أنك تريد رفض هذه المهمة؟",
     "please_change_status_to_save": "الرجاء تغيير الحالة إلى قيد التقدم أو مكتمل للحفظ.",
-    "in_progress_note_exists": "تمت إضافة التفاصيل قيد التقدم بالفعل. الرجاء تغيير الحالة إلى مكتمل لإضافة المزيد من التحديثات."
+    "in_progress_note_exists": "تمت إضافة التفاصيل قيد التقدم بالفعل. الرجاء تغيير الحالة إلى مكتمل لإضافة المزيد من التحديثات.",
+    "upload_document": "????? ???????"
   },
   "holiday": {
     "holidays_calendar": "تقويم العطل",
@@ -1985,7 +1997,9 @@
     "status": "Status",
     "date": "التاريخ",
     "see_more": "عرض المزيد",
-    "see_less": "عرض أقل"
+    "see_less": "عرض أقل",
+    "select_file": "??? ?????",
+    "file_selected": "??? ????"
   },
   "validation": {
     "password_min": "يجب أن تكون كلمة المرور 8 أحرف على الأقل",

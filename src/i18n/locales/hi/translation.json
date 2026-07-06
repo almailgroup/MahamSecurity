@@ -656,7 +656,8 @@
     "deleteSuccess": "यह शेड्यूलिंग सफलतापूर्वक हटा दी गई है",
     "scheduling_details": "शेड्यूलिंग विवरण",
     "site_locked_active_schedule": "चल रहे शेड्यूल के लिए साइट नहीं बदली जा सकती।",
-    "Cannot_reactivate_cancelled_scheduling": "एक बार रद्द होने के बाद शेड्यूल को पुन: सक्रिय नहीं किया जा सकता है"
+    "Cannot_reactivate_cancelled_scheduling": "एक बार रद्द होने के बाद शेड्यूल को पुन: सक्रिय नहीं किया जा सकता है",
+    "delete_tasks_inactive": "इस शेड्यूल के सभी असाइन किए गए कार्य निष्क्रिय हो जाएंगे।"
   },
   "instruction": {
     "instruction_list": "अनुदेश सूची",
@@ -1383,6 +1384,7 @@
     "UPCOMING": "आगामी"
   },
   "task": {
+    "task_documents": "कार्य दस्तावेज़",
     "created_by": "के द्वारा बनाया गया",
     "employee_document": "कर्मचारी दस्तावेज़",
     "max_5_files": "अधिकतम 5 फ़ाइलें",
@@ -1418,6 +1420,7 @@
     "site": "साइट",
     "select_site": "साइट चुनें",
     "guard_name": "कर्मचारी का नाम",
+    "employee_or_site": "कर्मचारी / साइट",
     "enter_title": "एक शीर्षक दर्ज करें",
     "select_guard": "कर्मचारी का चयन करें",
     "no_guard_found": "कोई कर्मचारी नहीं मिला",
@@ -1435,12 +1438,18 @@
     "select_type": "प्रकार चुनें",
     "select_approval_status": "अनुमोदन स्थिति",
     "pending_approvals_only": "लंबित अनुमोदन",
+    "pending": "लंबित",
+    "approved": "स्वीकृत",
+    "rejected": "अस्वीकृत",
+    "approval_pending": "अनुमोदन लंबित",
+    "approval_approved": "स्वीकृत",
+    "approval_rejected": "अस्वीकृत",
     "guard_required": "कर्मचारी की आवश्यकता है",
     "site_required": "साइट आवश्यक है",
     "guard_invalid": "अमान्य कर्मचारी आईडी",
     "title_required": "शीर्षक आवश्यक है",
     "title_max": "शीर्षक 100 वर्णों से अधिक नहीं होना चाहिए",
-    "title_min": "शीर्षक कम से कम 2 अक्षर का होना चाहिए",
+    "title_min": "शीर्षक कम से कम 5 अक्षर का होना चाहिए",
     "start_date_required": "प्रारंभ दिनांक आवश्यक है",
     "start_date_cannot_be_past": "आरंभ तिथि अतीत की नहीं हो सकती",
     "end_date_required": "समाप्ति तिथि आवश्यक है",
@@ -1489,6 +1498,8 @@
     "approval_rejected": "अस्वीकृत",
     "existing_images": "मौजूदा चित्र",
     "new_note_and_document_required": "एक नोट और दस्तावेज़ आवश्यक है",
+    "note_is_required": "एक नोट आवश्यक है",
+    "document_is_required": "एक दस्तावेज़ आवश्यक है",
     "invalid_days_of_week": "सप्ताह के अमान्य दिन प्रदान किये गये।",
     "not_completed_cannot_approve": "प्रगतिरत या लंबित कार्यों को मंजूरी नहीं दी जा सकती।",
     "repeat_on": "पर दोहराएं",
@@ -1499,9 +1510,9 @@
     "one_time": "एक बार",
     "current_schedule": "वर्तमान अनुसूची",
     "select_guard_first": "पहले कर्मचारी चुनें",
-    "delete_scheduled_task_first": "कृपया पहले शेड्यूल्ड कार्य को हटाएं, फिर कार्य की तिथि अपडेट करें।",
+    "delete_scheduled_task_first": "कृपया पहले शेड्यूल्ड कार्य को हटाएं।",
     "select_employee_first": "पहले कर्मचारी का चयन करें",
-    "description_min": "विवरण कम से कम 2 वर्णों का होना चाहिए।",
+    "description_min": "विवरण कम से कम 10 वर्णों का होना चाहिए।",
     "description_max": "विवरण 1000 वर्णों से अधिक नहीं होना चाहिए।",
     "note_and_document_required": "कार्य को पूर्ण के रूप में चिह्नित करने के लिए कृपया एक नोट जोड़ें और कम से कम एक दस्तावेज़ अपलोड करें।",
     "days_of_week": "सप्ताह के दिन",
@@ -1512,7 +1523,8 @@
     "reject_confirm_title": "कार्य अस्वीकृत करें?",
     "reject_confirm_text": "क्या आप सुनिश्चित हैं कि आप इस कार्य को अस्वीकृत करना चाहते हैं?",
     "please_change_status_to_save": "सहेजने के लिए कृपया स्थिति को प्रगति पर है या पूर्ण में बदलें।",
-    "in_progress_note_exists": "प्रगति में विवरण पहले से ही जोड़े गए हैं। कृपया आगे के अपडेट जोड़ने के लिए स्थिति को पूर्ण में बदलें।"
+    "in_progress_note_exists": "प्रगति में विवरण पहले से ही जोड़े गए हैं। कृपया आगे के अपडेट जोड़ने के लिए स्थिति को पूर्ण में बदलें।",
+    "upload_document": "????????? ????? ????"
   },
   "holiday": {
     "holidays_calendar": "छुट्टियाँ कैलेंडर",
@@ -1985,7 +1997,9 @@
     "status": "Status",
     "date": "दिनांक",
     "see_more": "और देखें",
-    "see_less": "कम देखें"
+    "see_less": "कम देखें",
+    "select_file": "????? ?????",
+    "file_selected": "????? ?????"
   },
   "validation": {
     "password_min": "पासवर्ड कम से कम 8 अक्षरों का होना चाहिए",

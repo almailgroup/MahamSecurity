@@ -236,7 +236,27 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
     const handleDelete = async (data: SchedulingPayload) => {
         const confirmed = await Swal.fire({
             title: t("scheduling.deleteConfirmTitle"),
-            text: t("scheduling.deleteConfirmText"),
+            html: `
+                <p style="margin-bottom:16px;color:#545454;font-size:1.125em;">${t("scheduling.deleteConfirmText")}</p>
+                <div style="
+                    background-color: #fffbeb;
+                    border-left: 4px solid #f59e0b;
+                    border-radius: 4px;
+                    padding: 12px 16px;
+                    display: flex;
+                    align-items: center;
+                    gap: 12px;
+                    text-align: left;
+                    margin-top: 24px;
+                ">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;">
+                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                        <line x1="12" y1="9" x2="12" y2="13"></line>
+                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                    <span style="color: #92400e; font-weight: 500; font-size: 14.5px;">${t("scheduling.delete_tasks_inactive")}</span>
+                </div>
+            `,
             icon: "warning",
             showCancelButton: true,
             confirmButtonColor: "#3085d6",
@@ -531,86 +551,86 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                 }
                 headerFilters={
                     <div className="inline-flex flex-wrap items-center gap-2 m-0 p-0 w-fit">
-                            <DatePickerRange
-                              className="w-[230px] !px-0 -me-2"
-                                inputClassName="h-10 w-full text-sm px-4"
-                                noMaxDate={true}
-                                startDate={startDate}
-                                endDate={endDate}
-                                setStartDate={setStartDate}
-                                setEndDate={setEndDate}
-                                timezone={companyTimezone}
-                            />
-                            <Select
-                                value={filterOption}
-                                onValueChange={(value) => {
-                                    setFilterOption(value.trim());
-                                    setCurrentPage(1);
-                                }}
-                            >
-                                <SelectTrigger className="input-class text-muted w-[160px] h-10">
-                                    <SelectValue placeholder={t("common.select_status")} />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectGroup>
-                                        <SelectItem value=" ">{t("common.all")}</SelectItem>
-                                        <SelectItem value="1">{t("common.actived")}</SelectItem>
-                                        <SelectItem value="2">{t("scheduling.cancelled")}</SelectItem>
-                                    </SelectGroup>
-                                </SelectContent>
-                            </Select>
+                        <DatePickerRange
+                            className="w-[230px] !px-0 -me-2"
+                            inputClassName="h-10 w-full text-sm px-4"
+                            noMaxDate={true}
+                            startDate={startDate}
+                            endDate={endDate}
+                            setStartDate={setStartDate}
+                            setEndDate={setEndDate}
+                            timezone={companyTimezone}
+                        />
+                        <Select
+                            value={filterOption}
+                            onValueChange={(value) => {
+                                setFilterOption(value.trim());
+                                setCurrentPage(1);
+                            }}
+                        >
+                            <SelectTrigger className="input-class text-muted w-[160px] h-10">
+                                <SelectValue placeholder={t("common.select_status")} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                    <SelectItem value="1">{t("common.actived")}</SelectItem>
+                                    <SelectItem value="2">{t("scheduling.cancelled")}</SelectItem>
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
 
-                            {adminData?.userType !== UserType.SITES && (
-                                <>
-                                    {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")) && (
-                                        <Select
-                                            value={siteId}
-                                            onValueChange={(value: string) => {
-                                                setSiteId(value === "all" ? "" : value);
-                                                setCurrentPage(1);
-                                            }}
-                                        >
-                                            <SelectTrigger className="input-class text-muted w-[160px] h-10">
-                                                <SelectValue placeholder={t("shifting.select_site")} />
-                                            </SelectTrigger>
-                                            <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_site") || "Search site..."}>
-                                                <SelectGroup>
-                                                    <SelectItem value="all">{t("attendance.all_sites") || "All"}</SelectItem>
-                                                    {siteData?.map((site: any) => (
-                                                        <SelectItem key={site._id} value={site._id} className="text-sm">
-                                                            {site.name}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectGroup>
-                                            </SelectContent>
-                                        </Select>
-                                    )}
+                        {adminData?.userType !== UserType.SITES && (
+                            <>
+                                {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")) && (
+                                    <Select
+                                        value={siteId}
+                                        onValueChange={(value: string) => {
+                                            setSiteId(value === "all" ? "" : value);
+                                            setCurrentPage(1);
+                                        }}
+                                    >
+                                        <SelectTrigger className="input-class text-muted w-[160px] h-10">
+                                            <SelectValue placeholder={t("shifting.select_site")} />
+                                        </SelectTrigger>
+                                        <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_site") || "Search site..."}>
+                                            <SelectGroup>
+                                                <SelectItem value="all">{t("attendance.all_sites") || "All"}</SelectItem>
+                                                {siteData?.map((site: any) => (
+                                                    <SelectItem key={site._id} value={site._id} className="text-sm">
+                                                        {site.name}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectGroup>
+                                        </SelectContent>
+                                    </Select>
+                                )}
 
-                                    {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("guard_list")) && (
-                                        <Select
-                                            value={guardId}
-                                            onValueChange={(value: string) => {
-                                                setGuardId(value === "all" ? "" : value);
-                                                setCurrentPage(1);
-                                            }}
-                                        >
-                                            <SelectTrigger className="input-class text-muted w-[160px] h-10">
-                                                <SelectValue placeholder={t("scheduling.select_guard")} />
-                                            </SelectTrigger>
-                                            <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_employee") || "Search employee..."}>
-                                                <SelectGroup>
-                                                    <SelectItem value="all">{t("attendance.all_guards") || "All"}</SelectItem>
-                                                    {guardData?.map((guard: any) => (
-                                                        <SelectItem key={guard._id} value={guard._id} className="text-sm">
-                                                            {guard.name}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectGroup>
-                                            </SelectContent>
-                                        </Select>
-                                    )}
-                                </>
-                            )}
+                                {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("guard_list")) && (
+                                    <Select
+                                        value={guardId}
+                                        onValueChange={(value: string) => {
+                                            setGuardId(value === "all" ? "" : value);
+                                            setCurrentPage(1);
+                                        }}
+                                    >
+                                        <SelectTrigger className="input-class text-muted w-[160px] h-10">
+                                            <SelectValue placeholder={t("scheduling.select_guard")} />
+                                        </SelectTrigger>
+                                        <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_employee") || "Search employee..."}>
+                                            <SelectGroup>
+                                                <SelectItem value="all">{t("attendance.all_guards") || "All"}</SelectItem>
+                                                {guardData?.map((guard: any) => (
+                                                    <SelectItem key={guard._id} value={guard._id} className="text-sm">
+                                                        {guard.name}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectGroup>
+                                        </SelectContent>
+                                    </Select>
+                                )}
+                            </>
+                        )}
                     </div>
                 }
                 headerActions={

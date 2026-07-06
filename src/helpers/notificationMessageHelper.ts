@@ -185,7 +185,8 @@ export function resolveNotificationDescription(
         (notification?.scheduledTask as { task?: { description?: string } } | undefined)?.task?.description ||
         "Unnamed Task";
     const guardName =
-        (notification?.scheduledTask as { guard?: { name?: string } } | undefined)?.guard?.name ||
+        (notification?.scheduledTask as { guard?: { name?: string }, site?: { name?: string } } | undefined)?.guard?.name ||
+        (notification?.scheduledTask as { guard?: { name?: string }, site?: { name?: string } } | undefined)?.site?.name ||
         resolveLeaveGuardName(notification) ||
         "Unknown";
     const message = String(notification?.message ?? "");

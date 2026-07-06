@@ -341,10 +341,12 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
                 title={
                     <>
                         {taskInfo && (
-                            <div className="flex flex-col mb-2 pr-20 sm:pr-24">
-                                <div className="flex items-center gap-3 mb-2">
-                                    <h2 className="text-xl font-semibold">{taskInfo.title}</h2>
-                                    {getPriorityBadge(taskInfo?.priority)}
+                            <div className="flex flex-col mb-2 pr-28 sm:pr-32">
+                                <div className="flex flex-wrap items-center gap-3 mb-2">
+                                    <h2 className="text-xl font-semibold break-words">{taskInfo.title}</h2>
+                                    <div className="shrink-0">
+                                        {getPriorityBadge(taskInfo?.priority)}
+                                    </div>
                                 </div>
                                 {taskInfo.description && (
                                     <div className="flex items-start w-full text-sm text-gray-600 dark:text-gray-300">

@@ -54,6 +54,7 @@ interface TaskData {
    type: number;
    userType?: number;
    scheduleId?: string;
+   scheduleLabel?: string;
    description?: string;
    taskDocument?: any;
    removeTaskDocument?: any;
@@ -62,6 +63,7 @@ interface TaskData {
    siteId?: string;
    daysOfWeek?: number[];
    createdBy?: { name: string };
+   createdAt?: string;
    status?: number;
 }
 
@@ -110,6 +112,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
    const [listSiteData, setListSiteData] = useState<any>([]);
    const [imagePreviewModal, setImagePreviewModal] = useState(false);
    const [imagePreviewLink, setImagePreviewLink] = useState<string>("");
+   const [isDescExpanded, setIsDescExpanded] = useState(false);
    const schemaAdd = taskAddValidationSchema(t, companyTimezone);
    const schema = schemaAdd;
 
@@ -117,7 +120,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
       useMemo(() => ["guard-list"], []),
       async () => {
          const isPermission = true;
-         const response = await getGuardList({ isActive: "1", isPermission: isPermission });
+         const response = await getGuardList({ isActive: "1", isPermission: isPermission, activeScheduleOnly: "1" });
          return response?.data;
       },
       {
@@ -250,10 +253,6 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
          if (values.userType === String(UserType.GUARD)) {
             if (values.guardId) payload.guardId = values.guardId;
             delete payload.siteId;
-            if (values.type.toString() === String(TaskType.ONE_TIME)) {
-               // Schedule is automatically resolved by backend for ONE_TIME tasks
-               delete payload.scheduleId;
-            }
          } else if (values.userType === String(UserType.SITES)) {
             if (values.siteId) payload.siteId = values.siteId;
             delete payload.guardId;
@@ -292,6 +291,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
       errors,
       touched,
       setValues,
+      submitCount,
    } = formik;
 
    const { data: siteData, isFetching: siteFetching } = useQuery(
@@ -324,13 +324,11 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
 
    const selectedSchedule = useMemo(() => {
       if (values?.userType !== String(UserType.GUARD) || !scheduleData) return null;
-      if (values?.type.toString() === String(TaskType.ONE_TIME)) {
-         if (scheduleData.length > 0) return scheduleData[0];
-      } else if (values?.scheduleId) {
+      if (values?.scheduleId) {
          return scheduleData.find((s: any) => s.scheduleId === values.scheduleId) || null;
       }
       return null;
-   }, [values?.userType, values?.type, values?.scheduleId, scheduleData]);
+   }, [values?.userType, values?.scheduleId, scheduleData]);
    const getShiftStartTimeForDay = (
       startTime: string,
       dayDate: moment.Moment | Date,
@@ -682,103 +680,129 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
 
 
             <DialogContent onInteractOutside={(e) => e.preventDefault()}>
-               <DialogHeader><DialogTitle>
-                  {getModalTitle()}
-               </DialogTitle></DialogHeader>
+               <DialogHeader className="px-6 py-4 border-b border-border">
+                  <DialogTitle>{getModalTitle()}</DialogTitle>
+               </DialogHeader>
                <div className="dialog-body">
                   {viewMode ? (
                      // View Mode - Display data using HTML tags without input fields
-                     <div className="space-y-6 px-6 py-4">
+                     <div className="flex flex-col px-6 py-5">
                         {/* Task Details Header */}
-                        <div className="flex flex-row items-center gap-3">
-                           <h2 className="text-xl font-bold text-foreground truncate">
-                              {values.title || "Untitled Task"}
-                           </h2>
-                           <Badge variant="lightPrimary" className="shrink-0">
-                              {getTypeLabel()}
-                           </Badge>
+                        <div className="flex flex-col gap-3">
+                           <div className="flex flex-row items-center gap-3">
+                              <h2 className="text-xl font-bold text-foreground truncate">
+                                 {values.title || "Untitled Task"}
+                              </h2>
+                              <Badge variant="secondary" className="shrink-0 font-medium bg-gray-100 text-gray-700 hover:bg-gray-200 border-transparent">
+                                 {getTypeLabel()}
+                              </Badge>
+                           </div>
+                           <div className="flex flex-row items-center gap-2">
+                              {/* Priority */}
+                              {(() => {
+                                 const p = values.priority;
+                                 const num = Number(p);
+                                 let label = t("task.medium") + " priority";
+                                 let variant = "lightWarning";
+
+                                 if (num === TaskPriority.LOW) {
+                                    label = t("task.low") + " priority";
+                                    variant = "lightSuccess";
+                                 } else if (num === TaskPriority.HIGH) {
+                                    label = t("task.high") + " priority";
+                                    variant = "lightOrange";
+                                 } else if (num === TaskPriority.URGENT) {
+                                    label = t("task.urgent") + " priority";
+                                    variant = "lightDanger";
+                                 }
+
+                                 return <Badge variant={variant as any} className="shrink-0 font-medium">{label}</Badge>;
+                              })()}
+
+                              {/* Status */}
+                              {editData?.status !== undefined && (
+                                 <Badge variant={editData.status === TaskActiveStatus.ACTIVE ? "lightSuccess" : "lightDanger"} className="shrink-0 font-medium">
+                                    {editData.status === TaskActiveStatus.ACTIVE ? t("common.actived") : t("common.inactived")}
+                                 </Badge>
+                              )}
+                           </div>
                         </div>
 
+                        {/* Task Description (Moved up) */}
+                        {values.description && (
+                           <div className="flex flex-col mt-6">
+                              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
+                                 {t("task.description")}
+                              </span>
+                              <p className="text-[14px] text-foreground leading-relaxed whitespace-pre-wrap inline">
+                                 {(!isDescExpanded && values.description.length > 150) ? values.description.substring(0, 150) + "... " : values.description + " "}
+                                 {values.description.length > 150 && (
+                                    <button
+                                       type="button"
+                                       onClick={() => setIsDescExpanded(!isDescExpanded)}
+                                       className="text-primary font-semibold hover:underline inline-flex"
+                                    >
+                                       {isDescExpanded ? (t("common.see_less") || "See less") : (t("common.see_more") || "See more")}
+                                    </button>
+                                 )}
+                              </p>
+                           </div>
+                        )}
+
+                        <hr className="my-5 border-border" />
+
                         {/* Task Information Card */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-5 gap-x-6">
                            {/* Assignee Type */}
                            <div>
-                              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
+                              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
                                  {t("task.assignee_type")}
                               </span>
-                              <span className="text-base font-medium text-foreground break-words">
+                              <span className="text-[14px] font-medium text-foreground break-words">
                                  {values.userType === String(UserType.SITES) ? t("task.site") : t("task.employee")}
-                              </span>
-                           </div>
-
-                           {/* Priority */}
-                           <div>
-                              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
-                                 {t("task.priority")}
-                              </span>
-                              <div className="text-base font-medium text-foreground break-words">
-                                 {(() => {
-                                    const p = values.priority;
-                                    const num = Number(p);
-                                    let label = t("task.medium");
-                                    let variant: "lightSuccess" | "lightPrimary" | "lightOrange" | "lightDanger" | "lightWarning" | "default" = "lightWarning";
-
-                                    if (num === TaskPriority.LOW) {
-                                       label = t("task.low");
-                                       variant = "lightSuccess";
-                                    } else if (num === TaskPriority.HIGH) {
-                                       label = t("task.high");
-                                       variant = "lightOrange";
-                                    } else if (num === TaskPriority.URGENT) {
-                                       label = t("task.urgent");
-                                       variant = "lightDanger";
-                                    }
-
-                                    return <Badge variant={variant as any} className="shrink-0">{label}</Badge>;
-                                 })()}
-                              </div>
-                           </div>
-
-                           {/* Start Date */}
-                           <div>
-                              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
-                                 {t("task.startDate")}
-                              </span>
-                              <span className="text-base font-medium text-foreground break-words">
-                                 {values.startDate || "N/A"}
-                              </span>
-                           </div>
-
-                           {/* End Date */}
-                           <div>
-                              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
-                                 {t("task.endDate")}
-                              </span>
-                              <span className="text-base font-medium text-foreground break-words">
-                                 {values.endDate || "N/A"}
                               </span>
                            </div>
 
                            {/* Assignee */}
                            <div>
-                              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
+                              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
                                  {values.userType === String(UserType.SITES) ? t("task.site") : t("task.guard")}
                               </span>
-                              <span className="text-base font-medium text-foreground break-words">
+                              <span className="text-[14px] font-medium text-foreground break-words">
                                  {values.userType === String(UserType.SITES)
                                     ? (editData?.guard?.name || "N/A")
                                     : getGuardName()}
                               </span>
                            </div>
 
+                           {/* Start Date */}
+                           <div>
+                              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
+                                 {t("task.startDate")}
+                              </span>
+                              <span className="text-[14px] font-medium text-foreground break-words">
+                                 {values.startDate || "N/A"}
+                              </span>
+                           </div>
+
+                           {/* End Date */}
+                           <div>
+                              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
+                                 {t("task.endDate")}
+                              </span>
+                              <span className="text-[14px] font-medium text-foreground break-words">
+                                 {values.endDate || "N/A"}
+                              </span>
+                           </div>
+
                            {/* Schedule */}
-                           {values.userType === String(UserType.GUARD) && values.type.toString() !== String(TaskType.ONE_TIME) && (
-                              <div>
-                                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
+                           {values.userType === String(UserType.GUARD) && (
+                              <div className="sm:col-span-2">
+                                 <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
                                     {t("task.schedule")}
                                  </span>
-                                 <span className="text-base font-medium text-foreground break-words">
-                                    {selectedSchedule?.label || editData?.scheduleId || "N/A"}
+                                 <span className="text-[14px] font-medium text-foreground break-words">
+                                    {selectedSchedule?.label || editData?.scheduleLabel || editData?.scheduleId || "N/A"}
                                  </span>
                               </div>
                            )}
@@ -786,7 +810,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                            {/* Days of Week (Weekly tasks) */}
                            {values.type.toString() === String(TaskType.WEEKLY) && values.daysOfWeek && values.daysOfWeek.length > 0 && (
                               <div className="sm:col-span-2">
-                                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
+                                 <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
                                     {t("task.days_of_week") || "Days of Week"}
                                  </span>
                                  <div className="flex flex-wrap gap-2 mt-1">
@@ -805,47 +829,33 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                            {/* Created By */}
                            {editData?.createdBy?.name && (
                               <div>
-                                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
+                                 <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
                                     {t("task.created_by") || "Created By"}
                                  </span>
-                                 <span className="text-base font-medium text-foreground break-words">
+                                 <span className="text-[14px] font-medium text-foreground break-words">
                                     {editData.createdBy.name}
                                  </span>
                               </div>
                            )}
 
-                           {/* Status */}
-                           {editData?.status !== undefined && (
+                           {/* Created At */}
+                           {editData?.createdAt && (
                               <div>
-                                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
-                                    {t("common.status")}
+                                 <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
+                                    {t("task.created_at") || "Created At"}
                                  </span>
-                                 <span className="text-base font-medium text-foreground break-words">
-                                    <Badge variant={editData.status === TaskActiveStatus.ACTIVE ? "lightSuccess" : "lightDanger"}>
-                                       {editData.status === TaskActiveStatus.ACTIVE ? t("common.actived") : t("common.inactived")}
-                                    </Badge>
+                                 <span className="text-[14px] font-medium text-foreground break-words">
+                                    {moment(editData.createdAt).format("DD MMM YYYY, hh:mm A")}
                                  </span>
-                              </div>
-                           )}
-
-                           {/* Description */}
-                           {values.description && (
-                              <div className="sm:col-span-2">
-                                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
-                                    {t("task.description")}
-                                 </span>
-                                 <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">
-                                    {values.description}
-                                 </p>
                               </div>
                            )}
                         </div>
 
                         {/* Images Gallery */}
                         {values.taskDocument && values.taskDocument.length > 0 && (
-                           <div className="bg-card rounded-xl border border-border shadow-sm p-5">
-                              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-4">
-                                 Task Images ({values.taskDocument.length})
+                           <div className="bg-card rounded-xl border border-border shadow-sm p-5 mt-6">
+                              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-4">
+                                 {t("task.task_documents") || "Task Documents"} ({values.taskDocument.length})
                               </span>
                               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                                  {values.taskDocument.map((file: any, idx: any) => (
@@ -854,16 +864,16 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                        className="relative aspect-square border-2 border-border rounded-lg overflow-hidden transition-colors"
                                     >
                                        {isPDF(file) ? (
-                                          <IconPdf handleClick={() => window.open(file?.path, "_blank")} />
+                                          <IconPdf handleClick={() => window.open(file?.path || (file?.fileUrl ? `${BASE_URL}/${file.fileUrl}` : ""), "_blank")} />
                                        ) : (
                                           <Image
-                                             src={file.path}
+                                             src={file?.path || (file?.fileUrl ? `${BASE_URL}/${file.fileUrl}` : "")}
                                              alt={`Task image ${idx + 1}`}
                                              className="object-cover hover:scale-105 cursor-pointer transition-transform duration-200"
                                              fill
                                              onClick={() =>
                                                 handleClickImage(
-                                                   file.path ? file.path : "/assets/images/user-dummy.jpg"
+                                                   file?.path || (file?.fileUrl ? `${BASE_URL}/${file.fileUrl}` : "") || "/assets/images/user-dummy.jpg"
                                                 )
                                              }
                                           />
@@ -956,9 +966,10 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                                 siteId: "",
                                                 scheduleId: "",
                                              });
-                                             setFieldTouched("guardId", true);
-                                             setFieldTouched("siteId", true);
-                                             setFieldTouched("scheduleId", true);
+                                             const shouldTouch = submitCount > 0;
+                                             setFieldTouched("guardId", shouldTouch);
+                                             setFieldTouched("siteId", shouldTouch);
+                                             setFieldTouched("scheduleId", shouldTouch);
                                           }}
                                           disabled={!!editData}
                                        >
@@ -1041,33 +1052,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                               </div>
 
                               {/* Schedule */}
-                              {values.userType === String(UserType.GUARD) && values.type.toString() === String(TaskType.ONE_TIME) && (
-                                 <div>
-                                    <label className="block text-sm font-medium mb-2">
-                                       {t("task.current_schedule")}
-                                    </label>
-                                    <Select disabled value={selectedSchedule?.scheduleId || ""}>
-                                       <SelectTrigger className="input-class h-10 text-sm">
-                                          <div className="overflow-hidden text-ellipsis whitespace-nowrap">
-                                             {scheduleFetching ? (
-                                                t("common.loading")
-                                             ) : selectedSchedule ? (
-                                                <span title={selectedSchedule.label} className="text-foreground">{selectedSchedule.label}</span>
-                                             ) : values.guardId ? (
-                                                <span className="text-muted-foreground">{t("task.select_guard_first") || "Select Employee First"}</span>
-                                             ) : (
-                                                <span className="text-muted-foreground">{t("task.select_guard_first")}</span>
-                                             )}
-                                          </div>
-                                       </SelectTrigger>
-                                    </Select>
-                                    {values.guardId && !scheduleFetching && !selectedSchedule && (
-                                       <p className="text-red-600 text-sm mt-1">{t("task.no_active_schedule_for_guard")}</p>
-                                    )}
-                                 </div>
-                              )}
-
-                              {values.userType === String(UserType.GUARD) && values.type.toString() !== String(TaskType.ONE_TIME) && (
+                              {values.userType === String(UserType.GUARD) && (
                                  <div>
                                     <label htmlFor="scheduleId" className="block text-sm font-medium mb-2">
                                        {t("task.schedule")}
@@ -1083,6 +1068,11 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                        </SelectTrigger>
                                        <SelectContent showSearch={true} searchPlaceholder={t("task.select_schedule")}>
                                           <SelectGroup>
+                                             {!!editData && values.scheduleId && (!scheduleData || !scheduleData.find((s: any) => s.scheduleId === values.scheduleId)) && (
+                                                <SelectItem key={values.scheduleId} value={values.scheduleId}>
+                                                   {editData.scheduleLabel || editData.scheduleId}
+                                                </SelectItem>
+                                             )}
                                              {(scheduleData || []).map((schedule: any) => (
                                                 <SelectItem key={schedule.scheduleId} value={schedule.scheduleId}>
                                                    {schedule.label || schedule.name || schedule.scheduleId}
@@ -1091,7 +1081,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                           </SelectGroup>
                                        </SelectContent>
                                     </Select>
-                                    {values.guardId && !scheduleFetching && (!scheduleData || scheduleData.length === 0) ? (
+                                    {!editData && values.guardId && !scheduleFetching && (!scheduleData || scheduleData.length === 0) ? (
                                        <p className="text-red-600 text-sm mt-1">{t("task.no_active_schedule_for_guard")}</p>
                                     ) : (
                                        <ErrorMessage
@@ -1268,21 +1258,21 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                  />
                               </div>
 
-                              {/* Images */}
+                              {/* Documents */}
                               <div>
                                  <label className="block text-sm font-medium mb-2">
-                                    {t("task.upload_image")}
+                                    {t("task.upload_document")}
                                  </label>
                                  <FileUploader
                                     // ref={fileInputRef}
                                     onChange={handleFileChange}
                                     multiple
                                     maxFiles={5}
-                                    accept="image/*"
+                                    accept="image/*,application/pdf"
                                     className="my-custom-class"
                                     selectedFiles={values.taskDocument || []}
-                                    selectFileText={t("common.select_image")}
-                                    selectedFilesText={t("common.image_selected")}
+                                    selectFileText={t("common.select_file")}
+                                    selectedFilesText={t("common.file_selected")}
                                     fileTypeText={t("common.supported_guard_file_types")}
                                  />
                                  <ErrorMessage
