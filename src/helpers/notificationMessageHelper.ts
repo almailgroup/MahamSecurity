@@ -567,6 +567,57 @@ export function resolveNotificationDescription(
             );
         }
 
+        case NotificationType.PENALTY_ISSUED: {
+            const penaltyGuardName =
+                (notification?.guardDetails as { name?: string } | undefined)?.name ||
+                (notification?.guard as { name?: string } | undefined)?.name ||
+                senderName;
+            const penaltyAmount =
+                (notification?.penalty as { sitePenaltyAmount?: number } | undefined)?.sitePenaltyAmount ??
+                (notification?.sitePenaltyAmount as number | undefined);
+            const amountStr = penaltyAmount != null ? String(penaltyAmount) : "";
+            return translateNotification(
+                "notification.penaltyIssued",
+                { guard: penaltyGuardName, amount: amountStr, sender: senderName },
+                lng
+            );
+        }
+
+        case NotificationType.PENALTY_APPROVED: {
+            const penaltyGuardName =
+                (notification?.guardDetails as { name?: string } | undefined)?.name ||
+                (notification?.guard as { name?: string } | undefined)?.name ||
+                senderName;
+            const companyAmount =
+                (notification?.penalty as { companyPenaltyAmount?: number } | undefined)?.companyPenaltyAmount ??
+                (notification?.companyPenaltyAmount as number | undefined);
+            const amountStr = companyAmount != null ? String(companyAmount) : "";
+            return translateNotification(
+                "notification.penaltyApproved",
+                { guard: penaltyGuardName, amount: amountStr, sender: senderName },
+                lng
+            );
+        }
+
+        case NotificationType.PENALTY_REJECTED: {
+            const penaltyGuardName =
+                (notification?.guardDetails as { name?: string } | undefined)?.name ||
+                (notification?.guard as { name?: string } | undefined)?.name ||
+                senderName;
+            const rejectReason =
+                (notification?.penalty as { rejectReason?: string } | undefined)?.rejectReason?.trim() ||
+                (notification?.rejectReason as string | undefined)?.trim() ||
+                "";
+            const reasonSuffix = rejectReason
+                ? translateNotification("notification.penaltyRejectedReasonSuffix", { reason: rejectReason }, lng)
+                : "";
+            return translateNotification(
+                "notification.penaltyRejected",
+                { guard: penaltyGuardName, sender: senderName, reasonSuffix },
+                lng
+            );
+        }
+
         default: {
             const report = getIncidentReportData(notification) as { title?: string; subject?: string } | null;
             if (report) {

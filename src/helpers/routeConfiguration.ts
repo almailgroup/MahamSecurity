@@ -420,4 +420,14 @@ export const routeArray = [
       permissionName: [],
       userType: [UserType.ADMIN, UserType.SUB_ADMIN],
    },
+   {
+      routeName: "/penalties/list",
+      permissionName: [{ company: ["penalty_list"] }],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/penalties/details",
+      permissionName: [{ company: ["penalty_list", "penalty_view"] }],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
 ];
