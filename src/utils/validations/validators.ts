@@ -34,6 +34,7 @@ import profileUpdateRequestValidator from "./profileUpdateRequest/profileUpdateR
 import incidentReportValidator from "./incidentReport/incidentReportValidator";
 import companyLeavePolicyValidator from "./companyLeavePolicy/companyLeavePolicyValidator";
 import feedbackValidator from "./feedback/feedback.validation";
+import penaltyValidator from "./penalty/penaltyValidator";
 
 export default {
   // User auth validator
@@ -199,4 +200,8 @@ export default {
   // company leave policy validator
   companyLeavePolicyValidator: companyLeavePolicyValidator.companyLeavePolicyValidator,
   updateLeaveTypeValidator: companyLeavePolicyValidator.updateLeaveTypeValidator,
+
+  // penalty validator
+  createPenaltyValidator: penaltyValidator.createPenaltyValidator,
+  reviewPenaltyValidator: penaltyValidator.reviewPenaltyValidator,
 };

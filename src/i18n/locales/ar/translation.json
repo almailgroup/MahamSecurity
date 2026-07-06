@@ -883,7 +883,8 @@
     "Cannot_schedule_for_today": "ما تقدر تجدول وردية بدأت مسبقاً",
     "Cannot_delete_same_day_checkin_checkout": "ما تقدر تحذف جدولة اليوم إذا الموظف سجل دخول",
     "Cannot_deactive_same_day_checkin_checkout": "ما تقدر توقف جدولة اليوم إذا الموظف سجل دخول",
-    "Cannot_update_running_scheduling": "تقدر تغيّر التعليمات وتاريخ النهاية فقط لأن الجدول جاري"
+    "Cannot_update_running_scheduling": "تقدر تغيّر التعليمات وتاريخ النهاية فقط لأن الجدول جاري",
+    "Cannot_reactivate_cancelled_scheduling": "لا يمكن إعادة تفعيل الجدول بعد إلغائه."
   },
   "leavePolicy": {
     "Leave_policy_created": "تمت إضافة سياسة الإجازات بنجاح",
@@ -1605,5 +1606,22 @@
     "Invalid_incident_report_id": "معرّف تقرير الحادثة غير صالح",
     "Incident_cannot_be_deleted_after_action_taken": "لا يمكن حذف الحادثة بعد اتخاذ إجراء بشأنها.",
     "Incident_cannot_be_updated_after_action_taken": "لا يمكن تحديث الحادثة بعد اتخاذ إجراء بشأنها."
+  },
+  "penalty": {
+    "guard_id_required": "معرف الموظف مطلوب.",
+    "guard_id_invalid": "معرف الموظف غير صالح.",
+    "comments_required": "التعليقات إلزامية.",
+    "comments_min_length": "يجب أن تحتوي الملاحظات على 5 أحرف على الأقل.",
+    "amount_must_be_positive": "يجب أن يكون مبلغ الغرامة أكبر من أو يساوي 0.",
+    "inspection_id_invalid": "معرف التفتيش غير صالح.",
+    "invalid_status": "يجب أن تكون الحالة APPROVED أو REJECTED.",
+    "reject_reason_required": "سبب الرفض إلزامي عندما تكون الحالة REJECTED.",
+    "not_found": "طلب الغرامة غير موجود.",
+    "already_reviewed": "بمجرد مراجعة طلب الغرامة، لا يمكن مراجعته مرة أخرى.",
+    "created": "تم إصدار طلب الغرامة بنجاح.",
+    "reviewed": "تمت مراجعة طلب الغرامة بنجاح.",
+    "list_retrieved": "تم استرداد قائمة الغرامات بنجاح.",
+    "details_retrieved": "تم استرداد تفاصيل الغرامة بنجاح.",
+    "cannot_review_released_salary": "لا يمكن الموافقة على الغرامة، تم بالفعل إصدار الراتب للشهر والسنة المحددين."
   }
 }
