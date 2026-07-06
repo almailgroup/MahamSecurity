@@ -1,5 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { logger } from "../utils/logger";
+import crypto from "crypto";
+import { ENV } from "../utils/config/envConfig";
 
 const MASK_FIELDS = ["password", "token", "accessToken", "refreshToken", "authorization"];
 
@@ -17,6 +19,33 @@ const maskSensitiveData = (data: any): any => {
   return maskedData;
 };
 
+const API_KEY_ENC = ENV.API_KEY_ENC;
+const API_ENCRYPT_VI_KEY = ENV.API_ENCRYPT_VI_KEY;
+const API_KEY_DEC = ENV.API_KEY_DEC;
+const API_DECRYPT_VI_KEY = ENV.API_DECRYPT_VI_KEY;
+
+function decryptRequestValue(encryptedValue: string): any {
+  try {
+    const decipher = crypto.createDecipheriv("aes-256-cbc", API_KEY_DEC, API_DECRYPT_VI_KEY);
+    let decryptedData = decipher.update(encryptedValue, "base64", "utf-8");
+    decryptedData += decipher.final("utf-8");
+    return JSON.parse(decryptedData);
+  } catch (error) {
+    return null;
+  }
+}
+
+function decryptResponseValue(encryptedValue: string): any {
+  try {
+    const decipher = crypto.createDecipheriv("aes-256-cbc", API_KEY_ENC, API_ENCRYPT_VI_KEY);
+    let decryptedData = decipher.update(encryptedValue, "base64", "utf-8");
+    decryptedData += decipher.final("utf-8");
+    return JSON.parse(decryptedData);
+  } catch (error) {
+    return null;
+  }
+}
+
 export const apiLoggerMiddleware = (req: Request, res: Response, next: NextFunction) => {
   const url = req.originalUrl || req.url;
 
@@ -31,12 +60,33 @@ export const apiLoggerMiddleware = (req: Request, res: Response, next: NextFunct
   const start = Date.now();
 
   // Extract Request Info
+  const rawBody = req.body;
+  let isRequestEncrypted = false;
+  let reqEncryptedValue: string | null = null;
+  let reqDecryptedValue: any = null;
+
+  if (rawBody && typeof rawBody === "object" && rawBody.value) {
+    isRequestEncrypted = true;
+    reqEncryptedValue = rawBody.value;
+  }
+
+  if (isRequestEncrypted && reqEncryptedValue) {
+    reqDecryptedValue = decryptRequestValue(reqEncryptedValue);
+  } else {
+    reqDecryptedValue = rawBody;
+  }
+
+  const requestBodyLog = {
+    encrypted: isRequestEncrypted ? { value: reqEncryptedValue } : null,
+    decrypted: maskSensitiveData(reqDecryptedValue)
+  };
+
   const requestInfo = {
     method: req.method,
     url: req.originalUrl || req.url,
     ip: req.ip || req.socket.remoteAddress,
     headers: req.headers,
-    body: maskSensitiveData(req.body),
+    body: requestBodyLog,
     query: req.query,
     params: req.params
   };
@@ -78,11 +128,31 @@ export const apiLoggerMiddleware = (req: Request, res: Response, next: NextFunct
       }
     }
 
+    let isResponseEncrypted = false;
+    let resEncryptedValue: string | null = null;
+    let resDecryptedValue: any = null;
+
+    if (parsedResponseBody && typeof parsedResponseBody === "object" && parsedResponseBody.value) {
+      isResponseEncrypted = true;
+      resEncryptedValue = parsedResponseBody.value;
+    }
+
+    if (isResponseEncrypted && resEncryptedValue) {
+      resDecryptedValue = decryptResponseValue(resEncryptedValue);
+    } else {
+      resDecryptedValue = parsedResponseBody;
+    }
+
+    const responseBodyLog = {
+      encrypted: isResponseEncrypted ? { value: resEncryptedValue } : null,
+      decrypted: maskSensitiveData(resDecryptedValue)
+    };
+
     const responseInfo = {
       statusCode: res.statusCode,
       durationMs: duration,
-      data: maskSensitiveData(parsedResponseBody),
-      error: res.statusCode >= 400 ? parsedResponseBody?.message || parsedResponseBody?.error || "Error" : null
+      data: responseBodyLog,
+      error: res.statusCode >= 400 ? (resDecryptedValue?.message || resDecryptedValue?.error || "Error") : null
     };
 
     const logMeta = {
