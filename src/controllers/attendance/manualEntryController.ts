@@ -123,6 +123,20 @@ const listManualEntryRequests = async (req: Request, res: Response) => {
       isDeleted: 0,
     };
 
+    const hasPenalty = req.query.hasPenalty === "true";
+    if (hasPenalty) {
+      match.$or = [
+        {
+          status: ManualEntryRequestStatus.PENDING,
+          actionType: ManualEntryActionType.PENALTY_DEDUCTION,
+        },
+        {
+          status: { $ne: ManualEntryRequestStatus.PENDING },
+          appliedActionType: ManualEntryActionType.PENALTY_DEDUCTION,
+        },
+      ];
+    }
+
     if (userType === UserType.SITES) {
       match.siteId = new mongoose.Types.ObjectId(String(userId));
     }

@@ -107,6 +107,11 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
       isDeleted: 0,
     };
 
+    const hasPenalty = req.query.hasPenalty === "true";
+    if (hasPenalty) {
+      match.rejectionActionType = AttendanceRejectionActionType.PENALTY_DEDUCTION;
+    }
+
     if (userType === UserType.SITES) {
       match.siteId = new mongoose.Types.ObjectId(String(userId));
     }
