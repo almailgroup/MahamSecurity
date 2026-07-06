@@ -1765,6 +1765,8 @@
     "site_assign_supervisor_hint": "This ticket will be assigned to the role selected at creation. Change it below if needed.",
     "guard_assign_hint": "Defaults to Supervisor Role selected when the guard created the ticket. Change assignment type to Site to auto-assign based on the guard's current schedule.",
     "guard_auto_site_hint": "Site is auto-selected from this guard's active schedule.",
+    "user_inactive_warning": "The user who created this ticket is currently inactive.",
+    "user_deleted_warning": "The user who created this ticket has been deleted.",
     "no_active_site_for_guard": "No active site schedule found for this guard.",
     "pending_approval": "Pending Approval",
     "assign_to_supervisor_role": "Supervisor Role",
@@ -1960,6 +1962,8 @@
     "free_guards_section": "Free Guards"
   },
   "common": {
+    "ok": "OK",
+    "warning": "Warning",
     "sunday": "Sunday",
     "monday": "Monday",
     "tuesday": "Tuesday",

@@ -27,6 +27,7 @@ import { getTicketAssignedToLabel, getTicketAssignmentNotesLabel, REVIEW_STATUS_
 import SupportTicketHistoryModal from "@/modals/SupportTicketHistoryModal";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import DatePickerRange from "@/components/ui/DatePicker";
+import { fireSwal } from "@/lib/swal";
 
 const SiteSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const [searchText, setSearchText] = useState("");
@@ -45,6 +46,30 @@ const SiteSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string
     const [endDate, setEndDate] = useState<Date | null>(null);
     const { permissions } = permissionProvider();
     const router = useRouter();
+
+    const handleApproveClick = (data: TicketDetailsPayload) => {
+        const isDeleted = data?.userData?.isDeleted === 1;
+        const isInactive = data?.userData?.isActive === 2;
+        if (isDeleted) {
+            fireSwal({
+                icon: "warning",
+                title: t("common.warning") || "Warning",
+                text: t("ticket.user_deleted_warning"),
+                confirmButtonText: t("common.ok") || "OK",
+            });
+            return;
+        }
+        if (isInactive) {
+            fireSwal({
+                icon: "warning",
+                title: t("common.warning") || "Warning",
+                text: t("ticket.user_inactive_warning"),
+                confirmButtonText: t("common.ok") || "OK",
+            });
+            return;
+        }
+        setApproveTicket(data);
+    };
 
     const {
         data: listData,
@@ -209,7 +234,7 @@ const SiteSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string
                                             <Button
                                                 size="icon-sm"
                                                 variant="lightSuccess"
-                                                onClick={() => setApproveTicket(data)}
+                                                onClick={() => handleApproveClick(data)}
                                             >
                                                 <CheckCircle2 size={20} />
                                             </Button>
