@@ -23,6 +23,7 @@ import { UserDocumentType } from "../../models/documentModel";
 import { Salary } from "../../models/salaryModel";
 import newPayrollController from "./newPayrollController";
 import moment from "moment";
+import { getPayrollMinDateLimit } from "../../utils/validations/payroll/payrollSettingValidator";
 
 // Create payroll setting
 async function createPayrollSetting(req: Request, res: Response) {
@@ -491,6 +492,9 @@ async function getAllPayrollSettings(req: Request, res: Response) {
                 basicWage: 1,
                 grossWage: 1,
                 netWage: 1,
+                effectedDate: {
+                  $dateToString: { format: "%Y-%m", date: "$effectedDate" },
+                },
                 taxDeductions: 1,
                 taxDeductionsType: 1,
                 pfContribution: 1,
@@ -874,6 +878,28 @@ async function updateMultipleBankDetails(req: Request, res: Response) {
   }
 }
 
+async function getPayrollSettingDateLimit(req: Request, res: Response) {
+  try {
+    const { guardId } = req.params;
+    const companyId = await getCompanyId(req);
+    const minDate = await getPayrollMinDateLimit(guardId as string, companyId.toString());
+    return await prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "payroll.min_date_fetched",
+      { minDate }
+    );
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+}
+
 export default {
   createPayrollSetting,
   getAllPayrollSettings,
@@ -881,4 +907,5 @@ export default {
   updatePayrollSetting,
   deletePayrollSetting,
   updateMultipleBankDetails,
+  getPayrollSettingDateLimit,
 };

@@ -135,6 +135,9 @@ export enum NotificationType {
   ACCOUNT_DELETE_REJECTED = 39,
   LEAVE_PENDING_REMINDER = 35,
   COMPLAIN_ASSIGNED = 40,
+  PENALTY_ISSUED = 36,
+  PENALTY_APPROVED = 43,
+  PENALTY_REJECTED = 44,
 }
 
 export enum AttendanceApprovalType {
@@ -364,4 +367,10 @@ export enum FeedbackTopic {
   SUGGESTION = 2,
   BUG        = 3,
   OTHER      = 4,
+}
+
+export enum PenaltyStatus {
+  PENDING = 1,
+  APPROVED = 2,
+  REJECTED = 3,
 }

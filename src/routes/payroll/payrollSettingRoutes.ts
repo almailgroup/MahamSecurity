@@ -53,6 +53,14 @@ const payrollSettingRoutesArray: RouteProps[] = [
             checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["payroll_setting_list", "payroll_release"] }),
         ],
     },
+    {
+        method: "get",
+        path: "/date-limit/:guardId",
+        handler: payrollSettingController.getPayrollSettingDateLimit,
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+        ],
+    },
 ];
 
 const router = Router();

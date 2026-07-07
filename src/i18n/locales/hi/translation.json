@@ -883,7 +883,8 @@
     "Cannot_schedule_for_today": "उस शिफ्ट को शेड्यूल नहीं किया जा सकता जो पहले ही शुरू हो चुकी है।",
     "Cannot_delete_same_day_checkin_checkout": "यदि कर्मचारी ने पहले ही चेक इन कर लिया है तो आज की शेड्यूलिंग को हटाया नहीं जा सकता।",
     "Cannot_deactive_same_day_checkin_checkout": "यदि कर्मचारी ने पहले ही चेक इन कर लिया है तो आज की शेड्यूलिंग को निष्क्रिय नहीं किया जा सकता।",
-    "Cannot_update_running_scheduling": "आप केवल निर्देश और आज की तारीख बदल सकते हैं क्योंकि यह शेड्यूल पहले से ही प्रगति पर है (कर्मचारी ने चेक इन कर लिया है)।"
+    "Cannot_update_running_scheduling": "आप केवल निर्देश और आज की तारीख बदल सकते हैं क्योंकि यह शेड्यूल पहले से ही प्रगति पर है (कर्मचारी ने चेक इन कर लिया है)।",
+    "Cannot_reactivate_cancelled_scheduling": "रद्द होने के बाद शेड्यूल को पुनः सक्रिय नहीं किया जा सकता।"
   },
   "leavePolicy": {
     "Leave_policy_created": "अवकाश नीति सफलतापूर्वक जोड़ दी गई है.",
@@ -1163,6 +1164,7 @@
     "effectedDate": "प्रभावी तिथि",
     "effected_date_required": "प्रभावी तिथि आवश्यक है",
     "effected_date_cannot_be_past": "प्रभावी तिथि अतीत की नहीं हो सकती",
+    "effected_date_cannot_be_before_limit": "प्रभावी तिथि {{limit}} से पहले नहीं हो सकती",
     "guard_details_or_joindate_not_found": "कर्मचारी विवरण या शामिल होने की तिथि नहीं मिली।",
     "joining_date_in_future": "शामिल होने की तिथि चयनित महीने के संबंध में भविष्य में है।",
     "payroll_settings_not_found": "इस कर्मचारी के लिए पेरोल सेटिंग्स नहीं मिलीं।",
@@ -1613,5 +1615,22 @@
     "Invalid_incident_report_id": "अमान्य घटना रिपोर्ट आईडी",
     "Incident_cannot_be_deleted_after_action_taken": "कार्रवाई होने के बाद घटना को हटाया नहीं जा सकता।",
     "Incident_cannot_be_updated_after_action_taken": "कार्रवाई होने के बाद घटना को अपडेट नहीं किया जा सकता।"
+  },
+  "penalty": {
+    "guard_id_required": "कर्मचारी आईडी आवश्यक है।",
+    "guard_id_invalid": "अमान्य कर्मचारी आईडी।",
+    "comments_required": "टिप्पणियाँ अनिवार्य हैं।",
+    "comments_min_length": "टिप्पणियाँ कम से कम 5 अक्षरों की होनी चाहिए।",
+    "amount_must_be_positive": "जुर्माना राशि 0 या उससे अधिक होनी चाहिए।",
+    "inspection_id_invalid": "अमान्य निरीक्षण आईडी।",
+    "invalid_status": "स्थिति APPROVED या REJECTED होनी चाहिए।",
+    "reject_reason_required": "स्थिति REJECTED होने पर अस्वीकृति का कारण अनिवार्य है।",
+    "not_found": "जुर्माना अनुरोध नहीं मिला।",
+    "already_reviewed": "एक बार समीक्षा किए जाने के बाद, जुर्माना अनुरोध की फिर से समीक्षा नहीं की जा सकती।",
+    "created": "जुर्माना अनुरोध सफलतापूर्वक जारी किया गया।",
+    "reviewed": "जुर्माना अनुरोध की सफलतापूर्वक समीक्षा की गई।",
+    "list_retrieved": "जुर्माना सूची सफलतापूर्वक प्राप्त की गई।",
+    "details_retrieved": "जुर्माना विवरण सफलतापूर्वक प्राप्त किया गया।",
+    "cannot_review_released_salary": "जुर्माना स्वीकृत नहीं किया जा सकता, संबंधित महीने और वर्ष का वेतन पहले ही जारी किया जा चुका है।"
   }
 }

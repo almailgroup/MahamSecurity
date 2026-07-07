@@ -37,6 +37,7 @@ import uploadRouter from "./upload/uploadRouter";
 import companyLeavePolicyRoutes from "./companyLeavePolicy/companyLeavePolicyRoutes";
 import profileUpdateRequestRouter from "./profileUpdateRequest/profileUpdateRequestRouter";
 import incidentReportRoutes from "./incidentReport/incidentReportRoutes";
+import penaltyRoutes from "./penalty/penaltyRoutes";
 import JwtAuth from "../middlewares/jwtAuth";
 import { UserType } from "../utils/enum";
 import decryptedData from "../middlewares/secure/decryptData";
@@ -81,5 +82,6 @@ router.use("/setting", settingRouter);
 router.use("/company-leave-policy", companyLeavePolicyRoutes);
 router.use("/profile-update-requests", profileUpdateRequestRouter);
 router.use("/incident-report", incidentReportRoutes);
+router.use("/penalties", penaltyRoutes);
 
 export default router;
