@@ -1164,6 +1164,7 @@
     "effectedDate": "Effective Date",
     "effected_date_required": "Effective date is required",
     "effected_date_cannot_be_past": "Effective date cannot be in the past",
+    "effected_date_cannot_be_before_limit": "Effective date cannot be before {{limit}}",
     "guard_details_or_joindate_not_found": "Employee details or joining date not found.",
     "joining_date_in_future": "Joining date is in the future relative to the selected month.",
     "payroll_settings_not_found": "Payroll settings not found for this employee.",

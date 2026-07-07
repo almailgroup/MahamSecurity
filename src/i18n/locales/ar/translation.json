@@ -1163,6 +1163,7 @@
     "effectedDate": "تاريخ النفاذ",
     "effected_date_required": "تاريخ النفاذ مطلوب",
     "effected_date_cannot_be_past": "تاريخ النفاذ لا يمكن أن يكون في الماضي",
+    "effected_date_cannot_be_before_limit": "لا يمكن أن يكون تاريخ النفاذ قبل {{limit}}",
     "guard_details_or_joindate_not_found": "تفاصيل الموظف أو تاريخ الالتحاق غير موجود.",
     "joining_date_in_future": "تاريخ الالتحاق في المستقبل بالنسبة للشهر المحدد.",
     "payroll_settings_not_found": "إعدادات الرواتب غير موجودة لهذا الموظف.",
