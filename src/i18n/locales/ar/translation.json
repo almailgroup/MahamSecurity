@@ -1362,7 +1362,11 @@
     "in_progress_note_already_exists": "تفاصيل قيد التنفيذ تمت إضافتها بالفعل.",
     "invalid_priority": "أولوية غير صالحة محددة.",
     "Cannot_revert_from_completed": "لا يمكن التراجع عن المهمة بمجرد اكتمالها",
-    "task_already_approved_rejected": "تمت الموافقة على المهمة أو رفضها بالفعل."
+    "task_already_approved_rejected": "تمت الموافقة على المهمة أو رفضها بالفعل.",
+    "task_already_cancelled": "تم إلغاء المهمة بالفعل.",
+    "cannot_modify_performed_task": "لا يمكن تعديل المهمة بمجرد بدء التنفيذ.",
+    "cannot_delete_performed_task": "لا يمكن حذف المهمة بمجرد بدء التنفيذ.",
+    "cannot_change_start_date_after_started": "لا يمكن تغيير تاريخ البدء لأن المهمة قد بدأت بالفعل."
   },
   "permission": {
     "permissionName_required": "اسم الصلاحية مطلوب",
@@ -1563,7 +1567,10 @@
     "complaintEscalationMinutes_min": "يجب أن تكون فترة تصعيد الشكوى 5 دقائق على الأقل.",
     "complaintEscalationMinutes_max": "يجب ألا تتجاوز فترة تصعيد الشكوى 10080 دقيقة (7 أيام).",
     "complaintReminderLessThanEscalation": "يجب أن تكون فترة تذكير الشكوى أقل من فترة تصعيد الشكوى.",
-    "autoCheckoutAfterShift_max": "يجب ألا يتجاوز تأخير تسجيل الخروج التلقائي 480 دقيقة."
+    "autoCheckoutAfterShift_max": "يجب ألا يتجاوز تأخير تسجيل الخروج التلقائي 480 دقيقة.",
+    "task_reminder_interval_min": "يجب أن يكون الفاصل الزمني لتذكير المهمة 30 دقيقة على الأقل.",
+    "task_reminder_interval_max": "يجب ألا يتجاوز الفاصل الزمني لتذكير المهمة 1440 دقيقة (24 ساعة).",
+    "task_reminder_interval_required": "مطلوب الفاصل الزمني لتذكير المهمة."
   },
   "rate_limit": {
     "too_many_requests": "طلبات رمز التحقق كثيرة، حاول بعدين"

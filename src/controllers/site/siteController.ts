@@ -24,7 +24,7 @@ import countriesController from "../common/countriesController";
 import { sendEmailAndPwdUser } from "../../email";
 import { Company } from "../../models/companyModel";
 import QRCodeService from "../../services/qrCodeService";
-
+import { cancelAndDeactivateTasksForUser } from "../../utils/helper/taskHelper";
 function parseGeoPoint(latitude: unknown, longitude: unknown): { type: "Point"; coordinates: [number, number] } | null {
     if (latitude === undefined || longitude === undefined || latitude === null || longitude === null) {
         return null;
@@ -398,6 +398,10 @@ async function deleteSite(req: Request, res: Response) {
 
         // inactive shiftings
         await inactiveShifting(siteId.toString());
+
+        // Cancel all tasks associated with this site
+        await cancelAndDeactivateTasksForUser(siteId.toString(), UserType.SITES);
+
         await site.save();
 
         return prepareSuccessResponse(StatusCodes.OK, req, res, "site.Site_deleted");
@@ -447,6 +451,9 @@ async function updateSiteStatus(req: Request, res: Response) {
 
             // inactive shiftings
             await inactiveShifting(siteId.toString());
+
+            // Cancel all tasks associated with this site
+            await cancelAndDeactivateTasksForUser(siteId.toString(), UserType.SITES);
 
             // Add this: Check if site has any active shifts assigned
             // const activeShifts = await Shifting.findOne({

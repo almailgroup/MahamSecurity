@@ -1362,7 +1362,11 @@
     "in_progress_note_already_exists": "प्रगति का विवरण पहले ही जोड़ा जा चुका है।",
     "invalid_priority": "अमान्य प्राथमिकता चुनी गई।",
     "Cannot_revert_from_completed": "कार्य पूरा होने के बाद उसे वापस नहीं किया जा सकता",
-    "task_already_approved_rejected": "कार्य पहले ही स्वीकृत या अस्वीकृत हो चुका है।"
+    "task_already_approved_rejected": "कार्य पहले ही स्वीकृत या अस्वीकृत हो चुका है।",
+    "task_already_cancelled": "कार्य पहले ही रद्द कर दिया गया है।",
+    "cannot_modify_performed_task": "कार्य शुरू होने के बाद इसे संशोधित नहीं किया जा सकता।",
+    "cannot_delete_performed_task": "कार्य शुरू होने के बाद इसे हटाया नहीं जा सकता।",
+    "cannot_change_start_date_after_started": "आरंभ तिथि नहीं बदली जा सकती क्योंकि कार्य पहले ही शुरू हो चुका है।"
   },
   "permission": {
     "permissionName_required": "अनुमति नाम आवश्यक है!",
@@ -1563,7 +1567,10 @@
     "complaintEscalationMinutes_min": "शिकायत वृद्धि अंतराल कम से कम 5 मिनट का होना चाहिए।",
     "complaintEscalationMinutes_max": "शिकायत वृद्धि अंतराल 10080 मिनट (7 दिन) से अधिक नहीं होना चाहिए।",
     "complaintReminderLessThanEscalation": "शिकायत अनुस्मारक अंतराल, शिकायत वृद्धि अंतराल से कम होना चाहिए।",
-    "autoCheckoutAfterShift_max": "स्वचालित चेक-आउट विलंब 480 मिनट से अधिक नहीं होना चाहिए।"
+    "autoCheckoutAfterShift_max": "स्वचालित चेक-आउट विलंब 480 मिनट से अधिक नहीं होना चाहिए।",
+    "task_reminder_interval_min": "कार्य अनुस्मारक अंतराल कम से कम 30 मिनट होना चाहिए।",
+    "task_reminder_interval_max": "कार्य अनुस्मारक अंतराल 1440 मिनट (24 घंटे) से अधिक नहीं होना चाहिए।",
+    "task_reminder_interval_required": "कार्य अनुस्मारक अंतराल आवश्यक है।"
   },
   "rate_limit": {
     "too_many_requests": "बहुत अधिक OTP अनुरोध. कृपया कुछ समय बाद पुनः प्रयास करें."

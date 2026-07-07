@@ -35,6 +35,7 @@ import {
   updateDailyAttendanceForGuardStatus,
 } from "../../utils/helper/dailyAttendanceHelper";
 import uploadHelper from "../../utils/helper/uploadHelper";
+import { cancelAndDeactivateTasksForUser } from "../../utils/helper/taskHelper";
 import { Scheduling } from "../../models/schedulingModel";
 import { GuardType } from "../../models/guardTypeModel";
 import { UserPayload } from "../../utils/interface/user";
@@ -1316,6 +1317,9 @@ async function deleteGuard(req: Request, res: Response) {
     await emitForceLogout(guardId, "Your account has been deactivated");
     await invalidateAllUserTokens(guardId);
 
+    // Cancel all tasks associated with this guard
+    await cancelAndDeactivateTasksForUser(guardId, UserType.GUARD);
+
     await guard.save();
 
     return prepareSuccessResponse(StatusCodes.OK, req, res, "guard.Guard_deleted");
@@ -1365,6 +1369,9 @@ async function updateGaurdStatus(req: Request, res: Response) {
       // Invalidate tokens and emit logout
       await emitForceLogout(guardId, "Your account has been deactivated");
       await invalidateAllUserTokens(guardId);
+
+      // Cancel all tasks associated with this guard
+      await cancelAndDeactivateTasksForUser(guardId, UserType.GUARD);
     }
 
     // Update status

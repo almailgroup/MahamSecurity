@@ -469,7 +469,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
 
       // Check task permissions: only creator can edit
       if (task.createdBy && task.createdBy.toString() !== loginUserID.toString()) {
-        return prepareErrorResponse(req, res, "auth.unauthorized_access", StatusCodes.FORBIDDEN);
+        return prepareErrorResponse(req, res, "auth.unauthorized_access", StatusCodes.UNPROCESSABLE_ENTITY);
       }
 
       if (task.status === TaskActiveStatus.INACTIVE) {
@@ -594,6 +594,17 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
 
 
     if (taskId) {
+      // Block all edits if it's a One-Time task and it's already in progress or completed
+      if (task.type === 3) { // 3 is ONE_TIME
+        const activeScheduledTasks = await ScheduledTask.findOne({
+          taskId: task._id,
+          isDeleted: 0,
+          status: { $in: [TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED] }
+        });
+        if (activeScheduledTasks) {
+          return prepareErrorResponse(req, res, "task.cannot_modify_performed_task", StatusCodes.BAD_REQUEST);
+        }
+      }
       let newStartDate = task.startDate;
       if (taskStartDateToSave && new Date(taskStartDateToSave).getTime() !== task.startDate.getTime()) {
         newStartDate = normalizeJoinDateToStoredInstant(taskStartDateToSave, companyAttendanceTz);
@@ -606,6 +617,10 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
 
       if (task.type === TaskType.ONE_TIME && taskStartDateToSave && new Date(taskStartDateToSave).getTime() !== task.startDate.getTime()) {
         newEndDate = normalizeCompanyLocalDayEndToStoredInstant(taskStartDateToSave, companyAttendanceTz);
+      }
+
+      if (newStartDate.getTime() > newEndDate.getTime()) {
+        return prepareErrorResponse(req, res, "task.end_date_must_be_after_start_date", StatusCodes.BAD_REQUEST);
       }
 
       // We skip schedule overlap checks on edit because assignment (and therefore schedule) is immutable.
@@ -665,9 +680,20 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
           return prepareErrorResponse(req, res, "task.cannot_change_start_date_after_started", StatusCodes.BAD_REQUEST);
         }
 
-        const existingScheduledTask = await ScheduledTask.exists({ taskId: task._id, isDeleted: 0 });
-        if (existingScheduledTask) {
-          return prepareErrorResponse(req, res, "task.delete_scheduled_task_first", StatusCodes.BAD_REQUEST);
+        if (existingStartDate.getTime() !== newStartDate.getTime()) {
+          const startedTask = await ScheduledTask.exists({ 
+            taskId: task._id, 
+            isDeleted: 0, 
+            status: { $in: [TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED] } 
+          });
+          if (startedTask) {
+            return prepareErrorResponse(req, res, "task.cannot_change_start_date_after_started", StatusCodes.BAD_REQUEST);
+          }
+          
+          const existingScheduledTask = await ScheduledTask.exists({ taskId: task._id, isDeleted: 0 });
+          if (existingScheduledTask) {
+            return prepareErrorResponse(req, res, "task.delete_scheduled_task_first", StatusCodes.BAD_REQUEST);
+          }
         }
       }
 
@@ -717,6 +743,14 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
 
       // Schedule immediately if needed after update
       await scheduleImmediateTaskIfNeeded(task, attendanceZone, true);
+
+      if (existingEndDate.getTime() !== newEndDate.getTime()) {
+        const endOfDayNewEndDate = moment.tz(newEndDate, companyAttendanceTz).endOf("day").toDate();
+        await ScheduledTask.updateMany(
+          { taskId: task._id, isDeleted: 0, startDate: { $gt: endOfDayNewEndDate } },
+          { $set: { isDeleted: 1 } }
+        );
+      }
 
       if (Array.isArray(removeTaskDocument) && removeTaskDocument.length > 0) {
         await uploadHelper.removeDocuments(
@@ -953,18 +987,29 @@ export const getTask = async (req: Request, res: Response) => {
     const reqUser = (req as any).user;
     if (reqUser?.userType === UserType.SITES) {
       const siteIdObj = new mongoose.Types.ObjectId(reqUser.id);
-      const activeSchedules = await Scheduling.find({
-        siteId: siteIdObj,
-        isDeleted: 0,
-        isCancel: 1,
+      const allSiteSchedules = await Scheduling.find({
+        siteId: siteIdObj
       }).lean();
-      const allowedGuardIds = [...new Set(activeSchedules.map((s: any) => s.guardId.toString()))].map(
+
+      const activeSchedules = allSiteSchedules.filter((s: any) => s.isDeleted === 0 && s.isCancel === 1);
+
+      const allowedGuardIds = [...new Set(activeSchedules.map((s: any) => s.guardId?.toString()).filter(Boolean))].map(
         (idStr) => new mongoose.Types.ObjectId(idStr)
       );
 
+      const siteScheduleIds = allSiteSchedules.map((s: any) => s._id);
+
       matchStage.$or = [
         { siteId: siteIdObj },
-        { guardId: { $in: allowedGuardIds } }
+        { scheduleId: { $in: siteScheduleIds } },
+        {
+          guardId: { $in: allowedGuardIds },
+          scheduleId: { $exists: false } // or null
+        },
+        {
+          guardId: { $in: allowedGuardIds },
+          scheduleId: null
+        }
       ];
     }
 
@@ -1148,6 +1193,33 @@ export const getTask = async (req: Request, res: Response) => {
         ]
         : []),
 
+      // Check if any scheduled task is started
+      {
+        $lookup: {
+          from: "scheduledtasks",
+          let: { taskId: "$_id" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ["$taskId", "$$taskId"] },
+                    { $in: ["$status", [TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED]] },
+                    { $eq: ["$isDeleted", 0] }
+                  ]
+                }
+              }
+            },
+            { $limit: 1 }
+          ],
+          as: "startedScheduledTasks"
+        }
+      },
+      {
+        $addFields: {
+          hasStartedScheduledTasks: { $gt: [{ $size: "$startedScheduledTasks" }, 0] }
+        }
+      },
       // Group by task to ensure uniqueness
       {
         $group: {
@@ -1165,6 +1237,7 @@ export const getTask = async (req: Request, res: Response) => {
           siteId: { $first: "$siteId" },
           daysOfWeek: { $first: "$daysOfWeek" },
           createdAt: { $first: "$createdAt" },
+          hasStartedScheduledTasks: { $first: "$hasStartedScheduledTasks" },
           guard: {
             $first: {
               _id: "$guardInfo._id",
@@ -1207,6 +1280,7 @@ export const getTask = async (req: Request, res: Response) => {
                 siteId: 1,
                 daysOfWeek: 1,
                 createdAt: 1,
+                hasStartedScheduledTasks: 1,
                 guard: 1,
                 createdBy: 1,
                 scheduleObj: 1,
@@ -1800,6 +1874,17 @@ export const updateTask = async (req: Request, res: Response) => {
       queryFilter.guardId = userId;
     }
 
+    const alreadyCancelled: any = await ScheduledTask.findOne({
+      _id: taskId,
+      status: TaskStatus.CANCELED,
+      isDeleted: 0,
+    });
+    if (alreadyCancelled) {
+      return prepareErrorResponse(req, res, "task.task_already_cancelled", StatusCodes.BAD_REQUEST);
+    }
+
+
+
     const task: any = await ScheduledTask.findOne(queryFilter)
       .populate({ path: "guardId", select: "companyId name" })
       .populate({ path: "siteId", select: "companyId name" })
@@ -1996,7 +2081,7 @@ export const deletetask = async (req: Request, res: Response) => {
 
     // Check task permissions: only creator can delete
     if (task.createdBy && task.createdBy.toString() !== req.user._id.toString()) {
-      return prepareErrorResponse(req, res, "auth.unauthorized_access", StatusCodes.FORBIDDEN);
+      return prepareErrorResponse(req, res, "auth.unauthorized_access", StatusCodes.UNPROCESSABLE_ENTITY);
     }
 
     if (task.isDeleted === 1) {
@@ -2071,6 +2156,10 @@ export const deleteScheduledTask = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "task.Scheduled_Task_Not_found", StatusCodes.NOT_FOUND);
     }
 
+    if (task.status === TaskStatus.IN_PROGRESS || task.status === TaskStatus.COMPLETED) {
+      return prepareErrorResponse(req, res, "task.cannot_delete_performed_task", StatusCodes.BAD_REQUEST);
+    }
+
     if (task.isDeleted === 1) {
       return prepareErrorResponse(
         req,
@@ -2100,6 +2189,7 @@ export const approveScheduledTask = async (req: Request, res: Response) => {
     const { _id: userId } = req.user as UserPayload;
     const { scheduledTaskId, isApproved } = req.body;
 
+
     const scheduledTask: any = await ScheduledTask.findOne({
       _id: scheduledTaskId,
       isDeleted: 0,
@@ -2122,7 +2212,7 @@ export const approveScheduledTask = async (req: Request, res: Response) => {
     } else {
       return prepareErrorResponse(req, res, "task.not_completed_cannot_approve", StatusCodes.BAD_REQUEST);
     }
-    
+
 
     await scheduledTask.save();
 
