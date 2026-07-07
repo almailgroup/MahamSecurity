@@ -1250,6 +1250,8 @@
     "select_guard": "ملازم کو منتخب کریں۔",
     "effectedDate": "مؤثر تاریخ",
     "effected_date_required": "مؤثر تاریخ درکار ہے",
+    "invalid_date_format": "غلط تاریخ کی شکل (YYYY-MM)",
+    "effected_date_cannot_be_before_limit": "مؤثر تاریخ {{limit}} سے پہلے نہیں ہوسکتی",
     "leave_deductions": "رخصت کی کٹوتی",
     "absent_deductions": "غیر حاضری کی کٹوتی",
     "penalty_deductions": "جرمانہ کی کٹوتی",

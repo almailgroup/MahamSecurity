@@ -2005,7 +2005,7 @@ export const manualCreateAttendanceValidationSchema = (t: any) => {
       });
 };
 
-export const payRollValidationSchema = (t: any) => {
+export const payRollValidationSchema = (t: any, minDateLimit?: string) => {
    return z.object({
       guardId: z
          .string({
@@ -2079,7 +2079,19 @@ export const payRollValidationSchema = (t: any) => {
          })
          .refine((val) => val !== "", {
             message: t("payroll.effected_date_required"),
-         }),
+         })
+         .refine(
+            (val) => {
+               if (!minDateLimit || !val) return true;
+               const [selYear, selMonth] = val.split("-").map(Number);
+               const [minYear, minMonth] = minDateLimit.split("-").map(Number);
+               if (selYear < minYear || (selYear === minYear && selMonth < minMonth)) return false;
+               return true;
+            },
+            {
+               message: t("payroll.effected_date_cannot_be_before_limit", { limit: minDateLimit }),
+            }
+         ),
 
       taxDeductions: z
          .number({

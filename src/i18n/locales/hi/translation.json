@@ -1250,6 +1250,8 @@
     "select_guard": "कर्मचारी का चयन करें",
     "effectedDate": "प्रभावी तिथि",
     "effected_date_required": "प्रभावी तिथि आवश्यक है",
+    "invalid_date_format": "अमान्य तिथि प्रारूप (YYYY-MM)",
+    "effected_date_cannot_be_before_limit": "प्रभावी तिथि {{limit}} से पहले नहीं हो सकती",
     "leave_deductions": "छुट्टी कटौती",
     "absent_deductions": "अनुपस्थिति कटौती",
     "penalty_deductions": "जुर्माना कटौती",

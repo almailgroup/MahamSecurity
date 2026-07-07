@@ -1,7 +1,7 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
@@ -9,7 +9,7 @@ import { Loader, ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { getGuardList } from "@/actions/authAction";
-import { addPayrollApi, payrollAddPayload } from "@/actions/payrollAction";
+import { addPayrollApi, payrollAddPayload, getPayrollSettingDateLimit } from "@/actions/payrollAction";
 import {
     Select,
     SelectContent,
@@ -41,7 +41,8 @@ const AddPayroll = ({ t }: { t: (key: string) => string }) => {
     const router = useRouter();
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
-    const addPayrollSchema = payRollValidationSchema(t);
+    const [minDateLimit, setMinDateLimit] = useState<string>("");
+    const addPayrollSchema = payRollValidationSchema(t, minDateLimit);
 
     const formik = useFormik<payrollAddPayload>({
         enableReinitialize: true,
@@ -189,6 +190,18 @@ const AddPayroll = ({ t }: { t: (key: string) => string }) => {
     };
     const { handleSubmit, getFieldProps, setFieldError, setFieldValue, values } = formik;
 
+    useEffect(() => {
+        if (values.guardId) {
+            getPayrollSettingDateLimit(values.guardId).then((res: any) => {
+                if (res?.data?.minDate) {
+                    setMinDateLimit(res.data.minDate);
+                }
+            });
+        } else {
+            setMinDateLimit("");
+        }
+    }, [values.guardId]);
+
     return (
         <>
             {isFetching ? (
@@ -306,10 +319,10 @@ const AddPayroll = ({ t }: { t: (key: string) => string }) => {
                                             <Input
                                                 id="effectedDate"
                                                 type="month"
-                                                min={(() => {
-                                                    const d = new Date();
-                                                    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-                                                })()}
+                                                 min={minDateLimit || (() => {
+                                                     const d = new Date();
+                                                     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+                                                 })()}
                                                 {...getFieldProps("effectedDate")}
                                             />
                                             <ErrorMessage name="effectedDate" component="span" className="pt-1 text-red-500 text-sm" />

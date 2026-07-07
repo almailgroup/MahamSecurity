@@ -1250,6 +1250,8 @@
     "select_guard": "اختر الموظف",
     "effectedDate": "تاريخ النفاذ",
     "effected_date_required": "تاريخ النفاذ مطلوب",
+    "invalid_date_format": "تنسيق التاريخ غير صالح (YYYY-MM)",
+    "effected_date_cannot_be_before_limit": "لا يمكن أن يكون تاريخ النفاذ قبل {{limit}}",
     "leave_deductions": "خصومات الإجازات",
     "absent_deductions": "خصومات الغياب",
     "penalty_deductions": "خصومات الجزاءات",

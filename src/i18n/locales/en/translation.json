@@ -1250,6 +1250,8 @@
     "select_guard": "Select Employee",
     "effectedDate": "Effective Date",
     "effected_date_required": "Effective date is required",
+    "invalid_date_format": "Invalid date format (YYYY-MM)",
+    "effected_date_cannot_be_before_limit": "Effective date cannot be before {{limit}}",
     "leave_deductions": "Leave Deductions",
     "absent_deductions": "Absent Deductions",
     "penalty_deductions": "Penalty Deductions",
