@@ -14,7 +14,14 @@ import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClo
 import { createPenaltyApi } from "@/actions/penaltyAction";
 import { createPenaltyValidationSchema } from "@/validation/validations";
 import { getGuardList } from "@/actions/authAction";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup } from "@/components/ui/select";
+import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import {
+    formatDateInTimezone,
+    getTimezoneTodayLocalDate,
+    formatPickerDateAsYmd,
+} from "@/helpers/timezoneHelper";
 
 interface Props {
     open: boolean;
@@ -33,6 +40,9 @@ interface Props {
 }
 
 const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess }) => {
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    const companyTimezone = adminData?.attendanceTimezone || "UTC";
     const [btnLoading, setBtnLoading] = useState(false);
     const [guardsList, setGuardsList] = useState<any[]>([]);
     const [isFetchingGuards, setIsFetchingGuards] = useState(false);
@@ -58,7 +68,7 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess }) 
     }, [open, guardData]);
 
     const { mutateAsync: issuePenalty } = useMutation(
-        async (data: { guardId: string; comments: string; penaltyAmount: number }) => {
+        async (data: { guardId: string; comments: string; penaltyAmount: number; date?: string }) => {
             return await createPenaltyApi(data);
         },
         {
@@ -84,6 +94,7 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess }) 
             guardId: guardData?._id || "",
             comments: "",
             sitePenaltyAmount: "" as any,
+            date: formatDateInTimezone(new Date(), companyTimezone, "YYYY-MM-DD"),
         },
         validateOnBlur: true,
         validateOnChange: true,
@@ -96,6 +107,7 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess }) 
                     guardId: values.guardId,
                     comments: values.comments,
                     penaltyAmount: values.sitePenaltyAmount,
+                    date: values.date || undefined,
                 });
             } catch {
                 setBtnLoading(false);
@@ -162,12 +174,14 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess }) 
                                             <SelectTrigger className="w-full h-10">
                                                 <SelectValue placeholder={isFetchingGuards ? "Loading Guards..." : (t("penalty.select_guard_placeholder") || "Select Guard...")} />
                                             </SelectTrigger>
-                                            <SelectContent>
-                                                {guardsList.map((guard: any) => (
-                                                    <SelectItem key={guard._id} value={guard._id}>
-                                                        {guard.name} {guard.employeeId ? `(${guard.employeeId})` : ""}
-                                                    </SelectItem>
-                                                ))}
+                                            <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_employee") || "Search employee..."}>
+                                                <SelectGroup>
+                                                    {guardsList.map((guard: any) => (
+                                                        <SelectItem key={guard._id} value={guard._id}>
+                                                            {guard.name} {guard.employeeId ? `(${guard.employeeId})` : ""}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectGroup>
                                             </SelectContent>
                                         </Select>
                                         {formik.touched.guardId && formik.errors.guardId && (
@@ -179,6 +193,27 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess }) 
                                 )}
 
 
+
+                                <div>
+                                    <label htmlFor="date" className="block text-sm font-medium text-foreground mb-1">
+                                        {t("penalty.date") || "Date"}
+                                    </label>
+                                    <AdvanceDatePicker
+                                        date={formik.values.date || undefined}
+                                        onDateChange={(val) => {
+                                            const formatted = val ? formatPickerDateAsYmd(val) ?? "" : "";
+                                            setFieldValue("date", formatted);
+                                        }}
+                                        placeholder={t("date_time_picker.placeholder") || "DD/MM/YYYY"}
+                                        today={getTimezoneTodayLocalDate(companyTimezone)}
+                                        maxDate={getTimezoneTodayLocalDate(companyTimezone)}
+                                    />
+                                    {formik.touched.date && formik.errors.date && (
+                                        <span className="pt-1 text-red-600 text-sm block">
+                                            {formik.errors.date as string}
+                                        </span>
+                                    )}
+                                </div>
 
                                 <div>
                                     <label htmlFor="comments" className="block text-sm font-medium text-foreground mb-1">

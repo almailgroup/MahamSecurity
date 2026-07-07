@@ -9,6 +9,7 @@ export interface PenaltyPayload {
   comments: string;
   penaltyAmount: number;
   inspectionId?: string | null;
+  date?: string;
 }
 
 import { PenaltyStatus } from "@/actions/clientCommon";

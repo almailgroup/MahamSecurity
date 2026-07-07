@@ -3072,6 +3072,17 @@ export const createPenaltyValidationSchema = (t: any) =>
       sitePenaltyAmount: z
          .number({ invalid_type_error: t("penalty.amount_required") })
          .min(1, { message: t("penalty.amount_positive") }),
+      date: z
+         .string()
+         .optional()
+         .nullable()
+         .refine((val) => {
+            if (!val) return true;
+            const parsed = new Date(val);
+            const limitDate = new Date();
+            limitDate.setHours(limitDate.getHours() + 24);
+            return parsed <= limitDate;
+         }, { message: t("penalty.future_date_not_allowed") || "Future date is not allowed" }),
    });
 
 export const rejectPenaltyValidationSchema = (t: any) =>
