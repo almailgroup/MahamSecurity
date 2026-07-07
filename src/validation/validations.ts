@@ -3059,3 +3059,25 @@ export const employeeActivationRejectValidationSchema = (t: any) =>
          .min(3, { message: t("employee_activation_request.reject_reason_min") })
          .max(500, { message: t("employee_activation_request.reject_reason_max") }),
    });
+
+export const createPenaltyValidationSchema = (t: any) =>
+   z.object({
+      guardId: z
+         .string()
+         .min(1, { message: t("penalty.guard_required") || "Guard is required" }),
+      comments: z
+         .string()
+         .trim()
+         .min(5, { message: t("penalty.comments_min_length") }),
+      sitePenaltyAmount: z
+         .number({ invalid_type_error: t("penalty.amount_required") })
+         .min(1, { message: t("penalty.amount_positive") }),
+   });
+
+export const rejectPenaltyValidationSchema = (t: any) =>
+   z.object({
+      rejectReason: z
+         .string()
+         .trim()
+         .min(1, { message: t("penalty.reject_reason_required") }),
+   });

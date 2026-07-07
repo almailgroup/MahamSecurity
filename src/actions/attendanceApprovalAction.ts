@@ -125,6 +125,7 @@ export interface AttendanceApprovalListParams {
     search?: string;
     fromDate?: string;
     toDate?: string;
+    hasPenalty?: string;
 }
 
 export async function attendanceApprovalList(params: AttendanceApprovalListParams) {
