@@ -18,7 +18,7 @@ import {
 // POST /penalties
 export const createPenalty = async (req: Request, res: Response) => {
   try {
-    const { guardId, comments, penaltyAmount, inspectionId } = req.body;
+    const { guardId, comments, penaltyAmount, inspectionId, date } = req.body;
     const sitePenaltyAmount = penaltyAmount;
     const loggedInUser = req.user;
 
@@ -48,6 +48,7 @@ export const createPenalty = async (req: Request, res: Response) => {
       return await prepareErrorResponse(req, res, "guard.guard_not_assigned_to_any_site", StatusCodes.BAD_REQUEST);
     }
 
+    const penaltyDate = date ? new Date(date) : new Date();
     const isAutoApproved = [UserType.COMPANY, UserType.SUPERVISOR].includes(loggedInUser.userType);
     const status = isAutoApproved ? PenaltyStatus.APPROVED : PenaltyStatus.PENDING;
     const companyPenaltyAmount = isAutoApproved ? sitePenaltyAmount : null;
@@ -55,7 +56,6 @@ export const createPenalty = async (req: Request, res: Response) => {
     const actionAt = isAutoApproved ? new Date() : null;
 
     if (isAutoApproved) {
-      const penaltyDate = new Date();
       const month = penaltyDate.getMonth() + 1;
       const year = penaltyDate.getFullYear();
 
@@ -100,6 +100,7 @@ export const createPenalty = async (req: Request, res: Response) => {
       actionBy,
       actionAt,
       createdBy: loggedInUser._id,
+      date: penaltyDate,
     });
 
     await penalty.save();
@@ -185,16 +186,23 @@ export const getPenalties = async (req: Request, res: Response) => {
     }
 
     if (fromDate || toDate) {
-      query.createdAt = {};
+      const dateQuery: any = {};
       if (fromDate) {
-        query.createdAt.$gte = new Date(fromDate);
+        dateQuery.$gte = new Date(fromDate);
       }
       if (toDate) {
         // Set to end of day to include all actions on that day
         const endOfDay = new Date(toDate);
         endOfDay.setHours(23, 59, 59, 999);
-        query.createdAt.$lte = endOfDay;
+        dateQuery.$lte = endOfDay;
       }
+      if (!query.$and) query.$and = [];
+      query.$and.push({
+        $or: [
+          { date: dateQuery },
+          { date: { $exists: false }, createdAt: dateQuery },
+        ],
+      });
     }
 
     // Optional text search on guard name, site name, and comments
@@ -218,11 +226,14 @@ export const getPenalties = async (req: Request, res: Response) => {
       const guardIds = matchingGuards.map((g) => g._id);
       const siteIds = matchingSites.map((s) => s._id);
 
-      query.$or = [
-        { guardId: { $in: guardIds } },
-        { siteId: { $in: siteIds } },
-        { comments: { $regex: search, $options: "i" } },
-      ];
+      if (!query.$and) query.$and = [];
+      query.$and.push({
+        $or: [
+          { guardId: { $in: guardIds } },
+          { siteId: { $in: siteIds } },
+          { comments: { $regex: search, $options: "i" } },
+        ],
+      });
     }
 
     const [penalties, total] = await Promise.all([
@@ -364,7 +375,7 @@ export const reviewPenalty = async (req: Request, res: Response) => {
         ? companyPenaltyAmount
         : penalty.sitePenaltyAmount;
 
-      const penaltyDate = new Date(penalty.createdAt);
+      const penaltyDate = new Date(penalty.date || penalty.createdAt);
       const month = penaltyDate.getMonth() + 1;
       const year = penaltyDate.getFullYear();
 

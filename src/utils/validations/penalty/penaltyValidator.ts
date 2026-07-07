@@ -9,6 +9,7 @@ export const createPenaltyValidator = (req: Request) =>
     comments: z.string().trim().min(5, req.t("penalty.comments_min_length")),
     penaltyAmount: z.number().min(1, req.t("penalty.amount_must_be_positive")),
     inspectionId: z.string().optional().nullable(),
+    date: z.string().optional().nullable(),
   }).superRefine((data, ctx) => {
     if (!mongoose.Types.ObjectId.isValid(data.guardId)) {
       ctx.addIssue({
@@ -23,6 +24,26 @@ export const createPenaltyValidator = (req: Request) =>
         code: z.ZodIssueCode.custom,
         message: req.t("penalty.inspection_id_invalid"),
       });
+    }
+    if (data.date) {
+      if (isNaN(Date.parse(data.date))) {
+        ctx.addIssue({
+          path: ["date"],
+          code: z.ZodIssueCode.custom,
+          message: req.t("penalty.date_invalid"),
+        });
+      } else {
+        const parsedDate = new Date(data.date);
+        const limitDate = new Date();
+        limitDate.setHours(limitDate.getHours() + 24);
+        if (parsedDate > limitDate) {
+          ctx.addIssue({
+            path: ["date"],
+            code: z.ZodIssueCode.custom,
+            message: req.t("penalty.future_date_not_allowed"),
+          });
+        }
+      }
     }
   });
 

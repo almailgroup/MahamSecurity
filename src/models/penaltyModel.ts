@@ -15,6 +15,7 @@ export interface IPenalty extends Document {
   actionBy?: mongoose.Types.ObjectId | null;
   actionAt?: Date | null;
   createdBy?: mongoose.Types.ObjectId | null;
+  date: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -83,6 +84,11 @@ const penaltySchema = new Schema<IPenalty>(
       ref: AppStatic.modelConstants.UserModel,
       required: false,
       default: null,
+    },
+    date: {
+      type: Date,
+      required: true,
+      default: Date.now,
     },
   },
   {

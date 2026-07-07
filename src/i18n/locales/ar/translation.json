@@ -1617,13 +1617,15 @@
     "amount_must_be_positive": "يجب أن يكون مبلغ الغرامة أكبر من أو يساوي 0.",
     "inspection_id_invalid": "معرف التفتيش غير صالح.",
     "invalid_status": "يجب أن تكون الحالة APPROVED أو REJECTED.",
-    "reject_reason_required": "سبب الرفض إلزامي عندما تكون الحالة REJECTED.",
+    "reject_reason_required": "سبب الرفض مطلوب.",
     "not_found": "طلب الغرامة غير موجود.",
     "already_reviewed": "بمجرد مراجعة طلب الغرامة، لا يمكن مراجعته مرة أخرى.",
     "created": "تم إصدار طلب الغرامة بنجاح.",
     "reviewed": "تمت مراجعة طلب الغرامة بنجاح.",
     "list_retrieved": "تم استرداد قائمة الغرامات بنجاح.",
     "details_retrieved": "تم استرداد تفاصيل الغرامة بنجاح.",
-    "cannot_review_released_salary": "لا يمكن الموافقة على الغرامة، تم بالفعل إصدار الراتب للشهر والسنة المحددين."
+    "cannot_review_released_salary": "لا يمكن الموافقة على الغرامة، تم بالفعل إصدار الراتب للشهر والسنة المحددين.",
+    "date_invalid": "تاريخ الغرامة غير صالح.",
+    "future_date_not_allowed": "تاريخ المستقبل غير مسموح به."
   }
 }
