@@ -53,6 +53,8 @@ export enum NotificationType {
     PENALTY_ISSUED = 36,
     PENALTY_APPROVED = 43,
     PENALTY_REJECTED = 44,
+    TASK_APPROVED = 45,
+    TASK_REJECTED = 46,
 }
 
 export enum AttendanceApprovalType {

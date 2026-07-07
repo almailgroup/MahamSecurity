@@ -2011,6 +2011,8 @@
     "sos_details": "SOS Alert Details",
     "task_scheduled_details": "Task Scheduled Details",
     "task_status_details": "Task Status Update Details",
+    "task_approved_details": "Task Approved Details",
+    "task_rejected_details": "Task Rejected Details",
     "leave_applied_details": "Leave Applied Details",
     "leave_status_update_details": "Leave Status Update Details",
     "scheduling_created_details": "Scheduling Created Details",
@@ -2090,6 +2092,8 @@
     "sos": "SOS Alert from {{sender}}: \"{{message}}\" — Please respond immediately at {{location}}.",
     "taskScheduled": "{{sender}} has assigned the task \"{{title}}\" to {{guard}} — {{description}} on {{date}}.",
     "taskUpdated": "Task '{{title}}' updated to {{status}} by {{guard}}.",
+    "taskApproved": "Your task '{{title}}' has been approved by {{sender}}.",
+    "taskRejected": "Your task '{{title}}' has been rejected by {{sender}}.",
     "leaveApplied": {
       "site": "{{sender}} has submitted a leave request for {{days}} days.",
       "guard": "{{sender}} has submitted a leave request for {{days}} days. Please review the request and take appropriate action."

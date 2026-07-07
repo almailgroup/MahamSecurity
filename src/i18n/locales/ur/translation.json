@@ -2011,6 +2011,8 @@
     "sos_details": "SOS الرٹ کی تفصیلات",
     "task_scheduled_details": "ٹاسک کی طے شدہ تفصیلات",
     "task_status_details": "ٹاسک اسٹیٹس اپ ڈیٹ کی تفصیلات",
+    "task_approved_details": "ٹاسک منظور شدہ تفصیلات",
+    "task_rejected_details": "ٹاسک مسترد شدہ تفصیلات",
     "leave_applied_details": "لاگو تفصیلات چھوڑ دیں۔",
     "leave_status_update_details": "اسٹیٹس اپ ڈیٹ کی تفصیلات چھوڑیں۔",
     "scheduling_created_details": "شیڈولنگ تخلیق شدہ تفصیلات",
@@ -2090,6 +2092,8 @@
     "sos": "{{sender}} سے SOS الرٹ: \"{{message}}\" — براہ کرم فوری طور پر {{location}} پر جواب دیں۔",
     "taskScheduled": "{{sender}} نے \"{{title}}\" کو {{guard}} — {{description}} کو {{date}} پر کام تفویض کیا ہے۔",
     "taskUpdated": "ٹاسک '{{title}}' کو {{guard}} کے ذریعہ {{status}} میں اپ ڈیٹ کیا گیا۔",
+    "taskApproved": "آپ کا ٹاسک '{{title}}' {{sender}} کے ذریعہ منظور کر لیا گیا ہے۔",
+    "taskRejected": "آپ کا ٹاسک '{{title}}' {{sender}} کے ذریعہ مسترد کر دیا گیا ہے۔",
     "leaveApplied": {
       "site": "{{sender}} نے {{days}} دنوں کی چھٹی کی درخواست جمع کرائی ہے۔",
       "guard": "{{sender}} نے {{days}} دنوں کی چھٹی کی درخواست جمع کرائی ہے۔ براہ کرم درخواست کا جائزہ لیں اور مناسب کارروائی کریں۔"

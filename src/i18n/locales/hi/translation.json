@@ -2011,6 +2011,8 @@
     "sos_details": "एसओएस अलर्ट विवरण",
     "task_scheduled_details": "कार्य अनुसूचित विवरण",
     "task_status_details": "कार्य स्थिति अद्यतन विवरण",
+    "task_approved_details": "कार्य स्वीकृत विवरण",
+    "task_rejected_details": "कार्य अस्वीकृत विवरण",
     "leave_applied_details": "लागू विवरण छोड़ें",
     "leave_status_update_details": "स्थिति अद्यतन विवरण छोड़ें",
     "scheduling_created_details": "शेड्यूलिंग निर्मित विवरण",
@@ -2090,6 +2092,8 @@
     "sos": "{{sender}} से SOS अलर्ट: \"{{message}}\" - कृपया {{location}} पर तुरंत प्रतिक्रिया दें।",
     "taskScheduled": "{{sender}} ने {{guard}} - {{description}} को {{date}} पर \"{{title}}\" कार्य सौंपा है।",
     "taskUpdated": "कार्य '{{title}}' को {{guard}} द्वारा {{status}} में अद्यतन किया गया।",
+    "taskApproved": "आपका कार्य '{{title}}' {{sender}} द्वारा स्वीकृत कर दिया गया है।",
+    "taskRejected": "आपका कार्य '{{title}}' {{sender}} द्वारा अस्वीकार कर दिया गया है।",
     "leaveApplied": {
       "site": "{{sender}} ने {{days}} दिनों की छुट्टी का अनुरोध सबमिट किया है।",
       "guard": "{{sender}} ने {{days}} दिनों की छुट्टी का अनुरोध सबमिट किया है। कृपया अनुरोध की समीक्षा करें और उचित कार्रवाई करें।"

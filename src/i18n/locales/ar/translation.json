@@ -2011,6 +2011,8 @@
     "sos_details": "تفاصيل تنبيه الطوارئ",
     "task_scheduled_details": "تفاصيل جدولة المهمة",
     "task_status_details": "تفاصيل تحديث حالة المهمة",
+    "task_approved_details": "تفاصيل الموافقة على المهمة",
+    "task_rejected_details": "تفاصيل رفض المهمة",
     "leave_applied_details": "تفاصيل تقديم الإجازة",
     "leave_status_update_details": "تفاصيل تحديث حالة الإجازة",
     "scheduling_created_details": "تفاصيل إنشاء الجدولة",
@@ -2090,6 +2092,8 @@
     "sos": "تنبيه طوارئ من {{sender}}: \"{{message}}\" — يرجى الاستجابة فوراً في {{location}}",
     "taskScheduled": "{{sender}} كلف {{guard}} بالمهمة \"{{title}}\" — {{description}} بتاريخ {{date}}",
     "taskUpdated": "تم تحديث المهمة \"{{title}}\" إلى {{status}} بواسطة {{guard}}",
+    "taskApproved": "تمت الموافقة على مهمتك \"{{title}}\" بواسطة {{sender}}.",
+    "taskRejected": "تم رفض مهمتك \"{{title}}\" بواسطة {{sender}}.",
     "leaveApplied": {
       "site": "لقد قدم {{sender}} طلب إجازة لمدة {{days}} يومًا.",
       "guard": "قدّم {{sender}} طلب إجازة لمدة {{days}} يوم. يُرجى مراجعة الطلب واتخاذ الإجراء المناسب."

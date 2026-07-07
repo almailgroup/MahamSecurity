@@ -222,6 +222,22 @@ export function resolveNotificationDescription(
             );
         }
 
+        case NotificationType.TASK_APPROVED: {
+            return translateNotification(
+                "notification.taskApproved",
+                { title: taskTitle, sender: senderName },
+                lng
+            );
+        }
+
+        case NotificationType.TASK_REJECTED: {
+            return translateNotification(
+                "notification.taskRejected",
+                { title: taskTitle, sender: senderName },
+                lng
+            );
+        }
+
         case NotificationType.SCHEDULING_CREATED: {
             const sched = notification?.schedulings as { fromDate?: string; toDate?: string; guard?: { name?: string } } | undefined;
             const fromDate = sched?.fromDate ? moment(sched.fromDate).format("DD MMM YYYY") : "";
