@@ -3,7 +3,7 @@ import eventEmitter from "../utils/event";
 import { ENV } from "../utils/config/envConfig";
 import { SendPayslip } from "./mailController";
 
-const shouldSendEmail = (): boolean => ["production1"].includes(ENV.NODE_ENV ?? "");
+const shouldSendEmail = (): boolean => ["production"].includes(ENV.NODE_ENV ?? "");
 
 export const sendEmailOtp = async (
   email: string,
