@@ -274,7 +274,7 @@ export const getPenalties = async (req: Request, res: Response) => {
 // GET /penalties/:id
 export const getPenaltyById = async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
+    const { id } = req.params as any;
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return await prepareErrorResponse(req, res, "penalty.not_found", StatusCodes.BAD_REQUEST);
@@ -337,7 +337,7 @@ export const getPenaltyById = async (req: Request, res: Response) => {
 // PATCH /penalties/:id/review
 export const reviewPenalty = async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
+    const { id } = req.params as any;
     const { status, companyPenaltyAmount, rejectReason } = req.body;
     const loggedInUser = req.user;
 
