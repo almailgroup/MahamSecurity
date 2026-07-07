@@ -297,40 +297,30 @@ const validateGuardAvailableForTaskAssignment = async (params: {
   rangeEnd: Date;
   daysOfWeek?: number[];
 }): Promise<boolean> => {
-  const { guardId, companyId, timezone, type, rangeStart, rangeEnd, daysOfWeek } = params;
+  const { guardId, companyId, timezone, type, rangeStart, rangeEnd } = params;
   const guardObjectId = new mongoose.Types.ObjectId(guardId);
   const datesToCheck: Date[] = [];
 
   if (type === TaskType.ONE_TIME) {
     datesToCheck.push(rangeStart);
   } else {
-    const today = moment.tz(timezone).startOf("day");
-    const taskStart = moment.tz(rangeStart, timezone).startOf("day");
-    const taskEnd = moment.tz(rangeEnd, timezone).endOf("day");
-    const isWithinRange =
-      today.isSameOrAfter(taskStart, "day") && today.isSameOrBefore(taskEnd, "day");
+    // For DAILY and WEEKLY, check if start date or end date falls on weekoff, leave, or holiday
+    datesToCheck.push(rangeStart);
+    datesToCheck.push(rangeEnd);
+  }
 
-    if (!isWithinRange) {
-      return true;
-    }
-
-    const currentDayOfWeek = today.day();
-    let isTodayActive = true;
-    if (type === TaskType.WEEKLY) {
-      isTodayActive = !!(daysOfWeek && daysOfWeek.includes(currentDayOfWeek));
-    } else if (type === TaskType.DAILY) {
-      isTodayActive =
-        !daysOfWeek || daysOfWeek.length === 0 || daysOfWeek.includes(currentDayOfWeek);
-    }
-
-    if (isTodayActive) {
-      datesToCheck.push(today.toDate());
-    } else {
-      return true;
+  // Deduplicate dates by their day representation to avoid redundant checks
+  const uniqueDates: Date[] = [];
+  const checkedKeys = new Set<string>();
+  for (const d of datesToCheck) {
+    const key = moment.tz(d, timezone).format("YYYY-MM-DD");
+    if (!checkedKeys.has(key)) {
+      checkedKeys.add(key);
+      uniqueDates.push(d);
     }
   }
 
-  for (const date of datesToCheck) {
+  for (const date of uniqueDates) {
     const unavailable = await isGuardUnavailableForTaskOnDate(
       guardObjectId,
       companyId,
