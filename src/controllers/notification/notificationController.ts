@@ -82,7 +82,8 @@ export const sendNotification = async (data: any) => {
     rejectionReason,
     guardId,
     approvalType,
-    manualEntryRequestId
+    manualEntryRequestId,
+    penaltyId
   } = data;
   let title = "";
   let body = "";
@@ -903,6 +904,61 @@ export const sendNotification = async (data: any) => {
         siteId,
         status: data?.status ?? null,
         siteStatus: data?.siteStatus ?? null,
+      });
+      break;
+    }
+
+    case NotificationType.PENALTY_ISSUED: {
+      title = "New Penalty Request Issued";
+      body = `A new penalty request has been issued for ${data?.guardName || "guard"}. Site Penalty Amount: ${data?.sitePenaltyAmount || 0}.`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.PENALTY_ISSUED,
+        guardId,
+        siteId,
+        penaltyId,
+      });
+      break;
+    }
+
+    case NotificationType.PENALTY_APPROVED: {
+      title = "Penalty Request Approved";
+      body = `The penalty request for ${data?.guardName || "guard"} has been APPROVED. Final Approved Amount: ${data?.companyPenaltyAmount || 0}.`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.PENALTY_APPROVED,
+        guardId,
+        siteId,
+        penaltyId,
+      });
+      break;
+    }
+
+    case NotificationType.PENALTY_REJECTED: {
+      title = "Penalty Request Rejected";
+      body = `The penalty request for ${data?.guardName || "guard"} has been REJECTED. Reason: ${rejectionReason || "N/A"}.`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.PENALTY_REJECTED,
+        guardId,
+        siteId,
+        penaltyId,
+        rejectionReason,
       });
       break;
     }
