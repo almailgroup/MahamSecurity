@@ -2005,7 +2005,7 @@ export const manualCreateAttendanceValidationSchema = (t: any) => {
       });
 };
 
-export const payRollValidationSchema = (t: any) => {
+export const payRollValidationSchema = (t: any, minDateLimit?: string) => {
    return z.object({
       guardId: z
          .string({
@@ -2079,7 +2079,19 @@ export const payRollValidationSchema = (t: any) => {
          })
          .refine((val) => val !== "", {
             message: t("payroll.effected_date_required"),
-         }),
+         })
+         .refine(
+            (val) => {
+               if (!minDateLimit || !val) return true;
+               const [selYear, selMonth] = val.split("-").map(Number);
+               const [minYear, minMonth] = minDateLimit.split("-").map(Number);
+               if (selYear < minYear || (selYear === minYear && selMonth < minMonth)) return false;
+               return true;
+            },
+            {
+               message: t("payroll.effected_date_cannot_be_before_limit", { limit: minDateLimit }),
+            }
+         ),
 
       taxDeductions: z
          .number({
@@ -3100,4 +3112,26 @@ export const employeeActivationRejectValidationSchema = (t: any) =>
          .min(1, { message: t("employee_activation_request.reject_reason_required") })
          .min(3, { message: t("employee_activation_request.reject_reason_min") })
          .max(500, { message: t("employee_activation_request.reject_reason_max") }),
+   });
+
+export const createPenaltyValidationSchema = (t: any) =>
+   z.object({
+      guardId: z
+         .string()
+         .min(1, { message: t("penalty.guard_required") || "Guard is required" }),
+      comments: z
+         .string()
+         .trim()
+         .min(5, { message: t("penalty.comments_min_length") }),
+      sitePenaltyAmount: z
+         .number({ invalid_type_error: t("penalty.amount_required") })
+         .min(1, { message: t("penalty.amount_positive") }),
+   });
+
+export const rejectPenaltyValidationSchema = (t: any) =>
+   z.object({
+      rejectReason: z
+         .string()
+         .trim()
+         .min(1, { message: t("penalty.reject_reason_required") }),
    });

@@ -8,7 +8,7 @@ import { Loader, ArrowLeft } from "lucide-react";
 import { useState, useMemo, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { getOnePayroll, editPayrollApi, payrollEditPayload } from "@/actions/payrollAction";
+import { getOnePayroll, editPayrollApi, payrollEditPayload, getPayrollSettingDateLimit } from "@/actions/payrollAction";
 import { payRollValidationSchema } from "@/validation/validations";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
@@ -36,7 +36,8 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
     const router = useRouter();
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const payrollSettingId: any = searchParams.get("id");
-    const addPayrollSchema = payRollValidationSchema(t);
+    const [minDateLimit, setMinDateLimit] = useState<string>("");
+    const addPayrollSchema = payRollValidationSchema(t, minDateLimit);
 
     const { data: payrollData, isLoading } = useQuery(
         useMemo(() => ["payrollList", payrollSettingId], [payrollSettingId]),
@@ -227,6 +228,17 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
         }
     }, [payrollData, setFieldValue]);
 
+    useEffect(() => {
+        const guardId = formik.values.guardId;
+        if (guardId) {
+            getPayrollSettingDateLimit(guardId).then((res: any) => {
+                if (res?.data?.minDate) {
+                    setMinDateLimit(res.data.minDate);
+                }
+            });
+        }
+    }, [formik.values.guardId]);
+
     return (
         <>
             {isLoading ? (
@@ -317,10 +329,10 @@ const EditPayroll = ({ t }: { t: (key: string) => string }) => {
                                             <Input
                                                 id="effectedDate"
                                                 type="month"
-                                                min={(() => {
-                                                    const d = new Date();
-                                                    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-                                                })()}
+                                                min={minDateLimit || (() => {
+                                                     const d = new Date();
+                                                     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+                                                 })()}
                                                 {...getFieldProps("effectedDate")}
                                             />
                                             <ErrorMessage name="effectedDate" component="span" className="pt-1 text-red-500 text-sm" />

@@ -1,0 +1,486 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+import DatePickerRange from "@/components/ui/DatePicker";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { EyeIcon, Check, X, NotebookTabs } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "react-query";
+import { getPenaltiesApi, reviewPenaltyApi } from "@/actions/penaltyAction";
+import RejectPenaltyModal from "@/modals/RejectPenaltyModal";
+import ApprovePenaltyModal from "@/modals/ApprovePenaltyModal";
+import { toast } from "react-toastify";
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "../tables/DataTable";
+import { Badge } from "@/components/ui/badge";
+import { useRouter, useParams } from "next/navigation";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { formatTableRowIndex } from "@/utils/numeralUtils";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { UserType, PenaltyStatus } from "@/actions/clientCommon";
+import IssuePenaltyModal from "@/modals/IssuePenaltyModal";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import permissionProvider from "@/context/PermissionProvider";
+
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useAppNavigation } from "@/hooks/useAppNavigation";
+import AttendanceApprovalList from "@/components/common/attendance-approval/AttendanceApprovalList";
+import ManualEntryList from "@/components/common/manual-entry/ManualEntryList";
+
+interface Props {
+    t: (key: string, options?: any) => string;
+    lng: string;
+}
+
+const formatAmount = (amount: number | null | undefined): string => {
+    if (amount === null || amount === undefined) return "-";
+    return amount % 1 === 0 ? amount.toFixed(0) : amount.toFixed(2);
+};
+
+const PenaltyList = ({ t, lng }: Props) => {
+    const router = useRouter();
+    const params = useParams() as { webUser: string };
+    const { webUser } = params;
+
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    const userType = adminData?.userType;
+    const companyTimezone = adminData?.attendanceTimezone || "UTC";
+    const { permissions } = permissionProvider();
+    const { navigateTo } = useAppNavigation();
+
+    const canViewAttendance =
+        userType === UserType.COMPANY ||
+        userType === UserType.SITES ||
+        (userType === UserType.SUPERVISOR && permissions.includes("attendance_list"));
+
+    const [activeTab, setActiveTab] = useState("standard");
+    const queryClient = useQueryClient();
+
+    // ==========================================
+    // Tab 1: Standard Penalties State
+    // ==========================================
+    const [currentPage, setCurrentPage] = useState(1);
+    const [limit, setLimit] = useState(10);
+    const [searchText, setSearchText] = useState("");
+    const [statusFilter, setStatusFilter] = useState("ALL");
+    const [startDate, setStartDate] = useState<Date | null>(null);
+    const [endDate, setEndDate] = useState<Date | null>(null);
+
+    const [isIssueModalOpen, setIsIssueModalOpen] = useState(false);
+    const [rejectModalOpen, setRejectModalOpen] = useState(false);
+    const [rejectPenaltyId, setRejectPenaltyId] = useState<string | null>(null);
+    const [approveModalOpen, setApproveModalOpen] = useState(false);
+    const [approvePenaltyId, setApprovePenaltyId] = useState<string | null>(null);
+    const [approveAmount, setApproveAmount] = useState<number | null>(null);
+    const [approveComment, setApproveComment] = useState<string | null>(null);
+
+
+    // ==========================================
+    // Queries & Mutations
+    // ==========================================
+    
+    // Tab 1 Query
+    const { data: listData, isFetching, refetch } = useQuery(
+        useMemo(
+            () => [
+                "penaltiesList",
+                currentPage,
+                limit,
+                searchText,
+                statusFilter,
+                startDate,
+                endDate,
+            ],
+            [currentPage, limit, searchText, statusFilter, startDate, endDate]
+        ),
+        async () => {
+            const formattedFromDate = startDate
+                ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD")
+                : undefined;
+            const formattedToDate = endDate
+                ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD")
+                : undefined;
+
+            return await getPenaltiesApi({
+                page: currentPage,
+                limit: limit,
+                search: searchText.trim() || undefined,
+                status: statusFilter === "ALL" ? undefined : statusFilter,
+                fromDate: formattedFromDate,
+                toDate: formattedToDate,
+            });
+        },
+        { keepPreviousData: true, refetchOnWindowFocus: false }
+    );
+
+
+    const { mutateAsync: rejectPenalty } = useMutation(
+        async (payload: { id: string; rejectReason: string }) => {
+            return await reviewPenaltyApi(payload.id, {
+                status: PenaltyStatus.REJECTED,
+                rejectReason: payload.rejectReason,
+            });
+        },
+        {
+            onSuccess: (data) => {
+                if (data?.status === 2) {
+                    toast.error(data?.error?.error || t("common.failed"));
+                    return;
+                }
+                toast.success(data?.message || t("penalty.reject_success") || "Penalty rejected");
+                queryClient.invalidateQueries(["penaltiesList"]);
+                setRejectModalOpen(false);
+                setRejectPenaltyId(null);
+            },
+            onError: (error: any) => {
+                toast.error(error?.message || t("common.failed"));
+            },
+        }
+    );
+
+    const { mutateAsync: approvePenalty } = useMutation(
+        async (payload: { id: string; companyPenaltyAmount?: number | null }) => {
+            return await reviewReviewPenaltyApi(payload.id, {
+                status: PenaltyStatus.APPROVED,
+                companyPenaltyAmount: payload.companyPenaltyAmount,
+            });
+        },
+        {
+            onSuccess: (data) => {
+                if (data?.status === 2) {
+                    toast.error(data?.error?.error || t("common.failed"));
+                    return;
+                }
+                toast.success(data?.message || t("penalty.approve_success") || "Penalty approved");
+                queryClient.invalidateQueries(["penaltiesList"]);
+                setApproveModalOpen(false);
+                setApprovePenaltyId(null);
+                setApproveAmount(null);
+            },
+            onError: (error: any) => {
+                toast.error(error?.message || t("common.failed"));
+            },
+        }
+    );
+
+    // Review Penalty API helper fallback
+    const reviewReviewPenaltyApi = async (id: string, payload: any) => {
+        return await reviewPenaltyApi(id, payload);
+    };
+
+    const handleOpenRejectModal = (id: string) => {
+        setRejectPenaltyId(id);
+        setRejectModalOpen(true);
+    };
+
+    const handleRejectSubmit = async (reason: string) => {
+        if (!rejectPenaltyId) return;
+        await rejectPenalty({ id: rejectPenaltyId, rejectReason: reason });
+    };
+
+    const handleOpenApproveModal = (id: string, companyPenaltyAmount: number | null, comments?: string | null) => {
+        setApprovePenaltyId(id);
+        setApproveAmount(companyPenaltyAmount);
+        setApproveComment(comments ?? null);
+        setApproveModalOpen(true);
+    };
+
+    const handleApproveSubmit = async (companyPenaltyAmount: number | null) => {
+        if (!approvePenaltyId) return;
+        await approvePenalty({ id: approvePenaltyId, companyPenaltyAmount });
+    };
+
+    const getStatusBadge = (row: any) => {
+        const { status, actionByName } = row;
+        let badge;
+        let tooltipText = "";
+
+        switch (status) {
+            case PenaltyStatus.APPROVED:
+            case "APPROVED":
+                badge = <Badge variant="lightSuccess">{t("penalty.approved") || "Approved"}</Badge>;
+                if (actionByName) {
+                    tooltipText = t("leave.approved_by_company", { name: actionByName });
+                }
+                break;
+            case PenaltyStatus.REJECTED:
+            case "REJECTED":
+                badge = <Badge variant="lightDanger">{t("penalty.rejected") || "Rejected"}</Badge>;
+                if (actionByName) {
+                    tooltipText = t("leave.rejected_by_company", { name: actionByName });
+                }
+                break;
+            case PenaltyStatus.PENDING:
+            case "PENDING":
+            default:
+                badge = <Badge variant="lightWarning">{t("penalty.pending") || "Pending"}</Badge>;
+                break;
+        }
+
+        if (tooltipText) {
+            return (
+                <TooltipProvider>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <span className="inline-flex cursor-pointer">{badge}</span>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            <p>{tooltipText}</p>
+                        </TooltipContent>
+                    </Tooltip>
+                </TooltipProvider>
+            );
+        }
+
+        return badge;
+    };
+
+    // ==========================================
+    // Tab 1 Columns
+    // ==========================================
+    const columns: ColumnDef<any>[] = useMemo(() => {
+        const cols: ColumnDef<any>[] = [
+            {
+                accessorKey: "id",
+                header: t("guard_module.id") || "ID",
+                cell: ({ row }) => (
+                    <div>{formatTableRowIndex(row.index, limit, currentPage, lng)}</div>
+                ),
+            },
+            {
+                accessorKey: "guardName",
+                header: t("penalty.guard_name") || "Guard Name",
+                cell: ({ row }) => <div className="font-semibold">{row.original.guardName || "-"}</div>,
+            },
+            {
+                accessorKey: "siteName",
+                header: t("penalty.site_name") || "Site Name",
+                cell: ({ row }) => <div>{row.original.siteName || "-"}</div>,
+            },
+            {
+                accessorKey: "createdByName",
+                header: t("penalty.created_by") || "Created By",
+                cell: ({ row }) => <div>{row.original.createdByName || "-"}</div>,
+            },
+            {
+                accessorKey: "sitePenaltyAmount",
+                header: t("penalty.site_penalty_amount") || "Site Amount",
+                cell: ({ row }) => (
+                    <div className="font-medium text-foreground">
+                        {formatAmount(row.original.sitePenaltyAmount)}
+                    </div>
+                ),
+            },
+            {
+                accessorKey: "companyPenaltyAmount",
+                header: t("penalty.company_penalty_amount") || "Company Amount",
+                cell: ({ row }) => (
+                    <div className="font-medium text-primary">
+                        {row.original.companyPenaltyAmount !== null && row.original.companyPenaltyAmount !== undefined
+                            ? formatAmount(row.original.companyPenaltyAmount)
+                            : "-"}
+                    </div>
+                ),
+            },
+            {
+                accessorKey: "status",
+                header: t("penalty.status") || "Status",
+                cell: ({ row }) => getStatusBadge(row.original),
+            },
+            {
+                accessorKey: "createdAt",
+                header: t("penalty.created_date") || "Created Date",
+                cell: ({ getValue }) => {
+                    const value = getValue();
+                    return formatDateInTimezone(value as string, companyTimezone, "DD-MM-YYYY HH:mm");
+                },
+            },
+            {
+                id: "actions",
+                header: t("general_module.action") || "Action",
+                cell: ({ row }) => {
+                    const isPending = row.original.status === PenaltyStatus.PENDING || row.original.status === "PENDING";
+                    const canView = userType !== UserType.SUPERVISOR || permissions.includes("penalty_view");
+                    const canReview = userType === UserType.COMPANY || (userType === UserType.SUPERVISOR && permissions.includes("penalty_review"));
+
+                    return (
+                        <TooltipProvider>
+                            <div className="flex items-center gap-2">
+                                {canView && (
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button
+                                                size="icon-sm"
+                                                variant="lightPrimary"
+                                                onClick={() => navigateTo(`penalties/details?id=${row.original._id}`)}
+                                            >
+                                                <EyeIcon size={18} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("general_module.view") || "View"}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                )}
+
+                                {canReview && isPending && (
+                                    <>
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightSuccess"
+                                                    onClick={() => handleOpenApproveModal(row.original._id, row.original.sitePenaltyAmount, row.original.comments)}
+                                                >
+                                                    <Check size={18} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("penalty.approve") || "Approve"}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightDanger"
+                                                    onClick={() => handleOpenRejectModal(row.original._id)}
+                                                >
+                                                    <X size={18} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("penalty.reject") || "Reject"}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    </>
+                                )}
+                            </div>
+                        </TooltipProvider>
+                    );
+                },
+            },
+        ];
+
+        if (userType === UserType.SITES) {
+            return cols.filter((col: any) => col.accessorKey !== "siteName");
+        }
+        return cols;
+    }, [limit, currentPage, lng, userType, permissions, companyTimezone, t, navigateTo]);
+
+
+    return (
+        <div className="space-y-6">
+            <Tabs value={activeTab} onValueChange={(val) => { setActiveTab(val); }} className="space-y-6">
+                {canViewAttendance && (
+                    <TabsList className="grid w-full grid-cols-3 max-w-[500px]">
+                        <TabsTrigger value="standard">{t("penalty.penalties") || "Penalties"}</TabsTrigger>
+                        <TabsTrigger value="attendance">{t("attendance.approval_list") || "Attendance Approval"}</TabsTrigger>
+                        <TabsTrigger value="manual">{t("attendance.manual_entry_list") || "Manual Entry"}</TabsTrigger>
+                    </TabsList>
+                )}
+
+                <TabsContent value="standard" className="mt-0">
+                    <DataTable
+                        columns={columns}
+                        data={listData?.data || []}
+                        searchKey="guardName"
+                        searchPlaceholder={t("common.search") || "Search..."}
+                        onSearch={(val) => { setSearchText(val); setCurrentPage(1); }}
+                        inlineHeaderFilters
+                        totalCount={listData?.meta?.total ?? 0}
+                        currentPage={currentPage}
+                        limit={limit}
+                        totalPages={Math.ceil((listData?.meta?.total ?? 0) / limit)}
+                        onPageChange={(page) => setCurrentPage(page)}
+                        handleLimitChange={(l) => { setLimit(l); setCurrentPage(1); }}
+                        showCheckbox={false}
+                        showPagination={true}
+                        isLoading={isFetching}
+                        headerActions={
+                            ([UserType.SITES, UserType.COMPANY].includes(userType) ||
+                                (userType === UserType.SUPERVISOR && permissions.includes("penalty_add"))) && (
+                                <Button
+                                    onClick={() => setIsIssueModalOpen(true)}
+                                    className="flex items-center gap-1.5"
+                                  >
+                                    <NotebookTabs className="w-4 h-4" />
+                                    {t("penalty.issue_penalty") || "Issue Penalty"}
+                                </Button>
+                            )
+                        }
+                        headerDatePicker={
+                            <DatePickerRange
+                                className="!px-0 w-full"
+                                noMaxDate={true}
+                                startDate={startDate}
+                                endDate={endDate}
+                                setStartDate={(d) => { setStartDate(d); setCurrentPage(1); }}
+                                setEndDate={(d) => { setEndDate(d); setCurrentPage(1); }}
+                                timezone={companyTimezone}
+                            />
+                        }
+                        headerFilters={
+                            <Select value={statusFilter} onValueChange={(val) => { setStatusFilter(val); setCurrentPage(1); }}>
+                                <SelectTrigger className="w-[180px] h-9">
+                                    <SelectValue placeholder={t("penalty.status") || "Status"} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="ALL">{t("common.all") || "All"}</SelectItem>
+                                    <SelectItem value="PENDING">{t("penalty.pending") || "Pending"}</SelectItem>
+                                    <SelectItem value="APPROVED">{t("penalty.approved") || "Approved"}</SelectItem>
+                                    <SelectItem value="REJECTED">{t("penalty.rejected") || "Rejected"}</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        }
+                    />
+                </TabsContent>
+
+                {canViewAttendance && (
+                    <>
+                        <TabsContent value="attendance" className="mt-0">
+                            <AttendanceApprovalList t={t} lng={lng} hasPenalty="true" />
+                        </TabsContent>
+
+                        <TabsContent value="manual" className="mt-0">
+                            <ManualEntryList t={t} lng={lng} hasPenalty="true" />
+                        </TabsContent>
+                    </>
+                )}
+            </Tabs>
+
+            <IssuePenaltyModal
+                open={isIssueModalOpen}
+                close={() => setIsIssueModalOpen(false)}
+                t={t}
+                onSuccess={() => refetch()}
+            />
+            <ApprovePenaltyModal
+                open={approveModalOpen}
+                close={() => {
+                    setApproveModalOpen(false);
+                    setApprovePenaltyId(null);
+                    setApproveAmount(null);
+                    setApproveComment(null);
+                }}
+                sitePenaltyAmount={approveAmount ?? 0}
+                siteComment={approveComment}
+                defaultCompanyPenaltyAmount={approveAmount != null ? approveAmount : null}
+                t={t}
+                onSubmit={handleApproveSubmit}
+            />
+            <RejectPenaltyModal
+                open={rejectModalOpen}
+                close={() => {
+                    setRejectModalOpen(false);
+                    setRejectPenaltyId(null);
+                }}
+                onSubmit={handleRejectSubmit}
+                t={t}
+            />
+        </div>
+    );
+};
+
+export default PenaltyList;

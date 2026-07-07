@@ -163,6 +163,9 @@ export function useMenuList(pathname: string): Group[] {
   const cmpIncidentReportList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("incident_report_list"));
+  const cmpPenaltyList =
+    [UserType.COMPANY].includes(adminData.userType) ||
+    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("penalty_list"));
 
   return [
     {
@@ -561,6 +564,23 @@ export function useMenuList(pathname: string): Group[] {
                 pathname.includes("payroll/payslip") ||
                 pathname.includes("payroll/run"),
               icon: <PayrollIcon className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
+
+    ...(cmpPenaltyList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/penalties/list`,
+              label: t("penalty.penalties") || "Penalties",
+              active: pathname.includes("penalties"),
+              icon: <NotebookTabs className="size-5" />,
               submenus: [],
             },
           ],
@@ -1096,6 +1116,18 @@ export function useMenuList(pathname: string): Group[] {
                   active: pathname.includes("manual-entry"),
                 },
               ],
+            },
+          ],
+        },
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/penalties/list`,
+              label: t("penalty.penalties") || "Penalties",
+              active: pathname.includes("penalties"),
+              icon: <NotebookTabs className="size-5" />,
+              submenus: [],
             },
           ],
         },
