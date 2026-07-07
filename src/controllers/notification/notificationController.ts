@@ -67,6 +67,7 @@ export const sendNotification = async (data: any) => {
     notificationType,
     message,
     taskMongoId,
+    scheduledTaskId,
     address,
     location,
     taskStatus,
@@ -213,6 +214,32 @@ export const sendNotification = async (data: any) => {
         notificationType: NotificationType.TASK_STATUS_UPDATE,
         taskId: taskMongoId,
         taskStatus,
+      });
+      break;
+    }
+
+    case NotificationType.TASK_APPROVED:
+    case NotificationType.TASK_REJECTED: {
+      const isApproved = notificationType === NotificationType.TASK_APPROVED;
+      const findTask: any = await ScheduledTask.findOne({ _id: taskMongoId })
+        .populate("taskId", "title description");
+      const taskTitle = findTask?.taskId?.title || "Task";
+      const approverName = senderData?.name || "Someone";
+      
+      title = isApproved ? "Task Approved" : "Task Rejected";
+      body = isApproved 
+        ? `Your task "${taskTitle}" has been approved by ${approverName}.`
+        : `Your task "${taskTitle}" has been rejected by ${approverName}.`;
+      
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType,
+        taskId: taskMongoId,
+        scheduledTaskId,
       });
       break;
     }

@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import { sendNotification } from "../notification/notificationController";
 import mongoose from "mongoose";
 import { Task } from "../../models/taskModel";
 import { Document, UserDocumentType } from "../../models/documentModel";
@@ -29,7 +30,6 @@ import moment from "moment-timezone";
 import { ScheduledTask } from "../../models/scheduledTaskModel";
 import { Scheduling } from "../../models/schedulingModel";
 import { UserPayload } from "../../utils/interface/user";
-import { sendNotification } from "../notification/notificationController";
 import { createScheduledTask, isGuardUnavailableForTaskOnDate } from "../../cronjobs/taskScheduler";
 import { checkUserPermission, isPermission } from "../../middlewares/userPermission";
 
@@ -969,6 +969,7 @@ export const getTask = async (req: Request, res: Response) => {
     const skip = page && limit ? (page - 1) * limit : 0;
     const search = (req.query.search as string)?.trim();
     const guardId = req.query.guardId as string;
+    const siteIdParam = req.query.siteId as string;
     const type = req.query.type as string;
     const userType = req.query.userType as string;
     const status = req.query.status as string;
@@ -992,7 +993,6 @@ export const getTask = async (req: Request, res: Response) => {
       }).lean();
 
       const activeSchedules = allSiteSchedules.filter((s: any) => s.isDeleted === 0 && s.isCancel === 1);
-
       const allowedGuardIds = [...new Set(activeSchedules.map((s: any) => s.guardId?.toString()).filter(Boolean))].map(
         (idStr) => new mongoose.Types.ObjectId(idStr)
       );
@@ -1013,22 +1013,52 @@ export const getTask = async (req: Request, res: Response) => {
       ];
     }
 
-    if (guardId) {
-      const guardOrSiteQuery = {
+    if (siteIdParam) {
+      const siteIdObj = new mongoose.Types.ObjectId(siteIdParam);
+      const allSiteSchedules = await Scheduling.find({
+        siteId: siteIdObj
+      }).lean();
+
+      const allowedGuardIds = [...new Set(allSiteSchedules.map((s: any) => s.guardId?.toString()).filter(Boolean))].map(
+        (idStr) => new mongoose.Types.ObjectId(idStr)
+      );
+      const siteScheduleIds = allSiteSchedules.map((s: any) => s._id);
+
+      const filterQuery = {
         $or: [
-          { guardId: new mongoose.Types.ObjectId(guardId) },
-          { siteId: new mongoose.Types.ObjectId(guardId) },
+          { siteId: siteIdObj },
+          { scheduleId: { $in: siteScheduleIds } },
+          { guardId: { $in: allowedGuardIds }, scheduleId: { $exists: false } },
+          { guardId: { $in: allowedGuardIds }, scheduleId: null }
         ]
       };
 
       if (matchStage.$or) {
         matchStage.$and = [
           { $or: matchStage.$or },
-          guardOrSiteQuery
+          filterQuery
         ];
         delete matchStage.$or;
       } else {
-        matchStage.$or = guardOrSiteQuery.$or;
+        matchStage.$or = filterQuery.$or;
+      }
+    } else if (guardId) {
+      const guardIdObj = new mongoose.Types.ObjectId(guardId);
+      const filterQuery = {
+        $or: [
+          { guardId: guardIdObj },
+          { siteId: guardIdObj }
+        ]
+      };
+
+      if (matchStage.$or) {
+        matchStage.$and = [
+          { $or: matchStage.$or },
+          filterQuery
+        ];
+        delete matchStage.$or;
+      } else {
+        matchStage.$or = filterQuery.$or;
       }
     }
     if (type) {
@@ -2213,8 +2243,20 @@ export const approveScheduledTask = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "task.not_completed_cannot_approve", StatusCodes.BAD_REQUEST);
     }
 
-
     await scheduledTask.save();
+
+    const notificationType = isApproved === TaskApprovedStatus.APPROVED ? NotificationType.TASK_APPROVED : NotificationType.TASK_REJECTED;
+    const recipientId = scheduledTask.userType === UserType.SITES ? scheduledTask.siteId : scheduledTask.guardId;
+
+    if (recipientId) {
+      await sendNotification({
+        senderId: userId,
+        recipientId: recipientId,
+        notificationType: notificationType,
+        taskMongoId: scheduledTask._id,
+        scheduledTaskId: scheduledTask.taskId._id,
+      });
+    }
 
     return prepareSuccessResponse(StatusCodes.OK, req, res, "task.scheduled_task_approved");
   } catch (error: any) {

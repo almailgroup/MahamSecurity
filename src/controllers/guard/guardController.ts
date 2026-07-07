@@ -414,11 +414,6 @@ async function getAllGuards(req: Request, res: Response) {
       }
     }
 
-
-    console.log("siteFilterObjectId", siteFilterObjectId);
-    console.log("userType", userType);
-    console.log("siteIdParam", siteIdParam);
-
     const matchStage: any = {
       userType: UserType.GUARD,
       companyId: companyId,
@@ -428,7 +423,7 @@ async function getAllGuards(req: Request, res: Response) {
     if (isActive === "1" || isActive === "2") {
       matchStage.isActive = +isActive;
     }
-    const regex = search ? { $regex: search, $options: "i" } : null;
+
     if (userType === UserType.SITES) {
       const activeScheduleOnly = req.query.activeScheduleOnly as string;
       const scheduleMatch: any = {
@@ -444,12 +439,23 @@ async function getAllGuards(req: Request, res: Response) {
       }
 
       const activeSchedules = await Scheduling.find(scheduleMatch).lean();
-      const guardIds = [...new Set(activeSchedules.map((s) => s.guardId.toString()))].map(
+      const guardIds = [...new Set(activeSchedules.map((s: any) => s.guardId?.toString()).filter(Boolean))].map(
         (idStr) => new mongoose.Types.ObjectId(idStr)
       );
 
       matchStage._id = { $in: guardIds };
+    } else if (siteFilterObjectId) {
+      // New logic: When siteIdParam is explicitly passed, find all guards (active and inactive schedules)
+      const allSchedules = await Scheduling.find({ siteId: siteFilterObjectId }).lean();
+      const guardIds = [...new Set(allSchedules.map((s: any) => s.guardId?.toString()).filter(Boolean))].map(
+        (idStr) => new mongoose.Types.ObjectId(idStr)
+      );
+
+      // We explicitly override the matchStage._id to restrict to only guards from this site
+      matchStage._id = { $in: guardIds };
     }
+
+    const regex = search ? { $regex: search, $options: "i" } : null;
     const pipeline: any = [
       { $match: matchStage },
 
@@ -463,7 +469,7 @@ async function getAllGuards(req: Request, res: Response) {
         },
       },
       { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
-      ...(siteFilterObjectId ? [{ $match: { "guard.siteId": siteFilterObjectId } }] : []),
+      // ...(siteFilterObjectId ? [{ $match: { "guard.siteId": siteFilterObjectId } }] : []),
       ...(guardTypeFilter ? [{ $match: { "guard.guardType": guardTypeFilter } }] : []),
       // Lookup guard type (based on guard.guardType)
       {
