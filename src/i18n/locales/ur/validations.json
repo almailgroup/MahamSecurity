@@ -225,6 +225,12 @@
   "cms": {
     "description_required": "تفصیل درکار ہے۔"
   },
+  "news": {
+    "title_required": "عنوان درکار ہے",
+    "title_max": "عنوان زیادہ سے زیادہ 100 حروف کا ہونا چاہیے",
+    "description_required": "تفصیل درکار ہے",
+    "description_max": "تفصیل زیادہ سے زیادہ 1000 حروف کی ہونی چاہیے"
+  },
   "common": {
     "created_at": "تخلیق کی تاریخ",
     "optional": "اختیاری",

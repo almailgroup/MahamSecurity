@@ -687,6 +687,23 @@
     "deleteConfirmText": "ضيف",
     "deleteSuccess": "تم حذف التعليمات بنجاح"
   },
+  "news": {
+    "news": "الأخبار",
+    "news_list": "قائمة الأخبار",
+    "add_news": "إضافة خبر",
+    "edit_news": "تعديل الخبر",
+    "title": "العنوان",
+    "description": "الوصف",
+    "id": "المعرف",
+    "actions": "الإجراءات",
+    "edit": "تعديل",
+    "enter_title": "أدخل العنوان",
+    "enter_description": "أدخل الوصف",
+    "title_required": "العنوان مطلوب",
+    "title_max": "يجب ألا يتجاوز العنوان 100 حرف",
+    "description_required": "الوصف مطلوب",
+    "description_max": "يجب ألا يتجاوز الوصف 1000 حرف"
+  },
   "leavePolicy": {
     "leave_policy": "سياسة الإجازات",
     "leave_policy_list": "سياسة الإجازة",

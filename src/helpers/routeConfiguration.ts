@@ -111,6 +111,11 @@ export const routeArray = [
       userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
    },
    {
+      routeName: "/news",
+      permissionName: [{ admin: ["admin_news_list"] }, { company: ["news_list"] }],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
       routeName: "/guard-type",
       permissionName: [{ company: ["guard_type_list"] }],
       userType: [UserType.COMPANY, UserType.SUPERVISOR],

@@ -687,6 +687,23 @@
     "deleteConfirmText": "visitor",
     "deleteSuccess": "This instruction has been deleted successfully"
   },
+  "news": {
+    "news": "News",
+    "news_list": "News List",
+    "add_news": "Add News",
+    "edit_news": "Edit News",
+    "title": "Title",
+    "description": "Description",
+    "id": "Id",
+    "actions": "Actions",
+    "edit": "Edit",
+    "enter_title": "Enter title",
+    "enter_description": "Enter description",
+    "title_required": "Title is required",
+    "title_max": "Title must be at most 100 characters long",
+    "description_required": "Description is required",
+    "description_max": "Description must be at most 1000 characters long"
+  },
   "leavePolicy": {
     "leave_policy": "Leave-Policy",
     "leave_policy_list": "Leave Policy",

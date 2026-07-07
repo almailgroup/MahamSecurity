@@ -687,6 +687,23 @@
     "deleteConfirmText": "وزیٹر",
     "deleteSuccess": "یہ ہدایت کامیابی کے ساتھ حذف کر دی گئی ہے۔"
   },
+  "news": {
+    "news": "خبریں",
+    "news_list": "خبروں کی فہرست",
+    "add_news": "خبر شامل کریں",
+    "edit_news": "خبر میں ترمیم کریں",
+    "title": "عنوان",
+    "description": "تفصیل",
+    "id": "آئی ڈی",
+    "actions": "اعمال",
+    "edit": "ترمیم",
+    "enter_title": "عنوان درج کریں",
+    "enter_description": "تفصیل درج کریں",
+    "title_required": "عنوان درکار ہے",
+    "title_max": "عنوان زیادہ سے زیادہ 100 حروف کا ہونا چاہیے",
+    "description_required": "تفصیل درکار ہے",
+    "description_max": "تفصیل زیادہ سے زیادہ 1000 حروف کی ہونی چاہیے"
+  },
   "leavePolicy": {
     "leave_policy": "چھٹی کی پالیسی",
     "leave_policy_list": "چھوڑنے کی پالیسی",

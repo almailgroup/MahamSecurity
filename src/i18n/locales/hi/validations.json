@@ -225,6 +225,12 @@
   "cms": {
     "description_required": "विवरण आवश्यक है।"
   },
+  "news": {
+    "title_required": "शीर्षक आवश्यक है",
+    "title_max": "शीर्षक अधिकतम 100 अक्षरों का होना चाहिए",
+    "description_required": "विवरण आवश्यक है",
+    "description_max": "विवरण अधिकतम 1000 अक्षरों का होना चाहिए"
+  },
   "common": {
     "created_at": "बनाने की तारीख",
     "optional": "वैकल्पिक",

@@ -3047,3 +3047,17 @@ export const employeeActivationRejectValidationSchema = (t: any) =>
          .min(3, { message: t("employee_activation_request.reject_reason_min") })
          .max(500, { message: t("employee_activation_request.reject_reason_max") }),
    });
+
+export const newsValidationSchema = (t: any) =>
+   z.object({
+      title: z
+         .string()
+         .trim()
+         .max(100, { message: t("news.title_max") })
+         .refine((val) => val !== "", { message: t("news.title_required") }),
+      description: z
+         .string()
+         .trim()
+         .max(1000, { message: t("news.description_max") })
+         .refine((val) => val !== "", { message: t("news.description_required") }),
+   });

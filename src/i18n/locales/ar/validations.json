@@ -225,6 +225,12 @@
   "cms": {
     "description_required": "الوصف مطلوب."
   },
+  "news": {
+    "title_required": "العنوان مطلوب",
+    "title_max": "يجب ألا يتجاوز العنوان 100 حرف",
+    "description_required": "الوصف مطلوب",
+    "description_max": "يجب ألا يتجاوز الوصف 1000 حرف"
+  },
   "common": {
     "created_at": "تاريخ الإنشاء",
     "optional": "اختياري",

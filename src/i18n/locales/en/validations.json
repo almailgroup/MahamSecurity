@@ -225,6 +225,12 @@
   "cms": {
     "description_required": "Description is required."
   },
+  "news": {
+    "title_required": "Title is required",
+    "title_max": "Title must be at most 100 characters long",
+    "description_required": "Description is required",
+    "description_max": "Description must be at most 1000 characters long"
+  },
   "common": {
     "created_at": "Created At",
     "optional": "Optional",

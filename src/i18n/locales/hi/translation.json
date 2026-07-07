@@ -687,6 +687,23 @@
     "deleteConfirmText": "आगंतुक",
     "deleteSuccess": "यह निर्देश सफलतापूर्वक हटा दिया गया है"
   },
+  "news": {
+    "news": "समाचार",
+    "news_list": "समाचार सूची",
+    "add_news": "समाचार जोड़ें",
+    "edit_news": "समाचार संपादित करें",
+    "title": "शीर्षक",
+    "description": "विवरण",
+    "id": "पहचान",
+    "actions": "कार्रवाई",
+    "edit": "संपादित करें",
+    "enter_title": "शीर्षक दर्ज करें",
+    "enter_description": "विवरण दर्ज करें",
+    "title_required": "शीर्षक आवश्यक है",
+    "title_max": "शीर्षक अधिकतम 100 अक्षरों का होना चाहिए",
+    "description_required": "विवरण आवश्यक है",
+    "description_max": "विवरण अधिकतम 1000 अक्षरों का होना चाहिए"
+  },
   "leavePolicy": {
     "leave_policy": "छुट्टी-नीति",
     "leave_policy_list": "नीति छोड़ें",

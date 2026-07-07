@@ -285,6 +285,11 @@ const ADMIN_API_URL = {
    getFeedbacks: path(BASE_URL, "/feedback/get-feedbacks"),
    addFeedback: path(BASE_URL, "/feedback/add-feedback"),
 
+   // News Module
+   newsList: path(BASE_URL, "/news/get-news"),
+   addNews: path(BASE_URL, "/news/create-news"),
+   editNews: path(BASE_URL, "/news/update-news"),
+
    // Incident Report Module
    listIncidentReports: path(BASE_URL, "/incident-report/list-incident-reports"),
    createIncidentReport: path(BASE_URL, "/incident-report/create-incident-report"),

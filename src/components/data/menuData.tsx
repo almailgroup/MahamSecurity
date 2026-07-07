@@ -19,7 +19,7 @@ import TaskIcon from "../icons/sidebar/TaskIcon";
 import SupportTicketIcon from "../icons/sidebar/SupportTicketIcon";
 import RolePermissionIcon from "../icons/sidebar/RolePermissionIcon";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { NotebookTabs, ListTodo, FileWarning, MessageSquare } from "lucide-react";
+import { NotebookTabs, ListTodo, FileWarning, MessageSquare, Newspaper } from "lucide-react";
 
 type Submenu = {
   href: string;
@@ -83,6 +83,9 @@ export function useMenuList(pathname: string): Group[] {
   const adminCmsList =
     [UserType.ADMIN].includes(adminData.userType) ||
     ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_cms_page_view"));
+  const adminNewsList =
+    [UserType.ADMIN].includes(adminData.userType) ||
+    ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_news_list"));
   // const adminSettingList = [UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_setting_view"));
 
   const cmpGuardTypeList =
@@ -117,6 +120,9 @@ export function useMenuList(pathname: string): Group[] {
   const cmpCMSList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("company_cms_page_view"));
+  const cmpNewsList =
+    [UserType.COMPANY].includes(adminData.userType) ||
+    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("news_list"));
 
   const cmpLeaveList =
     [UserType.COMPANY].includes(adminData.userType) ||
@@ -290,6 +296,23 @@ export function useMenuList(pathname: string): Group[] {
               label: t("cms.cms"),
               active: pathname.includes("/cms"),
               icon: <LeavePolicyIcon className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
+
+    ...(adminNewsList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/news`,
+              label: t("news.news"),
+              active: pathname.includes("/news"),
+              icon: <Newspaper className="size-5" />,
               submenus: [],
             },
           ],
@@ -908,6 +931,23 @@ export function useMenuList(pathname: string): Group[] {
               label: t("cms.cms"),
               active: pathname.includes("/cms"),
               icon: <LeavePolicyIcon className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
+
+    ...(cmpNewsList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/news`,
+              label: t("news.news"),
+              active: pathname.includes("/news"),
+              icon: <Newspaper className="size-5" />,
               submenus: [],
             },
           ],
