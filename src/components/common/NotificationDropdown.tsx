@@ -154,12 +154,14 @@ const NotificationDropdown = ({ t, lng, webUser }: { t: TranslationFunction; web
                           >
                             <Avatar className="w-8 h-8">
                               <AvatarImage
-                                src={`${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${notification.sender?.profileImage}`}
-                                alt={`${notification.sender?.name || ""}`}
+                                src={notification.sender
+                                  ? (notification.sender.profileImage ? `${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${notification.sender.profileImage}` : undefined)
+                                  : '/assets/images/maham-logo.png'}
+                                alt={`${notification.sender?.name || "MAHAM"}`}
                               />
                               <AvatarFallback className="bg-card border border-primary/20">
-                                {notification.sender?.name?.charAt(0).toUpperCase() || "?"}
-                                {notification.sender?.name?.charAt(1).toUpperCase() || ""}
+                                {notification.sender?.name?.charAt(0).toUpperCase() || "M"}
+                                {notification.sender?.name?.charAt(1).toUpperCase() || "A"}
                               </AvatarFallback>
                             </Avatar>
                             <div className="overflow-hidden flex-1">

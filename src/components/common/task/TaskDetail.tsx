@@ -278,7 +278,7 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
                                 </TooltipContent>
                             </Tooltip>
 
-                            {isAssignee && data.status !== TaskStatus.COMPLETED && (
+                            {isAssignee && data.status !== TaskStatus.COMPLETED && data.status !== TaskStatus.CANCELED && (
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <Button size="icon-sm" variant="lightPrimary" onClick={() => handlePerformData(row.original)}>

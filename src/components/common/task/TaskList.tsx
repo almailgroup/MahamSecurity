@@ -43,9 +43,11 @@ type task = {
     priority?: number;
     status: number;
     createdBy?: {
+        _id?: string;
         name: string;
     };
     userType?: number;
+    hasStartedScheduledTasks?: boolean;
 };
 
 const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
@@ -102,7 +104,11 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 endDate: endDate ? convertToEnglishNumerals(endDate.toString(), lng) : undefined,
             };
             const response = await getTaskList(params);
-            setTotal(response.meta.total);
+            if (response?.status === 2) {
+                setTotal(0);
+                return response;
+            }
+            setTotal(response?.meta?.total || 0);
             return response;
         },
         {
@@ -388,11 +394,13 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                 </TooltipContent>
                             </Tooltip>
                             {row.original.status === TaskActiveStatus.ACTIVE && guardStatus === TaskActiveStatus.ACTIVE &&
+                                (!row.original.createdBy?._id || row.original.createdBy._id === adminData._id) &&
                                 ([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
                                     ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                         permissions.includes("task_main_update"))) && (
                                     <>
-                                        {moment(row.original.endDate).tz(companyTimezone || moment.tz.guess()).isSameOrAfter(moment.tz(companyTimezone || moment.tz.guess()).startOf("day")) && (
+                                        {moment(row.original.endDate).tz(companyTimezone || moment.tz.guess()).isSameOrAfter(moment.tz(companyTimezone || moment.tz.guess()).startOf("day")) &&
+                                            !(row.original.type === TaskType.ONE_TIME && row.original.hasStartedScheduledTasks) && (
                                             <Tooltip>
                                                 <TooltipTrigger asChild>
                                                     <Button
@@ -410,12 +418,12 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                         )}
                                     </>
                                 )}
-                            {([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
-                                ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                                    permissions.includes("task_main_delete"))) && (
+                            {(!row.original.createdBy?._id || row.original.createdBy._id === adminData._id) &&
+                                ([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
+                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        permissions.includes("task_main_delete"))) && (
                                     <>
-                                        {/* {moment.utc(row.original.startDate).local().isAfter(moment(), "day") && ( */}
-                                        {moment(row.original.startDate).tz(companyTimezone || moment.tz.guess()).isSameOrAfter(moment.tz(companyTimezone || moment.tz.guess()).startOf("day")) && (
+                                        {!row.original.hasStartedScheduledTasks && (
                                             <Tooltip>
                                                 <TooltipTrigger asChild>
                                                     <Button

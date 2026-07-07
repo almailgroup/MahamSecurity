@@ -220,7 +220,10 @@
     "days_required": "दिन आवश्यक हैं",
     "days_min": "दिन कम से कम 0 होना चाहिए",
     "days_max": "दिन अधिकतम 27 होने चाहिए",
-    "days_number_required": "दिन संख्या में होने चाहिए"
+    "days_number_required": "दिन संख्या में होने चाहिए",
+    "task_reminder_interval_min": "कार्य अनुस्मारक अंतराल कम से कम 30 मिनट होना चाहिए।",
+    "task_reminder_interval_max": "कार्य अनुस्मारक अंतराल 1440 मिनट (24 घंटे) से अधिक नहीं होना चाहिए।",
+    "task_reminder_interval_required": "कार्य अनुस्मारक अंतराल आवश्यक है।"
   },
   "cms": {
     "description_required": "विवरण आवश्यक है।"

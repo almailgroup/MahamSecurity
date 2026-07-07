@@ -287,17 +287,19 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
                                                     <div className="flex items-start gap-4">
                                                         <Avatar className="w-8 h-8">
                                                             <AvatarImage
-                                                                src={`${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${notification?.sender?.profileImage}`}
-                                                                alt={`${notification?.sender?.name || 'System'}`}
+                                                                src={notification?.sender 
+                                                                    ? (notification.sender.profileImage ? `${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${notification.sender.profileImage}` : undefined)
+                                                                    : '/assets/images/maham-logo.png'}
+                                                                alt={`${notification?.sender?.name || 'MAHAM'}`}
                                                             />
                                                             <AvatarFallback className="bg-card border border-primary/20">
-                                                                {(notification?.sender?.name || 'S').charAt(0).toUpperCase()}
-                                                                {(notification?.sender?.name || '').charAt(1).toUpperCase()}
+                                                                {(notification?.sender?.name || 'M').charAt(0).toUpperCase()}
+                                                                {(notification?.sender?.name || 'A').charAt(1).toUpperCase()}
                                                             </AvatarFallback>
                                                         </Avatar>
                                                         <div className="flex min-w-0 flex-col gap-1.5">
                                                             <TableTruncatedCell
-                                                                value={notification?.sender?.name || "System"}
+                                                                value={notification?.sender?.name || "MAHAM"}
                                                                 className="font-medium text-base"
                                                             />
                                                             <p className="line-clamp-1 text-secondary/80 dark:text-white/70">

@@ -33,7 +33,7 @@ import FileUploader from "@/components/ui/FileUploader";
 import IconPdf from "@/components/icons/IconPdf";
 import ImagePreviewModal from "@/components/common/ImagePreviewModal";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { formatDateInTimezone, getTimezoneCurrentDate } from "@/helpers/timezoneHelper";
+import { formatDateInTimezone, getTimezoneCurrentDate, getTimezoneTodayLocalDate } from "@/helpers/timezoneHelper";
 import { UserType, TaskActiveStatus, TaskType, TaskPriority } from "@/actions/clientCommon";
 import { WEEK_OFF_DAYS } from "@/lib/weekOffDays";
 
@@ -104,7 +104,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
    };
 
    /** Today's date as a Date object in the company timezone (for minDate). */
-   const todayInCompanyTz = toCompanyTimezoneDate(getTimezoneCurrentDate(companyTimezone)) ?? new Date();
+   const todayInCompanyTz = getTimezoneTodayLocalDate(companyTimezone);
    const [searchText, setSearchText] = useState("");
    const [currentPage, setCurrentPage] = useState(1);
    const [limit, setLimit] = useState(10);
@@ -485,7 +485,8 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
    const isFieldDisabled = (fieldName?: string) => {
       if (viewMode) return true;
       if (editData && (fieldName === "guardId" || fieldName === "siteId" || fieldName === "userType" || fieldName === "type")) return true;
-      if (editData && values.startDate && new Date(values.startDate) < new Date(todayDate) && values.type.toString() !== String(TaskType.ONE_TIME)) {
+      const startParsed = parseLocalYYYYMMDD(values.startDate);
+      if (editData && startParsed && startParsed < todayInCompanyTz && values.type.toString() !== String(TaskType.ONE_TIME)) {
          return fieldName === "startDate";
       }
       return false;
@@ -494,7 +495,8 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
    const isEndDateDisabled = (fieldName?: string) => {
       if (viewMode) return true;
       if (editData && (fieldName === "guardId" || fieldName === "siteId" || fieldName === "userType" || fieldName === "type")) return true;
-      if (editData && values.endDate && new Date(values.endDate) < new Date(todayDate) && values.type.toString() !== String(TaskType.ONE_TIME)) {
+      const endParsed = parseLocalYYYYMMDD(values.endDate);
+      if (editData && endParsed && endParsed < todayInCompanyTz && values.type.toString() !== String(TaskType.ONE_TIME)) {
          return fieldName === "startDate" || fieldName === "endDate";
       }
       return false;
@@ -642,9 +644,11 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
 
    // Helper function to get guard name
    const getGuardName = () => {
-      if (!values.guardId || !guardData) return "N/A";
-      const guard = guardData.find((g: any) => g._id === values.guardId);
-      return guard ? guard.name : "N/A";
+      if (!values.guardId) return "N/A";
+      const guard = guardData?.find((g: any) => g._id === values.guardId);
+      if (guard) return guard.name;
+      if (editData?.guard && editData.guard._id === values.guardId) return editData.guard.name;
+      return "N/A";
    };
 
    // Helper function to get type label

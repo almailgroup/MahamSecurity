@@ -220,7 +220,10 @@
     "days_required": "الأيام مطلوبة",
     "days_min": "الأيام لا تقل عن ٠ يوم",
     "days_max": "الأيام لا تزيد عن ٢٧ يوم",
-    "days_number_required": "الأيام لازم تكون رقم"
+    "days_number_required": "الأيام لازم تكون رقم",
+    "task_reminder_interval_min": "يجب أن يكون الفاصل الزمني لتذكير المهمة 30 دقيقة على الأقل.",
+    "task_reminder_interval_max": "يجب ألا يتجاوز الفاصل الزمني لتذكير المهمة 1440 دقيقة (24 ساعة).",
+    "task_reminder_interval_required": "مطلوب الفاصل الزمني لتذكير المهمة."
   },
   "cms": {
     "description_required": "الوصف مطلوب."

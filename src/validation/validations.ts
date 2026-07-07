@@ -2979,6 +2979,60 @@ export const adminSettingValidationSchema = (t: any) =>
          .int()
          .min(1, { message: t("leaveSettings.reminderIntervalInvalid") })
          .max(10080, { message: t("common_setting.profileUpdateThreshold_max") }),
+      guardOneTimeTaskReminderMinutes: z
+         .union([
+            z.literal(""),
+            z
+               .number({ invalid_type_error: t("common_setting.task_reminder_interval_required") })
+               .min(30, { message: t("common_setting.task_reminder_interval_min") })
+               .max(1440, { message: t("common_setting.task_reminder_interval_max") }),
+         ])
+         .optional(),
+      guardDailyTaskReminderMinutes: z
+         .union([
+            z.literal(""),
+            z
+               .number({ invalid_type_error: t("common_setting.task_reminder_interval_required") })
+               .min(30, { message: t("common_setting.task_reminder_interval_min") })
+               .max(1440, { message: t("common_setting.task_reminder_interval_max") }),
+         ])
+         .optional(),
+      guardWeeklyTaskReminderMinutes: z
+         .union([
+            z.literal(""),
+            z
+               .number({ invalid_type_error: t("common_setting.task_reminder_interval_required") })
+               .min(30, { message: t("common_setting.task_reminder_interval_min") })
+               .max(1440, { message: t("common_setting.task_reminder_interval_max") }),
+         ])
+         .optional(),
+      siteOneTimeTaskReminderMinutes: z
+         .union([
+            z.literal(""),
+            z
+               .number({ invalid_type_error: t("common_setting.task_reminder_interval_required") })
+               .min(30, { message: t("common_setting.task_reminder_interval_min") })
+               .max(1440, { message: t("common_setting.task_reminder_interval_max") }),
+         ])
+         .optional(),
+      siteDailyTaskReminderMinutes: z
+         .union([
+            z.literal(""),
+            z
+               .number({ invalid_type_error: t("common_setting.task_reminder_interval_required") })
+               .min(30, { message: t("common_setting.task_reminder_interval_min") })
+               .max(1440, { message: t("common_setting.task_reminder_interval_max") }),
+         ])
+         .optional(),
+      siteWeeklyTaskReminderMinutes: z
+         .union([
+            z.literal(""),
+            z
+               .number({ invalid_type_error: t("common_setting.task_reminder_interval_required") })
+               .min(30, { message: t("common_setting.task_reminder_interval_min") })
+               .max(1440, { message: t("common_setting.task_reminder_interval_max") }),
+         ])
+         .optional(),
    }).refine(
       (data) => data.supportTicketReminderInterval < data.supportTicketEscalationInterval,
       {
