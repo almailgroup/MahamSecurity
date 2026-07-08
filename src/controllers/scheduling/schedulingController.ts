@@ -1283,6 +1283,7 @@ async function getEmployeeAvailability(req: Request, res: Response) {
     const guards = await User.find({
       companyId,
       userType: UserType.GUARD,
+      isActive: 1,
       isDeleted: 0,
     })
       .select("_id name")

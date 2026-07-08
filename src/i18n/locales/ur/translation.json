@@ -379,7 +379,12 @@
     "site_limit_gt_zero": "سائٹ کی حد 0 سے زیادہ ہونی چاہیے۔",
     "show_user_logged_history_required": "یوزر لاگ ان ہسٹری دکھائیں درکار ہے۔",
     "coupon_applicable_required": "قابل اطلاق کوپن درکار ہے۔",
+    "visitorId_required": "وزیٹر آئی ڈی درکار ہے۔",
     "visitorId_invalid": "غلط وزیٹر ID۔",
+    "civil_id_required": "سول ID درکار ہے۔",
+    "civil_id_image_required": "سول ID کی تصویر درکار ہے۔",
+    "document_image_required": "دستاویز کی تصویر درکار ہے۔",
+    "hasVehicle_required": "براہ کرم بتائیں کہ آیا وزیٹر کے پاس گاڑی ہے یا نہیں۔",
     "packageId_invalid": "غلط پیکیج ID۔",
     "expiry_date_required": "میعاد ختم ہونے کی تاریخ درکار ہے۔",
     "packageId_required": "پیکیج کی شناخت درکار ہے۔",
@@ -621,7 +626,10 @@
     "penaltyAmount_required": "جرمانے کی رقم ضروری ہے۔",
     "penaltyAmount_must_be_positive": "جرمانے کی رقم صفر سے زیادہ ہونی چاہیے۔",
     "penaltyAmount_invalid": "جرمانے کی رقم ایک درست نمبر ہونی چاہیے۔",
-    "penaltyAmount_max": "جرمانے کی رقم 99999.99 سے زیادہ نہیں ہو سکتی۔"
+    "penaltyAmount_max": "جرمانے کی رقم 99999.99 سے زیادہ نہیں ہو سکتی۔",
+    "location_required": "مقام ضروری ہے۔",
+    "location_min": "مقام کم از کم 2 حروف کا ہونا چاہیے۔",
+    "location_max": "مقام 100 حروف سے زیادہ نہیں ہو سکتا۔"
   },
   "guardType": {
     "GuardType_created": "ملازم کی قسم کامیابی کے ساتھ بنائی گئی۔",
@@ -845,7 +853,9 @@
     "visitor_details": "وزیٹر کی تفصیلات",
     "schedule_not_found": "آپ کا شیڈول فی الحال دستیاب نہیں ہے، اس لیے آپ نیا وزیٹر شامل نہیں کر سکتے۔",
     "visitor_data_not_found": "وزیٹر کا ڈیٹا نہیں ملا۔",
-    "visitor_id_invalid": "وزیٹر کی شناخت غلط ہے۔"
+    "visitor_id_invalid": "وزیٹر کی شناخت غلط ہے۔",
+    "visitor_scan_recorded": "وزیٹر QR کوڈ اسکین کیا گیا اور ٹریکنگ ہسٹری کامیابی سے اپ ڈیٹ ہو گئی۔",
+    "visitor_history_fetched": "وزیٹر ٹریکنگ ہسٹری کامیابی سے حاصل کر لی گئی۔"
   },
   "shifting": {
     "Shift_created": "شفٹ کامیابی سے بن گئی۔",
@@ -922,7 +932,7 @@
     "carry_forward_days": "آگے منتقل (دن)",
     "carry_forward_numeric": "آگے منتقل (دن) میں صرف نمبر ہونے چاہئیں",
     "carry_forward_min": "آگے منتقل (دن) کم از کم 0 ہونا چاہیے",
-    "carry_forward_max": "آگے منتقل (دن) زیادہ سے زیادہ 100 ہونا چاہیے",
+    "carry_forward_max": "آگے منتقل (دن) زیادہ سے زیادہ 365 ہونا چاہیے",
     "carry_forward_exceeds_days_per_year": "آگے منتقل دن سالانہ دنوں کی تعداد سے زیادہ نہیں ہو سکتے",
     "medical_doc_required": "دستاویزات درکار ہیں",
     "advance_notice_required": "پیشگی اطلاع درکار ہے",
@@ -937,7 +947,7 @@
     "leave_type_updated": "چھٹی کی قسم کامیابی سے اپ ڈیٹ ہو گئی",
     "policy_name_required": "پالیسی کا نام درکار ہے",
     "policy_name_min": "کم از کم 2 حروف درکار ہیں",
-    "name_alpha_only": "صرف حروف تہجی کی اجازت ہے",
+    "name_alpha_only": "صرف حروف اور اعداد کی اجازت ہے",
     "name_max_length": "زیادہ سے زیادہ 50 حروف کی اجازت ہے",
     "leave_year_type_required": "چھٹی کے سال کی قسم درکار ہے",
     "financial_year_start_required": "مالی سال کے لیے شروع کی تاریخ درکار ہے",
@@ -947,7 +957,7 @@
     "paid_type_required": "تنخواہ دار یا بغیر تنخواہ منتخب کریں",
     "days_per_year_min": "کم از کم 0.5 ہونا چاہیے",
     "number_of_days_per_year_min": "کم از کم 1 ہونا چاہیے",
-    "number_of_days_per_year_max": "فی سال دنوں کی تعداد زیادہ سے زیادہ 100 ہونی چاہیے",
+    "number_of_days_per_year_max": "فی سال دنوں کی تعداد زیادہ سے زیادہ 365 ہونی چاہیے",
     "leave_days_min": "کم از کم 0.5 ہونا چاہیے",
     "leave_days_one_decimal": "چھٹی کے دن میں زیادہ سے زیادہ ایک اعشاریہ مقام ہو سکتا ہے",
     "apply_before_days_min": "پہلے درخواست کم از کم 1 دن ہونی چاہیے",

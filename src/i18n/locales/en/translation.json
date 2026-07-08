@@ -379,7 +379,12 @@
     "site_limit_gt_zero": "Site limit must be greater than 0.",
     "show_user_logged_history_required": "Show User Logged History is required.",
     "coupon_applicable_required": "Coupon Applicable is required.",
+    "visitorId_required": "Visitor ID is required.",
     "visitorId_invalid": "Invalid Visitor ID.",
+    "civil_id_required": "Civil ID is required.",
+    "civil_id_image_required": "Civil ID image is required.",
+    "document_image_required": "Document image is required.",
+    "hasVehicle_required": "Please specify whether the visitor has a vehicle.",
     "packageId_invalid": "Invalid Package ID.",
     "expiry_date_required": "Expiry date is required.",
     "packageId_required": "Package ID is required.",
@@ -621,7 +626,10 @@
     "penaltyAmount_required": "Penalty amount is required.",
     "penaltyAmount_must_be_positive": "Penalty amount must be greater than zero.",
     "penaltyAmount_invalid": "Penalty amount must be a valid number.",
-    "penaltyAmount_max": "Penalty amount cannot exceed 99999.99."
+    "penaltyAmount_max": "Penalty amount cannot exceed 99999.99.",
+    "location_required": "Location is required.",
+    "location_min": "Location must be at least 2 characters.",
+    "location_max": "Location cannot exceed 100 characters."
   },
   "guardType": {
     "GuardType_created": "Employee type created successfully.",
@@ -845,7 +853,9 @@
     "visitor_details": "Visitor details",
     "schedule_not_found": "Your schedule is currently unavailable, so you cannot add a new visitor.",
     "visitor_data_not_found": "Visitor data not found.",
-    "visitor_id_invalid": "Visitor id invalid"
+    "visitor_id_invalid": "Visitor id invalid",
+    "visitor_scan_recorded": "Visitor QR code scanned and tracking history updated successfully.",
+    "visitor_history_fetched": "Visitor tracking history retrieved successfully."
   },
   "shifting": {
     "Shift_created": "Shift created successfully.",
@@ -922,7 +932,7 @@
     "carry_forward_days": "Carry forward (days)",
     "carry_forward_numeric": "Carry forward (days) must contain only numbers",
     "carry_forward_min": "Carry forward (days) must be at least 0",
-    "carry_forward_max": "Carry forward (days) must be at most 100",
+    "carry_forward_max": "Carry forward (days) must be at most 365",
     "carry_forward_exceeds_days_per_year": "Carry forward days cannot exceed the number of days per year",
     "medical_doc_required": "Documents required",
     "advance_notice_required": "Advance notice is required",
@@ -937,7 +947,7 @@
     "leave_type_updated": "Leave type updated successfully",
     "policy_name_required": "Policy name is required",
     "policy_name_min": "Minimum 2 characters required",
-    "name_alpha_only": "Only alphabetic characters are allowed",
+    "name_alpha_only": "Only alphanumeric characters are allowed",
     "name_max_length": "Maximum 50 characters allowed",
     "leave_year_type_required": "Leave year type is required",
     "financial_year_start_required": "Start date is required for financial year",
@@ -947,7 +957,7 @@
     "paid_type_required": "Select paid or unpaid",
     "days_per_year_min": "Must be at least 0.5",
     "number_of_days_per_year_min": "Must be at least 1",
-    "number_of_days_per_year_max": "Number of days per year must be at most 100",
+    "number_of_days_per_year_max": "Number of days per year must be at most 365",
     "leave_days_min": "Must be at least 0.5",
     "leave_days_one_decimal": "Leave days can have at most one decimal place",
     "apply_before_days_min": "Apply before must be at least 1",

@@ -1,6 +1,6 @@
 import { StatusCodes } from "http-status-codes";
 import { Request, Response } from "express";
-import { Visitor } from "../../models/visitorModel";
+import { Visitor, VisitorVehicle } from "../../models/visitorModel";
 import {
   prepareErrorResponse,
   preparePaginationResponse,
@@ -14,11 +14,37 @@ import { getCompanyAttendanceTimezone, getCompanyId } from "../../utils/helper/u
 import { User } from "../../models/userModel";
 import { Scheduling } from "../../models/schedulingModel";
 import moment from "moment-timezone";
+import {
+  createVisitorDocument,
+  isObjectIdString,
+  isVisitorDocumentInput,
+  removeVisitorDocuments,
+} from "../../utils/helper/visitorDocumentHelper";
+import {
+  generateUniquePassId,
+  resolveVisitorVehiclesForCreate,
+  resolveVisitorVehiclesForUpdate,
+} from "../../utils/helper/visitorHelper";
+import { VisitorScanHistory } from "../../models/visitorScanHistoryModel";
 
 export const createVisitor = async (req: Request, res: Response) => {
   try {
     const userId = (req.user as UserPayload)._id;
-    const { site, name, mobile, vehicleNo, purpose, notes, civilId, passportNumber } = req.body;
+    const {
+      site,
+      name,
+      mobile,
+      email,
+      purpose,
+      notes,
+      civilId,
+      passportNumber,
+      documentImage,
+      hasVehicle: hasVehicleInput,
+      vehicles,
+      checkIn,
+    } = req.body;
+
     const currentDate = new Date();
     const startOfDay = new Date(currentDate.setHours(0, 0, 0, 0));
     const endOfDay = new Date(currentDate.setHours(23, 59, 59, 999));
@@ -39,56 +65,35 @@ export const createVisitor = async (req: Request, res: Response) => {
       return throwError("visitor.schedule_not_found", StatusCodes.NOT_FOUND);
     }
 
-    // const now = new Date();
-    // const todayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-    // const rangeEnd = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 2, 23, 59, 59, 999));
+    const checkInDate = checkIn ? new Date(checkIn) : new Date();
 
-    const checkInDate = new Date();
-    // const checkOutDate = new Date();
+    if (!isVisitorDocumentInput(documentImage)) {
+      return throwError("attendance.Check_in_image_required", StatusCodes.BAD_REQUEST);
+    }
 
-    // if (checkInDate < todayStart) {
-    //   return throwError("visitor.Check-in_date_cannot_be_in_the_past", StatusCodes.BAD_REQUEST);
-    // }
+    const hasVehicle = hasVehicleInput !== undefined ? Boolean(hasVehicleInput) : true;
+    const documentImageId = await createVisitorDocument(userId, documentImage);
 
-    // if (checkInDate > checkOutDate) {
-    //   return throwError("visitor.Check-in_must_be_before_or_equal_to_check-out", StatusCodes.BAD_REQUEST);
-    // }
+    let resolvedVehicles: VisitorVehicle[] = [];
+    if (hasVehicle) {
+      resolvedVehicles = await resolveVisitorVehiclesForCreate(userId, vehicles);
+    }
 
-    // Check for overlapping visitor entry for same site and mobile
-    // const overlappingVisitor = await Visitor.findOne({
-    //   site,
-    //   mobile,
-    //   isDeleted: 0,
-    //   $or: [
-    //     {
-    //       checkIn: { $lte: checkOutDate },
-    //       checkOut: { $gte: checkInDate }
-    //     }
-    //   ]
-    // });
+    const passId = await generateUniquePassId();
 
-    // if (overlappingVisitor) {
-    //     return throwError("visitor.Overlapping_visitor_entry_exists", StatusCodes.BAD_REQUEST);
-    // }
-    // const overlappingSchedule = await Scheduling.findOne({
-    //     siteId: site,
-    //     fromDate: { $lte: checkOutDate },
-    //     toDate: { $gte: checkInDate }
-    // });
-
-    // if (overlappingSchedule) {
-    //     return throwError("visitor.Overlapping_site_scheduling_exists", StatusCodes.BAD_REQUEST);
-    // }
-
-    const visitor = await Visitor.create({
+    await Visitor.create({
       name,
       mobile,
       checkIn: checkInDate,
-      vehicleNo,
       purpose,
       notes,
       guard: userId,
       site,
+      documentImage: documentImageId,
+      hasVehicle,
+      vehicles: resolvedVehicles,
+      visitorPassId: passId,
+      ...(typeof email === "string" && email.trim() !== "" ? { email: email.trim() } : {}),
       ...(typeof civilId === "string" && civilId.trim() !== ""
         ? { civilId: civilId.trim() }
         : {}),
@@ -97,9 +102,7 @@ export const createVisitor = async (req: Request, res: Response) => {
         : {}),
     });
 
-    return await prepareSuccessResponse(StatusCodes.OK, req, res, "visitor.Visitor_created", {
-      visitor,
-    });
+    return await prepareSuccessResponse(StatusCodes.OK, req, res, "visitor.Visitor_created");
   } catch (error: any) {
     return await prepareErrorResponse(
       req,
@@ -267,13 +270,17 @@ export const updateVisitor = async (req: Request, res: Response) => {
       visitorId,
       name,
       mobile,
+      email,
       checkIn,
       checkOut,
-      vehicleNo,
       purpose,
       notes,
       civilId,
       passportNumber,
+      documentImage,
+      hasVehicle,
+      vehicles,
+      removeVehicles,
     } = req.body;
     const userId = (req.user as UserPayload)._id;
     const companyId = await getCompanyId(req);
@@ -300,41 +307,17 @@ export const updateVisitor = async (req: Request, res: Response) => {
       );
     }
 
-    // Overlapping visitor entries (excluding current one)
-    // const overlappingVisitor = await Visitor.findOne({
-    //   _id: { $ne: visitorId }, // exclude current visitor
-    //   mobile: updatedMobile,
-    //   isDeleted: 0,
-    //   $or: [
-    //     {
-    //       checkIn: { $lte: checkOutDate },
-    //       checkOut: { $gte: checkInDate }
-    //     }
-    //   ]
-    // });
-
-    // if (overlappingVisitor) {
-    //     return throwError("visitor.Overlapping_visitor_entry_exists", StatusCodes.BAD_REQUEST);
-    // }
-
-    // // Scheduling conflict check
-    // const overlappingSchedule = await Scheduling.findOne({
-    //     fromDate: { $lte: checkOutDate },
-    //     toDate: { $gte: checkInDate }
-    // });
-
-    // if (overlappingSchedule) {
-    //     return throwError("visitor.Overlapping_site_scheduling_exists", StatusCodes.BAD_REQUEST);
-    // }
-
     // Update fields
     if (name !== undefined) visitor.name = name;
     if (mobile !== undefined) visitor.mobile = mobile;
     if (checkIn !== undefined) visitor.checkIn = updatedCheckIn;
     if (checkOut !== undefined) visitor.checkOut = updatedCheckOut;
-    if (vehicleNo !== undefined) visitor.vehicleNo = vehicleNo;
     if (purpose !== undefined) visitor.purpose = purpose;
     if (notes !== undefined) visitor.notes = notes;
+    if (email !== undefined) {
+      visitor.email =
+        typeof email === "string" && email.trim() !== "" ? email.trim() : undefined;
+    }
     if (civilId !== undefined) {
       visitor.civilId =
         typeof civilId === "string" && civilId.trim() !== "" ? civilId.trim() : undefined;
@@ -344,6 +327,34 @@ export const updateVisitor = async (req: Request, res: Response) => {
         typeof passportNumber === "string" && passportNumber.trim() !== ""
           ? passportNumber.trim()
           : undefined;
+    }
+    if (documentImage !== undefined) {
+      const currentDocumentImageId = String(visitor.documentImage);
+
+      if (typeof documentImage === "string" && isObjectIdString(documentImage) && documentImage === currentDocumentImageId) {
+        // Existing document unchanged
+      } else if (isVisitorDocumentInput(documentImage)) {
+        await removeVisitorDocuments(userId, [currentDocumentImageId]);
+        visitor.documentImage = await createVisitorDocument(userId, documentImage);
+      }
+    }
+    if (removeVehicles && Array.isArray(removeVehicles) && removeVehicles.length > 0) {
+      await removeVisitorDocuments(userId, removeVehicles);
+      visitor.vehicles = (visitor.vehicles || []).filter(
+        (vehicle) => !removeVehicles.includes(String(vehicle.vehicleImage))
+      );
+    }
+    if (vehicles && Array.isArray(vehicles) && vehicles.length > 0) {
+      const newVehicles = await resolveVisitorVehiclesForUpdate(userId, vehicles);
+      visitor.vehicles = [...(visitor.vehicles || []), ...newVehicles];
+    }
+    if (hasVehicle !== undefined) {
+      visitor.hasVehicle = hasVehicle;
+      if (hasVehicle === false) {
+        const remainingVehicleDocIds = (visitor.vehicles || []).map((v) => String(v.vehicleImage));
+        await removeVisitorDocuments(userId, remainingVehicleDocIds);
+        visitor.vehicles = [];
+      }
     }
     await visitor.save();
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "visitor.visitor_updated", {
@@ -361,14 +372,17 @@ export const updateVisitor = async (req: Request, res: Response) => {
 
 export const deleteVisitor = async (req: Request, res: Response) => {
   try {
-    const visitorId = req.query.visitorId as string;
+    const rawId = req.params.id;
+    const visitorId = Array.isArray(rawId) ? rawId[0] : rawId;
+
+    if (!visitorId || !mongoose.Types.ObjectId.isValid(visitorId)) {
+      return throwError("validation.visitor_id_invalid", StatusCodes.UNPROCESSABLE_ENTITY);
+    }
+
     const visitor = await Visitor.findOne({ _id: visitorId }).populate("guard", "companyId");
     const userType = (req.user as UserPayload).userType;
     const userId = (req.user as UserPayload)._id;
     const companyId: any = await getCompanyId(req);
-    if (!mongoose.Types.ObjectId.isValid(visitorId)) {
-      return throwError("validation.visitor_id_invalid", StatusCodes.UNPROCESSABLE_ENTITY);
-    }
     if (!visitor) {
       return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
     }
@@ -403,7 +417,7 @@ export const deleteVisitor = async (req: Request, res: Response) => {
 
 export const getVisitorDetails = async (req: Request, res: Response) => {
   try {
-    const { _id } = req.query;
+    const { id: _id } = req.params;
     const userType = (req.user as UserPayload).userType;
     const userId = (req.user as UserPayload)._id;
     const companyId: any = await getCompanyId(req);
@@ -418,6 +432,14 @@ export const getVisitorDetails = async (req: Request, res: Response) => {
       .populate({
         path: "site",
         select: "name email mobile profileImage",
+      })
+      .populate({
+        path: "documentImage",
+        select: "fileUrl fileType fileSize",
+      })
+      .populate({
+        path: "vehicles.vehicleImage",
+        select: "fileUrl fileType fileSize",
       });
 
     if (!visitor) {
@@ -438,9 +460,175 @@ export const getVisitorDetails = async (req: Request, res: Response) => {
     } else {
       return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
     }
+
+    const visitorDetails = visitor.toObject();
+    if (!visitorDetails.hasVehicle) {
+      visitorDetails.vehicles = [];
+    }
+
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "visitor.visitor_details", {
-      visitor,
+      visitor: visitorDetails,
     });
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+export const scanVisitorQR = async (req: Request, res: Response) => {
+  try {
+    const userId = (req.user as UserPayload)._id;
+    const { visitorId, location } = req.body;
+
+    const queryFilter = mongoose.Types.ObjectId.isValid(visitorId)
+      ? { _id: visitorId, isDeleted: 0 }
+      : { visitorPassId: visitorId, isDeleted: 0 };
+
+    const visitor = await Visitor.findOne(queryFilter)
+      .populate({
+        path: "documentImage",
+        select: "fileUrl fileType fileSize",
+      })
+      .populate({
+        path: "vehicles.vehicleImage",
+        select: "fileUrl fileType fileSize",
+      });
+
+    if (!visitor) {
+      return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    const scanHistory = await VisitorScanHistory.create({
+      visitor: visitor._id,
+      scannedBy: userId,
+      location,
+    });
+
+    const movementHistory = await VisitorScanHistory.find({ visitor: visitor._id })
+      .populate({
+        path: "scannedBy",
+        select: "name userType",
+      })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    return await prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "visitor.visitor_scan_recorded",
+      {
+        scanHistory,
+        visitor,
+        movementHistory,
+      }
+    );
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+export const getVisitorScanHistory = async (req: Request, res: Response) => {
+  try {
+    const { id: visitorId } = req.params;
+    const visitorIdString = visitorId as string;
+
+    const queryFilter = mongoose.Types.ObjectId.isValid(visitorIdString)
+      ? { _id: visitorIdString, isDeleted: 0 }
+      : { visitorPassId: visitorIdString, isDeleted: 0 };
+
+    const visitor = await Visitor.findOne(queryFilter)
+      .populate({
+        path: "guard",
+        select: "name email mobile profileImage companyId",
+      })
+      .populate({
+        path: "site",
+        select: "name email mobile profileImage",
+      })
+      .populate({
+        path: "documentImage",
+        select: "fileUrl fileType fileSize",
+      })
+      .populate({
+        path: "vehicles.vehicleImage",
+        select: "fileUrl fileType fileSize",
+      });
+
+    if (!visitor) {
+      return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    const movementHistory = await VisitorScanHistory.find({ visitor: visitor._id })
+      .populate({
+        path: "scannedBy",
+        select: "name userType",
+      })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    return await prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "visitor.visitor_history_fetched",
+      {
+        visitor,
+        movementHistory,
+      }
+    );
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+export const getPublicVisitorPass = async (req: Request, res: Response) => {
+  try {
+    const { id: visitorId } = req.params;
+    const visitorIdString = visitorId as string;
+
+    const queryFilter = mongoose.Types.ObjectId.isValid(visitorIdString)
+      ? { _id: visitorIdString, isDeleted: 0 }
+      : { visitorPassId: visitorIdString, isDeleted: 0 };
+
+    const visitor = await Visitor.findOne(queryFilter)
+      .populate({
+        path: "site",
+        select: "name email mobile profileImage",
+      })
+      .populate({
+        path: "vehicles.vehicleImage",
+        select: "fileUrl fileType fileSize",
+      })
+      .select("name email mobile checkIn checkOut visitorPassId purpose hasVehicle vehicles site");
+
+    if (!visitor) {
+      return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    return await prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "visitor.visitor_history_fetched",
+      {
+        visitor,
+      }
+    );
   } catch (error: any) {
     return await prepareErrorResponse(
       req,
@@ -457,4 +645,7 @@ export default {
   updateVisitor,
   deleteVisitor,
   getVisitorDetails,
+  scanVisitorQR,
+  getVisitorScanHistory,
+  getPublicVisitorPass,
 };

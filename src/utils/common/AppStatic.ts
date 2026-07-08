@@ -19,6 +19,7 @@ const modelConstants = {
   EmailSmtpSettingModel: "EmailSmtpSetting",
   InstructionModel: "Instruction",
   VisitorModel: "Visitor",
+  VisitorScanHistoryModel: "VisitorScanHistory",
   PackageModel: "Package",
   PackageSummaryModel: "PackageSummary",
   ShiftingModel: "Shifting",
