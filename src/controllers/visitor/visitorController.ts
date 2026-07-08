@@ -126,7 +126,16 @@ export const getVisitor = async (req: Request, res: Response) => {
     const toDate = req.query.toDate as string;
     const match: any = { isDeleted: 0 };
     if ([UserType.GUARD].includes(userType)) {
-      match.guard = new Types.ObjectId(_id);
+      // Find all visitor IDs where this guard scanned (in VisitorScanHistory)
+      const scannedHistories = await VisitorScanHistory.find({
+        scannedBy: new Types.ObjectId(_id),
+      }).select("visitor").lean();
+      const scannedVisitorIds = scannedHistories.map((h) => h.visitor);
+
+      match.$or = [
+        { guard: new Types.ObjectId(_id) },
+        { _id: { $in: scannedVisitorIds } },
+      ];
     } else if ([UserType.SITES].includes(userType)) {
       match.site = new Types.ObjectId(_id);
     } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
