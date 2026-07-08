@@ -1141,7 +1141,8 @@
     "Shift_action_warning_multiple": "لقد اتخذت بالفعل إجراءات على وردية هذا الحارس. يرجى مراجعة الإجراءات الموجودة قبل اتخاذ إجراء جديد.",
     "Invalid_rejection_action_type": "إجراء الرفض المحدد غير صالح.",
     "Cannot_apply_penalty_salary_released": "لا يمكن تطبيق الغرامة لأن الراتب قد صُرف بالفعل لهذا الشهر.",
-    "Daily_attendance_not_found": "تعذر تحديث سجل الحضور اليومي."
+    "Daily_attendance_not_found": "تعذر تحديث سجل الحضور اليومي.",
+    "Employee_inactive_or_deleted": "لا يمكن معالجة الطلب. الموظف غير نشط أو محذوف حالياً."
   },
   "holidaySetting": {
     "Duplicate_in_request": "عطلات مكررة بالطلب",

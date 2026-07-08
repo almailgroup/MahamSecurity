@@ -4,6 +4,7 @@ import moment from "moment-timezone";
 import mongoose from "mongoose";
 import { Attendance } from "../../models/attendanceModel";
 import { AttendanceApproval } from "../../models/attendanceApprovalModel";
+import { User } from "../../models/userModel";
 import {
   prepareErrorResponse,
   preparePaginationResponse,
@@ -217,6 +218,8 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
           "guard.name": 1,
           "guard.email": 1,
           "guard.profileImage": 1,
+          "guard.isActive": 1,
+          "guard.isDeleted": 1,
           "attendance.checkIn": 1,
           "attendance.checkOut": 1,
           "attendance.selfieVerifications": 1,
@@ -337,6 +340,8 @@ const getAttendanceApprovalDetail = async (req: Request, res: Response) => {
           "guard.name": 1,
           "guard.email": 1,
           "guard.profileImage": 1,
+          "guard.isActive": 1,
+          "guard.isDeleted": 1,
           "attendance.checkIn": 1,
           "attendance.checkOut": 1,
           "attendance.selfieVerifications": 1,
@@ -578,6 +583,15 @@ const approveAttendanceApproval = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "attendance.Approval_request_not_found", StatusCodes.NOT_FOUND);
     }
 
+    const guardUser = await User.findOne({
+      _id: approval.guardId,
+      isDeleted: 0,
+      isActive: 1,
+    });
+    if (!guardUser) {
+      return prepareErrorResponse(req, res, "attendance.Employee_inactive_or_deleted", StatusCodes.BAD_REQUEST);
+    }
+
     if (userType === UserType.SITES && approval.siteId.toString() !== approverId.toString()) {
       return prepareErrorResponse(req, res, "attendance.Approval_not_allowed", StatusCodes.FORBIDDEN);
     }
@@ -744,6 +758,15 @@ const rejectAttendanceApproval = async (req: Request, res: Response) => {
 
     if (!approval) {
       return prepareErrorResponse(req, res, "attendance.Approval_request_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    const guardUser = await User.findOne({
+      _id: approval.guardId,
+      isDeleted: 0,
+      isActive: 1,
+    });
+    if (!guardUser) {
+      return prepareErrorResponse(req, res, "attendance.Employee_inactive_or_deleted", StatusCodes.BAD_REQUEST);
     }
 
     if (userType === UserType.SITES && approval.siteId.toString() !== approverId.toString()) {

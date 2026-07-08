@@ -285,7 +285,7 @@ const listManualEntryRequests = async (req: Request, res: Response) => {
           requestedByUser: 1,
           appliedByUser: 1,
           rejectedByUser: 1,
-          guard: { name: 1, email: 1 },
+          guard: { name: 1, email: 1, isActive: 1, isDeleted: 1 },
           site: { name: 1 },
           schedule: { fromDate: 1, toDate: 1, shiftId: 1 },
           shift: { shiftName: 1, startTime: 1, endTime: 1 },
@@ -341,7 +341,7 @@ const getManualEntryRequestDetail = async (req: Request, res: Response) => {
     }
 
     const [guard, site, schedule, requestedByUser, appliedByUser, rejectedByUser] = await Promise.all([
-      User.findById(row.guardId).select("name email").lean(),
+      User.findById(row.guardId).select("name email isActive isDeleted").lean(),
       User.findById(row.siteId).select("name").lean(),
       Scheduling.findById(row.schedulingId).lean(),
       row.requestedBy ? User.findById(row.requestedBy).select("name userType").lean() : null,
@@ -601,6 +601,15 @@ const approveManualEntryRequest = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "attendance.Manual_entry_not_found", StatusCodes.NOT_FOUND);
     }
 
+    const guardUser = await User.findOne({
+      _id: request.guardId,
+      isDeleted: 0,
+      isActive: 1,
+    });
+    if (!guardUser) {
+      return prepareErrorResponse(req, res, "attendance.Employee_inactive_or_deleted", StatusCodes.BAD_REQUEST);
+    }
+
     dayLock = await acquireManualEntryDayLock(
       String(request.guardId),
       String(request.schedulingId),
@@ -717,6 +726,15 @@ const rejectManualEntryRequest = async (req: Request, res: Response) => {
 
     if (!request) {
       return prepareErrorResponse(req, res, "attendance.Manual_entry_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    const guardUser = await User.findOne({
+      _id: request.guardId,
+      isDeleted: 0,
+      isActive: 1,
+    });
+    if (!guardUser) {
+      return prepareErrorResponse(req, res, "attendance.Employee_inactive_or_deleted", StatusCodes.BAD_REQUEST);
     }
 
     dayLock = await acquireManualEntryDayLock(

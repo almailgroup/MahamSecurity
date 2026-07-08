@@ -1141,7 +1141,8 @@
     "Shift_action_warning_multiple": "You have already taken actions on this Guard's shift. Please review the existing actions before taking a new action.",
     "Invalid_rejection_action_type": "Invalid rejection action selected.",
     "Cannot_apply_penalty_salary_released": "Cannot apply penalty because salary is already released for this month.",
-    "Daily_attendance_not_found": "Daily attendance record could not be updated."
+    "Daily_attendance_not_found": "Daily attendance record could not be updated.",
+    "Employee_inactive_or_deleted": "Cannot process request. The employee is currently inactive or deleted."
   },
   "holidaySetting": {
     "Duplicate_in_request": "Duplicate holidays in request.",

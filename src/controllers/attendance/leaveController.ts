@@ -617,6 +617,7 @@ const getLeaveList = async (req: Request, res: Response) => {
                 profileImage: 1,
                 isDeleted: 1,
                 deletedAt: 1,
+                isActive: 1,
               },
             },
           ],
@@ -820,6 +821,8 @@ const getLeaveList = async (req: Request, res: Response) => {
                 email: "$userId.email",
                 companyId: "$userId.companyId",
                 profileImage: "$userId.profileImage",
+                isActive: "$userId.isActive",
+                isDeleted: "$userId.isDeleted",
               },
               approvedBy: {
                 $cond: {
@@ -896,15 +899,23 @@ const handleLeaveApproval = async (req: Request, res: Response) => {
         ? LeaveApprovalStatus.APPROVED
         : LeaveApprovalStatus.REJECTED;
 
+    const leaveRecord = await Leave.findOne({
+      _id: new mongoose.Types.ObjectId(leaveId),
+      isDeleted: 0,
+    }).populate("userId");
+
+    if (!leaveRecord) {
+      return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    const guard: any = leaveRecord.userId;
+    if (!guard || guard.isDeleted === 1 || guard.isActive !== 1) {
+      return throwError("attendance.Employee_inactive_or_deleted", StatusCodes.BAD_REQUEST);
+    }
+
     if ([UserType.COMPANY, UserType.SUPERVISOR].includes(approver.userType)) {
       const companyId: any = await getCompanyId(req);
-      const leaveRecord = await Leave.findOne({
-        _id: new mongoose.Types.ObjectId(leaveId),
-        isDeleted: 0,
-      }).populate("userId", "companyId");
-
-      const guard: any = leaveRecord?.userId;
-      if (!leaveRecord || String(guard?.companyId) !== String(companyId)) {
+      if (String(guard?.companyId) !== String(companyId)) {
         return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
       }
 
@@ -969,7 +980,7 @@ export const bulkLeaveApproval = async (req: Request, res: Response) => {
       const leaveRecord = await Leave.findOne({
         _id: new mongoose.Types.ObjectId(leaveId),
         isDeleted: 0,
-      }).populate("userId", "companyId name userType");
+      }).populate("userId", "companyId name userType isActive isDeleted");
 
       if (!leaveRecord) {
         results.push({ leaveId, message: req.t("leave.Leave_not_found") });
@@ -979,6 +990,11 @@ export const bulkLeaveApproval = async (req: Request, res: Response) => {
       const guard: any = leaveRecord.userId;
       if (String(guard?.companyId) !== String(companyId)) {
         results.push({ leaveId, message: req.t("leave.Leave_not_found") });
+        continue;
+      }
+
+      if (!guard || guard.isDeleted === 1 || guard.isActive !== 1) {
+        results.push({ leaveId, message: req.t("attendance.Employee_inactive_or_deleted") });
         continue;
       }
 
@@ -1086,6 +1102,8 @@ const getLeaveDetails = async (req: Request, res: Response) => {
                 name: 1,
                 email: 1,
                 companyId: 1,
+                isActive: 1,
+                isDeleted: 1,
               },
             },
           ],
@@ -1433,7 +1451,7 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
           localField: "userId",
           foreignField: "_id",
           as: "user",
-          pipeline: [{ $project: { name: 1, email: 1 } }],
+          pipeline: [{ $project: { name: 1, email: 1, isActive: 1, isDeleted: 1 } }],
         },
       },
       { $unwind: { path: "$user", preserveNullAndEmptyArrays: true } },

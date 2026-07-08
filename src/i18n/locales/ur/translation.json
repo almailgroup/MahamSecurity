@@ -1143,7 +1143,8 @@
     "Shift_action_warning_multiple": "آپ نے اس گارڈ کی شفٹ پر پہلے سے کارروائیاں کی ہیں۔ نئی کارروائی کرنے سے پہلے موجودہ کارروائیوں کا جائزہ لیں۔",
     "Invalid_rejection_action_type": "غلط مسترد کرنے کی کارروائی منتخب کی گئی۔",
     "Cannot_apply_penalty_salary_released": "جرمانہ لاگو نہیں کیا جا سکتا کیونکہ اس ماہ کی تنخواہ پہلے ہی جاری ہو چکی ہے۔",
-    "Daily_attendance_not_found": "روزانہ حاضری کا ریکارڈ اپ ڈیٹ نہیں ہو سکا۔"
+    "Daily_attendance_not_found": "روزانہ حاضری کا ریکارڈ اپ ڈیٹ نہیں ہو سکا۔",
+    "Employee_inactive_or_deleted": "درخواست پر کارروائی نہیں کی جا سکتی۔ ملازم فی الحال غیر فعال یا حذف شدہ ہے۔"
   },
   "holidaySetting": {
     "Duplicate_in_request": "درخواست میں چھٹیوں کی نقل۔",
