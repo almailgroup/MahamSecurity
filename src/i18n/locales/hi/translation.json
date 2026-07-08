@@ -818,7 +818,9 @@
     "Site_deactivated_successfully": "साइट सफलतापूर्वक निष्क्रिय कर दी गई.",
     "Cannot_deactivate_site_with_active_schedules": "सक्रिय शेड्यूल वाली साइट को निष्क्रिय नहीं किया जा सकता. पहले शेड्यूल रद्द करें.",
     "Cannot_delete_site_with_active_schedules": "सक्रिय शेड्यूल वाली साइट को हटाया नहीं जा सकता. पहले शेड्यूल रद्द करें.",
-    "Cannot_deactivate_site_with_active_shifts": "निर्दिष्ट सक्रिय शिफ्टों के साथ साइट को निष्क्रिय नहीं किया जा सकता"
+    "Cannot_deactivate_site_with_active_shifts": "निर्दिष्ट सक्रिय शिफ्टों के साथ साइट को निष्क्रिय नहीं किया जा सकता",
+    "Cannot_delete_site_assigned_to_guard": "साइट को हटाया नहीं जा सकता क्योंकि यह वर्तमान में एक या अधिक गार्डों को आवंटित है।",
+    "Cannot_deactivate_site_assigned_to_guard": "साइट को निष्क्रिय नहीं किया जा सकता क्योंकि यह वर्तमान में एक या अधिक गार्डों को आवंटित है।"
   },
   "package": {
     "Package_title_already_exists": "पैकेज का शीर्षक पहले से मौजूद है.",

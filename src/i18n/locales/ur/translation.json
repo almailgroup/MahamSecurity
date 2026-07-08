@@ -818,7 +818,9 @@
     "Site_deactivated_successfully": "سائٹ کامیابی کے ساتھ غیر فعال ہو گئی۔",
     "Cannot_deactivate_site_with_active_schedules": "فعال نظام الاوقات کے ساتھ سائٹ کو غیر فعال نہیں کیا جا سکتا۔ پہلے شیڈول منسوخ کریں۔",
     "Cannot_delete_site_with_active_schedules": "فعال نظام الاوقات کے ساتھ سائٹ کو حذف نہیں کیا جا سکتا۔ پہلے شیڈول منسوخ کریں۔",
-    "Cannot_deactivate_site_with_active_shifts": "تفویض کردہ فعال شفٹوں کے ساتھ سائٹ کو غیر فعال نہیں کیا جا سکتا"
+    "Cannot_deactivate_site_with_active_shifts": "تفویض کردہ فعال شفٹوں کے ساتھ سائٹ کو غیر فعال نہیں کیا جا سکتا",
+    "Cannot_delete_site_assigned_to_guard": "سائٹ کو حذف نہیں کیا جا سکتا کیونکہ یہ فی الحال ایک یا زیادہ گارڈز کو تفویض کی گئی ہے۔",
+    "Cannot_deactivate_site_assigned_to_guard": "سائٹ کو غیر فعال نہیں کیا جا سکتا کیونکہ یہ فی الحال ایک یا زیادہ گارڈز کو تفویض کی گئی ہے۔"
   },
   "package": {
     "Package_title_already_exists": "پیکیج کا عنوان پہلے سے موجود ہے۔",

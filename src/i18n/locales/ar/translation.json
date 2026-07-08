@@ -818,7 +818,9 @@
     "Site_deactivated_successfully": "تم إيقاف الموقع بنجاح",
     "Cannot_deactivate_site_with_active_schedules": "ما تقدر توقف الموقع عنده جداول نشطة",
     "Cannot_delete_site_with_active_schedules": "ما تقدر تحذف الموقع عنده جداول نشطة",
-    "Cannot_deactivate_site_with_active_shifts": "ما تقدر توقف الموقع عنده ورديات نشطة"
+    "Cannot_deactivate_site_with_active_shifts": "ما تقدر توقف الموقع عنده ورديات نشطة",
+    "Cannot_delete_site_assigned_to_guard": "لا يمكن حذف الموقع لأنه معين حالياً لواحد أو أكثر من الحراس.",
+    "Cannot_deactivate_site_assigned_to_guard": "لا يمكن إلغاء تفعيل الموقع لأنه معين حالياً لواحد أو أكثر من الحراس."
   },
   "package": {
     "Package_title_already_exists": "عنوان الباقة موجود مسبقاً",

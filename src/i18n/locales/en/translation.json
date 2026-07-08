@@ -818,7 +818,9 @@
     "Site_deactivated_successfully": "Site deactivated successfully.",
     "Cannot_deactivate_site_with_active_schedules": "Cannot deactivate site with active schedules. Cancel schedules first.",
     "Cannot_delete_site_with_active_schedules": "Cannot delete site with active schedules. Cancel schedules first.",
-    "Cannot_deactivate_site_with_active_shifts": "Cannot deactivate site with active shifts assigned"
+    "Cannot_deactivate_site_with_active_shifts": "Cannot deactivate site with active shifts assigned",
+    "Cannot_delete_site_assigned_to_guard": "Cannot delete site as it is currently assigned to one or more guards.",
+    "Cannot_deactivate_site_assigned_to_guard": "Cannot deactivate site as it is currently assigned to one or more guards."
   },
   "package": {
     "Package_title_already_exists": "Package title already exists.",

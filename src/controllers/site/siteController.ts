@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { UserType } from "../../utils/enum";
 import { User } from "../../models/userModel";
+import { Guard } from "../../models/guardModel";
 import {
     prepareErrorResponse,
     preparePaginationResponse,
@@ -392,6 +393,18 @@ async function deleteSite(req: Request, res: Response) {
             return throwError("site.Cannot_delete_site_with_active_schedules", StatusCodes.BAD_REQUEST);
         }
 
+        // Check if site is assigned to any guard (not deleted)
+        const guardAssigned = await Guard.findOne({ siteId }).populate({
+            path: "user",
+            match: {
+                isDeleted: 0,
+            },
+            select: "_id isDeleted isActive",
+        });
+        if (guardAssigned && guardAssigned.user) {
+            return throwError("site.Cannot_delete_site_assigned_to_guard", StatusCodes.BAD_REQUEST);
+        }
+
         site.isDeleted = 1;
         await emitForceLogout(siteId.toString(), "Your account has been deactivated");
         await invalidateAllUserTokens(siteId.toString());
@@ -445,6 +458,21 @@ async function updateSiteStatus(req: Request, res: Response) {
             if (existingSchedule) {
                 return throwError(
                     "site.Cannot_deactivate_site_with_active_schedules",
+                    StatusCodes.BAD_REQUEST
+                );
+            }
+
+            // Check if site is assigned to any guard (not deleted)
+            const guardAssigned = await Guard.findOne({ siteId }).populate({
+                path: "user",
+                match: {
+                    isDeleted: 0,
+                },
+                select: "_id isDeleted isActive",
+            });
+            if (guardAssigned && guardAssigned.user) {
+                return throwError(
+                    "site.Cannot_deactivate_site_assigned_to_guard",
                     StatusCodes.BAD_REQUEST
                 );
             }
