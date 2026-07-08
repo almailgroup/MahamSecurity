@@ -523,9 +523,23 @@ const getLeaveList = async (req: Request, res: Response) => {
     // Build match filter
     const matchFilter: any = { isDeleted: 0 };
 
-    // Filter based on userType
+    // Filter based on userType and siteIdParam
+    const siteIdParam = req.query.siteId as string;
+    
     if (user.userType === UserType.GUARD || user.userType === UserType.SITES) {
       matchFilter.userId = new mongoose.Types.ObjectId(user._id);
+    } else if (siteIdParam && mongoose.Types.ObjectId.isValid(siteIdParam)) {
+      // Find all schedules for the site (active and inactive) to get all guards who have ever worked there
+      const allSchedules = await Scheduling.find({
+        siteId: new mongoose.Types.ObjectId(siteIdParam)
+      }).lean();
+      
+      const guardIds = [...new Set(allSchedules.map((s: any) => s.guardId?.toString()).filter(Boolean))].map(
+        (idStr) => new mongoose.Types.ObjectId(idStr)
+      );
+
+      // Add to matchFilter
+      matchFilter.userId = { $in: guardIds };
     } else if (user.userType === UserType.COMPANY) {
       const companyUsers = await User.find({
         companyId: user._id,

@@ -1366,7 +1366,11 @@
     "in_progress_note_already_exists": "کام کی تفصیلات پہلے ہی شامل کی جا چکی ہیں۔",
     "invalid_priority": "غلط ترجیح منتخب کی گئی۔",
     "Cannot_revert_from_completed": "کام مکمل ہونے کے بعد اسے دوبارہ تبدیل نہیں کیا جا سکتا",
-    "task_already_approved_rejected": "کام پہلے ہی منظور یا مسترد کیا جا چکا ہے۔"
+    "task_already_approved_rejected": "کام پہلے ہی منظور یا مسترد کیا جا چکا ہے۔",
+    "task_already_cancelled": "کام پہلے ہی منسوخ کر دیا گیا ہے۔",
+    "cannot_modify_performed_task": "ایک بار عمل درآمد شروع ہونے کے بعد کام میں ترمیم نہیں کی جا سکتی۔",
+    "cannot_delete_performed_task": "ایک بار عمل درآمد شروع ہونے کے بعد کام کو حذف نہیں کیا جا سکتا۔",
+    "cannot_change_start_date_after_started": "شروع کرنے کی تاریخ تبدیل نہیں کی جا سکتی کیونکہ کام پہلے ہی شروع ہو چکا ہے۔"
   },
   "permission": {
     "permissionName_required": "اجازت نام کی ضرورت ہے!",
@@ -1567,7 +1571,10 @@
     "complaintEscalationMinutes_min": "شکایت کی توسیع کا وقفہ کم از کم 5 منٹ ہونا چاہیے۔",
     "complaintEscalationMinutes_max": "شکایت کی توسیع کا وقفہ 10080 منٹ (7 دن) سے زیادہ نہیں ہونا چاہیے۔",
     "complaintReminderLessThanEscalation": "شکایت یاد دہانی کا وقفہ، شکایت کی توسیع کے وقفے سے کم ہونا چاہیے۔",
-    "autoCheckoutAfterShift_max": "خودکار چیک آؤٹ کی تاخیر 480 منٹ سے زیادہ نہیں ہونی چاہیے۔"
+    "autoCheckoutAfterShift_max": "خودکار چیک آؤٹ کی تاخیر 480 منٹ سے زیادہ نہیں ہونی چاہیے۔",
+    "task_reminder_interval_min": "ٹاسک یاد دہانی کا وقفہ کم از کم 30 منٹ ہونا چاہیے۔",
+    "task_reminder_interval_max": "ٹاسک یاد دہانی کا وقفہ 1440 منٹ (24 گھنٹے) سے زیادہ نہیں ہونا چاہیے۔",
+    "task_reminder_interval_required": "ٹاسک یاد دہانی کا وقفہ درکار ہے۔"
   },
   "rate_limit": {
     "too_many_requests": "بہت زیادہ OTP درخواستیں۔ براہ کرم کچھ دیر بعد دوبارہ کوشش کریں۔"

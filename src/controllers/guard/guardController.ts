@@ -35,6 +35,7 @@ import {
   updateDailyAttendanceForGuardStatus,
 } from "../../utils/helper/dailyAttendanceHelper";
 import uploadHelper from "../../utils/helper/uploadHelper";
+import { cancelAndDeactivateTasksForUser } from "../../utils/helper/taskHelper";
 import { Scheduling } from "../../models/schedulingModel";
 import { GuardType } from "../../models/guardTypeModel";
 import { UserPayload } from "../../utils/interface/user";
@@ -413,11 +414,6 @@ async function getAllGuards(req: Request, res: Response) {
       }
     }
 
-
-    console.log("siteFilterObjectId", siteFilterObjectId);
-    console.log("userType", userType);
-    console.log("siteIdParam", siteIdParam);
-
     const matchStage: any = {
       userType: UserType.GUARD,
       companyId: companyId,
@@ -427,7 +423,7 @@ async function getAllGuards(req: Request, res: Response) {
     if (isActive === "1" || isActive === "2") {
       matchStage.isActive = +isActive;
     }
-    const regex = search ? { $regex: search, $options: "i" } : null;
+
     if (userType === UserType.SITES) {
       const activeScheduleOnly = req.query.activeScheduleOnly as string;
       const scheduleMatch: any = {
@@ -443,12 +439,23 @@ async function getAllGuards(req: Request, res: Response) {
       }
 
       const activeSchedules = await Scheduling.find(scheduleMatch).lean();
-      const guardIds = [...new Set(activeSchedules.map((s) => s.guardId.toString()))].map(
+      const guardIds = [...new Set(activeSchedules.map((s: any) => s.guardId?.toString()).filter(Boolean))].map(
         (idStr) => new mongoose.Types.ObjectId(idStr)
       );
 
       matchStage._id = { $in: guardIds };
+    } else if (siteFilterObjectId) {
+      // New logic: When siteIdParam is explicitly passed, find all guards (active and inactive schedules)
+      const allSchedules = await Scheduling.find({ siteId: siteFilterObjectId }).lean();
+      const guardIds = [...new Set(allSchedules.map((s: any) => s.guardId?.toString()).filter(Boolean))].map(
+        (idStr) => new mongoose.Types.ObjectId(idStr)
+      );
+
+      // We explicitly override the matchStage._id to restrict to only guards from this site
+      matchStage._id = { $in: guardIds };
     }
+
+    const regex = search ? { $regex: search, $options: "i" } : null;
     const pipeline: any = [
       { $match: matchStage },
 
@@ -462,7 +469,7 @@ async function getAllGuards(req: Request, res: Response) {
         },
       },
       { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
-      ...(siteFilterObjectId ? [{ $match: { "guard.siteId": siteFilterObjectId } }] : []),
+      // ...(siteFilterObjectId ? [{ $match: { "guard.siteId": siteFilterObjectId } }] : []),
       ...(guardTypeFilter ? [{ $match: { "guard.guardType": guardTypeFilter } }] : []),
       // Lookup guard type (based on guard.guardType)
       {
@@ -1316,6 +1323,9 @@ async function deleteGuard(req: Request, res: Response) {
     await emitForceLogout(guardId, "Your account has been deactivated");
     await invalidateAllUserTokens(guardId);
 
+    // Cancel all tasks associated with this guard
+    await cancelAndDeactivateTasksForUser(guardId, UserType.GUARD);
+
     await guard.save();
 
     return prepareSuccessResponse(StatusCodes.OK, req, res, "guard.Guard_deleted");
@@ -1365,6 +1375,9 @@ async function updateGaurdStatus(req: Request, res: Response) {
       // Invalidate tokens and emit logout
       await emitForceLogout(guardId, "Your account has been deactivated");
       await invalidateAllUserTokens(guardId);
+
+      // Cancel all tasks associated with this guard
+      await cancelAndDeactivateTasksForUser(guardId, UserType.GUARD);
     }
 
     // Update status

@@ -2,6 +2,7 @@ import cron from "node-cron";
 import moment from "moment-timezone";
 import { ScheduledTask } from "../models/scheduledTaskModel";
 import { Scheduling } from "../models/schedulingModel";
+import { CompnaySetting } from "../models/SettingModel";
 import { NotificationType, TaskType, TaskStatus, UserType } from "../utils/enum";
 import { sendNotification } from "../controllers/notification/notificationController";
 import { getCompanyAttendanceTimezone, getShiftStartTimeForDay } from "../utils/helper/userHelper";
@@ -61,58 +62,54 @@ const checkShiftReminderEligibility = async (task: any, now: Date): Promise<bool
 const processTaskReminders = async () => {
   try {
     const now = new Date();
-    const oneHourAgo = moment().subtract(1, "hours").toDate();
-    const sixHoursAgo = moment().subtract(6, "hours").toDate();
-    const oneDayAgo = moment().subtract(24, "hours").toDate();
 
-    // 1a. Process Daily Guard Tasks: remind hourly if not performed
-    const dailyGuardTasks = await ScheduledTask.find({
-      userType: UserType.GUARD,
-      type: TaskType.DAILY,
+    // Fetch all active company settings
+    const companySettingsCache = new Map<string, any>();
+    const allSettings = await CompnaySetting.find({ isDeleted: 0 }).lean();
+    allSettings.forEach((setting) => {
+      companySettingsCache.set(String(setting.companyId), setting);
+    });
+
+    // Fetch all active tasks (Daily, Weekly, One-Time)
+    const activeTasks = await ScheduledTask.find({
+      type: { $in: [TaskType.DAILY, TaskType.WEEKLY, TaskType.ONE_TIME] },
       status: { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] },
       isDeleted: 0,
       startDate: { $lte: now },
       endDate: { $gte: now },
-      $or: [
-        { lastRemindedAt: null },
-        { lastRemindedAt: { $lte: oneHourAgo } }
-      ]
-    });
+    })
+      .populate({ path: "guardId", select: "companyId" })
+      .populate({ path: "siteId", select: "companyId" });
 
-    // 1b. Process Site Tasks (Daily & Weekly): remind every 6 hours if not performed
-    const siteTasks = await ScheduledTask.find({
-      userType: UserType.SITES,
-      type: { $in: [TaskType.DAILY, TaskType.WEEKLY] },
-      status: { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] },
-      isDeleted: 0,
-      startDate: { $lte: now },
-      endDate: { $gte: now },
-      $or: [
-        { lastRemindedAt: null },
-        { lastRemindedAt: { $lte: sixHoursAgo } }
-      ]
-    });
+    console.log(`[TaskReminder] Found ${activeTasks.length} active tasks requiring reminder check.`);
 
-    // 2. Process Weekly Guard Tasks: remind daily if not performed (notify once a day)
-    const weeklyGuardTasks = await ScheduledTask.find({
-      userType: UserType.GUARD,
-      type: TaskType.WEEKLY,
-      status: { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] },
-      isDeleted: 0,
-      startDate: { $lte: now },
-      endDate: { $gte: now },
-      $or: [
-        { lastRemindedAt: null },
-        { lastRemindedAt: { $lte: oneDayAgo } }
-      ]
-    });
+    for (const task of activeTasks) {
+      const isSite = task.userType === UserType.SITES;
+      const recipientId = isSite ? (task.siteId as any)?._id : (task.guardId as any)?._id;
+      const companyId = isSite ? (task.siteId as any)?.companyId : (task.guardId as any)?.companyId;
 
-    const processTasks = async (tasks: any[], label: string) => {
-      console.log(`[TaskReminder] Found ${tasks.length} active ${label} tasks requiring reminder check.`);
-      for (const task of tasks) {
-        const recipientId = task.userType === UserType.SITES ? task.siteId : task.guardId;
-        if (!recipientId) continue;
+      if (!recipientId || !companyId) continue;
 
+      const companySetting = companySettingsCache.get(String(companyId));
+      let intervalMinutes: number | undefined;
+
+      if (isSite) {
+        if (task.type === TaskType.ONE_TIME) intervalMinutes = companySetting?.siteOneTimeTaskReminderMinutes;
+        else if (task.type === TaskType.DAILY) intervalMinutes = companySetting?.siteDailyTaskReminderMinutes;
+        else if (task.type === TaskType.WEEKLY) intervalMinutes = companySetting?.siteWeeklyTaskReminderMinutes;
+      } else {
+        if (task.type === TaskType.ONE_TIME) intervalMinutes = companySetting?.guardOneTimeTaskReminderMinutes;
+        else if (task.type === TaskType.DAILY) intervalMinutes = companySetting?.guardDailyTaskReminderMinutes;
+        else if (task.type === TaskType.WEEKLY) intervalMinutes = companySetting?.guardWeeklyTaskReminderMinutes;
+      }
+
+      if (intervalMinutes === undefined || intervalMinutes <= 0) continue;
+
+      const referenceTime = task.lastRemindedAt || (task as any).createdAt;
+      const intervalMs = intervalMinutes * 60 * 1000;
+
+      // Check if enough time has passed since the last reminder (or creation time if first reminder)
+      if (now.getTime() - new Date(referenceTime).getTime() >= intervalMs) {
         // Check shift timing eligibility before sending reminder
         const isEligible = await checkShiftReminderEligibility(task, now);
         if (!isEligible) {
@@ -137,7 +134,7 @@ const processTaskReminders = async () => {
             taskMongoId: task._id.toString(),
           });
         } catch (err) {
-          console.error(`Failed to send ${label} reminder for task ${task._id}:`, err);
+          console.error(`Failed to send reminder for task ${task._id}:`, err);
           // Rollback on failure
           await ScheduledTask.updateOne(
             { _id: task._id },
@@ -145,11 +142,7 @@ const processTaskReminders = async () => {
           );
         }
       }
-    };
-
-    await processTasks(dailyGuardTasks, "daily guard");
-    await processTasks(siteTasks, "site");
-    await processTasks(weeklyGuardTasks, "weekly guard");
+    }
 
   } catch (error) {
     console.error("Error processing task reminders:", error);

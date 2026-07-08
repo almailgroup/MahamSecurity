@@ -1364,7 +1364,11 @@
     "in_progress_note_already_exists": "In progress details are already added.",
     "invalid_priority": "Invalid priority selected.",
     "Cannot_revert_from_completed": "Cannot revert task once it is completed",
-    "task_already_approved_rejected": "Task is already approved or rejected."
+    "task_already_approved_rejected": "Task is already approved or rejected.",
+    "task_already_cancelled": "Task is already cancelled.",
+    "cannot_modify_performed_task": "Cannot modify task once execution has started.",
+    "cannot_delete_performed_task": "Cannot delete task once execution has started.",
+    "cannot_change_start_date_after_started": "Cannot change start date because task has already started."
   },
   "permission": {
     "permissionName_required": "Permission name is required!",
@@ -1565,7 +1569,10 @@
     "complaintEscalationMinutes_min": "Complaint escalation interval must be at least 5 minutes.",
     "complaintEscalationMinutes_max": "Complaint escalation interval must not exceed 10080 minutes (7 Days).",
     "complaintReminderLessThanEscalation": "Complaint Reminder (Minutes) must be less than Complaint Escalation (Minutes).",
-    "autoCheckoutAfterShift_max": "Auto check-out delay must not exceed 480 minutes."
+    "autoCheckoutAfterShift_max": "Auto check-out delay must not exceed 480 minutes.",
+    "task_reminder_interval_min": "Task reminder interval must be at least 30 minutes.",
+    "task_reminder_interval_max": "Task reminder interval must not exceed 1440 minutes (24 hours).",
+    "task_reminder_interval_required": "Task reminder interval is required."
   },
   "rate_limit": {
     "too_many_requests": "Too many OTP requests. Please try again after some time."

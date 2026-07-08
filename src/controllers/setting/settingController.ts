@@ -12,7 +12,7 @@ import redisClient from "../../utils/helper/redisHelper";
 export const createAndUpdateSetting = async (req: Request, res: Response) => {
     try {
         const companyId: any = await getCompanyId(req);
-        const { type, days, selfieReminderInterval, applyTo, lateCheckInTime, earlyCheckOutTime, profileUpdateThreshold, supportTicketReminderInterval, supportTicketEscalationInterval, complaintReminderMinutes, complaintEscalationMinutes, leavePendingReminderIntervalMinutes, autoCheckoutAfterShiftMinutes, earlyCheckInTime } = req.body;
+        const { type, days, selfieReminderInterval, applyTo, lateCheckInTime, earlyCheckOutTime, profileUpdateThreshold, supportTicketReminderInterval, supportTicketEscalationInterval, complaintReminderMinutes, complaintEscalationMinutes, leavePendingReminderIntervalMinutes, autoCheckoutAfterShiftMinutes, earlyCheckInTime, guardOneTimeTaskReminderMinutes, guardDailyTaskReminderMinutes, guardWeeklyTaskReminderMinutes, siteOneTimeTaskReminderMinutes, siteDailyTaskReminderMinutes, siteWeeklyTaskReminderMinutes } = req.body;
 
         const result = await CompnaySetting.updateOne(
             { companyId, type, isDeleted: 0 },
@@ -32,6 +32,12 @@ export const createAndUpdateSetting = async (req: Request, res: Response) => {
                     complaintReminderMinutes,
                     complaintEscalationMinutes,
                     leavePendingReminderIntervalMinutes,
+                    guardOneTimeTaskReminderMinutes,
+                    guardDailyTaskReminderMinutes,
+                    guardWeeklyTaskReminderMinutes,
+                    siteOneTimeTaskReminderMinutes,
+                    siteDailyTaskReminderMinutes,
+                    siteWeeklyTaskReminderMinutes,
                     isDeleted: 0,
                     updatedAt: new Date(),
                 },
@@ -106,6 +112,12 @@ export const getSetting = async (req: Request, res: Response) => {
                     complaintReminderMinutes: 1,
                     complaintEscalationMinutes: 1,
                     leavePendingReminderIntervalMinutes: 1,
+                    guardOneTimeTaskReminderMinutes: 1,
+                    guardDailyTaskReminderMinutes: 1,
+                    guardWeeklyTaskReminderMinutes: 1,
+                    siteOneTimeTaskReminderMinutes: 1,
+                    siteDailyTaskReminderMinutes: 1,
+                    siteWeeklyTaskReminderMinutes: 1,
                     isDeleted: 1,
                     createdAt: 1,
                     updatedAt: 1,
