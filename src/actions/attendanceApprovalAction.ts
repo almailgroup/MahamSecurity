@@ -114,6 +114,22 @@ export interface AttendanceApprovalPayload {
     shiftContext?: ShiftActionContextPayload | null;
     requestActionHistory?: ShiftActionHistoryItem[];
     shiftActionHistoryByRequest?: ShiftActionHistoryGroup[];
+    attendance?: {
+        checkIn?: string | null;
+        checkOut?: string | null;
+        selfieVerifications?: {
+            imageUrl?: string | null;
+            latitude?: number | null;
+            longitude?: number | null;
+            capturedAt?: string | null;
+        } | null;
+        checkOutSelfieVerifications?: {
+            imageUrl?: string | null;
+            latitude?: number | null;
+            longitude?: number | null;
+            capturedAt?: string | null;
+        } | null;
+    } | null;
 }
 
 export interface AttendanceApprovalListParams {
