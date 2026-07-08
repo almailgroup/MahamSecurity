@@ -132,8 +132,8 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
     const shiftDateLabel = approvalData.shiftContext?.shiftDate
         ? formatDateInTimezone(approvalData.shiftContext.shiftDate, companyTimezone)
         : approvalData.actualTime
-          ? formatDateInTimezone(approvalData.actualTime, companyTimezone)
-          : "-";
+            ? formatDateInTimezone(approvalData.actualTime, companyTimezone)
+            : "-";
 
     const getRejectionActionLabel = () => {
         if (!approvalData.rejectionActionType) return null;
@@ -168,7 +168,7 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
                         className="ps-2 ms-auto"
                         size="sm"
                         variant="outline"
-                        onClick={() => navigateTo("attendance-approval")}
+                        onClick={() => router.back()}
                     >
                         <ArrowLeft className="me-1 size-4" />
                         {t("general_module.back")}
@@ -299,7 +299,7 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
                                     <div className={detailFieldClass}>
                                         <p className="text-xs text-muted-foreground">
                                             {actorStatuses?.siteStatus === AttendanceApprovalStatus.REJECTED &&
-                                            actorStatuses?.companyStatus === AttendanceApprovalStatus.PENDING
+                                                actorStatuses?.companyStatus === AttendanceApprovalStatus.PENDING
                                                 ? t("attendance.approval_site_rejection_action")
                                                 : t("attendance.approval_rejection_action")}
                                         </p>

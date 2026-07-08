@@ -40,6 +40,7 @@ import {
     getAttendanceCompanyActionTooltip,
 } from "@/helpers/attendanceApprovalStatusHelper";
 import ApprovalActorStatusBadge from "@/components/common/approval/ApprovalActorStatusBadge";
+import { useAppNavigation } from "@/hooks/useAppNavigation";
 const AttendanceApprovalList = ({
     t,
     lng,
@@ -68,6 +69,7 @@ const AttendanceApprovalList = ({
     const [startDate, setStartDate] = useState<Date | null>(null);
     const [endDate, setEndDate] = useState<Date | null>(null);
     const router = useRouter();
+    const { navigateTo } = useAppNavigation();
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
@@ -207,7 +209,7 @@ const AttendanceApprovalList = ({
     };
 
     const handleViewData = (data: AttendanceApprovalPayload) => {
-        router.push(`attendance-approval/details?id=${data?._id}`);
+        navigateTo(`attendance-approval/details?id=${data?._id}`);
     };
 
     const handleModalClose = () => {
