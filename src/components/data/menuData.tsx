@@ -1131,25 +1131,6 @@ export function useMenuList(pathname: string): Group[] {
             },
           ],
         },
-
-        {
-          groupLabel: "",
-          menus: [
-            {
-              // href: `${webUser}/guard-task`,
-              href: `${webUser}/leave`,
-              label: t("leave.leave"),
-              active:
-                pathname.includes("/leave") &&
-                !pathname.includes("/leave-policy/list") &&
-                !pathname.includes("/leave-policy/add") &&
-                !pathname.includes("/leave-policy/view") &&
-                !pathname.includes("/leave-setting"),
-              icon: <LeaveIcon className="size-5" />,
-              submenus: [],
-            },
-          ],
-        },
         {
           groupLabel: "",
           menus: [
