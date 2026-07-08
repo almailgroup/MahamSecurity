@@ -848,6 +848,7 @@
     "duration": "अवधि",
     "start_date": "आरंभ करने की तिथि",
     "end_date": "अंतिम तिथि",
+    "created_at": "निर्माण तिथि",
     "pending": "लंबित",
     "approved": "अनुमत",
     "rejected": "अस्वीकार कर दिया",

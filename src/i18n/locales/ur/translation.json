@@ -848,6 +848,7 @@
     "duration": "مدت",
     "start_date": "آغاز کی تاریخ",
     "end_date": "اختتامی تاریخ",
+    "created_at": "تخلیق کی تاریخ",
     "pending": "زیر التواء",
     "approved": "منظور شدہ",
     "rejected": "مسترد",

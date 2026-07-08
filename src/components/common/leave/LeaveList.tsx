@@ -446,6 +446,11 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             },
         },
         {
+            accessorKey: "createdAt",
+            header: t("leave.created_at"),
+            cell: ({ row }) => formatDateInTimezone(row.original.createdAt, companyTimezone),
+        },
+        {
             accessorKey: "siteStatus",
             header: t("attendance.approval_site_status"),
             cell: ({ row }) => <LeaveActorStatusBadge row={row.original} column="site" t={t} />,

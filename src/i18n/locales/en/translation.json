@@ -848,6 +848,7 @@
     "duration": "Duration",
     "start_date": "Start Date",
     "end_date": "End Date",
+    "created_at": "Created Date",
     "pending": "Pending",
     "approved": "Approved",
     "rejected": "Rejected",
