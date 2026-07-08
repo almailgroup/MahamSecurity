@@ -15,6 +15,8 @@ export interface AttendanceApprovalGuard {
     name?: string;
     email?: string;
     profileImage?: string | null;
+    isDeleted?: number;
+    isActive?: number;
 }
 
 export interface ApprovalActionByUser {

@@ -9,6 +9,7 @@ import Error404Container from "@/components/Other/Error/Error404";
 import { getAttendanceApprovalDetail, AttendanceApprovalPayload } from "@/actions/attendanceApprovalAction";
 import { ArrowLeft, Mail, User } from "lucide-react";
 import Loading2 from "../loader2";
+import Swal from "sweetalert2";
 import AttendanceApprovalExistingActionsPanel from "@/components/common/attendance-approval/AttendanceApprovalExistingActionsPanel";
 import AttendanceApprovalShiftDetailSections from "@/components/common/attendance-approval/AttendanceApprovalShiftDetailSections";
 import AttendanceApprovalApproveModal from "@/modals/AttendanceApprovalApproveModal";
@@ -85,7 +86,27 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
         (adminData?.userType === UserType.SITES ||
             canCompanySideActOnAttendance(adminData?.userType, permissions));
 
+    const checkGuardStatus = () => {
+        const guard = approvalData?.guard;
+        if (guard && (guard.isDeleted === 1 || guard.isActive === 2)) {
+            Swal.fire({
+                title: t("common.warning") || "Warning",
+                text: t("attendance.Employee_inactive_or_deleted") || "Cannot process request. The employee is currently inactive or deleted.",
+                icon: "warning",
+                confirmButtonText: t("common.ok") || "OK",
+            });
+            return false;
+        }
+        return true;
+    };
+
+    const handleReject = () => {
+        if (!checkGuardStatus()) return;
+        setOpenModal(true);
+    };
+
     const handleApprove = () => {
+        if (!checkGuardStatus()) return;
         setOpenApproveModal(true);
     };
 
@@ -133,7 +154,7 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
                                     size="sm"
                                     variant="outline"
                                     type="button"
-                                    onClick={() => setOpenModal(true)}
+                                    onClick={handleReject}
                                 >
                                     {t("general_module.rejected")}
                                 </Button>

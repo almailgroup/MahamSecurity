@@ -161,7 +161,8 @@
     "guardId_required": "Guard is required",
     "checkInTime_required": "Check-In time is required",
     "checkOutTime_required": "Check-Out time is required",
-    "date_required": "Date is required"
+    "date_required": "Date is required",
+    "Employee_inactive_or_deleted": "Cannot process request. The employee is currently inactive or deleted."
   },
   "role": {
     "name": {

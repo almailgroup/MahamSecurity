@@ -5,6 +5,7 @@ import { Check, EyeIcon, X } from "lucide-react";
 import { useMemo, useState, useEffect, useRef } from "react";
 import { useQuery } from "react-query";
 import Loading from "../loader";
+import Swal from "sweetalert2";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
@@ -185,7 +186,22 @@ const AttendanceApprovalList = ({
         setCurrentPage(1);
     };
 
+    const checkGuardStatus = (data: AttendanceApprovalPayload) => {
+        const guard = data.guard;
+        if (guard && (guard.isDeleted === 1 || guard.isActive === 2)) {
+            Swal.fire({
+                title: t("common.warning") || "Warning",
+                text: t("attendance.Employee_inactive_or_deleted") || "Cannot process request. The employee is currently inactive or deleted.",
+                icon: "warning",
+                confirmButtonText: t("common.ok") || "OK",
+            });
+            return false;
+        }
+        return true;
+    };
+
     const handleRejectData = (data: AttendanceApprovalPayload) => {
+        if (!checkGuardStatus(data)) return;
         setEditData(data);
         setOpenModal(true);
     };
@@ -206,6 +222,7 @@ const AttendanceApprovalList = ({
     };
 
     const handleApprove = (data: AttendanceApprovalPayload) => {
+        if (!checkGuardStatus(data)) return;
         setApproveData(data);
         setOpenApproveModal(true);
     };

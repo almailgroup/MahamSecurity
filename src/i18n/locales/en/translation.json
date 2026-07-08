@@ -1239,7 +1239,8 @@
     "approval_history_no_updates": "No updates recorded for this request yet.",
     "approval_history_change_label": "Change",
     "approval_history_via_request": "Updated via {{request}}",
-    "approval_history_updates_count": "updates"
+    "approval_history_updates_count": "updates",
+    "Employee_inactive_or_deleted": "Cannot process request. The employee is currently inactive or deleted."
   },
   "month": {
     "jan": "Jan",

@@ -233,7 +233,22 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
         setCurrentPage(1); // Reset to first page when changing limit
     };
 
+    const checkGuardStatus = (data: LeavePayload) => {
+        const guard = adminData?.userType === UserType.SITES ? (data as any).user : data.userId;
+        if (guard && (guard.isDeleted === 1 || guard.isActive === 2)) {
+            Swal.fire({
+                title: t("common.warning") || "Warning",
+                text: t("attendance.Employee_inactive_or_deleted") || "Cannot process request. The employee is currently inactive or deleted.",
+                icon: "warning",
+                confirmButtonText: t("common.ok") || "OK",
+            });
+            return false;
+        }
+        return true;
+    };
+
     const handleRejectData = (data: LeavePayload) => {
+        if (!checkGuardStatus(data)) return;
         setEditData(data);
         setOpenModal(true);
     };
@@ -285,6 +300,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
 
     // approve leave
     const handleLeaveApprovedData = async (data: LeavePayload) => {
+        if (!checkGuardStatus(data)) return;
         const confirmed = await Swal.fire({
             title: t("leave.approveConfirmTitle"),
             text: t("leave.approveConfirmText"),

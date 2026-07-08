@@ -161,7 +161,8 @@
     "guardId_required": "الحارس مطلوب",
     "checkInTime_required": "وقت تسجيل الدخول مطلوب",
     "checkOutTime_required": "وقت تسجيل الخروج مطلوب",
-    "date_required": "التاريخ مطلوب"
+    "date_required": "التاريخ مطلوب",
+    "Employee_inactive_or_deleted": "لا يمكن معالجة الطلب. الموظف غير نشط أو محذوف حالياً."
   },
   "role": {
     "name": {

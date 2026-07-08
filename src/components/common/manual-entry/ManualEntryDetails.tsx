@@ -37,6 +37,7 @@ import {
     formatManualEntryRequestLabel,
 } from "@/helpers/manualEntryActionUiHelper";
 import { handleApiError } from "@/lib/validation";
+import Swal from "sweetalert2";
 import ManualEntryApproveModal from "@/modals/ManualEntryApproveModal";
 import ManualEntryRejectModal from "@/modals/ManualEntryRejectModal";
 import { ArrowLeft, Clock, Mail, User } from "lucide-react";
@@ -105,6 +106,30 @@ export default function ManualEntryDetails({ t, lng = "" }: { t: (key: string) =
     const formatHistoryActionTaken = (entry: Parameters<typeof formatManualEntryHistoryActionTaken>[0]) =>
         formatManualEntryHistoryActionTaken(entry, t);
 
+    const checkGuardStatus = () => {
+        const guard = entryData?.guard;
+        if (guard && (guard.isDeleted === 1 || guard.isActive === 2)) {
+            Swal.fire({
+                title: t("common.warning") || "Warning",
+                text: t("attendance.Employee_inactive_or_deleted") || "Cannot process request. The employee is currently inactive or deleted.",
+                icon: "warning",
+                confirmButtonText: t("common.ok") || "OK",
+            });
+            return false;
+        }
+        return true;
+    };
+
+    const handleApprove = () => {
+        if (!checkGuardStatus()) return;
+        setOpenApproveModal(true);
+    };
+
+    const handleReject = () => {
+        if (!checkGuardStatus()) return;
+        setOpenRejectModal(true);
+    };
+
     if (showError404) return <Error404Container />;
 
     if (isFetching || !entryData) {
@@ -161,11 +186,12 @@ export default function ManualEntryDetails({ t, lng = "" }: { t: (key: string) =
                                 <Button
                                     size="sm"
                                     variant="outline"
-                                    onClick={() => setOpenRejectModal(true)}
+                                    type="button"
+                                    onClick={handleReject}
                                 >
                                     {t("general_module.rejected")}
                                 </Button>
-                                <Button size="sm" variant="default" onClick={() => setOpenApproveModal(true)}>
+                                <Button size="sm" variant="default" onClick={handleApprove}>
                                     {t("general_module.approved")}
                                 </Button>
                             </>
@@ -233,11 +259,6 @@ export default function ManualEntryDetails({ t, lng = "" }: { t: (key: string) =
                                 <Badge variant={getStatusVariant(entryData)}>
                                     {getStatusLabel(t, entryData)}
                                 </Badge>
-                                {getManualEntryStatusActionTooltip(entryData, t) ? (
-                                    <p className="text-xs text-muted-foreground">
-                                        {getManualEntryStatusActionTooltip(entryData, t)}
-                                    </p>
-                                ) : null}
                             </div>
                         </div>
                     </div>
