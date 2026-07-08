@@ -744,6 +744,7 @@ const getLeaveList = async (req: Request, res: Response) => {
             $project: {
               _id: 1,
               leaveType: 1,
+              createdAt: 1,
               leaveDate: {
                 $map: {
                   input: "$leaveDate",
