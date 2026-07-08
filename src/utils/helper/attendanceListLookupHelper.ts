@@ -253,6 +253,8 @@ export const attendanceRecordsLookupPipeline: Record<string, unknown>[] = [
             rejectionActionType: 1,
             penaltyAmount: 1,
             rejectionReason: 1,
+            scheduledTime: 1,
+            actualTime: 1,
           },
         },
       ],

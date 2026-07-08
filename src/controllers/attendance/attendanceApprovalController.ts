@@ -178,6 +178,15 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
       { $limit: limit },
       ...buildApprovalActorUserLookupStages(),
       {
+        $lookup: {
+          from: "attendances",
+          localField: "attendanceId",
+          foreignField: "_id",
+          as: "attendance",
+        },
+      },
+      { $unwind: { path: "$attendance", preserveNullAndEmptyArrays: true } },
+      {
         $project: {
           attendanceId: 1,
           guardId: 1,
@@ -208,6 +217,10 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
           "guard.name": 1,
           "guard.email": 1,
           "guard.profileImage": 1,
+          "attendance.checkIn": 1,
+          "attendance.checkOut": 1,
+          "attendance.selfieVerifications": 1,
+          "attendance.checkOutSelfieVerifications": 1,
         },
       },
     ];
@@ -284,6 +297,15 @@ const getAttendanceApprovalDetail = async (req: Request, res: Response) => {
       { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
       ...buildApprovalActorUserLookupStages(),
       {
+        $lookup: {
+          from: "attendances",
+          localField: "attendanceId",
+          foreignField: "_id",
+          as: "attendance",
+        },
+      },
+      { $unwind: { path: "$attendance", preserveNullAndEmptyArrays: true } },
+      {
         $project: {
           _id: 1,
           attendanceId: 1,
@@ -315,6 +337,10 @@ const getAttendanceApprovalDetail = async (req: Request, res: Response) => {
           "guard.name": 1,
           "guard.email": 1,
           "guard.profileImage": 1,
+          "attendance.checkIn": 1,
+          "attendance.checkOut": 1,
+          "attendance.selfieVerifications": 1,
+          "attendance.checkOutSelfieVerifications": 1,
         },
       },
     ]);
@@ -369,7 +395,7 @@ const getAttendanceApprovalDetail = async (req: Request, res: Response) => {
     const [enrichedApproval] = approvalDoc
       ? await enrichApprovalRowsWithRepeatFlags(
           await enrichApprovalRowsWithScheduleTimes(
-            [{ ...approvalDoc.toObject(), guard: approval.guard }],
+            [{ ...approvalDoc.toObject(), guard: approval.guard, attendance: approval.attendance }],
             companyTz,
             approval.companyId ?? companyId
           ),
