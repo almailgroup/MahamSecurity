@@ -453,6 +453,7 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
                                     <p className="text-sm text-muted-foreground">
                                         {t("ticket.site_assign_supervisor_hint")}
                                     </p>
+
                                     {renderRoleSelect()}
                                 </>
                             )}
@@ -460,6 +461,7 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
                             {isGuardTicket && (
                                 <>
                                     <p className="text-sm text-muted-foreground">{t("ticket.guard_assign_hint")}</p>
+
                                     <div>
                                         <label className="block text-sm font-medium mb-2">
                                             {t("ticket.assign_type")}

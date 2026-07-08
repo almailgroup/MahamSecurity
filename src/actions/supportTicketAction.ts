@@ -17,6 +17,8 @@ export interface UserData {
     name: string;
     profileImage: string;
     userType: number;
+    isActive?: number;
+    isDeleted?: number;
 }
 
 export interface CreateTicketPayload {
