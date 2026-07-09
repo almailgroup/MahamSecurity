@@ -261,7 +261,7 @@ export const canUserReplyToComplain = async (
 ) => {
     const status = complainDoc.status ?? ComplainStatus.IN_PROGRESS;
 
-    if (status === ComplainStatus.RESOLVED) {
+    if (status === ComplainStatus.RESOLVED || status === ComplainStatus.CLOSED) {
         return false;
     }
 
@@ -299,7 +299,8 @@ export const canUserReassignComplain = async (
 export const canApproveComplain = (complainDoc: { reviewStatus?: number | null; status?: number | null }) =>
     (complainDoc.reviewStatus ?? ComplainReviewStatus.PENDING_REVIEW) ===
         ComplainReviewStatus.PENDING_REVIEW &&
-    (complainDoc.status ?? ComplainStatus.IN_PROGRESS) !== ComplainStatus.RESOLVED;
+    (complainDoc.status ?? ComplainStatus.IN_PROGRESS) !== ComplainStatus.RESOLVED &&
+    (complainDoc.status ?? ComplainStatus.IN_PROGRESS) !== ComplainStatus.CLOSED;
 
 export const canUserApproveComplain = async (
     viewer: { userType: number; roleId?: string | null },
@@ -312,7 +313,7 @@ export const canUserApproveComplain = async (
     companyId: string
 ) => {
     const status = complainDoc.status ?? ComplainStatus.IN_PROGRESS;
-    if (status === ComplainStatus.RESOLVED) return false;
+    if (status === ComplainStatus.RESOLVED || status === ComplainStatus.CLOSED) return false;
 
     const reviewStatus = complainDoc.reviewStatus ?? ComplainReviewStatus.PENDING_REVIEW;
 

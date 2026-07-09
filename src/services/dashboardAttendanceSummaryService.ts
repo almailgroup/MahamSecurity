@@ -213,7 +213,7 @@ const countPendingComplaints = async (
   const empty = { employee: 0, site: 0 };
   const baseMatch: Record<string, unknown> = {
     isDeleted: 0,
-    status: { $ne: ComplainStatus.RESOLVED },
+    status: { $nin: [ComplainStatus.RESOLVED, ComplainStatus.CLOSED] },
   };
 
   const countByComplainType = (complainType: ComplainType, extraMatch: Record<string, unknown>) =>

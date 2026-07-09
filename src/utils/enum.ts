@@ -90,7 +90,8 @@ export enum SupportTicketHistoryAction {
   ASSIGNED = "ASSIGNED",
   REASSIGNED = "REASSIGNED",
   ESCALATED = "ESCALATED",
-  RESOLVED = "RESOLVED"
+  RESOLVED = "RESOLVED",
+  CLOSED = "CLOSED",
 }
 
 export enum NotificationType {
@@ -215,6 +216,7 @@ export enum ComplainStatus {
   PENDING = 0,
   IN_PROGRESS = 1,
   RESOLVED = 2,
+  CLOSED = 3,
 }
 
 export enum ComplainReviewStatus {
@@ -242,6 +244,7 @@ export enum ComplainHistoryAction {
   REASSIGNED = "REASSIGNED",
   ESCALATED = "ESCALATED",
   CLOSED = "CLOSED",
+  GUARD_DEACTIVATED = "GUARD_DEACTIVATED",
   AUTO_ESCALATED_TO_COMPANY = "AUTO_ESCALATED_TO_COMPANY",
 }
 

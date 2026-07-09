@@ -15,6 +15,16 @@ import { HolidaySetting } from "../../models/holidaySettingModel";
 import { Instruction } from "../../models/instructionModel";
 import { ProfileUpdateRequest } from "../../models/profileUpdateRequestModel";
 import { cancelAndDeactivateTasksForUser } from "../../utils/helper/taskHelper";
+import { SupportTicket } from "../../models/supportTicketModel";
+import { complain } from "../../models/complainModel";
+import {
+  ComplainStatus,
+  ComplainHistoryAction,
+  SupportTicketStatus,
+  SupportTicketHistoryAction,
+} from "../enum";
+import { addComplainAuditLog } from "./complainHistoryHelper";
+import { addSupportTicketHistoryLog } from "./supportTicketHelper";
 import moment from "moment-timezone";
 
 export async function findUser(_id: string | Types.ObjectId) {
@@ -779,6 +789,8 @@ export function getShiftEndTimeForDay(
 }
 export async function checkGuardPendingRequests(guardId: string | mongoose.Types.ObjectId) {
   await cancelAndDeactivateTasksForUser(guardId, UserType.GUARD);
+
+  // Reject pending profile update requests
   await ProfileUpdateRequest.updateMany(
     {
       guardId: guardId,
@@ -792,4 +804,65 @@ export async function checkGuardPendingRequests(guardId: string | mongoose.Types
       },
     }
   );
+
+  // Close all open/pending support tickets belonging to this guard
+  const openTickets = await SupportTicket.find({
+    userId: new mongoose.Types.ObjectId(String(guardId)),
+    status: { $ne: SupportTicketStatus.CLOSE },
+    isDeleted: 0,
+  }).select("_id status").lean();
+
+  if (openTickets.length > 0) {
+    await SupportTicket.updateMany(
+      {
+        userId: new mongoose.Types.ObjectId(String(guardId)),
+        status: { $ne: SupportTicketStatus.CLOSE },
+        isDeleted: 0,
+      },
+      { $set: { status: SupportTicketStatus.CLOSE } }
+    );
+
+    for (const ticket of openTickets) {
+      await addSupportTicketHistoryLog({
+        ticketId: ticket._id,
+        actionBy: null,
+        fromStatus: ticket.status ?? SupportTicketStatus.OPEN,
+        toStatus: SupportTicketStatus.CLOSE,
+        action: SupportTicketHistoryAction.CLOSED,
+        notes: "Guard account deactivated or deleted",
+      });
+    }
+  }
+
+  // Close all open/pending complaints belonging to this guard
+  const openComplaints = await complain.find({
+    userId: new mongoose.Types.ObjectId(String(guardId)),
+    status: { $nin: [ComplainStatus.RESOLVED, ComplainStatus.CLOSED] },
+    isDeleted: 0,
+  }).select("_id status reviewStatus assignToRoleId assignToSiteId assignToUserIds").lean();
+
+  if (openComplaints.length > 0) {
+    await complain.updateMany(
+      {
+        userId: new mongoose.Types.ObjectId(String(guardId)),
+        status: { $nin: [ComplainStatus.RESOLVED, ComplainStatus.CLOSED] },
+        isDeleted: 0,
+      },
+      { $set: { status: ComplainStatus.CLOSED } }
+    );
+
+    for (const complainDoc of openComplaints) {
+      await addComplainAuditLog({
+        complainId: complainDoc._id,
+        actionBy: { user: null, userType: null },
+        assignToRoleId: (complainDoc as any).assignToRoleId ?? null,
+        assignToSiteId: (complainDoc as any).assignToSiteId ?? null,
+        assignToUserIds: (complainDoc as any).assignToUserIds ?? [],
+        fromStatus: complainDoc.status ?? ComplainStatus.PENDING,
+        toStatus: ComplainStatus.CLOSED,
+        action: ComplainHistoryAction.GUARD_DEACTIVATED,
+        assignmentNotes: "Guard account deactivated or deleted",
+      });
+    }
+  }
 }
