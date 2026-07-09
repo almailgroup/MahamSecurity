@@ -105,6 +105,13 @@ const preprocessEmptyToUndefined = (val: unknown) => {
   return val;
 };
 
+const preprocessEmptyMobile = (val: unknown) => {
+  const empty = preprocessEmptyToUndefined(val);
+  if (empty === undefined) return undefined;
+  if (!hasMobileSubscriberDigits(val)) return undefined;
+  return typeof val === "string" ? val.trim() : val;
+};
+
 const notesValidator = (req: Request) =>
   z.preprocess(
     preprocessEmptyToUndefined,
@@ -139,7 +146,7 @@ const civilIdExpiryDateValidator = (req: Request) =>
 const hasNonEmptyString = (value?: string | null): boolean =>
   Boolean(typeof value === "string" && value.trim());
 
-const hasMobileSubscriberDigits = (value?: string | null): boolean => {
+const hasMobileSubscriberDigits = (value: unknown): boolean => {
   if (value == null || String(value).trim() === "") return false;
   const subscriberDigits = String(value).trim().replace(/^\+\d+\s*/, "").replace(/\D/g, "");
   return subscriberDigits.length > 0;
@@ -234,7 +241,7 @@ const optionalEmailValidator = (req: Request) =>
 
 const optionalMobileValidator = (req: Request) =>
   z.preprocess(
-    preprocessEmptyToUndefined,
+    preprocessEmptyMobile,
     z
       .string()
       .min(8, req.t("validation.phone_min"))
@@ -634,8 +641,8 @@ const guardValidator = (req: Request) =>
       }
     }
 
-    if (data.mobile) {
-      const existingMobile = await mobileExistsForOtherUser(data.mobile);
+    if (hasMobileSubscriberDigits(data.mobile)) {
+      const existingMobile = await mobileExistsForOtherUser(data.mobile!);
       if (existingMobile) {
         ctx.addIssue({
           path: ["mobile"],
@@ -644,7 +651,7 @@ const guardValidator = (req: Request) =>
         });
       }
 
-      const phoneCheck = checkValidPhoneNumber(data.mobile);
+      const phoneCheck = checkValidPhoneNumber(data.mobile!);
       if (!phoneCheck) {
         ctx.addIssue({
           path: ["mobile"],
@@ -936,15 +943,15 @@ const guardupdateValidator = (req: Request) =>
           }
         }
       }
-      if (data.mobile && data.guardId) {
+      if (hasMobileSubscriberDigits(data.mobile) && data.guardId) {
         const normalizeMobile = (value: string) => value.replace(/\s+/g, "");
         const mobileUnchanged =
           !!currentUser?.mobile &&
-          normalizeMobile(currentUser.mobile) === normalizeMobile(data.mobile);
+          normalizeMobile(currentUser.mobile) === normalizeMobile(data.mobile!);
 
         if (!mobileUnchanged) {
           const existingMobile = await mobileExistsForOtherUser(
-            data.mobile,
+            data.mobile!,
             data.guardId
           );
           if (existingMobile) {
@@ -955,7 +962,7 @@ const guardupdateValidator = (req: Request) =>
           }
         }
 
-        const phoneCheck = checkValidPhoneNumber(data.mobile);
+        const phoneCheck = checkValidPhoneNumber(data.mobile!);
         if (!phoneCheck) {
           ctx.addIssue({
             path: ["mobile"],
