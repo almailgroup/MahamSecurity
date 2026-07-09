@@ -407,7 +407,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         validate: async (values) => {
             const schemaErrors = await createGuardFormValidator(updateGuardSchema, t)(values);
             // Merge persisted backend errors; schema errors take priority for the same field
-            return { ...backendErrorsRef.current, ...schemaErrors };
+            return normalizeGuardPairFieldErrors(
+                { ...backendErrorsRef.current, ...schemaErrors },
+                t
+            );
         },
         onSubmit: async (values) => {
             try {
@@ -590,17 +593,19 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         const baseHandler = createGuardFormSubmitHandler({
             validateForm,
             setErrors,
+            setFieldError,
             setFieldTouched,
             setSubmitAttempted,
             handleSubmit,
             formRef,
+            t,
         });
         return async (event?: React.FormEvent<HTMLFormElement>) => {
             // Clear persisted backend errors before each new submission attempt
             backendErrorsRef.current = {};
             await baseHandler(event);
         };
-    }, [validateForm, setErrors, setFieldTouched, handleSubmit]);
+    }, [validateForm, setErrors, setFieldError, setFieldTouched, handleSubmit, t]);
 
     const guardTextFieldHandlers = useMemo(
         () => ({

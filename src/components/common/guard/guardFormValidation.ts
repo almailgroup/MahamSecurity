@@ -152,6 +152,15 @@ export const coerceGuardFieldErrorMessage = (value: unknown): string => {
     if (typeof value === "string") {
         return value;
     }
+    if (Array.isArray(value)) {
+        for (const item of value) {
+            const message = coerceGuardFieldErrorMessage(item);
+            if (message) {
+                return message;
+            }
+        }
+        return "";
+    }
     if (value && typeof value === "object") {
         const record = value as Record<string, unknown>;
         if (typeof record.guardNumber === "string") {
@@ -302,12 +311,28 @@ export const handleGuardFormApiError = (options: {
         }
     }
 
+    const fallbackErrors: Record<string, string> = {};
     handleApiError({ error: payload }, (field, message) => {
         const normalizedMessage = coerceGuardFieldErrorMessage(message);
         if (normalizedMessage) {
-            options.setFieldError(field, normalizedMessage);
+            fallbackErrors[field] = normalizedMessage;
         }
     });
+
+    if (Object.keys(fallbackErrors).length > 0) {
+        const pairNormalizedErrors = normalizeGuardPairFieldErrors(fallbackErrors, options.t, {
+            includePassportInPair: options.includePassportInPair ?? true,
+        });
+
+        Object.entries(pairNormalizedErrors).forEach(([fieldKey, message]) => {
+            options.setFieldError(fieldKey, message);
+        });
+
+        options.setSubmitAttempted(true);
+        touchAllGuardFormErrorFields(pairNormalizedErrors, options.setFieldTouched);
+        options.setErrors?.(pairNormalizedErrors);
+        scrollToFirstGuardFormError(options.formRef.current, pairNormalizedErrors);
+    }
     return true;
 };
 
@@ -442,18 +467,29 @@ export const scrollToFirstGuardFormError = (
 export const createGuardFormSubmitHandler = (options: {
     validateForm: () => Promise<Record<string, unknown>>;
     setErrors: (errors: Record<string, string>) => void;
+    setFieldError: (field: string, message?: string) => void;
     setFieldTouched: (field: string, touched?: boolean, shouldValidate?: boolean) => void;
     setSubmitAttempted: (value: boolean) => void;
     handleSubmit: (event?: FormEvent<HTMLFormElement>) => void;
     formRef: RefObject<HTMLFormElement | null>;
+    t: (key: string) => string;
+    includePassportInPair?: boolean;
 }) => {
     return async (event?: FormEvent<HTMLFormElement>) => {
         event?.preventDefault();
-        const validationErrors = await options.validateForm();
+        const rawErrors = await options.validateForm();
+        const validationErrors = normalizeGuardPairFieldErrors(
+            rawErrors as Record<string, string>,
+            options.t,
+            { includePassportInPair: options.includePassportInPair ?? true }
+        );
 
         if (Object.keys(validationErrors).length > 0) {
             options.setSubmitAttempted(true);
-            options.setErrors(validationErrors as Record<string, string>);
+            options.setErrors(validationErrors);
+            Object.entries(validationErrors).forEach(([field, message]) => {
+                options.setFieldError(field, message);
+            });
             touchAllGuardFormErrorFields(validationErrors, options.setFieldTouched);
             scrollToFirstGuardFormError(options.formRef.current, validationErrors);
             return;

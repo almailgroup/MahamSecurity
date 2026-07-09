@@ -226,6 +226,13 @@
   "cms": {
     "description_required": "الوصف مطلوب."
   },
+  "guard_module": {
+    "email_or_mobile_required": "البريد الإلكتروني أو رقم الجوال مطلوب",
+    "civil_id_or_passport_required": "الهوية المدنية أو رقم جواز السفر مطلوب",
+    "email_required": "البريد الإلكتروني مطلوب",
+    "phone_required": "رقم الجوال مطلوب",
+    "passport_number_required": "رقم جواز السفر مطلوب"
+  },
   "common": {
     "created_at": "تاريخ الإنشاء",
     "optional": "اختياري",

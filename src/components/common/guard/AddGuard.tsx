@@ -365,7 +365,11 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                 includePassportInPair: false,
             })(values);
             // Merge persisted backend errors; schema errors take priority for the same field
-            return { ...backendErrorsRef.current, ...schemaErrors };
+            return normalizeGuardPairFieldErrors(
+                { ...backendErrorsRef.current, ...schemaErrors },
+                t,
+                { includePassportInPair: false }
+            );
         },
         onSubmit: async (values) => {
             try {
@@ -526,17 +530,20 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         const baseHandler = createGuardFormSubmitHandler({
             validateForm,
             setErrors,
+            setFieldError,
             setFieldTouched,
             setSubmitAttempted,
             handleSubmit,
             formRef,
+            t,
+            includePassportInPair: false,
         });
         return async (event?: React.FormEvent<HTMLFormElement>) => {
             // Clear persisted backend errors before each new submission attempt
             backendErrorsRef.current = {};
             await baseHandler(event);
         };
-    }, [validateForm, setErrors, setFieldTouched, handleSubmit]);
+    }, [validateForm, setErrors, setFieldError, setFieldTouched, handleSubmit, t]);
 
     const guardTextFieldHandlers = useMemo(
         () => ({

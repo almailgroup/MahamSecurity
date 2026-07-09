@@ -147,6 +147,37 @@ const isLegacyCivilOrPassportRequiredMessage = (message: string): boolean => {
     );
 };
 
+const collectTranslatedMessages = (translate: (key: string) => string, keys: string[]): string[] =>
+    keys
+        .map((key) => translate(key))
+        .filter(
+            (message): message is string =>
+                typeof message === "string" && message.length > 0 && !message.includes("guard_module.")
+        );
+
+const matchesLegacyContactError = (message: string, translate: (key: string) => string): boolean => {
+    if (!message || isEitherOrEmailMobileMessage(message)) {
+        return false;
+    }
+    const knownLegacy = collectTranslatedMessages(translate, [
+        "guard_module.email_required",
+        "guard_module.phone_required",
+        "guard_module.mobile_required",
+    ]);
+    return knownLegacy.includes(message) || isLegacyEmailOrMobileRequiredMessage(message);
+};
+
+const matchesLegacyIdentityError = (message: string, translate: (key: string) => string): boolean => {
+    if (!message || isEitherOrCivilPassportMessage(message)) {
+        return false;
+    }
+    const knownLegacy = collectTranslatedMessages(translate, [
+        "guard_module.passport_number_required",
+        "guard_module.passport_expiry_required",
+    ]);
+    return knownLegacy.includes(message) || isLegacyCivilOrPassportRequiredMessage(message);
+};
+
 /** Prefer either-or pair messages over legacy per-field required text (client + API errors). */
 export const normalizeGuardPairFieldErrors = (
     errors: Record<string, string>,
@@ -160,8 +191,8 @@ export const normalizeGuardPairFieldErrors = (
     const mobileMessage = next.mobile;
     if (
         (emailMessage && mobileMessage) ||
-        (emailMessage && isLegacyEmailOrMobileRequiredMessage(emailMessage)) ||
-        (mobileMessage && isLegacyEmailOrMobileRequiredMessage(mobileMessage))
+        (emailMessage && matchesLegacyContactError(emailMessage, t)) ||
+        (mobileMessage && matchesLegacyContactError(mobileMessage, t))
     ) {
         const message = t("guard_module.email_or_mobile_required");
         next.email = message;
@@ -172,13 +203,15 @@ export const normalizeGuardPairFieldErrors = (
     const passportMessage = next.passportNumber;
     if (
         (civilIdMessage && passportMessage) ||
-        (civilIdMessage && isLegacyCivilOrPassportRequiredMessage(civilIdMessage)) ||
-        (passportMessage && isLegacyCivilOrPassportRequiredMessage(passportMessage))
+        (civilIdMessage && matchesLegacyIdentityError(civilIdMessage, t)) ||
+        (passportMessage && matchesLegacyIdentityError(passportMessage, t))
     ) {
         const message = t("guard_module.civil_id_or_passport_required");
         next.civilId = message;
         if (includePassportInPair) {
             next.passportNumber = message;
+        } else {
+            delete next.passportNumber;
         }
     }
 

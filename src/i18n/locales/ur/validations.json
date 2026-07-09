@@ -226,6 +226,13 @@
   "cms": {
     "description_required": "تفصیل درکار ہے۔"
   },
+  "guard_module": {
+    "email_or_mobile_required": "ای میل یا موبائل نمبر درکار ہے۔",
+    "civil_id_or_passport_required": "سول آئی ڈی یا پاسپورٹ نمبر درکار ہے",
+    "email_required": "ای میل درکار ہے۔",
+    "phone_required": "موبائل نمبر درکار ہے۔",
+    "passport_number_required": "پاسپورٹ نمبر ضروری ہے"
+  },
   "common": {
     "created_at": "تخلیق کی تاریخ",
     "optional": "اختیاری",
