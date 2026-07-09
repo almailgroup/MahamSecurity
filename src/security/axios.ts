@@ -203,6 +203,7 @@ const ADMIN_API_URL = {
    getTaskDetail: path(BASE_URL, "/task/get-scheduled-task"),
    approveScheduledTask: path(BASE_URL, "/task/approve-scheduled-task"),
    updateGuardTask: path(BASE_URL, "/task/guard/update-task"),
+   updateTaskActiveStatus: path(BASE_URL, "/task/update-task-status"),
 
    // Role
    roleList: path(BASE_URL, "/role/list"),

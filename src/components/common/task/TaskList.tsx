@@ -4,7 +4,8 @@ import { Input } from "@/components/ui/input";
 import { Edit, Trash2, Plus, EyeIcon, FileText } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
-import { getTaskList, deleteTaskAPi } from "@/actions/taskAction";
+import { getTaskList, deleteTaskAPi, updateTaskActiveStatusApi } from "@/actions/taskAction";
+import { sitesList } from "@/actions/siteAction";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -50,7 +51,7 @@ type task = {
     hasStartedScheduledTasks?: boolean;
 };
 
-const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
+const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: string }) => {
     const [searchText, setSearchText] = useState("");
     const [taskModal, setTaskModal] = useState(false);
     const [editData, setEditData] = useState(null);
@@ -68,6 +69,7 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const [filterCreatedBy, setFilterCreatedBy] = useState<string>("");
     const [filterType, setFilterType] = useState<string>("");
     const [filterPendingApproval, setFilterPendingApproval] = useState<string>("");
+    const [filterSiteId, setFilterSiteId] = useState<string>("");
     const [startDate, setStartDate] = useState<Date | null>(null);
     const [endDate, setEndDate] = useState<Date | null>(null);
     const router = useRouter();
@@ -79,6 +81,17 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const searchParams = useSearchParams();
     const userType = searchParams?.get("userType") || "";
 
+    const { data: siteData } = useQuery(
+        ["sites-list-filter"],
+        async () => {
+            const response = await sitesList({ isActive: "1", isPermission: true });
+            return response.data || [];
+        },
+        {
+            enabled: adminData?.userType !== UserType.SITES,
+        }
+    );
+
     const {
         data: taskData,
         isFetching,
@@ -86,11 +99,11 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
         refetch,
     } = useQuery(
         useMemo(
-            () => ["task-list", searchText, currentPage, limit, statusFilter, userType, filterUserType, filterStatus, filterType, filterPendingApproval, startDate, endDate, filterCreatedBy],
-            [searchText, currentPage, limit, statusFilter, userType, filterUserType, filterStatus, filterType, filterPendingApproval, startDate, endDate, filterCreatedBy]
+            () => ["task-list", searchText, currentPage, limit, statusFilter, userType, filterUserType, filterStatus, filterType, filterPendingApproval, filterSiteId, startDate, endDate, filterCreatedBy],
+            [searchText, currentPage, limit, statusFilter, userType, filterUserType, filterStatus, filterType, filterPendingApproval, filterSiteId, startDate, endDate, filterCreatedBy]
         ),
         async () => {
-            const params = {
+            const params: any = {
                 search: searchText,
                 page: currentPage,
                 limit,
@@ -100,6 +113,7 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                 pendingApproval: filterPendingApproval || undefined,
                 status: filterStatus || undefined,
                 createdBy: filterCreatedBy || undefined,
+                siteId: filterSiteId || undefined,
                 startDate: startDate ? convertToEnglishNumerals(startDate.toString(), lng) : undefined,
                 endDate: endDate ? convertToEnglishNumerals(endDate.toString(), lng) : undefined,
             };
@@ -177,40 +191,41 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
         setImagePreviewModal(false);
     };
 
-    // const handleChangeStatus = async (data: any) => {
-    //     const confirmed = await Swal.fire({
-    //         title: "Are you sure?",
-    //         text: `Are you sure, you want to ${data.isActive == 1 ? "Inactive" : "Active"
-    //             } ${data.title} ?`,
-    //         icon: "warning",
-    //         showCancelButton: true,
-    //         confirmButtonColor: "#3085d6",
-    //         cancelButtonColor: "#d33",
-    //         confirmButtonText: "Yes",
-    //         cancelButtonText: "Cancel",
-    //         showLoaderOnConfirm: true,
-    //         preConfirm: async () => {
-    //             try {
-    //                 const response = await updateInstructionStatusApi(data._id);
-    //                 if (response.status == 2) {
-    //                     Swal.fire("Error", `${response.error.error}` || "Failed to update status", "error");
-    //                 } else {
-    //                     Swal.fire(
-    //                         "Success",
-    //                         `${data.title} ${data.isActive == 1 ? "inactive" : "active"
-    //                         } successfully`,
-    //                         "success"
-    //                     );
-    //                     refetch();
-    //                 }
-    //             } catch (error: any) {
-    //                 Swal.fire("Error", error.message || "Failed to delete guard", "error")
-    //                 return false
-    //             }
-    //         },
-    //         allowOutsideClick: () => !Swal.isLoading(),
-    //     });
-    // };
+    const handleChangeStatus = async (data: any) => {
+        const action = t("common.inactive");
+        const statusStr = t("common.inactive");
+        
+        const confirmed = await Swal.fire({
+            title: t("task.statusConfirmTitle"),
+            text: t("task.statusConfirmText", { action }),
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: t("common.yes"),
+            cancelButtonText: t("common.cancel"),
+            showLoaderOnConfirm: true,
+            preConfirm: async () => {
+                try {
+                    const response = await updateTaskActiveStatusApi({ taskId: data._id });
+                    if (response.status == 2) {
+                        Swal.fire(t("common.error"), `${response.error.error}` || "Failed to update status", "error");
+                    } else {
+                        Swal.fire(
+                            t("common.success"),
+                            t("task.statusSuccess", { status: statusStr }),
+                            "success"
+                        );
+                        refetch();
+                    }
+                } catch (error: any) {
+                    Swal.fire(t("common.error"), error.message || "Failed to update status", "error");
+                    return false;
+                }
+            },
+            allowOutsideClick: () => !Swal.isLoading(),
+        });
+    };
 
     const handleDelete = async (data: any) => {
         const confirmed = await Swal.fire({
@@ -340,10 +355,22 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
             header: t("common.status"),
             cell: ({ row }) => {
                 const status = row.original.status;
+                const isCreator = !row.original.createdBy?._id || row.original.createdBy._id === adminData?._id;
+                
                 return (
-                    <Badge variant={status === TaskActiveStatus.ACTIVE ? "lightSuccess" : "lightDanger"}>
-                        {status === TaskActiveStatus.ACTIVE ? t("common.actived") : t("common.inactived")}
-                    </Badge>
+                    <div>
+                        {isCreator && status === TaskActiveStatus.ACTIVE ? (
+                            <button onClick={() => handleChangeStatus(row.original)} className="btn btn-link p-0 m-0 border-0 bg-transparent">
+                                <Badge variant="lightSuccess" className="cursor-pointer">
+                                    {t("common.actived")}
+                                </Badge>
+                            </button>
+                        ) : (
+                            <Badge variant={status === TaskActiveStatus.ACTIVE ? "lightSuccess" : "lightDanger"}>
+                                {status === TaskActiveStatus.ACTIVE ? t("common.actived") : t("common.inactived")}
+                            </Badge>
+                        )}
+                    </div>
                 );
             },
         },
@@ -360,7 +387,7 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                         <TooltipProvider>
                             <Tooltip>
                                 <TooltipTrigger asChild>
-                                    <div className="cursor-help w-fit">{formattedDate}</div>
+                                    <div className="cursor-pointer w-fit">{formattedDate}</div>
                                 </TooltipTrigger>
                                 <TooltipContent>
                                     <p>{t("task.created_by") || "Created By"}: {createdBy}</p>
@@ -504,6 +531,30 @@ const TaskList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                         <SelectItem value="all">{t("common.all")}</SelectItem>
                                         <SelectItem value={String(UserType.SITES)}>{t("task.site_task")}</SelectItem>
                                         <SelectItem value={String(UserType.GUARD)}>{t("task.employee_task")}</SelectItem>
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                        )}
+
+                        {adminData?.userType !== UserType.SITES && (
+                            <Select
+                                value={filterSiteId}
+                                onValueChange={(value) => {
+                                    setFilterSiteId(value === "all" ? "" : value.trim());
+                                    setCurrentPage(1);
+                                }}
+                            >
+                                <SelectTrigger className="input-class text-muted w-[160px]">
+                                    <SelectValue placeholder={t("task.select_site")} />
+                                </SelectTrigger>
+                                <SelectContent showSearch={true} searchPlaceholder={t("task.select_site")}>
+                                    <SelectGroup>
+                                        <SelectItem value="all">{t("common.all")}</SelectItem>
+                                        {(siteData || []).map((site: any) => (
+                                            <SelectItem key={site._id} value={site._id}>
+                                                {site.name}
+                                            </SelectItem>
+                                        ))}
                                     </SelectGroup>
                                 </SelectContent>
                             </Select>

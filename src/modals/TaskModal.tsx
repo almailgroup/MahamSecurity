@@ -7,7 +7,7 @@ import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { toast } from "react-toastify";
-import { Loader, X } from "lucide-react";
+import { Loader, X, Eye } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
    Select,
@@ -297,7 +297,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
    const { data: siteData, isFetching: siteFetching } = useQuery(
       ["sites-list"],
       async () => {
-         const response = await sitesList({ isActive: "1" });
+         const response = await sitesList({ isActive: "1", isPermission: true });
          return response?.data;
       },
       {
@@ -693,14 +693,36 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                      <div className="flex flex-col px-6 py-5">
                         {/* Task Details Header */}
                         <div className="flex flex-col gap-3">
-                           <div className="flex flex-row items-center gap-3">
-                              <h2 className="text-xl font-bold text-foreground truncate">
-                                 {values.title || "Untitled Task"}
-                              </h2>
-                              <Badge variant="secondary" className="shrink-0 font-medium bg-gray-100 text-gray-700 hover:bg-gray-200 border-transparent">
-                                 {getTypeLabel()}
-                              </Badge>
+                           <h2 className="text-xl font-bold text-foreground text-wrap break-words">
+                              {values.title || "Untitled Task"}
+                           </h2>
+                        </div>
+
+                        {/* Task Description (Moved up) */}
+                        {values.description && (
+                           <div className="flex flex-col mt-4">
+                              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
+                                 {t("task.description")}
+                              </span>
+                              <p className="text-[14px] text-foreground leading-relaxed whitespace-pre-wrap inline">
+                                 {(!isDescExpanded && values.description.length > 150) ? values.description.substring(0, 150) + "... " : values.description + " "}
+                                 {values.description.length > 150 && (
+                                    <button
+                                       type="button"
+                                       onClick={() => setIsDescExpanded(!isDescExpanded)}
+                                       className="text-primary font-semibold hover:underline inline-flex"
+                                    >
+                                       {isDescExpanded ? (t("common.see_less") || "See less") : (t("common.see_more") || "See more")}
+                                    </button>
+                                 )}
+                              </p>
                            </div>
+                        )}
+
+                        <div className="flex flex-row flex-wrap items-center gap-2 mt-4">
+                           <Badge variant="secondary" className="shrink-0 font-medium bg-gray-100 text-gray-700 hover:bg-gray-200 border-transparent">
+                              {getTypeLabel()}
+                           </Badge>
                            <div className="flex flex-row items-center gap-2">
                               {/* Priority */}
                               {(() => {
@@ -732,26 +754,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                            </div>
                         </div>
 
-                        {/* Task Description (Moved up) */}
-                        {values.description && (
-                           <div className="flex flex-col mt-6">
-                              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
-                                 {t("task.description")}
-                              </span>
-                              <p className="text-[14px] text-foreground leading-relaxed whitespace-pre-wrap inline">
-                                 {(!isDescExpanded && values.description.length > 150) ? values.description.substring(0, 150) + "... " : values.description + " "}
-                                 {values.description.length > 150 && (
-                                    <button
-                                       type="button"
-                                       onClick={() => setIsDescExpanded(!isDescExpanded)}
-                                       className="text-primary font-semibold hover:underline inline-flex"
-                                    >
-                                       {isDescExpanded ? (t("common.see_less") || "See less") : (t("common.see_more") || "See more")}
-                                    </button>
-                                 )}
-                              </p>
-                           </div>
-                        )}
+
 
                         <hr className="my-5 border-border" />
 
@@ -857,33 +860,77 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
 
                         {/* Images Gallery */}
                         {values.taskDocument && values.taskDocument.length > 0 && (
-                           <div className="bg-card rounded-xl border border-border shadow-sm p-5 mt-6">
+                           <div className="mt-6">
                               <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-4">
                                  {t("task.task_documents") || "Task Documents"} ({values.taskDocument.length})
                               </span>
-                              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-                                 {values.taskDocument.map((file: any, idx: any) => (
-                                    <div
-                                       key={idx}
-                                       className="relative aspect-square border-2 border-border rounded-lg overflow-hidden transition-colors"
-                                    >
-                                       {isPDF(file) ? (
-                                          <IconPdf handleClick={() => window.open(file?.path || (file?.fileUrl ? `${BASE_URL}/${file.fileUrl}` : ""), "_blank")} />
-                                       ) : (
-                                          <Image
-                                             src={file?.path || (file?.fileUrl ? `${BASE_URL}/${file.fileUrl}` : "")}
-                                             alt={`Task image ${idx + 1}`}
-                                             className="object-cover hover:scale-105 cursor-pointer transition-transform duration-200"
-                                             fill
-                                             onClick={() =>
-                                                handleClickImage(
-                                                   file?.path || (file?.fileUrl ? `${BASE_URL}/${file.fileUrl}` : "") || "/assets/images/user-dummy.jpg"
-                                                )
-                                             }
-                                          />
-                                       )}
-                                    </div>
-                                 ))}
+                              <div className="flex flex-wrap gap-4">
+                                 {values.taskDocument.map((file: any, idx: any) => {
+                                    const fileUrl = file?.path || (file?.fileUrl ? `${BASE_URL}/${file.fileUrl}` : "");
+                                    const isPdfOrDoc = isPDF(file);
+
+                                    return (
+                                       <div key={idx} className="group relative cursor-pointer">
+                                          <div
+                                             className="relative w-32 h-32 bg-transparent rounded-xl border-2 border-border hover:border-indigo-500 transition-colors duration-300 shadow-sm hover:shadow-lg overflow-hidden flex items-center justify-center"
+                                             onClick={() => {
+                                                if (isPdfOrDoc) {
+                                                   window.open(fileUrl, "_blank");
+                                                } else {
+                                                   handleClickImage(fileUrl || "/assets/images/user-dummy.jpg");
+                                                }
+                                             }}
+                                          >
+                                             {!isPdfOrDoc ? (
+                                                <Image
+                                                   src={fileUrl}
+                                                   alt={`Task document ${idx + 1}`}
+                                                   width={200}
+                                                   height={200}
+                                                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                                   onError={(e) => {
+                                                      e.currentTarget.src =
+                                                         "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23f3f4f6'/%3E%3Ctext x='50' y='50' font-family='Arial' font-size='12' fill='%23666' text-anchor='middle' dy='0.3em'%3EImage%3C/text%3E%3C/svg%3E";
+                                                   }}
+                                                />
+                                             ) : (
+                                                <div className="flex flex-col items-center justify-center text-gray-500 px-2 text-center select-none w-full overflow-hidden">
+                                                   <div className="mb-1">
+                                                      <svg
+                                                         xmlns="http://www.w3.org/2000/svg"
+                                                         className="h-10 w-10 text-red-500"
+                                                         fill="none"
+                                                         viewBox="0 0 24 24"
+                                                         stroke="currentColor"
+                                                      >
+                                                         <path
+                                                            strokeLinecap="round"
+                                                            strokeLinejoin="round"
+                                                            strokeWidth={2}
+                                                            d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h9l7 7v9a2 2 0 01-2 2z"
+                                                         />
+                                                      </svg>
+                                                   </div>
+                                                   <span className="text-sm font-semibold">
+                                                      PDF Document
+                                                   </span>
+                                                   <span className="text-[10px] text-gray-400 truncate w-full px-1">
+                                                      {file.name || file.fileName || `Document ${idx + 1}`}
+                                                   </span>
+                                                </div>
+                                             )}
+
+                                             <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition duration-300 flex items-center justify-center">
+                                                <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                                   <div className="bg-white rounded-full p-2 shadow-lg">
+                                                      <Eye className="h-5 w-5 text-gray-600" />
+                                                   </div>
+                                                </div>
+                                             </div>
+                                          </div>
+                                       </div>
+                                    );
+                                 })}
                               </div>
                            </div>
                         )}
@@ -998,8 +1045,11 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                           <Select
                                              value={values.siteId || ""}
                                              onValueChange={(value) => {
-                                                setFieldTouched("siteId", true);
-                                                setFieldValue("siteId", value);
+                                                setValues({
+                                                   ...values,
+                                                   siteId: value,
+                                                });
+                                                setTimeout(() => setFieldTouched("siteId", true), 0);
                                              }}
                                              disabled={!!editData || siteFetching}
                                           >
@@ -1027,8 +1077,12 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                           <Select
                                              value={values.guardId || ""}
                                              onValueChange={(value) => {
-                                                setFieldTouched("guardId", true);
-                                                setFieldValue("guardId", value);
+                                                setValues({
+                                                   ...values,
+                                                   guardId: value,
+                                                   scheduleId: "",
+                                                });
+                                                setTimeout(() => setFieldTouched("guardId", true), 0);
                                              }}
                                              disabled={!!editData || guardFetching}
                                           >

@@ -290,7 +290,7 @@ const SelectItem = React.forwardRef<
          value={value}
          title={itemText.trim() || undefined}
          className={cn(
-            "relative flex w-full min-w-0 cursor-default select-none items-center overflow-hidden rounded-sm py-1.5 pl-3 pr-2 text-sm outline-none focus:outline-none focus-visible:outline-none focus:bg-primary/20 data-[highlighted]:bg-primary/20 data-[state=checked]:bg-primary/20 data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+            "relative flex w-full min-w-0 cursor-default select-none items-center overflow-hidden rounded-sm py-1.5 pl-3 pr-2 mb-1 last:mb-0 text-sm outline-none focus:outline-none focus-visible:outline-none focus:bg-primary/20 data-[highlighted]:bg-primary/20 data-[state=checked]:bg-primary/20 data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
             className,
             "rtl:flex-row-reverse"
          )}

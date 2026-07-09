@@ -257,7 +257,7 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
                 return (
                     <TooltipProvider>
                         <div className="flex items-center gap-2">
-                            <Tooltip>
+                            {/* <Tooltip>
                                 <TooltipTrigger asChild>
                                     <Button size="icon-sm" variant="lightSecondary" onClick={() => handleViewBaseData(row.original)}>
                                         <Info size={20} />
@@ -266,7 +266,7 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
                                 <TooltipContent>
                                     <p>{t("task.view_task_detail")}</p>
                                 </TooltipContent>
-                            </Tooltip>
+                            </Tooltip> */}
                             <Tooltip>
                                 <TooltipTrigger asChild>
                                     <Button size="icon-sm" variant="lightSecondary" onClick={() => handleViewData(row.original)}>
@@ -334,6 +334,7 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
                                     <SelectItem value={String(TaskStatus.PENDING)}>{t("task.pending")}</SelectItem>
                                     <SelectItem value={String(TaskStatus.IN_PROGRESS)}>{t("task.in_progress")}</SelectItem>
                                     <SelectItem value={String(TaskStatus.COMPLETED)}>{t("task.completed")}</SelectItem>
+                                    <SelectItem value={String(TaskStatus.CANCELED)}>{t("task_status.canceled")}</SelectItem>
                                 </SelectGroup>
                             </SelectContent>
                         </Select>
