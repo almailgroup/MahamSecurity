@@ -302,6 +302,7 @@
     "removed_from_new_policy_desc": "أنواع الإجازة هذه من السياسة الحالية غير مدرجة في السياسة الجديدة.",
     "not_in_new_policy": "غير موجود في السياسة الجديدة",
     "confirm_policy_change": "تأكيد تغيير السياسة",
+    "allocated_days_exceed_max": "لا يمكن أن تتجاوز الأيام المخصصة لـ {{leaveName}} الحد الأقصى المسموح به ({{maxDays}} يومًا).",
     "active_schedule_edit_blocked": "لا يمكن تعديل هذا الحارس لأنه لديه جدول نشط. يرجى الإلغاء أو انتظار انتهاء الجدول.",
     "search_site_here": "ابحث هنا",
     "search_employee": "البحث عن موظف...",
@@ -3015,8 +3016,8 @@
     "reviewed_by": "تمت المراجعة بواسطة",
     "reviewed_at": "تاريخ المراجعة",
     "current_status": "الحالة الحالية",
-    "select_guard": "اختر حارساً",
-    "select_guard_placeholder": "اختر حارساً...",
+    "select_guard": "اختر الموظف",
+    "select_guard_placeholder": "اختر الموظف...",
     "guard_required": "يرجى اختيار حارس،.",
     "amount_greater_than_zero": "يجب أن يكون مبلغ الغرامة أكبر من 0."
   }

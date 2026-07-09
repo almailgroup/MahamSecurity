@@ -302,6 +302,7 @@
     "removed_from_new_policy_desc": "These leave types from the current policy are not included in the new policy.",
     "not_in_new_policy": "Not in new policy",
     "confirm_policy_change": "Confirm Policy Change",
+    "allocated_days_exceed_max": "Allocated days for {{leaveName}} cannot exceed the maximum allowed ({{maxDays}} days).",
     "active_schedule_edit_blocked": "This guard cannot be edited as they have an active schedule. Please cancel or wait for the schedule to end.",
     "search_site_here": "Search here",
     "search_employee": "Search employee...",
@@ -3019,8 +3020,8 @@
     "reviewed_by": "Reviewed By",
     "reviewed_at": "Reviewed At",
     "current_status": "Current Status",
-    "select_guard": "Select Guard",
-    "select_guard_placeholder": "Select a guard...",
+    "select_guard": "Select Employee",
+    "select_guard_placeholder": "Select an employee...",
     "guard_required": "Please select a guard.",
     "amount_greater_than_zero": "Penalty amount must be greater than 0."
   }

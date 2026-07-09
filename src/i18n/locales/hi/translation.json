@@ -302,6 +302,7 @@
     "removed_from_new_policy_desc": "वर्तमान नीति के ये अवकाश प्रकार नई नीति में शामिल नहीं हैं।",
     "not_in_new_policy": "नई नीति में नहीं",
     "confirm_policy_change": "नीति परिवर्तन की पुष्टि करें",
+    "allocated_days_exceed_max": "{{leaveName}} के लिए आवंटित दिन अधिकतम स्वीकार्य ({{maxDays}} दिन) से अधिक नहीं हो सकते।",
     "active_schedule_edit_blocked": "इस कर्मचारी को संपादित नहीं किया जा सकता क्योंकि उनका एक सक्रिय शेड्यूल है। कृपया शेड्यूल रद्द करें या उसके समाप्त होने की प्रतीक्षा करें।",
     "search_site_here": "यहाँ खोजें",
     "search_employee": "कर्मचारी खोजें...",
@@ -3015,8 +3016,8 @@
     "reviewed_by": "समीक्षक",
     "reviewed_at": "समीक्षा तिथि",
     "current_status": "वर्तमान स्थिति",
-    "select_guard": "गार्ड चुनें",
-    "select_guard_placeholder": "गार्ड चुनें...",
+    "select_guard": "कर्मचारी चुनें",
+    "select_guard_placeholder": "कर्मचारी चुनें...",
     "guard_required": "कृपया एक गार्ड चुनें।",
     "amount_greater_than_zero": "जुर्माने की राशि 0 से अधिक होनी चाहिए।"
   }

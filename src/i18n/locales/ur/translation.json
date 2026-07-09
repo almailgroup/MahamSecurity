@@ -302,6 +302,7 @@
     "removed_from_new_policy_desc": "موجودہ پالیسی کی یہ چھٹی اقسام نئی پالیسی میں شامل نہیں ہیں۔",
     "not_in_new_policy": "نئی پالیسی میں نہیں",
     "confirm_policy_change": "پالیسی تبدیلی کی تصدیق",
+    "allocated_days_exceed_max": "{{leaveName}} کے مختص کردہ دن زیادہ سے زیادہ اجازت شدہ ({{maxDays}} دن) سے زیادہ نہیں ہو سکتے۔",
     "active_schedule_edit_blocked": "اس ملازم میں ترمیم نہیں کی جا سکتی کیونکہ ان کا ایک فعال شیڈول ہے۔ براہ کرم شیڈول منسوخ کریں یا اس کے ختم ہونے کا انتظار کریں۔",
     "search_site_here": "یہاں تلاش کریں",
     "search_employee": "ملازم تلاش کریں...",
@@ -3015,8 +3016,8 @@
     "reviewed_by": "جائزہ لیا گیا بذریعہ",
     "reviewed_at": "جائزہ کی تاریخ",
     "current_status": "موجودہ حیثیت",
-    "select_guard": "گارڈ منتخب کریں",
-    "select_guard_placeholder": "گارڈ منتخب کریں...",
+    "select_guard": "ملازم منتخب کریں",
+    "select_guard_placeholder": "ملازم منتخب کریں...",
     "guard_required": "براہ کرم ایک گارڈ منتخب کریں۔",
     "amount_greater_than_zero": "جرمانے کی رقم 0 سے زیادہ ہونی چاہیے۔"
   }
