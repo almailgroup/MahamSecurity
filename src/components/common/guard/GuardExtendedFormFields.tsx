@@ -30,7 +30,6 @@ type GuardExtendedFormFieldsProps = {
     errors?: Record<string, unknown>;
     getFieldProps: (name: string) => any;
     today: Date;
-    requiredPassport?: boolean;
     getFieldErrorClass?: (fieldName: string) => string;
 };
 
@@ -44,7 +43,6 @@ export const GuardExtendedFormFields = memo(function GuardExtendedFormFields({
     errors,
     getFieldProps,
     today,
-    requiredPassport = true,
     getFieldErrorClass,
 }: GuardExtendedFormFieldsProps)  {
     const fieldErrorClass = (fieldName: string) => getFieldErrorClass?.(fieldName) ?? "";
@@ -217,7 +215,6 @@ export const GuardExtendedFormFields = memo(function GuardExtendedFormFields({
                 <div data-guard-field="passportNumber">
                     <label htmlFor="passportNumber" className={labelClass}>
                         {t("guard_module.passport_number")}
-                        {requiredPassport && <span className="text-red-600">*</span>}
                     </label>
                     <Input
                         id="passportNumber"
@@ -248,7 +245,6 @@ export const GuardExtendedFormFields = memo(function GuardExtendedFormFields({
                 <div data-guard-field="passportExpiryDate" className={cn(fieldErrorClass("passportExpiryDate"))}>
                     <label htmlFor="passportExpiryDate" className={labelClass}>
                         {t("guard_module.passport_expiry")}
-                        {requiredPassport && <span className="text-red-600">*</span>}
                     </label>
                     <AdvanceDatePicker
                         date={passportExpiryDateValue}

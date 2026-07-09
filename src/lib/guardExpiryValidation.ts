@@ -10,10 +10,41 @@ export type GuardConditionalExpiryValues = {
     passportExpiryDate?: Date | string | null;
 };
 
+export type GuardConditionalPairValues = {
+    email?: string | null;
+    mobile?: string | null;
+    civilId?: string | null;
+    passportNumber?: string | null;
+};
+
+const hasNonEmptyString = (value: unknown): boolean =>
+    typeof value === "string" && value.trim().length > 0;
+
 const hasValidExpiryDate = (value: unknown): boolean => {
     if (value === undefined || value === null || value === "") return false;
     const parsed = value instanceof Date ? value : new Date(String(value));
     return !Number.isNaN(parsed.getTime());
+};
+
+export const getGuardConditionalPairErrors = (
+    values: GuardConditionalPairValues,
+    t: (key: string) => string
+): Record<string, string> => {
+    const errors: Record<string, string> = {};
+
+    if (!hasNonEmptyString(values.email) && !hasNonEmptyString(values.mobile)) {
+        const message = t("guard_module.email_or_mobile_required");
+        errors.email = message;
+        errors.mobile = message;
+    }
+
+    if (!hasNonEmptyString(values.civilId) && !hasNonEmptyString(values.passportNumber)) {
+        const message = t("guard_module.civil_id_or_passport_required");
+        errors.civilId = message;
+        errors.passportNumber = message;
+    }
+
+    return errors;
 };
 
 export const getGuardConditionalExpiryErrors = (
@@ -75,7 +106,10 @@ export const createGuardFormValidator = <T extends Record<string, unknown> = Rec
 ) => {
     return async (values: T) => {
         const conditionalErrors = {
-            ...getGuardConditionalExpiryErrors(values as GuardConditionalExpiryValues, t),
+            ...getGuardConditionalPairErrors(values as GuardConditionalPairValues, t),
+            ...getGuardConditionalExpiryErrors(values as GuardConditionalExpiryValues, t, {
+                checkPassport: true,
+            }),
             ...getGuardWeekOffDaysErrors(values as { weekOffDays?: number[] }, t),
         };
 

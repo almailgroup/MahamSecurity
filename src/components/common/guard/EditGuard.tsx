@@ -1281,7 +1281,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                         <div data-guard-field="email">
                                             <label htmlFor="email" className="block text-sm mb-1.5">
                                                 {t("guard_module.email")}
-                                                <span className="text-red-600">*</span>
                                             </label>
                                             <Input
                                                 id="email"
@@ -1332,7 +1331,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             <div data-guard-field="mobile">
                                                 <label htmlFor="number" className="block text-sm font-medium mb-1.5">
                                                     {t("guard_module.mobile")}
-                                                    <span className="text-red-600">*</span>
                                                 </label>
                                                     <PhoneInput
                                                         field={{

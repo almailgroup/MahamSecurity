@@ -2,7 +2,10 @@ import { z } from "zod";
 import { MAX_RADIUS_KM, MIN_RADIUS_KM } from "@/lib/siteRadius";
 import DOMPurify from "dompurify";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
-import { getGuardConditionalExpiryErrors } from "@/lib/guardExpiryValidation";
+import {
+   getGuardConditionalExpiryErrors,
+   getGuardConditionalPairErrors,
+} from "@/lib/guardExpiryValidation";
 import { getGuardPasswordValidationError } from "@/lib/guardPasswordValidation";
 import { PENALTY_AMOUNT_MAX } from "@/helpers/penaltyAmountInputHelper";
 import { UserType, TaskPriority, TaskType } from "@/actions/clientCommon";
@@ -372,25 +375,23 @@ export const addGuardValidationSchema = (t: any) =>
       ),
 
       email: z.preprocess(
-         (val) => (val === "" ? undefined : val),
+         preprocessEmptyValue,
          z
-            .string({
-               required_error: t("guard_module.email_required"),
-            })
+            .string()
             .trim()
             .max(100, { message: t("guard_module.email_max") })
             .email({ message: t("guard_module.email_invalid") })
+            .optional()
       ),
 
       mobile: z.preprocess(
          preprocessEmptyMobile,
          z
-            .string({
-               required_error: t("guard_module.phone_required"),
-            })
+            .string()
             .trim()
             .min(5, { message: t("guard_module.phone_min") })
             .max(20, { message: t("guard_module.phone_max") })
+            .optional()
       ),
 
       password: z.preprocess(
@@ -593,13 +594,14 @@ export const addGuardValidationSchema = (t: any) =>
       ),
 
       passportNumber: z.preprocess(
-         (val) => (val === "" ? undefined : val),
+         preprocessEmptyValue,
          z
-            .string({ required_error: t("guard_module.passport_number_required") })
+            .string()
             .trim()
             .min(5, { message: t("guard_module.passport_number_min") })
             .max(20, { message: t("guard_module.passport_number_max") })
             .regex(/^[A-Za-z0-9]+$/, { message: t("guard_module.passport_number_format") })
+            .optional()
       ),
 
       passportExpiryDate: z.preprocess(
@@ -609,12 +611,12 @@ export const addGuardValidationSchema = (t: any) =>
             const parsed = Date.parse(val as string);
             return isNaN(parsed) ? undefined : new Date(parsed);
          },
-         z.date({
-            required_error: t("guard_module.passport_expiry_required"),
-            invalid_type_error: t("guard_module.passport_expiry_invalid"),
-         }).refine((val) => val >= new Date(new Date().setHours(0, 0, 0, 0)), {
-            message: t("guard_module.passport_expiry_future"),
-         })
+         z
+            .date({ invalid_type_error: t("guard_module.passport_expiry_invalid") })
+            .refine((val) => val >= new Date(new Date().setHours(0, 0, 0, 0)), {
+               message: t("guard_module.passport_expiry_future"),
+            })
+            .optional()
       ),
 
       drivingLicence: z.preprocess(
@@ -787,7 +789,10 @@ export const addGuardValidationSchema = (t: any) =>
       // ).max(10, { message: t("guard_module.max_10_images") })
       //   .optional(),
    }).superRefine((data, ctx) => {
-      const conditionalErrors = getGuardConditionalExpiryErrors(data, t, { checkPassport: true });
+      const conditionalErrors = {
+         ...getGuardConditionalPairErrors(data, t),
+         ...getGuardConditionalExpiryErrors(data, t, { checkPassport: true }),
+      };
       for (const [field, message] of Object.entries(conditionalErrors)) {
          ctx.addIssue({
             code: z.ZodIssueCode.custom,
@@ -814,25 +819,23 @@ export const updateGuardValidationSchema = (t: any) =>
       ),
 
       email: z.preprocess(
-         (val) => (val === "" ? undefined : val),
+         preprocessEmptyValue,
          z
-            .string({
-               required_error: t("guard_module.email_required"),
-            })
+            .string()
             .trim()
             .max(100, { message: t("guard_module.email_max") })
             .email({ message: t("guard_module.email_invalid") })
+            .optional()
       ),
 
       mobile: z.preprocess(
          preprocessEmptyMobile,
          z
-            .string({
-               required_error: t("guard_module.phone_required"),
-            })
+            .string()
             .trim()
             .min(5, { message: t("guard_module.phone_min") })
             .max(20, { message: t("guard_module.phone_max") })
+            .optional()
       ),
 
       guardNumber: z.preprocess(
@@ -1032,13 +1035,14 @@ export const updateGuardValidationSchema = (t: any) =>
       ),
 
       passportNumber: z.preprocess(
-         (val) => (val === "" ? undefined : val),
+         preprocessEmptyValue,
          z
-            .string({ required_error: t("guard_module.passport_number_required") })
+            .string()
             .trim()
             .min(5, { message: t("guard_module.passport_number_min") })
             .max(20, { message: t("guard_module.passport_number_max") })
             .regex(/^[A-Za-z0-9]+$/, { message: t("guard_module.passport_number_format") })
+            .optional()
       ),
 
       passportExpiryDate: z.preprocess(
@@ -1048,12 +1052,12 @@ export const updateGuardValidationSchema = (t: any) =>
             const parsed = Date.parse(val as string);
             return isNaN(parsed) ? undefined : new Date(parsed);
          },
-         z.date({
-            required_error: t("guard_module.passport_expiry_required"),
-            invalid_type_error: t("guard_module.passport_expiry_invalid"),
-         }).refine((val) => val >= new Date(new Date().setHours(0, 0, 0, 0)), {
-            message: t("guard_module.passport_expiry_future"),
-         })
+         z
+            .date({ invalid_type_error: t("guard_module.passport_expiry_invalid") })
+            .refine((val) => val >= new Date(new Date().setHours(0, 0, 0, 0)), {
+               message: t("guard_module.passport_expiry_future"),
+            })
+            .optional()
       ),
 
       drivingLicence: z.preprocess(
@@ -1215,7 +1219,10 @@ export const updateGuardValidationSchema = (t: any) =>
 
       // guardDocument: z.array(z.any()).max(10, { message: t("guard_module.max_10_images") }),
    }).superRefine((data, ctx) => {
-      const conditionalErrors = getGuardConditionalExpiryErrors(data, t, { checkPassport: true });
+      const conditionalErrors = {
+         ...getGuardConditionalPairErrors(data, t),
+         ...getGuardConditionalExpiryErrors(data, t, { checkPassport: true }),
+      };
       for (const [field, message] of Object.entries(conditionalErrors)) {
          ctx.addIssue({
             code: z.ZodIssueCode.custom,
