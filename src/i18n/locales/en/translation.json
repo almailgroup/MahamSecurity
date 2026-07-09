@@ -853,6 +853,7 @@
     "Check-in_date_cannot_be_in_the_past": "Check-in date cannot be in the past.",
     "Check-in_must_be_before_or_equal_to_check-out": "Check-in must be before or equal to check-out.",
     "visitor_details": "Visitor details",
+    "not_authorized_to_scan": "You are not authorized to scan this visitor as you do not have an active schedule at this site.",
     "schedule_not_found": "Your schedule is currently unavailable, so you cannot add a new visitor.",
     "visitor_data_not_found": "Visitor data not found.",
     "visitor_id_invalid": "Visitor id invalid",
