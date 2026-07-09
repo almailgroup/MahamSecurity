@@ -28,6 +28,30 @@ export const omitPresentAddressFormFields = <T extends Record<string, unknown>>(
     return next;
 };
 
+/** Passport fields are optional on Add Employee; never send empty values to the API. */
+export const PASSPORT_FORM_FIELD_KEYS = ["passportNumber", "passportExpiryDate"] as const;
+
+export const omitPassportFormFields = <T extends Record<string, unknown>>(values: T) => {
+    const next = { ...values };
+    for (const key of PASSPORT_FORM_FIELD_KEYS) {
+        delete next[key];
+    }
+    return next;
+};
+
+export const stripEmptyPassportApiFields = <T extends { passportNumber?: string | null; passportExpiryDate?: string | Date | null }>(
+    payload: T
+): T => {
+    const next = { ...payload };
+    if (!next.passportNumber?.trim()) {
+        delete next.passportNumber;
+    }
+    if (next.passportExpiryDate == null || next.passportExpiryDate === "") {
+        delete next.passportExpiryDate;
+    }
+    return next;
+};
+
 export const presentAddressLine = (addr?: GuardPresentAddress | null): string => addr?.fullAddress?.trim() || "";
 
 export const buildPresentAddress = (

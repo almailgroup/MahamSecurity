@@ -2,6 +2,7 @@
 
 import { ADMIN_API_URL, AUTH_API_URL } from "@/security/axios";
 import type { YearWiseWeekoffPayload } from "@/lib/weekoffDates";
+import { stripEmptyPassportApiFields } from "@/lib/guardFormPayload";
 import { createAxiosPrivate } from "@/security/useAxios";
 import { cookies } from "next/headers";
 import { deleteCookies } from "./common";
@@ -690,7 +691,10 @@ export interface AddGuardPayload {
 
 export async function addGuardApi(payload: AddGuardPayload) {
     try {
-        const response = await createAxiosPrivate().post(ADMIN_API_URL.addGuard, payload);
+        const response = await createAxiosPrivate().post(
+            ADMIN_API_URL.addGuard,
+            stripEmptyPassportApiFields(payload)
+        );
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;
     } catch (error: any) {

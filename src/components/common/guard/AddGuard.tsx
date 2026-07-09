@@ -47,7 +47,9 @@ import {
     buildGuardExtendedApiFields,
     buildGuardPresentAddressPayload,
     emptyGuardExtendedFormValues,
+    omitPassportFormFields,
     omitPresentAddressFormFields,
+    stripEmptyPassportApiFields,
     parseGuardDate,
     GUARD_ATTENDANCE_SETTING_QUERY_OPTIONS,
     resolveAttendanceSettingRecord,
@@ -394,7 +396,9 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                     }
                 }
 
-                const { weekOffDays, ...rest } = omitPresentAddressFormFields(values as unknown as Record<string, unknown>) as { weekOffDays: number[] } & Record<string, unknown>;
+                const { weekOffDays, ...rest } = omitPassportFormFields(
+                    omitPresentAddressFormFields(values as unknown as Record<string, unknown>)
+                ) as { weekOffDays: number[] } & Record<string, unknown>;
                 // const weekoffDates = buildWeekoffPayload(
                 //     weekoffDateKeys as string[],
                 //     undefined,
@@ -413,7 +417,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                 const presentAddressPayload = buildGuardPresentAddressPayload(values);
 
-                const payload: AddGuardPayload = {
+                const payload = stripEmptyPassportApiFields({
                     ...(rest as unknown as AddGuardPayload),
                     ...buildGuardExtendedApiFields(
                         values as unknown as Parameters<typeof buildGuardExtendedApiFields>[0],
@@ -441,7 +445,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                     profileImage: uploadedProfileImageUrl,
                     weekOffDays: sanitizeWeekOffDays(weekOffDays as number[]),
                     // ...(weekoffDates.length > 0 ? { weekoffDates } : {}),
-                };
+                } satisfies AddGuardPayload);
 
                 await addGuard(payload);
             } catch {
