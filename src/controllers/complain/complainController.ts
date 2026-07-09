@@ -147,7 +147,13 @@ const buildComplainListMatch = async (req: Request) => {
     }
 
     if (siteId && mongoose.Types.ObjectId.isValid(siteId)) {
-        matchStage.userId = new mongoose.Types.ObjectId(siteId);
+        if (Number(complainTypeParam) === ComplainType.GUARD) {
+            matchStage.assignToSiteId = new mongoose.Types.ObjectId(siteId);
+        } else if (Number(complainTypeParam) === ComplainType.SITE) {
+            matchStage.userId = new mongoose.Types.ObjectId(siteId);
+        } else {
+            matchStage.userId = new mongoose.Types.ObjectId(siteId);
+        }
     }
 
     if (fromDate || toDate) {
