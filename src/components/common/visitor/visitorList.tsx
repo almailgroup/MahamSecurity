@@ -9,6 +9,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Swal from "sweetalert2";
 import type { ColumnDef } from "@tanstack/react-table";
+import { Badge } from "@/components/ui/badge";
 import { DataTable } from "../tables/DataTable";
 import {
     DATA_TABLE_TRUNCATABLE_CLASS,
@@ -173,6 +174,15 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
       header: t("general_module.id"),
       cell: ({ row }) => (
         <div>{formatTableRowIndex(row.index, limit, currentPage, lng)}</div>
+      ),
+    },
+    {
+      accessorKey: "visitorPassId",
+      header: "Pass ID",
+      cell: ({ row }) => (
+        <Badge variant="lightPrimary" className="font-mono text-xs">
+          {row.original.visitorPassId || "-"}
+        </Badge>
       ),
     },
     {

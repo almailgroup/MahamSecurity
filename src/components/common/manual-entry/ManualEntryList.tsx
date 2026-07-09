@@ -152,12 +152,28 @@ export default function ManualEntryList({
         setCurrentPage(1);
     };
 
+    const checkGuardStatus = (row: ManualEntryRequestPayload) => {
+        const guard = row.guard;
+        if (guard && (guard.isDeleted === 1 || guard.isActive === 2)) {
+            Swal.fire({
+                title: t("common.warning") || "Warning",
+                text: t("attendance.Employee_inactive_or_deleted") || "Cannot process request. The employee is currently inactive or deleted.",
+                icon: "warning",
+                confirmButtonText: t("common.ok") || "OK",
+            });
+            return false;
+        }
+        return true;
+    };
+
     const handleApprove = (row: ManualEntryRequestPayload) => {
+        if (!checkGuardStatus(row)) return;
         setApproveRow(row);
         setApproveModalOpen(true);
     };
 
     const handleReject = (row: ManualEntryRequestPayload) => {
+        if (!checkGuardStatus(row)) return;
         setRejectRow(row);
         setRejectModalOpen(true);
     };

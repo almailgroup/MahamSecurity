@@ -16,6 +16,8 @@ export interface User {
     name: string;
     email: string;
     userType?: number;
+    isDeleted?: number;
+    isActive?: number;
 }
 
 export interface LeaveActionByUser {

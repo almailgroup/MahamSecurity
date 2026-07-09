@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { FC, useState } from "react";
+import { FC, useState, useEffect } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { createZodValidator } from "@/lib/validation";
@@ -12,7 +12,7 @@ import { rejectPenaltyValidationSchema } from "@/validation/validations";
 interface Props {
     open: boolean;
     close: () => void;
-    onSubmit: (rejectReason: string) => void;
+    onSubmit: (rejectReason: string) => Promise<void>;
     t: (key: string) => string;
 }
 
@@ -30,8 +30,7 @@ const RejectPenaltyModal: FC<Props> = ({ open, close, onSubmit, t }) => {
         onSubmit: async (values) => {
             setBtnLoading(true);
             try {
-                onSubmit(values.rejectReason);
-                handleClose();
+                await onSubmit(values.rejectReason);
             } finally {
                 setBtnLoading(false);
             }
@@ -45,6 +44,12 @@ const RejectPenaltyModal: FC<Props> = ({ open, close, onSubmit, t }) => {
     };
 
     const { handleSubmit, resetForm, getFieldProps } = formik;
+
+    useEffect(() => {
+        if (!open) {
+            resetForm();
+        }
+    }, [open, resetForm]);
 
     useHeadlessDialogEscapeClose(open, handleClose);
 

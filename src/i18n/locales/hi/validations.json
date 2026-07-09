@@ -161,7 +161,8 @@
     "guardId_required": "गार्ड आवश्यक है",
     "checkInTime_required": "चेक-इन समय आवश्यक है",
     "checkOutTime_required": "चेक-आउट समय आवश्यक है",
-    "date_required": "तारीख आवश्यक है"
+    "date_required": "तारीख आवश्यक है",
+    "Employee_inactive_or_deleted": "अनुरोध संसाधित नहीं किया जा सकता। कर्मचारी वर्तमान में निष्क्रिय या हटाया गया है।"
   },
   "role": {
     "name": {

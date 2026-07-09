@@ -5,6 +5,7 @@ import { Check, EyeIcon, X } from "lucide-react";
 import { useMemo, useState, useEffect, useRef } from "react";
 import { useQuery } from "react-query";
 import Loading from "../loader";
+import Swal from "sweetalert2";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
@@ -39,6 +40,7 @@ import {
     getAttendanceCompanyActionTooltip,
 } from "@/helpers/attendanceApprovalStatusHelper";
 import ApprovalActorStatusBadge from "@/components/common/approval/ApprovalActorStatusBadge";
+import { useAppNavigation } from "@/hooks/useAppNavigation";
 const AttendanceApprovalList = ({
     t,
     lng,
@@ -67,6 +69,7 @@ const AttendanceApprovalList = ({
     const [startDate, setStartDate] = useState<Date | null>(null);
     const [endDate, setEndDate] = useState<Date | null>(null);
     const router = useRouter();
+    const { navigateTo } = useAppNavigation();
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
@@ -185,13 +188,28 @@ const AttendanceApprovalList = ({
         setCurrentPage(1);
     };
 
+    const checkGuardStatus = (data: AttendanceApprovalPayload) => {
+        const guard = data.guard;
+        if (guard && (guard.isDeleted === 1 || guard.isActive === 2)) {
+            Swal.fire({
+                title: t("common.warning") || "Warning",
+                text: t("attendance.Employee_inactive_or_deleted") || "Cannot process request. The employee is currently inactive or deleted.",
+                icon: "warning",
+                confirmButtonText: t("common.ok") || "OK",
+            });
+            return false;
+        }
+        return true;
+    };
+
     const handleRejectData = (data: AttendanceApprovalPayload) => {
+        if (!checkGuardStatus(data)) return;
         setEditData(data);
         setOpenModal(true);
     };
 
     const handleViewData = (data: AttendanceApprovalPayload) => {
-        router.push(`attendance-approval/details?id=${data?._id}`);
+        navigateTo(`attendance-approval/details?id=${data?._id}`);
     };
 
     const handleModalClose = () => {
@@ -206,6 +224,7 @@ const AttendanceApprovalList = ({
     };
 
     const handleApprove = (data: AttendanceApprovalPayload) => {
+        if (!checkGuardStatus(data)) return;
         setApproveData(data);
         setOpenApproveModal(true);
     };

@@ -15,6 +15,8 @@ export interface AttendanceApprovalGuard {
     name?: string;
     email?: string;
     profileImage?: string | null;
+    isDeleted?: number;
+    isActive?: number;
 }
 
 export interface ApprovalActionByUser {
@@ -114,6 +116,22 @@ export interface AttendanceApprovalPayload {
     shiftContext?: ShiftActionContextPayload | null;
     requestActionHistory?: ShiftActionHistoryItem[];
     shiftActionHistoryByRequest?: ShiftActionHistoryGroup[];
+    attendance?: {
+        checkIn?: string | null;
+        checkOut?: string | null;
+        selfieVerifications?: {
+            imageUrl?: string | null;
+            latitude?: number | null;
+            longitude?: number | null;
+            capturedAt?: string | null;
+        } | null;
+        checkOutSelfieVerifications?: {
+            imageUrl?: string | null;
+            latitude?: number | null;
+            longitude?: number | null;
+            capturedAt?: string | null;
+        } | null;
+    } | null;
 }
 
 export interface AttendanceApprovalListParams {

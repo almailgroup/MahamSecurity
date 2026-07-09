@@ -123,7 +123,22 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
         }
     );
 
+    const checkGuardStatus = (data: LeavePayload) => {
+        const guard = data.userId;
+        if (guard && (guard.isDeleted === 1 || guard.isActive === 2)) {
+            Swal.fire({
+                title: t("common.warning") || "Warning",
+                text: t("attendance.Employee_inactive_or_deleted") || "Cannot process request. The employee is currently inactive or deleted.",
+                icon: "warning",
+                confirmButtonText: t("common.ok") || "OK",
+            });
+            return false;
+        }
+        return true;
+    };
+
     const handleLeaveApprovedData = async (data: LeavePayload) => {
+        if (!checkGuardStatus(data)) return;
         const confirmed = await Swal.fire({
             title: t("leave.approveConfirmTitle"),
             text: t("leave.approveConfirmText"),
@@ -189,6 +204,7 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
     };
 
     const handleRejectData = (data: LeavePayload) => {
+        if (!checkGuardStatus(data)) return;
         setEditData(data);
         setOpenModal(true);
     };

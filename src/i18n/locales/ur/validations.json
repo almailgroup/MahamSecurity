@@ -161,7 +161,8 @@
     "guardId_required": "گارڈ ضروری ہے",
     "checkInTime_required": "چیک اِن وقت ضروری ہے",
     "checkOutTime_required": "چیک آؤٹ وقت ضروری ہے",
-    "date_required": "تاریخ ضروری ہے"
+    "date_required": "تاریخ ضروری ہے",
+    "Employee_inactive_or_deleted": "درخواست پر کارروائی نہیں کی جا سکتی। ملازم فی الحال غیر فعال یا حذف ہو چکا ہے।"
   },
   "role": {
     "name": {

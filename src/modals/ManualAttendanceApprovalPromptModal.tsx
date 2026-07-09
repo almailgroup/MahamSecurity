@@ -19,6 +19,7 @@ import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClo
 import AttendanceApprovalApproveModal from "@/modals/AttendanceApprovalApproveModal";
 import AttendanceApprovalRejectModal from "@/modals/AttendanceApprovalRejectModal";
 import { FC, useMemo, useState } from "react";
+import { formatAttendanceCheckInOutDateTime } from "@/helpers/timezoneHelper";
 
 export interface ManualAttendanceApprovalRequestSummary {
     _id: string;
@@ -31,6 +32,8 @@ export interface ManualAttendanceApprovalRequestSummary {
     minutesDeviation?: number;
     graceMinutes?: number;
     isManualEntry?: boolean;
+    scheduledTime?: string;
+    actualTime?: string;
 }
 
 interface Props {
@@ -174,6 +177,22 @@ const ManualAttendanceApprovalPromptModal: FC<Props> = ({
                                                     </Badge>
                                                 )}
                                             </div>
+                                            {(request.scheduledTime || request.actualTime) && (
+                                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                                                    {request.scheduledTime && (
+                                                        <div>
+                                                            <span className="font-semibold text-foreground">{t("attendance.approval_scheduled_time")}:</span>{" "}
+                                                            {formatAttendanceCheckInOutDateTime(request.scheduledTime, companyTimezone)}
+                                                        </div>
+                                                    )}
+                                                    {request.actualTime && (
+                                                        <div>
+                                                            <span className="font-semibold text-foreground">{t("attendance.approval_actual_time")}:</span>{" "}
+                                                            {formatAttendanceCheckInOutDateTime(request.actualTime, companyTimezone)}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            )}
                                             {actionableRequests.length === 0 && (
                                                 <p className="text-sm text-muted-foreground">
                                                     {t("attendance.manual_approval_prompt_waiting")}

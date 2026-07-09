@@ -289,6 +289,14 @@ const PenaltyList = ({ t, lng }: Props) => {
                 cell: ({ row }) => getStatusBadge(row.original),
             },
             {
+                accessorKey: "date",
+                header: t("penalty.date") || "Date",
+                cell: ({ row }) => {
+                    const dateValue = row.original.date || row.original.createdAt;
+                    return formatDateInTimezone(dateValue, companyTimezone, "DD-MM-YYYY");
+                },
+            },
+            {
                 accessorKey: "createdAt",
                 header: t("penalty.created_date") || "Created Date",
                 cell: ({ getValue }) => {
@@ -413,7 +421,7 @@ const PenaltyList = ({ t, lng }: Props) => {
                         headerDatePicker={
                             <DatePickerRange
                                 className="!px-0 w-full"
-                                noMaxDate={true}
+                                noMaxDate={false}
                                 startDate={startDate}
                                 endDate={endDate}
                                 setStartDate={(d) => { setStartDate(d); setCurrentPage(1); }}

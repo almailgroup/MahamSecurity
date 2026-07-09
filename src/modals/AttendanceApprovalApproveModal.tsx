@@ -7,13 +7,17 @@ import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClo
 import {
     approveAttendanceApproval,
     AttendanceApprovalPayload,
+    getAttendanceApprovalDetail,
 } from "@/actions/attendanceApprovalAction";
 import { loadApprovalShiftContext } from "@/helpers/attendanceApprovalActionUiHelper";
 import { handleApiError } from "@/lib/validation";
-import { Loader } from "lucide-react";
+import { Loader, Image as ImageIcon } from "lucide-react";
 import { FC, useState } from "react";
 import { useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
+import SelfiePreviewModal from "@/components/common/attendance/SelfiePreviewModal";
+import { getAttendanceApprovalTypeLabel } from "@/helpers/attendanceApprovalTypeHelper";
+import { formatAttendanceCheckInOutDateTime } from "@/helpers/timezoneHelper";
 
 interface Props {
     open: boolean;
@@ -37,6 +41,7 @@ const AttendanceApprovalApproveModal: FC<Props> = ({
 }) => {
     const queryClient = useQueryClient();
     const [btnLoading, setBtnLoading] = useState(false);
+    const [selfieModalImage, setSelfieModalImage] = useState("");
 
     const { data: shiftContext, isLoading: isShiftContextLoading } = useQuery(
         ["approval-shift-context-approve", editData?._id],
@@ -46,6 +51,18 @@ const AttendanceApprovalApproveModal: FC<Props> = ({
         },
         { enabled: open && !!editData?._id, refetchOnWindowFocus: false, staleTime: 30_000 }
     );
+
+    const { data: fullApprovalDetail, isLoading: isDetailLoading } = useQuery(
+        ["attendance-approval-detail-modal-approve", editData?._id],
+        async () => {
+            if (!editData?._id) return null;
+            const res = await getAttendanceApprovalDetail(editData._id);
+            return res.data as AttendanceApprovalPayload;
+        },
+        { enabled: open && !!editData?._id, refetchOnWindowFocus: false, staleTime: 30_000 }
+    );
+
+    const resolvedEditData = fullApprovalDetail || editData;
 
     const handleClose = () => {
         close();
@@ -73,6 +90,18 @@ const AttendanceApprovalApproveModal: FC<Props> = ({
         } finally {
             setBtnLoading(false);
         }
+    };
+
+    const getSelfieUrl = (data: AttendanceApprovalPayload | null) => {
+        if (!data) return "";
+        const selfie = data.type === 1
+            ? data.attendance?.selfieVerifications?.imageUrl
+            : data.attendance?.checkOutSelfieVerifications?.imageUrl;
+        if (!selfie) return "";
+        if (/^https?:\/\//i.test(selfie)) return selfie;
+        const baseUrl = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL || "";
+        if (!baseUrl) return selfie;
+        return `${baseUrl.replace(/\/$/, "")}/${selfie.replace(/^\//, "")}`;
     };
 
     const dialogTitle = t("attendance.approval_confirm_title");
@@ -105,8 +134,77 @@ const AttendanceApprovalApproveModal: FC<Props> = ({
                             defaultOpen={false}
                         />
 
+                        {isDetailLoading && !editData?.guard?.name ? (
+                            <div className="rounded-xl border border-border bg-card p-8 flex flex-col items-center justify-center space-y-2">
+                                <Loader className="animate-spin text-muted-foreground" size={24} />
+                                <p className="text-xs text-muted-foreground">{t("common.loading") || "Loading details..."}</p>
+                            </div>
+                        ) : resolvedEditData ? (
+                            <div className="rounded-xl border border-border bg-card p-4 space-y-4">
+                                <div className="flex items-center justify-between border-b pb-2">
+                                    <span className="text-sm font-semibold text-foreground">
+                                        {t("attendance.approval_details_tab_request")}
+                                    </span>
+                                    <span className="text-xs bg-primary/10 text-primary px-2.5 py-1 rounded-full font-semibold">
+                                        {getAttendanceApprovalTypeLabel(t, resolvedEditData.type)}
+                                    </span>
+                                </div>
+                                <div className="flex flex-col sm:flex-row gap-4">
+                                    <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                                        {resolvedEditData.guard?.name && (
+                                            <div className="rounded-lg bg-muted/20 px-3 py-2 space-y-1">
+                                                <p className="text-xs font-medium text-muted-foreground">{t("attendance.guard_name")}</p>
+                                                <p className="font-semibold text-foreground">{resolvedEditData.guard.name}</p>
+                                            </div>
+                                        )}
+                                        <div className="rounded-lg bg-muted/20 px-3 py-2 space-y-1">
+                                            <p className="text-xs font-medium text-muted-foreground">{t("attendance.approval_shift_name")}</p>
+                                            <p className="font-semibold text-foreground">
+                                                {shiftContext?.shiftName || resolvedEditData.shiftContext?.shiftName || "-"}
+                                            </p>
+                                        </div>
+                                        <div className="rounded-lg bg-muted/20 px-3 py-2 space-y-1">
+                                            <p className="text-xs font-medium text-muted-foreground">{t("attendance.approval_scheduled_time")}</p>
+                                            <p className="font-semibold text-foreground">
+                                                {resolvedEditData.scheduledTime ? formatAttendanceCheckInOutDateTime(resolvedEditData.scheduledTime, companyTimezone) : "-"}
+                                            </p>
+                                        </div>
+                                        <div className="rounded-lg bg-muted/20 px-3 py-2 space-y-1">
+                                            <p className="text-xs font-medium text-muted-foreground">{t("attendance.approval_actual_time")}</p>
+                                            <div className="flex items-center justify-between gap-2">
+                                                <p className="font-semibold text-foreground">
+                                                    {resolvedEditData.actualTime ? formatAttendanceCheckInOutDateTime(resolvedEditData.actualTime, companyTimezone) : "-"}
+                                                </p>
+                                                {getSelfieUrl(resolvedEditData) && (
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        variant="lightWarning"
+                                                        className="size-7 px-1.5 flex items-center justify-center rounded border border-warning/30 shrink-0"
+                                                        title={t("attendance.selfie_verification") || "Selfie Verification"}
+                                                        onClick={() => setSelfieModalImage(getSelfieUrl(resolvedEditData))}
+                                                    >
+                                                        <ImageIcon size={14} />
+                                                    </Button>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        ) : null}
+
                         <p className="text-sm text-muted-foreground break-words">{dialogText}</p>
                     </div>
+
+                    {selfieModalImage && (
+                        <SelfiePreviewModal
+                            imageUrl={selfieModalImage}
+                            imageAlt={editData?.guard?.name || "Selfie"}
+                            closeLabel={t("common.close")}
+                            onClose={() => setSelfieModalImage("")}
+                        />
+                    )}
 
                     <div className="shrink-0 border-t border-border px-4 py-4 sm:px-6">
                         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

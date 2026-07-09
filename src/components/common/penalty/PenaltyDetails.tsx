@@ -81,6 +81,7 @@ const PenaltyDetails = ({ t, lng }: Props) => {
                     toast.success(data?.message || t("penalty.success_reviewed"));
                     queryClient.invalidateQueries(["penaltiesList"]);
                     queryClient.invalidateQueries(["penaltyDetails", penaltyId]);
+                    setIsRejectModalOpen(false);
                     router.push(`/${lng}/${webUser}/penalties/list`);
                 }
                 setSubmitLoading(false);
@@ -112,11 +113,15 @@ const PenaltyDetails = ({ t, lng }: Props) => {
         setSubmitLoading(true);
         const finalAmount = companyPenaltyAmount === "" ? null : Number(companyPenaltyAmount);
         try {
-            await reviewPenalty({
+            const res = await reviewPenalty({
                 status: PenaltyStatus.REJECTED,
                 companyPenaltyAmount: finalAmount,
                 rejectReason: reason,
             });
+            if (res?.status === 2) {
+                return;
+            }
+            setIsRejectModalOpen(false);
         } catch {
             setSubmitLoading(false);
         }
@@ -218,10 +223,16 @@ const PenaltyDetails = ({ t, lng }: Props) => {
                         <div className="flex items-center justify-between border-b border-border pb-4">
                             <div>
                                 <h2 className="text-xl font-bold text-foreground">{t("penalty.details")}</h2>
-                                <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
-                                    <Calendar size={14} />
-                                    {t("penalty.created_date")}: {formatDateInTimezone(penalty.createdAt, companyTimezone, "DD-MM-YYYY HH:mm")}
-                                </p>
+                                <div className="flex flex-col gap-1 mt-1">
+                                    <p className="text-sm text-muted-foreground flex items-center gap-1">
+                                        <Calendar size={14} />
+                                        {t("penalty.date") || "Date"}: {formatDateInTimezone(penalty.date || penalty.createdAt, companyTimezone, "DD-MM-YYYY")}
+                                    </p>
+                                    <p className="text-sm text-muted-foreground flex items-center gap-1">
+                                        <Calendar size={14} />
+                                        {t("penalty.created_date")}: {formatDateInTimezone(penalty.createdAt, companyTimezone, "DD-MM-YYYY HH:mm")}
+                                    </p>
+                                </div>
                             </div>
                             <div>{getStatusBadge(penalty.status)}</div>
                         </div>
