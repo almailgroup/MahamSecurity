@@ -39,6 +39,23 @@ import {
     getLeaveDurationSummary,
 } from "@/helpers/leaveDurationHelper";
 
+const SITE_FILTER_FETCH_LIMIT = 5000;
+
+const resolveLeaveRowSiteId = (row: LeavePayload): string => {
+    const raw = row.siteId;
+    if (!raw) return "";
+    if (typeof raw === "object" && raw._id) return String(raw._id);
+    return String(raw);
+};
+
+const filterLeavesBySite = (rows: LeavePayload[], siteId: string) =>
+    rows.filter((row) => resolveLeaveRowSiteId(row) === siteId);
+
+const paginateLeaveRows = (rows: LeavePayload[], page: number, pageLimit: number) => {
+    const start = (page - 1) * pageLimit;
+    return rows.slice(start, start + pageLimit);
+};
+
 const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const searchParams = useSearchParams();
     const [searchText, setSearchText] = useState("");
@@ -139,17 +156,16 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                 filterOption,
                 siteFilterOption,
                 companyFilterOption,
+                startDate,
                 endDate,
                 filterLeave,
                 siteFilterId,
             ],
-            [currentPage, limit, searchText, filterOption, siteFilterOption, companyFilterOption, endDate, filterLeave, siteFilterId]
+            [currentPage, limit, searchText, filterOption, siteFilterOption, companyFilterOption, startDate, endDate, filterLeave, siteFilterId]
         ),
         async () => {
-            const response = await leaveList({
+            const listParams = {
                 search: searchText,
-                page: currentPage,
-                limit: limit,
                 siteStatus: resolveSiteStatusFilter(),
                 companyStatus: resolveCompanyStatusFilter(),
                 startDate: startDate ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD") : undefined,
@@ -157,15 +173,62 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                 leaveType: filterLeave,
                 isPermission: true,
                 isAll: true,
-                siteId: siteFilterId || undefined,
+            };
+
+            if (!siteFilterId) {
+                const response = await leaveList({
+                    ...listParams,
+                    page: currentPage,
+                    limit,
+                });
+
+                if (response?.status == 2) {
+                    handleApiError(response);
+                    return [];
+                }
+
+                return response;
+            }
+
+            const response = await leaveList({
+                ...listParams,
+                page: currentPage,
+                limit,
+                siteId: siteFilterId,
             });
 
             if (response?.status == 2) {
                 handleApiError(response);
-                return []; // Return empty array on error
+                return [];
             }
 
-            return response; // Return the full response
+            const serverTotal = response?.meta?.total ?? 0;
+            const serverRows = response?.data ?? [];
+            if (serverTotal > 0 || serverRows.length > 0) {
+                return response;
+            }
+
+            const fallbackResponse = await leaveList({
+                ...listParams,
+                page: 1,
+                limit: SITE_FILTER_FETCH_LIMIT,
+            });
+
+            if (fallbackResponse?.status == 2) {
+                handleApiError(fallbackResponse);
+                return [];
+            }
+
+            const filteredRows = filterLeavesBySite(fallbackResponse?.data ?? [], siteFilterId);
+
+            return {
+                ...fallbackResponse,
+                data: paginateLeaveRows(filteredRows, currentPage, limit),
+                meta: {
+                    ...fallbackResponse?.meta,
+                    total: filteredRows.length,
+                },
+            };
         },
         {
             enabled: adminData?.userType !== UserType.SITES,
@@ -666,7 +729,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                                 {adminData?.userType !== UserType.SITES &&
                                     (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")) && (
                                         <Select
-                                            value={siteFilterId}
+                                            value={siteFilterId || "all"}
                                             onValueChange={(value: string) => {
                                                 setSiteFilterId(value === "all" ? "" : value);
                                                 setCurrentPage(1);

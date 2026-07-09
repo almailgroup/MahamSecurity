@@ -64,6 +64,8 @@ export interface LeavePayload {
     updatedAt?: string;
     leaveDate: LeaveDate[];
     documents?: string[];
+    siteId?: string | { _id?: string };
+    siteName?: string;
 }
 
 export interface leaveListPayload {
