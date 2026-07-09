@@ -7,8 +7,9 @@ import { Input } from "@/components/ui/input";
 import { type FC, useState, useMemo, useEffect, useRef } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useQuery, useQueryClient } from "react-query";
-import { X } from "lucide-react";
+import { X, Eye, FileText } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import ImagePreviewModal from "@/components/common/ImagePreviewModal";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import {
    Select,
@@ -25,6 +26,7 @@ import { taskAddValidationSchema } from "@/validation/validations";
 import "react-quill/dist/quill.snow.css";
 import { getGuardList } from "@/actions/authAction";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
+import moment from "moment";
 import Image from "next/image";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone, getTimezoneCurrentDate } from "@/helpers/timezoneHelper";
@@ -52,6 +54,8 @@ interface TaskData {
    description?: string;
    scheduledTaskDocuments?: any;
    removeTaskDocument?: any;
+   taskDocument?: any;
+   taskDocuments?: any;
    task?: any;
    status?: number;
    isApproved?: number;
@@ -59,6 +63,8 @@ interface TaskData {
    updatedAt?: string;
    createdAt?: string;
    userType?: number;
+   createdBy?: any;
+   createdByName?: string;
 }
 
 interface Props {
@@ -369,26 +375,30 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                         <div className="space-y-6 px-6 py-4">
                            {/* Priority removed from here, now in header */}
 
-                           {/* Guard and Type */}
-                           <div className="grid grid-cols-2 gap-6">
-                              <div>
+                           {/* Title */}
+                           {editData?.task?.title && (
+                              <div className="mb-4">
                                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
-                                    {editData?.userType === UserType.SITES ? t("task.site") : t("task.guard")}
+                                    {t("task.title")}
                                  </span>
                                  <span className="text-base font-medium text-foreground break-all">
-                                    {editData?.guard?.name || guardData?.find((guard: any) => guard._id === values.guardId)?.name ||
-                                       t("general_module.not_assigned")}
+                                    {editData?.task?.title}
                                  </span>
                               </div>
-                              <div>
+                           )}
+
+                           {/* Description */}
+                           {values.description && (
+                              <div className="mb-4">
                                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
-                                    {t("task.type")}
+                                    {t("task.description")}
                                  </span>
-                                 <span className="text-base font-medium text-foreground break-all">
-                                    {values.type?.toString() === String(TaskType.DAILY) ? t("task.daily") : values.type?.toString() === String(TaskType.WEEKLY) ? t("task.weekly") : t("task.one_time")}
-                                 </span>
+                                 <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap break-words">
+                                    {values.description}
+                                 </p>
                               </div>
-                           </div>
+                           )}
+
                            {/* Start Date and End Date */}
                            <div className="grid grid-cols-2 gap-4">
                               <div>
@@ -405,6 +415,26 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                  </span>
                                  <span className="text-base font-medium text-foreground break-all">
                                     {values.endDate || "-"}
+                                 </span>
+                              </div>
+                           </div>
+
+                           {/* Type and Created By */}
+                           <div className="grid grid-cols-2 gap-4">
+                              <div>
+                                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
+                                    {t("task.type")}
+                                 </span>
+                                 <Badge variant="outlineSecondary" className="mt-1 font-medium text-sm">
+                                    {values.type?.toString() === String(TaskType.DAILY) ? t("task.daily") : values.type?.toString() === String(TaskType.WEEKLY) ? t("task.weekly") : t("task.one_time")}
+                                 </Badge>
+                              </div>
+                              <div>
+                                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
+                                    {t("task.created_by") || "Created By"}
+                                 </span>
+                                 <span className="text-base font-medium text-foreground break-all">
+                                    {editData?.task?.createdBy?.name || editData?.task?.createdByName || editData?.createdBy?.name || "-"}
                                  </span>
                               </div>
                            </div>
@@ -442,17 +472,135 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                  </span>
                               </div>
                            </div>
-                           {/* Description */}
-                           {values.description && (
+
+
+                           {/* Task Documents */}
+                           {(() => {
+                              const taskDocs = editData?.task?.taskDocument || editData?.taskDocuments || editData?.taskDocument || [];
+                              return taskDocs && taskDocs.length > 0 && (
                               <div>
                                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
-                                    {t("task.description")}
+                                    {t("task.task_documents")}
                                  </span>
-                                 <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap break-words">
-                                    {values.description}
-                                 </p>
+                                 <div className="flex flex-wrap gap-4 mt-1">
+                                    {taskDocs.map((doc: any, idx: number) => {
+                                       let docPath = doc.path || doc.url || doc.fileUrl || doc;
+                                       if (typeof docPath === 'string' && !docPath.startsWith("http") && !docPath.startsWith("blob:") && !docPath.startsWith("data:")) {
+                                          docPath = `${BASE_URL}/${docPath}`;
+                                       }
+                                       const isImage = typeof docPath === 'string' && !!docPath.match(/\.(jpeg|jpg|gif|png|webp|svg|jfif)$/i) || (doc.type || doc.fileType)?.startsWith("image/");
+                                       
+                                       if (isImage) {
+                                          return (
+                                             <div key={idx} className="group relative cursor-pointer">
+                                                <div
+                                                   className="relative w-32 h-32 bg-transparent rounded-xl border-2 border-border hover:border-indigo-500 transition-colors duration-300 shadow-sm hover:shadow-lg overflow-hidden flex items-center justify-center"
+                                                   onClick={() => handleClickImage(docPath)}
+                                                >
+                                                   <Image
+                                                      src={docPath}
+                                                      alt={`preview-${idx}`}
+                                                      width={200}
+                                                      height={200}
+                                                      className="w-full h-full object-cover rounded-xl transition-transform duration-300 group-hover:scale-105"
+                                                      onError={(e) => {
+                                                         e.currentTarget.src =
+                                                            "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23f3f4f6'/%3E%3Ctext x='50' y='50' font-family='Arial' font-size='12' fill='%23666' text-anchor='middle' dy='0.3em'%3EImage%3C/text%3E%3C/svg%3E";
+                                                      }}
+                                                   />
+                                                   <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition duration-300 flex items-center justify-center">
+                                                      <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                                         <div className="bg-white rounded-full p-2 shadow-lg">
+                                                            <Eye className="h-5 w-5 text-gray-600" />
+                                                         </div>
+                                                      </div>
+                                                   </div>
+                                                </div>
+                                             </div>
+                                          );
+                                       }
+
+                                       const isPdf = typeof docPath === 'string' && !!docPath.match(/\.pdf$/i) || (doc.type || doc.fileType) === "application/pdf";
+
+                                       return (
+                                          <a 
+                                             key={idx} 
+                                             href={docPath} 
+                                             target="_blank" 
+                                             rel="noopener noreferrer"
+                                             title={doc.name || `Document ${idx + 1}`}
+                                             className="group relative flex items-center justify-center w-32 h-32 bg-transparent rounded-xl border-2 border-border hover:border-indigo-500 transition-colors duration-300 shadow-sm hover:shadow-lg overflow-hidden"
+                                          >
+                                             {isPdf ? (
+                                                <div className="flex flex-col items-center justify-center text-gray-500 px-2 text-center select-none w-full overflow-hidden">
+                                                   <div className="mb-1">
+                                                      <svg
+                                                         xmlns="http://www.w3.org/2000/svg"
+                                                         className="h-10 w-10 text-red-500"
+                                                         fill="none"
+                                                         viewBox="0 0 24 24"
+                                                         stroke="currentColor"
+                                                      >
+                                                         <path
+                                                            strokeLinecap="round"
+                                                            strokeLinejoin="round"
+                                                            strokeWidth={2}
+                                                            d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h9l7 7v9a2 2 0 01-2 2z"
+                                                         />
+                                                      </svg>
+                                                   </div>
+                                                   <span className="text-sm font-semibold">
+                                                      PDF Document
+                                                   </span>
+                                                   <span className="text-[10px] text-gray-400 truncate w-full px-1">
+                                                      {doc.name || doc.fileName || `Document ${idx + 1}`}
+                                                   </span>
+                                                </div>
+                                             ) : (
+                                                <div className="flex flex-col items-center justify-center text-gray-500 px-2 text-center select-none w-full overflow-hidden">
+                                                   <div className="mb-1">
+                                                      <svg
+                                                         xmlns="http://www.w3.org/2000/svg"
+                                                         className="h-10 w-10 text-gray-400"
+                                                         fill="none"
+                                                         viewBox="0 0 24 24"
+                                                         stroke="currentColor"
+                                                      >
+                                                         <path
+                                                            strokeLinecap="round"
+                                                            strokeLinejoin="round"
+                                                            strokeWidth={2}
+                                                            d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h9l7 7v9a2 2 0 01-2 2z"
+                                                         />
+                                                      </svg>
+                                                   </div>
+                                                   <span className="text-sm font-semibold">
+                                                      Document
+                                                   </span>
+                                                   <span className="text-[10px] text-gray-400 truncate w-full px-1">
+                                                      {doc.name || doc.fileName || `Document ${idx + 1}`}
+                                                   </span>
+                                                </div>
+                                             )}
+
+                                             <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition duration-300 flex items-center justify-center">
+                                                <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                                   <div className="bg-white rounded-full p-2 shadow-lg">
+                                                      <Eye className="h-5 w-5 text-gray-600" />
+                                                   </div>
+                                                </div>
+                                             </div>
+                                          </a>
+                                       );
+                                    })}
+                                 </div>
                               </div>
-                           )}
+                              );
+                           })()}
+
+
+
+                           <hr className="border-t-2 border-solid border-gray-200 dark:border-gray-700 my-4" />
                            {/* notes history */}
                            {(() => {
                               const allNotes: { text: string; addedAt?: string; type: number }[] = [
@@ -508,28 +656,48 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                               ) : null;
                            })()}
                            {/* Images */}
-                           {formik.values.scheduledTaskDocuments &&
-                              formik.values.scheduledTaskDocuments.length > 0 && (
+                           {(() => {
+                              const scheduledDocs = formik.values.scheduledTaskDocuments || [];
+                              return scheduledDocs.length > 0 && (
                                  <div>
                                     <label className="block text-sm font-medium mb-1">{t("task.images")}</label>
-                                    <div className="flex flex-wrap mt-2 gap-2">
-                                       {formik.values.scheduledTaskDocuments.map((file: any, idx: any) => (
-                                          <div
-                                             key={idx}
-                                             className="relative w-24 h-24 border rounded overflow-hidden cursor-pointer hover:opacity-80 transition-opacity"
-                                             onClick={() => handleClickImage(file.path || "/placeholder.svg")}
-                                          >
-                                             <Image
-                                                src={file.path || "/placeholder.svg"}
-                                                alt={`preview-${idx}`}
-                                                className="object-cover"
-                                                fill
-                                             />
+                                    <div className="flex flex-wrap mt-2 gap-4">
+                                       {scheduledDocs.map((file: any, idx: any) => {
+                                          let filePath = file.path || file.url || file.fileUrl || file || "/placeholder.svg";
+                                          if (typeof filePath === 'string' && filePath !== "/placeholder.svg" && !filePath.startsWith("http") && !filePath.startsWith("blob:") && !filePath.startsWith("data:")) {
+                                             filePath = `${BASE_URL}/${filePath}`;
+                                          }
+                                          return (
+                                          <div key={idx} className="group relative cursor-pointer">
+                                             <div
+                                                className="relative w-32 h-32 bg-transparent rounded-xl border-2 border-border hover:border-indigo-500 transition-colors duration-300 shadow-sm hover:shadow-lg overflow-hidden flex items-center justify-center"
+                                                onClick={() => handleClickImage(filePath)}
+                                             >
+                                                <Image
+                                                   src={filePath}
+                                                   alt={`preview-${idx}`}
+                                                   width={200}
+                                                   height={200}
+                                                   className="w-full h-full object-cover rounded-xl transition-transform duration-300 group-hover:scale-105"
+                                                   onError={(e) => {
+                                                      e.currentTarget.src =
+                                                         "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23f3f4f6'/%3E%3Ctext x='50' y='50' font-family='Arial' font-size='12' fill='%23666' text-anchor='middle' dy='0.3em'%3EImage%3C/text%3E%3C/svg%3E";
+                                                   }}
+                                                />
+                                                <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition duration-300 flex items-center justify-center">
+                                                   <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                                      <div className="bg-white rounded-full p-2 shadow-lg">
+                                                         <Eye className="h-5 w-5 text-gray-600" />
+                                                      </div>
+                                                   </div>
+                                                </div>
+                                             </div>
                                           </div>
-                                       ))}
+                                       )})}
                                     </div>
                                  </div>
-                              )}
+                              );
+                           })()}
                            <div className="flex justify-end gap-2 !mt-2">
                               {editData?.status === TaskStatus.COMPLETED && editData?.isApproved === TaskApprovedStatus.PENDING && editData?.task?.createdBy === adminData?._id && (
                                  <>
@@ -712,31 +880,44 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                     onChange={handleFileChange}
                                  />
                               )}
-                              <div className="flex flex-wrap mt-2 gap-2">
+                              <div className="flex flex-wrap mt-2 gap-4">
                                  {(formik.values.scheduledTaskDocuments || []).map((file: any, idx: any) => (
-                                    <div
-                                       key={idx}
-                                       className="relative w-24 h-24 border rounded overflow-hidden cursor-pointer hover:opacity-80 transition-opacity"
-                                       onClick={() => handleClickImage(file.path || "/placeholder.svg")}
-                                    >
-                                       <Image
-                                          src={file.path || "/placeholder.svg"}
-                                          alt={`preview-${idx}`}
-                                          className="object-cover"
-                                          fill
-                                       />
-                                       {!isViewMode && (
-                                          <button
-                                             type="button"
-                                             className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 z-10"
-                                             onClick={(e) => {
-                                                e.stopPropagation(); // Prevent triggering the image click
-                                                handleRemoveImage(idx);
+                                    <div key={idx} className="group relative cursor-pointer">
+                                       <div
+                                          className="relative w-32 h-32 bg-transparent rounded-xl border-2 border-border hover:border-indigo-500 transition-colors duration-300 shadow-sm hover:shadow-lg overflow-hidden flex items-center justify-center"
+                                          onClick={() => handleClickImage(file.path || "/placeholder.svg")}
+                                       >
+                                          <Image
+                                             src={file.path || "/placeholder.svg"}
+                                             alt={`preview-${idx}`}
+                                             width={200}
+                                             height={200}
+                                             className="w-full h-full object-cover rounded-xl transition-transform duration-300 group-hover:scale-105"
+                                             onError={(e) => {
+                                                e.currentTarget.src =
+                                                   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23f3f4f6'/%3E%3Ctext x='50' y='50' font-family='Arial' font-size='12' fill='%23666' text-anchor='middle' dy='0.3em'%3EImage%3C/text%3E%3C/svg%3E";
                                              }}
-                                          >
-                                             <X className="h-3 w-3" />
-                                          </button>
-                                       )}
+                                          />
+                                          <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition duration-300 flex items-center justify-center">
+                                             <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                                <div className="bg-white rounded-full p-2 shadow-lg">
+                                                   <Eye className="h-5 w-5 text-gray-600" />
+                                                </div>
+                                             </div>
+                                          </div>
+                                          {!isViewMode && (
+                                             <button
+                                                type="button"
+                                                className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 z-10 hover:bg-red-600"
+                                                onClick={(e) => {
+                                                   e.stopPropagation(); // Prevent triggering the image click
+                                                   handleRemoveImage(idx);
+                                                }}
+                                             >
+                                                <X className="h-3 w-3" />
+                                             </button>
+                                          )}
+                                       </div>
                                     </div>
                                  ))}
                               </div>
@@ -747,39 +928,13 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                </div>
             </DialogContent>
          </Dialog>
-         {/* Image Preview Modal */}
-         <Dialog
-            open={imagePreviewModal}
-            onOpenChange={v => {
-               if (!v) {
-                  close();
-               }
-            }}>
-
-
-            <DialogContent>
-               <div className="relative p-4">
-                  <Button
-                     onClick={handleImageModalClose}
-                     variant="outline"
-                     size="icon-md"
-                     className="absolute top-2 right-2 z-10 bg-white/90 hover:bg-white dark:bg-gray-800/90 dark:hover:bg-gray-800"
-                  >
-                     <X className="h-4 w-4" />
-                  </Button>
-                  <div className="w-full max-h-[70vh] flex items-center justify-center overflow-auto rounded-md">
-                     <Image
-                        src={imagePreviewLink || "/placeholder.svg"}
-                        alt="Preview"
-                        width={400}
-                        height={300}
-                        className="object-contain max-w-full max-h-[60vh]"
-                     />
-                  </div>
-               </div>
-            </DialogContent>
-
-         </Dialog>
+         {imagePreviewModal && (
+            <ImagePreviewModal
+               modalOpen={imagePreviewModal}
+               modelClose={handleImageModalClose}
+               imagePreview={imagePreviewLink}
+            />
+         )}
       </>
    );
 };

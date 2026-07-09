@@ -576,6 +576,10 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
             return t("notification.task_scheduled_details");
          case NotificationType.TASK_STATUS_UPDATE:
             return t("notification.task_status_details");
+         case NotificationType.TASK_APPROVED:
+            return t("notification.task_approved_details");
+         case NotificationType.TASK_REJECTED:
+            return t("notification.task_rejected_details");
          case NotificationType.LEAVE_APPLIED:
          case NotificationType.LEAVE_APPLIED_ON_BEHALF:
             return t("notification.leave_applied_details");
@@ -653,6 +657,8 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
          case NotificationType.TASK_SCHEDULED:
             return renderTaskScheduledContent();
          case NotificationType.TASK_STATUS_UPDATE:
+         case NotificationType.TASK_APPROVED:
+         case NotificationType.TASK_REJECTED:
             return renderTaskStatusUpdateContent();
          case NotificationType.LEAVE_APPLIED:
          case NotificationType.LEAVE_APPLIED_ON_BEHALF:

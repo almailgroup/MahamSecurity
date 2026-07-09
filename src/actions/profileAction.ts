@@ -264,6 +264,12 @@ export interface CreateAttendanceSettingsPayload {
     complaintReminderMinutes?: number;
     complaintEscalationMinutes?: number;
     leavePendingReminderIntervalMinutes?: number;
+    guardOneTimeTaskReminderMinutes?: number;
+    guardDailyTaskReminderMinutes?: number;
+    guardWeeklyTaskReminderMinutes?: number;
+    siteOneTimeTaskReminderMinutes?: number;
+    siteDailyTaskReminderMinutes?: number;
+    siteWeeklyTaskReminderMinutes?: number;
     applyTo?: 0 | 1;
 }
 

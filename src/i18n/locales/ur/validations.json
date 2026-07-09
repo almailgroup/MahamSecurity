@@ -221,7 +221,10 @@
     "days_required": "دن ضروری ہیں",
     "days_min": "دن کم از کم 0 ہونے چاہئیں",
     "days_max": "دن زیادہ سے زیادہ 27 ہونے چاہئیں",
-    "days_number_required": "دن عدد میں ہونے چاہئیں"
+    "days_number_required": "دن عدد میں ہونے چاہئیں",
+    "task_reminder_interval_min": "ٹاسک یاد دہانی کا وقفہ کم از کم 30 منٹ ہونا چاہیے۔",
+    "task_reminder_interval_max": "ٹاسک یاد دہانی کا وقفہ 1440 منٹ (24 گھنٹے) سے زیادہ نہیں ہونا چاہیے۔",
+    "task_reminder_interval_required": "ٹاسک یاد دہانی کا وقفہ درکار ہے۔"
   },
   "cms": {
     "description_required": "تفصیل درکار ہے۔"

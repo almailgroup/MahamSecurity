@@ -279,3 +279,24 @@ export async function updateGuardTaskApi(payload: updateGuardTaskPayload) {
         );
     }
 }
+
+export interface updateTaskActiveStatusPayload {
+    taskId: string;
+}
+
+export async function updateTaskActiveStatusApi(payload: updateTaskActiveStatusPayload) {
+    try {
+        const response = await createAxiosPrivate().put(ADMIN_API_URL.updateTaskActiveStatus, payload);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+

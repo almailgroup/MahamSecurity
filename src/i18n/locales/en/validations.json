@@ -221,7 +221,10 @@
     "days_required": "Days is required",
     "days_min": "Days must be at least 0 day",
     "days_max": "Days must be at most 27 days",
-    "days_number_required": "Days must be a number"
+    "days_number_required": "Days must be a number",
+    "task_reminder_interval_min": "Task reminder interval must be at least 30 minutes.",
+    "task_reminder_interval_max": "Task reminder interval must not exceed 1440 minutes (24 hours).",
+    "task_reminder_interval_required": "Task reminder interval is required."
   },
   "cms": {
     "description_required": "Description is required."

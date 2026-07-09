@@ -52,6 +52,12 @@ const normalizeAttendanceSettingsPayload = (
         complaintReminderMinutes: toNumber(values.complaintReminderMinutes),
         complaintEscalationMinutes: toNumber(values.complaintEscalationMinutes),
         leavePendingReminderIntervalMinutes: toNumber(values.leavePendingReminderIntervalMinutes, 1440),
+        guardOneTimeTaskReminderMinutes: toNumber(values.guardOneTimeTaskReminderMinutes),
+        guardDailyTaskReminderMinutes: toNumber(values.guardDailyTaskReminderMinutes),
+        guardWeeklyTaskReminderMinutes: toNumber(values.guardWeeklyTaskReminderMinutes),
+        siteOneTimeTaskReminderMinutes: toNumber(values.siteOneTimeTaskReminderMinutes),
+        siteDailyTaskReminderMinutes: toNumber(values.siteDailyTaskReminderMinutes),
+        siteWeeklyTaskReminderMinutes: toNumber(values.siteWeeklyTaskReminderMinutes),
     };
 };
 
@@ -130,6 +136,12 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
             complaintEscalationMinutes: attendanceSettingData?.[0]?.complaintEscalationMinutes ?? "",
             leavePendingReminderIntervalMinutes:
                 attendanceSettingData?.[0]?.leavePendingReminderIntervalMinutes ?? 1440,
+            guardOneTimeTaskReminderMinutes: attendanceSettingData?.[0]?.guardOneTimeTaskReminderMinutes ?? "",
+            guardDailyTaskReminderMinutes: attendanceSettingData?.[0]?.guardDailyTaskReminderMinutes ?? "",
+            guardWeeklyTaskReminderMinutes: attendanceSettingData?.[0]?.guardWeeklyTaskReminderMinutes ?? "",
+            siteOneTimeTaskReminderMinutes: attendanceSettingData?.[0]?.siteOneTimeTaskReminderMinutes ?? "",
+            siteDailyTaskReminderMinutes: attendanceSettingData?.[0]?.siteDailyTaskReminderMinutes ?? "",
+            siteWeeklyTaskReminderMinutes: attendanceSettingData?.[0]?.siteWeeklyTaskReminderMinutes ?? "",
         },
         validateOnBlur: false,
         validate: createZodValidator(schema),
@@ -452,6 +464,132 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                 component="span"
                                                 className="text-red-600 text-sm block mt-1"
                                             />
+                                        </div>
+                                        <div>
+                                            <label htmlFor="guardOneTimeTaskReminderMinutes" className="block text-md font-medium mb-2">
+                                                {t("common_setting.guard_onetime_task_reminder")}
+                                            </label>
+                                            <Input
+                                                id="guardOneTimeTaskReminderMinutes"
+                                                type="text"
+                                                inputMode="numeric"
+                                                pattern="\d*"
+                                                maxLength={5}
+                                                placeholder={t("common_setting.enter_guard_onetime_task_reminder")}
+                                                {...getFieldProps("guardOneTimeTaskReminderMinutes")}
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    if (/^\d*$/.test(value)) {
+                                                        setFieldValue("guardOneTimeTaskReminderMinutes", value === "" ? "" : parseInt(value));
+                                                    }
+                                                }}
+                                            />
+                                            <ErrorMessage name="guardOneTimeTaskReminderMinutes" component="span" className="text-red-600 text-sm block mt-1" />
+                                        </div>
+                                        <div>
+                                            <label htmlFor="guardDailyTaskReminderMinutes" className="block text-md font-medium mb-2">
+                                                {t("common_setting.guard_daily_task_reminder")}
+                                            </label>
+                                            <Input
+                                                id="guardDailyTaskReminderMinutes"
+                                                type="text"
+                                                inputMode="numeric"
+                                                pattern="\d*"
+                                                maxLength={5}
+                                                placeholder={t("common_setting.enter_guard_daily_task_reminder")}
+                                                {...getFieldProps("guardDailyTaskReminderMinutes")}
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    if (/^\d*$/.test(value)) {
+                                                        setFieldValue("guardDailyTaskReminderMinutes", value === "" ? "" : parseInt(value));
+                                                    }
+                                                }}
+                                            />
+                                            <ErrorMessage name="guardDailyTaskReminderMinutes" component="span" className="text-red-600 text-sm block mt-1" />
+                                        </div>
+                                        <div>
+                                            <label htmlFor="guardWeeklyTaskReminderMinutes" className="block text-md font-medium mb-2">
+                                                {t("common_setting.guard_weekly_task_reminder")}
+                                            </label>
+                                            <Input
+                                                id="guardWeeklyTaskReminderMinutes"
+                                                type="text"
+                                                inputMode="numeric"
+                                                pattern="\d*"
+                                                maxLength={5}
+                                                placeholder={t("common_setting.enter_guard_weekly_task_reminder")}
+                                                {...getFieldProps("guardWeeklyTaskReminderMinutes")}
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    if (/^\d*$/.test(value)) {
+                                                        setFieldValue("guardWeeklyTaskReminderMinutes", value === "" ? "" : parseInt(value));
+                                                    }
+                                                }}
+                                            />
+                                            <ErrorMessage name="guardWeeklyTaskReminderMinutes" component="span" className="text-red-600 text-sm block mt-1" />
+                                        </div>
+                                        <div>
+                                            <label htmlFor="siteOneTimeTaskReminderMinutes" className="block text-md font-medium mb-2">
+                                                {t("common_setting.site_onetime_task_reminder")}
+                                            </label>
+                                            <Input
+                                                id="siteOneTimeTaskReminderMinutes"
+                                                type="text"
+                                                inputMode="numeric"
+                                                pattern="\d*"
+                                                maxLength={5}
+                                                placeholder={t("common_setting.enter_site_onetime_task_reminder")}
+                                                {...getFieldProps("siteOneTimeTaskReminderMinutes")}
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    if (/^\d*$/.test(value)) {
+                                                        setFieldValue("siteOneTimeTaskReminderMinutes", value === "" ? "" : parseInt(value));
+                                                    }
+                                                }}
+                                            />
+                                            <ErrorMessage name="siteOneTimeTaskReminderMinutes" component="span" className="text-red-600 text-sm block mt-1" />
+                                        </div>
+                                        <div>
+                                            <label htmlFor="siteDailyTaskReminderMinutes" className="block text-md font-medium mb-2">
+                                                {t("common_setting.site_daily_task_reminder")}
+                                            </label>
+                                            <Input
+                                                id="siteDailyTaskReminderMinutes"
+                                                type="text"
+                                                inputMode="numeric"
+                                                pattern="\d*"
+                                                maxLength={5}
+                                                placeholder={t("common_setting.enter_site_daily_task_reminder")}
+                                                {...getFieldProps("siteDailyTaskReminderMinutes")}
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    if (/^\d*$/.test(value)) {
+                                                        setFieldValue("siteDailyTaskReminderMinutes", value === "" ? "" : parseInt(value));
+                                                    }
+                                                }}
+                                            />
+                                            <ErrorMessage name="siteDailyTaskReminderMinutes" component="span" className="text-red-600 text-sm block mt-1" />
+                                        </div>
+                                        <div>
+                                            <label htmlFor="siteWeeklyTaskReminderMinutes" className="block text-md font-medium mb-2">
+                                                {t("common_setting.site_weekly_task_reminder")}
+                                            </label>
+                                            <Input
+                                                id="siteWeeklyTaskReminderMinutes"
+                                                type="text"
+                                                inputMode="numeric"
+                                                pattern="\d*"
+                                                maxLength={5}
+                                                placeholder={t("common_setting.enter_site_weekly_task_reminder")}
+                                                {...getFieldProps("siteWeeklyTaskReminderMinutes")}
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    if (/^\d*$/.test(value)) {
+                                                        setFieldValue("siteWeeklyTaskReminderMinutes", value === "" ? "" : parseInt(value));
+                                                    }
+                                                }}
+                                            />
+                                            <ErrorMessage name="siteWeeklyTaskReminderMinutes" component="span" className="text-red-600 text-sm block mt-1" />
                                         </div>
                                         {([UserType.COMPANY].includes(adminData.userType) ||
                                             ([UserType.SUPERVISOR].includes(adminData.userType) &&
