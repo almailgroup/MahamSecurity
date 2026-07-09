@@ -78,6 +78,7 @@ export interface leaveListPayload {
     leaveType?: string;
     isPermission?: boolean;
     isAll?: boolean;
+    siteId?: string;
 }
 
 export async function leaveList(params: leaveListPayload) {

@@ -20,7 +20,7 @@ import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { sanitizeWeekOffDays, WEEK_OFF_DAYS } from "@/lib/weekOffDays";
 import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 import { cn } from "@/lib/utils";
-
+import { GuardLeaveBalanceModal } from "@/modals/GuardLeaveBalanceModal";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: string }) => {
@@ -32,6 +32,7 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
     const companyId = searchParams.get("companyId");
     const [imagePreviewModal, setImagePreviewModal] = useState(false);
     const [imagePreviewLink, setImagePreviewLink] = useState<string>("");
+    const [leaveBalanceModalOpen, setLeaveBalanceModalOpen] = useState(false);
 
     // Handle image preview
     const handleClickImage = (imageUrl: string) => {
@@ -82,6 +83,7 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
         className = "",
         preserveCase = false,
         truncate = false,
+        actionButton,
     }: {
         icon?: React.ComponentType<{ className?: string }>;
         label: string;
@@ -89,6 +91,7 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
         className?: string;
         preserveCase?: boolean;
         truncate?: boolean;
+        actionButton?: React.ReactNode;
     }) => (
         <div
             className={`bg-card  rounded-xl p-6 shadow-sm border border-border hover:shadow-md transition-all duration-200 min-w-0 ${className}`}
@@ -100,19 +103,24 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                 </label>
             </div>
             {value ? (
-                truncate ? (
-                    <TableTruncatedCell
-                        value={value}
-                        className={cn(
-                            "font-medium text-lg",
-                            preserveCase ? "normal-case" : "capitalize"
+                <div className="flex items-center justify-between">
+                    <div className="flex-1 min-w-0 pr-2">
+                        {truncate ? (
+                            <TableTruncatedCell
+                                value={value}
+                                className={cn(
+                                    "font-medium text-lg",
+                                    preserveCase ? "normal-case" : "capitalize"
+                                )}
+                            />
+                        ) : (
+                            <p className={`font-medium text-lg leading-relaxed ${preserveCase ? "normal-case" : "capitalize"} truncate`}>
+                                {value}
+                            </p>
                         )}
-                    />
-                ) : (
-                    <p className={`font-medium text-lg leading-relaxed ${preserveCase ? "normal-case" : "capitalize"}`}>
-                        {value}
-                    </p>
-                )
+                    </div>
+                    {actionButton && <div className="shrink-0">{actionButton}</div>}
+                </div>
             ) : (
                 <span className="text-gray-400 italic normal-case">Not specified</span>
             )}
@@ -182,19 +190,35 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                                  {/* Decorative background ring/glow */}
                                                  <div className="absolute inset-0 bg-blue-600/20 rounded-full blur-md group-hover:bg-blue-600/30 transition-all duration-300"></div>
                                                  
-                                                 <div className="relative w-28 h-28 rounded-full overflow-hidden border-4 border-white dark:border-zinc-900 shadow-xl bg-muted flex items-center justify-center">
+                                                 <div 
+                                                     className="relative w-28 h-28 rounded-full overflow-hidden border-4 border-white dark:border-zinc-900 shadow-xl bg-muted flex items-center justify-center cursor-pointer"
+                                                     onClick={() => {
+                                                         if (guardData?.profileImage && BASE_URL) {
+                                                             handleClickImage(`${BASE_URL}/${guardData.profileImage}`);
+                                                         }
+                                                     }}
+                                                 >
                                                      {guardData?.profileImage && BASE_URL ? (
-                                                         <Image
-                                                             src={`${BASE_URL}/${guardData.profileImage}`}
-                                                             alt="Guard Profile"
-                                                             width={112}
-                                                             height={112}
-                                                             className="w-full h-full object-cover object-center transform group-hover:scale-105 transition-transform duration-300"
-                                                             onError={(e) => {
-                                                                 // Handle image load errors gracefully
-                                                                 (e.target as HTMLImageElement).style.display = "none";
-                                                             }}
-                                                         />
+                                                         <>
+                                                             <Image
+                                                                 src={`${BASE_URL}/${guardData.profileImage}`}
+                                                                 alt="Guard Profile"
+                                                                 width={112}
+                                                                 height={112}
+                                                                 className="w-full h-full object-cover object-center transform group-hover:scale-105 transition-transform duration-300"
+                                                                 onError={(e) => {
+                                                                     // Handle image load errors gracefully
+                                                                     (e.target as HTMLImageElement).style.display = "none";
+                                                                 }}
+                                                             />
+                                                             <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-30 transition duration-300 flex items-center justify-center rounded-full">
+                                                                 <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                                                     <div className="bg-white rounded-full p-2 shadow-lg">
+                                                                         <EyeIcon className="h-5 w-5 text-gray-600" />
+                                                                     </div>
+                                                                 </div>
+                                                             </div>
+                                                         </>
                                                      ) : (
                                                          <div className="w-full h-full bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center">
                                                              <User className="w-12 h-12 text-white/90" />
@@ -281,6 +305,15 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                                             label={t("guard_module.leave_policy")}
                                                             value={leavePolicyName}
                                                             preserveCase
+                                                            actionButton={
+                                                                <Button 
+                                                                    variant="outline" 
+                                                                    size="sm" 
+                                                                    onClick={() => setLeaveBalanceModalOpen(true)}
+                                                                >
+                                                                    {t("guard_module.view_leave_balance") || "View Leave Balance"}
+                                                                </Button>
+                                                            }
                                                         />
                                                     </div>
                                                 </div>
@@ -637,6 +670,13 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                 imagePreview={imagePreviewLink}
                             />
                         )}
+                        <GuardLeaveBalanceModal 
+                            isOpen={leaveBalanceModalOpen}
+                            onClose={() => setLeaveBalanceModalOpen(false)}
+                            leaveBalances={guardLeavePolicyData?.leaveBalances || []}
+                            t={t}
+                            policyName={leavePolicyName}
+                        />
                     </CardContent>
                 </Card>
             )}
