@@ -719,7 +719,60 @@ const getLeaveList = async (req: Request, res: Response) => {
           pipeline: [{ $project: { leaveName: 1 } }],
         },
       },
-      { $unwind: { path: "$companyLeaveTypeDoc", preserveNullAndEmptyArrays: true } }
+      { $unwind: { path: "$companyLeaveTypeDoc", preserveNullAndEmptyArrays: true } },
+      // Lookup guard profile to get default siteId
+      {
+        $lookup: {
+          from: "guards",
+          localField: "userId._id",
+          foreignField: "user",
+          as: "guardProfile",
+          pipeline: [{ $project: { siteId: 1 } }],
+        },
+      },
+      { $unwind: { path: "$guardProfile", preserveNullAndEmptyArrays: true } },
+      // Lookup most-recent active scheduling for this guard to get current site
+      {
+        $lookup: {
+          from: "schedulings",
+          let: { guardUserId: "$userId._id" },
+          pipeline: [
+            {
+              $match: {
+                $expr: { $eq: ["$guardId", "$$guardUserId"] },
+                isDeleted: 0,
+                isCancel: 1,
+              },
+            },
+            { $sort: { toDate: -1 } },
+            { $limit: 1 },
+            {
+              $lookup: {
+                from: "users",
+                localField: "siteId",
+                foreignField: "_id",
+                as: "siteDoc",
+                pipeline: [{ $project: { name: 1 } }],
+              },
+            },
+            { $unwind: { path: "$siteDoc", preserveNullAndEmptyArrays: true } },
+            { $project: { siteId: 1, siteName: "$siteDoc.name" } },
+          ],
+          as: "latestSchedule",
+        },
+      },
+      { $unwind: { path: "$latestSchedule", preserveNullAndEmptyArrays: true } },
+      // Lookup fallback site name from guard's default siteId
+      {
+        $lookup: {
+          from: "users",
+          localField: "guardProfile.siteId",
+          foreignField: "_id",
+          as: "defaultSiteDoc",
+          pipeline: [{ $project: { name: 1 } }],
+        },
+      },
+      { $unwind: { path: "$defaultSiteDoc", preserveNullAndEmptyArrays: true } }
     );
 
     // If search is present, filter by user name/email inside aggregation
@@ -838,6 +891,12 @@ const getLeaveList = async (req: Request, res: Response) => {
               },
               approvedAt: 1,
               rejectionReason: 1,
+              siteName: {
+                $ifNull: ["$latestSchedule.siteName", { $ifNull: ["$defaultSiteDoc.name", null] }],
+              },
+              siteId: {
+                $ifNull: ["$latestSchedule.siteId", { $ifNull: ["$guardProfile.siteId", null] }],
+              },
               documents: {
                 $map: {
                   input: "$documents",

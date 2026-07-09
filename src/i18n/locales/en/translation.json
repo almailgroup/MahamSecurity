@@ -1648,5 +1648,8 @@
     "cannot_review_released_salary": "Cannot approve penalty, the salary for the applicable month and year is already released.",
     "date_invalid": "Invalid penalty date.",
     "future_date_not_allowed": "Future date is not allowed."
+  },
+  "guard_module": {
+    "no_leave_balances_found": "No leave balances found."
   }
 }
