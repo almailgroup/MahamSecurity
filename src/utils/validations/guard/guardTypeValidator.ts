@@ -139,6 +139,12 @@ const civilIdExpiryDateValidator = (req: Request) =>
 const hasNonEmptyString = (value?: string | null): boolean =>
   Boolean(typeof value === "string" && value.trim());
 
+const hasMobileSubscriberDigits = (value?: string | null): boolean => {
+  if (value == null || String(value).trim() === "") return false;
+  const subscriberDigits = String(value).trim().replace(/^\+\d+\s*/, "").replace(/\D/g, "");
+  return subscriberDigits.length > 0;
+};
+
 const addEitherOrRequiredIssues = (
   ctx: z.RefinementCtx,
   paths: string[],
@@ -158,7 +164,7 @@ const validateEmailOrMobileRequired = (
   data: { email?: string; mobile?: string },
   ctx: z.RefinementCtx
 ) => {
-  if (!hasNonEmptyString(data.email) && !hasNonEmptyString(data.mobile)) {
+  if (!hasNonEmptyString(data.email) && !hasMobileSubscriberDigits(data.mobile)) {
     addEitherOrRequiredIssues(ctx, ["email", "mobile"], req.t("validation.email_or_mobile_required"));
   }
 };
