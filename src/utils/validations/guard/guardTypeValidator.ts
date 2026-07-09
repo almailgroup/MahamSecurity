@@ -543,9 +543,9 @@ const guardValidator = (req: Request) =>
 
     civilIdExpiryDate: civilIdExpiryDateValidator(req),
 
-    passportNumber: passportNumberValidator(req),
+    passportNumber: passportNumberValidator(req).optional(),
 
-    passportExpiryDate: passportExpiryDateValidator(req),
+    passportExpiryDate: passportExpiryDateValidator(req).optional(),
 
     drivingLicence: z
       .string()
@@ -831,9 +831,9 @@ const guardupdateValidator = (req: Request) =>
 
       civilIdExpiryDate: civilIdExpiryDateValidator(req),
 
-      passportNumber: passportNumberValidator(req),
+      passportNumber: passportNumberValidator(req).optional(),
 
-      passportExpiryDate: passportExpiryDateValidator(req),
+      passportExpiryDate: passportExpiryDateValidator(req).optional(),
 
       drivingLicence: z
         .string()
