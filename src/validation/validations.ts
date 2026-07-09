@@ -790,8 +790,8 @@ export const addGuardValidationSchema = (t: any) =>
       //   .optional(),
    }).superRefine((data, ctx) => {
       const conditionalErrors = {
-         ...getGuardConditionalPairErrors(data, t, { includePassportInPair: false }),
-         ...getGuardConditionalExpiryErrors(data, t, { checkPassport: false }),
+         ...getGuardConditionalPairErrors(data, t),
+         ...getGuardConditionalExpiryErrors(data, t, { checkPassport: true }),
       };
       for (const [field, message] of Object.entries(conditionalErrors)) {
          ctx.addIssue({

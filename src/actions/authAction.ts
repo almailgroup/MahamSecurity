@@ -711,7 +711,7 @@ export async function addGuardApi(payload: AddGuardPayload) {
 export interface UpdateGuardPayload {
     name: string;
     email: string;
-    mobile: string;
+    mobile: string | null;
     /** Employee / guard identifier; optional on update */
     guardNumber?: string;
     gender: string;
@@ -726,11 +726,11 @@ export interface UpdateGuardPayload {
     address: string;
     notes: string | null;
     nationality?: string;
-    civilId?: string;
+    civilId?: string | null;
     civilIdExpiryDate?: string | Date | null;
-    passportNumber?: string;
+    passportNumber?: string | null;
     passportExpiryDate?: string | Date | null;
-    drivingLicence?: string;
+    drivingLicence?: string | null;
     drivingLicenceExpiryDate?: string | Date | null;
     presentAddress?: GuardPresentAddressPayload;
     qualification?: string;

@@ -31,7 +31,12 @@ import PhoneInput from "@/components/ui/phone-input";
 import { InputIcon } from "@/components/ui/input-icon";
 import { updateGuardValidationSchema } from "@/validation/validations";
 import { handleApiError } from "@/lib/validation";
-import { createGuardFormValidator, normalizeGuardPairFieldErrors } from "@/lib/guardExpiryValidation";
+import {
+    createGuardFormValidator,
+    normalizeGuardPairFieldErrors,
+    normalizeGuardMobileValue,
+    resolveGuardMobileForUpdate,
+} from "@/lib/guardExpiryValidation";
 // import {
 //     buildWeekoffPayload,
 //     flattenWeekoffFromApi,
@@ -486,6 +491,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 const payload: UpdateGuardPayload = {
                     ...(restValues as unknown as UpdateGuardPayload),
                     guardId: values.guardId || guardId || guardData?._id || "",
+                    email: values.email?.trim() || "",
+                    mobile: resolveGuardMobileForUpdate(values.mobile),
                     ...buildGuardExtendedApiFields(
                         values as unknown as Parameters<typeof buildGuardExtendedApiFields>[0],
                         defaultSelfieReminderInterval
@@ -496,9 +503,19 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     presentAddressCityId: values.presentAddressCityId || null,
                     isPresentSameAsPermanent: values.isPresentSameAsPermanent ?? false,
                     nationality: values.nationality?.trim() || undefined,
-                    passportNumber: values.passportNumber?.trim() || undefined,
-                    civilId: values.civilId?.trim() || undefined,
-                    passportExpiryDate: values.passportExpiryDate ?? null,
+                    // Allow clearing identity fields on update by sending null explicitly.
+                    passportNumber: values.passportNumber?.trim() ? values.passportNumber.trim() : null,
+                    passportExpiryDate: values.passportNumber?.trim()
+                        ? values.passportExpiryDate ?? null
+                        : null,
+                    civilId: values.civilId?.trim() ? values.civilId.trim() : null,
+                    civilIdExpiryDate: values.civilId?.trim()
+                        ? values.civilIdExpiryDate ?? null
+                        : null,
+                    drivingLicence: values.drivingLicence?.trim() ? values.drivingLicence.trim() : null,
+                    drivingLicenceExpiryDate: values.drivingLicence?.trim()
+                        ? values.drivingLicenceExpiryDate ?? null
+                        : null,
                     siteId: values.siteId?.trim() || null,
                     leavePolicyId: (appliedPolicyId ?? values.leavePolicyId)?.toString().trim() || null,
                     height: values.height?.trim() || undefined,
@@ -1342,7 +1359,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                     <PhoneInput
                                                         field={{
                                                             name: "mobile",
-                                                            value: values.mobile || guardData?.mobile || "",
+                                                            value: values.mobile ?? "",
                                                             onChange: (value: string) => {
                                                                 const isBackendError =
                                                                     backendErrorsRef.current &&

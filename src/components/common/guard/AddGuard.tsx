@@ -31,7 +31,11 @@ import Image from "next/image";
 import PhoneInput from "@/components/ui/phone-input";
 import { addGuardValidationSchema } from "@/validation/validations";
 import { handleApiError } from "@/lib/validation";
-import { createGuardFormValidator, normalizeGuardPairFieldErrors } from "@/lib/guardExpiryValidation";
+import {
+    createGuardFormValidator,
+    normalizeGuardPairFieldErrors,
+    normalizeGuardMobileValue,
+} from "@/lib/guardExpiryValidation";
 // import { buildWeekoffPayload } from "@/lib/weekoffDates";
 import { sanitizeWeekOffDays } from "@/lib/weekOffDays";
 import { GuardExtendedFormFields } from "@/components/common/guard/GuardExtendedFormFields";
@@ -47,7 +51,6 @@ import {
     buildGuardExtendedApiFields,
     buildGuardPresentAddressPayload,
     emptyGuardExtendedFormValues,
-    omitPassportFormFields,
     omitPresentAddressFormFields,
     stripEmptyPassportApiFields,
     parseGuardDate,
@@ -360,16 +363,9 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         validateOnBlur: true,
         validateOnChange: submitAttempted,
         validate: async (values) => {
-            const schemaErrors = await createGuardFormValidator(addGuardSchema, t, {
-                checkPassport: false,
-                includePassportInPair: false,
-            })(values);
+            const schemaErrors = await createGuardFormValidator(addGuardSchema, t)(values);
             // Merge persisted backend errors; schema errors take priority for the same field
-            return normalizeGuardPairFieldErrors(
-                { ...backendErrorsRef.current, ...schemaErrors },
-                t,
-                { includePassportInPair: false }
-            );
+            return normalizeGuardPairFieldErrors({ ...backendErrorsRef.current, ...schemaErrors }, t);
         },
         onSubmit: async (values) => {
             try {
@@ -400,8 +396,8 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                     }
                 }
 
-                const { weekOffDays, ...rest } = omitPassportFormFields(
-                    omitPresentAddressFormFields(values as unknown as Record<string, unknown>)
+                const { weekOffDays, ...rest } = omitPresentAddressFormFields(
+                    values as unknown as Record<string, unknown>
                 ) as { weekOffDays: number[] } & Record<string, unknown>;
                 // const weekoffDates = buildWeekoffPayload(
                 //     weekoffDateKeys as string[],
@@ -423,10 +419,11 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                 const payload = stripEmptyPassportApiFields({
                     ...(rest as unknown as AddGuardPayload),
+                    email: values.email?.trim() || "",
+                    mobile: normalizeGuardMobileValue(values.mobile) ?? "",
                     ...buildGuardExtendedApiFields(
                         values as unknown as Parameters<typeof buildGuardExtendedApiFields>[0],
-                        defaultSelfieReminderInterval,
-                        { includePassport: false }
+                        defaultSelfieReminderInterval
                     ),
                     presentAddress: presentAddressPayload,
                     presentAddressCountryId: values.presentAddressCountryId || null,
@@ -536,7 +533,6 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
             handleSubmit,
             formRef,
             t,
-            includePassportInPair: false,
         });
         return async (event?: React.FormEvent<HTMLFormElement>) => {
             // Clear persisted backend errors before each new submission attempt
@@ -677,9 +673,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                     extracted[fieldKey] = message;
                                 }
                             });
-                            backendErrorsRef.current = normalizeGuardPairFieldErrors(extracted, t, {
-                                includePassportInPair: false,
-                            });
+                            backendErrorsRef.current = normalizeGuardPairFieldErrors(extracted, t);
                         }
                     }
                     handleGuardFormApiError({
@@ -692,7 +686,6 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                         errors,
                         formRef,
                         duplicateFallbackMessage,
-                        includePassportInPair: false,
                     });
                     // Cleanup orphaned profile image if backend validation fails
                     if (variables.profileImage) {
@@ -1375,6 +1368,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 <GuardExtendedFormFields
                                     t={t}
+                                    showPassportFields
                                     submitAttempted={submitAttempted}
                                     touched={touched as Record<string, boolean | undefined>}
                                     values={extendedFormValues}

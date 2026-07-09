@@ -36,6 +36,7 @@ type Guard = {
     profileImage?: string;
     name: string;
     email: string;
+    mobile?: string;
     isActive: boolean;
     joinDate: string;
     guardType: string;
@@ -434,7 +435,12 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
         {
             accessorKey: "email",
             header: t("guard_module.email"),
-            cell: ({ row }) => <TableTruncatedCell value={row.original.email} />,
+            cell: ({ row }) => <TableTruncatedCell value={row.original.email} wide />,
+        },
+        {
+            accessorKey: "mobile",
+            header: t("guard_module.mobile"),
+            cell: ({ row }) => <TableTruncatedCell value={row.original.mobile} wide />,
         },
         {
             accessorKey: "guardType.title",

@@ -26,6 +26,19 @@ const hasMobileSubscriberDigits = (value: unknown): boolean => {
     return subscriberDigits.length > 0;
 };
 
+export const hasGuardMobileSubscriberDigits = hasMobileSubscriberDigits;
+
+/** Treat dial-code-only phone input (e.g. "+965") as empty for validation/API. */
+export const normalizeGuardMobileValue = (value: unknown): string | undefined => {
+    if (!hasMobileSubscriberDigits(value)) return undefined;
+    return String(value).trim();
+};
+
+/** Use null on update to explicitly clear a previously saved mobile number. */
+export const resolveGuardMobileForUpdate = (value: unknown): string | null => {
+    return normalizeGuardMobileValue(value) ?? null;
+};
+
 const hasContactEmailValue = (value: unknown): boolean => hasNonEmptyString(value);
 
 const hasValidExpiryDate = (value: unknown): boolean => {
