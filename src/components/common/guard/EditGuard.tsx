@@ -1643,6 +1643,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                         <GuardExtendedFormFields
                                             t={t}
+                                            showPassportFields
                                             values={extendedFormValues}
                                             setFieldValue={setFieldValue}
                                             setFieldTouched={setFieldTouched}

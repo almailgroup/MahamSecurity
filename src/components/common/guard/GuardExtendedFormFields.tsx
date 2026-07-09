@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 
 type GuardExtendedFormFieldsProps = {
     t: (key: string) => string;
+    showPassportFields?: boolean;
     values: {
         civilId: string;
         civilIdExpiryDate: string | Date | null;
@@ -35,6 +36,7 @@ type GuardExtendedFormFieldsProps = {
 
 export const GuardExtendedFormFields = memo(function GuardExtendedFormFields({
     t,
+    showPassportFields = false,
     values,
     setFieldValue,
     setFieldTouched,
@@ -211,6 +213,7 @@ export const GuardExtendedFormFields = memo(function GuardExtendedFormFields({
                 </div>
             </div>
 
+            {showPassportFields && (
             <div className={`${GUARD_FULL_WIDTH_ROW_CLASS} grid gap-4 grid-cols-2`}>
                 <div data-guard-field="passportNumber">
                     <label htmlFor="passportNumber" className={labelClass}>
@@ -256,6 +259,7 @@ export const GuardExtendedFormFields = memo(function GuardExtendedFormFields({
                     <ErrorMessage name="passportExpiryDate" component="div" className="text-red-500 text-sm mt-1" />
                 </div>
             </div>
+            )}
         </>
     );
 });

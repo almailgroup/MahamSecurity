@@ -664,8 +664,8 @@ export interface AddGuardPayload {
     nationality: string;
     civilId?: string | null;
     civilIdExpiryDate?: string | Date | null;
-    passportNumber: string;
-    passportExpiryDate: string | Date | null;
+    passportNumber?: string;
+    passportExpiryDate?: string | Date | null;
     drivingLicence?: string | null;
     drivingLicenceExpiryDate?: string | Date | null;
     presentAddress?: {

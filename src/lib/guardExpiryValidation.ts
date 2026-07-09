@@ -36,9 +36,11 @@ const hasValidExpiryDate = (value: unknown): boolean => {
 
 export const getGuardConditionalPairErrors = (
     values: GuardConditionalPairValues,
-    t: (key: string) => string
+    t: (key: string) => string,
+    options?: { includePassportInPair?: boolean }
 ): Record<string, string> => {
     const errors: Record<string, string> = {};
+    const includePassportInPair = options?.includePassportInPair ?? true;
 
     if (!hasContactEmailValue(values.email) && !hasMobileSubscriberDigits(values.mobile)) {
         const message = t("guard_module.email_or_mobile_required");
@@ -49,7 +51,9 @@ export const getGuardConditionalPairErrors = (
     if (!hasNonEmptyString(values.civilId) && !hasNonEmptyString(values.passportNumber)) {
         const message = t("guard_module.civil_id_or_passport_required");
         errors.civilId = message;
-        errors.passportNumber = message;
+        if (includePassportInPair) {
+            errors.passportNumber = message;
+        }
     }
 
     return errors;
@@ -110,13 +114,16 @@ const zodIssuesToFieldErrors = (error: unknown): Record<string, string> => {
 
 export const createGuardFormValidator = <T extends Record<string, unknown> = Record<string, unknown>>(
     schema: ZodSchema,
-    t: (key: string) => string
+    t: (key: string) => string,
+    options?: { checkPassport?: boolean; includePassportInPair?: boolean }
 ) => {
     return async (values: T) => {
         const conditionalErrors = {
-            ...getGuardConditionalPairErrors(values as GuardConditionalPairValues, t),
+            ...getGuardConditionalPairErrors(values as GuardConditionalPairValues, t, {
+                includePassportInPair: options?.includePassportInPair ?? true,
+            }),
             ...getGuardConditionalExpiryErrors(values as GuardConditionalExpiryValues, t, {
-                checkPassport: true,
+                checkPassport: options?.checkPassport ?? true,
             }),
             ...getGuardWeekOffDaysErrors(values as { weekOffDays?: number[] }, t),
         };

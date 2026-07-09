@@ -358,7 +358,10 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         validateOnBlur: true,
         validateOnChange: submitAttempted,
         validate: async (values) => {
-            const schemaErrors = await createGuardFormValidator(addGuardSchema, t)(values);
+            const schemaErrors = await createGuardFormValidator(addGuardSchema, t, {
+                checkPassport: false,
+                includePassportInPair: false,
+            })(values);
             // Merge persisted backend errors; schema errors take priority for the same field
             return { ...backendErrorsRef.current, ...schemaErrors };
         },
@@ -414,7 +417,8 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                     ...(rest as unknown as AddGuardPayload),
                     ...buildGuardExtendedApiFields(
                         values as unknown as Parameters<typeof buildGuardExtendedApiFields>[0],
-                        defaultSelfieReminderInterval
+                        defaultSelfieReminderInterval,
+                        { includePassport: false }
                     ),
                     presentAddress: presentAddressPayload,
                     presentAddressCountryId: values.presentAddressCountryId || null,
@@ -422,9 +426,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                     presentAddressCityId: values.presentAddressCityId || null,
                     isPresentSameAsPermanent: values.isPresentSameAsPermanent ?? false,
                     nationality: values.nationality.trim(),
-                    passportNumber: values.passportNumber.trim(),
                     civilId: values.civilId?.trim() || null,
-                    passportExpiryDate: values.passportExpiryDate ?? null,
                     siteId: values.siteId?.trim() || null,
                     leavePolicyId: values.leavePolicyId?.trim() || null,
                     height: values.height?.trim() || undefined,
