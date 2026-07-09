@@ -31,7 +31,7 @@ import Image from "next/image";
 import PhoneInput from "@/components/ui/phone-input";
 import { addGuardValidationSchema } from "@/validation/validations";
 import { handleApiError } from "@/lib/validation";
-import { createGuardFormValidator } from "@/lib/guardExpiryValidation";
+import { createGuardFormValidator, normalizeGuardPairFieldErrors } from "@/lib/guardExpiryValidation";
 // import { buildWeekoffPayload } from "@/lib/weekoffDates";
 import { sanitizeWeekOffDays } from "@/lib/weekOffDays";
 import { GuardExtendedFormFields } from "@/components/common/guard/GuardExtendedFormFields";
@@ -670,7 +670,9 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                     extracted[fieldKey] = message;
                                 }
                             });
-                            backendErrorsRef.current = extracted;
+                            backendErrorsRef.current = normalizeGuardPairFieldErrors(extracted, t, {
+                                includePassportInPair: false,
+                            });
                         }
                     }
                     handleGuardFormApiError({
@@ -683,6 +685,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                         errors,
                         formRef,
                         duplicateFallbackMessage,
+                        includePassportInPair: false,
                     });
                     // Cleanup orphaned profile image if backend validation fails
                     if (variables.profileImage) {
@@ -1365,6 +1368,8 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 <GuardExtendedFormFields
                                     t={t}
+                                    submitAttempted={submitAttempted}
+                                    touched={touched as Record<string, boolean | undefined>}
                                     values={extendedFormValues}
                                     setFieldValue={setFieldValue}
                                     setFieldTouched={setFieldTouched}

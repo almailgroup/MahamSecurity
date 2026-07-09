@@ -112,27 +112,119 @@ const zodIssuesToFieldErrors = (error: unknown): Record<string, string> => {
     }, {});
 };
 
+const isEitherOrEmailMobileMessage = (message: string): boolean => {
+    const normalized = message.toLowerCase();
+    return normalized.includes("email or mobile") || normalized.includes("email_or_mobile");
+};
+
+const isLegacyEmailOrMobileRequiredMessage = (message: string): boolean => {
+    if (isEitherOrEmailMobileMessage(message)) {
+        return false;
+    }
+    const normalized = message.toLowerCase();
+    return (
+        normalized.includes("email_required") ||
+        (normalized.includes("email") && normalized.includes("required")) ||
+        ((normalized.includes("mobile") || normalized.includes("phone")) && normalized.includes("required"))
+    );
+};
+
+const isEitherOrCivilPassportMessage = (message: string): boolean => {
+    const normalized = message.toLowerCase();
+    return normalized.includes("civil id or passport") || normalized.includes("civil_id_or_passport");
+};
+
+const isLegacyCivilOrPassportRequiredMessage = (message: string): boolean => {
+    if (isEitherOrCivilPassportMessage(message)) {
+        return false;
+    }
+    const normalized = message.toLowerCase();
+    return (
+        normalized.includes("civil_id_required") ||
+        normalized.includes("passport_number_required") ||
+        (normalized.includes("civil") && normalized.includes("required")) ||
+        (normalized.includes("passport") && normalized.includes("required"))
+    );
+};
+
+/** Prefer either-or pair messages over legacy per-field required text (client + API errors). */
+export const normalizeGuardPairFieldErrors = (
+    errors: Record<string, string>,
+    t: (key: string) => string,
+    options?: { includePassportInPair?: boolean }
+): Record<string, string> => {
+    const next = { ...errors };
+    const includePassportInPair = options?.includePassportInPair ?? true;
+
+    const emailMessage = next.email;
+    const mobileMessage = next.mobile;
+    if (
+        (emailMessage && mobileMessage) ||
+        (emailMessage && isLegacyEmailOrMobileRequiredMessage(emailMessage)) ||
+        (mobileMessage && isLegacyEmailOrMobileRequiredMessage(mobileMessage))
+    ) {
+        const message = t("guard_module.email_or_mobile_required");
+        next.email = message;
+        next.mobile = message;
+    }
+
+    const civilIdMessage = next.civilId;
+    const passportMessage = next.passportNumber;
+    if (
+        (civilIdMessage && passportMessage) ||
+        (civilIdMessage && isLegacyCivilOrPassportRequiredMessage(civilIdMessage)) ||
+        (passportMessage && isLegacyCivilOrPassportRequiredMessage(passportMessage))
+    ) {
+        const message = t("guard_module.civil_id_or_passport_required");
+        next.civilId = message;
+        if (includePassportInPair) {
+            next.passportNumber = message;
+        }
+    }
+
+    return next;
+};
+
+const mergeGuardFormValidationErrors = (
+    values: GuardConditionalPairValues,
+    fieldErrors: Record<string, string>,
+    t: (key: string) => string,
+    options?: { checkPassport?: boolean; includePassportInPair?: boolean }
+): Record<string, string> => {
+    const pairErrors = getGuardConditionalPairErrors(values, t, {
+        includePassportInPair: options?.includePassportInPair ?? true,
+    });
+    const expiryErrors = getGuardConditionalExpiryErrors(values as GuardConditionalExpiryValues, t, {
+        checkPassport: options?.checkPassport ?? true,
+    });
+    const weekOffErrors = getGuardWeekOffDaysErrors(values as { weekOffDays?: number[] }, t);
+
+    return normalizeGuardPairFieldErrors(
+        { ...fieldErrors, ...expiryErrors, ...weekOffErrors, ...pairErrors },
+        t,
+        { includePassportInPair: options?.includePassportInPair ?? true }
+    );
+};
+
 export const createGuardFormValidator = <T extends Record<string, unknown> = Record<string, unknown>>(
     schema: ZodSchema,
     t: (key: string) => string,
     options?: { checkPassport?: boolean; includePassportInPair?: boolean }
 ) => {
     return async (values: T) => {
-        const conditionalErrors = {
-            ...getGuardConditionalPairErrors(values as GuardConditionalPairValues, t, {
-                includePassportInPair: options?.includePassportInPair ?? true,
-            }),
-            ...getGuardConditionalExpiryErrors(values as GuardConditionalExpiryValues, t, {
-                checkPassport: options?.checkPassport ?? true,
-            }),
-            ...getGuardWeekOffDaysErrors(values as { weekOffDays?: number[] }, t),
-        };
+        let fieldErrors: Record<string, string> = {};
 
         try {
             schema.parse(values);
-            return conditionalErrors;
         } catch (error: unknown) {
-            return { ...zodIssuesToFieldErrors(error), ...conditionalErrors };
+            fieldErrors = zodIssuesToFieldErrors(error);
         }
+
+        return mergeGuardFormValidationErrors(
+            values as GuardConditionalPairValues,
+            fieldErrors,
+            t,
+            options
+        );
     };
 };

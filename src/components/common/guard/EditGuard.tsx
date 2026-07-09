@@ -31,7 +31,7 @@ import PhoneInput from "@/components/ui/phone-input";
 import { InputIcon } from "@/components/ui/input-icon";
 import { updateGuardValidationSchema } from "@/validation/validations";
 import { handleApiError } from "@/lib/validation";
-import { createGuardFormValidator } from "@/lib/guardExpiryValidation";
+import { createGuardFormValidator, normalizeGuardPairFieldErrors } from "@/lib/guardExpiryValidation";
 // import {
 //     buildWeekoffPayload,
 //     flattenWeekoffFromApi,
@@ -774,7 +774,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                     extracted[fieldKey] = message;
                                 }
                             });
-                            backendErrorsRef.current = extracted;
+                            backendErrorsRef.current = normalizeGuardPairFieldErrors(extracted, t);
                         }
                     }
                     handleGuardFormApiError({
@@ -1644,6 +1644,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                         <GuardExtendedFormFields
                                             t={t}
                                             showPassportFields
+                                            submitAttempted={submitAttempted}
+                                            touched={touched as Record<string, boolean | undefined>}
                                             values={extendedFormValues}
                                             setFieldValue={setFieldValue}
                                             setFieldTouched={setFieldTouched}

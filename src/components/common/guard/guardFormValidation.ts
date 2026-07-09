@@ -1,5 +1,6 @@
 import type { FocusEventHandler, FormEvent, KeyboardEvent, RefObject } from "react";
 import { toast } from "react-toastify";
+import { normalizeGuardPairFieldErrors } from "@/lib/guardExpiryValidation";
 import { handleApiError } from "@/lib/validation";
 import { cn } from "@/lib/utils";
 
@@ -246,6 +247,7 @@ export const handleGuardFormApiError = (options: {
     errors?: Record<string, unknown>;
     formRef: RefObject<HTMLFormElement | null>;
     duplicateFallbackMessage: string;
+    includePassportInPair?: boolean;
 }): boolean => {
     if (isGuardNumberDuplicateApiError(options.data as { error?: string | Record<string, unknown> | { error?: Record<string, unknown> } })) {
         const duplicateMessage = extractGuardNumberDuplicateMessage(
@@ -277,18 +279,25 @@ export const handleGuardFormApiError = (options: {
         Object.keys(payload as Record<string, unknown>).forEach((key) => {
             const message = coerceGuardFieldErrorMessage((payload as Record<string, unknown>)[key]);
             if (message) {
-                // Zod dot-path keys like "guardNumber.guardNumber" → use the last segment as formik field name
                 const segments = key.split(".");
                 const fieldKey = segments[segments.length - 1];
                 normalizedErrors[fieldKey] = message;
-                options.setFieldError(fieldKey, message);
             }
         });
 
         if (Object.keys(normalizedErrors).length > 0) {
+            const pairNormalizedErrors = normalizeGuardPairFieldErrors(normalizedErrors, options.t, {
+                includePassportInPair: options.includePassportInPair ?? true,
+            });
+
+            Object.entries(pairNormalizedErrors).forEach(([fieldKey, message]) => {
+                options.setFieldError(fieldKey, message);
+            });
+
             options.setSubmitAttempted(true);
-            options.setErrors?.(normalizedErrors);
-            scrollToFirstGuardFormError(options.formRef.current, normalizedErrors);
+            touchAllGuardFormErrorFields(pairNormalizedErrors, options.setFieldTouched);
+            options.setErrors?.(pairNormalizedErrors);
+            scrollToFirstGuardFormError(options.formRef.current, pairNormalizedErrors);
             return true;
         }
     }
