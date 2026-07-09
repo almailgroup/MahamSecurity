@@ -3,7 +3,7 @@ import { UserActivities } from "../../models/userActivitiesModel";
 import { User } from "../../models/userModel";
 import { Company } from "../../models/companyModel";
 import { Guard } from "../../models/guardModel";
-import { UserType } from "../enum";
+import { UserType, ProfileUpdateStatus } from "../enum";
 import { throwError } from "../handler/errorHandler";
 import { StatusCodes } from "http-status-codes";
 import { Request } from "express";
@@ -13,6 +13,8 @@ import { Scheduling } from "../../models/schedulingModel";
 import { CompnaySetting } from "../../models/SettingModel";
 import { HolidaySetting } from "../../models/holidaySettingModel";
 import { Instruction } from "../../models/instructionModel";
+import { ProfileUpdateRequest } from "../../models/profileUpdateRequestModel";
+import { cancelAndDeactivateTasksForUser } from "../../utils/helper/taskHelper";
 import moment from "moment-timezone";
 
 export async function findUser(_id: string | Types.ObjectId) {
@@ -774,4 +776,20 @@ export function getShiftEndTimeForDay(
   }
 
   return endMoment;
+}
+export async function checkGuardPendingRequests(guardId: string | mongoose.Types.ObjectId) {
+  await cancelAndDeactivateTasksForUser(guardId, UserType.GUARD);
+  await ProfileUpdateRequest.updateMany(
+    {
+      guardId: guardId,
+      status: ProfileUpdateStatus.PENDING,
+    },
+    {
+      $set: {
+        status: ProfileUpdateStatus.REJECTED,
+        companyStatus: ProfileUpdateStatus.REJECTED,
+        rejectionReason: "Guard deactivated"
+      },
+    }
+  );
 }

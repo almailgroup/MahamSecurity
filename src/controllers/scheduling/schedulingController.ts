@@ -106,6 +106,9 @@ async function createScheduling(req: Request, res: Response) {
       instructions: instructions || [],
     });
 
+    if (today.isSame(scheduling.fromDate)) {
+      await Guard.findOneAndUpdate({ user: scheduling.guardId }, { $set: { siteId: scheduling.siteId } })
+    }
     // Update daily attendance records
     await updateDailyAttendanceForSchedule(
       companyId,

@@ -237,8 +237,16 @@ export const approveScheduledTaskValidator = (req: Request) =>
             }),
     });
 
+export const updateTaskActiveStatusValidator = (req: Request) =>
+    z.object({
+        taskId: z
+            .string({ required_error: req.t("task.task_id_required") })
+            .min(1, req.t("task.task_id_required")),
+    });
+
 export default {
     taskCreteAndUpdateValidator,
     updateTaskStatusValidator,
     approveScheduledTaskValidator,
+    updateTaskActiveStatusValidator,
 };
