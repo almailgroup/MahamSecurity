@@ -21,6 +21,7 @@ import {
   getCompanySelfieReminderInterval,
   getGuardScheduleEditMetadata,
   guardNumberExistsInCompany,
+  checkGuardPendingRequests,
 } from "../../utils/helper/userHelper";
 import { generateUniqueNumber } from "../../utils/helper/commonHelper";
 import {
@@ -1325,6 +1326,8 @@ async function deleteGuard(req: Request, res: Response) {
 
     // Cancel all tasks associated with this guard
     await cancelAndDeactivateTasksForUser(guardId, UserType.GUARD);
+    // Reject pending profile update requests
+    await checkGuardPendingRequests(guardId);
 
     await guard.save();
 
@@ -1378,6 +1381,9 @@ async function updateGaurdStatus(req: Request, res: Response) {
 
       // Cancel all tasks associated with this guard
       await cancelAndDeactivateTasksForUser(guardId, UserType.GUARD);
+
+      // Reject pending profile update requests
+      await checkGuardPendingRequests(guardId);
     }
 
     // Update status
