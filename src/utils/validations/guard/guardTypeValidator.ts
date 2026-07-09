@@ -136,12 +136,53 @@ const civilIdExpiryDateValidator = (req: Request) =>
       .optional()
   );
 
+const hasNonEmptyString = (value?: string | null): boolean =>
+  Boolean(typeof value === "string" && value.trim());
+
+const addEitherOrRequiredIssues = (
+  ctx: z.RefinementCtx,
+  paths: string[],
+  message: string
+) => {
+  for (const path of paths) {
+    ctx.addIssue({
+      path: [path],
+      code: z.ZodIssueCode.custom,
+      message,
+    });
+  }
+};
+
+const validateEmailOrMobileRequired = (
+  req: Request,
+  data: { email?: string; mobile?: string },
+  ctx: z.RefinementCtx
+) => {
+  if (!hasNonEmptyString(data.email) && !hasNonEmptyString(data.mobile)) {
+    addEitherOrRequiredIssues(ctx, ["email", "mobile"], req.t("validation.email_or_mobile_required"));
+  }
+};
+
+const validateCivilIdOrPassportRequired = (
+  req: Request,
+  data: { civilId?: string; passportNumber?: string },
+  ctx: z.RefinementCtx
+) => {
+  if (!hasNonEmptyString(data.civilId) && !hasNonEmptyString(data.passportNumber)) {
+    addEitherOrRequiredIssues(
+      ctx,
+      ["civilId", "passportNumber"],
+      req.t("validation.civil_id_or_passport_required")
+    );
+  }
+};
+
 const validateCivilIdExpiryWhenPresent = (
   req: Request,
   data: { civilId?: string; civilIdExpiryDate?: Date },
   ctx: z.RefinementCtx
 ) => {
-  const hasCivilId = Boolean(data.civilId?.trim());
+  const hasCivilId = hasNonEmptyString(data.civilId);
   const hasExpiryDate =
     data.civilIdExpiryDate instanceof Date &&
     !Number.isNaN(data.civilIdExpiryDate.getTime());
@@ -154,6 +195,67 @@ const validateCivilIdExpiryWhenPresent = (
     });
   }
 };
+
+const validatePassportExpiryWhenPresent = (
+  req: Request,
+  data: { passportNumber?: string; passportExpiryDate?: Date },
+  ctx: z.RefinementCtx
+) => {
+  const hasPassport = hasNonEmptyString(data.passportNumber);
+  const hasExpiryDate =
+    data.passportExpiryDate instanceof Date &&
+    !Number.isNaN(data.passportExpiryDate.getTime());
+
+  if (hasPassport && !hasExpiryDate) {
+    ctx.addIssue({
+      path: ["passportExpiryDate"],
+      code: z.ZodIssueCode.custom,
+      message: req.t("validation.passport_expiry_required_when_id"),
+    });
+  }
+};
+
+const optionalEmailValidator = (req: Request) =>
+  z.preprocess(
+    preprocessEmptyToUndefined,
+    z
+      .string()
+      .trim()
+      .email(req.t("validation.email_invalid"))
+      .max(100, req.t("validation.email_max"))
+      .optional()
+  );
+
+const optionalMobileValidator = (req: Request) =>
+  z.preprocess(
+    preprocessEmptyToUndefined,
+    z
+      .string()
+      .min(8, req.t("validation.phone_min"))
+      .max(20, req.t("validation.phone_max"))
+      .optional()
+  );
+
+const passportNumberValidator = (req: Request) =>
+  z.preprocess(
+    preprocessEmptyToUndefined,
+    z
+      .string()
+      .min(5, req.t("validation.passport_number_min", { count: 5 }))
+      .max(20, req.t("validation.passport_number_max", { count: 20 }))
+      .regex(/^[A-Za-z0-9]+$/, req.t("validation.passport_number_format"))
+      .optional()
+  );
+
+const passportExpiryDateValidator = (req: Request) =>
+  z.preprocess(
+    preprocessEmptyToUndefined,
+    z
+      .string()
+      .refine((val) => !isNaN(Date.parse(val)), { message: req.t("validation.passport_expiry_invalid") })
+      .transform((val) => new Date(val))
+      .optional()
+  );
 
 // Validator for creating or updating GuardType
 const guardTypeValidator = (req: Request) =>
@@ -248,44 +350,9 @@ const guardValidator = (req: Request) =>
       .max(50, req.t("validation.name_max"))
       .regex(/^[A-Za-z\s]+$/, req.t("validation.name_only_letters")),
 
-    email: z
-      .string({ required_error: req.t("validation.email_required") })
-      .trim()
-      .email(req.t("validation.email_invalid"))
-      .min(1, req.t("validation.email_required"))
-      .max(100, req.t("validation.email_max"))
-      .superRefine(async (email, ctx: any) => {
-        const existingEmail = await emailExistsForOtherUser(email);
-        if (existingEmail) {
-          ctx.addIssue({
-            message: req.t("validation.email_already_exist"),
-          });
-        }
-      }),
+    email: optionalEmailValidator(req),
 
-    mobile: z
-      .string({
-        required_error: req.t("validation.phone_required"),
-        invalid_type_error: req.t("validation.phone_string"),
-      })
-      .min(8, req.t("validation.phone_min"))
-      .max(20, req.t("validation.phone_max"))
-      .superRefine(async (mobile, ctx: any) => {
-        const existingMobile = await mobileExistsForOtherUser(mobile);
-        if (existingMobile) {
-          ctx.addIssue({
-            message: req.t("validation.mobile_already_exist"),
-          });
-        }
-      })
-      .superRefine(async (mobile, ctx: any) => {
-        const phoneCheck = checkValidPhoneNumber(mobile);
-        if (!phoneCheck) {
-          ctx.addIssue({
-            message: req.t("validation.mobile_invalid"),
-          });
-        }
-      }),
+    mobile: optionalMobileValidator(req),
 
     guardNumber: z.preprocess(
       (val) => {
@@ -470,21 +537,9 @@ const guardValidator = (req: Request) =>
 
     civilIdExpiryDate: civilIdExpiryDateValidator(req),
 
-    passportNumber: z
-      .string({
-        required_error: req.t("validation.passport_number_required"),
-        invalid_type_error: req.t("validation.passport_number_string"),
-      })
-      .min(5, req.t("validation.passport_number_min", { count: 5 }))
-      .max(20, req.t("validation.passport_number_max", { count: 20 }))
-      .regex(/^[A-Za-z0-9]+$/, req.t("validation.passport_number_format")),
+    passportNumber: passportNumberValidator(req),
 
-    passportExpiryDate: z
-      .string({
-        required_error: req.t("validation.passport_expiry_required"),
-      })
-      .refine((val) => !isNaN(Date.parse(val)), { message: req.t("validation.passport_expiry_invalid") })
-      .transform((val) => new Date(val)),
+    passportExpiryDate: passportExpiryDateValidator(req),
 
     drivingLicence: z
       .string()
@@ -557,7 +612,42 @@ const guardValidator = (req: Request) =>
       .optional()
       .nullable(),
   }).superRefine(async (data, ctx) => {
+    validateEmailOrMobileRequired(req, data, ctx);
+    validateCivilIdOrPassportRequired(req, data, ctx);
     validateCivilIdExpiryWhenPresent(req, data, ctx);
+    validatePassportExpiryWhenPresent(req, data, ctx);
+
+    if (data.email) {
+      const existingEmail = await emailExistsForOtherUser(data.email);
+      if (existingEmail) {
+        ctx.addIssue({
+          path: ["email"],
+          code: z.ZodIssueCode.custom,
+          message: req.t("validation.email_already_exist"),
+        });
+      }
+    }
+
+    if (data.mobile) {
+      const existingMobile = await mobileExistsForOtherUser(data.mobile);
+      if (existingMobile) {
+        ctx.addIssue({
+          path: ["mobile"],
+          code: z.ZodIssueCode.custom,
+          message: req.t("validation.mobile_already_exist"),
+        });
+      }
+
+      const phoneCheck = checkValidPhoneNumber(data.mobile);
+      if (!phoneCheck) {
+        ctx.addIssue({
+          path: ["mobile"],
+          code: z.ZodIssueCode.custom,
+          message: req.t("validation.mobile_invalid"),
+        });
+      }
+    }
+
     await validateSiteIdForCompany(req, data.siteId, ctx);
     await validateLeavePolicyIdForCompany(req, data.leavePolicyId, ctx);
   });
@@ -582,28 +672,9 @@ const guardupdateValidator = (req: Request) =>
         .max(50, req.t("validation.name_max"))
         .regex(/^[A-Za-z\s]+$/, req.t("validation.name_only_letters")),
 
-      email: z
-        .string({ required_error: req.t("validation.email_required") })
-        .trim()
-        .email(req.t("validation.email_invalid"))
-        .min(1, req.t("validation.email_required"))
-        .max(100, req.t("validation.email_max")),
+      email: optionalEmailValidator(req),
 
-      mobile: z
-        .string({
-          required_error: req.t("validation.phone_required"),
-          invalid_type_error: req.t("validation.phone_string"),
-        })
-        .min(8, req.t("validation.phone_min"))
-        .max(20, req.t("validation.phone_max"))
-        .superRefine(async (mobile, ctx: any) => {
-          const phoneCheck = checkValidPhoneNumber(mobile);
-          if (!phoneCheck) {
-            ctx.addIssue({
-              message: req.t("validation.mobile_invalid"),
-            });
-          }
-        }),
+      mobile: optionalMobileValidator(req),
 
       gender: z.enum(["male", "female", "other"], {
         required_error: req.t("validation.gender_required"),
@@ -754,21 +825,9 @@ const guardupdateValidator = (req: Request) =>
 
       civilIdExpiryDate: civilIdExpiryDateValidator(req),
 
-      passportNumber: z
-        .string({
-          required_error: req.t("validation.passport_number_required"),
-          invalid_type_error: req.t("validation.passport_number_string"),
-        })
-        .min(5, req.t("validation.passport_number_min", { count: 5 }))
-        .max(20, req.t("validation.passport_number_max", { count: 20 }))
-        .regex(/^[A-Za-z0-9]+$/, req.t("validation.passport_number_format")),
+      passportNumber: passportNumberValidator(req),
 
-      passportExpiryDate: z
-        .string({
-          required_error: req.t("validation.passport_expiry_required"),
-        })
-        .refine((val) => !isNaN(Date.parse(val)), { message: req.t("validation.passport_expiry_invalid") })
-        .transform((val) => new Date(val)),
+      passportExpiryDate: passportExpiryDateValidator(req),
 
       drivingLicence: z
         .string()
@@ -842,7 +901,10 @@ const guardupdateValidator = (req: Request) =>
         .nullable(),
     })
     .superRefine(async (data, ctx: any) => {
+      validateEmailOrMobileRequired(req, data, ctx);
+      validateCivilIdOrPassportRequired(req, data, ctx);
       validateCivilIdExpiryWhenPresent(req, data, ctx);
+      validatePassportExpiryWhenPresent(req, data, ctx);
 
       const currentUser =
         data.guardId && Types.ObjectId.isValid(data.guardId)
