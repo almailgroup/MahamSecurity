@@ -1323,12 +1323,6 @@ async function deleteGuard(req: Request, res: Response) {
     // Invalidate tokens and emit logout
     await emitForceLogout(guardId, "Your account has been deactivated");
     await invalidateAllUserTokens(guardId);
-
-    // Cancel all tasks associated with this guard
-    await cancelAndDeactivateTasksForUser(guardId, UserType.GUARD);
-    // Reject pending profile update requests
-    await checkGuardPendingRequests(guardId);
-
     await guard.save();
 
     return prepareSuccessResponse(StatusCodes.OK, req, res, "guard.Guard_deleted");
@@ -1378,10 +1372,6 @@ async function updateGaurdStatus(req: Request, res: Response) {
       // Invalidate tokens and emit logout
       await emitForceLogout(guardId, "Your account has been deactivated");
       await invalidateAllUserTokens(guardId);
-
-      // Cancel all tasks associated with this guard
-      await cancelAndDeactivateTasksForUser(guardId, UserType.GUARD);
-
       // Reject pending profile update requests
       await checkGuardPendingRequests(guardId);
     }

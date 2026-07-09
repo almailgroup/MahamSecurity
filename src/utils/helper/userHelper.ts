@@ -14,6 +14,7 @@ import { CompnaySetting } from "../../models/SettingModel";
 import { HolidaySetting } from "../../models/holidaySettingModel";
 import { Instruction } from "../../models/instructionModel";
 import { ProfileUpdateRequest } from "../../models/profileUpdateRequestModel";
+import { cancelAndDeactivateTasksForUser } from "../../utils/helper/taskHelper";
 import moment from "moment-timezone";
 
 export async function findUser(_id: string | Types.ObjectId) {
@@ -777,6 +778,7 @@ export function getShiftEndTimeForDay(
   return endMoment;
 }
 export async function checkGuardPendingRequests(guardId: string | mongoose.Types.ObjectId) {
+  await cancelAndDeactivateTasksForUser(guardId, UserType.GUARD);
   await ProfileUpdateRequest.updateMany(
     {
       guardId: guardId,
