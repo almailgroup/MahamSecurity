@@ -990,7 +990,9 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         onKeyDown={blockSpaceKeyDown}
                                         onBlur={handleEmailBlur}
                                     />
-                                    <ErrorMessage name="email" component="span" className="pt-1 text-red-500 text-sm" />
+                                    {(submitAttempted || touched.email) && errors.email && (
+                                        <span className="pt-1 text-red-500 text-sm">{errors.email}</span>
+                                    )}
                                 </div>
 
                                 <div className={GUARD_PAIRED_ROW_CLASS}>
@@ -1086,7 +1088,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         }}
                                     />
                                     {(submitAttempted || touched.mobile) && errors.mobile && (
-                                        <span className="pt-1 text-red-600 text-sm">{errors.mobile}</span>
+                                        <span className="pt-1 text-red-500 text-sm">{errors.mobile}</span>
                                     )}
                                 </div>
 

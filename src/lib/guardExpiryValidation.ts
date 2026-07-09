@@ -20,6 +20,14 @@ export type GuardConditionalPairValues = {
 const hasNonEmptyString = (value: unknown): boolean =>
     typeof value === "string" && value.trim().length > 0;
 
+const hasMobileSubscriberDigits = (value: unknown): boolean => {
+    if (value == null || value === "") return false;
+    const subscriberDigits = String(value).trim().replace(/^\+\d+\s*/, "").replace(/\D/g, "");
+    return subscriberDigits.length > 0;
+};
+
+const hasContactEmailValue = (value: unknown): boolean => hasNonEmptyString(value);
+
 const hasValidExpiryDate = (value: unknown): boolean => {
     if (value === undefined || value === null || value === "") return false;
     const parsed = value instanceof Date ? value : new Date(String(value));
@@ -32,7 +40,7 @@ export const getGuardConditionalPairErrors = (
 ): Record<string, string> => {
     const errors: Record<string, string> = {};
 
-    if (!hasNonEmptyString(values.email) && !hasNonEmptyString(values.mobile)) {
+    if (!hasContactEmailValue(values.email) && !hasMobileSubscriberDigits(values.mobile)) {
         const message = t("guard_module.email_or_mobile_required");
         errors.email = message;
         errors.mobile = message;

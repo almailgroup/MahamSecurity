@@ -1292,7 +1292,9 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 onKeyDown={blockSpaceKeyDown}
                                                 onBlur={handleEmailBlur}
                                             />
-                                            <ErrorMessage name="email" component="span" className="pt-1 text-red-500 text-md" />
+                                            {(submitAttempted || touched.email) && errors.email && (
+                                                <span className="pt-1 text-red-500 text-sm">{errors.email}</span>
+                                            )}
                                         </div>
 
                                         <div data-guard-field="guardNumber">
@@ -1363,7 +1365,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                         }}
                                                     />
                                                 {(submitAttempted || touched.mobile) && errors.mobile && (
-                                                    <span className="pt-1 text-red-600 text-sm">{errors.mobile}</span>
+                                                    <span className="pt-1 text-red-500 text-sm">{errors.mobile}</span>
                                                 )}
                                             </div>
                                             <div data-guard-field="guardType">
