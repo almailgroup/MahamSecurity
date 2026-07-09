@@ -1513,13 +1513,14 @@ export const getTaskDetails = async (req: Request, res: Response) => {
           images: 1,
           guard: 1,
           task: 1,
+          createdAt: 1,
           scheduledTaskDocuments: 1,
         },
       },
       {
         $facet: {
           data: [
-            { $sort: { startDate: -1, endDate: -1 } },
+            { $sort: { createdAt: -1, startDate: -1, endDate: -1 } },
             ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
           ],
           total: [{ $count: "count" }],
@@ -1735,6 +1736,14 @@ export const getScheduledTask = async (req: Request, res: Response) => {
           foreignField: "_id",
           pipeline: [
             {
+              $lookup: {
+                from: "users",
+                localField: "createdBy",
+                foreignField: "_id",
+                as: "creatorInfo",
+              },
+            },
+            {
               $project: {
                 _id: 1,
                 title: 1,
@@ -1749,9 +1758,11 @@ export const getScheduledTask = async (req: Request, res: Response) => {
                 guardId: 1,
                 siteId: 1,
                 daysOfWeek: 1,
-                // taskDocuments: 1,
+                createdBy: {
+                  $first: "$creatorInfo"
+                }
               },
-            },
+            }
           ],
           as: "task",
         },
@@ -1793,6 +1804,7 @@ export const getScheduledTask = async (req: Request, res: Response) => {
       { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
       {
         $sort: {
+          createdAt: -1,
           startDate: 1,
         },
       },
@@ -1839,6 +1851,7 @@ export const getScheduledTask = async (req: Request, res: Response) => {
           images: 1,
           guard: 1,
           task: 1,
+          createdAt: 1,
           scheduledTaskDocuments: 1,
           taskDocuments: {
             $map: {
@@ -1858,7 +1871,7 @@ export const getScheduledTask = async (req: Request, res: Response) => {
       {
         $facet: {
           data: [
-            { $sort: { startDate: -1, endDate: -1 } },
+            { $sort: { createdAt: -1, startDate: -1, endDate: -1 } },
             ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
           ],
           total: [{ $count: "count" }],
@@ -2259,6 +2272,48 @@ export const approveScheduledTask = async (req: Request, res: Response) => {
   }
 };
 
+
+export const updateTaskActiveStatus = async (req: Request, res: Response) => {
+  try {
+    const { _id: userId } = req.user as UserPayload;
+    const { taskId } = req.body;
+
+    const task = await Task.findOne({
+      _id: taskId,
+      isDeleted: 0,
+    });
+
+    if (!task) {
+      return prepareErrorResponse(req, res, "task.Task_Not_found", StatusCodes.NOT_FOUND);
+    }
+
+    if (task.createdBy.toString() !== userId.toString()) {
+      return prepareErrorResponse(req, res, "task.only_creator_can_update_status", StatusCodes.FORBIDDEN);
+    }
+
+    if (task.status === TaskActiveStatus.INACTIVE) {
+      return prepareErrorResponse(req, res, "task.already_inactive", StatusCodes.BAD_REQUEST);
+    }
+
+    task.status = TaskActiveStatus.INACTIVE;
+    await task.save();
+
+    await ScheduledTask.updateMany(
+      { taskId: task._id, isDeleted: 0, status: TaskStatus.PENDING },
+      { $set: { status: TaskStatus.CANCELED } }
+    );
+
+    return prepareSuccessResponse(StatusCodes.OK, req, res, "task.task_status_updated");
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
 export default {
   createAndUpdateTask,
   getTask,
@@ -2270,4 +2325,5 @@ export default {
   deleteScheduledTask,
   getActiveSchedulesForGuard,
   approveScheduledTask,
+  updateTaskActiveStatus,
 };

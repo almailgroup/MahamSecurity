@@ -1381,7 +1381,10 @@
     "task_already_cancelled": "Task is already cancelled.",
     "cannot_modify_performed_task": "Cannot modify task once execution has started.",
     "cannot_delete_performed_task": "Cannot delete task once execution has started.",
-    "cannot_change_start_date_after_started": "Cannot change start date because task has already started."
+    "cannot_change_start_date_after_started": "Cannot change start date because task has already started.",
+    "only_creator_can_update_status": "Only the creator can update the status",
+    "task_status_updated": "Task status updated successfully",
+    "already_inactive": "Task is already inactive"
   },
   "permission": {
     "permissionName_required": "Permission name is required!",

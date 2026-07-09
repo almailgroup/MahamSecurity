@@ -1383,7 +1383,10 @@
     "task_already_cancelled": "کام پہلے ہی منسوخ کر دیا گیا ہے۔",
     "cannot_modify_performed_task": "ایک بار عمل درآمد شروع ہونے کے بعد کام میں ترمیم نہیں کی جا سکتی۔",
     "cannot_delete_performed_task": "ایک بار عمل درآمد شروع ہونے کے بعد کام کو حذف نہیں کیا جا سکتا۔",
-    "cannot_change_start_date_after_started": "شروع کرنے کی تاریخ تبدیل نہیں کی جا سکتی کیونکہ کام پہلے ہی شروع ہو چکا ہے۔"
+    "cannot_change_start_date_after_started": "شروع کرنے کی تاریخ تبدیل نہیں کی جا سکتی کیونکہ کام پہلے ہی شروع ہو چکا ہے۔",
+    "only_creator_can_update_status": "صرف بنانے والا ہی حیثیت کو اپ ڈیٹ کر سکتا ہے",
+    "task_status_updated": "ٹاسک کی حیثیت کامیابی کے ساتھ اپ ڈیٹ ہو گئی",
+    "already_inactive": "ٹاسک پہلے سے ہی غیر فعال ہے"
   },
   "permission": {
     "permissionName_required": "اجازت نام کی ضرورت ہے!",

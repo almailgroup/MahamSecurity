@@ -1381,7 +1381,10 @@
     "task_already_cancelled": "कार्य पहले ही रद्द कर दिया गया है।",
     "cannot_modify_performed_task": "कार्य शुरू होने के बाद इसे संशोधित नहीं किया जा सकता।",
     "cannot_delete_performed_task": "कार्य शुरू होने के बाद इसे हटाया नहीं जा सकता।",
-    "cannot_change_start_date_after_started": "आरंभ तिथि नहीं बदली जा सकती क्योंकि कार्य पहले ही शुरू हो चुका है।"
+    "cannot_change_start_date_after_started": "आरंभ तिथि नहीं बदली जा सकती क्योंकि कार्य पहले ही शुरू हो चुका है।",
+    "only_creator_can_update_status": "केवल निर्माता ही स्थिति अपडेट कर सकता है",
+    "task_status_updated": "कार्य की स्थिति सफलतापूर्वक अपडेट की गई",
+    "already_inactive": "कार्य पहले से ही निष्क्रिय है"
   },
   "permission": {
     "permissionName_required": "अनुमति नाम आवश्यक है!",
