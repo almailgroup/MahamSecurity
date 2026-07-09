@@ -86,6 +86,7 @@ export const getComplainStatusLabelKey = (status: number): string => {
         [ComplainStatus.PENDING]: "complain.pending",
         [ComplainStatus.IN_PROGRESS]: "complain.in_progress",
         [ComplainStatus.RESOLVED]: "complain.resolved",
+        [ComplainStatus.CLOSED]: "complain.closed",
     };
     return map[status] ?? "complain.unknown";
 };
@@ -104,6 +105,7 @@ export const COMPLAIN_STATUS_VARIANTS: Record<number, string> = {
     [ComplainStatus.PENDING]: "lightWarning",
     [ComplainStatus.IN_PROGRESS]: "lightSecondary",
     [ComplainStatus.RESOLVED]: "lightSuccess",
+    [ComplainStatus.CLOSED]: "lightGray",
 };
 
 export const getComplainStatusVariant = (status: number): any =>

@@ -752,6 +752,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                                         <SelectItem value="0">{t("complain.pending")}</SelectItem>
                                         <SelectItem value="1">{t("complain.in_progress")}</SelectItem>
                                         <SelectItem value="2">{t("complain.resolved")}</SelectItem>
+                                        <SelectItem value="3">{t("complain.closed")}</SelectItem>
                                     </SelectGroup>
                             </SelectContent>
                         </Select>
