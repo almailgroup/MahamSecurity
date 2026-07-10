@@ -74,10 +74,11 @@ async function fetchGuardFormPrerequisites(): Promise<GuardFormPrerequisitesResu
 
 export function useGuardFormPrerequisites() {
     const query = useQuery([GUARD_FORM_PREREQUISITES_QUERY_KEY], fetchGuardFormPrerequisites, {
+        refetchOnMount: "always",
         refetchOnWindowFocus: false,
         refetchOnReconnect: false,
-        staleTime: Number.POSITIVE_INFINITY,
-        cacheTime: 5 * 60 * 1000,
+        staleTime: 0,
+        cacheTime: 0,
     });
 
     return {

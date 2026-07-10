@@ -361,6 +361,7 @@
     "name_max": "يجب ألا يزيد الاسم عن 50 حرفًا",
     "name_invalid": "يسمح فقط بالحروف",
     "email_required": "البريد الإلكتروني مطلوب",
+    "email_or_mobile_required": "البريد الإلكتروني أو رقم الجوال مطلوب",
     "email_invalid": "يجب أن يكون البريد الإلكتروني صالحًا",
     "email_max": "لا يمكن أن يتجاوز البريد الإلكتروني 100 حرف",
     "password_required": "كلمة المرور مطلوبة",
@@ -508,6 +509,7 @@
     "identity_details": "وثائق الهوية والسفر",
     "default_site_invalid": "يرجى اختيار موقع صالح",
     "civil_id_expiry_required_when_id": "تاريخ انتهاء الهوية المدنية مطلوب عند إدخال رقم الهوية",
+    "civil_id_or_passport_required": "الهوية المدنية أو رقم جواز السفر مطلوب",
     "driving_licence_expiry_required_when_id": "تاريخ انتهاء رخصة القيادة مطلوب عند إدخال رخصة القيادة",
     "passport_expiry_required_when_id": "تاريخ انتهاء جواز السفر مطلوب عند إدخال رقم جواز السفر",
     "permanent_address_required": "العنوان الدائم مطلوب",
@@ -2271,7 +2273,8 @@
       "assigned": "تم التعيين",
       "reassigned": "تمت إعادة التعيين",
       "escalated": "تم التصعيد",
-      "closed": "تم الإغلاق"
+      "closed": "تم الإغلاق",
+      "guard_deactivated": "تم إغلاق الشكوى بسبب تعطيل أو حذف حساب الحارس"
     },
     "history_sentence": {
       "complaint_created": "تم تقديم الشكوى وهي في انتظار المراجعة.",
@@ -2288,7 +2291,8 @@
       "assigned": "تم تعيين الشكوى.",
       "escalated": "تم تصعيد الشكوى.",
       "escalated_to": "تم تصعيد الشكوى إلى {{name}}.",
-      "closed": "تم إغلاق الشكوى."
+      "closed": "تم إغلاق الشكوى.",
+      "guard_deactivated": "تم إغلاق الشكوى بسبب تعطيل أو حذف حساب الحارس."
     },
     "pending_review": "قيد المراجعة",
     "review_status": "حالة المراجعة",

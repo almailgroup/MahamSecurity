@@ -25,6 +25,7 @@ const badgeVariants = cva(
             outlineWarning: "border-yellow-500 text-yellow-500",
             ghost: "hover:bg-primary/50 hover:text-white/80 text-primary/50",
             lightOrange: "border-orange-700/20 bg-orange-700/20 text-orange-600",
+            lightGray: "border-gray-400/40 bg-gray-400/20 text-gray-600 dark:text-gray-300 dark:bg-gray-500/20 dark:border-gray-500/40",
          },
          size: {
             default: "py-0.5 px-2.5 text-sm",

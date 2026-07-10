@@ -506,12 +506,14 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
             createGuardFormSubmitHandler({
                 validateForm,
                 setErrors,
+                setFieldError,
                 setFieldTouched,
                 setSubmitAttempted,
                 handleSubmit,
                 formRef,
+                t,
             }),
-        [validateForm, setErrors, setFieldTouched, handleSubmit]
+        [validateForm, setErrors, setFieldError, setFieldTouched, handleSubmit, t]
     );
 
     const siteTextFieldHandlers = useMemo(

@@ -31,7 +31,12 @@ import PhoneInput from "@/components/ui/phone-input";
 import { InputIcon } from "@/components/ui/input-icon";
 import { updateGuardValidationSchema } from "@/validation/validations";
 import { handleApiError } from "@/lib/validation";
-import { createGuardFormValidator } from "@/lib/guardExpiryValidation";
+import {
+    createGuardFormValidator,
+    normalizeGuardPairFieldErrors,
+    normalizeGuardMobileValue,
+    resolveGuardMobileForUpdate,
+} from "@/lib/guardExpiryValidation";
 // import {
 //     buildWeekoffPayload,
 //     flattenWeekoffFromApi,
@@ -407,7 +412,10 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         validate: async (values) => {
             const schemaErrors = await createGuardFormValidator(updateGuardSchema, t)(values);
             // Merge persisted backend errors; schema errors take priority for the same field
-            return { ...backendErrorsRef.current, ...schemaErrors };
+            return normalizeGuardPairFieldErrors(
+                { ...backendErrorsRef.current, ...schemaErrors },
+                t
+            );
         },
         onSubmit: async (values) => {
             try {
@@ -483,6 +491,8 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 const payload: UpdateGuardPayload = {
                     ...(restValues as unknown as UpdateGuardPayload),
                     guardId: values.guardId || guardId || guardData?._id || "",
+                    email: values.email?.trim() || "",
+                    mobile: resolveGuardMobileForUpdate(values.mobile),
                     ...buildGuardExtendedApiFields(
                         values as unknown as Parameters<typeof buildGuardExtendedApiFields>[0],
                         defaultSelfieReminderInterval
@@ -493,9 +503,19 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     presentAddressCityId: values.presentAddressCityId || null,
                     isPresentSameAsPermanent: values.isPresentSameAsPermanent ?? false,
                     nationality: values.nationality?.trim() || undefined,
-                    passportNumber: values.passportNumber?.trim() || undefined,
-                    civilId: values.civilId?.trim() || undefined,
-                    passportExpiryDate: values.passportExpiryDate ?? null,
+                    // Allow clearing identity fields on update by sending null explicitly.
+                    passportNumber: values.passportNumber?.trim() ? values.passportNumber.trim() : null,
+                    passportExpiryDate: values.passportNumber?.trim()
+                        ? values.passportExpiryDate ?? null
+                        : null,
+                    civilId: values.civilId?.trim() ? values.civilId.trim() : null,
+                    civilIdExpiryDate: values.civilId?.trim()
+                        ? values.civilIdExpiryDate ?? null
+                        : null,
+                    drivingLicence: values.drivingLicence?.trim() ? values.drivingLicence.trim() : null,
+                    drivingLicenceExpiryDate: values.drivingLicence?.trim()
+                        ? values.drivingLicenceExpiryDate ?? null
+                        : null,
                     siteId: values.siteId?.trim() || null,
                     leavePolicyId: (appliedPolicyId ?? values.leavePolicyId)?.toString().trim() || null,
                     height: values.height?.trim() || undefined,
@@ -590,17 +610,19 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         const baseHandler = createGuardFormSubmitHandler({
             validateForm,
             setErrors,
+            setFieldError,
             setFieldTouched,
             setSubmitAttempted,
             handleSubmit,
             formRef,
+            t,
         });
         return async (event?: React.FormEvent<HTMLFormElement>) => {
             // Clear persisted backend errors before each new submission attempt
             backendErrorsRef.current = {};
             await baseHandler(event);
         };
-    }, [validateForm, setErrors, setFieldTouched, handleSubmit]);
+    }, [validateForm, setErrors, setFieldError, setFieldTouched, handleSubmit, t]);
 
     const guardTextFieldHandlers = useMemo(
         () => ({
@@ -774,7 +796,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                     extracted[fieldKey] = message;
                                 }
                             });
-                            backendErrorsRef.current = extracted;
+                            backendErrorsRef.current = normalizeGuardPairFieldErrors(extracted, t);
                         }
                     }
                     handleGuardFormApiError({
@@ -1281,7 +1303,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                         <div data-guard-field="email">
                                             <label htmlFor="email" className="block text-sm mb-1.5">
                                                 {t("guard_module.email")}
-                                                <span className="text-red-600">*</span>
                                             </label>
                                             <Input
                                                 id="email"
@@ -1293,7 +1314,9 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                 onKeyDown={blockSpaceKeyDown}
                                                 onBlur={handleEmailBlur}
                                             />
-                                            <ErrorMessage name="email" component="span" className="pt-1 text-red-500 text-md" />
+                                            {(submitAttempted || touched.email) && errors.email && (
+                                                <span className="pt-1 text-red-500 text-sm">{errors.email}</span>
+                                            )}
                                         </div>
 
                                         <div data-guard-field="guardNumber">
@@ -1332,12 +1355,11 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                             <div data-guard-field="mobile">
                                                 <label htmlFor="number" className="block text-sm font-medium mb-1.5">
                                                     {t("guard_module.mobile")}
-                                                    <span className="text-red-600">*</span>
                                                 </label>
                                                     <PhoneInput
                                                         field={{
                                                             name: "mobile",
-                                                            value: values.mobile || guardData?.mobile || "",
+                                                            value: values.mobile ?? "",
                                                             onChange: (value: string) => {
                                                                 const isBackendError =
                                                                     backendErrorsRef.current &&
@@ -1365,7 +1387,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                         }}
                                                     />
                                                 {(submitAttempted || touched.mobile) && errors.mobile && (
-                                                    <span className="pt-1 text-red-600 text-sm">{errors.mobile}</span>
+                                                    <span className="pt-1 text-red-500 text-sm">{errors.mobile}</span>
                                                 )}
                                             </div>
                                             <div data-guard-field="guardType">
@@ -1643,6 +1665,9 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
 
                                         <GuardExtendedFormFields
                                             t={t}
+                                            showPassportFields
+                                            submitAttempted={submitAttempted}
+                                            touched={touched as Record<string, boolean | undefined>}
                                             values={extendedFormValues}
                                             setFieldValue={setFieldValue}
                                             setFieldTouched={setFieldTouched}

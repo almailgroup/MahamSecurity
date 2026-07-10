@@ -64,6 +64,8 @@ export interface LeavePayload {
     updatedAt?: string;
     leaveDate: LeaveDate[];
     documents?: string[];
+    siteId?: string | { _id?: string };
+    siteName?: string;
 }
 
 export interface leaveListPayload {
@@ -78,6 +80,7 @@ export interface leaveListPayload {
     leaveType?: string;
     isPermission?: boolean;
     isAll?: boolean;
+    siteId?: string;
 }
 
 export async function leaveList(params: leaveListPayload) {

@@ -409,6 +409,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                 };
                 const canChangeStatus =
                     data?.status !== ComplainStatus.RESOLVED &&
+                    data?.status !== ComplainStatus.CLOSED &&
                     canShowComplainReplyButton(data, adminData.userType, permissions);
                 return (
                     <div>
@@ -752,6 +753,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                                         <SelectItem value="0">{t("complain.pending")}</SelectItem>
                                         <SelectItem value="1">{t("complain.in_progress")}</SelectItem>
                                         <SelectItem value="2">{t("complain.resolved")}</SelectItem>
+                                        <SelectItem value="3">{t("complain.closed")}</SelectItem>
                                     </SelectGroup>
                             </SelectContent>
                         </Select>

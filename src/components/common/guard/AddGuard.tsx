@@ -31,7 +31,11 @@ import Image from "next/image";
 import PhoneInput from "@/components/ui/phone-input";
 import { addGuardValidationSchema } from "@/validation/validations";
 import { handleApiError } from "@/lib/validation";
-import { createGuardFormValidator } from "@/lib/guardExpiryValidation";
+import {
+    createGuardFormValidator,
+    normalizeGuardPairFieldErrors,
+    normalizeGuardMobileValue,
+} from "@/lib/guardExpiryValidation";
 // import { buildWeekoffPayload } from "@/lib/weekoffDates";
 import { sanitizeWeekOffDays } from "@/lib/weekOffDays";
 import { GuardExtendedFormFields } from "@/components/common/guard/GuardExtendedFormFields";
@@ -48,6 +52,7 @@ import {
     buildGuardPresentAddressPayload,
     emptyGuardExtendedFormValues,
     omitPresentAddressFormFields,
+    stripEmptyPassportApiFields,
     parseGuardDate,
     GUARD_ATTENDANCE_SETTING_QUERY_OPTIONS,
     resolveAttendanceSettingRecord,
@@ -360,7 +365,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         validate: async (values) => {
             const schemaErrors = await createGuardFormValidator(addGuardSchema, t)(values);
             // Merge persisted backend errors; schema errors take priority for the same field
-            return { ...backendErrorsRef.current, ...schemaErrors };
+            return normalizeGuardPairFieldErrors({ ...backendErrorsRef.current, ...schemaErrors }, t);
         },
         onSubmit: async (values) => {
             try {
@@ -391,7 +396,9 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                     }
                 }
 
-                const { weekOffDays, ...rest } = omitPresentAddressFormFields(values as unknown as Record<string, unknown>) as { weekOffDays: number[] } & Record<string, unknown>;
+                const { weekOffDays, ...rest } = omitPresentAddressFormFields(
+                    values as unknown as Record<string, unknown>
+                ) as { weekOffDays: number[] } & Record<string, unknown>;
                 // const weekoffDates = buildWeekoffPayload(
                 //     weekoffDateKeys as string[],
                 //     undefined,
@@ -410,8 +417,10 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                 const presentAddressPayload = buildGuardPresentAddressPayload(values);
 
-                const payload: AddGuardPayload = {
+                const payload = stripEmptyPassportApiFields({
                     ...(rest as unknown as AddGuardPayload),
+                    email: values.email?.trim() || "",
+                    mobile: normalizeGuardMobileValue(values.mobile) ?? "",
                     ...buildGuardExtendedApiFields(
                         values as unknown as Parameters<typeof buildGuardExtendedApiFields>[0],
                         defaultSelfieReminderInterval
@@ -422,9 +431,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                     presentAddressCityId: values.presentAddressCityId || null,
                     isPresentSameAsPermanent: values.isPresentSameAsPermanent ?? false,
                     nationality: values.nationality.trim(),
-                    passportNumber: values.passportNumber.trim(),
                     civilId: values.civilId?.trim() || null,
-                    passportExpiryDate: values.passportExpiryDate ?? null,
                     siteId: values.siteId?.trim() || null,
                     leavePolicyId: values.leavePolicyId?.trim() || null,
                     height: values.height?.trim() || undefined,
@@ -439,7 +446,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                     profileImage: uploadedProfileImageUrl,
                     weekOffDays: sanitizeWeekOffDays(weekOffDays as number[]),
                     // ...(weekoffDates.length > 0 ? { weekoffDates } : {}),
-                };
+                } satisfies AddGuardPayload);
 
                 await addGuard(payload);
             } catch {
@@ -520,17 +527,19 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         const baseHandler = createGuardFormSubmitHandler({
             validateForm,
             setErrors,
+            setFieldError,
             setFieldTouched,
             setSubmitAttempted,
             handleSubmit,
             formRef,
+            t,
         });
         return async (event?: React.FormEvent<HTMLFormElement>) => {
             // Clear persisted backend errors before each new submission attempt
             backendErrorsRef.current = {};
             await baseHandler(event);
         };
-    }, [validateForm, setErrors, setFieldTouched, handleSubmit]);
+    }, [validateForm, setErrors, setFieldError, setFieldTouched, handleSubmit, t]);
 
     const guardTextFieldHandlers = useMemo(
         () => ({
@@ -664,7 +673,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                     extracted[fieldKey] = message;
                                 }
                             });
-                            backendErrorsRef.current = extracted;
+                            backendErrorsRef.current = normalizeGuardPairFieldErrors(extracted, t);
                         }
                     }
                     handleGuardFormApiError({
@@ -978,7 +987,6 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                 <div data-guard-field="email">
                                     <label htmlFor="email" className="block text-md mb-1.5">
                                         {t("guard_module.email")}
-                                        <span className="text-red-600">*</span>
                                     </label>
                                     <Input
                                         id="email"
@@ -991,7 +999,9 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         onKeyDown={blockSpaceKeyDown}
                                         onBlur={handleEmailBlur}
                                     />
-                                    <ErrorMessage name="email" component="span" className="pt-1 text-red-500 text-sm" />
+                                    {(submitAttempted || touched.email) && errors.email && (
+                                        <span className="pt-1 text-red-500 text-sm">{errors.email}</span>
+                                    )}
                                 </div>
 
                                 <div className={GUARD_PAIRED_ROW_CLASS}>
@@ -1055,7 +1065,6 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                 <div data-guard-field="mobile">
                                     <label htmlFor="number" className="block text-md mb-1.5">
                                         {t("guard_module.mobile")}
-                                        <span className="text-red-600">*</span>
                                     </label>
                                     <PhoneInput
                                         field={{
@@ -1088,7 +1097,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         }}
                                     />
                                     {(submitAttempted || touched.mobile) && errors.mobile && (
-                                        <span className="pt-1 text-red-600 text-sm">{errors.mobile}</span>
+                                        <span className="pt-1 text-red-500 text-sm">{errors.mobile}</span>
                                     )}
                                 </div>
 
@@ -1359,6 +1368,9 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
 
                                 <GuardExtendedFormFields
                                     t={t}
+                                    showPassportFields
+                                    submitAttempted={submitAttempted}
+                                    touched={touched as Record<string, boolean | undefined>}
                                     values={extendedFormValues}
                                     setFieldValue={setFieldValue}
                                     setFieldTouched={setFieldTouched}
