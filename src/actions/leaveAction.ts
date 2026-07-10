@@ -2,6 +2,7 @@
 
 import { ADMIN_API_URL } from "@/security/axios";
 import { createAxiosPrivate } from "@/security/useAxios";
+import type { LeaveEditHistoryEntry } from "@/components/common/leave/leaveEditHistoryTypes";
 
 export interface DataResponse {
     data?: any;
@@ -67,7 +68,7 @@ export interface LeavePayload {
     updatedAt?: string;
     leaveDate: LeaveDate[];
     documents?: string[];
-    editHistory?: import("@/components/common/leave/leaveEditHistoryTypes").LeaveEditHistoryEntry[];
+    editHistory?: LeaveEditHistoryEntry[];
 }
 
 export interface leaveListPayload {
