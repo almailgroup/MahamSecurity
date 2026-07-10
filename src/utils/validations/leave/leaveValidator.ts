@@ -82,14 +82,21 @@ export const leaveValidator = (req: Request) =>
     )
   }).superRefine((data, ctx) => {
     const { userType } = req.user as UserPayload;
-    if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType) && !isEmpty(data.guardId) && !mongoose.Types.ObjectId.isValid(data.guardId)) {
+    if (
+      [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType) &&
+      !isEmpty(data.guardId) &&
+      !mongoose.Types.ObjectId.isValid(data.guardId)
+    ) {
       ctx.addIssue({
         path: ["guardId"],
         code: z.ZodIssueCode.custom,
         message: req.t("validation.guardId_invalid")
       });
     }
-    if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType) && isEmpty(data.guardId)) {
+    if (
+      [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType) &&
+      isEmpty(data.guardId)
+    ) {
       ctx.addIssue({
         path: ["guardId"],
         code: z.ZodIssueCode.custom,

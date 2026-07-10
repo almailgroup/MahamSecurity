@@ -52,7 +52,7 @@ import {
   resolveSnapshotLeaveFields,
 } from "../../services/leaveApprovalService";
 import { cancelLeaveByActor } from "../../services/leaveCancelService";
-import { editGuardLeave, editLeaveByActor } from "../../services/leaveEditService";
+import { editGuardLeave, editLeaveByActor, assertSiteLeaveDatesWithinSchedule } from "../../services/leaveEditService";
 import { LeaveEditHistory } from "../../models/leaveEditHistoryModel";
 import { attachSalaryReleasedFlagsToLeaves } from "../../services/leaveSalaryGuardService";
 import { acquireLock, releaseLock } from "../../utils/redisLock";
@@ -62,7 +62,7 @@ import {
 } from "../../utils/helper/leaveRedisLockHelper";
 import { getEarliestLeaveDate } from "../../services/leavePolicyRulesService";
 
-const applyLeave = async (req: Request, res: Response) => {
+const  applyLeave = async (req: Request, res: Response) => {
   let leaveGuardLock: Awaited<ReturnType<typeof acquireLock>> = null;
   try {
     const {
@@ -81,7 +81,7 @@ const applyLeave = async (req: Request, res: Response) => {
       [UserType.SUPERVISOR]: _id ? ["leave_list", "leave_update"] : ["leave_list", "leave_add"],
     });
 
-    let userId = [UserType.COMPANY, UserType.SUPERVISOR].includes(userType)
+    let userId = [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType)
       ? guardId
       : loginUserID;
 
@@ -105,6 +105,14 @@ const applyLeave = async (req: Request, res: Response) => {
     const companyId: any = await getCompanyId(req);
     const findGuard = await User.findOne({ _id: userId, isDeleted: 0 });
 
+    if (
+      [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType) &&
+      isEmpty(_id) &&
+      (!guardId || !findGuard)
+    ) {
+      return throwError("validation.guard_not_found", StatusCodes.NOT_FOUND);
+    }
+
     let initialStatus = LeaveStatus.PENDING;
     if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType) && isEmpty(_id)) {
       initialStatus = LeaveStatus.APPROVED;
@@ -113,7 +121,7 @@ const applyLeave = async (req: Request, res: Response) => {
     const approvalState = buildInitialApprovalState(userType, isEmpty(_id), loginUserID);
 
     if (
-      [UserType.COMPANY, UserType.SUPERVISOR].includes(userType) &&
+      [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType) &&
       String(findGuard?.companyId) !== String(companyId)
     ) {
       return throwError("validation.guard_not_found", StatusCodes.NOT_FOUND);
@@ -188,11 +196,20 @@ const applyLeave = async (req: Request, res: Response) => {
       );
     }
 
+    if (userType === UserType.SITES && isEmpty(_id) && findGuard) {
+      await assertSiteLeaveDatesWithinSchedule(
+        loginUserID,
+        userId,
+        finalValidDates,
+        attendanceZone
+      );
+    }
+
     // Leave date window by actor type (company timezone based):
     // Guard:   currentDate - 5 days  to currentDate + 3 months
     // Company: currentDate - 1 month to currentDate + 3 months
     const nowInCompanyTz = moment.tz(attendanceZone).startOf("day");
-    const minAllowedDate = [UserType.COMPANY, UserType.SUPERVISOR].includes(userType)
+    const minAllowedDate = [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType)
       ? nowInCompanyTz.clone().subtract(1, "month").startOf("day")
       : nowInCompanyTz.clone().subtract(5, "days").startOf("day");
     const maxAllowedDate = nowInCompanyTz.clone().add(3, "months").endOf("day");
@@ -456,14 +473,18 @@ const applyLeave = async (req: Request, res: Response) => {
         ...(snapshotLeaveFields ?? {}),
       };
 
+      if (approvalState.siteActionBy) {
+        leaveFields.siteActionBy = approvalState.siteActionBy;
+        leaveFields.siteActionAt = approvalState.siteActionAt;
+      }
+      if (approvalState.companyActionBy) {
+        leaveFields.companyActionBy = approvalState.companyActionBy;
+        leaveFields.companyActionAt = approvalState.companyActionAt;
+      }
       if (approvalState.status === LeaveStatus.APPROVED) {
         leaveFields.approvedBy = loginUserID;
         leaveFields.approvedAt = moment().utc().toDate();
         leaveFields.rejectionReason = null;
-        leaveFields.siteActionBy = approvalState.siteActionBy;
-        leaveFields.siteActionAt = approvalState.siteActionAt;
-        leaveFields.companyActionBy = approvalState.companyActionBy;
-        leaveFields.companyActionAt = approvalState.companyActionAt;
       }
 
     const leave = new Leave(leaveFields);
@@ -496,7 +517,7 @@ const applyLeave = async (req: Request, res: Response) => {
         createdByType: userType,
         senderId: loginUserID.toString(),
       });
-    } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+    } else if ([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType)) {
       sendLeaveNotifications({
         guard: findNewGuard,
         companyId,

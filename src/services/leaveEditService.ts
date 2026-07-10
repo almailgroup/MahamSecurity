@@ -1,4 +1,5 @@
 import mongoose, { ClientSession, Types } from "mongoose";
+import moment from "moment-timezone";
 import { StatusCodes } from "http-status-codes";
 import { Leave, leaveModelDoc } from "../models/leaveModel";
 import { Scheduling } from "../models/schedulingModel";
@@ -292,30 +293,61 @@ const performLeaveCoreUpdate = async (
     return { leave, unchanged: false as const };
 };
 
-export const assertSiteCanAccessLeave = async (
-    leave: leaveModelDoc,
-    siteId: string | Types.ObjectId
+export const assertSiteLeaveDatesWithinSchedule = async (
+    siteId: string | Types.ObjectId,
+    guardId: string | Types.ObjectId,
+    leaveDates: Array<{ date: Date }>,
+    zone: string
 ) => {
-    const leaveDates = leave.leaveDate ?? [];
-    const startDate = leaveDates.length ? leaveDates[0].date : undefined;
-    const endDate = leaveDates.length ? leaveDates[leaveDates.length - 1].date : undefined;
-
-    if (!startDate || !endDate) {
-        throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
-    }
-
-    const schedulingData = await Scheduling.find({
+    const schedules = await Scheduling.find({
         siteId: toObjectId(siteId),
-        guardId: leave.userId,
+        guardId: toObjectId(guardId),
         isDeleted: 0,
         isCancel: 1,
-        fromDate: { $lte: endDate },
-        toDate: { $gte: startDate },
-    }).select("_id");
+    })
+        .select("fromDate toDate")
+        .lean();
 
-    if (!schedulingData.length) {
+    if (!schedules.length) {
+        throwError("leave.No_scheduling_found", StatusCodes.NOT_FOUND);
+    }
+
+    const invalidDates: string[] = [];
+    for (const entry of leaveDates) {
+        const leaveDayKey = calendarDateKeyInZone(entry.date, zone);
+        const leaveDay = moment.tz(leaveDayKey, "YYYY-MM-DD", zone).startOf("day");
+
+        const matched = schedules.some((schedule) => {
+            const scheduleStartKey = calendarDateKeyInZone(schedule.fromDate, zone);
+            const scheduleEndKey = calendarDateKeyInZone(schedule.toDate, zone);
+            const scheduleStart = moment.tz(scheduleStartKey, "YYYY-MM-DD", zone).startOf("day");
+            const scheduleEnd = moment.tz(scheduleEndKey, "YYYY-MM-DD", zone).startOf("day");
+            return leaveDay.isSameOrAfter(scheduleStart, "day") && leaveDay.isSameOrBefore(scheduleEnd, "day");
+        });
+
+        if (!matched) {
+            invalidDates.push(leaveDayKey);
+        }
+    }
+
+    if (invalidDates.length) {
+        throwError("leave.Leave_dates_outside_site_schedule", StatusCodes.BAD_REQUEST, {
+            dates: [...new Set(invalidDates)].join(", "),
+        });
+    }
+};
+
+export const assertSiteCanAccessLeave = async (
+    leave: leaveModelDoc,
+    siteId: string | Types.ObjectId,
+    zone: string
+) => {
+    const leaveDates = leave.leaveDate ?? [];
+    if (!leaveDates.length) {
         throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
     }
+
+    await assertSiteLeaveDatesWithinSchedule(siteId, leave.userId, leaveDates, zone);
 };
 
 export const editGuardLeave = async (
@@ -403,17 +435,18 @@ export const editLeaveByActor = async (
         throwError("guard.Guard_not_found", StatusCodes.NOT_FOUND);
     }
 
+    const zone = options?.attendanceZone ?? (await resolveGuardAttendanceZone(guardId));
+
     if ([UserType.COMPANY, UserType.SUPERVISOR].includes(actor.userType)) {
         if (options?.companyId && String(guardUser.companyId) !== String(options.companyId)) {
             throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
         }
     } else if (actor.userType === UserType.SITES) {
-        await assertSiteCanAccessLeave(leave!, actor._id);
+        await assertSiteCanAccessLeave(leave!, actor._id, zone);
     } else {
         throwError("leave.Cannot_edit_leave", StatusCodes.FORBIDDEN);
     }
 
-    const zone = options?.attendanceZone ?? (await resolveGuardAttendanceZone(guardId));
     const wasCompanyApproved = isLeaveFinalApproved(leave!);
     const wasSiteApproved = leave!.siteStatus === LeaveApprovalStatus.APPROVED;
     const leaveBeforeEdit = leave!.toObject() as leaveModelDoc;

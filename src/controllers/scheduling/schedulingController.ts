@@ -347,6 +347,7 @@ async function getSchedules(req: Request, res: Response) {
     const skip = page && limit ? (page - 1) * limit : 0;
     const search = (req.query.search as string)?.trim();
 
+    const guardId = req.query.guardId as string;
     const fromDate = req.query.fromDate as string;
     const toDate = req.query.toDate as string;
 
@@ -370,6 +371,10 @@ async function getSchedules(req: Request, res: Response) {
       match.guardId = new Types.ObjectId(userId);
     } else if (userType === UserType.SITES) {
       match.siteId = new Types.ObjectId(userId);
+    }
+
+    if (guardId && Types.ObjectId.isValid(guardId)) {
+      match.guardId = new Types.ObjectId(guardId);
     }
 
     // Date range filter

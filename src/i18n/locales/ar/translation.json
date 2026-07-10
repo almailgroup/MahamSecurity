@@ -1037,6 +1037,7 @@
     "Only_pending_can_be_updated": "فقط الإجازات المعلّقة يمكن تحديثها",
     "Duplicate_leave_date": "تمت إضافة إجازة لهالتاريخ مسبقاً، اختر تاريخ ثاني",
     "No_scheduling_found": "ما في جدول",
+    "Leave_dates_outside_site_schedule": "لا يمكن تقديم الإجازة إلا في التواريخ المجدولة في موقعك. التواريخ غير الصالحة: {{dates}}.",
     "Cannot_apply_on_holiday": "ما تقدر تطلب إجازة في يوم عطلة",
     "Cannot_apply_on_unavailable_day": "ما تقدر تطلب إجازة – ما في توفر لهاليوم",
     "Bulk_leave_status_updated": "تمت معالجة طلبات الإجازة بنجاح",
