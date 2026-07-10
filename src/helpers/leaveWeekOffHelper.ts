@@ -1,7 +1,7 @@
 import moment from "moment-timezone";
 import { sanitizeWeekOffDays } from "@/lib/weekOffDays";
 import { formatDateInTimezone, formatPickerDateAsYmd, formatYmdInTimezone } from "@/helpers/timezoneHelper";
-import type { LeaveDate } from "@/pages/DateItem";
+import type { LeaveDate } from "@/components/common/leave/DateItem";
 
 export const normalizeLeaveDateToYmd = (date: string | Date, timezone: string): string =>
     formatDateInTimezone(date, timezone, "YYYY-MM-DD") ||

@@ -18,7 +18,7 @@ export interface LeaveDate {
 }
 
 interface DateItemProps {
-   dates: string[]; // Working leave dates in 'YYYY-MM-DD' format
+   dates?: string[]; // Working leave dates in 'YYYY-MM-DD' format
    allDatesInRange?: string[]; // Full selected range including week-offs
    weekOffDays?: number[];
    timezone?: string;
@@ -30,7 +30,7 @@ interface DateItemProps {
 }
 
 const DateItem: React.FC<DateItemProps> = ({
-   dates,
+   dates = [],
    allDatesInRange,
    weekOffDays,
    timezone = "",
@@ -50,7 +50,6 @@ const DateItem: React.FC<DateItemProps> = ({
       return buildLeaveDateDisplayRows(sourceDates, weekOffDays, timezone, schedules);
    }, [allDatesInRange, dates, weekOffDays, timezone, schedules]);
 
-   // Initialize leave data when working dates change
    useEffect(() => {
       if (isEditMode && editData && editData.length > 0) {
          const editDataMap = new Map(
