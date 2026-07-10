@@ -1028,6 +1028,7 @@
     "Cannot_cancel_leave_outside_window": "Leave cannot be cancelled for dates before the previous month.",
     "Cannot_edit_after_start_date": "Cannot edit leave after the leave start date.",
     "Cannot_edit_leave": "This leave request cannot be edited.",
+    "Cannot_edit_leave_both_must_pending": "Leave can only be edited while both site and company approval are pending.",
     "Leave_request_data_unchanged": "No changes were made to this leave request.",
     "Only_guard_can_edit_leave": "Only guards can edit leave requests.",
     "Leave_already_cancelled": "Leave already cancelled successfully.",

@@ -214,12 +214,14 @@ export const resolveSnapshotLeaveFields = async (
     guardId: string | Types.ObjectId,
     companyLeaveTypeId: string | Types.ObjectId,
     totalDays: number,
-    policyRulesContext?: LeavePolicyRulesContext
+    policyRulesContext?: LeavePolicyRulesContext,
+    fallbackLeaveCode?: string | null
 ) => {
     const { assignment, balance } = await validateLeaveBalanceByTypeId(
         guardId,
         companyLeaveTypeId,
-        totalDays
+        totalDays,
+        fallbackLeaveCode
     );
 
     if (policyRulesContext) {

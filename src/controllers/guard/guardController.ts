@@ -570,6 +570,7 @@ async function getAllGuards(req: Request, res: Response) {
                   addedBy: "$guard.addedBy",
                   guardNumber: "$guard.guardNumber",
                   siteId: "$guard.siteId",
+                  weekOffDays: "$guard.weekOffDays",
                   presentAddress: "$guard.presentAddress",
                   presentAddressCountryId: "$guard.presentAddressCountryId",
                   presentAddressStateId: "$guard.presentAddressStateId",

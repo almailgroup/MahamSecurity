@@ -1030,6 +1030,7 @@
     "Cannot_cancel_leave_outside_window": "پچھلے مہینے سے پہلے کی تاریخوں کے لیے چھٹی منسوخ نہیں کی جا سکتی۔",
     "Cannot_edit_after_start_date": "چھٹی شروع ہونے کی تاریخ کے بعد ترمیم نہیں کی جا سکتی۔",
     "Cannot_edit_leave": "یہ چھٹی درخواست ترمیم نہیں کی جا سکتی۔",
+    "Cannot_edit_leave_both_must_pending": "چھٹی صرف اس وقت ترمیم کی جا سکتی ہے جب سائٹ اور کمپنی دونوں کی منظوری زیر التواء ہو۔",
     "Leave_request_data_unchanged": "اس چھٹی درخواست میں کوئی تبدیلی نہیں کی گئی۔",
     "Only_guard_can_edit_leave": "صرف گارڈز چھٹی کی درخواستیں ترمیم کر سکتے ہیں۔",
     "Leave_already_cancelled": "رخصت پہلے ہی کامیابی کے ساتھ منسوخ ہو گئی ہے۔",

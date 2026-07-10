@@ -123,3 +123,80 @@ export const resolveGuardAttendanceZone = async (guardId: string | Types.ObjectI
 
 export const getLeaveDateKeys = (leave: leaveModelDoc, zone: string) =>
     (leave.leaveDate ?? []).map((entry) => calendarDateKeyInZone(entry.date, zone));
+
+const buildGuardMonthYearKey = (guardId: string, year: number, month: number) =>
+    `${guardId}:${year}:${month}`;
+
+const resolveLeaveGuardIdFromRow = (leave: {
+    userId?: { _id?: string | Types.ObjectId } | string | Types.ObjectId;
+}): string => {
+    const userRef = leave.userId;
+    if (!userRef) return "";
+    if (typeof userRef === "object" && userRef !== null && "_id" in userRef) {
+        return String(userRef._id);
+    }
+    return String(userRef);
+};
+
+export async function attachSalaryReleasedFlagsToLeaves<
+    T extends {
+        userId?: { _id?: string | Types.ObjectId } | string | Types.ObjectId;
+        leaveDate?: Array<{ date: Date | string }>;
+    },
+>(leaves: T[], companyId: string | Types.ObjectId, zone: string): Promise<Array<T & { isSalaryReleased: boolean }>> {
+    if (!leaves.length) return [];
+
+    const leaveMonthKeys = leaves.map((leave) => {
+        const guardId = resolveLeaveGuardIdFromRow(leave);
+        const keys = new Set<string>();
+        for (const entry of leave.leaveDate ?? []) {
+            const [yearStr, monthStr] = moment.tz(entry.date, zone).format("YYYY-MM").split("-");
+            keys.add(buildGuardMonthYearKey(guardId, Number(yearStr), Number(monthStr)));
+        }
+        return keys;
+    });
+
+    const uniquePairMap = new Map<string, { guardId: string; month: number; year: number }>();
+    leaveMonthKeys.forEach((keys) => {
+        keys.forEach((key) => {
+            if (uniquePairMap.has(key)) return;
+            const [guardId, yearStr, monthStr] = key.split(":");
+            uniquePairMap.set(key, {
+                guardId,
+                year: Number(yearStr),
+                month: Number(monthStr),
+            });
+        });
+    });
+
+    if (!uniquePairMap.size) {
+        return leaves.map((leave) => ({ ...leave, isSalaryReleased: false }));
+    }
+
+    const uniquePairs = [...uniquePairMap.values()];
+    const releasedSalaries = await Salary.find({
+        company: new Types.ObjectId(String(companyId)),
+        isDeleted: 0,
+        isSalaryGiven: true,
+        status: SalaryStatus.RELEASED,
+        $or: uniquePairs.map((pair) => ({
+            guard: new Types.ObjectId(pair.guardId),
+            month: pair.month,
+            year: pair.year,
+        })),
+    })
+        .select("guard month year")
+        .lean();
+
+    const releasedKeySet = new Set(
+        releasedSalaries.map((salary) =>
+            buildGuardMonthYearKey(String(salary.guard), salary.year, salary.month)
+        )
+    );
+
+    return leaves.map((leave, index) => {
+        const keys = leaveMonthKeys[index];
+        const isSalaryReleased = [...keys].some((key) => releasedKeySet.has(key));
+        return { ...leave, isSalaryReleased };
+    });
+}

@@ -377,7 +377,8 @@ export const decrementTakenDays = async (
 export const validateLeaveBalanceByTypeId = async (
     guardId: string | Types.ObjectId,
     companyLeaveTypeId: string | Types.ObjectId,
-    requestedDays: number
+    requestedDays: number,
+    fallbackLeaveCode?: string | null
 ) => {
     const assignment = await getActiveAssignment(guardId);
     if (!assignment) {
@@ -385,9 +386,15 @@ export const validateLeaveBalanceByTypeId = async (
     }
 
     const typeObjectId = toObjectId(companyLeaveTypeId);
-    const balance = assignment!.leaveBalances.find(
+    let balance = assignment!.leaveBalances.find(
         (b) => b.companyLeaveTypeId?.toString() === typeObjectId.toString()
     );
+
+    if (!balance && fallbackLeaveCode?.trim()) {
+        const normalizedCode = fallbackLeaveCode.trim().toUpperCase();
+        balance = assignment!.leaveBalances.find((b) => b.leaveCode === normalizedCode);
+    }
+
     if (!balance) {
         throwError("leave.invalid_leave_type", StatusCodes.BAD_REQUEST);
     }

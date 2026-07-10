@@ -51,6 +51,7 @@ const modelConstants = {
   scheduledTaskModel: "scheduledTask",
   ComplainModel: "Complain",
   ComplainHistoryModel: "ComplainHistory",
+  LeaveEditHistoryModel: "LeaveEditHistory",
   CmsModel: "Cms",
   CompnaySetting: "CompnaySetting",
   ProfileUpdateRequestModel: "ProfileUpdateRequest",

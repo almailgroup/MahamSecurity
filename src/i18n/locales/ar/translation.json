@@ -1028,6 +1028,7 @@
     "Cannot_cancel_leave_outside_window": "لا يمكن إلغاء الإجازة لتواريخ قبل الشهر السابق.",
     "Cannot_edit_after_start_date": "لا يمكن تعديل الإجازة بعد تاريخ بدء الإجازة.",
     "Cannot_edit_leave": "لا يمكن تعديل طلب الإجازة هذا.",
+    "Cannot_edit_leave_both_must_pending": "يمكن تعديل الإجازة فقط عندما يكون موافقة الموقع والشركة معلقة.",
     "Leave_request_data_unchanged": "لم يتم إجراء أي تغيير على طلب الإجازة هذا.",
     "Only_guard_can_edit_leave": "يمكن للحراس فقط تعديل طلبات الإجازة.",
     "Leave_already_cancelled": "الإجازة ملغية مسبقاً",
