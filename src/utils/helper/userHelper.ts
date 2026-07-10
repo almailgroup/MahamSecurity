@@ -866,3 +866,66 @@ export async function checkGuardPendingRequests(guardId: string | mongoose.Types
     }
   }
 }
+
+export async function checkSitePendingRequests(siteId: string | mongoose.Types.ObjectId) {
+  // Close all open/pending support tickets belonging to this site
+  const openTickets = await SupportTicket.find({
+    userId: new mongoose.Types.ObjectId(String(siteId)),
+    status: { $ne: SupportTicketStatus.CLOSE },
+    isDeleted: 0,
+  }).select("_id status").lean();
+
+  if (openTickets.length > 0) {
+    await SupportTicket.updateMany(
+      {
+        userId: new mongoose.Types.ObjectId(String(siteId)),
+        status: { $ne: SupportTicketStatus.CLOSE },
+        isDeleted: 0,
+      },
+      { $set: { status: SupportTicketStatus.CLOSE } }
+    );
+
+    for (const ticket of openTickets) {
+      await addSupportTicketHistoryLog({
+        ticketId: ticket._id,
+        actionBy: null,
+        fromStatus: ticket.status ?? SupportTicketStatus.OPEN,
+        toStatus: SupportTicketStatus.CLOSE,
+        action: SupportTicketHistoryAction.CLOSED,
+        notes: "Site account deactivated or deleted",
+      });
+    }
+  }
+
+  // Close all open/pending complaints belonging to this site (as creator)
+  const openComplaints = await complain.find({
+    userId: new mongoose.Types.ObjectId(String(siteId)),
+    status: { $nin: [ComplainStatus.RESOLVED, ComplainStatus.CLOSED] },
+    isDeleted: 0,
+  }).select("_id status reviewStatus assignToRoleId assignToSiteId assignToUserIds").lean();
+
+  if (openComplaints.length > 0) {
+    await complain.updateMany(
+      {
+        userId: new mongoose.Types.ObjectId(String(siteId)),
+        status: { $nin: [ComplainStatus.RESOLVED, ComplainStatus.CLOSED] },
+        isDeleted: 0,
+      },
+      { $set: { status: ComplainStatus.CLOSED } }
+    );
+
+    for (const complainDoc of openComplaints) {
+      await addComplainAuditLog({
+        complainId: complainDoc._id,
+        actionBy: { user: null, userType: null },
+        assignToRoleId: (complainDoc as any).assignToRoleId ?? null,
+        assignToSiteId: (complainDoc as any).assignToSiteId ?? null,
+        assignToUserIds: (complainDoc as any).assignToUserIds ?? [],
+        fromStatus: complainDoc.status ?? ComplainStatus.PENDING,
+        toStatus: ComplainStatus.CLOSED,
+        action: ComplainHistoryAction.GUARD_DEACTIVATED,
+        assignmentNotes: "Site account deactivated or deleted",
+      });
+    }
+  }
+}

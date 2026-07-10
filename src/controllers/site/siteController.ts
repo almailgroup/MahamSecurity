@@ -17,6 +17,7 @@ import {
     inactiveShifting,
     findActiveUserByCompany,
     checkPackageLimits,
+    checkSitePendingRequests,
 } from "../../utils/helper/userHelper";
 import { UserPayload } from "../../utils/interface/user";
 import { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
@@ -415,6 +416,9 @@ async function deleteSite(req: Request, res: Response) {
         // Cancel all tasks associated with this site
         await cancelAndDeactivateTasksForUser(siteId.toString(), UserType.SITES);
 
+        // Close pending support tickets and complaints for this site
+        await checkSitePendingRequests(siteId.toString());
+
         await site.save();
 
         return prepareSuccessResponse(StatusCodes.OK, req, res, "site.Site_deleted");
@@ -498,6 +502,8 @@ async function updateSiteStatus(req: Request, res: Response) {
             // Invalidate tokens and emit logout
             await emitForceLogout(siteId, "Your account has been deactivated");
             await invalidateAllUserTokens(siteId);
+            // Close pending support tickets and complaints for this site
+            await checkSitePendingRequests(siteId);
         }
 
         site.isActive = newStatus;
