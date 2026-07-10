@@ -887,6 +887,22 @@ async function cancelScheduling(req: Request, res: Response) {
 
     scheduling.isCancel = newIsCancelStatus;
     await scheduling.save();
+    
+    // Cancel associated tasks and scheduled tasks since the schedule is deleted
+    await Task.updateMany(
+      { scheduleId: scheduling._id, userType: UserType.GUARD },
+      { status: TaskActiveStatus.INACTIVE }
+    );
+    await ScheduledTask.updateMany(
+      {
+        scheduleId: scheduling._id,
+        userType: UserType.GUARD,
+        status: { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] }
+      },
+      {
+        status: TaskStatus.CANCELED
+      }
+    );
 
     return prepareSuccessResponse(
       StatusCodes.OK,

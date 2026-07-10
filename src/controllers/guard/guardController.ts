@@ -1320,9 +1320,12 @@ async function deleteGuard(req: Request, res: Response) {
 
     guard.isDeleted = 1;
 
+
     // Invalidate tokens and emit logout
     await emitForceLogout(guardId, "Your account has been deactivated");
     await invalidateAllUserTokens(guardId);
+
+    await checkGuardPendingRequests(guardId);
     await guard.save();
 
     return prepareSuccessResponse(StatusCodes.OK, req, res, "guard.Guard_deleted");
