@@ -144,7 +144,7 @@ const guardRoutesArray: RouteProps[] = [
         handler: guardLeavePolicyController.getLeaveBalances,
         validation: validation("guardIdParamValidator"),
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD]),
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES]),
             checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["guard_list", "leave_list"] }),
         ],
     },

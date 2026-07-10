@@ -650,6 +650,12 @@ export const sendLeaveNotifications = async ({
                 ...baseNotification,
                 recipientId: guard._id,
             });
+        } else if (createdByType === UserType.SITES) {
+            await sendNotification({
+                ...baseNotification,
+                recipientId: guard._id,
+            });
+            await sendNotificationToCompanyAndSupervisors(companyId, baseNotification, "leave");
         }
     } catch (error) {
         console.error("Error sending leave notifications:", error);

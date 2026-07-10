@@ -29,7 +29,7 @@ import { LeaveDurationType } from "../utils/enum";
 const toObjectId = (id: string | Types.ObjectId) =>
     id instanceof Types.ObjectId ? id : new Types.ObjectId(String(id));
 
-const revertAttendanceForLeave = async (leave: leaveModelDoc) => {
+export const revertAttendanceForLeave = async (leave: leaveModelDoc) => {
     for (const leaveDay of leave.leaveDate) {
         await updateDailyAttendanceForLeave(
             leave.userId,
