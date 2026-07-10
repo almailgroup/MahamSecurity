@@ -27,7 +27,7 @@ const processComplainRemindersAndEscalation = async () => {
         const openComplaints = await complain
             .find({
                 isDeleted: 0,
-                status: { $nin: [ComplainStatus.RESOLVED] },
+                status: { $nin: [ComplainStatus.RESOLVED, ComplainStatus.CLOSED] },
             })
             .lean();
 
