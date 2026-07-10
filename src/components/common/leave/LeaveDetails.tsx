@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
 import Error404Container from "@/components/Other/Error/Error404";
 import { approveRejectLeave, cancelLeave, getLeaveDetails, LeavePayload } from "@/actions/leaveAction";
-import { ArrowLeft, Calendar, Clock, User, FileText, Activity } from "lucide-react";
+import { ArrowLeft, Calendar, Clock, User, FileText, Activity, History } from "lucide-react";
 import Image from "next/image";
 import IconPdf from "@/components/icons/IconPdf";
 import ImagePreviewModal from "../ImagePreviewModal";
@@ -33,6 +33,7 @@ import {
     getLeaveCancelledByTooltip,
     isLeaveCancelledRow,
     canCancelLeave,
+    canEditLeave,
 } from "@/helpers/leaveApprovalStatusHelper";
 import {
     getLeaveDurationLabel,
@@ -40,6 +41,7 @@ import {
     LeaveDurationType,
 } from "@/helpers/leaveDurationHelper";
 import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
+import LeaveEditHistoryTimeline from "@/components/common/leave/LeaveEditHistoryTimeline";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 // Enums
@@ -252,9 +254,7 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     {leaveData && !leaveData.isCancelled && leaveData.status !== LeaveStatus.CANCELLED ? (
                         <div className="flex gap-3 flex-wrap">
-                            {[UserType.GUARD].includes(adminData.userType) &&
-                                !leaveData.isCancelled &&
-                                leaveData.status !== LeaveStatus.CANCELLED && (
+                            {canEditLeave(leaveData, adminData.userType, companyTimezone, permissions) && (
                                     <Button size="sm" variant="lightPrimary" onClick={() => handleLeaveApplyData(leaveData)}>
                                         {t("leave.edit_leave")}
                                     </Button>
@@ -540,6 +540,19 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
                                     {leaveData?.reason || <span className="text-gray-400 italic">-</span>}
                                 </p>
                             </div>
+                        </div>
+                    </div>
+
+                    {/* ── Edit History ── */}
+                    <div className="bg-card rounded-2xl shadow-lg border border-border overflow-hidden">
+                        <div className="bg-muted/30 border-b border-border px-6 py-4">
+                            <h2 className="text-xl font-semibold text-foreground flex items-center gap-2">
+                                <History className="w-5 h-5" />
+                                {t("leave.edit_history.title")}
+                            </h2>
+                        </div>
+                        <div className="p-6">
+                            <LeaveEditHistoryTimeline entries={leaveData?.editHistory ?? []} t={t} />
                         </div>
                     </div>
 

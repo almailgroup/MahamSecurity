@@ -113,12 +113,16 @@ const SocketContextProvider = ({ children }: any) => {
          });
 
          chatClient.on("forceLogout", async function (message: any) {
+            const reason =
+               typeof message === "string"
+                  ? message
+                  : message?.reason || "Your account has been logged out";
             Cookies.remove(forgetPwdCookieName);
             Cookies.remove(cookieName);
             removeAdminData();
-            router.push(`./auth/login`);
-            toast.success(message);
             chatClient.disconnect();
+            toast.success(reason);
+            router.push(`/${lng}/${webUser}/auth/login`);
          });
 
          chatClient.on("createTicket", (data: any) => {

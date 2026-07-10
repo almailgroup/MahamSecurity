@@ -55,6 +55,9 @@ export enum NotificationType {
     PENALTY_REJECTED = 44,
     TASK_APPROVED = 45,
     TASK_REJECTED = 46,
+    ACCOUNT_DELETE_REQUEST = 37,
+    ACCOUNT_DELETE_APPROVED = 38,
+    ACCOUNT_DELETE_REJECTED = 39,
 }
 
 export enum AttendanceApprovalType {

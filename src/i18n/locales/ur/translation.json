@@ -128,6 +128,8 @@
     "supervisor": "سپروائزر",
     "joining_date": "ملازم کی شمولیت کی تاریخ",
     "account_delete_confirmation_message": "کیا آپ اکاؤنٹ حذف کرنا چاہتے ہیں؟",
+    "account_delete_failed": "اکاؤنٹ حذف کرنے میں ناکامی۔ براہ کرم دوبارہ کوشش کریں۔",
+    "account_deleted": "آپ کا اکاؤنٹ حذف کر دیا گیا ہے",
     "delete_acoount": "اکاؤنٹ حذف کریں۔",
     "show_more": "مزید دکھائیں",
     "show_less": "کم دکھائیں"
@@ -302,6 +304,7 @@
     "removed_from_new_policy_desc": "موجودہ پالیسی کی یہ چھٹی اقسام نئی پالیسی میں شامل نہیں ہیں۔",
     "not_in_new_policy": "نئی پالیسی میں نہیں",
     "confirm_policy_change": "پالیسی تبدیلی کی تصدیق",
+    "allocated_days_exceed_max": "{{leaveName}} کے مختص کردہ دن زیادہ سے زیادہ اجازت شدہ ({{maxDays}} دن) سے زیادہ نہیں ہو سکتے۔",
     "active_schedule_edit_blocked": "اس ملازم میں ترمیم نہیں کی جا سکتی کیونکہ ان کا ایک فعال شیڈول ہے۔ براہ کرم شیڈول منسوخ کریں یا اس کے ختم ہونے کا انتظار کریں۔",
     "search_site_here": "یہاں تلاش کریں",
     "search_employee": "ملازم تلاش کریں...",
@@ -838,6 +841,22 @@
     "leave_list": "فہرست چھوڑیں۔",
     "add_leave": "رخصت شامل کریں۔",
     "edit_leave": "رخصت میں ترمیم کریں۔",
+    "edit_history": {
+      "title": "ترمیم کی تاریخ",
+      "empty": "ابھی تک کوئی ترمیم کی تاریخ نہیں۔",
+      "unknown_user": "نامعلوم صارف",
+      "edited_by": "{{name}} نے اپ ڈیٹ کیا",
+      "company_reset": "کمپنی کی منظوری {{from}} سے {{to}} پر ری سیٹ ہو گئی اور دوبارہ منظوری درکار ہے۔",
+      "action": {
+        "edited": "رخصت اپ ڈیٹ ہو گئی"
+      },
+      "field": {
+        "leave_type": "رخصت کی قسم",
+        "total_days": "کل دن",
+        "leave_dates": "رخصت کی تاریخیں اور مدت",
+        "reason": "وجہ"
+      }
+    },
     "leave_type": "چھوڑنے کی قسم",
     "reason": "وجہ",
     "types": {
@@ -850,6 +869,7 @@
     "duration": "مدت",
     "start_date": "آغاز کی تاریخ",
     "end_date": "اختتامی تاریخ",
+    "created_at": "تخلیق کی تاریخ",
     "pending": "زیر التواء",
     "approved": "منظور شدہ",
     "rejected": "مسترد",
@@ -888,6 +908,12 @@
     "leave_date": "چھوڑنے کی تاریخ",
     "days": "دن",
     "no_available_leaves": "چھٹی کی کوئی تاریخیں دستیاب نہیں ہیں۔",
+    "cannot_apply_leave_on_weekoff": "آپ ہفتہ وار تعطیل پر چھٹی کے لیے درخواست نہیں دے سکتے۔",
+    "week_off_label": "ہفتہ وار تعطیل",
+    "cannot_apply_on_weekoff_dates": "منتخب تاریخ(یں) ملازم کے ہفتہ وار تعطیل پر پڑتی ہیں اور استعمال نہیں کی جا سکتیں: {{dates}}.",
+    "cannot_apply_on_unscheduled_dates": "منتخب تاریخ(یں) آپ کی سائٹ پر ملازم کے شیڈول میں نہیں ہیں: {{dates}}.",
+    "employee_not_scheduled_at_site": "منتخب تاریخ(وں) کے لیے اس ملازم کا آپ کی سائٹ پر کوئی فعال شیڈول نہیں ہے: {{dates}}.",
+    "no_scheduled_leave_dates": "آپ کی سائٹ پر ملازم کے شیڈول میں کوئی چھٹی کی تاریخ نہیں ہے۔",
     "applied_on": "اپلائیڈ آن",
     "leave_reason": "وجہ چھوڑو",
     "attachment": "منسلکات",
@@ -934,7 +960,8 @@
     "applied_by_types": {
       "company": "کمپنی",
       "supervisor": "سپروائزر",
-      "guard": "گارڈ"
+      "guard": "گارڈ",
+      "site": "سائٹ"
     },
     "cancelConfirmTitle": "یہ چھٹی منسوخ کریں؟",
     "cancelConfirmText": "یہ عمل چھٹی بیلنس بحال کر سکتا ہے اور حاضری اپ ڈیٹ کر سکتا ہے۔",
@@ -1765,6 +1792,8 @@
     "site_assign_supervisor_hint": "یہ ٹکٹ تخلیق کے وقت منتخب کردہ رول کو تفویض کیا جائے گا۔ ضرورت ہو تو نیچے تبدیل کریں۔",
     "guard_assign_hint": "گارڈ کے ٹکٹ بناتے وقت منتخب کردہ نگرانی رول بطور ڈیفالٹ ہے۔ گارڈ کے موجودہ شیڈول کے مطابق خودکار سائٹ تفویض کے لیے تفویض کی قسم سائٹ پر تبدیل کریں۔",
     "guard_auto_site_hint": "سائٹ اس گارڈ کے فعال شیڈول سے خودکار منتخب ہوتی ہے۔",
+    "user_inactive_warning": "جس صارف نے یہ ٹکٹ بنایا ہے وہ فی الحال غیر فعال ہے۔",
+    "user_deleted_warning": "جس صارف نے یہ ٹکٹ بنایا ہے وہ حذف کر دیا گیا ہے۔",
     "no_active_site_for_guard": "اس گارڈ کے لیے کوئی فعال سائٹ شیڈول نہیں ملا۔",
     "pending_approval": "منظوری زیر التواء",
     "assign_to_supervisor_role": "نگرانی رول",
@@ -1962,6 +1991,8 @@
     "free_guards_section": "دستیاب ملازم"
   },
   "common": {
+    "ok": "ٹھیک ہے",
+    "warning": "تنبیہ",
     "sunday": "اتوار",
     "monday": "پیر",
     "tuesday": "منگل",
@@ -2195,6 +2226,10 @@
     "incidentReportCreated": "{{sender}} نے نئی واقعے کی رپورٹ \"{{title}}\" بنائی۔",
     "incidentReportSiteResponse": "{{sender}} نے واقعے کی رپورٹ \"{{title}}\" میں سائٹ کا جواب شامل کیا۔",
     "incidentReportCompanyResponse": "{{sender}} نے واقعے کی رپورٹ \"{{title}}\" میں کمپنی کا جواب شامل کیا۔",
+    "accountDeleteRequest": "گارڈ {{guard}} نے اکاؤنٹ حذف کرنے کی درخواست کی ہے۔",
+    "accountDeleteApproved": "{{sender}} نے آپ کے اکاؤنٹ کو حذف کرنے کی درخواست منظور کر لی ہے۔",
+    "accountDeleteRejected": "{{sender}} نے آپ کے اکاؤنٹ کو حذف کرنے کی درخواست مسترد کر دی ہے{{reasonSuffix}}۔",
+    "accountDeleteRejectedReasonSuffix": " (وجہ: {{reason}})",
     "attendanceApprovalRequest": "{{sender}} نے حاضری کی منظوری کی درخواست جمع کی ہے۔ براہ کرم جائزہ لیں۔",
     "attendanceApprovalRequestLateCheckIn": "{{sender}} نے دیر سے چیک ان کیا۔ براہ کرم حاضری کی درخواست کا جائزہ لیں اور منظور کریں۔",
     "attendanceApprovalRequestEarlyCheckOut": "{{sender}} نے جلدی چیک آؤٹ کیا۔ براہ کرم حاضری کی درخواست کا جائزہ لیں اور منظور کریں۔",
@@ -3028,8 +3063,8 @@
     "reviewed_by": "جائزہ لیا گیا بذریعہ",
     "reviewed_at": "جائزہ کی تاریخ",
     "current_status": "موجودہ حیثیت",
-    "select_guard": "گارڈ منتخب کریں",
-    "select_guard_placeholder": "گارڈ منتخب کریں...",
+    "select_guard": "ملازم منتخب کریں",
+    "select_guard_placeholder": "ملازم منتخب کریں...",
     "guard_required": "براہ کرم ایک گارڈ منتخب کریں۔",
     "amount_greater_than_zero": "جرمانے کی رقم 0 سے زیادہ ہونی چاہیے۔"
   }

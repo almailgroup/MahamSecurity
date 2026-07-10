@@ -120,8 +120,12 @@ const EmployeeActivationRequestList = ({
                         status: 2,
                     });
                     if (response?.status === 2) {
+                        const apiError =
+                            (typeof response?.error === "string" && response.error) ||
+                            response?.error?.error ||
+                            response?.error?.message;
                         Swal.showValidationMessage(
-                            response?.error?.message || t("employee_activation_request.approve_failed")
+                            apiError || t("employee_activation_request.approve_failed")
                         );
                         return false;
                     }

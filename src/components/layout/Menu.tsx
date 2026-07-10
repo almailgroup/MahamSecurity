@@ -9,17 +9,16 @@ import { useGlobalContext } from "@/providers/GlobalContextProvider";
 import { Ellipsis, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
-import { useRouter } from "next/navigation";
-import { useMutation } from "react-query";
 import { toast } from "react-toastify";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import Swal from "sweetalert2";
 import { useTranslation } from "@/i18n/client";
-import { handleApiError } from "@/lib/validation";
-import { UserType } from "@/actions/clientCommon";
+import { cookieKeyName, forgetPawdCookieKeyName, UserType } from "@/actions/clientCommon";
 import { deleteAccount } from "@/actions/authAction";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { isRtlLanguage } from "@/i18n/settings";
+import Cookies from "js-cookie";
+import { SocketContext } from "@/context/SocketProvider";
 
 interface MenuProps {
   isOpen?: boolean;
@@ -28,12 +27,12 @@ interface MenuProps {
 export function Menu({ isOpen }: MenuProps) {
   const useStore = useAuthStore();
   const { adminData, removeAdminData } = useStore();
-  const params = useParams() as { lng: string };
-  const { lng } = params;
+  const params = useParams() as { lng: string; webUser: string };
+  const { lng, webUser } = params;
   const { t } = useTranslation(lng);
   const pathname: any = usePathname();
-  const route = useRouter();
   const menuList = useMenuList(pathname);
+  const { chatClient } = useContext(SocketContext);
   const {
     state: { sidebarToogleFlag, loading },
   } = useGlobalContext();
@@ -41,45 +40,68 @@ export function Menu({ isOpen }: MenuProps) {
   const [activeCollapseValue, setActiveCollaseValue] = useState<string | null>(null);
   const [activeInnerCollapseValue, setActiveInnerCollaseValue] = useState<string | null>(null);
 
-  const { mutateAsync: deleteAccountApi } = useMutation(
-    async () => {
-      return await deleteAccount();
-    },
-    {
-      onSuccess: (res) => {
-        const errorStatus = res?.status;
-        if (errorStatus == 2) {
-          handleApiError(res?.error);
-        } else {
-          const message = res?.message;
-          removeAdminData();
-          route.push(`./auth/login`);
-          toast.success(message);
-        }
-      },
-      onError: (error: any) => { },
+  const clearSessionAndGoToLogin = (message?: string) => {
+    const cookieName = cookieKeyName(webUser);
+    const forgetPwdCookieName = forgetPawdCookieKeyName(webUser);
+    Cookies.remove(forgetPwdCookieName);
+    Cookies.remove(cookieName);
+    removeAdminData();
+    if (chatClient) {
+      chatClient.disconnect();
     }
-  );
+    if (message) {
+      toast.success(message);
+    }
+    window.location.href = `/${lng}/${webUser}/auth/login`;
+  };
 
   const deleteAccountConfirmation = async () => {
-    await Swal.fire({
+    const confirmed = await Swal.fire({
       title: t("general_module.logout_confirmation_title"),
       text: t("general_module.account_delete_confirmation_message"),
       icon: "warning",
       showCancelButton: true,
       confirmButtonColor: "#3085d6",
       cancelButtonColor: "#d33",
-      confirmButtonText: "Yes",
+      confirmButtonText: t("common.yes"),
+      cancelButtonText: t("common.cancel"),
       showLoaderOnConfirm: true,
       allowOutsideClick: () => !Swal.isLoading(),
       preConfirm: async () => {
         try {
-          await deleteAccountApi();
+          const response = await deleteAccount();
+          if (response?.status === 2) {
+            const apiError =
+              (typeof response?.error === "string" && response.error) ||
+              response?.error?.error ||
+              response?.error?.message ||
+              (typeof response?.message === "string" && response.message);
+            Swal.showValidationMessage(
+              apiError || t("general_module.account_delete_failed")
+            );
+            return false;
+          }
+          return response?.message || t("general_module.account_deleted");
         } catch (error: any) {
-          Swal.showValidationMessage(error?.message || "Delete account failed. Please try again.");
+          const apiError =
+            error?.response?.data?.error ||
+            error?.response?.data?.message ||
+            error?.message;
+          Swal.showValidationMessage(
+            apiError || t("general_module.account_delete_failed")
+          );
+          return false;
         }
       },
     });
+
+    if (confirmed.isConfirmed) {
+      clearSessionAndGoToLogin(
+        typeof confirmed.value === "string"
+          ? confirmed.value
+          : t("general_module.account_deleted")
+      );
+    }
   };
 
   // useEffect(() => {

@@ -33,6 +33,7 @@ import {
     getLeaveDisplayLabel,
     getAppliedByTypeLabel,
     canCancelLeave,
+    canEditLeave,
 } from "@/helpers/leaveApprovalStatusHelper";
 import LeaveActorStatusBadge from "@/components/common/leave/LeaveActorStatusBadge";
 import {
@@ -528,6 +529,11 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             },
         },
         {
+            accessorKey: "createdAt",
+            header: t("leave.created_at"),
+            cell: ({ row }) => formatDateInTimezone(row.original.createdAt, companyTimezone),
+        },
+        {
             accessorKey: "siteStatus",
             header: t("attendance.approval_site_status"),
             cell: ({ row }) => <LeaveActorStatusBadge row={row.original} column="site" t={t} />,
@@ -570,7 +576,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                 header: t("general_module.action"),
                 cell: ({ row }) => {
                     const canAct = canApproveLeave(row.original);
-                    const canEdit = isGuard && !row.original.isCancelled;
+                    const canEdit = canEditLeave(row.original, adminData?.userType, companyTimezone, permissions);
                     const canCancel = canCancelLeaveRow(row.original);
 
                     return (
@@ -813,21 +819,21 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                                     />
                                 </div>
                             </div>
-                        </>
-                    }
-                    headerActions={
-                        <>
-                            {([UserType.COMPANY].includes(adminData.userType) ||
-                                ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_add"))) && (
-                                    <Button onClick={() => setOpenLeaveModal(true)}>{t("leave.apply_leave")}</Button>
-                                )}
-                        </>
-                    }
-                />
-                {openModal && <LeaveRejectModal open={openModal} close={handleModalClose} editData={editData} t={t} />}
-                {openLeaveModal && (
-                    <ApplyLeaveModal open={openLeaveModal} close={handleLeaveApplyModalClose} editData={editLeaveData} t={t} />
-                )}
+                    </>
+                }
+                headerActions={
+                    <>
+                        {([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
+                            ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_add"))) && (
+                                <Button onClick={() => setOpenLeaveModal(true)}>{t("leave.apply_leave")}</Button>
+                            )}
+                    </>
+                }
+            />
+            {openModal && <LeaveRejectModal open={openModal} close={handleModalClose} editData={editData} t={t} />}
+            {openLeaveModal && (
+                <ApplyLeaveModal open={openLeaveModal} close={handleLeaveApplyModalClose} editData={editLeaveData} t={t} />
+            )}
             </>
         </TooltipProvider>
     );

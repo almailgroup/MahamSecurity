@@ -38,6 +38,9 @@ function inferNotificationTypeFromMessage(message: string): number | null {
     if (text.includes("leave has been approved")) return NotificationType.APPROVE_LEAVE;
     if (text.includes("leave has been rejected")) return NotificationType.REJECT_LEAVE;
     if (text.includes("pending leave request")) return NotificationType.LEAVE_PENDING_REMINDER;
+    if (text.includes("requested account deletion")) return NotificationType.ACCOUNT_DELETE_REQUEST;
+    if (text.includes("account deletion request has been approved")) return NotificationType.ACCOUNT_DELETE_APPROVED;
+    if (text.includes("account deletion request was rejected")) return NotificationType.ACCOUNT_DELETE_REJECTED;
 
     return null;
 }
@@ -631,6 +634,38 @@ export function resolveNotificationDescription(
             return translateNotification(
                 "notification.penaltyRejected",
                 { guard: penaltyGuardName, sender: senderName, reasonSuffix },
+                lng
+            );
+        }
+
+        case NotificationType.ACCOUNT_DELETE_REQUEST: {
+            const requestedGuardName =
+                (notification?.guardDetails as { name?: string } | undefined)?.name ||
+                (notification?.user as { name?: string } | undefined)?.name ||
+                senderName;
+            return translateNotification(
+                "notification.accountDeleteRequest",
+                { guard: requestedGuardName },
+                lng
+            );
+        }
+
+        case NotificationType.ACCOUNT_DELETE_APPROVED: {
+            return translateNotification(
+                "notification.accountDeleteApproved",
+                { sender: senderName },
+                lng
+            );
+        }
+
+        case NotificationType.ACCOUNT_DELETE_REJECTED: {
+            const rejectReason = (notification?.rejectReason as string | undefined)?.trim() || "";
+            const reasonSuffix = rejectReason
+                ? translateNotification("notification.accountDeleteRejectedReasonSuffix", { reason: rejectReason }, lng)
+                : "";
+            return translateNotification(
+                "notification.accountDeleteRejected",
+                { sender: senderName, reasonSuffix },
                 lng
             );
         }
