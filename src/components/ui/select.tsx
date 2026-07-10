@@ -245,6 +245,23 @@ const SelectLabel = React.forwardRef<
 ));
 SelectLabel.displayName = SelectPrimitive.Label.displayName;
 
+const getReactNodeText = (node: React.ReactNode): string => {
+   if (!node) {
+      return "";
+   }
+   if (typeof node === "string" || typeof node === "number") {
+      return String(node);
+   }
+   if (Array.isArray(node)) {
+      return node.map(getReactNodeText).join(" ");
+   }
+   if (React.isValidElement(node)) {
+      const props = node.props as any;
+      return props && props.children ? getReactNodeText(props.children) : "";
+   }
+   return "";
+};
+
 const SelectItem = React.forwardRef<
    React.ElementRef<typeof SelectPrimitive.Item>,
    React.ComponentPropsWithoutRef<typeof SelectPrimitive.Item>
@@ -253,17 +270,7 @@ const SelectItem = React.forwardRef<
    const rootSearchContext = React.useContext(SelectSearchContext);
    const collectItem = React.useContext(ItemsCollectorContext);
 
-   const itemText =
-      typeof children === "string"
-         ? children
-         : React.Children.toArray(children)
-              .map((child) => {
-                 if (typeof child === "string" || typeof child === "number") {
-                    return String(child);
-                 }
-                 return "";
-              })
-              .join(" ");
+   const itemText = getReactNodeText(children);
 
     let isHidden = false;
     if (context?.showSearch && context.searchValue) {

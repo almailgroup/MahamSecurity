@@ -55,7 +55,7 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess }) 
     useEffect(() => {
         if (open && !guardData) {
             setIsFetchingGuards(true);
-            getGuardList({ page: 1, limit: 1000 })
+            getGuardList({ isActive: "1", isPermission: true })
                 .then((res) => {
                     if (res?.data) {
                         setGuardsList(res.data);
@@ -161,7 +161,7 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess }) 
                                 ) : (
                                     <div>
                                         <label htmlFor="guardId" className="block text-sm font-medium text-foreground mb-1">
-                                            {t("penalty.select_guard") || "Select Guard"}
+                                            {t("penalty.select_guard") || "Select Employee"}
                                             <span className="text-red-500 ms-1">*</span>
                                         </label>
                                         <Select
@@ -172,14 +172,23 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess }) 
                                             disabled={isFetchingGuards}
                                         >
                                             <SelectTrigger className="w-full h-10">
-                                                <SelectValue placeholder={isFetchingGuards ? "Loading Guards..." : (t("penalty.select_guard_placeholder") || "Select Guard...")} />
+                                                <SelectValue placeholder={isFetchingGuards ? "Loading Employees..." : (t("penalty.select_guard_placeholder") || "Select Employee...")} />
                                             </SelectTrigger>
                                             <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_employee") || "Search employee..."}>
                                                 <SelectGroup>
                                                     {guardsList.map((guard: any) => (
-                                                        <SelectItem key={guard._id} value={guard._id}>
-                                                            {guard.name} {guard.employeeId ? `(${guard.employeeId})` : ""}
-                                                        </SelectItem>
+                                                         <SelectItem key={guard._id} value={guard._id}>
+                                                             <div className="flex items-center justify-between w-full gap-4">
+                                                                 <span>
+                                                                     {guard.name}
+                                                                 </span>
+                                                                 {guard.email && (
+                                                                     <span className="text-xs text-muted-foreground truncate max-w-[160px]">
+                                                                         ({guard.email})
+                                                                     </span>
+                                                                 )}
+                                                             </div>
+                                                         </SelectItem>
                                                     ))}
                                                 </SelectGroup>
                                             </SelectContent>
