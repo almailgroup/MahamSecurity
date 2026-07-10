@@ -289,7 +289,6 @@ export const updateVisitor = async (req: Request, res: Response) => {
       documentImage,
       hasVehicle,
       vehicles,
-      removeVehicles,
     } = req.body;
     const userId = (req.user as UserPayload)._id;
     const companyId = await getCompanyId(req);
@@ -338,31 +337,52 @@ export const updateVisitor = async (req: Request, res: Response) => {
           : undefined;
     }
     if (documentImage !== undefined) {
-      const currentDocumentImageId = String(visitor.documentImage);
-
-      if (typeof documentImage === "string" && isObjectIdString(documentImage) && documentImage === currentDocumentImageId) {
-        // Existing document unchanged
-      } else if (isVisitorDocumentInput(documentImage)) {
-        await removeVisitorDocuments(userId, [currentDocumentImageId]);
+      if (isVisitorDocumentInput(documentImage)) {
+        // New file — remove old doc only if one exists, then create new
+        if (visitor.documentImage) {
+          await removeVisitorDocuments(userId, [String(visitor.documentImage)]);
+        }
         visitor.documentImage = await createVisitorDocument(userId, documentImage);
+      } else if (typeof documentImage === "string" && isObjectIdString(documentImage)) {
+        if (documentImage !== String(visitor.documentImage)) {
+          // ObjectId sent but doesn't match current — treat as invalid
+          return throwError("visitor.invalid_document_image", StatusCodes.BAD_REQUEST);
+        }
+        // else: matches current doc → unchanged, do nothing
+      } else {
+        return throwError("visitor.invalid_document_image", StatusCodes.BAD_REQUEST);
       }
     }
-    if (removeVehicles && Array.isArray(removeVehicles) && removeVehicles.length > 0) {
-      await removeVisitorDocuments(userId, removeVehicles);
-      visitor.vehicles = (visitor.vehicles || []).filter(
-        (vehicle) => !removeVehicles.includes(String(vehicle.vehicleImage))
-      );
-    }
-    if (vehicles && Array.isArray(vehicles) && vehicles.length > 0) {
-      const newVehicles = await resolveVisitorVehiclesForUpdate(userId, vehicles);
-      visitor.vehicles = [...(visitor.vehicles || []), ...newVehicles];
-    }
-    if (hasVehicle !== undefined) {
-      visitor.hasVehicle = hasVehicle;
-      if (hasVehicle === false) {
-        const remainingVehicleDocIds = (visitor.vehicles || []).map((v) => String(v.vehicleImage));
-        await removeVisitorDocuments(userId, remainingVehicleDocIds);
-        visitor.vehicles = [];
+
+    // vehicles + hasVehicle: false together is a conflict — false wins, skip vehicle processing
+    if (hasVehicle === false && vehicles !== undefined) {
+      // hasVehicle: false takes priority — just clear everything, ignore vehicles array
+      const existingVehicleDocIds = (visitor.vehicles || []).map((v) => String(v.vehicleImage));
+      await removeVisitorDocuments(userId, existingVehicleDocIds);
+      visitor.vehicles = [];
+      visitor.hasVehicle = false;
+    } else {
+      // vehicles is in body → must be non-empty, full replace (delete old, add new)
+      if (vehicles !== undefined) {
+        if (!Array.isArray(vehicles) || vehicles.length === 0) {
+          return throwError("validation.vehicle_no_required", StatusCodes.BAD_REQUEST);
+        }
+        const existingVehicleDocIds = (visitor.vehicles || []).map((v) => String(v.vehicleImage));
+        await removeVisitorDocuments(userId, existingVehicleDocIds);
+        const newVehicles = await resolveVisitorVehiclesForUpdate(userId, vehicles);
+        visitor.vehicles = newVehicles;
+        // auto-set hasVehicle true when vehicles are provided
+        visitor.hasVehicle = true;
+      }
+
+      // hasVehicle is independent — if false, wipe all vehicles
+      if (hasVehicle !== undefined) {
+        visitor.hasVehicle = hasVehicle;
+        if (hasVehicle === false) {
+          const remainingVehicleDocIds = (visitor.vehicles || []).map((v) => String(v.vehicleImage));
+          await removeVisitorDocuments(userId, remainingVehicleDocIds);
+          visitor.vehicles = [];
+        }
       }
     }
     await visitor.save();

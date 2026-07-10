@@ -215,7 +215,7 @@
     "civil_id_min": "Civil ID must be at least {{count}} characters.",
     "civil_id_max": "Civil ID cannot exceed {{count}} characters.",
     "civil_id_format": "Civil ID must contain only letters and numbers.",
-    "civil_id_digits_max": "Civil ID must be at most 12 digits.",
+    "civil_id_digits_max": "Civil ID must be exactly 12 digits.",
     "passport_number_min": "Passport number must be at least {{count}} characters.",
     "passport_number_max": "Passport number cannot exceed {{count}} characters.",
     "passport_number_format": "Passport number must contain only letters and numbers.",

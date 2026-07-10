@@ -55,7 +55,7 @@ const vehicleItemSchema = (req: Request) =>
         .string()
         .min(2, req.t("validation.vehicle_no_min"))
         .max(50, req.t("validation.vehicle_no_max"))
-        .regex(/^[A-Za-z0-9]+$/, req.t("validation.vehicle_no_alphanumeric"))
+        .regex(/^[A-Za-z0-9\- ]+$/, req.t("validation.vehicle_no_alphanumeric"))
     ),
     vehicleImage: z.preprocess(
       (val) => (val === "" || val === null ? undefined : val),
@@ -71,11 +71,11 @@ const vehicleUpdateItemSchema = (req: Request) =>
         .string()
         .min(2, req.t("validation.vehicle_no_min"))
         .max(50, req.t("validation.vehicle_no_max"))
-        .regex(/^[A-Za-z0-9]+$/, req.t("validation.vehicle_no_alphanumeric"))
+        .regex(/^[A-Za-z0-9\- ]+$/, req.t("validation.vehicle_no_alphanumeric"))
     ),
     vehicleImage: z.preprocess(
-      preprocessEmptyToUndefined,
-      visitorDocumentUpdateSchema(req).optional()
+      (val) => (val === "" || val === null ? undefined : val),
+      visitorDocumentObjectSchema(req)
     ),
   });
 
@@ -155,17 +155,11 @@ export const visitorValidator = (req: Request) =>
       ),
       mobile: z.preprocess(
         preprocessEmptyToUndefined,
-        z.string().optional()
-      ).superRefine(async (mobile, ctx: any) => {
-        if (mobile) {
-          const phoneCheck = checkValidPhoneNumber(mobile);
-          if (!phoneCheck) {
-            ctx.addIssue({
-              message: req.t("validation.mobile_invalid"),
-            });
-          }
-        }
-      }),
+        z.string().refine(
+          (mobile) => !mobile || checkValidPhoneNumber(mobile),
+          req.t("validation.mobile_invalid")
+        ).optional()
+      ),
       civilId: z.preprocess(
         preprocessEmptyToUndefined,
         z
@@ -260,6 +254,7 @@ export const visitorUpdateValidator = (req: Request) =>
           })
           .min(2, req.t("validation.name_min"))
           .max(255, req.t("validation.name_max"))
+          .optional()
       ),
       mobile: z.preprocess(
         preprocessEmptyToUndefined,
@@ -305,7 +300,7 @@ export const visitorUpdateValidator = (req: Request) =>
         z.nativeEnum(Purpose, {
           required_error: req.t("validation.purpose_required"),
           invalid_type_error: req.t("validation.purpose_invalid"),
-        })
+        }).optional()
       ),
       documentImage: z.preprocess(
         preprocessEmptyToUndefined,
@@ -313,7 +308,7 @@ export const visitorUpdateValidator = (req: Request) =>
       ),
       hasVehicle: z.preprocess(
         preprocessBooleanOptional,
-        z.boolean({ required_error: req.t("validation.hasVehicle_required") })
+        z.boolean({ required_error: req.t("validation.hasVehicle_required") }).optional()
       ),
       vehicles: z.preprocess(
         (val) => (val === "" || val === null || val === undefined ? undefined : val),
@@ -327,6 +322,7 @@ export const visitorUpdateValidator = (req: Request) =>
           })
           .min(2, req.t("validation.notes_min"))
           .max(255, req.t("validation.notes_max"))
+          .optional()
       ),
       passportNumber: z.preprocess(
         preprocessEmptyToUndefined,
@@ -339,23 +335,7 @@ export const visitorUpdateValidator = (req: Request) =>
       ),
     })
     .superRefine((data, ctx) => {
-      validateVehiclesWhenRequired(req, data, ctx, true);
-
-      if (!data.mobile && !data.email) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ["email"],
-          message: req.t("validation.email_required"),
-        });
-      }
-
-      if (!data.civilId && !data.passportNumber) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ["passportNumber"],
-          message: req.t("validation.passport_number_required"),
-        });
-      }
+      validateVehiclesWhenRequired(req, data, ctx, false);
     });
 
 export const visitorScanValidator = (req: Request) =>
