@@ -23,6 +23,7 @@ import faceRecognitionService from "../../services/faceRecognitionService";
 import { AccountDeleteRequest } from "../../models/accountDeleteRequestModel";
 import { AccountDeleteRequestStatus, NotificationType } from "../../utils/enum";
 import { sendNotification } from "../notification/notificationController";
+import { assertGuardHasNoPendingRequests } from "../../services/guardDeleteValidationService";
 // Get user profile
 async function getProfile(req: Request, res: Response) {
     try {
@@ -592,6 +593,14 @@ async function accountDeleteRequestApprovalReject(req: Request, res: Response) {
             isSiteActor = accountDeleteRequest.siteId?.toString() === userId.toString();
         } else {
             return throwError("error.you_are_not_authorized", StatusCodes.FORBIDDEN);
+        }
+
+        if (status === AccountDeleteRequestStatus.APPROVED) {
+            const targetCompanyId = accountDeleteRequest.companyId ?? companyId;
+            await assertGuardHasNoPendingRequests(
+                accountDeleteRequest.userId,
+                targetCompanyId
+            );
         }
 
         // ── SITE ACTION RULES ────────────────────────────────────────────────

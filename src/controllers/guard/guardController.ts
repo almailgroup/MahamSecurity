@@ -10,8 +10,9 @@ import {
 } from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
-import { LeaveStatus, UserType } from "../../utils/enum";
+import { UserType } from "../../utils/enum";
 import { createAssignmentFromPolicy, hasPendingLeaves } from "../../services/guardLeavePolicyService";
+import { assertGuardHasNoPendingRequests } from "../../services/guardDeleteValidationService";
 import { bcryptPassword } from "../../utils/helper/passwordHelper";
 import {
   getCompanyId,
@@ -44,7 +45,6 @@ import { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
 import { emitForceLogout } from "../../utils/helper/socketHelper";
 import { sendEmailAndPwdUser } from "../../email";
 import { PayrollSetting } from "../../models/payrollSettingModel";
-import { Leave } from "../../models/leaveModel";
 import { Company } from "../../models/companyModel";
 import { normalizeWeekOffDays, areWeekOffDaysEqual } from "../../utils/helper/weekOffDaysHelper";
 import faceRecognitionService from "../../services/faceRecognitionService";
@@ -1301,22 +1301,7 @@ async function deleteGuard(req: Request, res: Response) {
       return throwError("guard.Cannot_delete_guard_with_active_schedules", StatusCodes.BAD_REQUEST);
     }
 
-    // Reject leaves
-    await Leave.updateMany(
-      {
-        userId: guard._id,
-        isDeleted: 0,
-        status: LeaveStatus.PENDING,
-      },
-      {
-        $set: {
-          status: LeaveStatus.REJECTED,
-          rejectionReason: "Guard deleted",
-          approvedAt: new Date(),
-          approvedBy: companyIdFromUser,
-        },
-      }
-    );
+    await assertGuardHasNoPendingRequests(guardId, companyIdFromUser);
 
     guard.isDeleted = 1;
 
@@ -1363,7 +1348,7 @@ async function updateGaurdStatus(req: Request, res: Response) {
     // If activating, check package limit
     if (newStatus === 1) await checkPackageLimits(companyIdFromUser.toString(), UserType.GUARD);
 
-    // If deactivating, check for active schedules
+    // If deactivating, check for active schedules and pending requests
     if (newStatus === 2) {
       const existingSchedule = await checkGuardActiveSchedules(guardId);
       if (existingSchedule) {
@@ -1372,6 +1357,8 @@ async function updateGaurdStatus(req: Request, res: Response) {
           StatusCodes.BAD_REQUEST
         );
       }
+
+      await assertGuardHasNoPendingRequests(guardId, companyIdFromUser);
 
       // Invalidate tokens and emit logout
       await emitForceLogout(guardId, "Your account has been deactivated");
