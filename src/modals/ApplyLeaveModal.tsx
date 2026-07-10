@@ -11,6 +11,7 @@ import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClo
 import { applyLeave, type ApplyLeavePayload, type LeavePayload } from "@/actions/leaveAction";
 import { getGuardLeaveBalances, type GuardLeaveBalance } from "@/actions/guardLeavePolicyAction";
 import { getGuardList, getGuardByIdApi } from "@/actions/authAction";
+import { siteSchedulingList } from "@/actions/schedulingAction";
 import { UserType } from "@/actions/clientCommon";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { toast } from "react-toastify";
@@ -39,10 +40,15 @@ import {
    buildLeaveEntriesFromDateStrings,
    calculateLeaveDaysFromEntries,
    filterWeekOffLeaveEntries,
+   filterScheduleLeaveEntries,
+   getLeaveDateRejectMessage,
    normalizeLeaveEntriesToYmd,
+   resolveLeaveDateRejectReason,
+   type GuardScheduleWindow,
 } from "@/helpers/leaveWeekOffHelper";
 import { sanitizeWeekOffDays } from "@/lib/weekOffDays";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
+const EMPTY_GUARD_SCHEDULES: GuardScheduleWindow[] = [];
 
 type LeaveFormAttachment = {
    file?: File;
@@ -159,7 +165,9 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
    const { adminData } = useStore();
    const isGuardApplicant = Number(adminData?.userType) === UserType.GUARD;
    const companyTimezone = adminData?.attendanceTimezone ?? "";
-   const isCompanyLeaveActor = [UserType.COMPANY, UserType.SUPERVISOR].includes(Number(adminData?.userType));
+   const isAdminLeaveActor = [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(
+      Number(adminData?.userType)
+   );
    const isEditMode = Boolean(editData?._id);
    const editGuardId = useMemo(() => resolveLeaveGuardId(editData), [editData]);
    const todayInCompanyTz = getTimezoneTodayLocalDate(companyTimezone);
@@ -167,12 +175,25 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
    const isImage = (filename: string) =>
       [".jpeg", ".jpg", ".png", ".gif", ".webp"].some((ext) => filename?.toLowerCase().endsWith(ext));
 
+   const isSiteLeaveActor = Number(adminData?.userType) === UserType.SITES;
+
    const { data: guardData, isFetching: guardFetching } = useQuery(
-      useMemo(() => ["guard-list"], []),
+      useMemo(
+         () => ["guard-list", adminData?.userType, adminData?._id, isEditMode],
+         [adminData?.userType, adminData?._id, isEditMode]
+      ),
       async () => {
-         const isPermission = true;
-         const response = await getGuardList({ isActive: "1", isPermission: isPermission });
-         return response?.data;
+         const response = await getGuardList({
+            isActive: "1",
+            isPermission: true,
+         });
+
+         if (response?.status === 2) {
+            handleApiError(response);
+            return [];
+         }
+
+         return Array.isArray(response?.data) ? response.data : [];
       },
       {
          enabled: true,
@@ -249,6 +270,76 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
       if (fromList.length) return fromList;
       return sanitizeWeekOffDays(selectedGuardProfile?.guard?.weekOffDays ?? []);
    }, [selectedGuardData, selectedGuardProfile]);
+
+   const { data: guardSchedulesData, isSuccess: guardSchedulesLoaded } = useQuery<GuardScheduleWindow[]>(
+      useMemo(() => ["site-guard-schedules", selectedGuardId], [selectedGuardId]),
+      async () => {
+         if (!isSiteLeaveActor || !selectedGuardId) return EMPTY_GUARD_SCHEDULES;
+         const response = await siteSchedulingList({
+            guardId: selectedGuardId,
+            isCancel: "1",
+            page: 1,
+            limit: 500,
+         });
+         if (response?.status === 2) return EMPTY_GUARD_SCHEDULES;
+         return Array.isArray(response?.data) ? response.data : EMPTY_GUARD_SCHEDULES;
+      },
+      {
+         enabled: isSiteLeaveActor && Boolean(selectedGuardId),
+         refetchOnWindowFocus: false,
+         staleTime: 5 * 60 * 1000,
+      }
+   );
+
+   const guardSchedules = guardSchedulesData ?? EMPTY_GUARD_SCHEDULES;
+
+   const siteScheduleFilter = useMemo(() => {
+      if (!isSiteLeaveActor || !guardSchedulesLoaded) return undefined;
+      return guardSchedules;
+   }, [isSiteLeaveActor, guardSchedulesLoaded, guardSchedules]);
+
+   const selectedDateYmdList = useMemo(() => {
+      if (isEditMode || !fromDate || !toDate || !isValid(fromDate) || !isValid(toDate) || fromDate > toDate) {
+         return [];
+      }
+      return eachDayOfInterval({ start: fromDate, end: toDate })
+         .map((date) => formatPickerDateAsYmd(date))
+         .filter((date): date is string => Boolean(date));
+   }, [isEditMode, fromDate, toDate]);
+
+   const leaveDateRejectInfo = useMemo(
+      () =>
+         resolveLeaveDateRejectReason(selectedDateYmdList, guardWeekOffDays, companyTimezone, {
+            isSiteActor: isSiteLeaveActor,
+            schedules: guardSchedules,
+            schedulesLoaded: guardSchedulesLoaded,
+         }),
+      [
+         selectedDateYmdList,
+         guardWeekOffDays,
+         companyTimezone,
+         isSiteLeaveActor,
+         guardSchedules,
+         guardSchedulesLoaded,
+      ]
+   );
+
+   const hasLeaveDateValidationError = useMemo(() => {
+      if (isEditMode || !selectedDateYmdList.length) return false;
+      if (daysDifference > 0) return false;
+      return leaveDateRejectInfo.reason !== "none";
+   }, [isEditMode, selectedDateYmdList.length, daysDifference, leaveDateRejectInfo.reason]);
+
+   const leaveDateValidationMessage = useMemo(() => {
+      if (!hasLeaveDateValidationError) return "";
+      return getLeaveDateRejectMessage(leaveDateRejectInfo, companyTimezone, t);
+   }, [hasLeaveDateValidationError, leaveDateRejectInfo, companyTimezone, t]);
+
+   const showCustomDatePicker = useMemo(() => {
+      if (status !== "Custom") return false;
+      if (isEditMode) return dateRange.length > 0;
+      return selectedDateYmdList.length > 0;
+   }, [status, isEditMode, dateRange, selectedDateYmdList]);
 
    /*
    const { data: leaveSettingData, isFetching } = useQuery(
@@ -337,7 +428,8 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                guardWeekOffDays,
                companyTimezone,
                status,
-               leaveData
+               leaveData,
+               siteScheduleFilter
             );
 
             setDateRange(workingDates);
@@ -364,7 +456,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
          setLeaveData([]);
          setDaysDifference(0);
       }
-   }, [fromDate, toDate, status, guardWeekOffDays, companyTimezone]);
+   }, [fromDate, toDate, status, guardWeekOffDays, companyTimezone, siteScheduleFilter]);
 
    // Handle status change between Fullday and Custom
    useEffect(() => {
@@ -375,12 +467,13 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
             guardWeekOffDays,
             companyTimezone,
             status,
-            leaveData
+            leaveData,
+            siteScheduleFilter
          );
          setLeaveData(leaveEntries);
          setDaysDifference(totalDays);
       }
-   }, [status, dateRange, guardWeekOffDays, companyTimezone]);
+   }, [status, dateRange, guardWeekOffDays, companyTimezone, siteScheduleFilter]);
 
    const { mutateAsync: applyLeaveApi } = useMutation(
       async (data: ApplyLeavePayload) => {
@@ -435,10 +528,65 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
       onSubmit: async (values) => {
          setBtnLoading(true);
          try {
-            const submissionLeaveData = normalizeLeaveEntriesToYmd(
-               filterWeekOffLeaveEntries(leaveData, guardWeekOffDays, companyTimezone),
+            if (!isEditMode && leaveDateRejectInfo.reason !== "none" && daysDifference <= 0) {
+               toast.error(getLeaveDateRejectMessage(leaveDateRejectInfo, companyTimezone, t));
+               setBtnLoading(false);
+               return;
+            }
+
+            const normalizedLeaveData = normalizeLeaveEntriesToYmd(leaveData, companyTimezone);
+
+            let submissionLeaveData = filterWeekOffLeaveEntries(
+               normalizedLeaveData,
+               guardWeekOffDays,
                companyTimezone
             );
+
+            if (!submissionLeaveData.length) {
+               const rejectInfo = resolveLeaveDateRejectReason(
+                  selectedDateYmdList,
+                  guardWeekOffDays,
+                  companyTimezone,
+                  {
+                     isSiteActor: isSiteLeaveActor,
+                     schedules: guardSchedules,
+                     schedulesLoaded: guardSchedulesLoaded,
+                  }
+               );
+               toast.error(getLeaveDateRejectMessage(rejectInfo, companyTimezone, t));
+               setBtnLoading(false);
+               return;
+            }
+
+            if (isSiteLeaveActor) {
+               if (!guardSchedulesLoaded) {
+                  toast.error(t("common.loading"));
+                  setBtnLoading(false);
+                  return;
+               }
+
+               submissionLeaveData = filterScheduleLeaveEntries(
+                  submissionLeaveData,
+                  guardSchedules,
+                  companyTimezone
+               );
+
+               if (!submissionLeaveData.length) {
+                  const rejectInfo = resolveLeaveDateRejectReason(
+                     selectedDateYmdList,
+                     guardWeekOffDays,
+                     companyTimezone,
+                     {
+                        isSiteActor: true,
+                        schedules: guardSchedules,
+                        schedulesLoaded: true,
+                     }
+                  );
+                  toast.error(getLeaveDateRejectMessage(rejectInfo, companyTimezone, t));
+                  setBtnLoading(false);
+                  return;
+               }
+            }
 
             if (!submissionLeaveData.length) {
                toast.error(t("leave.no_available_leaves"));
@@ -626,15 +774,17 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
             const isCurrentEditType =
                typeId === editTypeId ||
                (!!editData.leaveCode && balance.leaveCode === editData.leaveCode);
-            const remaining = isCurrentEditType ? baseRemaining + editReservedDays : baseRemaining;
+            const maxEditableDays = isCurrentEditType
+               ? baseRemaining + editReservedDays
+               : baseRemaining;
 
-            if (isCurrentEditType || remaining <= 0) {
-               optionsMap.set(typeId, { ...balance, remainingDays: remaining });
+            if (isCurrentEditType || baseRemaining <= 0) {
+               optionsMap.set(typeId, { ...balance, remainingDays: baseRemaining });
                continue;
             }
 
-            if (daysDifference <= 0 || daysDifference <= remaining) {
-               optionsMap.set(typeId, { ...balance, remainingDays: remaining });
+            if (daysDifference <= 0 || daysDifference <= maxEditableDays) {
+               optionsMap.set(typeId, { ...balance, remainingDays: baseRemaining });
             }
          }
 
@@ -724,10 +874,13 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
       if (!leaveData.length) return;
 
       const workingLeaveData = filterWeekOffLeaveEntries(leaveData, guardWeekOffDays, companyTimezone);
-      if (!workingLeaveData.length) return;
+      const scheduleFilteredLeaveData = isSiteLeaveActor
+         ? filterScheduleLeaveEntries(workingLeaveData, guardSchedules, companyTimezone)
+         : workingLeaveData;
+      if (!scheduleFilteredLeaveData.length) return;
 
       if (nextStatus === "Fullday") {
-         const fullDayLeaveData = workingLeaveData.map((entry) => ({
+         const fullDayLeaveData = scheduleFilteredLeaveData.map((entry) => ({
             ...entry,
             durationType: 3,
          }));
@@ -736,7 +889,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
          return;
       }
 
-      setDaysDifference(calculateLeaveDaysFromEntries(workingLeaveData));
+      setDaysDifference(calculateLeaveDaysFromEntries(scheduleFilteredLeaveData));
    };
 
    useEffect(() => {
@@ -778,13 +931,13 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
    const leaveDateWindowMin = useMemo(() => {
       const today = getTimezoneTodayLocalDate(companyTimezone);
       const windowStart = new Date(today);
-      if (isCompanyLeaveActor) {
+      if (isAdminLeaveActor) {
          windowStart.setMonth(windowStart.getMonth() - 1);
       } else {
          windowStart.setDate(windowStart.getDate() - 5);
       }
       return windowStart;
-   }, [open, companyTimezone, isCompanyLeaveActor]);
+   }, [open, companyTimezone, isAdminLeaveActor]);
 
    const leaveDateWindowMax = useMemo(() => {
       const today = getTimezoneTodayLocalDate(companyTimezone);
@@ -911,7 +1064,8 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                               </div>
                            </div>
                         ) : (
-                        <div className="w-full flex items-start justify-between gap-2.5 sm:gap-4 border border-input rounded-lg p-2 mb-2.5 relative z-50">
+                        <div className="w-full flex flex-col gap-2 border border-input rounded-lg p-2 mb-2.5 relative z-50">
+                           <div className="w-full flex items-start justify-between gap-2.5 sm:gap-4">
                            <div className="flex items-start flex-col relative flex-1">
                               <label className="text-sm text-gray-500 mb-2">
                                  {t("leave.from")}
@@ -951,6 +1105,10 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                               />
                               <ErrorMessage name="toDate" component="p" className="text-red-600 text-xs mt-1 text-right" />
                            </div>
+                           </div>
+                           {hasLeaveDateValidationError && (
+                              <p className="text-red-600 text-xs">{leaveDateValidationMessage}</p>
+                           )}
                         </div>
                         )}
 
@@ -1042,10 +1200,13 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                               </button>
                            </div>
                            <div className="mt-1.5">
-                              {status === "Custom" && dateRange.length > 0 && (
+                              {showCustomDatePicker && (
                                  <DateItem
                                     dates={dateRange}
-                                    leaveData={leaveData}
+                                    allDatesInRange={isEditMode ? dateRange : selectedDateYmdList}
+                                    weekOffDays={guardWeekOffDays}
+                                    timezone={companyTimezone}
+                                    schedules={isEditMode ? undefined : siteScheduleFilter}
                                     setLeaveData={setLeaveData}
                                     setDaysDifference={setDaysDifference}
                                     editData={editData?.leaveDate || null}
@@ -1143,7 +1304,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                         <Button size={"sm"} variant="outline" type="button" onClick={handleClose}>
                            {t("leave.cancel")}
                         </Button>
-                        <Button type="submit" size={"sm"} disabled={btnLoading}>
+                        <Button type="submit" size={"sm"} disabled={btnLoading || hasLeaveDateValidationError}>
                            {btnLoading ? (
                               <Loader className="w-4 h-4 animate-spin" />
                            ) : editData ? (

@@ -904,6 +904,12 @@
     "leave_date": "چھوڑنے کی تاریخ",
     "days": "دن",
     "no_available_leaves": "چھٹی کی کوئی تاریخیں دستیاب نہیں ہیں۔",
+    "cannot_apply_leave_on_weekoff": "آپ ہفتہ وار تعطیل پر چھٹی کے لیے درخواست نہیں دے سکتے۔",
+    "week_off_label": "ہفتہ وار تعطیل",
+    "cannot_apply_on_weekoff_dates": "منتخب تاریخ(یں) ملازم کے ہفتہ وار تعطیل پر پڑتی ہیں اور استعمال نہیں کی جا سکتیں: {{dates}}.",
+    "cannot_apply_on_unscheduled_dates": "منتخب تاریخ(یں) آپ کی سائٹ پر ملازم کے شیڈول میں نہیں ہیں: {{dates}}.",
+    "employee_not_scheduled_at_site": "منتخب تاریخ(وں) کے لیے اس ملازم کا آپ کی سائٹ پر کوئی فعال شیڈول نہیں ہے: {{dates}}.",
+    "no_scheduled_leave_dates": "آپ کی سائٹ پر ملازم کے شیڈول میں کوئی چھٹی کی تاریخ نہیں ہے۔",
     "applied_on": "اپلائیڈ آن",
     "leave_reason": "وجہ چھوڑو",
     "attachment": "منسلکات",
@@ -950,7 +956,8 @@
     "applied_by_types": {
       "company": "کمپنی",
       "supervisor": "سپروائزر",
-      "guard": "گارڈ"
+      "guard": "گارڈ",
+      "site": "سائٹ"
     },
     "cancelConfirmTitle": "یہ چھٹی منسوخ کریں؟",
     "cancelConfirmText": "یہ عمل چھٹی بیلنس بحال کر سکتا ہے اور حاضری اپ ڈیٹ کر سکتا ہے۔",

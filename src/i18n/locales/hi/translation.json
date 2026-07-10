@@ -904,6 +904,12 @@
     "leave_date": "छुट्टी की तारीख",
     "days": "दिन",
     "no_available_leaves": "कोई छुट्टी की तारीखें उपलब्ध नहीं हैं",
+    "cannot_apply_leave_on_weekoff": "आप साप्ताहिक अवकाश पर छुट्टी के लिए आवेदन नहीं कर सकते।",
+    "week_off_label": "साप्ताहिक अवकाश",
+    "cannot_apply_on_weekoff_dates": "चयनित तारीख(तारीखें) कर्मचारी के साप्ताहिक अवकाश पर पड़ती हैं और उपयोग नहीं की जा सकतीं: {{dates}}.",
+    "cannot_apply_on_unscheduled_dates": "चयनित तारीख(तारीखें) आपकी साइट पर कर्मचारी के शेड्यूल में नहीं हैं: {{dates}}.",
+    "employee_not_scheduled_at_site": "चयनित तारीख(तारीखों) के लिए इस कर्मचारी का आपकी साइट पर कोई सक्रिय शेड्यूल नहीं है: {{dates}}.",
+    "no_scheduled_leave_dates": "आपकी साइट पर कर्मचारी के शेड्यूल में कोई छुट्टी की तारीख नहीं है।",
     "applied_on": "पर लागू",
     "leave_reason": "कारण छोड़ो",
     "attachment": "संलग्नक",
@@ -950,7 +956,8 @@
     "applied_by_types": {
       "company": "कंपनी",
       "supervisor": "सुपरवाइज़र",
-      "guard": "गार्ड"
+      "guard": "गार्ड",
+      "site": "साइट"
     },
     "cancelConfirmTitle": "यह अवकाश रद्द करें?",
     "cancelConfirmText": "यह क्रिया अवकाश शेष बहाल कर सकती है और उपस्थिति अपडेट कर सकती है।",

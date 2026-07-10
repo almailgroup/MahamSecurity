@@ -1,9 +1,16 @@
 "use client";
 
 import type React from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import moment from "moment";
+import { useTranslation } from "react-i18next";
+import {
+   buildLeaveDateDisplayRows,
+   formatWeekOffRangeLabel,
+   type GuardScheduleWindow,
+} from "@/helpers/leaveWeekOffHelper";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 
 export interface LeaveDate {
    date: string; // Format: 'YYYY-MM-DD'
@@ -11,55 +18,66 @@ export interface LeaveDate {
 }
 
 interface DateItemProps {
-   dates: string[]; // Array of date strings in 'YYYY-MM-DD' format
-   leaveData: LeaveDate[];
+   dates: string[]; // Working leave dates in 'YYYY-MM-DD' format
+   allDatesInRange?: string[]; // Full selected range including week-offs
+   weekOffDays?: number[];
+   timezone?: string;
+   schedules?: GuardScheduleWindow[] | null;
    setLeaveData: (data: LeaveDate[]) => void;
    setDaysDifference: (days: number) => void;
-   editData?: LeaveDate[] | null; // Add editData prop
-   isEditMode?: boolean; // Add flag to know if we're in edit mode
+   editData?: LeaveDate[] | null;
+   isEditMode?: boolean;
 }
 
 const DateItem: React.FC<DateItemProps> = ({
    dates,
-   leaveData,
+   allDatesInRange,
+   weekOffDays,
+   timezone = "",
+   schedules,
    setLeaveData,
    setDaysDifference,
    editData = null,
    isEditMode = false,
 }) => {
+   const { t } = useTranslation();
    const [localLeaveData, setLocalLeaveData] = useState<LeaveDate[]>([]);
 
-   // Initialize leave data when dates change
+   const displayRows = useMemo(() => {
+      const sourceDates = allDatesInRange?.length ? allDatesInRange : dates;
+      if (!sourceDates.length) return [];
+
+      return buildLeaveDateDisplayRows(sourceDates, weekOffDays, timezone, schedules);
+   }, [allDatesInRange, dates, weekOffDays, timezone, schedules]);
+
+   // Initialize leave data when working dates change
    useEffect(() => {
       if (isEditMode && editData && editData.length > 0) {
-         // In edit mode, use existing editData
          const editDataMap = new Map(
             editData.map((item) => [moment(item.date).format("DD-MM-YYYY"), item.durationType])
          );
 
          const initialData = dates.map((date) => ({
             date,
-            durationType: editDataMap.get(moment(date).format("DD-MM-YYYY")) || 3, // Use existing durationType or default to FULL_DAY
+            durationType: editDataMap.get(moment(date).format("DD-MM-YYYY")) || 3,
          }));
 
          setLocalLeaveData(initialData);
          setLeaveData(initialData);
       } else {
-         // In create mode, initialize with default values
          const initialData = dates.map((date) => ({
             date,
-            durationType: 3, // Default to FULL_DAY
+            durationType: 3,
          }));
          setLocalLeaveData(initialData);
          setLeaveData(initialData);
       }
    }, [dates, setLeaveData, editData, isEditMode]);
 
-   // Calculate days difference whenever leave data changes
    useEffect(() => {
       const totalDays = localLeaveData.reduce((total, item) => {
-         if (item.durationType === 3) return total + 1; // Full day
-         if (item.durationType === 1 || item.durationType === 2) return total + 0.5; // Half day
+         if (item.durationType === 3) return total + 1;
+         if (item.durationType === 1 || item.durationType === 2) return total + 0.5;
          return total;
       }, 0);
       setDaysDifference(totalDays);
@@ -74,6 +92,10 @@ const DateItem: React.FC<DateItemProps> = ({
    };
 
    const formatDisplayDate = (dateString: string) => {
+      if (timezone) {
+         return formatDateInTimezone(dateString, timezone, "DD-MM-YYYY");
+      }
+
       const date = new Date(dateString);
       return date
          .toLocaleDateString("en-GB", {
@@ -84,48 +106,58 @@ const DateItem: React.FC<DateItemProps> = ({
          .replace(/\//g, "-");
    };
 
-   const getDurationTypeLabel = (durationType: number) => {
-      switch (durationType) {
-         case 1:
-            return "First Half";
-         case 2:
-            return "Second Half";
-         case 3:
-            return "Full Day";
-         default:
-            return "Full Day";
-      }
-   };
-
    return (
       <div className="space-y-2 mt-3">
-         {localLeaveData.map((item, index) => (
-            <div
-               key={item.date}
-               className="flex items-center justify-between p-3 bg-transparent rounded-lg border"
-            >
-               <div className="flex-1">
-                  <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                     {formatDisplayDate(item.date)}
-                  </span>
-               </div>
-               <div className="flex-1 max-w-[140px]">
-                  <Select
-                     value={item.durationType.toString()}
-                     onValueChange={(value) => handleDurationChange(item.date, value)}
+         {displayRows.map((row) => {
+            if (row.type === "weekoff") {
+               return (
+                  <div
+                     key={`weekoff-${row.startDate}-${row.endDate}`}
+                     className="flex items-center justify-between p-3 rounded-lg border border-dashed border-amber-300/70 bg-amber-50/50 dark:bg-amber-950/20"
                   >
-                     <SelectTrigger className="h-8 text-xs">
-                        <SelectValue placeholder="Select duration" />
-                     </SelectTrigger>
-                     <SelectContent>
-                        <SelectItem value="3">Full Day</SelectItem>
-                        <SelectItem value="1">First Half</SelectItem>
-                        <SelectItem value="2">Second Half</SelectItem>
-                     </SelectContent>
-                  </Select>
+                     <span className="text-sm font-medium text-amber-700 dark:text-amber-300">
+                        {formatWeekOffRangeLabel(
+                           row.startDate,
+                           row.endDate,
+                           timezone,
+                           t("leave.week_off_label")
+                        )}
+                     </span>
+                  </div>
+               );
+            }
+
+            const item = localLeaveData.find((leaveItem) => leaveItem.date === row.date);
+            if (!item) return null;
+
+            return (
+               <div
+                  key={item.date}
+                  className="flex items-center justify-between p-3 bg-transparent rounded-lg border"
+               >
+                  <div className="flex-1">
+                     <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                        {formatDisplayDate(item.date)}
+                     </span>
+                  </div>
+                  <div className="flex-1 max-w-[140px]">
+                     <Select
+                        value={item.durationType.toString()}
+                        onValueChange={(value) => handleDurationChange(item.date, value)}
+                     >
+                        <SelectTrigger className="h-8 text-xs">
+                           <SelectValue placeholder="Select duration" />
+                        </SelectTrigger>
+                        <SelectContent>
+                           <SelectItem value="3">{t("leave_duration.full_day")}</SelectItem>
+                           <SelectItem value="1">{t("leave_duration.first_half")}</SelectItem>
+                           <SelectItem value="2">{t("leave_duration.second_half")}</SelectItem>
+                        </SelectContent>
+                     </Select>
+                  </div>
                </div>
-            </div>
-         ))}
+            );
+         })}
       </div>
    );
 };

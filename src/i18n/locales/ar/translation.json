@@ -904,6 +904,12 @@
     "leave_date": "تاريخ الإجازة",
     "days": "أيام",
     "no_available_leaves": "ما فيه تواريخ إجازة",
+    "cannot_apply_leave_on_weekoff": "لا يمكن تقديم إجازة في يوم الإجازة الأسبوعية.",
+    "week_off_label": "إجازة أسبوعية",
+    "cannot_apply_on_weekoff_dates": "التاريخ (التواريخ) المحددة تقع في يوم إجازة أسبوعية للموظف ولا يمكن استخدامها: {{dates}}.",
+    "cannot_apply_on_unscheduled_dates": "التاريخ (التواريخ) المحددة ليست ضمن جدول الموظف في موقعك: {{dates}}.",
+    "employee_not_scheduled_at_site": "لا يوجد جدول نشط لهذا الموظف في موقعك للتاريخ (التواريخ) المحددة: {{dates}}.",
+    "no_scheduled_leave_dates": "لا توجد تواريخ إجازة ضمن جدول الموظف في موقعك.",
     "applied_on": "تاريخ التقديم",
     "leave_reason": "سبب الإجازة",
     "attachment": "مرفقات",
@@ -950,7 +956,8 @@
     "applied_by_types": {
       "company": "الشركة",
       "supervisor": "المشرف",
-      "guard": "الحارس"
+      "guard": "الحارس",
+      "site": "الموقع"
     },
     "cancelConfirmTitle": "إلغاء هذه الإجازة؟",
     "cancelConfirmText": "قد يستعيد هذا الإجراء رصيد الإجازة ويحدّث الحضور.",

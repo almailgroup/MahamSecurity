@@ -904,6 +904,12 @@
     "leave_date": "Leave Date",
     "days": "days",
     "no_available_leaves": "No leave dates available",
+    "cannot_apply_leave_on_weekoff": "You cannot apply leave on week-off.",
+    "week_off_label": "week off",
+    "cannot_apply_on_weekoff_dates": "Selected date(s) fall on employee week-off and cannot be used: {{dates}}.",
+    "cannot_apply_on_unscheduled_dates": "Selected date(s) are not in the employee's schedule at your site: {{dates}}.",
+    "employee_not_scheduled_at_site": "This employee has no active schedule at your site for the selected date(s): {{dates}}.",
+    "no_scheduled_leave_dates": "No leave dates fall within the employee's schedule at your site.",
     "applied_on": "Applied On",
     "leave_reason": "Leave Reason",
     "attachment": "Attachments",
@@ -950,7 +956,8 @@
     "applied_by_types": {
       "company": "Company",
       "supervisor": "Supervisor",
-      "guard": "Guard"
+      "guard": "Guard",
+      "site": "Site"
     },
     "cancelConfirmTitle": "Cancel this leave?",
     "cancelConfirmText": "This action may restore leave balance and update attendance.",

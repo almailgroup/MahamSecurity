@@ -702,7 +702,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                 }
                 headerActions={
                     <>
-                        {([UserType.COMPANY].includes(adminData.userType) ||
+                        {([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
                             ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_add"))) && (
                                 <Button onClick={() => setOpenLeaveModal(true)}>{t("leave.apply_leave")}</Button>
                             )}

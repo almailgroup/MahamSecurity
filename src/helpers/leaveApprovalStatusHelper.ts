@@ -207,6 +207,7 @@ export function getAppliedByTypeLabel(
         [UserType.COMPANY]: t("leave.applied_by_types.company"),
         [UserType.SUPERVISOR]: t("leave.applied_by_types.supervisor"),
         [UserType.GUARD]: t("leave.applied_by_types.guard"),
+        [UserType.SITES]: t("leave.applied_by_types.site"),
     };
     return labels[appliedByType] ?? "-";
 }
