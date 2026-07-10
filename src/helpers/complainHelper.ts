@@ -22,7 +22,8 @@ export const isCompanyComplainViewOnly = (complain?: ComplainPayload | null) => 
 
 export const canCompanyReplyToComplain = (complain?: ComplainPayload | null) =>
     !isCompanyComplainViewOnly(complain) &&
-    (complain?.status ?? -1) !== ComplainStatus.RESOLVED;
+    (complain?.status ?? -1) !== ComplainStatus.RESOLVED &&
+    (complain?.status ?? -1) !== ComplainStatus.CLOSED;
 
 export const canShowComplainReplyButton = (
     complain: ComplainPayload | null | undefined,
@@ -31,6 +32,7 @@ export const canShowComplainReplyButton = (
 ) => {
     if (!complain) return false;
     if (complain.status === ComplainStatus.RESOLVED) return false;
+    if (complain.status === ComplainStatus.CLOSED) return false;
 
     const reviewStatus = complain.reviewStatus ?? ComplainReviewStatus.PENDING_REVIEW;
     if (reviewStatus === ComplainReviewStatus.PENDING_REVIEW) return false;

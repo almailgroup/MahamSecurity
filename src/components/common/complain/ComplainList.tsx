@@ -409,6 +409,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                 };
                 const canChangeStatus =
                     data?.status !== ComplainStatus.RESOLVED &&
+                    data?.status !== ComplainStatus.CLOSED &&
                     canShowComplainReplyButton(data, adminData.userType, permissions);
                 return (
                     <div>
