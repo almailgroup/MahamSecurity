@@ -389,8 +389,20 @@ export const addGuardValidationSchema = (t: any) =>
          z
             .string()
             .trim()
-            .min(5, { message: t("guard_module.phone_min") })
-            .max(20, { message: t("guard_module.phone_max") })
+            .refine(
+               (val) => {
+                  const subscriberDigits = val.replace(/^\+\d+\s*/, "").replace(/\D/g, "");
+                  return subscriberDigits.length >= 5;
+               },
+               { message: t("guard_module.phone_min") }
+            )
+            .refine(
+               (val) => {
+                  const subscriberDigits = val.replace(/^\+\d+\s*/, "").replace(/\D/g, "");
+                  return subscriberDigits.length <= 15;
+               },
+               { message: t("guard_module.phone_max") }
+            )
             .optional()
       ),
 
@@ -574,7 +586,7 @@ export const addGuardValidationSchema = (t: any) =>
          (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
          z
             .string()
-            .regex(/^\d{1,12}$/, { message: t("guard_module.civil_id_digits_max") })
+            .length(12, { message: t("guard_module.civil_id_digits_max") }).regex(/^\d+$/, { message: t("guard_module.civil_id_format") })
             .optional()
       ),
 
@@ -833,8 +845,20 @@ export const updateGuardValidationSchema = (t: any) =>
          z
             .string()
             .trim()
-            .min(5, { message: t("guard_module.phone_min") })
-            .max(20, { message: t("guard_module.phone_max") })
+            .refine(
+               (val) => {
+                  const subscriberDigits = val.replace(/^\+\d+\s*/, "").replace(/\D/g, "");
+                  return subscriberDigits.length >= 5;
+               },
+               { message: t("guard_module.phone_min") }
+            )
+            .refine(
+               (val) => {
+                  const subscriberDigits = val.replace(/^\+\d+\s*/, "").replace(/\D/g, "");
+                  return subscriberDigits.length <= 15;
+               },
+               { message: t("guard_module.phone_max") }
+            )
             .optional()
       ),
 
@@ -1015,7 +1039,7 @@ export const updateGuardValidationSchema = (t: any) =>
          (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
          z
             .string()
-            .regex(/^\d{1,12}$/, { message: t("guard_module.civil_id_digits_max") })
+            .length(12, { message: t("guard_module.civil_id_digits_max") }).regex(/^\d+$/, { message: t("guard_module.civil_id_format") })
             .optional()
       ),
 
