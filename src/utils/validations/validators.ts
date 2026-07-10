@@ -156,6 +156,7 @@ export default {
   taskCreteAndUpdateValidator: taskValidator.taskCreteAndUpdateValidator,
   updateTaskStatusValidator: taskValidator.updateTaskStatusValidator,
   approveScheduledTaskValidator: taskValidator.approveScheduledTaskValidator,
+  updateTaskActiveStatusValidator: taskValidator.updateTaskActiveStatusValidator,
 
   //permission validator
   addPermissionValidator: permissionValidator.addPermissionValidator,

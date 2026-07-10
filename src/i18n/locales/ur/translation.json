@@ -140,6 +140,7 @@
     "invalid_email": "غلط ای میل فارمیٹ!",
     "email_invalid": "براہ کرم ایک درست ای میل ایڈریس درج کریں۔",
     "email_already_exist": "ای میل پہلے سے موجود ہے۔",
+    "email_or_mobile_required": "ای میل یا موبائل نمبر درکار ہے۔",
     "mobile_invalid": "نمبر ملک کے کوڈ سے مماثل نہیں ہے۔",
     "mobile_required": "موبائل نمبر درکار ہے۔",
     "mobile_min": "موبائل نمبر کم از کم 8 ہندسوں کا ہونا چاہیے۔",
@@ -585,9 +586,11 @@
     "nationalityId_required": "قومیت درکار ہے۔",
     "civil_id_expiry_invalid": "سول آئی ڈی کی میعاد درست تاریخ ہونی چاہیے",
     "civil_id_expiry_required": "سول آئی ڈی بھرنے پر سول آئی ڈی کی میعاد ختم ہونے کی تاریخ درکار ہے۔",
+    "civil_id_or_passport_required": "سول آئی ڈی یا پاسپورٹ نمبر درکار ہے۔",
     "passport_number_required": "پاسپورٹ نمبر ضروری ہے",
     "passport_number_string": "پاسپورٹ نمبر ایک سٹرنگ ہونا چاہیے۔",
     "passport_expiry_required": "پاسپورٹ کی میعاد ضروری ہے",
+    "passport_expiry_required_when_id": "پاسپورٹ نمبر بھرنے پر پاسپورٹ کی میعاد ختم ہونے کی تاریخ درکار ہے۔",
     "passport_expiry_invalid": "پاسپورٹ کی میعاد درست تاریخ ہونی چاہیے",
     "driving_licence_min": "ڈرائیونگ لائسنس کم از کم 5 حروف کا ہونا چاہیے",
     "driving_licence_max": "ڈرائیونگ لائسنس زیادہ سے زیادہ 30 حروف کا ہوسکتا ہے",
@@ -1386,7 +1389,10 @@
     "task_already_cancelled": "کام پہلے ہی منسوخ کر دیا گیا ہے۔",
     "cannot_modify_performed_task": "ایک بار عمل درآمد شروع ہونے کے بعد کام میں ترمیم نہیں کی جا سکتی۔",
     "cannot_delete_performed_task": "ایک بار عمل درآمد شروع ہونے کے بعد کام کو حذف نہیں کیا جا سکتا۔",
-    "cannot_change_start_date_after_started": "شروع کرنے کی تاریخ تبدیل نہیں کی جا سکتی کیونکہ کام پہلے ہی شروع ہو چکا ہے۔"
+    "cannot_change_start_date_after_started": "شروع کرنے کی تاریخ تبدیل نہیں کی جا سکتی کیونکہ کام پہلے ہی شروع ہو چکا ہے۔",
+    "only_creator_can_update_status": "صرف بنانے والا ہی حیثیت کو اپ ڈیٹ کر سکتا ہے",
+    "task_status_updated": "ٹاسک کی حیثیت کامیابی کے ساتھ اپ ڈیٹ ہو گئی",
+    "already_inactive": "ٹاسک پہلے سے ہی غیر فعال ہے"
   },
   "permission": {
     "permissionName_required": "اجازت نام کی ضرورت ہے!",

@@ -90,11 +90,11 @@ const guardModelSchema = new Schema<guardModelDoc>(
         civilIdExpiryDate: { type: Date },
         passportNumber: {
             type: String,
-            required: true,
+            default: null,
         },
         passportExpiryDate: {
             type: Date,
-            required: true,
+            default: null,
         },
         drivingLicence: { type: String },
         drivingLicenceExpiryDate: { type: Date },

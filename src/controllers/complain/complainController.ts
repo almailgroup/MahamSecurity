@@ -301,6 +301,9 @@ export const getComplain = async (req: Request, res: Response) => {
                     localField: "userId",
                     foreignField: "_id",
                     as: "user",
+                    pipeline: [
+                        { $match: { isDeleted: 0 } },
+                    ],
                 },
             },
             { $unwind: { path: "$user", preserveNullAndEmptyArrays: false } },

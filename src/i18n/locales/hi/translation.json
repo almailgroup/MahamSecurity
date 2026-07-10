@@ -140,6 +140,7 @@
     "invalid_email": "अमान्य ईमेल प्रारूप!",
     "email_invalid": "कृपया एक मान्य ईमेल पता प्रविष्ट करें",
     "email_already_exist": "ईमेल पहले से मौजूद है.",
+    "email_or_mobile_required": "ईमेल या मोबाइल नंबर आवश्यक है।",
     "mobile_invalid": "नंबर देश कोड से मेल नहीं खाता.",
     "mobile_required": "मोबाइल नंबर आवश्यक है.",
     "mobile_min": "मोबाइल नंबर कम से कम 8 अंको का होना चाहिए",
@@ -585,9 +586,11 @@
     "nationalityId_required": "राष्ट्रीयता आवश्यक है।",
     "civil_id_expiry_invalid": "सिविल आईडी की समाप्ति वैध तिथि होनी चाहिए",
     "civil_id_expiry_required": "सिविल आईडी भरने पर सिविल आईडी की समाप्ति तिथि आवश्यक है।",
+    "civil_id_or_passport_required": "सिविल आईडी या पासपोर्ट नंबर आवश्यक है।",
     "passport_number_required": "पासपोर्ट नंबर आवश्यक है",
     "passport_number_string": "पासपोर्ट नंबर एक स्ट्रिंग होना चाहिए।",
     "passport_expiry_required": "पासपोर्ट समाप्ति तिथि आवश्यक है",
+    "passport_expiry_required_when_id": "पासपोर्ट नंबर भरने पर पासपोर्ट समाप्ति तिथि आवश्यक है।",
     "passport_expiry_invalid": "पासपोर्ट समाप्ति वैध तिथि होनी चाहिए",
     "driving_licence_min": "ड्राइविंग लाइसेंस कम से कम 5 अक्षर का होना चाहिए",
     "driving_licence_max": "ड्राइविंग लाइसेंस अधिकतम 30 अक्षर का हो सकता है",
@@ -1386,7 +1389,10 @@
     "task_already_cancelled": "कार्य पहले ही रद्द कर दिया गया है।",
     "cannot_modify_performed_task": "कार्य शुरू होने के बाद इसे संशोधित नहीं किया जा सकता।",
     "cannot_delete_performed_task": "कार्य शुरू होने के बाद इसे हटाया नहीं जा सकता।",
-    "cannot_change_start_date_after_started": "आरंभ तिथि नहीं बदली जा सकती क्योंकि कार्य पहले ही शुरू हो चुका है।"
+    "cannot_change_start_date_after_started": "आरंभ तिथि नहीं बदली जा सकती क्योंकि कार्य पहले ही शुरू हो चुका है।",
+    "only_creator_can_update_status": "केवल निर्माता ही स्थिति अपडेट कर सकता है",
+    "task_status_updated": "कार्य की स्थिति सफलतापूर्वक अपडेट की गई",
+    "already_inactive": "कार्य पहले से ही निष्क्रिय है"
   },
   "permission": {
     "permissionName_required": "अनुमति नाम आवश्यक है!",

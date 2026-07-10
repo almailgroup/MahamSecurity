@@ -511,6 +511,23 @@ export const scanVisitorQR = async (req: Request, res: Response) => {
       return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
     }
 
+    const userPayload = req.user as UserPayload;
+    if (userPayload.userType === UserType.GUARD) {
+      const currentDate = new Date();
+      const activeSchedule = await Scheduling.findOne({
+        guardId: userId,
+        siteId: visitor.site,
+        fromDate: { $lte: currentDate },
+        toDate: { $gte: currentDate },
+        isDeleted: 0,
+        isCancel: 1,
+      });
+
+      if (!activeSchedule) {
+        return throwError("visitor.not_authorized_to_scan", StatusCodes.FORBIDDEN);
+      }
+    }
+
     const scanHistory = await VisitorScanHistory.create({
       visitor: visitor._id,
       scannedBy: userId,

@@ -85,6 +85,13 @@ const taskRoutesArray: RouteProps[] = [
         validation: validation("approveScheduledTaskValidator"),
         middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES])],
     },
+    {
+        method: "put",
+        path: "/update-task-status",
+        handler: taskController.updateTaskActiveStatus,
+        validation: validation("updateTaskActiveStatusValidator"),
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES])],
+    },
 ];
 
 const router = Router();

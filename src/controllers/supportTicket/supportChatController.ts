@@ -149,6 +149,7 @@ async function buildTicketSearchQuery(req: Request, userType: UserType, userId: 
         const companyId: any = await getCompanyId(req);
         const companyUsers = await User.find({
             companyId: companyId,
+            isDeleted: 0,
         }).select("_id");
         const companyUserIds = companyUsers?.length != 0 ? companyUsers.map((u) => u._id) : [];
 
@@ -322,7 +323,10 @@ async function listOfTicket(req: Request, res: Response) {
                 },
             },
             {
-                $match: searchQuery,
+                $match: {
+                    ...searchQuery,
+                    "userData.isDeleted": { $ne: 1 },
+                },
             },
             ...buildSupportTicketAssignmentLookupStages(),
             {

@@ -18,7 +18,9 @@ import {
 } from "../../utils/helper/attendanceDateHelper";
 import {
   applyLeaveListStatusFilters,
+  buildLeaveListResolvedSiteIdMatchStage,
   parseOptionalLeaveStatusQuery,
+  resolveLeaveListSiteFilterObjectId,
 } from "../../utils/helper/leaveListFilterHelper";
 // Legacy annual leave settings model — replaced by guard leave policy snapshot.
 // import { LeaveSetting } from "../../models/leaveSettingModel";
@@ -557,23 +559,14 @@ const getLeaveList = async (req: Request, res: Response) => {
     // Build match filter
     const matchFilter: any = { isDeleted: 0 };
 
-    // Filter based on userType and siteIdParam
-    const siteIdParam = req.query.siteId as string;
-    
+    const siteFilterObjectId = await resolveLeaveListSiteFilterObjectId(
+      req.query.siteId as string,
+      companyId,
+      user.userType
+    );
+
     if (user.userType === UserType.GUARD || user.userType === UserType.SITES) {
       matchFilter.userId = new mongoose.Types.ObjectId(user._id);
-    } else if (siteIdParam && mongoose.Types.ObjectId.isValid(siteIdParam)) {
-      // Find all schedules for the site (active and inactive) to get all guards who have ever worked there
-      const allSchedules = await Scheduling.find({
-        siteId: new mongoose.Types.ObjectId(siteIdParam)
-      }).lean();
-      
-      const guardIds = [...new Set(allSchedules.map((s: any) => s.guardId?.toString()).filter(Boolean))].map(
-        (idStr) => new mongoose.Types.ObjectId(idStr)
-      );
-
-      // Add to matchFilter
-      matchFilter.userId = { $in: guardIds };
     } else if (user.userType === UserType.COMPANY) {
       const companyUsers = await User.find({
         companyId: user._id,
@@ -753,8 +746,65 @@ const getLeaveList = async (req: Request, res: Response) => {
           pipeline: [{ $project: { leaveName: 1 } }],
         },
       },
-      { $unwind: { path: "$companyLeaveTypeDoc", preserveNullAndEmptyArrays: true } }
+      { $unwind: { path: "$companyLeaveTypeDoc", preserveNullAndEmptyArrays: true } },
+      // Lookup guard profile to get default siteId
+      {
+        $lookup: {
+          from: "guards",
+          localField: "userId._id",
+          foreignField: "user",
+          as: "guardProfile",
+          pipeline: [{ $project: { siteId: 1 } }],
+        },
+      },
+      { $unwind: { path: "$guardProfile", preserveNullAndEmptyArrays: true } },
+      // Lookup most-recent active scheduling for this guard to get current site
+      {
+        $lookup: {
+          from: "schedulings",
+          let: { guardUserId: "$userId._id" },
+          pipeline: [
+            {
+              $match: {
+                $expr: { $eq: ["$guardId", "$$guardUserId"] },
+                isDeleted: 0,
+                isCancel: 1,
+              },
+            },
+            { $sort: { toDate: -1 } },
+            { $limit: 1 },
+            {
+              $lookup: {
+                from: "users",
+                localField: "siteId",
+                foreignField: "_id",
+                as: "siteDoc",
+                pipeline: [{ $project: { name: 1 } }],
+              },
+            },
+            { $unwind: { path: "$siteDoc", preserveNullAndEmptyArrays: true } },
+            { $project: { siteId: 1, siteName: "$siteDoc.name" } },
+          ],
+          as: "latestSchedule",
+        },
+      },
+      { $unwind: { path: "$latestSchedule", preserveNullAndEmptyArrays: true } },
+      // Lookup fallback site name from guard's default siteId
+      {
+        $lookup: {
+          from: "users",
+          localField: "guardProfile.siteId",
+          foreignField: "_id",
+          as: "defaultSiteDoc",
+          pipeline: [{ $project: { name: 1 } }],
+        },
+      },
+      { $unwind: { path: "$defaultSiteDoc", preserveNullAndEmptyArrays: true } }
     );
+
+    if (siteFilterObjectId) {
+      aggregationPipeline.push(buildLeaveListResolvedSiteIdMatchStage(siteFilterObjectId));
+    }
 
     // If search is present, filter by user name/email inside aggregation
     if (search) {
@@ -872,6 +922,12 @@ const getLeaveList = async (req: Request, res: Response) => {
               },
               approvedAt: 1,
               rejectionReason: 1,
+              siteName: {
+                $ifNull: ["$latestSchedule.siteName", { $ifNull: ["$defaultSiteDoc.name", null] }],
+              },
+              siteId: {
+                $ifNull: ["$latestSchedule.siteId", { $ifNull: ["$guardProfile.siteId", null] }],
+              },
               documents: {
                 $map: {
                   input: "$documents",

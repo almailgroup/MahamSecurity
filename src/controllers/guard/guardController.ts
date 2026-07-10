@@ -22,6 +22,7 @@ import {
   getCompanySelfieReminderInterval,
   getGuardScheduleEditMetadata,
   guardNumberExistsInCompany,
+  checkGuardPendingRequests,
 } from "../../utils/helper/userHelper";
 import { generateUniqueNumber } from "../../utils/helper/commonHelper";
 import {
@@ -1070,6 +1071,13 @@ async function updateGuard(req: Request, res: Response) {
     const originalEmail = guard.email;
     const originalMobile = guard.mobile;
 
+    const resolvedEmail =
+      typeof email === "string" && email.trim() ? email.trim() : null;
+    const resolvedMobile =
+      typeof mobile === "string" && mobile.trim().replace(/^\+\d+\s*/, "").replace(/\D/g, "").length > 0
+        ? mobile.trim()
+        : null;
+
     const newDocs =
       guardDocument?.length > 0
         ? await uploadHelper.createDocumentsWithSession(guardDocument, guardId, UserDocumentType.ADD_GURD, session)
@@ -1100,12 +1108,12 @@ async function updateGuard(req: Request, res: Response) {
     const userUpdateData = Object.fromEntries(
       Object.entries({
         name: trimmedName,
-        email,
-        mobile,
         ...mergedAddress,
         countryId,
       }).filter(([_, value]) => value !== undefined && value !== null && value !== "")
     );
+    userUpdateData.email = resolvedEmail;
+    userUpdateData.mobile = resolvedMobile;
     userUpdateData.stateId = stateId || null;
     userUpdateData.cityId = cityId || null;
 
@@ -1126,15 +1134,42 @@ async function updateGuard(req: Request, res: Response) {
         guardType,
         notes: trimmedNote,
         nationality,
-        civilId,
-        civilIdExpiryDate,
-        passportNumber,
-        passportExpiryDate,
-        drivingLicence: drivingLicence?.trim(),
-        drivingLicenceExpiryDate,
         qualification: qualification?.trim(),
       }).filter(([_, value]) => value !== undefined && value !== null && value !== "")
     ) as Record<string, unknown>;
+
+    const resolveOptionalTrimmedString = (value: unknown): string | null => {
+      if (typeof value !== "string") return null;
+      const trimmed = value.trim();
+      return trimmed.length > 0 ? trimmed : null;
+    };
+
+    const resolveOptionalDate = (value: unknown): Date | null => {
+      if (value === undefined || value === null || value === "") return null;
+      const parsed = value instanceof Date ? value : new Date(String(value));
+      return Number.isNaN(parsed.getTime()) ? null : parsed;
+    };
+
+    if (civilId !== undefined) {
+      guardUpdateData.civilId = resolveOptionalTrimmedString(civilId);
+      guardUpdateData.civilIdExpiryDate = guardUpdateData.civilId
+        ? resolveOptionalDate(civilIdExpiryDate)
+        : null;
+    }
+
+    if (passportNumber !== undefined) {
+      guardUpdateData.passportNumber = resolveOptionalTrimmedString(passportNumber);
+      guardUpdateData.passportExpiryDate = guardUpdateData.passportNumber
+        ? resolveOptionalDate(passportExpiryDate)
+        : null;
+    }
+
+    if (drivingLicence !== undefined) {
+      guardUpdateData.drivingLicence = resolveOptionalTrimmedString(drivingLicence);
+      guardUpdateData.drivingLicenceExpiryDate = guardUpdateData.drivingLicence
+        ? resolveOptionalDate(drivingLicenceExpiryDate)
+        : null;
+    }
 
     if (resolvedPresentAddress !== undefined) guardUpdateData.presentAddress = resolvedPresentAddress;
     if (presentAddressCountryId !== undefined) guardUpdateData.presentAddressCountryId = presentAddressCountryId || null;
@@ -1245,8 +1280,8 @@ async function updateGuard(req: Request, res: Response) {
 
     await session.commitTransaction();
 
-    const mobileChanged = mobile && mobile !== originalMobile;
-    const emailChanged = email && email !== originalEmail;
+    const mobileChanged = resolvedMobile !== (originalMobile || null);
+    const emailChanged = resolvedEmail !== (originalEmail || null);
 
     if (mobileChanged || emailChanged) {
       await invalidateAllUserTokens(guardId);
@@ -1305,13 +1340,12 @@ async function deleteGuard(req: Request, res: Response) {
 
     guard.isDeleted = 1;
 
+
     // Invalidate tokens and emit logout
     await emitForceLogout(guardId, "Your account has been deactivated");
     await invalidateAllUserTokens(guardId);
-
-    // Cancel all tasks associated with this guard
-    await cancelAndDeactivateTasksForUser(guardId, UserType.GUARD);
-
+    // Close pending support tickets and complaints for this guard
+    await checkGuardPendingRequests(guardId);
     await guard.save();
 
     return prepareSuccessResponse(StatusCodes.OK, req, res, "guard.Guard_deleted");
@@ -1363,9 +1397,8 @@ async function updateGaurdStatus(req: Request, res: Response) {
       // Invalidate tokens and emit logout
       await emitForceLogout(guardId, "Your account has been deactivated");
       await invalidateAllUserTokens(guardId);
-
-      // Cancel all tasks associated with this guard
-      await cancelAndDeactivateTasksForUser(guardId, UserType.GUARD);
+      // Reject pending profile update requests
+      await checkGuardPendingRequests(guardId);
     }
 
     // Update status
