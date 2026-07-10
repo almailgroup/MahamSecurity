@@ -57,10 +57,14 @@ export function normalizeJoinDateToStoredInstant(
   companyAttendanceZone?: string | null
 ): Date {
   const zone = resolveAttendanceZone(companyAttendanceZone);
-  const ymd = extractWallCalendarYmd(joinDateInput);
-  if (ymd) {
-    return moment.tz(ymd, "YYYY-MM-DD", true, zone).startOf("day").utc().toDate();
+
+  if (typeof joinDateInput === "string") {
+    const trimmed = joinDateInput.trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+      return moment.tz(trimmed, "YYYY-MM-DD", true, zone).startOf("day").utc().toDate();
+    }
   }
+
   return moment.tz(moment(joinDateInput).valueOf(), zone).startOf("day").utc().toDate();
 }
 

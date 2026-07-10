@@ -23,6 +23,7 @@ import faceRecognitionService from "../../services/faceRecognitionService";
 import { AccountDeleteRequest } from "../../models/accountDeleteRequestModel";
 import { AccountDeleteRequestStatus, NotificationType } from "../../utils/enum";
 import { sendNotification } from "../notification/notificationController";
+import { assertGuardHasNoPendingRequests } from "../../services/guardDeleteValidationService";
 // Get user profile
 async function getProfile(req: Request, res: Response) {
     try {
@@ -594,6 +595,14 @@ async function accountDeleteRequestApprovalReject(req: Request, res: Response) {
             return throwError("error.you_are_not_authorized", StatusCodes.FORBIDDEN);
         }
 
+        if (status === AccountDeleteRequestStatus.APPROVED) {
+            const targetCompanyId = accountDeleteRequest.companyId ?? companyId;
+            await assertGuardHasNoPendingRequests(
+                accountDeleteRequest.userId,
+                targetCompanyId
+            );
+        }
+
         // ── SITE ACTION RULES ────────────────────────────────────────────────
         if (isSiteActor) {
             if (accountDeleteRequest.companyId && accountDeleteRequest.companyStatus !== AccountDeleteRequestStatus.PENDING) {
@@ -641,6 +650,10 @@ async function accountDeleteRequestApprovalReject(req: Request, res: Response) {
                 targetUser.isDeleted = 1;
                 targetUser.deletedAt = new Date();
                 await targetUser.save();
+
+                if (targetUser.userType === UserType.GUARD) {
+                    await checkGuardPendingRequests(targetUser._id.toString());
+                }
 
                 if (targetUser._id) {
                     emitForceLogout(targetUser._id.toString());

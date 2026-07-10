@@ -248,6 +248,10 @@ export enum ComplainHistoryAction {
   AUTO_ESCALATED_TO_COMPANY = "AUTO_ESCALATED_TO_COMPANY",
 }
 
+export enum LeaveEditHistoryAction {
+  LEAVE_EDITED = "LEAVE_EDITED",
+}
+
 export enum SalaryStatus {
   PENDING = 0,
   RELEASED = 1,

@@ -350,6 +350,7 @@ async function getSchedules(req: Request, res: Response) {
     const skip = page && limit ? (page - 1) * limit : 0;
     const search = (req.query.search as string)?.trim();
 
+    const guardId = req.query.guardId as string;
     const fromDate = req.query.fromDate as string;
     const toDate = req.query.toDate as string;
 
@@ -373,6 +374,10 @@ async function getSchedules(req: Request, res: Response) {
       match.guardId = new Types.ObjectId(userId);
     } else if (userType === UserType.SITES) {
       match.siteId = new Types.ObjectId(userId);
+    }
+
+    if (guardId && Types.ObjectId.isValid(guardId)) {
+      match.guardId = new Types.ObjectId(guardId);
     }
 
     // Date range filter
@@ -887,6 +892,22 @@ async function cancelScheduling(req: Request, res: Response) {
 
     scheduling.isCancel = newIsCancelStatus;
     await scheduling.save();
+    
+    // Cancel associated tasks and scheduled tasks since the schedule is deleted
+    await Task.updateMany(
+      { scheduleId: scheduling._id, userType: UserType.GUARD },
+      { status: TaskActiveStatus.INACTIVE }
+    );
+    await ScheduledTask.updateMany(
+      {
+        scheduleId: scheduling._id,
+        userType: UserType.GUARD,
+        status: { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] }
+      },
+      {
+        status: TaskStatus.CANCELED
+      }
+    );
 
     return prepareSuccessResponse(
       StatusCodes.OK,
