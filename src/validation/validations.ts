@@ -2234,6 +2234,19 @@ export const releaseSalaryValidationSchema = (t: any) => {
    });
 };
 
+export const editLeaveValidationSchema = (t: any) =>
+   z.object({
+      guardId: z.string().trim().min(1, { message: t("scheduling.guard_required") }),
+      companyLeaveTypeId: z
+         .string()
+         .trim()
+         .min(1, { message: t("leave.leave_type_required") })
+         .regex(/^[a-f\d]{24}$/i, { message: t("leave.leave_type_required") }),
+      reason: z.string().optional(),
+      fromDate: z.string().optional(),
+      toDate: z.string().optional(),
+   });
+
 export const applyLeaveValidationSchema = (t: any) =>
    z.object({
       guardId: z.string().trim().min(1, { message: t("scheduling.guard_required") }),

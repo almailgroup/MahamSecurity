@@ -32,6 +32,7 @@ import {
     getLeaveDisplayLabel,
     getAppliedByTypeLabel,
     canCancelLeave,
+    canEditLeave,
 } from "@/helpers/leaveApprovalStatusHelper";
 import LeaveActorStatusBadge from "@/components/common/leave/LeaveActorStatusBadge";
 import {
@@ -481,7 +482,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                 header: t("general_module.action"),
                 cell: ({ row }) => {
                     const canAct = canApproveLeave(row.original);
-                    const canEdit = isGuard && !row.original.isCancelled;
+                    const canEdit = canEditLeave(row.original, adminData?.userType, companyTimezone, permissions);
                     const canCancel = canCancelLeaveRow(row.original);
 
                     return (

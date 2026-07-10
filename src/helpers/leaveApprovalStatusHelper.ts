@@ -1,6 +1,7 @@
 import { LeavePayload } from "@/actions/leaveAction";
 import { AttendanceApprovalStatus, LeaveStatus, UserType } from "@/actions/clientCommon";
 import { isLeaveWithinCancellationWindow } from "@/helpers/leaveCancellationDateHelper";
+import moment from "moment-timezone";
 
 const isLeaveCancelledRow = (row: Pick<LeavePayload, "status" | "isCancelled">) =>
     Boolean(row.isCancelled) || row.status === LeaveStatus.CANCELLED;
@@ -126,6 +127,54 @@ export function canUserActOnLeave(row: LeavePayload, userType?: number) {
     }
     if (userType === UserType.COMPANY || userType === UserType.SUPERVISOR) {
         return canCompanyActOnLeave(row);
+    }
+    return false;
+}
+
+/** True when the earliest leave date is still in the future (guard edit window). */
+export function isLeaveBeforeStartDate(
+    leaveDates: Array<{ date: string | Date }> | undefined,
+    timezone?: string
+): boolean {
+    if (!leaveDates?.length) return false;
+    const zone = timezone && moment.tz.zone(timezone) ? timezone : moment.tz.guess();
+    const today = moment.tz(zone).startOf("day");
+    const earliest = leaveDates.reduce((min, entry) => {
+        const day = moment.tz(entry.date, zone).startOf("day");
+        return day.isBefore(min) ? day : min;
+    }, moment.tz(leaveDates[0].date, zone).startOf("day"));
+    return today.isBefore(earliest, "day");
+}
+
+export function canAdminEditLeave(
+    row: Pick<LeavePayload, "siteStatus" | "companyStatus" | "status" | "isCancelled" | "isSalaryReleased">
+) {
+    if (isLeaveCancelledRow(row)) return false;
+    if (row.isSalaryReleased) return false;
+    const { siteStatus, companyStatus } = getLeaveApprovalActorStatus(row);
+    if (siteStatus === AttendanceApprovalStatus.REJECTED) return false;
+    if (companyStatus === AttendanceApprovalStatus.REJECTED) return false;
+    return true;
+}
+
+export function canEditLeave(
+    row: LeavePayload,
+    userType?: number,
+    timezone?: string,
+    permissions: string[] = []
+) {
+    if (userType === UserType.SITES) {
+        return canAdminEditLeave(row);
+    }
+    if (userType === UserType.COMPANY) {
+        return canAdminEditLeave(row);
+    }
+    if (userType === UserType.SUPERVISOR) {
+        return (
+            permissions.includes("leave_list") &&
+            permissions.includes("leave_update") &&
+            canAdminEditLeave(row)
+        );
     }
     return false;
 }

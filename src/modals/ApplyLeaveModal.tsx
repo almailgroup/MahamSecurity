@@ -10,7 +10,7 @@ import { useMutation, useQuery, useQueryClient } from "react-query";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { applyLeave, type ApplyLeavePayload, type LeavePayload } from "@/actions/leaveAction";
 import { getGuardLeaveBalances, type GuardLeaveBalance } from "@/actions/guardLeavePolicyAction";
-import { getGuardList } from "@/actions/authAction";
+import { getGuardList, getGuardByIdApi } from "@/actions/authAction";
 import { UserType } from "@/actions/clientCommon";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { toast } from "react-toastify";
@@ -20,7 +20,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 // import { getLeaveSetting } from "@/actions/profileAction";
 import { Textarea } from "@/components/ui/textarea";
 import { format, eachDayOfInterval, isValid } from "date-fns";
-import { applyLeaveValidationSchema } from "@/validation/validations";
+import { applyLeaveValidationSchema, editLeaveValidationSchema } from "@/validation/validations";
 import Image from "next/image";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
 import IconPdf from "@/components/icons/IconPdf";
@@ -35,6 +35,13 @@ import {
    resolveAdvanceNoticeRule,
    validateLeavePolicyRulesClient,
 } from "@/utils/leavePolicyRulesUtils";
+import {
+   buildLeaveEntriesFromDateStrings,
+   calculateLeaveDaysFromEntries,
+   filterWeekOffLeaveEntries,
+   normalizeLeaveEntriesToYmd,
+} from "@/helpers/leaveWeekOffHelper";
+import { sanitizeWeekOffDays } from "@/lib/weekOffDays";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 type LeaveFormAttachment = {
@@ -61,6 +68,63 @@ type ApplyLeaveFormValues = {
 
 const countLeaveAttachments = (attachments: LeaveFormAttachment[]) =>
    attachments.filter((item) => item.file instanceof File || Boolean(item._id)).length;
+
+const resolveLeaveUserRef = (leave: LeavePayload | null | undefined) => {
+   if (!leave) return null;
+   const siteListUser = (leave as LeavePayload & { user?: LeavePayload["userId"] }).user;
+   return leave.userId ?? siteListUser ?? null;
+};
+
+const resolveLeaveGuardId = (leave: LeavePayload | null | undefined): string => {
+   const userRef = resolveLeaveUserRef(leave);
+   if (!userRef) return "";
+   if (typeof userRef === "string") return userRef;
+   return userRef._id ?? "";
+};
+
+const resolveLeaveGuardName = (leave: LeavePayload | null | undefined): string => {
+   const userRef = resolveLeaveUserRef(leave);
+   if (!userRef || typeof userRef === "string") return "";
+   return userRef.name ?? "";
+};
+
+const formatLeaveDateForForm = (date: string | Date | undefined, timezone: string): string => {
+   if (!date) return "";
+   return formatDateInTimezone(date, timezone, "YYYY-MM-DD") || formatPickerDateAsYmd(new Date(date)) || "";
+};
+
+const resolveLeaveTypeId = (leave: LeavePayload | null | undefined): string => {
+   if (!leave) return "";
+   const raw = leave.companyLeaveTypeId as unknown;
+   if (!raw) return "";
+   if (typeof raw === "string") return raw;
+   if (typeof raw === "object" && raw !== null && "_id" in raw) {
+      return String((raw as { _id: string })._id);
+   }
+   return String(raw);
+};
+
+const buildEditLeaveTypeOption = (
+   editData: LeavePayload,
+   snapshotBalances: GuardLeaveBalance[]
+): GuardLeaveBalance | null => {
+   if (editData.leaveCode) {
+      const fromCode = snapshotBalances.find((balance) => balance.leaveCode === editData.leaveCode);
+      if (fromCode) return fromCode;
+   }
+
+   const typeId = resolveLeaveTypeId(editData);
+   if (typeId) {
+      const fromBalances = snapshotBalances.find(
+         (balance) => String(balance.companyLeaveTypeId) === typeId
+      );
+      if (fromBalances) {
+         return fromBalances;
+      }
+   }
+
+   return null;
+};
 
 type ApplyLeaveModalProps = {
    open: boolean;
@@ -96,6 +160,8 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
    const isGuardApplicant = Number(adminData?.userType) === UserType.GUARD;
    const companyTimezone = adminData?.attendanceTimezone ?? "";
    const isCompanyLeaveActor = [UserType.COMPANY, UserType.SUPERVISOR].includes(Number(adminData?.userType));
+   const isEditMode = Boolean(editData?._id);
+   const editGuardId = useMemo(() => resolveLeaveGuardId(editData), [editData]);
    const todayInCompanyTz = getTimezoneTodayLocalDate(companyTimezone);
 
    const isImage = (filename: string) =>
@@ -114,11 +180,20 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
       }
    );
 
-   useEffect(() => {
-      if (editData?.userId?._id) {
-         setSelectedGuardId(editData?.userId?._id);
+   const editGuardName = useMemo(() => {
+      const nameFromLeave = resolveLeaveGuardName(editData);
+      if (nameFromLeave) return nameFromLeave;
+      if (Array.isArray(guardData)) {
+         return guardData.find((guard: { _id: string; name?: string }) => guard._id === editGuardId)?.name ?? "";
       }
-   }, [editData]);
+      return "";
+   }, [editData, editGuardId, guardData]);
+
+   useEffect(() => {
+      if (editGuardId) {
+         setSelectedGuardId(editGuardId);
+      }
+   }, [editGuardId]);
 
    useEffect(() => {
       if (guardData?._id && !editData) {
@@ -144,6 +219,37 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
 
    const snapshotBalances = leaveBalancesResponse?.leaveBalances ?? [];
 
+   const selectedGuardData = useMemo(() => {
+      if (Array.isArray(guardData)) {
+         return guardData.find((guard: { _id: string }) => guard._id === selectedGuardId);
+      }
+      if (guardData && guardData._id === selectedGuardId) {
+         return guardData;
+      }
+      return null;
+   }, [guardData, selectedGuardId]);
+
+   const { data: selectedGuardProfile } = useQuery(
+      useMemo(() => ["guard-profile-weekoff", selectedGuardId], [selectedGuardId]),
+      async () => {
+         if (!selectedGuardId) return null;
+         const response = await getGuardByIdApi(selectedGuardId, true);
+         if (response?.status === 2) return null;
+         return response?.data ?? null;
+      },
+      {
+         enabled: Boolean(selectedGuardId),
+         refetchOnWindowFocus: false,
+         staleTime: 5 * 60 * 1000,
+      }
+   );
+
+   const guardWeekOffDays = useMemo(() => {
+      const fromList = sanitizeWeekOffDays(selectedGuardData?.guard?.weekOffDays ?? []);
+      if (fromList.length) return fromList;
+      return sanitizeWeekOffDays(selectedGuardProfile?.guard?.weekOffDays ?? []);
+   }, [selectedGuardData, selectedGuardProfile]);
+
    /*
    const { data: leaveSettingData, isFetching } = useQuery(
       useMemo(() => ["getLeaveSettingData", selectedGuardId], [selectedGuardId]),
@@ -168,31 +274,38 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
    // Initialize form with edit data
    useEffect(() => {
       if (editData && open && !isInitialized) {
-         // Set form values from editData
-         setFieldValue("guardId", editData.userId?._id || "");
-         setFieldValue(
-            "companyLeaveTypeId",
-            editData.companyLeaveTypeId ? String(editData.companyLeaveTypeId) : ""
-         );
+         const guardId = resolveLeaveGuardId(editData);
+         const leaveTypeId = resolveLeaveTypeId(editData);
+
+         setSelectedGuardId(guardId);
+         setFieldValue("guardId", guardId);
+         setFieldValue("companyLeaveTypeId", leaveTypeId);
          setFieldValue("reason", editData.reason || "");
 
          if (editData.leaveDate && editData.leaveDate.length > 0) {
-            // Set leave data first
-            setLeaveData(editData.leaveDate);
+            const normalizedLeaveDates = normalizeLeaveEntriesToYmd(
+               editData.leaveDate,
+               companyTimezone
+            );
 
-            // Set date range from leaveDate
-            const dates = editData.leaveDate.map((item) => item.date).sort();
-            const dateStrings = dates;
+            setLeaveData(normalizedLeaveDates);
+
+            const dateStrings = normalizedLeaveDates.map((item) => item.date).sort();
             setDateRange(dateStrings);
-            setFromDate(new Date(dates[0]));
-            setToDate(new Date(dates[dates.length - 1]));
+            setFromDate(toCompanyTimezoneLocalDate(normalizedLeaveDates[0].date, companyTimezone) ?? undefined);
+            setToDate(
+               toCompanyTimezoneLocalDate(
+                  normalizedLeaveDates[normalizedLeaveDates.length - 1].date,
+                  companyTimezone
+               ) ?? undefined
+            );
 
             // Determine if it's fullday or custom
             const hasCustomDuration = editData.leaveDate.some((item) => item.durationType !== 3);
             setStatus(hasCustomDuration ? "Custom" : "Fullday");
 
             // Calculate days difference from editData - FIXED CALCULATION
-            const totalDays = editData.leaveDate.reduce((total, item) => {
+            const totalDays = normalizedLeaveDates.reduce((total, item) => {
                if (item.durationType === 3) return total + 1; // Full day
                if (item.durationType === 1) return total + 0.5; // First half
                if (item.durationType === 2) return total + 0.5; // Second half
@@ -208,44 +321,30 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
       }
    }, [editData, open, isInitialized]);
 
-   // Generate date range when from and to dates change
+   // Generate date range when from and to dates change (apply flow only — dates are fixed in edit mode)
    useEffect(() => {
+      if (isEditMode) return;
+
       if (fromDate && toDate && isValid(fromDate) && isValid(toDate)) {
          if (fromDate <= toDate) {
             const dates = eachDayOfInterval({ start: fromDate, end: toDate });
             const dateStrings = dates
                .map((date) => formatPickerDateAsYmd(date))
                .filter((date): date is string => Boolean(date));
-            setDateRange(dateStrings);
 
-            // Update form fields
+            const { dateRange: workingDates, leaveEntries, totalDays } = buildLeaveEntriesFromDateStrings(
+               dateStrings,
+               guardWeekOffDays,
+               companyTimezone,
+               status,
+               leaveData
+            );
+
+            setDateRange(workingDates);
             setFieldValue("fromDate", formatPickerDateAsYmd(fromDate) ?? "");
             setFieldValue("toDate", formatPickerDateAsYmd(toDate) ?? "");
-
-            // If Full day mode, automatically set all dates to durationType 3
-            if (status === "Fullday") {
-               const fullDayLeaveData = dateStrings.map((date) => ({
-                  date,
-                  durationType: 3,
-               }));
-               setLeaveData(fullDayLeaveData);
-               setDaysDifference(dateStrings.length);
-            } else {
-               // For Custom mode, preserve existing durations or set to full day for new dates
-               const newLeaveData = dateStrings.map((date) => {
-                  const existingData = leaveData.find((item) => item.date === date);
-                  return existingData || { date, durationType: 3 };
-               });
-               setLeaveData(newLeaveData);
-
-               // Recalculate days difference for custom mode
-               const totalDays = newLeaveData.reduce((total, item) => {
-                  if (item.durationType === 3) return total + 1;
-                  if (item.durationType === 1 || item.durationType === 2) return total + 0.5;
-                  return total;
-               }, 0);
-               setDaysDifference(totalDays);
-            }
+            setLeaveData(leaveEntries);
+            setDaysDifference(totalDays);
          } else {
             // Clear toDate if fromDate > toDate
             setToDate(undefined);
@@ -265,36 +364,23 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
          setLeaveData([]);
          setDaysDifference(0);
       }
-   }, [fromDate, toDate, status]);
+   }, [fromDate, toDate, status, guardWeekOffDays, companyTimezone]);
 
    // Handle status change between Fullday and Custom
    useEffect(() => {
+      if (isEditMode) return;
       if (dateRange.length > 0) {
-         if (status === "Fullday") {
-            const fullDayLeaveData = dateRange.map((date) => ({
-               date,
-               durationType: 3,
-            }));
-            setLeaveData(fullDayLeaveData);
-            setDaysDifference(dateRange.length);
-         } else {
-            // For Custom mode, preserve existing data or set default
-            const customLeaveData = dateRange.map((date) => {
-               const existingData = leaveData.find((item) => item.date === date);
-               return existingData || { date, durationType: 3 };
-            });
-            setLeaveData(customLeaveData);
-
-            // Recalculate days difference for custom mode
-            const totalDays = customLeaveData.reduce((total, item) => {
-               if (item.durationType === 3) return total + 1;
-               if (item.durationType === 1 || item.durationType === 2) return total + 0.5;
-               return total;
-            }, 0);
-            setDaysDifference(totalDays);
-         }
+         const { leaveEntries, totalDays } = buildLeaveEntriesFromDateStrings(
+            dateRange,
+            guardWeekOffDays,
+            companyTimezone,
+            status,
+            leaveData
+         );
+         setLeaveData(leaveEntries);
+         setDaysDifference(totalDays);
       }
-   }, [status, dateRange]);
+   }, [status, dateRange, guardWeekOffDays, companyTimezone]);
 
    const { mutateAsync: applyLeaveApi } = useMutation(
       async (data: ApplyLeavePayload) => {
@@ -312,9 +398,11 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
 
                // Check if current route is leave/details
                if (pathname?.includes("/leave/details")) {
+                  queryClient.invalidateQueries(["get-leave-details"]);
                   router.push("/leave");
                } else {
                   queryClient.invalidateQueries(["leave-list"]);
+                  queryClient.invalidateQueries(["site-leave-list"]);
                }
             }
             setBtnLoading(false);
@@ -325,29 +413,44 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
       }
    );
 
-   const schema = applyLeaveValidationSchema(t);
+   const schema = isEditMode ? editLeaveValidationSchema(t) : applyLeaveValidationSchema(t);
    const formik = useFormik<ApplyLeaveFormValues>({
-      enableReinitialize: false,
+      enableReinitialize: Boolean(editData?._id),
       initialValues: {
          _id: editData?._id ?? "",
-         guardId: editData?.userId?._id || selectedGuardId || "",
-         companyLeaveTypeId: editData?.companyLeaveTypeId ? String(editData.companyLeaveTypeId) : "",
+         guardId: resolveLeaveGuardId(editData) || selectedGuardId || "",
+         companyLeaveTypeId: resolveLeaveTypeId(editData),
          reason: editData?.reason || "",
          leaveDate: leaveData,
          attachments: (editData?.documents as LeaveFormAttachment[] | undefined) ?? [],
          removeAttachments: [],
-         fromDate: editData?.leaveDate?.[0]?.date || "",
-         toDate: editData?.leaveDate?.[editData.leaveDate.length - 1]?.date || "",
+         fromDate: formatLeaveDateForForm(editData?.leaveDate?.[0]?.date, companyTimezone),
+         toDate: formatLeaveDateForForm(
+            editData?.leaveDate?.[editData.leaveDate.length - 1]?.date,
+            companyTimezone
+         ),
       },
       validateOnBlur: false,
       validate: createZodValidator(schema),
       onSubmit: async (values) => {
          setBtnLoading(true);
          try {
+            const submissionLeaveData = normalizeLeaveEntriesToYmd(
+               filterWeekOffLeaveEntries(leaveData, guardWeekOffDays, companyTimezone),
+               companyTimezone
+            );
+
+            if (!submissionLeaveData.length) {
+               toast.error(t("leave.no_available_leaves"));
+               setBtnLoading(false);
+               return;
+            }
+
+            const submissionTotalDays = calculateLeaveDaysFromEntries(submissionLeaveData);
             const policyContext = leavePolicyContextRef.current;
             const earliestLeaveDate =
-               policyContext.leaveData.length > 0
-                  ? policyContext.leaveData
+               submissionLeaveData.length > 0
+                  ? submissionLeaveData
                        .map((item) => new Date(item.date))
                        .sort((a, b) => a.getTime() - b.getTime())[0]
                   : policyContext.fromDate;
@@ -357,9 +460,10 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
             );
             const attachmentCount = countLeaveAttachments(values.attachments);
 
-            const policyErrors = policyContext.isGuardApplicant
-               ? validateLeavePolicyRulesClient(selectedBalance, {
-                    totalDays: policyContext.daysDifference,
+            const policyErrors =
+               policyContext.isGuardApplicant && !isEditMode
+                  ? validateLeavePolicyRulesClient(selectedBalance, {
+                    totalDays: submissionTotalDays,
                     earliestLeaveDate,
                     joinDate: policyContext.guardJoinDate,
                     attachmentCount,
@@ -413,12 +517,12 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
 
             const payload: ApplyLeavePayload = {
                ...(editData?._id ? { _id: editData._id } : {}),
-               guardId: values.guardId || selectedGuardId,
+               guardId: values.guardId || selectedGuardId || editGuardId,
                companyLeaveTypeId: values.companyLeaveTypeId,
-               reason: values.reason,
-               leaveDate: leaveData as import("@/actions/leaveAction").LeaveDate[],
-               attachments: [...uploadedFileObjects],
-               removeAttachments: values.removeAttachments,
+               reason: isEditMode ? (editData?.reason ?? values.reason) : values.reason,
+               leaveDate: submissionLeaveData as import("@/actions/leaveAction").LeaveDate[],
+               attachments: isEditMode ? [] : [...uploadedFileObjects],
+               removeAttachments: isEditMode ? [] : values.removeAttachments,
             };
 
             await applyLeaveApi(payload);
@@ -496,15 +600,6 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
 
    const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue, values, setFieldTouched } = formik;
 
-   const selectedGuardData = useMemo(() => {
-      if (Array.isArray(guardData)) {
-         return guardData.find((guard: any) => guard._id === selectedGuardId);
-      } else if (guardData && guardData._id === selectedGuardId) {
-         return guardData;
-      }
-      return null;
-   }, [guardData, selectedGuardId]);
-
    const guardJoinDate = useMemo(() => {
       const joinDate = selectedGuardData?.guard?.joinDate;
       if (!joinDate) return undefined;
@@ -512,6 +607,40 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
    }, [selectedGuardData, companyTimezone]);
 
    const policyLeaveOptions = useMemo(() => {
+      if (isEditMode && editData) {
+         const editTypeId = resolveLeaveTypeId(editData);
+         const editReservedDays = editData.totalDays ?? 0;
+         const optionsMap = new Map<string, GuardLeaveBalance>();
+
+         const currentOption = buildEditLeaveTypeOption(editData, snapshotBalances);
+         if (currentOption?.companyLeaveTypeId) {
+            optionsMap.set(String(currentOption.companyLeaveTypeId), currentOption);
+         }
+
+         for (const balance of snapshotBalances) {
+            const typeId = balance.companyLeaveTypeId ? String(balance.companyLeaveTypeId) : "";
+            if (!typeId) continue;
+
+            const baseRemaining =
+               balance.remainingDays ?? Math.max(0, balance.allocatedDays - (balance.takenDays ?? 0));
+            const isCurrentEditType =
+               typeId === editTypeId ||
+               (!!editData.leaveCode && balance.leaveCode === editData.leaveCode);
+            const remaining = isCurrentEditType ? baseRemaining + editReservedDays : baseRemaining;
+
+            if (isCurrentEditType || remaining <= 0) {
+               optionsMap.set(typeId, { ...balance, remainingDays: remaining });
+               continue;
+            }
+
+            if (daysDifference <= 0 || daysDifference <= remaining) {
+               optionsMap.set(typeId, { ...balance, remainingDays: remaining });
+            }
+         }
+
+         return Array.from(optionsMap.values());
+      }
+
       return snapshotBalances.filter((balance) => {
          const remaining =
             balance.remainingDays ?? Math.max(0, balance.allocatedDays - (balance.takenDays ?? 0));
@@ -529,7 +658,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
          }
          return true;
       });
-   }, [snapshotBalances, daysDifference, guardJoinDate, fromDate, isGuardApplicant]);
+   }, [snapshotBalances, daysDifference, guardJoinDate, fromDate, isGuardApplicant, isEditMode, editData]);
 
    const selectedLeaveBalance = useMemo(
       () =>
@@ -555,15 +684,72 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
       isGuardApplicant,
    };
 
+   const editFromDateLabel = fromDate
+      ? formatDateInTimezone(fromDate, companyTimezone, "DD-MM-YYYY")
+      : editData?.leaveDate?.[0]?.date
+        ? formatDateInTimezone(editData.leaveDate[0].date, companyTimezone, "DD-MM-YYYY")
+        : "";
+   const editToDateLabel = toDate
+      ? formatDateInTimezone(toDate, companyTimezone, "DD-MM-YYYY")
+      : editData?.leaveDate?.[editData.leaveDate.length - 1]?.date
+        ? formatDateInTimezone(
+             editData.leaveDate[editData.leaveDate.length - 1].date,
+             companyTimezone,
+             "DD-MM-YYYY"
+          )
+        : "";
+
    useEffect(() => {
+      if (!isEditMode || !open) return;
+
+      const leaveTypeIdFromCode = editData?.leaveCode
+         ? String(
+              policyLeaveOptions.find((balance) => balance.leaveCode === editData.leaveCode)
+                 ?.companyLeaveTypeId ??
+                 snapshotBalances.find((balance) => balance.leaveCode === editData.leaveCode)
+                    ?.companyLeaveTypeId ??
+                 ""
+           )
+         : "";
+
+      const leaveTypeId = leaveTypeIdFromCode || resolveLeaveTypeId(editData);
+
+      if (leaveTypeId && values.companyLeaveTypeId !== leaveTypeId) {
+         setFieldValue("companyLeaveTypeId", leaveTypeId);
+      }
+   }, [isEditMode, open, editData, policyLeaveOptions, snapshotBalances, values.companyLeaveTypeId, setFieldValue]);
+
+   const handleDurationModeChange = (nextStatus: "Fullday" | "Custom") => {
+      setStatus(nextStatus);
+      if (!leaveData.length) return;
+
+      const workingLeaveData = filterWeekOffLeaveEntries(leaveData, guardWeekOffDays, companyTimezone);
+      if (!workingLeaveData.length) return;
+
+      if (nextStatus === "Fullday") {
+         const fullDayLeaveData = workingLeaveData.map((entry) => ({
+            ...entry,
+            durationType: 3,
+         }));
+         setLeaveData(fullDayLeaveData);
+         setDaysDifference(fullDayLeaveData.length);
+         return;
+      }
+
+      setDaysDifference(calculateLeaveDaysFromEntries(workingLeaveData));
+   };
+
+   useEffect(() => {
+      if (isEditMode) return;
       if (!editData?.leaveCode || values.companyLeaveTypeId || !snapshotBalances.length) return;
       const match = snapshotBalances.find((b) => b.leaveCode === editData.leaveCode);
       if (match?.companyLeaveTypeId) {
          setFieldValue("companyLeaveTypeId", String(match.companyLeaveTypeId));
       }
-   }, [editData, snapshotBalances, values.companyLeaveTypeId, setFieldValue]);
+   }, [editData, snapshotBalances, values.companyLeaveTypeId, setFieldValue, isEditMode]);
 
    useEffect(() => {
+      if (isEditMode) return;
       const currentLeaveTypeId = values.companyLeaveTypeId;
       if (!currentLeaveTypeId || daysDifference <= 0) return;
       const balance = snapshotBalances.find(
@@ -574,7 +760,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
       if (remaining === 0 || daysDifference > remaining) {
          setFieldValue("companyLeaveTypeId", "");
       }
-   }, [daysDifference, snapshotBalances, values.companyLeaveTypeId, setFieldValue]);
+   }, [daysDifference, snapshotBalances, values.companyLeaveTypeId, setFieldValue, isEditMode]);
 
    const handleClose = () => {
       close();
@@ -678,13 +864,18 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                               {t("scheduling.guard")}
                               <span className="text-red-600">*</span>
                            </label>
+                           {isEditMode ? (
+                              <div className="rounded-md border border-input bg-muted/30 px-3 py-2 text-sm">
+                                 {editGuardName || t("scheduling.select_guard")}
+                              </div>
+                           ) : (
                             <Select
                                value={getFieldProps("guardId").value || ""}
                                onValueChange={(value) => {
                                   setFieldValue("guardId", value);
                                   setSelectedGuardId(value);
                                }}
-                               disabled={!!editData || guardFetching}
+                               disabled={guardFetching}
                             >
                                <SelectTrigger className="input-class h-10 text-sm">
                                   <SelectValue placeholder={t("scheduling.select_guard")} />
@@ -699,9 +890,27 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                   </SelectGroup>
                                </SelectContent>
                             </Select>
+                           )}
                            <ErrorMessage name="guardId" component="p" className="text-red-600 text-sm mt-1" />
                         </div>
 
+                        {isEditMode ? (
+                           <div className="w-full flex items-start justify-between gap-2.5 sm:gap-4 border border-input rounded-lg p-3 mb-2.5">
+                              <div className="flex-1">
+                                 <label className="text-sm text-gray-500 mb-1 block">{t("leave.from")}</label>
+                                 <p className="text-sm font-medium">{editFromDateLabel}</p>
+                              </div>
+                              <div className="mt-6 flex-shrink-0">
+                                 <p className="bg-[#EAECF0] dark:bg-primary/60 text-xs py-1 px-1.5 rounded-md inline-block">
+                                    {daysDifference} {t("leave.days")}
+                                 </p>
+                              </div>
+                              <div className="flex-1 text-right">
+                                 <label className="text-sm text-gray-500 mb-1 block">{t("leave.to")}</label>
+                                 <p className="text-sm font-medium">{editToDateLabel}</p>
+                              </div>
+                           </div>
+                        ) : (
                         <div className="w-full flex items-start justify-between gap-2.5 sm:gap-4 border border-input rounded-lg p-2 mb-2.5 relative z-50">
                            <div className="flex items-start flex-col relative flex-1">
                               <label className="text-sm text-gray-500 mb-2">
@@ -743,6 +952,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                               <ErrorMessage name="toDate" component="p" className="text-red-600 text-xs mt-1 text-right" />
                            </div>
                         </div>
+                        )}
 
                         <div className="mb-3">
                            <label htmlFor="companyLeaveTypeId" className="block text-sm font-medium mb-2">
@@ -750,19 +960,26 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                               <span className="text-red-600">*</span>
                            </label>
                            <Select
-                              value={values.companyLeaveTypeId}
+                              value={values.companyLeaveTypeId || undefined}
                               onValueChange={(value) => {
                                  setFieldValue("companyLeaveTypeId", value);
                                  setFieldTouched("companyLeaveTypeId", true);
                               }}
-                              disabled={!selectedGuardId || balancesFetching || policyLeaveOptions.length === 0}
+                              disabled={
+                                 !selectedGuardId ||
+                                 (!isEditMode &&
+                                    (balancesFetching || policyLeaveOptions.length === 0)) ||
+                                 (isEditMode && balancesFetching && policyLeaveOptions.length === 0)
+                              }
                            >
                               <SelectTrigger className="input-class h-10 text-sm">
                                  <SelectValue
                                     placeholder={
-                                       policyLeaveOptions.length === 0
-                                          ? t("guard_module.select_leave_policy")
-                                          : t("leave.select_leave_type")
+                                       balancesFetching
+                                          ? t("common.loading")
+                                          : policyLeaveOptions.length === 0
+                                            ? t("leave.select_leave_type")
+                                            : t("leave.select_leave_type")
                                     }
                                  />
                               </SelectTrigger>
@@ -808,7 +1025,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                        ? "bg-primary/90 dark:bg-primary text-white shadow-sm"
                                        : "bg-card dark:bg-card text-gray-400 hover:bg-primary/20 hover:text-primary dark:hover:text-white"
                                  }`}
-                                 onClick={() => setStatus("Fullday")}
+                                 onClick={() => handleDurationModeChange("Fullday")}
                               >
                                  {t("leave.full_days")}
                               </button>
@@ -819,7 +1036,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                        ? "bg-primary/90 dark:bg-primary text-white shadow-sm"
                                        : "bg-card dark:bg-card text-gray-400 hover:bg-primary/20 hover:text-primary dark:hover:text-white"
                                  }`}
-                                 onClick={() => setStatus("Custom")}
+                                 onClick={() => handleDurationModeChange("Custom")}
                               >
                                  {t("leave.custom")}
                               </button>
@@ -832,7 +1049,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                     setLeaveData={setLeaveData}
                                     setDaysDifference={setDaysDifference}
                                     editData={editData?.leaveDate || null}
-                                    isEditMode={!!editData}
+                                    isEditMode={isEditMode}
                                  />
                               )}
                               <div className="flex items-center gap-1 pt-1.5">
@@ -846,6 +1063,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                            </div>
                         </div>
 
+                        {!isEditMode && (
                         <div className="mb-3">
                            <label htmlFor="reason" className="block text-sm font-medium mb-2">
                               {t("leave.reason")}
@@ -859,8 +1077,9 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                            />
                            <ErrorMessage name="reason" component="p" className="text-red-600 text-sm mt-1" />
                         </div>
+                        )}
 
-                        {/* File Upload */}
+                        {!isEditMode && (
                         <div className="mt-4">
                            <label className="block text-sm mb-2">
                               {t("leave.upload_file")}
@@ -916,6 +1135,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                            </div>
                            <ErrorMessage name="attachments" component="p" className="text-red-600 text-sm mt-1" />
                         </div>
+                        )}
                      </div>
 
                      {/* Action Buttons */}

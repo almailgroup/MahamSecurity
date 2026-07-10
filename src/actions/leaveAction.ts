@@ -35,6 +35,8 @@ export interface LeaveDate {
 export interface LeavePayload {
     _id: string;
     userId: User;
+    /** Site leave list returns guard under `user` instead of `userId`. */
+    user?: User;
     leaveType: number;
     leaveCode?: string;
     companyLeaveTypeId?: string;
@@ -51,6 +53,7 @@ export interface LeavePayload {
     siteRejectionReason?: string;
     companyRejectionReason?: string;
     isCancelled?: boolean;
+    isSalaryReleased?: boolean;
     cancelledBy?: LeaveActionByUser | null;
     cancelledAt?: string;
     cancelledByType?: number;
@@ -64,6 +67,7 @@ export interface LeavePayload {
     updatedAt?: string;
     leaveDate: LeaveDate[];
     documents?: string[];
+    editHistory?: import("@/components/common/leave/leaveEditHistoryTypes").LeaveEditHistoryEntry[];
 }
 
 export interface leaveListPayload {

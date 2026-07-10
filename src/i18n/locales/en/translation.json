@@ -837,6 +837,22 @@
     "leave_list": "Leave List",
     "add_leave": "Add Leave",
     "edit_leave": "Edit Leave",
+    "edit_history": {
+      "title": "Edit History",
+      "empty": "No edit history yet.",
+      "unknown_user": "Unknown user",
+      "edited_by": "Updated by {{name}}",
+      "company_reset": "Company approval was reset from {{from}} to {{to}} and requires re-approval.",
+      "action": {
+        "edited": "Leave updated"
+      },
+      "field": {
+        "leave_type": "Leave type",
+        "total_days": "Total days",
+        "leave_dates": "Leave dates & duration",
+        "reason": "Reason"
+      }
+    },
     "leave_type": "Leave Type",
     "reason": "Reason",
     "types": {
