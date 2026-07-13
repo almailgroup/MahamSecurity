@@ -1,4 +1,50 @@
-import { LeaveApprovalStatus, LeaveStatus } from "../enum";
+import mongoose, { Types } from "mongoose";
+import { LeaveApprovalStatus, LeaveStatus, UserType } from "../enum";
+import { User } from "../../models/userModel";
+
+export const CLEARED_SITE_FILTER_VALUES = new Set(["", "all", "null", "undefined", "none"]);
+
+export const resolveLeaveListSiteFilterObjectId = async (
+  siteIdParam: string | undefined,
+  companyId: Types.ObjectId | string,
+  userType: number
+): Promise<Types.ObjectId | null> => {
+  const trimmed = siteIdParam?.trim();
+  const normalized = trimmed?.toLowerCase() ?? "";
+  if (
+    !trimmed ||
+    CLEARED_SITE_FILTER_VALUES.has(normalized) ||
+    !Types.ObjectId.isValid(trimmed) ||
+    userType === UserType.SITES ||
+    userType === UserType.GUARD
+  ) {
+    return null;
+  }
+
+  const siteUser = await User.findOne({
+    _id: new Types.ObjectId(trimmed),
+    userType: UserType.SITES,
+    companyId: new Types.ObjectId(String(companyId)),
+    isDeleted: 0,
+  })
+    .select("_id")
+    .lean();
+
+  return siteUser ? new Types.ObjectId(trimmed) : null;
+};
+
+export const buildLeaveListResolvedSiteIdMatchStage = (
+  siteFilterObjectId: Types.ObjectId
+): Record<string, unknown> => ({
+  $match: {
+    $expr: {
+      $eq: [
+        { $ifNull: ["$latestSchedule.siteId", "$guardProfile.siteId"] },
+        siteFilterObjectId,
+      ],
+    },
+  },
+});
 
 const CANCELLED_FILTER = LeaveStatus.CANCELED;
 

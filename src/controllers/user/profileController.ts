@@ -6,7 +6,7 @@ import { throwError } from "../../utils/handler/errorHandler";
 import mongoose from "mongoose";
 import { checkValidPhoneNumber } from "../../utils/helper/commonHelper";
 import { generateOtpToken } from "../../utils/helper/otpHelper";
-import { checkAvailable, getCompanyAttendanceTimezone, getCompanyId } from "../../utils/helper/userHelper";
+import { checkAvailable, getCompanyAttendanceTimezone, getCompanyId, checkGuardPendingRequests, checkSitePendingRequests } from "../../utils/helper/userHelper";
 import { tokenVerificationType } from "../../utils/enum";
 import { ChangeCredentialPayload, UserPayload } from "../../utils/interface/user";
 import redisClient, {
@@ -23,6 +23,7 @@ import faceRecognitionService from "../../services/faceRecognitionService";
 import { AccountDeleteRequest } from "../../models/accountDeleteRequestModel";
 import { AccountDeleteRequestStatus, NotificationType } from "../../utils/enum";
 import { sendNotification } from "../notification/notificationController";
+import { assertGuardHasNoPendingRequests } from "../../services/guardDeleteValidationService";
 // Get user profile
 async function getProfile(req: Request, res: Response) {
     try {
@@ -594,6 +595,14 @@ async function accountDeleteRequestApprovalReject(req: Request, res: Response) {
             return throwError("error.you_are_not_authorized", StatusCodes.FORBIDDEN);
         }
 
+        if (status === AccountDeleteRequestStatus.APPROVED) {
+            const targetCompanyId = accountDeleteRequest.companyId ?? companyId;
+            await assertGuardHasNoPendingRequests(
+                accountDeleteRequest.userId,
+                targetCompanyId
+            );
+        }
+
         // ── SITE ACTION RULES ────────────────────────────────────────────────
         if (isSiteActor) {
             if (accountDeleteRequest.companyId && accountDeleteRequest.companyStatus !== AccountDeleteRequestStatus.PENDING) {
@@ -642,9 +651,20 @@ async function accountDeleteRequestApprovalReject(req: Request, res: Response) {
                 targetUser.deletedAt = new Date();
                 await targetUser.save();
 
+                if (targetUser.userType === UserType.GUARD) {
+                    await checkGuardPendingRequests(targetUser._id.toString());
+                }
+
                 if (targetUser._id) {
                     emitForceLogout(targetUser._id.toString());
                     await invalidateAllUserTokens(targetUser._id.toString());
+
+                    // Close pending support tickets and complaints for guard or site
+                    if (targetUser.userType === UserType.GUARD) {
+                        await checkGuardPendingRequests(targetUser._id.toString());
+                    } else if (targetUser.userType === UserType.SITES) {
+                        await checkSitePendingRequests(targetUser._id.toString());
+                    }
                 }
             }
 

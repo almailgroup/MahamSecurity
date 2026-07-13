@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { UserType } from "../../utils/enum";
 import { User } from "../../models/userModel";
+import { Guard } from "../../models/guardModel";
 import {
     prepareErrorResponse,
     preparePaginationResponse,
@@ -16,6 +17,7 @@ import {
     inactiveShifting,
     findActiveUserByCompany,
     checkPackageLimits,
+    checkSitePendingRequests,
 } from "../../utils/helper/userHelper";
 import { UserPayload } from "../../utils/interface/user";
 import { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
@@ -24,7 +26,7 @@ import countriesController from "../common/countriesController";
 import { sendEmailAndPwdUser } from "../../email";
 import { Company } from "../../models/companyModel";
 import QRCodeService from "../../services/qrCodeService";
-
+import { cancelAndDeactivateTasksForUser } from "../../utils/helper/taskHelper";
 function parseGeoPoint(latitude: unknown, longitude: unknown): { type: "Point"; coordinates: [number, number] } | null {
     if (latitude === undefined || longitude === undefined || latitude === null || longitude === null) {
         return null;
@@ -392,12 +394,31 @@ async function deleteSite(req: Request, res: Response) {
             return throwError("site.Cannot_delete_site_with_active_schedules", StatusCodes.BAD_REQUEST);
         }
 
+        // Check if site is assigned to any guard (not deleted)
+        const guardAssigned = await Guard.findOne({ siteId }).populate({
+            path: "user",
+            match: {
+                isDeleted: 0,
+            },
+            select: "_id isDeleted isActive",
+        });
+        if (guardAssigned && guardAssigned.user) {
+            return throwError("site.Cannot_delete_site_assigned_to_guard", StatusCodes.BAD_REQUEST);
+        }
+
         site.isDeleted = 1;
         await emitForceLogout(siteId.toString(), "Your account has been deactivated");
         await invalidateAllUserTokens(siteId.toString());
 
         // inactive shiftings
         await inactiveShifting(siteId.toString());
+
+        // Cancel all tasks associated with this site
+        await cancelAndDeactivateTasksForUser(siteId.toString(), UserType.SITES);
+
+        // Close pending support tickets and complaints for this site
+        await checkSitePendingRequests(siteId.toString());
+
         await site.save();
 
         return prepareSuccessResponse(StatusCodes.OK, req, res, "site.Site_deleted");
@@ -445,8 +466,26 @@ async function updateSiteStatus(req: Request, res: Response) {
                 );
             }
 
+            // Check if site is assigned to any guard (not deleted)
+            const guardAssigned = await Guard.findOne({ siteId }).populate({
+                path: "user",
+                match: {
+                    isDeleted: 0,
+                },
+                select: "_id isDeleted isActive",
+            });
+            if (guardAssigned && guardAssigned.user) {
+                return throwError(
+                    "site.Cannot_deactivate_site_assigned_to_guard",
+                    StatusCodes.BAD_REQUEST
+                );
+            }
+
             // inactive shiftings
             await inactiveShifting(siteId.toString());
+
+            // Cancel all tasks associated with this site
+            await cancelAndDeactivateTasksForUser(siteId.toString(), UserType.SITES);
 
             // Add this: Check if site has any active shifts assigned
             // const activeShifts = await Shifting.findOne({
@@ -463,6 +502,8 @@ async function updateSiteStatus(req: Request, res: Response) {
             // Invalidate tokens and emit logout
             await emitForceLogout(siteId, "Your account has been deactivated");
             await invalidateAllUserTokens(siteId);
+            // Close pending support tickets and complaints for this site
+            await checkSitePendingRequests(siteId);
         }
 
         site.isActive = newStatus;

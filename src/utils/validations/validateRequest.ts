@@ -1,9 +1,17 @@
-import { ZodSchema, ZodType } from "zod";
+import { ZodSchema, ZodType, ZodError } from "zod";
 import validators from "./validators";
 import { NextFunction, Request, Response } from "express";
+import { normalizeGuardPairApiValidationErrors } from "../helper/guardPairValidationErrorHelper";
 
 type ValidatorFnOrSchema = ZodSchema | ((req: Request) => ZodSchema);
 type ValidatorKeys = keyof typeof validators;
+
+const zodIssuesToFieldErrors = (error: ZodError): Record<string, string> =>
+  error.errors.reduce((acc: Record<string, string>, err) => {
+    const path = err.path.join(".");
+    acc[path] = err.message;
+    return acc;
+  }, {});
 
 export const validation = (validatorName: ValidatorKeys) => {
   return async (req: Request, res: Response, next: NextFunction) => {
@@ -15,7 +23,15 @@ export const validation = (validatorName: ValidatorKeys) => {
       await validatorSchema.parseAsync(req.body);
       next();
     } catch (error) {
-      next(error); // Pass the error to your error handling middleware
+      if (error instanceof ZodError) {
+        const fieldErrors = zodIssuesToFieldErrors(error);
+        const normalized =
+          validatorName === "guardValidator" || validatorName === "guardupdateValidator"
+            ? normalizeGuardPairApiValidationErrors(req, fieldErrors)
+            : fieldErrors;
+        return res.status(422).json({ error: normalized });
+      }
+      next(error);
     }
   };
 };

@@ -140,6 +140,7 @@
     "invalid_email": "غلط ای میل فارمیٹ!",
     "email_invalid": "براہ کرم ایک درست ای میل ایڈریس درج کریں۔",
     "email_already_exist": "ای میل پہلے سے موجود ہے۔",
+    "email_or_mobile_required": "ای میل یا موبائل نمبر درکار ہے۔",
     "mobile_invalid": "نمبر ملک کے کوڈ سے مماثل نہیں ہے۔",
     "mobile_required": "موبائل نمبر درکار ہے۔",
     "mobile_min": "موبائل نمبر کم از کم 8 ہندسوں کا ہونا چاہیے۔",
@@ -379,7 +380,12 @@
     "site_limit_gt_zero": "سائٹ کی حد 0 سے زیادہ ہونی چاہیے۔",
     "show_user_logged_history_required": "یوزر لاگ ان ہسٹری دکھائیں درکار ہے۔",
     "coupon_applicable_required": "قابل اطلاق کوپن درکار ہے۔",
+    "visitorId_required": "وزیٹر آئی ڈی درکار ہے۔",
     "visitorId_invalid": "غلط وزیٹر ID۔",
+    "civil_id_required": "سول ID درکار ہے۔",
+    "civil_id_image_required": "سول ID کی تصویر درکار ہے۔",
+    "document_image_required": "دستاویز کی تصویر درکار ہے۔",
+    "hasVehicle_required": "براہ کرم بتائیں کہ آیا وزیٹر کے پاس گاڑی ہے یا نہیں۔",
     "packageId_invalid": "غلط پیکیج ID۔",
     "expiry_date_required": "میعاد ختم ہونے کی تاریخ درکار ہے۔",
     "packageId_required": "پیکیج کی شناخت درکار ہے۔",
@@ -580,9 +586,11 @@
     "nationalityId_required": "قومیت درکار ہے۔",
     "civil_id_expiry_invalid": "سول آئی ڈی کی میعاد درست تاریخ ہونی چاہیے",
     "civil_id_expiry_required": "سول آئی ڈی بھرنے پر سول آئی ڈی کی میعاد ختم ہونے کی تاریخ درکار ہے۔",
+    "civil_id_or_passport_required": "سول آئی ڈی یا پاسپورٹ نمبر درکار ہے۔",
     "passport_number_required": "پاسپورٹ نمبر ضروری ہے",
     "passport_number_string": "پاسپورٹ نمبر ایک سٹرنگ ہونا چاہیے۔",
     "passport_expiry_required": "پاسپورٹ کی میعاد ضروری ہے",
+    "passport_expiry_required_when_id": "پاسپورٹ نمبر بھرنے پر پاسپورٹ کی میعاد ختم ہونے کی تاریخ درکار ہے۔",
     "passport_expiry_invalid": "پاسپورٹ کی میعاد درست تاریخ ہونی چاہیے",
     "driving_licence_min": "ڈرائیونگ لائسنس کم از کم 5 حروف کا ہونا چاہیے",
     "driving_licence_max": "ڈرائیونگ لائسنس زیادہ سے زیادہ 30 حروف کا ہوسکتا ہے",
@@ -621,7 +629,10 @@
     "penaltyAmount_required": "جرمانے کی رقم ضروری ہے۔",
     "penaltyAmount_must_be_positive": "جرمانے کی رقم صفر سے زیادہ ہونی چاہیے۔",
     "penaltyAmount_invalid": "جرمانے کی رقم ایک درست نمبر ہونی چاہیے۔",
-    "penaltyAmount_max": "جرمانے کی رقم 99999.99 سے زیادہ نہیں ہو سکتی۔"
+    "penaltyAmount_max": "جرمانے کی رقم 99999.99 سے زیادہ نہیں ہو سکتی۔",
+    "location_required": "مقام ضروری ہے۔",
+    "location_min": "مقام کم از کم 2 حروف کا ہونا چاہیے۔",
+    "location_max": "مقام 100 حروف سے زیادہ نہیں ہو سکتا۔"
   },
   "guardType": {
     "GuardType_created": "ملازم کی قسم کامیابی کے ساتھ بنائی گئی۔",
@@ -683,6 +694,9 @@
     "GuardId_invalid": "غلط ملازم ID",
     "Cannot_deactivate_guard_with_active_schedules": "فعال نظام الاوقات کے ساتھ ملازم کو غیر فعال نہیں کیا جا سکتا۔ پہلے شیڈول منسوخ کریں۔",
     "Cannot_delete_guard_with_active_schedules": "فعال نظام الاوقات کے ساتھ ملازم کو حذف نہیں کیا جا سکتا۔ پہلے شیڈول منسوخ کریں۔",
+    "Cannot_delete_guard_pending_leave": "جب تک چھٹی کی درخواست زیر التواء ہے ملازم کو حذف نہیں کیا جا سکتا۔ پہلے اسے منظور یا مسترد کریں۔",
+    "Cannot_delete_guard_pending_manual_entry": "جب تک دستی اندراج کی درخواست زیر التواء ہے ملازم کو حذف نہیں کیا جا سکتا۔ پہلے اسے حل کریں۔",
+    "Cannot_delete_guard_pending_attendance_approval": "جب تک حاضری کی منظوری زیر التواء ہے ملازم کو حذف نہیں کیا جا سکتا۔ پہلے اسے حل کریں۔",
     "Guard_not_found_or_not_in_company": "تفویض کردہ ملازم نہیں ملا یا اس کا تعلق آپ کی کمپنی سے نہیں ہے۔",
     "Default_site_not_found": "منتخب سائٹ نہیں ملی یا آپ کی کمپنی کے لیے فعال نہیں ہے۔",
     "Leave_policy_not_found": "منتخب چھٹی کی پالیسی آپ کی کمپنی کے لیے نہیں ملی۔",
@@ -810,7 +824,9 @@
     "Site_deactivated_successfully": "سائٹ کامیابی کے ساتھ غیر فعال ہو گئی۔",
     "Cannot_deactivate_site_with_active_schedules": "فعال نظام الاوقات کے ساتھ سائٹ کو غیر فعال نہیں کیا جا سکتا۔ پہلے شیڈول منسوخ کریں۔",
     "Cannot_delete_site_with_active_schedules": "فعال نظام الاوقات کے ساتھ سائٹ کو حذف نہیں کیا جا سکتا۔ پہلے شیڈول منسوخ کریں۔",
-    "Cannot_deactivate_site_with_active_shifts": "تفویض کردہ فعال شفٹوں کے ساتھ سائٹ کو غیر فعال نہیں کیا جا سکتا"
+    "Cannot_deactivate_site_with_active_shifts": "تفویض کردہ فعال شفٹوں کے ساتھ سائٹ کو غیر فعال نہیں کیا جا سکتا",
+    "Cannot_delete_site_assigned_to_guard": "سائٹ کو حذف نہیں کیا جا سکتا کیونکہ یہ فی الحال ایک یا زیادہ گارڈز کو تفویض کی گئی ہے۔",
+    "Cannot_deactivate_site_assigned_to_guard": "سائٹ کو غیر فعال نہیں کیا جا سکتا کیونکہ یہ فی الحال ایک یا زیادہ گارڈز کو تفویض کی گئی ہے۔"
   },
   "package": {
     "Package_title_already_exists": "پیکیج کا عنوان پہلے سے موجود ہے۔",
@@ -845,7 +861,9 @@
     "visitor_details": "وزیٹر کی تفصیلات",
     "schedule_not_found": "آپ کا شیڈول فی الحال دستیاب نہیں ہے، اس لیے آپ نیا وزیٹر شامل نہیں کر سکتے۔",
     "visitor_data_not_found": "وزیٹر کا ڈیٹا نہیں ملا۔",
-    "visitor_id_invalid": "وزیٹر کی شناخت غلط ہے۔"
+    "visitor_id_invalid": "وزیٹر کی شناخت غلط ہے۔",
+    "visitor_scan_recorded": "وزیٹر QR کوڈ اسکین کیا گیا اور ٹریکنگ ہسٹری کامیابی سے اپ ڈیٹ ہو گئی۔",
+    "visitor_history_fetched": "وزیٹر ٹریکنگ ہسٹری کامیابی سے حاصل کر لی گئی۔"
   },
   "shifting": {
     "Shift_created": "شفٹ کامیابی سے بن گئی۔",
@@ -883,7 +901,8 @@
     "Cannot_schedule_for_today": "پہلے سے شروع ہونے والی شفٹ کو شیڈول نہیں کر سکتے۔",
     "Cannot_delete_same_day_checkin_checkout": "اگر ملازم پہلے ہی چیک ان کرچکا ہے تو آج کی شیڈولنگ کو حذف نہیں کیا جاسکتا۔",
     "Cannot_deactive_same_day_checkin_checkout": "اگر ملازم پہلے ہی چیک ان کرچکا ہے تو آج کے شیڈولنگ کو غیر فعال نہیں کیا جاسکتا۔",
-    "Cannot_update_running_scheduling": "آپ صرف ہدایات اور تاریخ کو تبدیل کر سکتے ہیں کیونکہ یہ شیڈول پہلے سے جاری ہے (ملازم نے چیک ان کیا ہے)۔"
+    "Cannot_update_running_scheduling": "آپ صرف ہدایات اور تاریخ کو تبدیل کر سکتے ہیں کیونکہ یہ شیڈول پہلے سے جاری ہے (ملازم نے چیک ان کیا ہے)۔",
+    "Cannot_reactivate_cancelled_scheduling": "ایک بار منسوخ ہونے کے بعد شیڈول دوبارہ فعال نہیں کیا جا سکتا۔"
   },
   "leavePolicy": {
     "Leave_policy_created": "چھٹی کی پالیسی کامیابی کے ساتھ شامل کر دی گئی ہے۔",
@@ -921,7 +940,7 @@
     "carry_forward_days": "آگے منتقل (دن)",
     "carry_forward_numeric": "آگے منتقل (دن) میں صرف نمبر ہونے چاہئیں",
     "carry_forward_min": "آگے منتقل (دن) کم از کم 0 ہونا چاہیے",
-    "carry_forward_max": "آگے منتقل (دن) زیادہ سے زیادہ 100 ہونا چاہیے",
+    "carry_forward_max": "آگے منتقل (دن) زیادہ سے زیادہ 365 ہونا چاہیے",
     "carry_forward_exceeds_days_per_year": "آگے منتقل دن سالانہ دنوں کی تعداد سے زیادہ نہیں ہو سکتے",
     "medical_doc_required": "دستاویزات درکار ہیں",
     "advance_notice_required": "پیشگی اطلاع درکار ہے",
@@ -936,7 +955,7 @@
     "leave_type_updated": "چھٹی کی قسم کامیابی سے اپ ڈیٹ ہو گئی",
     "policy_name_required": "پالیسی کا نام درکار ہے",
     "policy_name_min": "کم از کم 2 حروف درکار ہیں",
-    "name_alpha_only": "صرف حروف تہجی کی اجازت ہے",
+    "name_alpha_only": "صرف حروف اور اعداد کی اجازت ہے",
     "name_max_length": "زیادہ سے زیادہ 50 حروف کی اجازت ہے",
     "leave_year_type_required": "چھٹی کے سال کی قسم درکار ہے",
     "financial_year_start_required": "مالی سال کے لیے شروع کی تاریخ درکار ہے",
@@ -946,7 +965,7 @@
     "paid_type_required": "تنخواہ دار یا بغیر تنخواہ منتخب کریں",
     "days_per_year_min": "کم از کم 0.5 ہونا چاہیے",
     "number_of_days_per_year_min": "کم از کم 1 ہونا چاہیے",
-    "number_of_days_per_year_max": "فی سال دنوں کی تعداد زیادہ سے زیادہ 100 ہونی چاہیے",
+    "number_of_days_per_year_max": "فی سال دنوں کی تعداد زیادہ سے زیادہ 365 ہونی چاہیے",
     "leave_days_min": "کم از کم 0.5 ہونا چاہیے",
     "leave_days_one_decimal": "چھٹی کے دن میں زیادہ سے زیادہ ایک اعشاریہ مقام ہو سکتا ہے",
     "apply_before_days_min": "پہلے درخواست کم از کم 1 دن ہونی چاہیے",
@@ -1006,8 +1025,6 @@
     "Leave_already_applied_for_date_range": "اس تاریخ کی حد کے لیے پہلے ہی چھٹی کا اطلاق ہو چکا ہے۔",
     "Approving_user_not_found": "منظور کرنے والا صارف نہیں ملا۔",
     "Unpaid_leave_applied": "آپ سے گزارش ہے۔{{totalDays}}بلا معاوضہ چھٹی کے دن۔",
-    "Cannot_revert_from_completed": "ایک بار کام مکمل ہو جانے کے بعد اسے واپس نہیں کیا جا سکتا",
-    "task_already_approved_rejected": "کام پہلے ہی منظور یا مسترد کیا جا چکا ہے۔",
     "Exceeds_limit": "آپ سے گزارش ہے۔{{totalDays}}چھٹی کے دن، لیکن صرف{{remaining}}دن دستیاب ہیں۔",
     "Invalid_status_value": "غلط اسٹیٹس ویلیو۔",
     "Leave_closed": "چھٹی کامیابی سے منسوخ ہو گئی۔",
@@ -1017,6 +1034,7 @@
     "Cannot_cancel_leave_outside_window": "پچھلے مہینے سے پہلے کی تاریخوں کے لیے چھٹی منسوخ نہیں کی جا سکتی۔",
     "Cannot_edit_after_start_date": "چھٹی شروع ہونے کی تاریخ کے بعد ترمیم نہیں کی جا سکتی۔",
     "Cannot_edit_leave": "یہ چھٹی درخواست ترمیم نہیں کی جا سکتی۔",
+    "Cannot_edit_leave_both_must_pending": "چھٹی صرف اس وقت ترمیم کی جا سکتی ہے جب سائٹ اور کمپنی دونوں کی منظوری زیر التواء ہو۔",
     "Leave_request_data_unchanged": "اس چھٹی درخواست میں کوئی تبدیلی نہیں کی گئی۔",
     "Only_guard_can_edit_leave": "صرف گارڈز چھٹی کی درخواستیں ترمیم کر سکتے ہیں۔",
     "Leave_already_cancelled": "رخصت پہلے ہی کامیابی کے ساتھ منسوخ ہو گئی ہے۔",
@@ -1025,6 +1043,7 @@
     "Only_pending_can_be_updated": "صرف زیر التواء چھٹی کو اپ ڈیٹ کیا جا سکتا ہے۔",
     "Duplicate_leave_date": "تاریخ کے لیے رخصت پہلے ہی شامل کر دی گئی ہے۔ براہ کرم ایک مختلف تاریخ منتخب کریں۔",
     "No_scheduling_found": "کوئی شیڈولنگ نہیں ملی",
+    "Leave_dates_outside_site_schedule": "چھٹی صرف آپ کی سائٹ پر شیڈول شدہ تاریخوں پر ہی لگائی جا سکتی ہے۔ غلط تاریخیں: {{dates}}.",
     "Cannot_apply_on_holiday": "چھٹی والے دن چھٹی کا اطلاق نہیں کر سکتے",
     "Cannot_apply_on_unavailable_day": "چھٹی کا اطلاق نہیں کیا جا سکتا – اس دن کے لیے کوئی دستیابی سیٹ نہیں ہے۔",
     "Bulk_leave_status_updated": "چھوڑنے کی درخواستوں پر کامیابی کے ساتھ کارروائی ہوئی۔",
@@ -1130,7 +1149,8 @@
     "Shift_action_warning_multiple": "آپ نے اس گارڈ کی شفٹ پر پہلے سے کارروائیاں کی ہیں۔ نئی کارروائی کرنے سے پہلے موجودہ کارروائیوں کا جائزہ لیں۔",
     "Invalid_rejection_action_type": "غلط مسترد کرنے کی کارروائی منتخب کی گئی۔",
     "Cannot_apply_penalty_salary_released": "جرمانہ لاگو نہیں کیا جا سکتا کیونکہ اس ماہ کی تنخواہ پہلے ہی جاری ہو چکی ہے۔",
-    "Daily_attendance_not_found": "روزانہ حاضری کا ریکارڈ اپ ڈیٹ نہیں ہو سکا۔"
+    "Daily_attendance_not_found": "روزانہ حاضری کا ریکارڈ اپ ڈیٹ نہیں ہو سکا۔",
+    "Employee_inactive_or_deleted": "درخواست پر کارروائی نہیں کی جا سکتی۔ ملازم فی الحال غیر فعال یا حذف شدہ ہے۔"
   },
   "holidaySetting": {
     "Duplicate_in_request": "درخواست میں چھٹیوں کی نقل۔",
@@ -1165,6 +1185,7 @@
     "effectedDate": "مؤثر تاریخ",
     "effected_date_required": "مؤثر تاریخ درکار ہے",
     "effected_date_cannot_be_past": "مؤثر تاریخ ماضی میں نہیں ہو سکتی",
+    "effected_date_cannot_be_before_limit": "مؤثر تاریخ {{limit}} سے پہلے نہیں ہوسکتی",
     "guard_details_or_joindate_not_found": "ملازم کی تفصیلات یا شامل ہونے کی تاریخ نہیں ملی۔",
     "joining_date_in_future": "شاميل ہونے کی تاریخ منتخبہ مہینے کے لحاظ سے مستقبل میں ہے۔",
     "payroll_settings_not_found": "اس ملازم کے لیے پے رول کی ترتیبات نہیں ملیں۔",
@@ -1364,7 +1385,14 @@
     "in_progress_note_already_exists": "کام کی تفصیلات پہلے ہی شامل کی جا چکی ہیں۔",
     "invalid_priority": "غلط ترجیح منتخب کی گئی۔",
     "Cannot_revert_from_completed": "کام مکمل ہونے کے بعد اسے دوبارہ تبدیل نہیں کیا جا سکتا",
-    "task_already_approved_rejected": "کام پہلے ہی منظور یا مسترد کیا جا چکا ہے۔"
+    "task_already_approved_rejected": "کام پہلے ہی منظور یا مسترد کیا جا چکا ہے۔",
+    "task_already_cancelled": "کام پہلے ہی منسوخ کر دیا گیا ہے۔",
+    "cannot_modify_performed_task": "ایک بار عمل درآمد شروع ہونے کے بعد کام میں ترمیم نہیں کی جا سکتی۔",
+    "cannot_delete_performed_task": "ایک بار عمل درآمد شروع ہونے کے بعد کام کو حذف نہیں کیا جا سکتا۔",
+    "cannot_change_start_date_after_started": "شروع کرنے کی تاریخ تبدیل نہیں کی جا سکتی کیونکہ کام پہلے ہی شروع ہو چکا ہے۔",
+    "only_creator_can_update_status": "صرف بنانے والا ہی حیثیت کو اپ ڈیٹ کر سکتا ہے",
+    "task_status_updated": "ٹاسک کی حیثیت کامیابی کے ساتھ اپ ڈیٹ ہو گئی",
+    "already_inactive": "ٹاسک پہلے سے ہی غیر فعال ہے"
   },
   "permission": {
     "permissionName_required": "اجازت نام کی ضرورت ہے!",
@@ -1565,7 +1593,10 @@
     "complaintEscalationMinutes_min": "شکایت کی توسیع کا وقفہ کم از کم 5 منٹ ہونا چاہیے۔",
     "complaintEscalationMinutes_max": "شکایت کی توسیع کا وقفہ 10080 منٹ (7 دن) سے زیادہ نہیں ہونا چاہیے۔",
     "complaintReminderLessThanEscalation": "شکایت یاد دہانی کا وقفہ، شکایت کی توسیع کے وقفے سے کم ہونا چاہیے۔",
-    "autoCheckoutAfterShift_max": "خودکار چیک آؤٹ کی تاخیر 480 منٹ سے زیادہ نہیں ہونی چاہیے۔"
+    "autoCheckoutAfterShift_max": "خودکار چیک آؤٹ کی تاخیر 480 منٹ سے زیادہ نہیں ہونی چاہیے۔",
+    "task_reminder_interval_min": "ٹاسک یاد دہانی کا وقفہ کم از کم 30 منٹ ہونا چاہیے۔",
+    "task_reminder_interval_max": "ٹاسک یاد دہانی کا وقفہ 1440 منٹ (24 گھنٹے) سے زیادہ نہیں ہونا چاہیے۔",
+    "task_reminder_interval_required": "ٹاسک یاد دہانی کا وقفہ درکار ہے۔"
   },
   "rate_limit": {
     "too_many_requests": "بہت زیادہ OTP درخواستیں۔ براہ کرم کچھ دیر بعد دوبارہ کوشش کریں۔"
@@ -1616,5 +1647,24 @@
     "News_retrieved": "خبریں کامیابی سے حاصل ہوئیں۔",
     "News_not_found": "خبر نہیں ملی۔",
     "Invalid_news_id": "غلط خبر آئی ڈی۔"
+  },
+  "penalty": {
+    "guard_id_required": "ملازم کی آئی ڈی درکار ہے۔",
+    "guard_id_invalid": "غیر درست ملازم آئی ڈی۔",
+    "comments_required": "تبصرے لازمی ہیں۔",
+    "comments_min_length": "تبصرے کم سے کم 5 حروف کا ہونا ضروری ہے۔",
+    "amount_must_be_positive": "جرمانے کی رقم 0 یا اس سے زیادہ ہونی چاہیے۔",
+    "inspection_id_invalid": "غیر درست معائنہ آئی ڈی۔",
+    "invalid_status": "حیثیت APPROVED یا REJECTED ہونی چاہیے۔",
+    "reject_reason_required": "مسترد کرنے کی وجہ ضروری ہے۔",
+    "not_found": "جرمانے کی درخواست نہیں ملی۔",
+    "already_reviewed": "ایک بار جائزہ لینے کے بعد، جرمانے کی درخواست پر دوبارہ غور نہیں کیا جا سکتا۔",
+    "created": "جرمانے کی درخواست کامیابی سے جاری کر دی گئی۔",
+    "reviewed": "جرمانے کی درخواست کا جائزہ کامیابی سے لے لیا گیا۔",
+    "list_retrieved": "جرمانے کی فہرست کامیابی سے حاصل کر لی گئی۔",
+    "details_retrieved": "جرمانے کی تفصیلات کامیابی سے حاصل کر لی گئیں۔",
+    "cannot_review_released_salary": "جرمانہ منظور نہیں کیا جا سکتا، متعلقہ مہینے اور سال کی تنخواہ پہلے ہی جاری ہو چکی ہے۔",
+    "date_invalid": "جرمانے کی تاریخ غیر درست ہے۔",
+    "future_date_not_allowed": "مستقبل کی تاریخ کی اجازت نہیں ہے۔"
   }
 }

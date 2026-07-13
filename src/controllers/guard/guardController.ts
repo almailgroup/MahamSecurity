@@ -10,8 +10,9 @@ import {
 } from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
-import { LeaveStatus, UserType } from "../../utils/enum";
+import { UserType } from "../../utils/enum";
 import { createAssignmentFromPolicy, hasPendingLeaves } from "../../services/guardLeavePolicyService";
+import { assertGuardHasNoPendingRequests } from "../../services/guardDeleteValidationService";
 import { bcryptPassword } from "../../utils/helper/passwordHelper";
 import {
   getCompanyId,
@@ -21,6 +22,7 @@ import {
   getCompanySelfieReminderInterval,
   getGuardScheduleEditMetadata,
   guardNumberExistsInCompany,
+  checkGuardPendingRequests,
 } from "../../utils/helper/userHelper";
 import { generateUniqueNumber } from "../../utils/helper/commonHelper";
 import {
@@ -35,6 +37,7 @@ import {
   updateDailyAttendanceForGuardStatus,
 } from "../../utils/helper/dailyAttendanceHelper";
 import uploadHelper from "../../utils/helper/uploadHelper";
+import { cancelAndDeactivateTasksForUser } from "../../utils/helper/taskHelper";
 import { Scheduling } from "../../models/schedulingModel";
 import { GuardType } from "../../models/guardTypeModel";
 import { UserPayload } from "../../utils/interface/user";
@@ -43,7 +46,6 @@ import { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
 import { emitForceLogout } from "../../utils/helper/socketHelper";
 import { sendEmailAndPwdUser } from "../../email";
 import { PayrollSetting } from "../../models/payrollSettingModel";
-import { Leave } from "../../models/leaveModel";
 import { Company } from "../../models/companyModel";
 import { normalizeWeekOffDays, areWeekOffDaysEqual } from "../../utils/helper/weekOffDaysHelper";
 import faceRecognitionService from "../../services/faceRecognitionService";
@@ -413,11 +415,6 @@ async function getAllGuards(req: Request, res: Response) {
       }
     }
 
-
-    console.log("siteFilterObjectId", siteFilterObjectId);
-    console.log("userType", userType);
-    console.log("siteIdParam", siteIdParam);
-
     const matchStage: any = {
       userType: UserType.GUARD,
       companyId: companyId,
@@ -427,7 +424,7 @@ async function getAllGuards(req: Request, res: Response) {
     if (isActive === "1" || isActive === "2") {
       matchStage.isActive = +isActive;
     }
-    const regex = search ? { $regex: search, $options: "i" } : null;
+
     if (userType === UserType.SITES) {
       const activeScheduleOnly = req.query.activeScheduleOnly as string;
       const scheduleMatch: any = {
@@ -443,12 +440,23 @@ async function getAllGuards(req: Request, res: Response) {
       }
 
       const activeSchedules = await Scheduling.find(scheduleMatch).lean();
-      const guardIds = [...new Set(activeSchedules.map((s) => s.guardId.toString()))].map(
+      const guardIds = [...new Set(activeSchedules.map((s: any) => s.guardId?.toString()).filter(Boolean))].map(
         (idStr) => new mongoose.Types.ObjectId(idStr)
       );
 
       matchStage._id = { $in: guardIds };
+    } else if (siteFilterObjectId) {
+      // New logic: When siteIdParam is explicitly passed, find all guards (active and inactive schedules)
+      const allSchedules = await Scheduling.find({ siteId: siteFilterObjectId }).lean();
+      const guardIds = [...new Set(allSchedules.map((s: any) => s.guardId?.toString()).filter(Boolean))].map(
+        (idStr) => new mongoose.Types.ObjectId(idStr)
+      );
+
+      // We explicitly override the matchStage._id to restrict to only guards from this site
+      matchStage._id = { $in: guardIds };
     }
+
+    const regex = search ? { $regex: search, $options: "i" } : null;
     const pipeline: any = [
       { $match: matchStage },
 
@@ -462,7 +470,7 @@ async function getAllGuards(req: Request, res: Response) {
         },
       },
       { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
-      ...(siteFilterObjectId ? [{ $match: { "guard.siteId": siteFilterObjectId } }] : []),
+      // ...(siteFilterObjectId ? [{ $match: { "guard.siteId": siteFilterObjectId } }] : []),
       ...(guardTypeFilter ? [{ $match: { "guard.guardType": guardTypeFilter } }] : []),
       // Lookup guard type (based on guard.guardType)
       {
@@ -563,6 +571,7 @@ async function getAllGuards(req: Request, res: Response) {
                   addedBy: "$guard.addedBy",
                   guardNumber: "$guard.guardNumber",
                   siteId: "$guard.siteId",
+                  weekOffDays: "$guard.weekOffDays",
                   presentAddress: "$guard.presentAddress",
                   presentAddressCountryId: "$guard.presentAddressCountryId",
                   presentAddressStateId: "$guard.presentAddressStateId",
@@ -1062,6 +1071,13 @@ async function updateGuard(req: Request, res: Response) {
     const originalEmail = guard.email;
     const originalMobile = guard.mobile;
 
+    const resolvedEmail =
+      typeof email === "string" && email.trim() ? email.trim() : null;
+    const resolvedMobile =
+      typeof mobile === "string" && mobile.trim().replace(/^\+\d+\s*/, "").replace(/\D/g, "").length > 0
+        ? mobile.trim()
+        : null;
+
     const newDocs =
       guardDocument?.length > 0
         ? await uploadHelper.createDocumentsWithSession(guardDocument, guardId, UserDocumentType.ADD_GURD, session)
@@ -1092,12 +1108,12 @@ async function updateGuard(req: Request, res: Response) {
     const userUpdateData = Object.fromEntries(
       Object.entries({
         name: trimmedName,
-        email,
-        mobile,
         ...mergedAddress,
         countryId,
       }).filter(([_, value]) => value !== undefined && value !== null && value !== "")
     );
+    userUpdateData.email = resolvedEmail;
+    userUpdateData.mobile = resolvedMobile;
     userUpdateData.stateId = stateId || null;
     userUpdateData.cityId = cityId || null;
 
@@ -1118,15 +1134,42 @@ async function updateGuard(req: Request, res: Response) {
         guardType,
         notes: trimmedNote,
         nationality,
-        civilId,
-        civilIdExpiryDate,
-        passportNumber,
-        passportExpiryDate,
-        drivingLicence: drivingLicence?.trim(),
-        drivingLicenceExpiryDate,
         qualification: qualification?.trim(),
       }).filter(([_, value]) => value !== undefined && value !== null && value !== "")
     ) as Record<string, unknown>;
+
+    const resolveOptionalTrimmedString = (value: unknown): string | null => {
+      if (typeof value !== "string") return null;
+      const trimmed = value.trim();
+      return trimmed.length > 0 ? trimmed : null;
+    };
+
+    const resolveOptionalDate = (value: unknown): Date | null => {
+      if (value === undefined || value === null || value === "") return null;
+      const parsed = value instanceof Date ? value : new Date(String(value));
+      return Number.isNaN(parsed.getTime()) ? null : parsed;
+    };
+
+    if (civilId !== undefined) {
+      guardUpdateData.civilId = resolveOptionalTrimmedString(civilId);
+      guardUpdateData.civilIdExpiryDate = guardUpdateData.civilId
+        ? resolveOptionalDate(civilIdExpiryDate)
+        : null;
+    }
+
+    if (passportNumber !== undefined) {
+      guardUpdateData.passportNumber = resolveOptionalTrimmedString(passportNumber);
+      guardUpdateData.passportExpiryDate = guardUpdateData.passportNumber
+        ? resolveOptionalDate(passportExpiryDate)
+        : null;
+    }
+
+    if (drivingLicence !== undefined) {
+      guardUpdateData.drivingLicence = resolveOptionalTrimmedString(drivingLicence);
+      guardUpdateData.drivingLicenceExpiryDate = guardUpdateData.drivingLicence
+        ? resolveOptionalDate(drivingLicenceExpiryDate)
+        : null;
+    }
 
     if (resolvedPresentAddress !== undefined) guardUpdateData.presentAddress = resolvedPresentAddress;
     if (presentAddressCountryId !== undefined) guardUpdateData.presentAddressCountryId = presentAddressCountryId || null;
@@ -1237,8 +1280,8 @@ async function updateGuard(req: Request, res: Response) {
 
     await session.commitTransaction();
 
-    const mobileChanged = mobile && mobile !== originalMobile;
-    const emailChanged = email && email !== originalEmail;
+    const mobileChanged = resolvedMobile !== (originalMobile || null);
+    const emailChanged = resolvedEmail !== (originalEmail || null);
 
     if (mobileChanged || emailChanged) {
       await invalidateAllUserTokens(guardId);
@@ -1293,29 +1336,16 @@ async function deleteGuard(req: Request, res: Response) {
       return throwError("guard.Cannot_delete_guard_with_active_schedules", StatusCodes.BAD_REQUEST);
     }
 
-    // Reject leaves
-    await Leave.updateMany(
-      {
-        userId: guard._id,
-        isDeleted: 0,
-        status: LeaveStatus.PENDING,
-      },
-      {
-        $set: {
-          status: LeaveStatus.REJECTED,
-          rejectionReason: "Guard deleted",
-          approvedAt: new Date(),
-          approvedBy: companyIdFromUser,
-        },
-      }
-    );
+    await assertGuardHasNoPendingRequests(guardId, companyIdFromUser);
 
     guard.isDeleted = 1;
+
 
     // Invalidate tokens and emit logout
     await emitForceLogout(guardId, "Your account has been deactivated");
     await invalidateAllUserTokens(guardId);
-
+    // Close pending support tickets and complaints for this guard
+    await checkGuardPendingRequests(guardId);
     await guard.save();
 
     return prepareSuccessResponse(StatusCodes.OK, req, res, "guard.Guard_deleted");
@@ -1352,7 +1382,7 @@ async function updateGaurdStatus(req: Request, res: Response) {
     // If activating, check package limit
     if (newStatus === 1) await checkPackageLimits(companyIdFromUser.toString(), UserType.GUARD);
 
-    // If deactivating, check for active schedules
+    // If deactivating, check for active schedules and pending requests
     if (newStatus === 2) {
       const existingSchedule = await checkGuardActiveSchedules(guardId);
       if (existingSchedule) {
@@ -1362,9 +1392,13 @@ async function updateGaurdStatus(req: Request, res: Response) {
         );
       }
 
+      await assertGuardHasNoPendingRequests(guardId, companyIdFromUser);
+
       // Invalidate tokens and emit logout
       await emitForceLogout(guardId, "Your account has been deactivated");
       await invalidateAllUserTokens(guardId);
+      // Reject pending profile update requests
+      await checkGuardPendingRequests(guardId);
     }
 
     // Update status

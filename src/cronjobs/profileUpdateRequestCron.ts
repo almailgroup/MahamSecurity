@@ -138,7 +138,8 @@ const processProfileUpdateRequestEscalation = async () => {
   }
 };
 
-let isPendingRequestScheduleTransferRunning = false;
+const TRANSFER_CRON_LOCK_KEY = "lock:profile-update:cron:transfer";
+const TRANSFER_CRON_LOCK_TTL_MS = 10 * 60 * 1000;
 
 /**
  * Daily schedule-based site sync for guards and pending profile update requests.
@@ -160,12 +161,11 @@ let isPendingRequestScheduleTransferRunning = false;
  */
 const processPendingRequestScheduleTransfer = async () => {
   // Prevent overlapping runs when the cron fires while a previous run is still in progress
-  if (isPendingRequestScheduleTransferRunning) {
-    console.log("Pending request schedule transfer skipped: previous run still in progress");
+  const lock = await acquireLock(TRANSFER_CRON_LOCK_KEY, TRANSFER_CRON_LOCK_TTL_MS);
+  if (!lock) {
+    console.log("Pending request schedule transfer skipped: lock not acquired");
     return;
   }
-
-  isPendingRequestScheduleTransferRunning = true;
 
   try {
     const executionTime = new Date();
@@ -304,7 +304,7 @@ const processPendingRequestScheduleTransfer = async () => {
   } catch (error) {
     console.error("Error in pending request schedule transfer cron:", error);
   } finally {
-    isPendingRequestScheduleTransferRunning = false;
+    await releaseLock(lock);
   }
 };
 

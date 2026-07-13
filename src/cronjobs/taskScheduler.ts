@@ -233,13 +233,12 @@ async function processCompanyTasks(companyUserId: mongoose.Types.ObjectId, timez
       }
 
       // Determine date range for scheduled task execution
-      let executionStart = today;
-      let executionEnd = endOfDay;
-      if (task.type === TaskType.ONE_TIME) {
-        // Build start/end bounds strictly using the company timezone to avoid UTC drift
-        executionStart = moment.tz(moment.utc(task.startDate).format("YYYY-MM-DD"), "YYYY-MM-DD", timezone).startOf("day").toDate();
-        executionEnd = moment.tz(moment.utc(task.endDate).format("YYYY-MM-DD"), "YYYY-MM-DD", timezone).endOf("day").toDate();
-      }
+      // For ONE_TIME tasks, the execution date is today (the date the cron runs),
+      // not the task's original startDate/endDate. The task query already ensures
+      // today falls within [task.startDate, task.endDate], so we use today as the
+      // actual execution window so the ScheduledTask reflects the real run date.
+      const executionStart = today;
+      const executionEnd = endOfDay;
 
       const exists = await scheduledTaskExists(task._id, task.type, executionStart, executionEnd);
 

@@ -73,9 +73,6 @@ export const incidentReportNotificationLookupStages = [
                         description: 1,
                         document: 1,
                         address: 1,
-                        // siteId: 1,
-                        // companyId: 1,
-                        // guardId: 1,
                         siteResponse: 1,
                         companyResponse: 1,
                         createdAt: 1,
@@ -542,7 +539,7 @@ export async function getUnreadNotificationCount(userId: string) {
     return await Notification.countDocuments({ userId, isRead: false });
 }
 
-export type CompanySupervisorNotifyModule = "leave" | "attendance";
+export type CompanySupervisorNotifyModule = "leave" | "attendance" | "penalty";
 
 const SUPERVISOR_LEAVE_MODULE_PERMISSIONS = {
     [UserType.SUPERVISOR]: ["leave_list"],
@@ -550,6 +547,10 @@ const SUPERVISOR_LEAVE_MODULE_PERMISSIONS = {
 
 const SUPERVISOR_ATTENDANCE_MODULE_PERMISSIONS = {
     [UserType.SUPERVISOR]: ["attendance_list"],
+};
+
+const SUPERVISOR_PENALTY_MODULE_PERMISSIONS = {
+    [UserType.SUPERVISOR]: ["penalty_list"],
 };
 
 /** Notify company user and supervisors with module permission. */
@@ -571,12 +572,17 @@ export async function sendNotificationToCompanyAndSupervisors(
 
     for (const supervisor of supervisors) {
         const supervisorId = supervisor._id.toString();
+        if (supervisorId === notificationPayload.senderId?.toString()) {
+            continue;
+        }
         const hasPermission = await isPermission(
             supervisorId,
             UserType.SUPERVISOR,
             module === "leave"
                 ? SUPERVISOR_LEAVE_MODULE_PERMISSIONS
-                : SUPERVISOR_ATTENDANCE_MODULE_PERMISSIONS
+                : module === "penalty"
+                    ? SUPERVISOR_PENALTY_MODULE_PERMISSIONS
+                    : SUPERVISOR_ATTENDANCE_MODULE_PERMISSIONS
         );
 
         if (hasPermission) {
@@ -644,6 +650,12 @@ export const sendLeaveNotifications = async ({
                 ...baseNotification,
                 recipientId: guard._id,
             });
+        } else if (createdByType === UserType.SITES) {
+            await sendNotification({
+                ...baseNotification,
+                recipientId: guard._id,
+            });
+            await sendNotificationToCompanyAndSupervisors(companyId, baseNotification, "leave");
         }
     } catch (error) {
         console.error("Error sending leave notifications:", error);

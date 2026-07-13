@@ -67,6 +67,7 @@ export const sendNotification = async (data: any) => {
     notificationType,
     message,
     taskMongoId,
+    scheduledTaskId,
     address,
     location,
     taskStatus,
@@ -82,7 +83,8 @@ export const sendNotification = async (data: any) => {
     rejectionReason,
     guardId,
     approvalType,
-    manualEntryRequestId
+    manualEntryRequestId,
+    penaltyId
   } = data;
   let title = "";
   let body = "";
@@ -212,6 +214,32 @@ export const sendNotification = async (data: any) => {
         notificationType: NotificationType.TASK_STATUS_UPDATE,
         taskId: taskMongoId,
         taskStatus,
+      });
+      break;
+    }
+
+    case NotificationType.TASK_APPROVED:
+    case NotificationType.TASK_REJECTED: {
+      const isApproved = notificationType === NotificationType.TASK_APPROVED;
+      const findTask: any = await ScheduledTask.findOne({ _id: taskMongoId })
+        .populate("taskId", "title description");
+      const taskTitle = findTask?.taskId?.title || "Task";
+      const approverName = senderData?.name || "Someone";
+      
+      title = isApproved ? "Task Approved" : "Task Rejected";
+      body = isApproved 
+        ? `Your task "${taskTitle}" has been approved by ${approverName}.`
+        : `Your task "${taskTitle}" has been rejected by ${approverName}.`;
+      
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType,
+        taskId: taskMongoId,
+        scheduledTaskId,
       });
       break;
     }
@@ -903,6 +931,61 @@ export const sendNotification = async (data: any) => {
         siteId,
         status: data?.status ?? null,
         siteStatus: data?.siteStatus ?? null,
+      });
+      break;
+    }
+
+    case NotificationType.PENALTY_ISSUED: {
+      title = "New Penalty Request Issued";
+      body = `A new penalty request has been issued for ${data?.guardName || "guard"}. Site Penalty Amount: ${data?.sitePenaltyAmount || 0}.`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.PENALTY_ISSUED,
+        guardId,
+        siteId,
+        penaltyId,
+      });
+      break;
+    }
+
+    case NotificationType.PENALTY_APPROVED: {
+      title = "Penalty Request Approved";
+      body = `The penalty request for ${data?.guardName || "guard"} has been APPROVED. Final Approved Amount: ${data?.companyPenaltyAmount || 0}.`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.PENALTY_APPROVED,
+        guardId,
+        siteId,
+        penaltyId,
+      });
+      break;
+    }
+
+    case NotificationType.PENALTY_REJECTED: {
+      title = "Penalty Request Rejected";
+      body = `The penalty request for ${data?.guardName || "guard"} has been REJECTED. Reason: ${rejectionReason || "N/A"}.`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.PENALTY_REJECTED,
+        guardId,
+        siteId,
+        penaltyId,
+        rejectionReason,
       });
       break;
     }

@@ -35,6 +35,7 @@ import incidentReportValidator from "./incidentReport/incidentReportValidator";
 import companyLeavePolicyValidator from "./companyLeavePolicy/companyLeavePolicyValidator";
 import feedbackValidator from "./feedback/feedback.validation";
 import newsValidator from "./news/newsValidator";
+import penaltyValidator from "./penalty/penaltyValidator";
 
 export default {
   // User auth validator
@@ -85,6 +86,7 @@ export default {
   //visitor validator
   visitorValidator: visitorValidator.visitorValidator,
   visitorUpdateValidator: visitorValidator.visitorUpdateValidator,
+  visitorScanValidator: visitorValidator.visitorScanValidator,
 
   //package validator
   packageValidator: packageValidator.packageValidator,
@@ -155,6 +157,7 @@ export default {
   taskCreteAndUpdateValidator: taskValidator.taskCreteAndUpdateValidator,
   updateTaskStatusValidator: taskValidator.updateTaskStatusValidator,
   approveScheduledTaskValidator: taskValidator.approveScheduledTaskValidator,
+  updateTaskActiveStatusValidator: taskValidator.updateTaskActiveStatusValidator,
 
   //permission validator
   addPermissionValidator: permissionValidator.addPermissionValidator,
@@ -203,4 +206,7 @@ export default {
 
   // news validator
   newsValidator: newsValidator.newsValidator,
+  // penalty validator
+  createPenaltyValidator: penaltyValidator.createPenaltyValidator,
+  reviewPenaltyValidator: penaltyValidator.reviewPenaltyValidator,
 };

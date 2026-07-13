@@ -140,6 +140,7 @@
     "invalid_email": "صيغة البريد الإلكتروني غير صحيحة!",
     "email_invalid": "يرجى إدخال بريد إلكتروني صحيح",
     "email_already_exist": "البريد الإلكتروني موجود مسبقاً.",
+    "email_or_mobile_required": "البريد الإلكتروني أو رقم الجوال مطلوب.",
     "mobile_invalid": "الرقم لا يتطابق مع رمز الدولة.",
     "mobile_required": "رقم الهاتف مطلوب.",
     "mobile_min": "رقم الهاتف يجب ألا يقل عن 8 أرقام",
@@ -379,7 +380,12 @@
     "site_limit_gt_zero": "حد المواقع لازم يكون أكبر من صفر",
     "show_user_logged_history_required": "عرض سجل دخول المستخدم مطلوب",
     "coupon_applicable_required": "تطبيق القسيمة مطلوب",
+    "visitorId_required": "معرّف الزائر مطلوب",
     "visitorId_invalid": "معرّف الزائر غير صالح",
+    "civil_id_required": "معرّف المدني مطلوب",
+    "civil_id_image_required": "صورة معرّف المدني مطلوبة",
+    "document_image_required": "صورة المستند مطلوبة",
+    "hasVehicle_required": "يرجى تحديد ما إذا كان الزائر لديه مركبة.",
     "packageId_invalid": "معرّف الباقة غير صالح",
     "expiry_date_required": "تاريخ الانتهاء مطلوب",
     "packageId_required": "معرّف الباقة مطلوب",
@@ -580,9 +586,11 @@
     "nationalityId_required": "الجنسية مطلوبة.",
     "civil_id_expiry_invalid": "يجب أن يكون تاريخ انتهاء الهوية المدنية تاريخًا صالحًا",
     "civil_id_expiry_required": "تاريخ انتهاء الهوية المدنية مطلوب عند إدخال الهوية المدنية.",
+    "civil_id_or_passport_required": "الهوية المدنية أو رقم جواز السفر مطلوب.",
     "passport_number_required": "رقم جواز السفر مطلوب",
     "passport_number_string": "يجب أن يكون رقم جواز السفر نصًا.",
     "passport_expiry_required": "تاريخ انتهاء جواز السفر مطلوب",
+    "passport_expiry_required_when_id": "تاريخ انتهاء جواز السفر مطلوب عند إدخال رقم جواز السفر.",
     "passport_expiry_invalid": "يجب أن يكون تاريخ انتهاء جواز السفر تاريخًا صالحًا",
     "driving_licence_min": "يجب ألا تقل رخصة القيادة عن 5 أحرف",
     "driving_licence_max": "يجب ألا تتجاوز رخصة القيادة 30 حرفًا",
@@ -621,7 +629,10 @@
     "penaltyAmount_required": "مبلغ الغرامة مطلوب.",
     "penaltyAmount_must_be_positive": "يجب أن يكون مبلغ الغرامة أكبر من صفر.",
     "penaltyAmount_invalid": "يجب أن يكون مبلغ الغرامة رقمًا صالحًا.",
-    "penaltyAmount_max": "لا يمكن أن يتجاوز مبلغ الغرامة 99999.99."
+    "penaltyAmount_max": "لا يمكن أن يتجاوز مبلغ الغرامة 99999.99.",
+    "location_required": "الموقع مطلوب.",
+    "location_min": "يجب ألا يقل الموقع عن حرفين.",
+    "location_max": "لا يمكن أن يتجاوز الموقع 100 حرف."
   },
   "guardType": {
     "GuardType_created": "تم إنشاء نوع الموظف بنجاح",
@@ -683,6 +694,9 @@
     "GuardId_invalid": "معرّف الموظف غير صالح",
     "Cannot_deactivate_guard_with_active_schedules": "ما تقدر توقف الموظف عنده جداول نشطة، ألغِ الجداول أولاً",
     "Cannot_delete_guard_with_active_schedules": "لا يمكن حذف الموظف بجداول زمنية نشطة. قم بإلغاء الجداول الزمنية أولاً.",
+    "Cannot_delete_guard_pending_leave": "لا يمكن حذف الموظف بينما يوجد طلب إجازة معلق. وافق عليه أو ارفضه أولاً.",
+    "Cannot_delete_guard_pending_manual_entry": "لا يمكن حذف الموظف بينما يوجد طلب إدخال يدوي معلق. يرجى حله أولاً.",
+    "Cannot_delete_guard_pending_attendance_approval": "لا يمكن حذف الموظف بينما توجد موافقة حضور معلقة. يرجى حلها أولاً.",
     "Guard_not_found_or_not_in_company": "الموظف المعيّن غير موجود أو ما يتبع شركتك",
     "Default_site_not_found": "الموقع المحدد غير موجود أو غير نشط لشركتك.",
     "Leave_policy_not_found": "سياسة الإجازة المحددة غير موجودة لشركتك.",
@@ -810,7 +824,9 @@
     "Site_deactivated_successfully": "تم إيقاف الموقع بنجاح",
     "Cannot_deactivate_site_with_active_schedules": "ما تقدر توقف الموقع عنده جداول نشطة",
     "Cannot_delete_site_with_active_schedules": "ما تقدر تحذف الموقع عنده جداول نشطة",
-    "Cannot_deactivate_site_with_active_shifts": "ما تقدر توقف الموقع عنده ورديات نشطة"
+    "Cannot_deactivate_site_with_active_shifts": "ما تقدر توقف الموقع عنده ورديات نشطة",
+    "Cannot_delete_site_assigned_to_guard": "لا يمكن حذف الموقع لأنه معين حالياً لواحد أو أكثر من الحراس.",
+    "Cannot_deactivate_site_assigned_to_guard": "لا يمكن إلغاء تفعيل الموقع لأنه معين حالياً لواحد أو أكثر من الحراس."
   },
   "package": {
     "Package_title_already_exists": "عنوان الباقة موجود مسبقاً",
@@ -845,7 +861,9 @@
     "visitor_details": "تفاصيل الزائر",
     "schedule_not_found": "جدولك غير متاح حالياً، ما تقدر تضيف زائر",
     "visitor_data_not_found": "بيانات الزائر غير موجودة",
-    "visitor_id_invalid": "معرّف الزائر غير صالح"
+    "visitor_id_invalid": "معرّف الزائر غير صالح",
+    "visitor_scan_recorded": "تم مسح رمز الاستجابة السريعة للزائر وتحديث سجل التتبع بنجاح.",
+    "visitor_history_fetched": "تم جلب سجل تتبع الزائر بنجاح."
   },
   "shifting": {
     "Shift_created": "تم إنشاء الوردية بنجاح",
@@ -883,7 +901,8 @@
     "Cannot_schedule_for_today": "ما تقدر تجدول وردية بدأت مسبقاً",
     "Cannot_delete_same_day_checkin_checkout": "ما تقدر تحذف جدولة اليوم إذا الموظف سجل دخول",
     "Cannot_deactive_same_day_checkin_checkout": "ما تقدر توقف جدولة اليوم إذا الموظف سجل دخول",
-    "Cannot_update_running_scheduling": "تقدر تغيّر التعليمات وتاريخ النهاية فقط لأن الجدول جاري"
+    "Cannot_update_running_scheduling": "تقدر تغيّر التعليمات وتاريخ النهاية فقط لأن الجدول جاري",
+    "Cannot_reactivate_cancelled_scheduling": "لا يمكن إعادة تفعيل الجدول بعد إلغائه."
   },
   "leavePolicy": {
     "Leave_policy_created": "تمت إضافة سياسة الإجازات بنجاح",
@@ -921,7 +940,7 @@
     "carry_forward_days": "ترحيل (أيام)",
     "carry_forward_numeric": "يجب أن يحتوي ترحيل (أيام) على أرقام فقط",
     "carry_forward_min": "يجب أن يكون ترحيل (أيام) 0 على الأقل",
-    "carry_forward_max": "يجب ألا يزيد ترحيل (أيام) عن 100",
+    "carry_forward_max": "يجب ألا يزيد ترحيل (أيام) عن 365",
     "carry_forward_exceeds_days_per_year": "لا يمكن أن تتجاوز أيام الترحيل عدد أيام الإجازة في السنة",
     "medical_doc_required": "المستندات مطلوبة",
     "advance_notice_required": "إشعار مسبق مطلوب",
@@ -936,7 +955,7 @@
     "leave_type_updated": "تم تحديث نوع الإجازة بنجاح",
     "policy_name_required": "اسم السياسة مطلوب",
     "policy_name_min": "مطلوب حرفين على الأقل",
-    "name_alpha_only": "يُسمح بالأحرف الأبجدية فقط",
+    "name_alpha_only": "يُسمح فقط بالأحرف والأرقام",
     "name_max_length": "الحد الأقصى 50 حرفًا",
     "leave_year_type_required": "نوع سنة الإجازة مطلوب",
     "financial_year_start_required": "تاريخ البداية مطلوب للسنة المالية",
@@ -946,7 +965,7 @@
     "paid_type_required": "اختر مدفوعة أو غير مدفوعة",
     "days_per_year_min": "يجب أن يكون 0.5 على الأقل",
     "number_of_days_per_year_min": "يجب أن يكون 1 على الأقل",
-    "number_of_days_per_year_max": "يجب ألا يتجاوز عدد الأيام في السنة 100",
+    "number_of_days_per_year_max": "يجب ألا يتجاوز عدد الأيام في السنة 365",
     "leave_days_min": "يجب أن يكون 0.5 على الأقل",
     "leave_days_one_decimal": "يمكن أن يحتوي يوم الإجازة على منزلة عشرية واحدة فقط",
     "apply_before_days_min": "يجب أن يكون التقديم قبل يوم واحد على الأقل",
@@ -1015,6 +1034,7 @@
     "Cannot_cancel_leave_outside_window": "لا يمكن إلغاء الإجازة لتواريخ قبل الشهر السابق.",
     "Cannot_edit_after_start_date": "لا يمكن تعديل الإجازة بعد تاريخ بدء الإجازة.",
     "Cannot_edit_leave": "لا يمكن تعديل طلب الإجازة هذا.",
+    "Cannot_edit_leave_both_must_pending": "يمكن تعديل الإجازة فقط عندما يكون موافقة الموقع والشركة معلقة.",
     "Leave_request_data_unchanged": "لم يتم إجراء أي تغيير على طلب الإجازة هذا.",
     "Only_guard_can_edit_leave": "يمكن للحراس فقط تعديل طلبات الإجازة.",
     "Leave_already_cancelled": "الإجازة ملغية مسبقاً",
@@ -1023,6 +1043,7 @@
     "Only_pending_can_be_updated": "فقط الإجازات المعلّقة يمكن تحديثها",
     "Duplicate_leave_date": "تمت إضافة إجازة لهالتاريخ مسبقاً، اختر تاريخ ثاني",
     "No_scheduling_found": "ما في جدول",
+    "Leave_dates_outside_site_schedule": "لا يمكن تقديم الإجازة إلا في التواريخ المجدولة في موقعك. التواريخ غير الصالحة: {{dates}}.",
     "Cannot_apply_on_holiday": "ما تقدر تطلب إجازة في يوم عطلة",
     "Cannot_apply_on_unavailable_day": "ما تقدر تطلب إجازة – ما في توفر لهاليوم",
     "Bulk_leave_status_updated": "تمت معالجة طلبات الإجازة بنجاح",
@@ -1128,7 +1149,8 @@
     "Shift_action_warning_multiple": "لقد اتخذت بالفعل إجراءات على وردية هذا الحارس. يرجى مراجعة الإجراءات الموجودة قبل اتخاذ إجراء جديد.",
     "Invalid_rejection_action_type": "إجراء الرفض المحدد غير صالح.",
     "Cannot_apply_penalty_salary_released": "لا يمكن تطبيق الغرامة لأن الراتب قد صُرف بالفعل لهذا الشهر.",
-    "Daily_attendance_not_found": "تعذر تحديث سجل الحضور اليومي."
+    "Daily_attendance_not_found": "تعذر تحديث سجل الحضور اليومي.",
+    "Employee_inactive_or_deleted": "لا يمكن معالجة الطلب. الموظف غير نشط أو محذوف حالياً."
   },
   "holidaySetting": {
     "Duplicate_in_request": "عطلات مكررة بالطلب",
@@ -1163,6 +1185,7 @@
     "effectedDate": "تاريخ النفاذ",
     "effected_date_required": "تاريخ النفاذ مطلوب",
     "effected_date_cannot_be_past": "تاريخ النفاذ لا يمكن أن يكون في الماضي",
+    "effected_date_cannot_be_before_limit": "لا يمكن أن يكون تاريخ النفاذ قبل {{limit}}",
     "guard_details_or_joindate_not_found": "تفاصيل الموظف أو تاريخ الالتحاق غير موجود.",
     "joining_date_in_future": "تاريخ الالتحاق في المستقبل بالنسبة للشهر المحدد.",
     "payroll_settings_not_found": "إعدادات الرواتب غير موجودة لهذا الموظف.",
@@ -1362,7 +1385,14 @@
     "in_progress_note_already_exists": "تفاصيل قيد التنفيذ تمت إضافتها بالفعل.",
     "invalid_priority": "أولوية غير صالحة محددة.",
     "Cannot_revert_from_completed": "لا يمكن التراجع عن المهمة بمجرد اكتمالها",
-    "task_already_approved_rejected": "تمت الموافقة على المهمة أو رفضها بالفعل."
+    "task_already_approved_rejected": "تمت الموافقة على المهمة أو رفضها بالفعل.",
+    "task_already_cancelled": "تم إلغاء المهمة بالفعل.",
+    "cannot_modify_performed_task": "لا يمكن تعديل المهمة بمجرد بدء التنفيذ.",
+    "cannot_delete_performed_task": "لا يمكن حذف المهمة بمجرد بدء التنفيذ.",
+    "cannot_change_start_date_after_started": "لا يمكن تغيير تاريخ البدء لأن المهمة قد بدأت بالفعل.",
+    "only_creator_can_update_status": "فقط المنشئ يمكنه تحديث الحالة",
+    "task_status_updated": "تم تحديث حالة المهمة بنجاح",
+    "already_inactive": "المهمة غير نشطة بالفعل"
   },
   "permission": {
     "permissionName_required": "اسم الصلاحية مطلوب",
@@ -1563,7 +1593,10 @@
     "complaintEscalationMinutes_min": "يجب أن تكون فترة تصعيد الشكوى 5 دقائق على الأقل.",
     "complaintEscalationMinutes_max": "يجب ألا تتجاوز فترة تصعيد الشكوى 10080 دقيقة (7 أيام).",
     "complaintReminderLessThanEscalation": "يجب أن تكون فترة تذكير الشكوى أقل من فترة تصعيد الشكوى.",
-    "autoCheckoutAfterShift_max": "يجب ألا يتجاوز تأخير تسجيل الخروج التلقائي 480 دقيقة."
+    "autoCheckoutAfterShift_max": "يجب ألا يتجاوز تأخير تسجيل الخروج التلقائي 480 دقيقة.",
+    "task_reminder_interval_min": "يجب أن يكون الفاصل الزمني لتذكير المهمة 30 دقيقة على الأقل.",
+    "task_reminder_interval_max": "يجب ألا يتجاوز الفاصل الزمني لتذكير المهمة 1440 دقيقة (24 ساعة).",
+    "task_reminder_interval_required": "مطلوب الفاصل الزمني لتذكير المهمة."
   },
   "rate_limit": {
     "too_many_requests": "طلبات رمز التحقق كثيرة، حاول بعدين"
@@ -1614,5 +1647,24 @@
     "News_retrieved": "تم استرداد الأخبار بنجاح.",
     "News_not_found": "الخبر غير موجود.",
     "Invalid_news_id": "معرّف الخبر غير صالح."
+  },
+  "penalty": {
+    "guard_id_required": "معرف الموظف مطلوب.",
+    "guard_id_invalid": "معرف الموظف غير صالح.",
+    "comments_required": "التعليقات إلزامية.",
+    "comments_min_length": "يجب أن تحتوي الملاحظات على 5 أحرف على الأقل.",
+    "amount_must_be_positive": "يجب أن يكون مبلغ الغرامة أكبر من أو يساوي 0.",
+    "inspection_id_invalid": "معرف التفتيش غير صالح.",
+    "invalid_status": "يجب أن تكون الحالة APPROVED أو REJECTED.",
+    "reject_reason_required": "سبب الرفض مطلوب.",
+    "not_found": "طلب الغرامة غير موجود.",
+    "already_reviewed": "بمجرد مراجعة طلب الغرامة، لا يمكن مراجعته مرة أخرى.",
+    "created": "تم إصدار طلب الغرامة بنجاح.",
+    "reviewed": "تمت مراجعة طلب الغرامة بنجاح.",
+    "list_retrieved": "تم استرداد قائمة الغرامات بنجاح.",
+    "details_retrieved": "تم استرداد تفاصيل الغرامة بنجاح.",
+    "cannot_review_released_salary": "لا يمكن الموافقة على الغرامة، تم بالفعل إصدار الراتب للشهر والسنة المحددين.",
+    "date_invalid": "تاريخ الغرامة غير صالح.",
+    "future_date_not_allowed": "تاريخ المستقبل غير مسموح به."
   }
 }

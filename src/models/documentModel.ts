@@ -24,6 +24,7 @@ export enum UserDocumentType {
     SCHEDULED_TASK = 5,
     COMPLAIN = 6,
     COMPLAIN_REPLY = 7,
+    VISITOR = 8,
 }
 
 const documentSchema = new Schema<IDocument>(

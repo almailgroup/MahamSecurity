@@ -4,6 +4,7 @@ import moment from "moment-timezone";
 import mongoose from "mongoose";
 import { Attendance } from "../../models/attendanceModel";
 import { AttendanceApproval } from "../../models/attendanceApprovalModel";
+import { User } from "../../models/userModel";
 import {
   prepareErrorResponse,
   preparePaginationResponse,
@@ -107,6 +108,11 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
       isDeleted: 0,
     };
 
+    const hasPenalty = req.query.hasPenalty === "true";
+    if (hasPenalty) {
+      match.rejectionActionType = AttendanceRejectionActionType.PENALTY_DEDUCTION;
+    }
+
     if (userType === UserType.SITES) {
       match.siteId = new mongoose.Types.ObjectId(String(userId));
     }
@@ -173,6 +179,15 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
       { $limit: limit },
       ...buildApprovalActorUserLookupStages(),
       {
+        $lookup: {
+          from: "attendances",
+          localField: "attendanceId",
+          foreignField: "_id",
+          as: "attendance",
+        },
+      },
+      { $unwind: { path: "$attendance", preserveNullAndEmptyArrays: true } },
+      {
         $project: {
           attendanceId: 1,
           guardId: 1,
@@ -203,6 +218,12 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
           "guard.name": 1,
           "guard.email": 1,
           "guard.profileImage": 1,
+          "guard.isActive": 1,
+          "guard.isDeleted": 1,
+          "attendance.checkIn": 1,
+          "attendance.checkOut": 1,
+          "attendance.selfieVerifications": 1,
+          "attendance.checkOutSelfieVerifications": 1,
         },
       },
     ];
@@ -279,6 +300,15 @@ const getAttendanceApprovalDetail = async (req: Request, res: Response) => {
       { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
       ...buildApprovalActorUserLookupStages(),
       {
+        $lookup: {
+          from: "attendances",
+          localField: "attendanceId",
+          foreignField: "_id",
+          as: "attendance",
+        },
+      },
+      { $unwind: { path: "$attendance", preserveNullAndEmptyArrays: true } },
+      {
         $project: {
           _id: 1,
           attendanceId: 1,
@@ -310,6 +340,12 @@ const getAttendanceApprovalDetail = async (req: Request, res: Response) => {
           "guard.name": 1,
           "guard.email": 1,
           "guard.profileImage": 1,
+          "guard.isActive": 1,
+          "guard.isDeleted": 1,
+          "attendance.checkIn": 1,
+          "attendance.checkOut": 1,
+          "attendance.selfieVerifications": 1,
+          "attendance.checkOutSelfieVerifications": 1,
         },
       },
     ]);
@@ -364,7 +400,7 @@ const getAttendanceApprovalDetail = async (req: Request, res: Response) => {
     const [enrichedApproval] = approvalDoc
       ? await enrichApprovalRowsWithRepeatFlags(
           await enrichApprovalRowsWithScheduleTimes(
-            [{ ...approvalDoc.toObject(), guard: approval.guard }],
+            [{ ...approvalDoc.toObject(), guard: approval.guard, attendance: approval.attendance }],
             companyTz,
             approval.companyId ?? companyId
           ),
@@ -547,6 +583,15 @@ const approveAttendanceApproval = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "attendance.Approval_request_not_found", StatusCodes.NOT_FOUND);
     }
 
+    const guardUser = await User.findOne({
+      _id: approval.guardId,
+      isDeleted: 0,
+      isActive: 1,
+    });
+    if (!guardUser) {
+      return prepareErrorResponse(req, res, "attendance.Employee_inactive_or_deleted", StatusCodes.BAD_REQUEST);
+    }
+
     if (userType === UserType.SITES && approval.siteId.toString() !== approverId.toString()) {
       return prepareErrorResponse(req, res, "attendance.Approval_not_allowed", StatusCodes.FORBIDDEN);
     }
@@ -713,6 +758,15 @@ const rejectAttendanceApproval = async (req: Request, res: Response) => {
 
     if (!approval) {
       return prepareErrorResponse(req, res, "attendance.Approval_request_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    const guardUser = await User.findOne({
+      _id: approval.guardId,
+      isDeleted: 0,
+      isActive: 1,
+    });
+    if (!guardUser) {
+      return prepareErrorResponse(req, res, "attendance.Employee_inactive_or_deleted", StatusCodes.BAD_REQUEST);
     }
 
     if (userType === UserType.SITES && approval.siteId.toString() !== approverId.toString()) {

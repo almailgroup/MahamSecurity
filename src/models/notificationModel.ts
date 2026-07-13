@@ -22,6 +22,7 @@ export interface INotification {
     zipCode: string;
   };
   taskId?: string | mongoose.ObjectId;
+  scheduledTaskId?: string | mongoose.ObjectId;
   leaveId?: string | mongoose.ObjectId;
   schedulingId?: string | mongoose.ObjectId;
   complainId?: string | mongoose.ObjectId;
@@ -33,6 +34,7 @@ export interface INotification {
   incidentReportId?: string | mongoose.ObjectId;
   guardId?: string | mongoose.ObjectId;
   manualEntryRequestId?: string | mongoose.ObjectId;
+  penaltyId?: string | mongoose.ObjectId;
   taskStatus?: number;
   complainStatus?: number;
   rejectionReason?: String;
@@ -56,6 +58,10 @@ const notificationSchema = new Schema<INotification>(
       type: String,
     },
     taskId: {
+      type: mongoose.Types.ObjectId,
+      ref: AppStatic.modelConstants.scheduledTaskModel,
+    },
+    scheduledTaskId: {
       type: mongoose.Types.ObjectId,
       ref: AppStatic.modelConstants.scheduledTaskModel,
     },
@@ -102,6 +108,10 @@ const notificationSchema = new Schema<INotification>(
     manualEntryRequestId: {
       type: mongoose.Types.ObjectId,
       ref: AppStatic.modelConstants.ManualEntryRequestModel,
+    },
+    penaltyId: {
+      type: mongoose.Types.ObjectId,
+      ref: AppStatic.modelConstants.PenaltyModel,
     },
     taskStatus: {
       type: Number,

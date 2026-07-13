@@ -1,6 +1,90 @@
 import { Request } from "express";
 import { z } from "zod";
 import { objectIdValidator } from "../common/commonValidator";
+import { Guard } from "../../../models/guardModel";
+import { Salary } from "../../../models/salaryModel";
+import { PayrollSetting } from "../../../models/payrollSettingModel";
+import { SalaryStatus } from "../../../utils/enum";
+import { getCompanyId } from "../../helper/userHelper";
+
+export async function getPayrollMinDateLimit(guardId: string, companyId: string): Promise<string> {
+  const guardModel = await Guard.findOne({ user: guardId });
+  if (!guardModel) {
+    throw new Error("guard.Guard_not_found");
+  }
+  const joinDate = guardModel.joinDate;
+  if (!joinDate) {
+    throw new Error("payroll.guard_details_or_joindate_not_found");
+  }
+
+  // Find all released salaries for the guard (not deleted)
+  const releasedSalaries = await Salary.find({
+    guard: guardId,
+    status: SalaryStatus.RELEASED,
+    isDeleted: { $ne: 1 },
+  });
+
+  if (releasedSalaries.length === 0) {
+    // If no payroll has been released yet, min date is the guard's joining date month
+    const jDate = new Date(joinDate);
+    const year = jDate.getUTCFullYear();
+    const month = jDate.getUTCMonth() + 1;
+    return `${year}-${String(month).padStart(2, "0")}`;
+  }
+
+  // If payroll has already been released at least once, we can select after the latest released month
+  let latestReleasedDate = new Date(0);
+  for (const s of releasedSalaries) {
+    const d = new Date(Date.UTC(s.year, s.month - 1, 1));
+    if (d > latestReleasedDate) {
+      latestReleasedDate = d;
+    }
+  }
+  // Add 1 month to the latest released month
+  latestReleasedDate.setUTCMonth(latestReleasedDate.getUTCMonth() + 1);
+  const year = latestReleasedDate.getUTCFullYear();
+  const month = latestReleasedDate.getUTCMonth() + 1;
+  return `${year}-${String(month).padStart(2, "0")}`;
+}
+
+const validateEffectedDateLimit = (req: Request) => {
+  return async (data: any, ctx: z.RefinementCtx) => {
+    if (!data.effectedDate) return;
+
+    let guardId = data.guardId;
+    if (!guardId && data.payrollSettingId) {
+      const setting = await PayrollSetting.findById(data.payrollSettingId).select("guard").lean();
+      if (setting) {
+        guardId = setting.guard.toString();
+      }
+    }
+
+    if (!guardId) return;
+
+    try {
+      const companyId = await getCompanyId(req);
+      const minDate = await getPayrollMinDateLimit(guardId, companyId.toString());
+
+      const [selYear, selMonth] = data.effectedDate.split("-").map(Number);
+      const [minYear, minMonth] = minDate.split("-").map(Number);
+
+      if (selYear < minYear || (selYear === minYear && selMonth < minMonth)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: req.t("payroll.effected_date_cannot_be_before_limit", { limit: minDate }),
+          path: ["effectedDate"],
+        });
+      }
+    } catch (err: any) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: req.t(err.message) || err.message || "Error validating effective date",
+        path: ["effectedDate"],
+      });
+    }
+  };
+};
+
 
 // const bankDetailsSchema = (req: Request) =>
 //   z.object({
@@ -26,7 +110,7 @@ import { objectIdValidator } from "../common/commonValidator";
 //       .max(16, req.t("validation.swift_code_max")),
 //   });
 
-const basePayrollSettingSchema = (req: Request) =>
+const basePayrollSettingObject = (req: Request) =>
   z.object({
     guardId: objectIdValidator(req, "guardId"),
     basicWage: z
@@ -113,39 +197,22 @@ const basePayrollSettingSchema = (req: Request) =>
     notes: z.string().optional(),
     effectedDate: z
       .string({ required_error: req.t("payroll.effected_date_required") })
-      .regex(/^\d{4}-\d{2}$/, { message: req.t("validation.invalid_date_format") })
-      .refine(
-        (val) => {
-          const [year, month] = val.split("-").map(Number);
-          const now = new Date();
-          const currentYear = now.getFullYear();
-          const currentMonth = now.getMonth() + 1;
-          if (year < currentYear) return false;
-          if (year === currentYear && month < currentMonth) return false;
-          return true;
-        },
-        { message: req.t("payroll.effected_date_cannot_be_past") }
-      ),
+      .regex(/^\d{4}-\d{2}$/, { message: req.t("validation.invalid_date_format") }),
   });
 
+const basePayrollSettingSchema = (req: Request) =>
+  basePayrollSettingObject(req).superRefine(validateEffectedDateLimit(req));
+
 const payrollSettingValidator = (req: Request) => basePayrollSettingSchema(req);
-// .superRefine(async (data, ctx) => {
-// Add any custom validations here if needed
-// if (data.grossWage < data.basicWage) {
-//   ctx.addIssue({
-//     code: z.ZodIssueCode.custom,
-//     message: req.t("validation.gross_wage_must_be_greater_than_basic"),
-//     path: ["grossWage"],
-//   });
-// }
-// });
+// ... [comments omitted/preserved as in original]
 
 const updatePayrollSettingValidator = (req: Request) =>
-  basePayrollSettingSchema(req)
+  basePayrollSettingObject(req)
     .partial()
     .extend({
       payrollSettingId: objectIdValidator(req, "payrollSettingId"),
-    });
+    })
+    .superRefine(validateEffectedDateLimit(req));
 // .superRefine(async (data, ctx) => {
 //   if (
 //     data.grossWage !== undefined &&

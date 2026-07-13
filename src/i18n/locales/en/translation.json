@@ -140,6 +140,7 @@
     "invalid_email": "Invalid email format!",
     "email_invalid": "Please enter a valid email address",
     "email_already_exist": "Email already exist.",
+    "email_or_mobile_required": "Email or Mobile is required.",
     "mobile_invalid": "Number doesn't match with country code .",
     "mobile_required": "Mobile number is required.",
     "mobile_min": "Mobile number must be at least 8 digits",
@@ -379,7 +380,12 @@
     "site_limit_gt_zero": "Site limit must be greater than 0.",
     "show_user_logged_history_required": "Show User Logged History is required.",
     "coupon_applicable_required": "Coupon Applicable is required.",
+    "visitorId_required": "Visitor ID is required.",
     "visitorId_invalid": "Invalid Visitor ID.",
+    "civil_id_required": "Civil ID is required.",
+    "civil_id_image_required": "Civil ID image is required.",
+    "document_image_required": "Document image is required.",
+    "hasVehicle_required": "Please specify whether the visitor has a vehicle.",
     "packageId_invalid": "Invalid Package ID.",
     "expiry_date_required": "Expiry date is required.",
     "packageId_required": "Package ID is required.",
@@ -580,9 +586,11 @@
     "nationalityId_required": "Nationality is required.",
     "civil_id_expiry_invalid": "Civil ID expiry date must be a valid date.",
     "civil_id_expiry_required": "Civil ID expiry date is required when Civil ID is provided.",
+    "civil_id_or_passport_required": "Civil ID or Passport Number is required.",
     "passport_number_required": "Passport number is required.",
     "passport_number_string": "Passport number must be a string.",
     "passport_expiry_required": "Passport expiry date is required.",
+    "passport_expiry_required_when_id": "Passport expiry date is required when passport number is provided.",
     "passport_expiry_invalid": "Passport expiry date must be a valid date.",
     "driving_licence_min": "Driving licence must be at least 5 characters.",
     "driving_licence_max": "Driving licence cannot exceed 30 characters.",
@@ -621,7 +629,10 @@
     "penaltyAmount_required": "Penalty amount is required.",
     "penaltyAmount_must_be_positive": "Penalty amount must be greater than zero.",
     "penaltyAmount_invalid": "Penalty amount must be a valid number.",
-    "penaltyAmount_max": "Penalty amount cannot exceed 99999.99."
+    "penaltyAmount_max": "Penalty amount cannot exceed 99999.99.",
+    "location_required": "Location is required.",
+    "location_min": "Location must be at least 2 characters.",
+    "location_max": "Location cannot exceed 100 characters."
   },
   "guardType": {
     "GuardType_created": "Employee type created successfully.",
@@ -683,6 +694,9 @@
     "GuardId_invalid": "Invalid employee ID.",
     "Cannot_deactivate_guard_with_active_schedules": "Cannot deactivate employee with active schedules. Cancel schedules first.",
     "Cannot_delete_guard_with_active_schedules": "Cannot delete employee with active schedules. Cancel schedules first.",
+    "Cannot_delete_guard_pending_leave": "Cannot delete employee while a leave request is pending. Approve or reject it first.",
+    "Cannot_delete_guard_pending_manual_entry": "Cannot delete employee while a manual entry request is pending. Resolve it first.",
+    "Cannot_delete_guard_pending_attendance_approval": "Cannot delete employee while an attendance approval is pending. Resolve it first.",
     "Guard_not_found_or_not_in_company": "The assigned employee was not found or does not belong to your company.",
     "Default_site_not_found": "Selected site was not found or is not active for your company.",
     "Leave_policy_not_found": "Selected leave policy was not found for your company.",
@@ -810,7 +824,9 @@
     "Site_deactivated_successfully": "Site deactivated successfully.",
     "Cannot_deactivate_site_with_active_schedules": "Cannot deactivate site with active schedules. Cancel schedules first.",
     "Cannot_delete_site_with_active_schedules": "Cannot delete site with active schedules. Cancel schedules first.",
-    "Cannot_deactivate_site_with_active_shifts": "Cannot deactivate site with active shifts assigned"
+    "Cannot_deactivate_site_with_active_shifts": "Cannot deactivate site with active shifts assigned",
+    "Cannot_delete_site_assigned_to_guard": "Cannot delete site as it is currently assigned to one or more guards.",
+    "Cannot_deactivate_site_assigned_to_guard": "Cannot deactivate site as it is currently assigned to one or more guards."
   },
   "package": {
     "Package_title_already_exists": "Package title already exists.",
@@ -843,9 +859,12 @@
     "Check-in_date_cannot_be_in_the_past": "Check-in date cannot be in the past.",
     "Check-in_must_be_before_or_equal_to_check-out": "Check-in must be before or equal to check-out.",
     "visitor_details": "Visitor details",
+    "not_authorized_to_scan": "You are not authorized to scan this visitor as you do not have an active schedule at this site.",
     "schedule_not_found": "Your schedule is currently unavailable, so you cannot add a new visitor.",
     "visitor_data_not_found": "Visitor data not found.",
-    "visitor_id_invalid": "Visitor id invalid"
+    "visitor_id_invalid": "Visitor id invalid",
+    "visitor_scan_recorded": "Visitor QR code scanned and tracking history updated successfully.",
+    "visitor_history_fetched": "Visitor tracking history retrieved successfully."
   },
   "shifting": {
     "Shift_created": "Shift created successfully.",
@@ -922,7 +941,7 @@
     "carry_forward_days": "Carry forward (days)",
     "carry_forward_numeric": "Carry forward (days) must contain only numbers",
     "carry_forward_min": "Carry forward (days) must be at least 0",
-    "carry_forward_max": "Carry forward (days) must be at most 100",
+    "carry_forward_max": "Carry forward (days) must be at most 365",
     "carry_forward_exceeds_days_per_year": "Carry forward days cannot exceed the number of days per year",
     "medical_doc_required": "Documents required",
     "advance_notice_required": "Advance notice is required",
@@ -937,7 +956,7 @@
     "leave_type_updated": "Leave type updated successfully",
     "policy_name_required": "Policy name is required",
     "policy_name_min": "Minimum 2 characters required",
-    "name_alpha_only": "Only alphabetic characters are allowed",
+    "name_alpha_only": "Only alphanumeric characters are allowed",
     "name_max_length": "Maximum 50 characters allowed",
     "leave_year_type_required": "Leave year type is required",
     "financial_year_start_required": "Start date is required for financial year",
@@ -947,7 +966,7 @@
     "paid_type_required": "Select paid or unpaid",
     "days_per_year_min": "Must be at least 0.5",
     "number_of_days_per_year_min": "Must be at least 1",
-    "number_of_days_per_year_max": "Number of days per year must be at most 100",
+    "number_of_days_per_year_max": "Number of days per year must be at most 365",
     "leave_days_min": "Must be at least 0.5",
     "leave_days_one_decimal": "Leave days can have at most one decimal place",
     "apply_before_days_min": "Apply before must be at least 1",
@@ -1016,6 +1035,7 @@
     "Cannot_cancel_leave_outside_window": "Leave cannot be cancelled for dates before the previous month.",
     "Cannot_edit_after_start_date": "Cannot edit leave after the leave start date.",
     "Cannot_edit_leave": "This leave request cannot be edited.",
+    "Cannot_edit_leave_both_must_pending": "Leave can only be edited while both site and company approval are pending.",
     "Leave_request_data_unchanged": "No changes were made to this leave request.",
     "Only_guard_can_edit_leave": "Only guards can edit leave requests.",
     "Leave_already_cancelled": "Leave already cancelled successfully.",
@@ -1024,6 +1044,7 @@
     "Only_pending_can_be_updated": "Only pending leave can be updated.",
     "Duplicate_leave_date": "Leave for the date has already been added. Please select a different date.",
     "No_scheduling_found": "No scheduling found",
+    "Leave_dates_outside_site_schedule": "Leave can only be applied on scheduled dates at your site. Invalid dates: {{dates}}.",
     "Cannot_apply_on_holiday": "Cannot apply leave on a holiday",
     "Cannot_apply_on_unavailable_day": "Leave can't be applied – no availability set for this day",
     "Bulk_leave_status_updated": "Leave requests processed successfully.",
@@ -1129,7 +1150,8 @@
     "Shift_action_warning_multiple": "You have already taken actions on this Guard's shift. Please review the existing actions before taking a new action.",
     "Invalid_rejection_action_type": "Invalid rejection action selected.",
     "Cannot_apply_penalty_salary_released": "Cannot apply penalty because salary is already released for this month.",
-    "Daily_attendance_not_found": "Daily attendance record could not be updated."
+    "Daily_attendance_not_found": "Daily attendance record could not be updated.",
+    "Employee_inactive_or_deleted": "Cannot process request. The employee is currently inactive or deleted."
   },
   "holidaySetting": {
     "Duplicate_in_request": "Duplicate holidays in request.",
@@ -1164,6 +1186,7 @@
     "effectedDate": "Effective Date",
     "effected_date_required": "Effective date is required",
     "effected_date_cannot_be_past": "Effective date cannot be in the past",
+    "effected_date_cannot_be_before_limit": "Effective date cannot be before {{limit}}",
     "guard_details_or_joindate_not_found": "Employee details or joining date not found.",
     "joining_date_in_future": "Joining date is in the future relative to the selected month.",
     "payroll_settings_not_found": "Payroll settings not found for this employee.",
@@ -1363,7 +1386,14 @@
     "in_progress_note_already_exists": "In progress details are already added.",
     "invalid_priority": "Invalid priority selected.",
     "Cannot_revert_from_completed": "Cannot revert task once it is completed",
-    "task_already_approved_rejected": "Task is already approved or rejected."
+    "task_already_approved_rejected": "Task is already approved or rejected.",
+    "task_already_cancelled": "Task is already cancelled.",
+    "cannot_modify_performed_task": "Cannot modify task once execution has started.",
+    "cannot_delete_performed_task": "Cannot delete task once execution has started.",
+    "cannot_change_start_date_after_started": "Cannot change start date because task has already started.",
+    "only_creator_can_update_status": "Only the creator can update the status",
+    "task_status_updated": "Task status updated successfully",
+    "already_inactive": "Task is already inactive"
   },
   "permission": {
     "permissionName_required": "Permission name is required!",
@@ -1565,7 +1595,10 @@
     "complaintEscalationMinutes_min": "Complaint escalation interval must be at least 5 minutes.",
     "complaintEscalationMinutes_max": "Complaint escalation interval must not exceed 10080 minutes (7 Days).",
     "complaintReminderLessThanEscalation": "Complaint Reminder (Minutes) must be less than Complaint Escalation (Minutes).",
-    "autoCheckoutAfterShift_max": "Auto check-out delay must not exceed 480 minutes."
+    "autoCheckoutAfterShift_max": "Auto check-out delay must not exceed 480 minutes.",
+    "task_reminder_interval_min": "Task reminder interval must be at least 30 minutes.",
+    "task_reminder_interval_max": "Task reminder interval must not exceed 1440 minutes (24 hours).",
+    "task_reminder_interval_required": "Task reminder interval is required."
   },
   "rate_limit": {
     "too_many_requests": "Too many OTP requests. Please try again after some time."
@@ -1616,5 +1649,27 @@
     "News_retrieved": "News retrieved successfully.",
     "News_not_found": "News not found.",
     "Invalid_news_id": "Invalid news id."
+  },
+  "penalty": {
+    "guard_id_required": "Employee ID is required.",
+    "guard_id_invalid": "Invalid Employee ID.",
+    "comments_required": "Comments are mandatory.",
+    "comments_min_length": "Comments must be at least 5 characters.",
+    "amount_must_be_positive": "Penalty amount must be greater than or equal to 0.",
+    "inspection_id_invalid": "Invalid Inspection ID.",
+    "invalid_status": "Status must be APPROVED or REJECTED.",
+    "reject_reason_required": "Rejection reason is required.",
+    "not_found": "Penalty request not found.",
+    "already_reviewed": "Once reviewed, the penalty request cannot be reviewed again.",
+    "created": "Penalty request issued successfully.",
+    "reviewed": "Penalty request reviewed successfully.",
+    "list_retrieved": "Penalties list retrieved successfully.",
+    "details_retrieved": "Penalty details retrieved successfully.",
+    "cannot_review_released_salary": "Cannot approve penalty, the salary for the applicable month and year is already released.",
+    "date_invalid": "Invalid penalty date.",
+    "future_date_not_allowed": "Future date is not allowed."
+  },
+  "guard_module": {
+    "no_leave_balances_found": "No leave balances found."
   }
 }

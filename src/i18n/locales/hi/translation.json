@@ -140,6 +140,7 @@
     "invalid_email": "अमान्य ईमेल प्रारूप!",
     "email_invalid": "कृपया एक मान्य ईमेल पता प्रविष्ट करें",
     "email_already_exist": "ईमेल पहले से मौजूद है.",
+    "email_or_mobile_required": "ईमेल या मोबाइल नंबर आवश्यक है।",
     "mobile_invalid": "नंबर देश कोड से मेल नहीं खाता.",
     "mobile_required": "मोबाइल नंबर आवश्यक है.",
     "mobile_min": "मोबाइल नंबर कम से कम 8 अंको का होना चाहिए",
@@ -379,7 +380,12 @@
     "site_limit_gt_zero": "साइट की सीमा 0 से अधिक होनी चाहिए.",
     "show_user_logged_history_required": "उपयोगकर्ता द्वारा लॉग किया गया इतिहास दिखाना आवश्यक है।",
     "coupon_applicable_required": "लागू कूपन आवश्यक है.",
+    "visitorId_required": "विज़िटर आईडी आवश्यक है.",
     "visitorId_invalid": "अमान्य विज़िटर आईडी.",
+    "civil_id_required": "सिविल आईडी आवश्यक है.",
+    "civil_id_image_required": "सिविल आईडी छवि आवश्यक है.",
+    "document_image_required": "दस्तावेज़ की छवि आवश्यक है.",
+    "hasVehicle_required": "कृपया बताएं कि विज़िटर के पास वाहन है या नहीं.",
     "packageId_invalid": "अमान्य पैकेज आईडी.",
     "expiry_date_required": "समाप्ति तिथि आवश्यक है.",
     "packageId_required": "पैकेज आईडी आवश्यक है.",
@@ -580,9 +586,11 @@
     "nationalityId_required": "राष्ट्रीयता आवश्यक है।",
     "civil_id_expiry_invalid": "सिविल आईडी की समाप्ति वैध तिथि होनी चाहिए",
     "civil_id_expiry_required": "सिविल आईडी भरने पर सिविल आईडी की समाप्ति तिथि आवश्यक है।",
+    "civil_id_or_passport_required": "सिविल आईडी या पासपोर्ट नंबर आवश्यक है।",
     "passport_number_required": "पासपोर्ट नंबर आवश्यक है",
     "passport_number_string": "पासपोर्ट नंबर एक स्ट्रिंग होना चाहिए।",
     "passport_expiry_required": "पासपोर्ट समाप्ति तिथि आवश्यक है",
+    "passport_expiry_required_when_id": "पासपोर्ट नंबर भरने पर पासपोर्ट समाप्ति तिथि आवश्यक है।",
     "passport_expiry_invalid": "पासपोर्ट समाप्ति वैध तिथि होनी चाहिए",
     "driving_licence_min": "ड्राइविंग लाइसेंस कम से कम 5 अक्षर का होना चाहिए",
     "driving_licence_max": "ड्राइविंग लाइसेंस अधिकतम 30 अक्षर का हो सकता है",
@@ -621,7 +629,10 @@
     "penaltyAmount_required": "जुर्माना राशि आवश्यक है।",
     "penaltyAmount_must_be_positive": "जुर्माना राशि शून्य से अधिक होनी चाहिए।",
     "penaltyAmount_invalid": "जुर्माना राशि एक मान्य संख्या होनी चाहिए।",
-    "penaltyAmount_max": "जुर्माना राशि 99999.99 से अधिक नहीं हो सकती।"
+    "penaltyAmount_max": "जुर्माना राशि 99999.99 से अधिक नहीं हो सकती।",
+    "location_required": "स्थान आवश्यक है।",
+    "location_min": "स्थान कम से कम 2 अक्षर का होना चाहिए।",
+    "location_max": "स्थान 100 वर्णों से अधिक नहीं हो सकता।"
   },
   "guardType": {
     "GuardType_created": "कर्मचारी प्रकार सफलतापूर्वक बनाया गया.",
@@ -683,6 +694,9 @@
     "GuardId_invalid": "अमान्य कर्मचारी आईडी.",
     "Cannot_deactivate_guard_with_active_schedules": "सक्रिय शेड्यूल वाले कर्मचारी को निष्क्रिय नहीं किया जा सकता. पहले शेड्यूल रद्द करें.",
     "Cannot_delete_guard_with_active_schedules": "सक्रिय शेड्यूल वाले कर्मचारी को हटाया नहीं जा सकता. पहले शेड्यूल रद्द करें.",
+    "Cannot_delete_guard_pending_leave": "जब तक छुट्टी का अनुरोध लंबित है, कर्मचारी को हटाया नहीं जा सकता। पहले उसे स्वीकृत या अस्वीकार करें।",
+    "Cannot_delete_guard_pending_manual_entry": "जब तक मैन्युअल प्रविष्टि अनुरोध लंबित है, कर्मचारी को हटाया नहीं जा सकता। पहले उसे हल करें।",
+    "Cannot_delete_guard_pending_attendance_approval": "जब तक उपस्थिति अनुमोदन लंबित है, कर्मचारी को हटाया नहीं जा सकता। पहले उसे हल करें।",
     "Guard_not_found_or_not_in_company": "नियुक्त कर्मचारी नहीं मिला या वह आपकी कंपनी का नहीं है।",
     "Default_site_not_found": "चयनित साइट नहीं मिली या आपकी कंपनी के लिए सक्रिय नहीं है।",
     "Leave_policy_not_found": "चयनित अवकाश नीति आपकी कंपनी के लिए नहीं मिली।",
@@ -810,7 +824,9 @@
     "Site_deactivated_successfully": "साइट सफलतापूर्वक निष्क्रिय कर दी गई.",
     "Cannot_deactivate_site_with_active_schedules": "सक्रिय शेड्यूल वाली साइट को निष्क्रिय नहीं किया जा सकता. पहले शेड्यूल रद्द करें.",
     "Cannot_delete_site_with_active_schedules": "सक्रिय शेड्यूल वाली साइट को हटाया नहीं जा सकता. पहले शेड्यूल रद्द करें.",
-    "Cannot_deactivate_site_with_active_shifts": "निर्दिष्ट सक्रिय शिफ्टों के साथ साइट को निष्क्रिय नहीं किया जा सकता"
+    "Cannot_deactivate_site_with_active_shifts": "निर्दिष्ट सक्रिय शिफ्टों के साथ साइट को निष्क्रिय नहीं किया जा सकता",
+    "Cannot_delete_site_assigned_to_guard": "साइट को हटाया नहीं जा सकता क्योंकि यह वर्तमान में एक या अधिक गार्डों को आवंटित है।",
+    "Cannot_deactivate_site_assigned_to_guard": "साइट को निष्क्रिय नहीं किया जा सकता क्योंकि यह वर्तमान में एक या अधिक गार्डों को आवंटित है।"
   },
   "package": {
     "Package_title_already_exists": "पैकेज का शीर्षक पहले से मौजूद है.",
@@ -845,7 +861,9 @@
     "visitor_details": "आगंतुक विवरण",
     "schedule_not_found": "आपका शेड्यूल फिलहाल अनुपलब्ध है, इसलिए आप कोई नया विज़िटर नहीं जोड़ सकते।",
     "visitor_data_not_found": "विज़िटर डेटा नहीं मिला.",
-    "visitor_id_invalid": "विज़िटर आईडी अमान्य"
+    "visitor_id_invalid": "विज़िटर आईडी अमान्य",
+    "visitor_scan_recorded": "आगंतुक क्यूआर कोड स्कैन किया गया और ट्रैकिंग इतिहास सफलतापूर्वक अपडेट किया गया।",
+    "visitor_history_fetched": "आगंतुक ट्रैकिंग इतिहास सफलतापूर्वक प्राप्त किया गया।"
   },
   "shifting": {
     "Shift_created": "शिफ्ट सफलतापूर्वक बनाई गई.",
@@ -883,7 +901,8 @@
     "Cannot_schedule_for_today": "उस शिफ्ट को शेड्यूल नहीं किया जा सकता जो पहले ही शुरू हो चुकी है।",
     "Cannot_delete_same_day_checkin_checkout": "यदि कर्मचारी ने पहले ही चेक इन कर लिया है तो आज की शेड्यूलिंग को हटाया नहीं जा सकता।",
     "Cannot_deactive_same_day_checkin_checkout": "यदि कर्मचारी ने पहले ही चेक इन कर लिया है तो आज की शेड्यूलिंग को निष्क्रिय नहीं किया जा सकता।",
-    "Cannot_update_running_scheduling": "आप केवल निर्देश और आज की तारीख बदल सकते हैं क्योंकि यह शेड्यूल पहले से ही प्रगति पर है (कर्मचारी ने चेक इन कर लिया है)।"
+    "Cannot_update_running_scheduling": "आप केवल निर्देश और आज की तारीख बदल सकते हैं क्योंकि यह शेड्यूल पहले से ही प्रगति पर है (कर्मचारी ने चेक इन कर लिया है)।",
+    "Cannot_reactivate_cancelled_scheduling": "रद्द होने के बाद शेड्यूल को पुनः सक्रिय नहीं किया जा सकता।"
   },
   "leavePolicy": {
     "Leave_policy_created": "अवकाश नीति सफलतापूर्वक जोड़ दी गई है.",
@@ -921,7 +940,7 @@
     "carry_forward_days": "आगे ले जाएं (दिन)",
     "carry_forward_numeric": "आगे ले जाएं (दिन) में केवल संख्याएँ होनी चाहिए",
     "carry_forward_min": "आगे ले जाएं (दिन) कम से कम 0 होना चाहिए",
-    "carry_forward_max": "आगे ले जाएं (दिन) अधिकतम 100 होना चाहिए",
+    "carry_forward_max": "आगे ले जाएं (दिन) अधिकतम 365 होना चाहिए",
     "carry_forward_exceeds_days_per_year": "आगे ले जाने वाले दिन प्रति वर्ष दिनों की संख्या से अधिक नहीं हो सकते",
     "medical_doc_required": "दस्तावेज़ आवश्यक",
     "advance_notice_required": "पूर्व सूचना आवश्यक है",
@@ -936,7 +955,7 @@
     "leave_type_updated": "अवकाश प्रकार सफलतापूर्वक अपडेट हुआ",
     "policy_name_required": "नीति का नाम आवश्यक है",
     "policy_name_min": "कम से कम 2 अक्षर आवश्यक हैं",
-    "name_alpha_only": "केवल वर्णमाला वर्ण की अनुमति है",
+    "name_alpha_only": "केवल अक्षर और अंक की अनुमति है",
     "name_max_length": "अधिकतम 50 अक्षर की अनुमति है",
     "leave_year_type_required": "अवकाश वर्ष प्रकार आवश्यक है",
     "financial_year_start_required": "वित्तीय वर्ष के लिए प्रारंभ तिथि आवश्यक है",
@@ -946,7 +965,7 @@
     "paid_type_required": "वेतन सहित या बिना वेतन चुनें",
     "days_per_year_min": "कम से कम 0.5 होना चाहिए",
     "number_of_days_per_year_min": "कम से कम 1 होना चाहिए",
-    "number_of_days_per_year_max": "प्रति वर्ष दिनों की संख्या अधिकतम 100 होनी चाहिए",
+    "number_of_days_per_year_max": "प्रति वर्ष दिनों की संख्या अधिकतम 365 होनी चाहिए",
     "leave_days_min": "कम से कम 0.5 होना चाहिए",
     "leave_days_one_decimal": "अवकाश दिन में अधिकतम एक दशमलव स्थान हो सकता है",
     "apply_before_days_min": "पहले आवेदन कम से कम 1 दिन होना चाहिए",
@@ -1015,6 +1034,7 @@
     "Cannot_cancel_leave_outside_window": "पिछले महीने से पहले की तिथियों के लिए अवकाश रद्द नहीं किया जा सकता।",
     "Cannot_edit_after_start_date": "अवकाश प्रारंभ तिथि के बाद संपादित नहीं किया जा सकता।",
     "Cannot_edit_leave": "इस अवकाश अनुरोध को संपादित नहीं किया जा सकता।",
+    "Cannot_edit_leave_both_must_pending": "अवकाश केवल तभी संपादित किया जा सकता है जब साइट और कंपनी दोनों की स्वीकृति लंबित हो।",
     "Leave_request_data_unchanged": "इस अवकाश अनुरोध में कोई बदलाव नहीं किया गया।",
     "Only_guard_can_edit_leave": "केवल गार्ड अवकाश अनुरोध संपादित कर सकते हैं।",
     "Leave_already_cancelled": "छुट्टी पहले ही सफलतापूर्वक रद्द कर दी गई है.",
@@ -1023,6 +1043,7 @@
     "Only_pending_can_be_updated": "केवल लंबित अवकाश को ही अद्यतन किया जा सकता है।",
     "Duplicate_leave_date": "तिथि के लिए अवकाश पहले ही जोड़ा जा चुका है। कृपया कोई भिन्न तिथि चुनें.",
     "No_scheduling_found": "कोई शेड्यूल नहीं मिला",
+    "Leave_dates_outside_site_schedule": "छुट्टी केवल आपकी साइट पर शेड्यूल की गई तारीखों पर ही लागू की जा सकती है। अमान्य तिथियाँ: {{dates}}.",
     "Cannot_apply_on_holiday": "छुट्टी के दिन छुट्टी के लिए आवेदन नहीं कर सकते",
     "Cannot_apply_on_unavailable_day": "छुट्टी के लिए आवेदन नहीं किया जा सकता - इस दिन के लिए कोई उपलब्धता निर्धारित नहीं है",
     "Bulk_leave_status_updated": "अवकाश अनुरोध सफलतापूर्वक संसाधित हो गए.",
@@ -1128,7 +1149,8 @@
     "Shift_action_warning_multiple": "आपने इस गार्ड की शिफ्ट पर पहले से कार्रवाइयाँ की हैं। नई कार्रवाई करने से पहले मौजूदा कार्रवाइयों की समीक्षा करें।",
     "Invalid_rejection_action_type": "अमान्य अस्वीकृति कार्रवाई चुनी गई।",
     "Cannot_apply_penalty_salary_released": "जुर्माना लागू नहीं किया जा सकता क्योंकि इस महीने की वेतन पहले ही जारी हो चुकी है।",
-    "Daily_attendance_not_found": "दैनिक उपस्थिति रिकॉर्ड अपडेट नहीं किया जा सका।"
+    "Daily_attendance_not_found": "दैनिक उपस्थिति रिकॉर्ड अपडेट नहीं किया जा सका।",
+    "Employee_inactive_or_deleted": "अनुरोध संसाधित नहीं किया जा सकता. कर्मचारी वर्तमान में निष्क्रिय या हटा दिया गया है।"
   },
   "holidaySetting": {
     "Duplicate_in_request": "अनुरोध में डुप्लिकेट छुट्टियाँ.",
@@ -1163,6 +1185,7 @@
     "effectedDate": "प्रभावी तिथि",
     "effected_date_required": "प्रभावी तिथि आवश्यक है",
     "effected_date_cannot_be_past": "प्रभावी तिथि अतीत की नहीं हो सकती",
+    "effected_date_cannot_be_before_limit": "प्रभावी तिथि {{limit}} से पहले नहीं हो सकती",
     "guard_details_or_joindate_not_found": "कर्मचारी विवरण या शामिल होने की तिथि नहीं मिली।",
     "joining_date_in_future": "शामिल होने की तिथि चयनित महीने के संबंध में भविष्य में है।",
     "payroll_settings_not_found": "इस कर्मचारी के लिए पेरोल सेटिंग्स नहीं मिलीं।",
@@ -1362,7 +1385,14 @@
     "in_progress_note_already_exists": "प्रगति का विवरण पहले ही जोड़ा जा चुका है।",
     "invalid_priority": "अमान्य प्राथमिकता चुनी गई।",
     "Cannot_revert_from_completed": "कार्य पूरा होने के बाद उसे वापस नहीं किया जा सकता",
-    "task_already_approved_rejected": "कार्य पहले ही स्वीकृत या अस्वीकृत हो चुका है।"
+    "task_already_approved_rejected": "कार्य पहले ही स्वीकृत या अस्वीकृत हो चुका है।",
+    "task_already_cancelled": "कार्य पहले ही रद्द कर दिया गया है।",
+    "cannot_modify_performed_task": "कार्य शुरू होने के बाद इसे संशोधित नहीं किया जा सकता।",
+    "cannot_delete_performed_task": "कार्य शुरू होने के बाद इसे हटाया नहीं जा सकता।",
+    "cannot_change_start_date_after_started": "आरंभ तिथि नहीं बदली जा सकती क्योंकि कार्य पहले ही शुरू हो चुका है।",
+    "only_creator_can_update_status": "केवल निर्माता ही स्थिति अपडेट कर सकता है",
+    "task_status_updated": "कार्य की स्थिति सफलतापूर्वक अपडेट की गई",
+    "already_inactive": "कार्य पहले से ही निष्क्रिय है"
   },
   "permission": {
     "permissionName_required": "अनुमति नाम आवश्यक है!",
@@ -1563,7 +1593,10 @@
     "complaintEscalationMinutes_min": "शिकायत वृद्धि अंतराल कम से कम 5 मिनट का होना चाहिए।",
     "complaintEscalationMinutes_max": "शिकायत वृद्धि अंतराल 10080 मिनट (7 दिन) से अधिक नहीं होना चाहिए।",
     "complaintReminderLessThanEscalation": "शिकायत अनुस्मारक अंतराल, शिकायत वृद्धि अंतराल से कम होना चाहिए।",
-    "autoCheckoutAfterShift_max": "स्वचालित चेक-आउट विलंब 480 मिनट से अधिक नहीं होना चाहिए।"
+    "autoCheckoutAfterShift_max": "स्वचालित चेक-आउट विलंब 480 मिनट से अधिक नहीं होना चाहिए।",
+    "task_reminder_interval_min": "कार्य अनुस्मारक अंतराल कम से कम 30 मिनट होना चाहिए।",
+    "task_reminder_interval_max": "कार्य अनुस्मारक अंतराल 1440 मिनट (24 घंटे) से अधिक नहीं होना चाहिए।",
+    "task_reminder_interval_required": "कार्य अनुस्मारक अंतराल आवश्यक है।"
   },
   "rate_limit": {
     "too_many_requests": "बहुत अधिक OTP अनुरोध. कृपया कुछ समय बाद पुनः प्रयास करें."
@@ -1614,5 +1647,24 @@
     "News_retrieved": "समाचार सफलतापूर्वक प्राप्त हुआ।",
     "News_not_found": "समाचार नहीं मिला।",
     "Invalid_news_id": "अमान्य समाचार आईडी।"
+  },
+  "penalty": {
+    "guard_id_required": "कर्मचारी आईडी आवश्यक है।",
+    "guard_id_invalid": "अमान्य कर्मचारी आईडी।",
+    "comments_required": "टिप्पणियाँ अनिवार्य हैं।",
+    "comments_min_length": "टिप्पणियाँ कम से कम 5 अक्षरों की होनी चाहिए।",
+    "amount_must_be_positive": "जुर्माना राशि 0 या उससे अधिक होनी चाहिए।",
+    "inspection_id_invalid": "अमान्य निरीक्षण आईडी।",
+    "invalid_status": "स्थिति APPROVED या REJECTED होनी चाहिए।",
+    "reject_reason_required": "अस्वीकृति का कारण आवश्यक है।",
+    "not_found": "जुर्माना अनुरोध नहीं मिला।",
+    "already_reviewed": "एक बार समीक्षा किए जाने के बाद, जुर्माना अनुरोध की फिर से समीक्षा नहीं की जा सकती।",
+    "created": "जुर्माना अनुरोध सफलतापूर्वक जारी किया गया।",
+    "reviewed": "जुर्माना अनुरोध की सफलतापूर्वक समीक्षा की गई।",
+    "list_retrieved": "जुर्माना सूची सफलतापूर्वक प्राप्त की गई।",
+    "details_retrieved": "जुर्माना विवरण सफलतापूर्वक प्राप्त किया गया।",
+    "cannot_review_released_salary": "जुर्माना स्वीकृत नहीं किया जा सकता, संबंधित महीने और वर्ष का वेतन पहले ही जारी किया जा चुका है।",
+    "date_invalid": "अमान्य जुर्माना तिथि।",
+    "future_date_not_allowed": "भविष्य की तिथि की अनुमति नहीं है।"
   }
 }

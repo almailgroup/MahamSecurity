@@ -84,12 +84,13 @@ const companyLeaveTypeSchema = new Schema<CompanyLeaveTypeDoc>(
             type: Number,
             required: true,
             min: 1,
-            max: 100,
+            max: 365,
         },
         carryForwardDays: {
             type: Number,
             default: 0,
             min: 0,
+            max: 365,
         },
         medicalDocumentRequired: {
             type: Boolean,

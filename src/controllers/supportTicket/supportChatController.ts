@@ -309,6 +309,8 @@ async function listOfTicket(req: Request, res: Response) {
                                 name: 1,
                                 profileImage: 1,
                                 userType: 1,
+                                isActive: 1,
+                                isDeleted: 1,
                             },
                         },
                     ],
@@ -321,7 +323,10 @@ async function listOfTicket(req: Request, res: Response) {
                 },
             },
             {
-                $match: searchQuery,
+                $match: {
+                    ...searchQuery,
+                    "userData.isDeleted": { $ne: 1 },
+                },
             },
             ...buildSupportTicketAssignmentLookupStages(),
             {
@@ -431,6 +436,8 @@ async function getTicketData(req: Request, res: Response) {
                                 name: 1,
                                 profileImage: 1,
                                 userType: 1,
+                                isActive: 1,
+                                isDeleted: 1,
                             },
                         },
                     ],
