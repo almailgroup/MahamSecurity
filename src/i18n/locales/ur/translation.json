@@ -1576,8 +1576,6 @@
     "days_max": "دن 27 سے زیادہ نہیں ہو سکتا",
     "time_min": "وقت کم از کم 5 منٹ ہونا چاہیے۔",
     "time_max": "وقت 120 منٹ سے زیادہ نہیں ہونا چاہیے۔",
-    "selfieReminderInterval_min": "وقفہ کم از کم 30 منٹ ہونا چاہیے۔",
-    "selfieReminderInterval_max": "وقفہ 720 منٹ سے زیادہ نہیں ہونا چاہیے۔",
     "profileUpdateThreshold_min": "پروفائل اپ ڈیٹ کی حد کم از کم 30 منٹ ہونی چاہیے۔",
     "profileUpdateThreshold_max": "پروفائل اپ ڈیٹ کی حد 10080 منٹ (7 دن) سے زیادہ نہیں ہونی چاہیے۔",
     "supportTicketReminderInterval_min": "سپورٹ ٹکٹ کی یاد دہانی کا وقفہ کم از کم 5 منٹ ہونا چاہیے۔",

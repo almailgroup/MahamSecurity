@@ -527,58 +527,25 @@ export const checkGuardActiveSchedules = async (guardId: string) => {
   return existingSchedule;
 };
 
-export const getCompanySelfieReminderInterval = async (
-  companyId: string | Types.ObjectId
-): Promise<number | undefined> => {
-  const setting = await CompnaySetting.findOne({
-    companyId: new Types.ObjectId(companyId),
-    isDeleted: 0,
-  })
-    .select("selfieReminderInterval")
-    .lean();
-
-  const interval = setting?.selfieReminderInterval;
-  return interval !== undefined && interval !== null ? Number(interval) : undefined;
-};
-
-/**
- * Combined function to get company settings including attendance timezone and selfie reminder interval
- * Reduces database calls from 2 to 1 when both values are needed
- */
 export const getCompanySettingsCombo = async (
   companyId: string | Types.ObjectId
 ): Promise<{
   attendanceTimezone: string;
-  selfieReminderInterval?: number;
 }> => {
-  // Get company data and settings in parallel
-  const [companyDoc, settingDoc] = await Promise.all([
-    Company.findOne({
-      company: new Types.ObjectId(String(companyId)),
-      isDeleted: 0,
-    })
-      .select("attendanceTimezone")
-      .lean(),
-    CompnaySetting.findOne({
-      companyId: new Types.ObjectId(companyId),
-      isDeleted: 0,
-    })
-      .select("selfieReminderInterval")
-      .lean()
-  ]);
+  const companyDoc = await Company.findOne({
+    company: new Types.ObjectId(String(companyId)),
+    isDeleted: 0,
+  })
+    .select("attendanceTimezone")
+    .lean();
 
   // Process attendance timezone
   const rawTz = companyDoc?.attendanceTimezone;
   const attendanceTimezone = rawTz && String(rawTz).trim() ? String(rawTz).trim() : "UTC";
   const validTimezone = moment.tz.zone(attendanceTimezone) ? attendanceTimezone : "UTC";
 
-  // Process selfie reminder interval
-  const interval = settingDoc?.selfieReminderInterval;
-  const selfieReminderInterval = interval !== undefined && interval !== null ? Number(interval) : undefined;
-
   return {
     attendanceTimezone: validTimezone,
-    selfieReminderInterval
   };
 };
 

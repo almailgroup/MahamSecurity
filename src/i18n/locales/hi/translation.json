@@ -1576,8 +1576,6 @@
     "days_max": "दिन 27 से अधिक नहीं हो सकता",
     "time_min": "समय कम से कम 5 मिनट होना चाहिए।",
     "time_max": "समय 120 मिनट से अधिक नहीं होना चाहिए।",
-    "selfieReminderInterval_min": "अंतराल कम से कम 30 मिनट होना चाहिए।",
-    "selfieReminderInterval_max": "अंतराल 720 मिनट से अधिक नहीं होना चाहिए।",
     "profileUpdateThreshold_min": "प्रोफ़ाइल अपडेट सीमा कम से कम 30 मिनट होनी चाहिए।",
     "profileUpdateThreshold_max": "प्रोफ़ाइल अपडेट सीमा 10080 मिनट (7 दिन) से अधिक नहीं होनी चाहिए।",
     "supportTicketReminderInterval_min": "सहायता टिकट अनुस्मारक अंतराल कम से कम 5 मिनट होना चाहिए।",

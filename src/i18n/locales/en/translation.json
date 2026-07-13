@@ -1576,8 +1576,6 @@
     "days_max": "Day cannot exceed 27",
     "time_min": "Time must be at least 5 minutes.",
     "time_max": "Time must not exceed 120 minutes.",
-    "selfieReminderInterval_min": "Interval must be at least 30 minutes.",
-    "selfieReminderInterval_max": "Interval must not exceed 720 minutes.",
     "profileUpdateThreshold_min": "Profile update threshold must be at least 30 minutes.",
     "profileUpdateThreshold_max": "Profile update threshold must not exceed 10080 minutes(7 Days).",
     "supportTicketReminderInterval_min": "Support ticket reminder interval must be at least 5 minutes.",

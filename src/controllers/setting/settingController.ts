@@ -12,7 +12,7 @@ import redisClient from "../../utils/helper/redisHelper";
 export const createAndUpdateSetting = async (req: Request, res: Response) => {
     try {
         const companyId: any = await getCompanyId(req);
-        const { type, days, selfieReminderInterval, applyTo, lateCheckInTime, earlyCheckOutTime, profileUpdateThreshold, supportTicketReminderInterval, supportTicketEscalationInterval, complaintReminderMinutes, complaintEscalationMinutes, leavePendingReminderIntervalMinutes, autoCheckoutAfterShiftMinutes, earlyCheckInTime, guardOneTimeTaskReminderMinutes, guardDailyTaskReminderMinutes, guardWeeklyTaskReminderMinutes, siteOneTimeTaskReminderMinutes, siteDailyTaskReminderMinutes, siteWeeklyTaskReminderMinutes } = req.body;
+        const { type, days, applyTo, lateCheckInTime, earlyCheckOutTime, profileUpdateThreshold, supportTicketReminderInterval, supportTicketEscalationInterval, complaintReminderMinutes, complaintEscalationMinutes, leavePendingReminderIntervalMinutes, autoCheckoutAfterShiftMinutes, earlyCheckInTime, guardOneTimeTaskReminderMinutes, guardDailyTaskReminderMinutes, guardWeeklyTaskReminderMinutes, siteOneTimeTaskReminderMinutes, siteDailyTaskReminderMinutes, siteWeeklyTaskReminderMinutes } = req.body;
 
         const result = await CompnaySetting.updateOne(
             { companyId, type, isDeleted: 0 },
@@ -21,7 +21,6 @@ export const createAndUpdateSetting = async (req: Request, res: Response) => {
                     companyId,
                     type,
                     days,
-                    selfieReminderInterval,
                     lateCheckInTime,
                     earlyCheckInTime,
                     earlyCheckOutTime,
@@ -44,16 +43,6 @@ export const createAndUpdateSetting = async (req: Request, res: Response) => {
             },
             { upsert: true }
         );
-
-        // Update employee records if applyTo is 'ALL'
-        if (applyTo === ApplyToOption.ALL && selfieReminderInterval !== undefined) {
-            const users = await User.find({ companyId: new mongoose.Types.ObjectId(companyId), isDeleted: 0, userType: UserType.GUARD }).select('_id');
-            const userIds = users.map((u) => u._id);
-            await Guard.updateMany(
-                { user: { $in: userIds } },
-                { $set: { selfieReminderInterval } }
-            );
-        }
 
         const message =
             result.upsertedCount > 0 ? "setting.created_successfully" : "setting.updated_successfully";
@@ -101,7 +90,6 @@ export const getSetting = async (req: Request, res: Response) => {
                 $project: {
                     type: 1,
                     days: 1,
-                    selfieReminderInterval: 1,
                     lateCheckInTime: 1,
                     earlyCheckInTime: 1,
                     earlyCheckOutTime: 1,
