@@ -236,7 +236,7 @@
     "description_required": "विवरण आवश्यक है",
     "description_min": "विवरण कम से कम 15 अक्षरों का होना चाहिए",
     "description_max": "विवरण अधिकतम 1000 अक्षरों का होना चाहिए",
-    "source_type_required": "स्रोत आवश्यक है",
+    "source_type_required": "दृश्यमान आवश्यक है",
     "role_required": "कंपनी के लिए रोल आवश्यक है"
   },
   "guard_module": {

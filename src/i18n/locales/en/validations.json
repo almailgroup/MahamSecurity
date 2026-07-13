@@ -236,7 +236,7 @@
     "description_required": "Description is required",
     "description_min": "Description must be at least 15 characters",
     "description_max": "Description must be at most 1000 characters long",
-    "source_type_required": "Source is required",
+    "source_type_required": "Visible To is required",
     "role_required": "Role is required for Company"
   },
   "guard_module": {

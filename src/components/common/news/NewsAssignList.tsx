@@ -8,7 +8,7 @@
  */
 
 import { Button } from "@/components/ui/button";
-import { Edit, Trash2, EyeIcon, FileText, Calendar, Newspaper, Users } from "lucide-react";
+import { Edit, Trash2, EyeIcon, FileText, Calendar, Newspaper } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "react-query";
 import { getNewsList, deleteNewsApi } from "@/actions/newsAction";
@@ -62,13 +62,6 @@ const NewsCard = ({
     canEdit: boolean; canDelete: boolean;
 }) => {
     const createdAt = news.createdAt || news.date || news.updatedAt || "";
-    const roleLabel = () => {
-        if (news.isAll == 1) return t("news.all") || "All";
-        if (news.roleCodes?.length) return news.roleCodes.join(", ");
-        if (news.roleCode) return news.roleCode;
-        return null;
-    };
-    const role = roleLabel();
 
     return (
         <div className="bg-card border border-border rounded-xl p-4 space-y-3 hover:shadow-md transition-shadow">
@@ -85,13 +78,6 @@ const NewsCard = ({
             <p className="text-sm text-muted-foreground leading-6 break-words whitespace-pre-wrap line-clamp-4">
                 {getDisplayText(news.description, "-", lng)}
             </p>
-            {role && (
-                <div className="flex items-center gap-1.5 text-xs text-muted-foreground flex-wrap">
-                    <Users className="w-3.5 h-3.5 shrink-0" />
-                    <span className="font-medium text-foreground">{t("news.role")}:</span>
-                    <span className="break-all">{role}</span>
-                </div>
-            )}
             {news.documents && news.documents.length > 0 && (
                 <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <FileText className="w-3.5 h-3.5 shrink-0" />

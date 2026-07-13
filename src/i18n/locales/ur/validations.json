@@ -236,7 +236,7 @@
     "description_required": "تفصیل درکار ہے",
     "description_min": "تفصیل کم از کم 15 حروف کی ہونی چاہیے",
     "description_max": "تفصیل زیادہ سے زیادہ 1000 حروف کی ہونی چاہیے",
-    "source_type_required": "ذریعہ درکار ہے",
+    "source_type_required": "نظر آنے والا ضروری ہے",
     "role_required": "کمپنی کے لیے رول ضروری ہے"
   },
   "guard_module": {

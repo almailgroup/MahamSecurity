@@ -407,16 +407,16 @@ const NewsModal: FC<Props> = ({ open, close, editData, t }) => {
 
     return (
         <Dialog open={open} onOpenChange={(value) => { if (!value) handleClose(); }}>
-            <DialogContent className="sm:max-w-[500px]">
-                <DialogHeader>
+            <DialogContent className="sm:max-w-[500px] max-h-[100dvh] sm:max-h-[90vh] flex flex-col overflow-hidden p-0">
+                <DialogHeader className="px-6 pt-5 pb-4 border-b border-border flex-shrink-0">
                     <DialogTitle>
                         {editData ? t("news.edit_news") : t("news.add_news")}
                     </DialogTitle>
                 </DialogHeader>
-                <div className="dialog-body">
+                <div className="flex-1 overflow-hidden flex flex-col min-h-0">
                     <FormikProvider value={formik}>
-                        <form onSubmit={handleSubmit} className="flex flex-col">
-                            <div className="px-6 pt-5 pb-4 space-y-4">
+                        <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden min-h-0">
+                            <div className="px-6 pt-5 pb-4 space-y-4 overflow-y-auto flex-1 custom-scrollbar">
                                 {/* Source */}
                                 <div>
                                     <label className="block text-sm font-medium mb-2">
@@ -425,8 +425,9 @@ const NewsModal: FC<Props> = ({ open, close, editData, t }) => {
                                     <Select
                                         value={values.targetType}
                                         onValueChange={(val) => {
-                                            setFieldValue("targetType", val);
-                                            setFieldValue("roleId", "");
+                                            setFieldValue("targetType", val, false);
+                                            setFieldValue("roleId", "", false);
+                                            formik.setErrors({});
                                         }}
                                     >
                                         <SelectTrigger>
@@ -462,12 +463,13 @@ const NewsModal: FC<Props> = ({ open, close, editData, t }) => {
                                             value={values.roleIds}
                                             onChange={(val) => {
                                                 if (val.includes("all") && !values.roleIds.includes("all")) {
-                                                    setFieldValue("roleIds", ["all"]);
+                                                    setFieldValue("roleIds", ["all"], false);
                                                 } else if (val.includes("all") && val.length > 1) {
-                                                    setFieldValue("roleIds", val.filter((v: string) => v !== "all"));
+                                                    setFieldValue("roleIds", val.filter((v: string) => v !== "all"), false);
                                                 } else {
-                                                    setFieldValue("roleIds", val);
+                                                    setFieldValue("roleIds", val, false);
                                                 }
+                                                formik.setErrors({});
                                             }}
                                             placeholder={t("news.select_roles")}
                                         />
@@ -495,7 +497,10 @@ const NewsModal: FC<Props> = ({ open, close, editData, t }) => {
                                                 maxLength={100}
                                                 placeholder={`${t("news.enter_title")} (${fullLabel})`}
                                                 value={values.title[key] ?? ""}
-                                                onChange={(e) => setFieldValue(`title.${key}`, e.target.value)}
+                                                onChange={(e) => {
+                                                    setFieldValue(`title.${key}`, e.target.value, false);
+                                                    formik.setFieldError(`title.${key}`, undefined);
+                                                }}
                                                 dir={key === "ar" || key === "ur" ? "rtl" : "ltr"}
                                             />
                                             {(formik.errors.title as any)?.[key] && (
@@ -525,7 +530,10 @@ const NewsModal: FC<Props> = ({ open, close, editData, t }) => {
                                             <ReactQuill
                                                 theme="snow"
                                                 value={values.description[key] ?? ""}
-                                                onChange={(val) => setFieldValue(`description.${key}`, val)}
+                                                onChange={(val) => {
+                                                    setFieldValue(`description.${key}`, val, false);
+                                                    formik.setFieldError(`description.${key}`, undefined);
+                                                }}
                                                 placeholder={`${t("news.enter_description")} (${fullLabel})`}
                                                 className={`[&_.ql-editor]:min-h-[120px] ${key === "ar" || key === "ur" ? "[&_.ql-editor]:text-right" : ""}`}
                                             />

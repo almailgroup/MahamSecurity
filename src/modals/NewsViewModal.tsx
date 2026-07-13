@@ -124,7 +124,7 @@ export const NewsViewModal = ({
 
                         {/* Date Created */}
                         <DetailField
-                            label={t("news.date_created") || "Date Created"}
+                            label={t("common.created_at") || "Date Created"}
                             value={
                                 createdAt
                                     ? formatDateInTimezone(createdAt, companyTimezone, "DD MMM YYYY, hh:mm A")

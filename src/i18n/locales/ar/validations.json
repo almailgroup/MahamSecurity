@@ -236,7 +236,7 @@
     "description_required": "الوصف مطلوب",
     "description_min": "الوصف لازم يكون على الأقل 15 حرف",
     "description_max": "يجب ألا يتجاوز الوصف 1000 حرف",
-    "source_type_required": "المصدر مطلوب",
+    "source_type_required": "مرئي لـ مطلوب",
     "role_required": "الدور مطلوب للشركة"
   },
   "guard_module": {

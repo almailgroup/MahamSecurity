@@ -728,12 +728,12 @@
     "target_type": "Target Type",
     "select_target_type": "Select target type",
     "target_company": "Company",
-    "target_guard": "Guard",
+    "target_guard": "Employee",
     "target_site": "Site",
     "delete_success": "News deleted successfully",
     "delete_confirm_title": "Are you sure?",
     "delete_confirm_text": "Do you want to delete this news?",
-    "source": "Source",
+    "source": "Visible To",
     "news_details": "News Details",
     "date_created": "Date Created",
     "create_news": "Create News",
@@ -742,7 +742,7 @@
     "assign_news_list": "Assign News List",
     "all": "All",
     "all_languages_required": "All languages required",
-    "select_source": "Select Source",
+    "select_source": "Select Visible To",
     "select_roles": "Select Role(s)"
   },
   "leavePolicy": {
