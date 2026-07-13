@@ -443,16 +443,6 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                                             }
                                                             truncate
                                                         />
-                                                        <FormField
-                                                            icon={Calendar}
-                                                            label={t("common_setting.notification_interval")}
-                                                            value={
-                                                                guardData?.guard?.selfieReminderInterval !== undefined && 
-                                                                guardData?.guard?.selfieReminderInterval !== null
-                                                                    ? `${guardData.guard.selfieReminderInterval} minutes`
-                                                                    : undefined
-                                                            }
-                                                        />
                                                     </div>
                                                 </div>
                                             </div>

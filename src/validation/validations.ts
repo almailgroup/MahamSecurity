@@ -701,20 +701,6 @@ export const addGuardValidationSchema = (t: any) =>
          preprocessEmptyValue,
          z.string({ required_error: t("guard_module.leave_policy_required") })
       ),
-      selfieReminderInterval: z.preprocess(
-         (val) => {
-            if (val === "" || val === undefined || val === null) return undefined;
-            const num = Number(val);
-            return Number.isNaN(num) ? val : num;
-         },
-         z
-            .number({
-               invalid_type_error: t("common_setting.notificationInterval_required"),
-            })
-            .min(30, { message: t("common_setting.notificationInterval_min") })
-            .max(720, { message: t("common_setting.notificationInterval_max_720") })
-            .optional()
-      ),
 
       // coordinates: z
       //   .array(z.number())
@@ -1153,20 +1139,6 @@ export const updateGuardValidationSchema = (t: any) =>
       leavePolicyId: z.preprocess(
          preprocessEmptyValue,
          z.string({ required_error: t("guard_module.leave_policy_required") })
-      ),
-      selfieReminderInterval: z.preprocess(
-         (val) => {
-            if (val === "" || val === undefined || val === null) return undefined;
-            const num = Number(val);
-            return Number.isNaN(num) ? val : num;
-         },
-         z
-            .number({
-               invalid_type_error: t("common_setting.notificationInterval_required"),
-            })
-            .min(30, { message: t("common_setting.notificationInterval_min") })
-            .max(720, { message: t("common_setting.notificationInterval_max_720") })
-            .optional()
       ),
 
       // coordinates: z
@@ -2956,12 +2928,6 @@ export const adminSettingValidationSchema = (t: any) =>
          })
          .min(0, { message: t("common_setting.days_min") })
          .max(27, { message: t("common_setting.days_max") }),
-      selfieReminderInterval: z
-         .number({
-            invalid_type_error: t("common_setting.notificationInterval_required"),
-         })
-         .min(30, { message: t("common_setting.notificationInterval_min") })
-         .max(720, { message: t("common_setting.notificationInterval_max") }),
       lateCheckInTime: z
          .number({
             invalid_type_error: t("common_setting.lateCheckInTime_required"),
