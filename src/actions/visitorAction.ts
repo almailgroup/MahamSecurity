@@ -13,6 +13,13 @@ interface Guard {
   name: string;
 }
 
+export interface VisitorDocument {
+  fileId?: string;
+  fileUrl?: string;
+  fileType?: string;
+  fileSize?: number;
+}
+
 export interface Vehicle {
   vehicleNo: string;
   vehicleImage?: {
@@ -39,11 +46,10 @@ export interface visitor {
   visitorPassId?: string;
   civilId?: string;
   passportNumber?: string;
-  documentImage?: {
-    fileUrl: string;
-    fileType: string;
-    fileSize: number;
-  };
+  civilIdImages?: VisitorDocument[];
+  passportImages?: VisitorDocument[];
+  civilIdImagesData?: VisitorDocument[];
+  passportImagesData?: VisitorDocument[];
   hasVehicle?: boolean;
   vehicles?: Vehicle[];
 }
