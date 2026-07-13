@@ -1,4 +1,4 @@
-import { Types } from "mongoose";
+import mongoose, { Types } from "mongoose";
 import { StatusCodes } from "http-status-codes";
 import { Visitor, VisitorVehicle } from "../../models/visitorModel";
 import { VisitorDocumentInput } from "../interface/visitor";
