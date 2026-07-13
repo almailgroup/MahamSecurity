@@ -8,10 +8,22 @@ export const createZodValidator = (schema: ZodSchema) => {
          return {};
       } catch (error: any) {
          return error.errors.reduce((acc: any, curr: any) => {
-            const field = curr.path[0];
-            if (!acc[field]) {
-               acc[field] = curr.message;
+            const path = Array.isArray(curr.path) ? curr.path : [];
+            if (path.length === 0) {
+               acc._form = curr.message;
+               return acc;
             }
+
+            let cursor = acc;
+            path.slice(0, -1).forEach((segment: string | number) => {
+               const nextValue = cursor[segment];
+               if (!nextValue || typeof nextValue !== "object" || Array.isArray(nextValue)) {
+                  cursor[segment] = {};
+               }
+               cursor = cursor[segment];
+            });
+
+            cursor[path[path.length - 1]] = curr.message;
             return acc;
          }, {});
       }

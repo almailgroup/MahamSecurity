@@ -11,17 +11,18 @@ export interface DataResponse {
     status: 1 | 2;
 }
 
+// ── GET NEWS LIST ──────────────────────────────────────────────────────────────
 interface NewsListPayload {
     page?: number;
     limit?: number;
     search?: string;
+    type?: string;
 }
 
 export async function getNewsList(params: NewsListPayload) {
     try {
         const response = await createAxiosPrivate().get(ADMIN_API_URL.newsList, { params });
-        const responseDataObject: DataResponse = response.data;
-        return responseDataObject;
+        return response.data as DataResponse;
     } catch (error: any) {
         return JSON.parse(
             JSON.stringify({
@@ -33,36 +34,39 @@ export async function getNewsList(params: NewsListPayload) {
     }
 }
 
-interface NewsAddPayload {
-    title: string;
-    description: string;
+// ── ADD OR UPDATE NEWS ─────────────────────────────────────────────────────────
+export interface MultiLangField {
+    en: string;
+    hi?: string;
+    ar?: string;
+    ur?: string;
 }
 
-export async function addNewsApi(payload: NewsAddPayload) {
+export interface NewsAddUpdatePayload {
+    _id?: string;           // present on update
+    title: MultiLangField;
+    description: MultiLangField;
+    targetType?: string | number;
+    siteId?: string;
+    guardId?: string;
+    roleId?: string;
+    roleCode?: string;
+    roleCodes?: string[];
+    isAll?: number;
+    documents?: {
+        _id?: string;
+        name: string;
+        size?: number;
+        type?: string;
+        fileUrl?: string;
+        url?: string;
+    }[];
+}
+
+export async function addOrUpdateNewsApi(payload: NewsAddUpdatePayload) {
     try {
-        const response = await createAxiosPrivate().post(ADMIN_API_URL.addNews, payload);
-        const responseDataObject: DataResponse = response.data;
-        return responseDataObject;
-    } catch (error: any) {
-        return {
-            error: error.response?.data,
-            status: 2,
-            errorCode: error.response?.status,
-        };
-    }
-}
-
-interface NewsEditPayload {
-    _id: string;
-    title: string;
-    description: string;
-}
-
-export async function editNewsApi(payload: NewsEditPayload) {
-    try {
-        const response = await createAxiosPrivate().put(ADMIN_API_URL.editNews, payload);
-        const responseDataObject: DataResponse = response.data;
-        return responseDataObject;
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.addOrUpdateNews, payload);
+        return response.data as DataResponse;
     } catch (error: any) {
         return JSON.parse(
             JSON.stringify({
@@ -73,3 +77,25 @@ export async function editNewsApi(payload: NewsEditPayload) {
         );
     }
 }
+
+// ── DELETE NEWS ────────────────────────────────────────────────────────────────
+export async function deleteNewsApi(newsId: string) {
+    try {
+        const response = await createAxiosPrivate().delete(
+            `${ADMIN_API_URL.deleteNews}?newsId=${newsId}`
+        );
+        return response.data as DataResponse;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+
+// ── KEEP OLD EXPORTS FOR BACKWARD COMPATIBILITY ────────────────────────────────
+export const addNewsApi = (payload: any) => addOrUpdateNewsApi(payload);
+export const editNewsApi = (payload: any) => addOrUpdateNewsApi(payload);

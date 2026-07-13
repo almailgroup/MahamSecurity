@@ -210,6 +210,7 @@ const ADMIN_API_URL = {
    updateRoleStatus: path(BASE_URL, "/role/update-status"),
    permissionList: path(BASE_URL, "/permission/list"),
    assignPermissionList: path(BASE_URL, "/role/permission-list"),
+   roleTemplates: path(BASE_URL, "/role/role-templates"),
 
    // Subadmin
    subadminList: path(BASE_URL, "/role/get-sub-admin"),
@@ -287,8 +288,8 @@ const ADMIN_API_URL = {
 
    // News Module
    newsList: path(BASE_URL, "/news/get-news"),
-   addNews: path(BASE_URL, "/news/create-news"),
-   editNews: path(BASE_URL, "/news/update-news"),
+   addOrUpdateNews: path(BASE_URL, "/news/add-update-news"),
+   deleteNews: path(BASE_URL, "/news/delete-news"),
 
    // Incident Report Module
    listIncidentReports: path(BASE_URL, "/incident-report/list-incident-reports"),

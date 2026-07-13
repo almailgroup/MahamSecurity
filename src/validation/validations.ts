@@ -3036,6 +3036,16 @@ export const EmployeeNoteValidationSchema = (t: any) =>
          .max(2000, { message: t("notes.description_max") })
          .refine((val) => val !== "", { message: t("notes.description_required") })
          .refine((val) => val === "" || val.length >= 5, { message: t("notes.description_min") }),
+      targetType: z.enum(["company", "site", "guard"], {
+         required_error: t("notes.source_type_required") || "Source is required",
+      }),
+      siteId: z.string().optional(),
+      guardId: z.string().optional(),
+      roleId: z.string().optional(),
+   }).superRefine((data, ctx) => {
+      if (data.targetType === "company" && !data.roleId) {
+         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["roleId"], message: t("notes.role_required") || "Role is required for Company" });
+      }
    });
 
 export const employeeActivationRejectValidationSchema = (t: any) =>
@@ -3048,16 +3058,27 @@ export const employeeActivationRejectValidationSchema = (t: any) =>
          .max(500, { message: t("employee_activation_request.reject_reason_max") }),
    });
 
-export const newsValidationSchema = (t: any) =>
-   z.object({
-      title: z
-         .string()
-         .trim()
-         .max(100, { message: t("news.title_max") })
-         .refine((val) => val !== "", { message: t("news.title_required") }),
-      description: z
-         .string()
-         .trim()
-         .max(1000, { message: t("news.description_max") })
-         .refine((val) => val !== "", { message: t("news.description_required") }),
+export const newsValidationSchema = (t: any) => {
+   const createLocalizedTextSchema = (maxLength: number, requiredMessage: string, maxMessage: string) =>
+      z.object({
+         en: z.string().trim().min(1, { message: requiredMessage }).max(maxLength, { message: maxMessage }),
+         hi: z.string().trim().min(1, { message: requiredMessage }).max(maxLength, { message: maxMessage }),
+         ar: z.string().trim().min(1, { message: requiredMessage }).max(maxLength, { message: maxMessage }),
+         ur: z.string().trim().min(1, { message: requiredMessage }).max(maxLength, { message: maxMessage }),
+      });
+
+   return z.object({
+      title: createLocalizedTextSchema(100, t("news.title_required") || "Title is required", t("news.title_max") || "Title is too long"),
+      description: createLocalizedTextSchema(1000, t("news.description_required") || "Description is required", t("news.description_max") || "Description is too long"),
+      targetType: z.enum(["company", "site", "guard"], {
+         required_error: t("news.source_type_required") || "Source is required",
+      }),
+      siteId: z.string().optional(),
+      guardId: z.string().optional(),
+      roleIds: z.array(z.string()).optional(),
+   }).superRefine((data, ctx) => {
+      if (data.targetType === "company" && (!data.roleIds || data.roleIds.length === 0)) {
+         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["roleIds"], message: t("news.role_required") || "Role is required for Company" });
+      }
    });
+};

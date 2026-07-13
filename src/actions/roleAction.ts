@@ -43,6 +43,22 @@ export async function roleList(params: RoleListPayload) {
     }
 }
 
+export async function roleTemplateList() {
+    try {
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.roleTemplates);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+
 export async function deleteRole(id: string) {
     try {
         const response = await createAxiosPrivate().delete(`${ADMIN_API_URL.deleteRole}?id=${id}`);

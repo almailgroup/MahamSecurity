@@ -124,6 +124,8 @@ export function useMenuList(pathname: string): Group[] {
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("news_list"));
 
+  const siteNewsList = [UserType.SITES].includes(adminData.userType);
+
   const cmpLeaveList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_list"));
@@ -944,11 +946,22 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: `${webUser}/news`,
+              href: "",
               label: t("news.news"),
-              active: pathname.includes("/news"),
+              active: pathname.includes("/news/create") || pathname.includes("/news/assign"),
               icon: <Newspaper className="size-5" />,
-              submenus: [],
+              submenus: [
+                {
+                  href: `/${lng}/${webUser}/news/create`,
+                  label: t("news.create_news") || "Create News",
+                  active: pathname.includes("/news/create"),
+                },
+                {
+                  href: `/${lng}/${webUser}/news/assign`,
+                  label: t("news.assign_news") || "Assign News",
+                  active: pathname.includes("/news/assign"),
+                },
+              ],
             },
           ],
         },
@@ -1315,6 +1328,18 @@ export function useMenuList(pathname: string): Group[] {
                   active: pathname.includes("guards") || pathname.includes("support-ticket/chat"),
                 },
               ],
+            },
+          ],
+        },
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/news`,
+              label: t("news.news"),
+              active: pathname.includes("/news"),
+              icon: <Newspaper className="size-5" />,
+              submenus: [],
             },
           ],
         },

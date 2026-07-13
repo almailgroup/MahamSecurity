@@ -113,7 +113,17 @@ export const routeArray = [
    {
       routeName: "/news",
       permissionName: [{ admin: ["admin_news_list"] }, { company: ["news_list"] }],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, ],
+   },
+   {
+      routeName: "/news/create",
+      permissionName: [{ company: ["news_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/news/assign",
+      permissionName: [{ company: ["news_list"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
    },
    {
       routeName: "/guard-type",
