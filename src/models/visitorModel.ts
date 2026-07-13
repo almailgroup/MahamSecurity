@@ -10,6 +10,10 @@ export enum Purpose {
     Other = 6,
 }
 
+export interface VisitorDocument {
+    fileId: mongoose.Types.ObjectId;
+}
+
 export interface VisitorVehicle {
     vehicleNo: string;
     vehicleImage: mongoose.Types.ObjectId;
@@ -23,7 +27,8 @@ export interface visitorModelDoc {
     email?: string;
     checkIn: Date;
     checkOut?: Date;
-    documentImage: mongoose.Types.ObjectId;
+    civilIdImages: VisitorDocument[];
+    passportImages: VisitorDocument[];
     hasVehicle: boolean;
     vehicles: VisitorVehicle[];
     civilId?: string;
@@ -33,6 +38,17 @@ export interface visitorModelDoc {
     isDeleted: number;
     visitorPassId?: string;
 }
+
+const VisitorDocumentSchema = new Schema<VisitorDocument>(
+    {
+        fileId: {
+            type: Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.DocumentModel,
+            required: true,
+        },
+    },
+    { _id: false }
+);
 
 const VisitorVehicleSchema = new Schema<VisitorVehicle>(
     {
@@ -62,11 +78,8 @@ const VisitorSchema = new Schema<visitorModelDoc>(
         email: { type: String },
         checkIn: { type: Date },
         checkOut: { type: Date },
-        documentImage: {
-            type: Schema.Types.ObjectId,
-            ref: AppStatic.modelConstants.DocumentModel,
-            required: true,
-        },
+        civilIdImages: { type: [VisitorDocumentSchema], default: [] },
+        passportImages: { type: [VisitorDocumentSchema], default: [] },
         hasVehicle: { type: Boolean, default: true },
         vehicles: { type: [VisitorVehicleSchema], default: [] },
         civilId: { type: String },

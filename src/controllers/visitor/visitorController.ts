@@ -16,6 +16,7 @@ import { Scheduling } from "../../models/schedulingModel";
 import moment from "moment-timezone";
 import {
   createVisitorDocument,
+  createVisitorDocuments,
   isObjectIdString,
   isVisitorDocumentInput,
   removeVisitorDocuments,
@@ -23,11 +24,14 @@ import {
 import {
   generateUniquePassId,
   resolveVisitorVehiclesForCreate,
-  resolveVisitorVehiclesForUpdate,
 } from "../../utils/helper/visitorHelper";
 import { VisitorScanHistory } from "../../models/visitorScanHistoryModel";
+import { resolveAttendanceZone } from "../../utils/helper/attendanceDateHelper";
 
 export const createVisitor = async (req: Request, res: Response) => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+  
   try {
     const userId = (req.user as UserPayload)._id;
     const {
@@ -39,25 +43,30 @@ export const createVisitor = async (req: Request, res: Response) => {
       notes,
       civilId,
       passportNumber,
-      documentImage,
+      civilIdImages,
+      passportImages,
       hasVehicle: hasVehicleInput,
       vehicles,
       checkIn,
     } = req.body;
 
-    const currentDate = new Date();
-    const startOfDay = new Date(currentDate.setHours(0, 0, 0, 0));
-    const endOfDay = new Date(currentDate.setHours(23, 59, 59, 999));
+    // Use the guard's company timezone for start/end of day
+    const guardUser = await User.findById(userId).select("companyId").lean().session(session);
+    const guardCompanyId = guardUser?.companyId;
+    const tz = await getCompanyAttendanceTimezone(String(guardCompanyId));
+    const zone = resolveAttendanceZone(tz);
+    const nowInZone = moment.tz(moment.utc().valueOf(), zone);
+    const startOfDay = nowInZone.clone().startOf("day").toDate();
+    const endOfDay = nowInZone.clone().endOf("day").toDate();
+
     const currentSchedule = await Scheduling.findOne({
       guardId: userId,
       isDeleted: 0,
       isCancel: 1,
-      $or: [
-        { fromDate: { $lte: startOfDay }, toDate: { $gte: endOfDay } },
-        { fromDate: { $gte: startOfDay, $lte: endOfDay } },
-        { toDate: { $gte: startOfDay, $lte: endOfDay } },
-      ],
-    });
+      fromDate: { $lte: endOfDay },
+      toDate: { $gte: startOfDay },
+    }).session(session);
+    
     if (!currentSchedule) {
       return throwError("visitor.schedule_not_found", StatusCodes.NOT_FOUND);
     }
@@ -67,21 +76,62 @@ export const createVisitor = async (req: Request, res: Response) => {
 
     const checkInDate = checkIn ? new Date(checkIn) : new Date();
 
-    if (!isVisitorDocumentInput(documentImage)) {
-      return throwError("attendance.Check_in_image_required", StatusCodes.BAD_REQUEST);
+    // Validate civilId requirements
+    if (civilId && civilId.trim() !== "") {
+      if (!Array.isArray(civilIdImages) || civilIdImages.length === 0) {
+        return throwError("visitor.civil_id_images_required", StatusCodes.BAD_REQUEST);
+      }
+      if (civilIdImages.length > 2) {
+        return throwError("visitor.civil_id_images_max_two", StatusCodes.BAD_REQUEST);
+      }
+      // Validate each civilIdImage
+      for (const img of civilIdImages) {
+        if (!isVisitorDocumentInput(img)) {
+          return throwError("visitor.invalid_civil_id_image", StatusCodes.BAD_REQUEST);
+        }
+      }
+    }
+
+    // Validate passportNumber requirements
+    if (passportNumber && passportNumber.trim() !== "") {
+      if (!Array.isArray(passportImages) || passportImages.length === 0) {
+        return throwError("visitor.passport_images_required", StatusCodes.BAD_REQUEST);
+      }
+      if (passportImages.length > 2) {
+        return throwError("visitor.passport_images_max_two", StatusCodes.BAD_REQUEST);
+      }
+      // Validate each passportImage
+      for (const img of passportImages) {
+        if (!isVisitorDocumentInput(img)) {
+          return throwError("visitor.invalid_passport_image", StatusCodes.BAD_REQUEST);
+        }
+      }
     }
 
     const hasVehicle = hasVehicleInput !== undefined ? Boolean(hasVehicleInput) : true;
-    const documentImageId = await createVisitorDocument(userId, documentImage);
 
+    // Create document IDs for civilIdImages within transaction
+    let civilIdDocumentIds: Types.ObjectId[] = [];
+    if (civilId && civilId.trim() !== "" && Array.isArray(civilIdImages)) {
+      civilIdDocumentIds = await createVisitorDocuments(userId, civilIdImages, session);
+    }
+
+    // Create document IDs for passportImages within transaction
+    let passportDocumentIds: Types.ObjectId[] = [];
+    if (passportNumber && passportNumber.trim() !== "" && Array.isArray(passportImages)) {
+      passportDocumentIds = await createVisitorDocuments(userId, passportImages, session);
+    }
+
+    // Resolve vehicles within transaction
     let resolvedVehicles: VisitorVehicle[] = [];
     if (hasVehicle) {
-      resolvedVehicles = await resolveVisitorVehiclesForCreate(userId, vehicles);
+      resolvedVehicles = await resolveVisitorVehiclesForCreate(userId, vehicles, session);
     }
 
     const passId = await generateUniquePassId();
 
-    await Visitor.create({
+    // Create visitor within transaction
+    await Visitor.create([{
       name,
       mobile,
       checkIn: checkInDate,
@@ -89,7 +139,8 @@ export const createVisitor = async (req: Request, res: Response) => {
       notes,
       guard: userId,
       site,
-      documentImage: documentImageId,
+      civilIdImages: civilIdDocumentIds.map((fileId) => ({ fileId })),
+      passportImages: passportDocumentIds.map((fileId) => ({ fileId })),
       hasVehicle,
       vehicles: resolvedVehicles,
       visitorPassId: passId,
@@ -100,16 +151,25 @@ export const createVisitor = async (req: Request, res: Response) => {
       ...(typeof passportNumber === "string" && passportNumber.trim() !== ""
         ? { passportNumber: passportNumber.trim() }
         : {}),
-    });
+    }], { session });
 
+    // Commit transaction
+    await session.commitTransaction();
+    
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "visitor.Visitor_created");
   } catch (error: any) {
+    // Rollback transaction on any error
+    await session.abortTransaction();
+    
     return await prepareErrorResponse(
       req,
       res,
       error?.message || "error.internal_server_error",
       error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
     );
+  } finally {
+    // Always end session
+    session.endSession();
   }
 };
 
@@ -140,31 +200,42 @@ export const getVisitor = async (req: Request, res: Response) => {
       match.site = new Types.ObjectId(_id);
     } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
       const companyId = await getCompanyId(req);
-      const gaurdData = await User.find({
-        companyId,
-        userType: UserType.GUARD,
-      });
-      const guardIds = [...new Set(gaurdData.map((s) => s._id))];
+      
       if (guardId && Types.ObjectId.isValid(guardId)) {
-        const guardNewIds = [...new Set(gaurdData.map((s) => String(s._id)))];
-        if (guardNewIds.includes(guardId)) {
+        // Verify guard belongs to company
+        const guardExists = await User.exists({
+          _id: guardId,
+          companyId,
+          userType: UserType.GUARD,
+          isDeleted: 0,
+        });
+        if (guardExists) {
           match.guard = new Types.ObjectId(guardId);
         } else {
-          match.guard = "";
+          match.guard = ""; // Invalid guard - no results
         }
       } else {
+        // Get all guards for this company
+        const guardIds = await User.distinct("_id", {
+          companyId,
+          userType: UserType.GUARD,
+          isDeleted: 0,
+        });
         match.guard = { $in: guardIds };
       }
+      
       if (siteId && Types.ObjectId.isValid(siteId)) {
-        const siteData = await User.find({
+        // Verify site belongs to company
+        const siteExists = await User.exists({
+          _id: siteId,
           companyId,
           userType: UserType.SITES,
+          isDeleted: 0,
         });
-        const siteNewIds = [...new Set(siteData.map((s) => String(s._id)))];
-        if (siteNewIds.includes(siteId)) {
+        if (siteExists) {
           match.site = new Types.ObjectId(siteId);
         } else {
-          match.site = "";
+          match.site = ""; // Invalid site - no results
         }
       }
     } else {
@@ -183,7 +254,7 @@ export const getVisitor = async (req: Request, res: Response) => {
       match.$or = [
         { name: { $regex: search, $options: "i" } },
         { mobile: { $regex: search, $options: "i" } },
-        { vehicleNo: { $regex: search, $options: "i" } },
+        { "vehicles.vehicleNo": { $regex: search, $options: "i" } },
         { civilId: { $regex: search, $options: "i" } },
         { passportNumber: { $regex: search, $options: "i" } },
         { notes: { $regex: search, $options: "i" } },
@@ -240,8 +311,23 @@ export const getVisitor = async (req: Request, res: Response) => {
             { $sort: { createdAt: -1 } },
             ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
             {
+              $lookup: {
+                from: "documents",
+                localField: "civilIdImages.fileId",
+                foreignField: "_id",
+                as: "civilIdImagesData",
+              },
+            },
+            {
+              $lookup: {
+                from: "documents",
+                localField: "passportImages.fileId",
+                foreignField: "_id",
+                as: "passportImagesData",
+              },
+            },
+            {
               $project: {
-                // Exclude fields if necessary or include all fields
                 createdAt: 0,
                 updatedAt: 0,
                 __v: 0,
@@ -274,6 +360,9 @@ export const getVisitor = async (req: Request, res: Response) => {
 };
 
 export const updateVisitor = async (req: Request, res: Response) => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+  
   try {
     const {
       visitorId,
@@ -286,7 +375,8 @@ export const updateVisitor = async (req: Request, res: Response) => {
       notes,
       civilId,
       passportNumber,
-      documentImage,
+      civilIdImages,
+      passportImages,
       hasVehicle,
       vehicles,
     } = req.body;
@@ -294,7 +384,7 @@ export const updateVisitor = async (req: Request, res: Response) => {
     const companyId = await getCompanyId(req);
     const companyTimezone = await getCompanyAttendanceTimezone(String(companyId));
 
-    const visitor = await Visitor.findOne({ _id: visitorId, guard: userId });
+    const visitor = await Visitor.findOne({ _id: visitorId, guard: userId }).session(session);
     if (!visitor) {
       return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
     }
@@ -315,7 +405,7 @@ export const updateVisitor = async (req: Request, res: Response) => {
       );
     }
 
-    // Update fields
+    // Update basic fields
     if (name !== undefined) visitor.name = name;
     if (mobile !== undefined) visitor.mobile = mobile;
     if (checkIn !== undefined) visitor.checkIn = updatedCheckIn;
@@ -326,39 +416,102 @@ export const updateVisitor = async (req: Request, res: Response) => {
       visitor.email =
         typeof email === "string" && email.trim() !== "" ? email.trim() : undefined;
     }
+
+    // Handle civilId and civilIdImages update
     if (civilId !== undefined) {
-      visitor.civilId =
-        typeof civilId === "string" && civilId.trim() !== "" ? civilId.trim() : undefined;
-    }
-    if (passportNumber !== undefined) {
-      visitor.passportNumber =
-        typeof passportNumber === "string" && passportNumber.trim() !== ""
-          ? passportNumber.trim()
-          : undefined;
-    }
-    if (documentImage !== undefined) {
-      if (isVisitorDocumentInput(documentImage)) {
-        // New file — remove old doc only if one exists, then create new
-        if (visitor.documentImage) {
-          await removeVisitorDocuments(userId, [String(visitor.documentImage)]);
+      const trimmedCivilId = typeof civilId === "string" && civilId.trim() !== "" ? civilId.trim() : undefined;
+      visitor.civilId = trimmedCivilId;
+
+      if (trimmedCivilId) {
+        // civilId is set — civilIdImages is REQUIRED
+        if (!Array.isArray(civilIdImages) || civilIdImages.length === 0) {
+          return throwError("visitor.civil_id_images_required", StatusCodes.BAD_REQUEST);
         }
-        visitor.documentImage = await createVisitorDocument(userId, documentImage);
-      } else if (typeof documentImage === "string" && isObjectIdString(documentImage)) {
-        if (documentImage !== String(visitor.documentImage)) {
-          // ObjectId sent but doesn't match current — treat as invalid
-          return throwError("visitor.invalid_document_image", StatusCodes.BAD_REQUEST);
+        if (civilIdImages.length > 2) {
+          return throwError("visitor.civil_id_images_max_two", StatusCodes.BAD_REQUEST);
         }
-        // else: matches current doc → unchanged, do nothing
+
+        // Remove existing civilIdImages within transaction
+        const existingCivilIdDocIds = (visitor.civilIdImages || []).map((doc) => String(doc.fileId));
+        await removeVisitorDocuments(userId, existingCivilIdDocIds, session);
+
+        // Process new civilIdImages (can be new uploads or existing ObjectIds)
+        const newCivilIdDocs: Types.ObjectId[] = [];
+        for (const img of civilIdImages) {
+          if (isVisitorDocumentInput(img)) {
+            const docId = await createVisitorDocument(userId, img, session);
+            newCivilIdDocs.push(docId);
+          } else if (typeof img === "string" && isObjectIdString(img)) {
+            newCivilIdDocs.push(new Types.ObjectId(img));
+          } else {
+            return throwError("visitor.invalid_civil_id_image", StatusCodes.BAD_REQUEST);
+          }
+        }
+
+        visitor.civilIdImages = newCivilIdDocs.map((fileId) => ({ fileId }));
       } else {
-        return throwError("visitor.invalid_document_image", StatusCodes.BAD_REQUEST);
+        // civilId is being cleared, remove all civilIdImages
+        const existingCivilIdDocIds = (visitor.civilIdImages || []).map((doc) => String(doc.fileId));
+        await removeVisitorDocuments(userId, existingCivilIdDocIds, session);
+        visitor.civilIdImages = [];
       }
+    } else if (Array.isArray(civilIdImages) && civilIdImages.length === 0) {
+      // civilId not provided but civilIdImages sent as [] — clear existing images
+      const existingCivilIdDocIds = (visitor.civilIdImages || []).map((doc) => String(doc.fileId));
+      await removeVisitorDocuments(userId, existingCivilIdDocIds, session);
+      visitor.civilIdImages = [];
+    }
+
+    // Handle passportNumber and passportImages update
+    if (passportNumber !== undefined) {
+      const trimmedPassportNumber = typeof passportNumber === "string" && passportNumber.trim() !== "" ? passportNumber.trim() : undefined;
+      visitor.passportNumber = trimmedPassportNumber;
+
+      if (trimmedPassportNumber) {
+        // passportNumber is set — passportImages is REQUIRED
+        if (!Array.isArray(passportImages) || passportImages.length === 0) {
+          return throwError("visitor.passport_images_required", StatusCodes.BAD_REQUEST);
+        }
+        if (passportImages.length > 2) {
+          return throwError("visitor.passport_images_max_two", StatusCodes.BAD_REQUEST);
+        }
+
+        // Remove existing passportImages within transaction
+        const existingPassportDocIds = (visitor.passportImages || []).map((doc) => String(doc.fileId));
+        await removeVisitorDocuments(userId, existingPassportDocIds, session);
+
+        // Process new passportImages (can be new uploads or existing ObjectIds)
+        const newPassportDocs: Types.ObjectId[] = [];
+        for (const img of passportImages) {
+          if (isVisitorDocumentInput(img)) {
+            const docId = await createVisitorDocument(userId, img, session);
+            newPassportDocs.push(docId);
+          } else if (typeof img === "string" && isObjectIdString(img)) {
+            newPassportDocs.push(new Types.ObjectId(img));
+          } else {
+            return throwError("visitor.invalid_passport_image", StatusCodes.BAD_REQUEST);
+          }
+        }
+
+        visitor.passportImages = newPassportDocs.map((fileId) => ({ fileId }));
+      } else {
+        // passportNumber is being cleared, remove all passportImages
+        const existingPassportDocIds = (visitor.passportImages || []).map((doc) => String(doc.fileId));
+        await removeVisitorDocuments(userId, existingPassportDocIds, session);
+        visitor.passportImages = [];
+      }
+    } else if (Array.isArray(passportImages) && passportImages.length === 0) {
+      // passportNumber not provided but passportImages sent as [] — clear existing images
+      const existingPassportDocIds = (visitor.passportImages || []).map((doc) => String(doc.fileId));
+      await removeVisitorDocuments(userId, existingPassportDocIds, session);
+      visitor.passportImages = [];
     }
 
     // vehicles + hasVehicle: false together is a conflict — false wins, skip vehicle processing
     if (hasVehicle === false && vehicles !== undefined) {
       // hasVehicle: false takes priority — just clear everything, ignore vehicles array
       const existingVehicleDocIds = (visitor.vehicles || []).map((v) => String(v.vehicleImage));
-      await removeVisitorDocuments(userId, existingVehicleDocIds);
+      await removeVisitorDocuments(userId, existingVehicleDocIds, session);
       visitor.vehicles = [];
       visitor.hasVehicle = false;
     } else {
@@ -368,8 +521,8 @@ export const updateVisitor = async (req: Request, res: Response) => {
           return throwError("validation.vehicle_no_required", StatusCodes.BAD_REQUEST);
         }
         const existingVehicleDocIds = (visitor.vehicles || []).map((v) => String(v.vehicleImage));
-        await removeVisitorDocuments(userId, existingVehicleDocIds);
-        const newVehicles = await resolveVisitorVehiclesForUpdate(userId, vehicles);
+        await removeVisitorDocuments(userId, existingVehicleDocIds, session);
+        const newVehicles = await resolveVisitorVehiclesForCreate(userId, vehicles, session);
         visitor.vehicles = newVehicles;
         // auto-set hasVehicle true when vehicles are provided
         visitor.hasVehicle = true;
@@ -380,22 +533,34 @@ export const updateVisitor = async (req: Request, res: Response) => {
         visitor.hasVehicle = hasVehicle;
         if (hasVehicle === false) {
           const remainingVehicleDocIds = (visitor.vehicles || []).map((v) => String(v.vehicleImage));
-          await removeVisitorDocuments(userId, remainingVehicleDocIds);
+          await removeVisitorDocuments(userId, remainingVehicleDocIds, session);
           visitor.vehicles = [];
         }
       }
     }
-    await visitor.save();
+    
+    // Save visitor within transaction
+    await visitor.save({ session });
+    
+    // Commit transaction
+    await session.commitTransaction();
+    
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "visitor.visitor_updated", {
       visitor,
     });
   } catch (error: any) {
+    // Rollback transaction on error
+    await session.abortTransaction();
+    
     return await prepareErrorResponse(
       req,
       res,
       error?.message || "error.internal_server_error",
       error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
     );
+  } finally {
+    // End session
+    session.endSession();
   }
 };
 
@@ -463,7 +628,11 @@ export const getVisitorDetails = async (req: Request, res: Response) => {
         select: "name email mobile profileImage",
       })
       .populate({
-        path: "documentImage",
+        path: "civilIdImages.fileId",
+        select: "fileUrl fileType fileSize",
+      })
+      .populate({
+        path: "passportImages.fileId",
         select: "fileUrl fileType fileSize",
       })
       .populate({
@@ -519,7 +688,11 @@ export const scanVisitorQR = async (req: Request, res: Response) => {
 
     const visitor = await Visitor.findOne(queryFilter)
       .populate({
-        path: "documentImage",
+        path: "civilIdImages.fileId",
+        select: "fileUrl fileType fileSize",
+      })
+      .populate({
+        path: "passportImages.fileId",
         select: "fileUrl fileType fileSize",
       })
       .populate({
@@ -602,7 +775,11 @@ export const getVisitorScanHistory = async (req: Request, res: Response) => {
         select: "name email mobile profileImage",
       })
       .populate({
-        path: "documentImage",
+        path: "civilIdImages.fileId",
+        select: "fileUrl fileType fileSize",
+      })
+      .populate({
+        path: "passportImages.fileId",
         select: "fileUrl fileType fileSize",
       })
       .populate({

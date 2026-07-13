@@ -863,7 +863,14 @@
     "visitor_data_not_found": "وزیٹر کا ڈیٹا نہیں ملا۔",
     "visitor_id_invalid": "وزیٹر کی شناخت غلط ہے۔",
     "visitor_scan_recorded": "وزیٹر QR کوڈ اسکین کیا گیا اور ٹریکنگ ہسٹری کامیابی سے اپ ڈیٹ ہو گئی۔",
-    "visitor_history_fetched": "وزیٹر ٹریکنگ ہسٹری کامیابی سے حاصل کر لی گئی۔"
+    "visitor_history_fetched": "وزیٹر ٹریکنگ ہسٹری کامیابی سے حاصل کر لی گئی۔",
+    "civil_id_images_required": "سول آئی ڈی فراہم کرتے وقت سول آئی ڈی تصاویر ضروری ہیں",
+    "civil_id_images_max_two": "آپ زیادہ سے زیادہ 2 سول آئی ڈی تصاویر اپ لوڈ کر سکتے ہیں",
+    "invalid_civil_id_image": "غلط سول آئی ڈی تصویر کی شکل",
+    "passport_images_required": "پاسپورٹ نمبر فراہم کرتے وقت پاسپورٹ تصاویر ضروری ہیں",
+    "passport_images_max_two": "آپ زیادہ سے زیادہ 2 پاسپورٹ تصاویر اپ لوڈ کر سکتے ہیں",
+    "invalid_passport_image": "غلط پاسپورٹ تصویر کی شکل",
+    "invalid_document_image": "غلط دستاویز تصویر کی شکل"
   },
   "shifting": {
     "Shift_created": "شفٹ کامیابی سے بن گئی۔",
