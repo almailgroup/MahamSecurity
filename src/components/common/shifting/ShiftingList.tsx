@@ -23,6 +23,7 @@ import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
+import { sitesList } from "@/actions/siteAction";
 
 interface Shift {
     _id: string;
@@ -57,9 +58,27 @@ const ShiftList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
     const [openModal, setOpenModal] = useState(false);
     const [editData, setEditData] = useState<ShiftingData | null>(null);
     const [filterOption, setFilterOption] = useState("");
+    const [siteId, setSiteId] = useState<string>("");
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
+
+    const { data: siteData } = useQuery(
+        useMemo(() => ["shiftingSiteList"], []),
+        async () => {
+            const response = await sitesList({});
+            if (response?.status == 2) {
+                handleApiError(response);
+            }
+            return response?.data;
+        },
+        {
+            enabled:
+                adminData?.userType !== UserType.SITES &&
+                (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")),
+            refetchOnWindowFocus: false,
+        }
+    );
 
     const {
         data: listData,
@@ -67,8 +86,8 @@ const ShiftList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
         refetch,
     } = useQuery(
         useMemo(
-            () => ["shift-list", currentPage, limit, searchText, filterOption],
-            [currentPage, limit, searchText, filterOption]
+            () => ["shift-list", currentPage, limit, searchText, filterOption, siteId],
+            [currentPage, limit, searchText, filterOption, siteId]
         ),
         async () => {
             const response = await shiftingList({
@@ -76,6 +95,7 @@ const ShiftList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                 page: currentPage,
                 limit: limit,
                 isActive: filterOption,
+                siteId: siteId || undefined,
             });
             if (response?.status == 2) {
                 handleApiError(response);
@@ -352,24 +372,52 @@ const ShiftList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                 isLoading={isFetching}
                 loadingComponent={<Loading />}
                 headerFilters={
-                    <Select
-                        value={filterOption}
-                        onValueChange={(value) => {
-                            setFilterOption(value.trim());
-                            setCurrentPage(1);
-                        }}
-                    >
-                        <SelectTrigger className="input-class text-muted w-[150px]">
-                            <SelectValue placeholder={t("common.select_status")} />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectGroup>
-                                <SelectItem value=" ">{t("common.all")}</SelectItem>
-                                <SelectItem value="1">{t("common.actived")}</SelectItem>
-                                <SelectItem value="2">{t("common.inactived")}</SelectItem>
-                            </SelectGroup>
-                        </SelectContent>
-                    </Select>
+                    <div className="flex flex-wrap gap-2">
+                        <Select
+                            value={filterOption}
+                            onValueChange={(value) => {
+                                setFilterOption(value.trim());
+                                setCurrentPage(1);
+                            }}
+                        >
+                            <SelectTrigger className="input-class text-muted w-[150px]">
+                                <SelectValue placeholder={t("common.select_status")} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                    <SelectItem value="1">{t("common.actived")}</SelectItem>
+                                    <SelectItem value="2">{t("common.inactived")}</SelectItem>
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+
+                        {adminData?.userType !== UserType.SITES &&
+                            (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")) && (
+                                <Select
+                                    value={siteId}
+                                    onValueChange={(value: string) => {
+                                        setSiteId(value === "all" ? "" : value);
+                                        setCurrentPage(1);
+                                    }}
+                                >
+                                    <SelectTrigger className="input-class text-muted w-[160px]">
+                                        <SelectValue placeholder={t("shifting.select_site")} />
+                                    </SelectTrigger>
+                                    <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_site") || "Search site..."}
+                                    >
+                                        <SelectGroup>
+                                            <SelectItem value="all">{t("attendance.all_sites") || "All"}</SelectItem>
+                                            {siteData?.map((site: any) => (
+                                                <SelectItem key={site._id} value={site._id} className="text-sm">
+                                                    {site.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectGroup>
+                                    </SelectContent>
+                                </Select>
+                            )}
+                    </div>
                 }
                 headerActions={
                     adminData?.userType !== UserType.SITES &&

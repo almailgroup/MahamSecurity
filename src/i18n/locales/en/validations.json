@@ -161,7 +161,8 @@
     "guardId_required": "Guard is required",
     "checkInTime_required": "Check-In time is required",
     "checkOutTime_required": "Check-Out time is required",
-    "date_required": "Date is required"
+    "date_required": "Date is required",
+    "Employee_inactive_or_deleted": "Cannot process request. The employee is currently inactive or deleted."
   },
   "role": {
     "name": {
@@ -220,7 +221,10 @@
     "days_required": "Days is required",
     "days_min": "Days must be at least 0 day",
     "days_max": "Days must be at most 27 days",
-    "days_number_required": "Days must be a number"
+    "days_number_required": "Days must be a number",
+    "task_reminder_interval_min": "Task reminder interval must be at least 30 minutes.",
+    "task_reminder_interval_max": "Task reminder interval must not exceed 1440 minutes (24 hours).",
+    "task_reminder_interval_required": "Task reminder interval is required."
   },
   "cms": {
     "description_required": "Description is required."
@@ -230,6 +234,13 @@
     "title_max": "Title must be at most 100 characters long",
     "description_required": "Description is required",
     "description_max": "Description must be at most 1000 characters long"
+  },
+  "guard_module": {
+    "email_or_mobile_required": "Email or Mobile is required",
+    "civil_id_or_passport_required": "Civil ID or Passport Number is required",
+    "email_required": "Email is required",
+    "phone_required": "Mobile Number is required",
+    "passport_number_required": "Passport number is required"
   },
   "common": {
     "created_at": "Created At",

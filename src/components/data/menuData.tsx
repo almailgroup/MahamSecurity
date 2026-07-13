@@ -171,6 +171,9 @@ export function useMenuList(pathname: string): Group[] {
   const cmpIncidentReportList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("incident_report_list"));
+  const cmpPenaltyList =
+    [UserType.COMPANY].includes(adminData.userType) ||
+    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("penalty_list"));
 
   return [
     {
@@ -586,6 +589,23 @@ export function useMenuList(pathname: string): Group[] {
                 pathname.includes("payroll/payslip") ||
                 pathname.includes("payroll/run"),
               icon: <PayrollIcon className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
+
+    ...(cmpPenaltyList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/penalties/list`,
+              label: t("penalty.penalties") || "Penalties",
+              active: pathname.includes("penalties"),
+              icon: <NotebookTabs className="size-5" />,
               submenus: [],
             },
           ],
@@ -1134,21 +1154,14 @@ export function useMenuList(pathname: string): Group[] {
             },
           ],
         },
-
         {
           groupLabel: "",
           menus: [
             {
-              // href: `${webUser}/guard-task`,
-              href: `${webUser}/leave`,
-              label: t("leave.leave"),
-              active:
-                pathname.includes("/leave") &&
-                !pathname.includes("/leave-policy/list") &&
-                !pathname.includes("/leave-policy/add") &&
-                !pathname.includes("/leave-policy/view") &&
-                !pathname.includes("/leave-setting"),
-              icon: <LeaveIcon className="size-5" />,
+              href: `${webUser}/penalties/list`,
+              label: t("penalty.penalties") || "Penalties",
+              active: pathname.includes("penalties"),
+              icon: <NotebookTabs className="size-5" />,
               submenus: [],
             },
           ],

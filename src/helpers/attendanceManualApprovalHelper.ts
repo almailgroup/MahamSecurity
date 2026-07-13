@@ -178,6 +178,8 @@ function mapApprovalRequest(
     penaltyAmount: request.penaltyAmount ?? null,
     rejectionReason: request.rejectionReason ?? null,
     isManualEntry: request.isManualEntry ?? false,
+    scheduledTime: request.scheduledTime,
+    actualTime: request.actualTime,
   };
 }
 
@@ -225,6 +227,8 @@ export function normalizeManualApprovalRequests(
       minutesDeviation: request.minutesDeviation,
       graceMinutes: request.graceMinutes,
       isManualEntry: request.isManualEntry ?? true,
+      scheduledTime: request.scheduledTime,
+      actualTime: request.actualTime,
     };
   });
 }

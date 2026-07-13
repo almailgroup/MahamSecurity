@@ -28,6 +28,30 @@ export const omitPresentAddressFormFields = <T extends Record<string, unknown>>(
     return next;
 };
 
+/** Passport fields are optional on Add Employee; never send empty values to the API. */
+export const PASSPORT_FORM_FIELD_KEYS = ["passportNumber", "passportExpiryDate"] as const;
+
+export const omitPassportFormFields = <T extends Record<string, unknown>>(values: T) => {
+    const next = { ...values };
+    for (const key of PASSPORT_FORM_FIELD_KEYS) {
+        delete next[key];
+    }
+    return next;
+};
+
+export const stripEmptyPassportApiFields = <T extends { passportNumber?: string | null; passportExpiryDate?: string | Date | null }>(
+    payload: T
+): T => {
+    const next = { ...payload };
+    if (!next.passportNumber?.trim()) {
+        delete next.passportNumber;
+    }
+    if (next.passportExpiryDate == null || next.passportExpiryDate === "") {
+        delete next.passportExpiryDate;
+    }
+    return next;
+};
+
 export const presentAddressLine = (addr?: GuardPresentAddress | null): string => addr?.fullAddress?.trim() || "";
 
 export const buildPresentAddress = (
@@ -161,29 +185,40 @@ export const resolveDefaultSelfieReminderInterval = (
 
 export const buildGuardExtendedApiFields = (
     values: GuardExtendedFormValues,
-    defaultSelfieReminderInterval = 30
-) => ({
-    nationality: values.nationality?.trim(),
-    civilId: values.civilId?.trim() || undefined,
-    civilIdExpiryDate: formatOptionalGuardDate(values.civilIdExpiryDate ?? null),
-    passportNumber: values.passportNumber?.trim(),
-    passportExpiryDate: formatOptionalGuardDate(values.passportExpiryDate ?? null),
-    drivingLicence: values.drivingLicence?.trim() || undefined,
-    drivingLicenceExpiryDate: formatOptionalGuardDate(values.drivingLicenceExpiryDate ?? null),
-    presentAddress: buildGuardPresentAddressPayload(values),
-    qualification:
-        values.qualification === undefined || values.qualification === null
-            ? undefined
-            : String(values.qualification).trim() || undefined,
-    experience:
-        values.experience === "" || values.experience === undefined || values.experience === null
-            ? undefined
-            : Number(values.experience),
-    selfieReminderInterval: resolveSelfieReminderInterval(
-        values.selfieReminderInterval,
-        defaultSelfieReminderInterval
-    ),
-});
+    defaultSelfieReminderInterval = 30,
+    options?: { includePassport?: boolean }
+) => {
+    const includePassport = options?.includePassport ?? true;
+    const trimmedPassportNumber = values.passportNumber?.trim();
+    const passportExpiryDate = formatOptionalGuardDate(values.passportExpiryDate ?? null);
+
+    return {
+        nationality: values.nationality?.trim(),
+        civilId: values.civilId?.trim() || undefined,
+        civilIdExpiryDate: formatOptionalGuardDate(values.civilIdExpiryDate ?? null),
+        ...(includePassport && trimmedPassportNumber
+            ? { passportNumber: trimmedPassportNumber }
+            : {}),
+        ...(includePassport && passportExpiryDate
+            ? { passportExpiryDate }
+            : {}),
+        drivingLicence: values.drivingLicence?.trim() || undefined,
+        drivingLicenceExpiryDate: formatOptionalGuardDate(values.drivingLicenceExpiryDate ?? null),
+        presentAddress: buildGuardPresentAddressPayload(values),
+        qualification:
+            values.qualification === undefined || values.qualification === null
+                ? undefined
+                : String(values.qualification).trim() || undefined,
+        experience:
+            values.experience === "" || values.experience === undefined || values.experience === null
+                ? undefined
+                : Number(values.experience),
+        selfieReminderInterval: resolveSelfieReminderInterval(
+            values.selfieReminderInterval,
+            defaultSelfieReminderInterval
+        ),
+    };
+};
 
 export const emptyGuardExtendedFormValues = {
     nationality: "",

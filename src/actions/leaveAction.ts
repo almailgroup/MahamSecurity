@@ -2,6 +2,7 @@
 
 import { ADMIN_API_URL } from "@/security/axios";
 import { createAxiosPrivate } from "@/security/useAxios";
+import type { LeaveEditHistoryEntry } from "@/components/common/leave/leaveEditHistoryTypes";
 
 export interface DataResponse {
     data?: any;
@@ -16,6 +17,8 @@ export interface User {
     name: string;
     email: string;
     userType?: number;
+    isDeleted?: number;
+    isActive?: number;
 }
 
 export interface LeaveActionByUser {
@@ -33,6 +36,8 @@ export interface LeaveDate {
 export interface LeavePayload {
     _id: string;
     userId: User;
+    /** Site leave list returns guard under `user` instead of `userId`. */
+    user?: User;
     leaveType: number;
     leaveCode?: string;
     companyLeaveTypeId?: string;
@@ -49,6 +54,7 @@ export interface LeavePayload {
     siteRejectionReason?: string;
     companyRejectionReason?: string;
     isCancelled?: boolean;
+    isSalaryReleased?: boolean;
     cancelledBy?: LeaveActionByUser | null;
     cancelledAt?: string;
     cancelledByType?: number;
@@ -62,6 +68,9 @@ export interface LeavePayload {
     updatedAt?: string;
     leaveDate: LeaveDate[];
     documents?: string[];
+    siteId?: string | { _id?: string };
+    siteName?: string;
+    editHistory?: LeaveEditHistoryEntry[];
 }
 
 export interface leaveListPayload {
@@ -76,6 +85,7 @@ export interface leaveListPayload {
     leaveType?: string;
     isPermission?: boolean;
     isAll?: boolean;
+    siteId?: string;
 }
 
 export async function leaveList(params: leaveListPayload) {

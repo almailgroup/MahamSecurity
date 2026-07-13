@@ -2,6 +2,7 @@
 
 import { ADMIN_API_URL, AUTH_API_URL } from "@/security/axios";
 import type { YearWiseWeekoffPayload } from "@/lib/weekoffDates";
+import { stripEmptyPassportApiFields } from "@/lib/guardFormPayload";
 import { createAxiosPrivate } from "@/security/useAxios";
 import { cookies } from "next/headers";
 import { deleteCookies } from "./common";
@@ -664,8 +665,8 @@ export interface AddGuardPayload {
     nationality: string;
     civilId?: string | null;
     civilIdExpiryDate?: string | Date | null;
-    passportNumber: string;
-    passportExpiryDate: string | Date | null;
+    passportNumber?: string;
+    passportExpiryDate?: string | Date | null;
     drivingLicence?: string | null;
     drivingLicenceExpiryDate?: string | Date | null;
     presentAddress?: {
@@ -690,7 +691,10 @@ export interface AddGuardPayload {
 
 export async function addGuardApi(payload: AddGuardPayload) {
     try {
-        const response = await createAxiosPrivate().post(ADMIN_API_URL.addGuard, payload);
+        const response = await createAxiosPrivate().post(
+            ADMIN_API_URL.addGuard,
+            stripEmptyPassportApiFields(payload)
+        );
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;
     } catch (error: any) {
@@ -707,7 +711,7 @@ export async function addGuardApi(payload: AddGuardPayload) {
 export interface UpdateGuardPayload {
     name: string;
     email: string;
-    mobile: string;
+    mobile: string | null;
     /** Employee / guard identifier; optional on update */
     guardNumber?: string;
     gender: string;
@@ -722,11 +726,11 @@ export interface UpdateGuardPayload {
     address: string;
     notes: string | null;
     nationality?: string;
-    civilId?: string;
+    civilId?: string | null;
     civilIdExpiryDate?: string | Date | null;
-    passportNumber?: string;
+    passportNumber?: string | null;
     passportExpiryDate?: string | Date | null;
-    drivingLicence?: string;
+    drivingLicence?: string | null;
     drivingLicenceExpiryDate?: string | Date | null;
     presentAddress?: GuardPresentAddressPayload;
     qualification?: string;

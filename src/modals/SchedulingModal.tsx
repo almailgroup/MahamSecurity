@@ -387,7 +387,12 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                     <SelectGroup>
                                        {(guardData || []).map((guard: any) => (
                                           <SelectItem key={guard._id} value={guard._id}>
-                                             {guard.name}
+                                             <div className="flex items-center justify-between w-full gap-4">
+                                                <span>{guard.name}</span>
+                                                {guard.email && (
+                                                   <span className="text-xs text-muted-foreground truncate max-w-[160px]">({guard.email})</span>
+                                                )}
+                                             </div>
                                           </SelectItem>
                                        ))}
                                     </SelectGroup>

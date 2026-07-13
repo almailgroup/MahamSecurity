@@ -55,7 +55,7 @@ const ComplainHistoryModal: FC<Props> = ({ open, close, complainId, complainSubj
          0: t("complain.pending"),
          1: t("complain.in_progress"),
          2: t("complain.resolved"),
-         3: t("complain.resolved"),
+         3: t("complain.closed"),
       };
       return map[status] ?? t("complain.unknown");
    };
@@ -73,6 +73,7 @@ const ComplainHistoryModal: FC<Props> = ({ open, close, complainId, complainSubj
          REASSIGNED: t("complain.history_action.reassigned"),
          ESCALATED: t("complain.history_action.escalated"),
          CLOSED: t("complain.history_action.closed"),
+         GUARD_DEACTIVATED: t("complain.history_action.guard_deactivated"),
          AUTO_ESCALATED_TO_COMPANY: t("complain.history_action.auto_escalated_to_company"),
       };
       return keys[action] ?? action;

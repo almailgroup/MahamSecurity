@@ -51,7 +51,15 @@ const getStatusLabel = (
 const getStatusVariant = (row: { status?: number | null; displayStatus?: number | null }) =>
     getManualEntryStatusBadgeVariant(resolveManualEntryRequestDisplayStatus(row));
 
-export default function ManualEntryList({ t, lng }: { t: (key: string) => string; lng: string }) {
+export default function ManualEntryList({
+    t,
+    lng,
+    hasPenalty,
+}: {
+    t: (key: string) => string;
+    lng: string;
+    hasPenalty?: string;
+}) {
     const searchParams = useSearchParams();
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
@@ -108,8 +116,9 @@ export default function ManualEntryList({ t, lng }: { t: (key: string) => string
                 statusFilter,
                 createdFromParam,
                 createdToParam,
+                hasPenalty,
             ],
-            [currentPage, limit, searchText, statusFilter, createdFromParam, createdToParam]
+            [currentPage, limit, searchText, statusFilter, createdFromParam, createdToParam, hasPenalty]
         ),
         async () => {
             const response = await manualEntryList({
@@ -119,6 +128,7 @@ export default function ManualEntryList({ t, lng }: { t: (key: string) => string
                 status: statusFilter === "all" ? undefined : Number(statusFilter),
                 fromDate: createdFromParam,
                 toDate: createdToParam,
+                hasPenalty,
             });
             if (response?.status === 2) {
                 handleApiError(response);
@@ -142,12 +152,28 @@ export default function ManualEntryList({ t, lng }: { t: (key: string) => string
         setCurrentPage(1);
     };
 
+    const checkGuardStatus = (row: ManualEntryRequestPayload) => {
+        const guard = row.guard;
+        if (guard && (guard.isDeleted === 1 || guard.isActive === 2)) {
+            Swal.fire({
+                title: t("common.warning") || "Warning",
+                text: t("attendance.Employee_inactive_or_deleted") || "Cannot process request. The employee is currently inactive or deleted.",
+                icon: "warning",
+                confirmButtonText: t("common.ok") || "OK",
+            });
+            return false;
+        }
+        return true;
+    };
+
     const handleApprove = (row: ManualEntryRequestPayload) => {
+        if (!checkGuardStatus(row)) return;
         setApproveRow(row);
         setApproveModalOpen(true);
     };
 
     const handleReject = (row: ManualEntryRequestPayload) => {
+        if (!checkGuardStatus(row)) return;
         setRejectRow(row);
         setRejectModalOpen(true);
     };

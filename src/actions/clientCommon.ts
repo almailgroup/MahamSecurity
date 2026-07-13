@@ -50,6 +50,14 @@ export enum NotificationType {
     LEAVE_PENDING_REMINDER = 35,
     COMPLAIN_REMINDER = 41,
     COMPLAIN_ASSIGNED = 40,
+    PENALTY_ISSUED = 36,
+    PENALTY_APPROVED = 43,
+    PENALTY_REJECTED = 44,
+    TASK_APPROVED = 45,
+    TASK_REJECTED = 46,
+    ACCOUNT_DELETE_REQUEST = 37,
+    ACCOUNT_DELETE_APPROVED = 38,
+    ACCOUNT_DELETE_REJECTED = 39,
 }
 
 export enum AttendanceApprovalType {
@@ -220,4 +228,10 @@ export enum TaskApprovedStatus {
 export enum GuardTaskUpdateType {
   STATUS_UPDATE = 1,
   NOTE_UPDATE = 2,
+}
+
+export enum PenaltyStatus {
+    PENDING = 1,
+    APPROVED = 2,
+    REJECTED = 3,
 }

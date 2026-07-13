@@ -245,6 +245,23 @@ const SelectLabel = React.forwardRef<
 ));
 SelectLabel.displayName = SelectPrimitive.Label.displayName;
 
+const getReactNodeText = (node: React.ReactNode): string => {
+   if (!node) {
+      return "";
+   }
+   if (typeof node === "string" || typeof node === "number") {
+      return String(node);
+   }
+   if (Array.isArray(node)) {
+      return node.map(getReactNodeText).join(" ");
+   }
+   if (React.isValidElement(node)) {
+      const props = node.props as any;
+      return props && props.children ? getReactNodeText(props.children) : "";
+   }
+   return "";
+};
+
 const SelectItem = React.forwardRef<
    React.ElementRef<typeof SelectPrimitive.Item>,
    React.ComponentPropsWithoutRef<typeof SelectPrimitive.Item>
@@ -253,17 +270,7 @@ const SelectItem = React.forwardRef<
    const rootSearchContext = React.useContext(SelectSearchContext);
    const collectItem = React.useContext(ItemsCollectorContext);
 
-   const itemText =
-      typeof children === "string"
-         ? children
-         : React.Children.toArray(children)
-              .map((child) => {
-                 if (typeof child === "string" || typeof child === "number") {
-                    return String(child);
-                 }
-                 return "";
-              })
-              .join(" ");
+   const itemText = getReactNodeText(children);
 
     let isHidden = false;
     if (context?.showSearch && context.searchValue) {
@@ -290,7 +297,7 @@ const SelectItem = React.forwardRef<
          value={value}
          title={itemText.trim() || undefined}
          className={cn(
-            "relative flex w-full min-w-0 cursor-default select-none items-center overflow-hidden rounded-sm py-1.5 pl-3 pr-2 text-sm outline-none focus:outline-none focus-visible:outline-none focus:bg-primary/20 data-[highlighted]:bg-primary/20 data-[state=checked]:bg-primary/20 data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+            "relative flex w-full min-w-0 cursor-default select-none items-center overflow-hidden rounded-sm py-1.5 pl-3 pr-2 mb-1 last:mb-0 text-sm outline-none focus:outline-none focus-visible:outline-none focus:bg-primary/20 data-[highlighted]:bg-primary/20 data-[state=checked]:bg-primary/20 data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
             className,
             "rtl:flex-row-reverse"
          )}

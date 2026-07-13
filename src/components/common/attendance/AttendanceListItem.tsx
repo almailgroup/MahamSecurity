@@ -164,6 +164,8 @@ export interface AttendanceData {
       penaltyAmount?: number | null;
       rejectionReason?: string | null;
       isManualEntry?: boolean;
+      scheduledTime?: string;
+      actualTime?: string;
     } | null;
     checkOutApprovalRequest?: {
       _id: string;
@@ -175,6 +177,8 @@ export interface AttendanceData {
       penaltyAmount?: number | null;
       rejectionReason?: string | null;
       isManualEntry?: boolean;
+      scheduledTime?: string;
+      actualTime?: string;
     } | null;
     isCompanyDirectManualEntry?: boolean;
     manualEntryRequestedByName?: string | null;

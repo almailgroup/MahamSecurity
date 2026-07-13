@@ -202,7 +202,27 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
 
         const confirmed = await Swal.fire({
             title: t("scheduling.statusConfirmTitle"),
-            text: t("scheduling.statusConfirmText", { action }),
+            html: `
+                <p style="margin-bottom:16px;color:#545454;font-size:1.125em;">${t("scheduling.statusConfirmText", { action })}</p>
+                <div style="
+                    background-color: #fffbeb;
+                    border-left: 4px solid #f59e0b;
+                    border-radius: 4px;
+                    padding: 12px 16px;
+                    display: flex;
+                    align-items: center;
+                    gap: 12px;
+                    text-align: left;
+                    margin-top: 24px;
+                ">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;">
+                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                        <line x1="12" y1="9" x2="12" y2="13"></line>
+                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                    <span style="color: #92400e; font-weight: 500; font-size: 14.5px;">${t("scheduling.delete_tasks_inactive")}</span>
+                </div>
+            `,
             icon: "warning",
             showCancelButton: true,
             confirmButtonColor: "#3085d6",

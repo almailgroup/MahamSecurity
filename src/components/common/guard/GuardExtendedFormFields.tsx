@@ -13,6 +13,9 @@ import { cn } from "@/lib/utils";
 
 type GuardExtendedFormFieldsProps = {
     t: (key: string) => string;
+    showPassportFields?: boolean;
+    submitAttempted?: boolean;
+    touched?: Record<string, boolean | undefined>;
     values: {
         civilId: string;
         civilIdExpiryDate: string | Date | null;
@@ -30,12 +33,14 @@ type GuardExtendedFormFieldsProps = {
     errors?: Record<string, unknown>;
     getFieldProps: (name: string) => any;
     today: Date;
-    requiredPassport?: boolean;
     getFieldErrorClass?: (fieldName: string) => string;
 };
 
 export const GuardExtendedFormFields = memo(function GuardExtendedFormFields({
     t,
+    showPassportFields = false,
+    submitAttempted = false,
+    touched,
     values,
     setFieldValue,
     setFieldTouched,
@@ -44,10 +49,10 @@ export const GuardExtendedFormFields = memo(function GuardExtendedFormFields({
     errors,
     getFieldProps,
     today,
-    requiredPassport = true,
     getFieldErrorClass,
 }: GuardExtendedFormFieldsProps)  {
     const fieldErrorClass = (fieldName: string) => getFieldErrorClass?.(fieldName) ?? "";
+    const showFieldError = (fieldName: string) => Boolean(submitAttempted || touched?.[fieldName]);
     const minExpiryDate = useMemo(() => today, [today.getTime()]);
     const touchField = (field: string) => {
         if (setFieldTouched) {
@@ -153,7 +158,9 @@ export const GuardExtendedFormFields = memo(function GuardExtendedFormFields({
                         name={getFieldProps("civilId").name as string}
                         className={cn(getFieldProps("civilId").className, fieldErrorClass("civilId"))}
                     />
-                    <ErrorMessage name="civilId" component="span" className="pt-1 text-red-500 text-sm" />
+                    {showFieldError("civilId") && errors?.civilId ? (
+                        <span className="pt-1 text-red-500 text-sm block">{String(errors.civilId)}</span>
+                    ) : null}
                 </div>
 
                 <div data-guard-field="civilIdExpiryDate" className={cn(fieldErrorClass("civilIdExpiryDate"))}>
@@ -213,11 +220,11 @@ export const GuardExtendedFormFields = memo(function GuardExtendedFormFields({
                 </div>
             </div>
 
+            {showPassportFields && (
             <div className={`${GUARD_FULL_WIDTH_ROW_CLASS} grid gap-4 grid-cols-2`}>
                 <div data-guard-field="passportNumber">
                     <label htmlFor="passportNumber" className={labelClass}>
                         {t("guard_module.passport_number")}
-                        {requiredPassport && <span className="text-red-600">*</span>}
                     </label>
                     <Input
                         id="passportNumber"
@@ -242,13 +249,14 @@ export const GuardExtendedFormFields = memo(function GuardExtendedFormFields({
                         onBlur={getFieldProps("passportNumber").onBlur as React.FocusEventHandler<HTMLInputElement>}
                         className={cn(getFieldProps("passportNumber").className, fieldErrorClass("passportNumber"))}
                     />
-                    <ErrorMessage name="passportNumber" component="span" className="pt-1 text-red-500 text-sm" />
+                    {showFieldError("passportNumber") && errors?.passportNumber ? (
+                        <span className="pt-1 text-red-500 text-sm block">{String(errors.passportNumber)}</span>
+                    ) : null}
                 </div>
 
                 <div data-guard-field="passportExpiryDate" className={cn(fieldErrorClass("passportExpiryDate"))}>
                     <label htmlFor="passportExpiryDate" className={labelClass}>
                         {t("guard_module.passport_expiry")}
-                        {requiredPassport && <span className="text-red-600">*</span>}
                     </label>
                     <AdvanceDatePicker
                         date={passportExpiryDateValue}
@@ -260,6 +268,7 @@ export const GuardExtendedFormFields = memo(function GuardExtendedFormFields({
                     <ErrorMessage name="passportExpiryDate" component="div" className="text-red-500 text-sm mt-1" />
                 </div>
             </div>
+            )}
         </>
     );
 });

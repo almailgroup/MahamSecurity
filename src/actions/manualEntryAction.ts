@@ -45,7 +45,7 @@ export interface ManualEntryRequestPayload {
         autoCheckedOut?: boolean;
     } | null;
     createdAt?: string;
-    guard?: { name?: string; email?: string };
+    guard?: { name?: string; email?: string; isDeleted?: number; isActive?: number };
     site?: { name?: string };
     schedule?: { fromDate?: string; toDate?: string; shiftId?: string };
     shift?: { shiftName?: string; startTime?: string; endTime?: string };
@@ -139,6 +139,7 @@ export async function manualEntryList(params: {
     fromDate?: string;
     toDate?: string;
     shiftDate?: string;
+    hasPenalty?: boolean | string;
 }) {
     try {
         const response = await createAxiosPrivate().get(ADMIN_API_URL.manualEntryList, { params });

@@ -9,6 +9,7 @@ import Error404Container from "@/components/Other/Error/Error404";
 import { getAttendanceApprovalDetail, AttendanceApprovalPayload } from "@/actions/attendanceApprovalAction";
 import { ArrowLeft, Mail, User } from "lucide-react";
 import Loading2 from "../loader2";
+import Swal from "sweetalert2";
 import AttendanceApprovalExistingActionsPanel from "@/components/common/attendance-approval/AttendanceApprovalExistingActionsPanel";
 import AttendanceApprovalShiftDetailSections from "@/components/common/attendance-approval/AttendanceApprovalShiftDetailSections";
 import AttendanceApprovalApproveModal from "@/modals/AttendanceApprovalApproveModal";
@@ -85,7 +86,27 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
         (adminData?.userType === UserType.SITES ||
             canCompanySideActOnAttendance(adminData?.userType, permissions));
 
+    const checkGuardStatus = () => {
+        const guard = approvalData?.guard;
+        if (guard && (guard.isDeleted === 1 || guard.isActive === 2)) {
+            Swal.fire({
+                title: t("common.warning") || "Warning",
+                text: t("attendance.Employee_inactive_or_deleted") || "Cannot process request. The employee is currently inactive or deleted.",
+                icon: "warning",
+                confirmButtonText: t("common.ok") || "OK",
+            });
+            return false;
+        }
+        return true;
+    };
+
+    const handleReject = () => {
+        if (!checkGuardStatus()) return;
+        setOpenModal(true);
+    };
+
     const handleApprove = () => {
+        if (!checkGuardStatus()) return;
         setOpenApproveModal(true);
     };
 
@@ -111,8 +132,8 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
     const shiftDateLabel = approvalData.shiftContext?.shiftDate
         ? formatDateInTimezone(approvalData.shiftContext.shiftDate, companyTimezone)
         : approvalData.actualTime
-          ? formatDateInTimezone(approvalData.actualTime, companyTimezone)
-          : "-";
+            ? formatDateInTimezone(approvalData.actualTime, companyTimezone)
+            : "-";
 
     const getRejectionActionLabel = () => {
         if (!approvalData.rejectionActionType) return null;
@@ -133,7 +154,7 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
                                     size="sm"
                                     variant="outline"
                                     type="button"
-                                    onClick={() => setOpenModal(true)}
+                                    onClick={handleReject}
                                 >
                                     {t("general_module.rejected")}
                                 </Button>
@@ -147,7 +168,7 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
                         className="ps-2 ms-auto"
                         size="sm"
                         variant="outline"
-                        onClick={() => navigateTo("attendance-approval")}
+                        onClick={() => router.back()}
                     >
                         <ArrowLeft className="me-1 size-4" />
                         {t("general_module.back")}
@@ -278,7 +299,7 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
                                     <div className={detailFieldClass}>
                                         <p className="text-xs text-muted-foreground">
                                             {actorStatuses?.siteStatus === AttendanceApprovalStatus.REJECTED &&
-                                            actorStatuses?.companyStatus === AttendanceApprovalStatus.PENDING
+                                                actorStatuses?.companyStatus === AttendanceApprovalStatus.PENDING
                                                 ? t("attendance.approval_site_rejection_action")
                                                 : t("attendance.approval_rejection_action")}
                                         </p>

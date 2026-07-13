@@ -15,7 +15,7 @@ const ImagePreviewModal: React.FC<CommonModalTypeProps> = ({ modalOpen, modelClo
   };
   return (
     <Dialog open={modalOpen} onOpenChange={handleClose}>
-      <DialogContent>
+      <DialogContent closeButton>
         {imagePreview && (
           <div className="w-full">
             <Image

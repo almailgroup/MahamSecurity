@@ -161,7 +161,8 @@
     "guardId_required": "गार्ड आवश्यक है",
     "checkInTime_required": "चेक-इन समय आवश्यक है",
     "checkOutTime_required": "चेक-आउट समय आवश्यक है",
-    "date_required": "तारीख आवश्यक है"
+    "date_required": "तारीख आवश्यक है",
+    "Employee_inactive_or_deleted": "अनुरोध संसाधित नहीं किया जा सकता। कर्मचारी वर्तमान में निष्क्रिय या हटाया गया है।"
   },
   "role": {
     "name": {
@@ -220,7 +221,10 @@
     "days_required": "दिन आवश्यक हैं",
     "days_min": "दिन कम से कम 0 होना चाहिए",
     "days_max": "दिन अधिकतम 27 होने चाहिए",
-    "days_number_required": "दिन संख्या में होने चाहिए"
+    "days_number_required": "दिन संख्या में होने चाहिए",
+    "task_reminder_interval_min": "कार्य अनुस्मारक अंतराल कम से कम 30 मिनट होना चाहिए।",
+    "task_reminder_interval_max": "कार्य अनुस्मारक अंतराल 1440 मिनट (24 घंटे) से अधिक नहीं होना चाहिए।",
+    "task_reminder_interval_required": "कार्य अनुस्मारक अंतराल आवश्यक है।"
   },
   "cms": {
     "description_required": "विवरण आवश्यक है।"
@@ -230,6 +234,13 @@
     "title_max": "शीर्षक अधिकतम 100 अक्षरों का होना चाहिए",
     "description_required": "विवरण आवश्यक है",
     "description_max": "विवरण अधिकतम 1000 अक्षरों का होना चाहिए"
+  },
+  "guard_module": {
+    "email_or_mobile_required": "ईमेल या मोबाइल नंबर आवश्यक है",
+    "civil_id_or_passport_required": "सिविल आईडी या पासपोर्ट नंबर आवश्यक है",
+    "email_required": "ईमेल की जरूरत है",
+    "phone_required": "मोबाइल नंबर आवश्यक है",
+    "passport_number_required": "पासपोर्ट नंबर आवश्यक है"
   },
   "common": {
     "created_at": "बनाने की तारीख",

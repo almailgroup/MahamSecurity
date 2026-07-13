@@ -119,46 +119,7 @@ export default function AttendanceApprovalExistingActionsPanel({
 
     const panelBody = (
         <>
-            {isHighlight ? (
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                    <div className={styles.metaChip}>
-                        <User className="size-4 shrink-0 text-muted-foreground" />
-                        <div className="min-w-0">
-                            <p className="text-xs text-muted-foreground">{t("attendance.guard_name")}</p>
-                            <p className="truncate font-medium">{guardName}</p>
-                        </div>
-                    </div>
-                    <div className={styles.metaChip}>
-                        <CalendarDays className="size-4 shrink-0 text-muted-foreground" />
-                        <div className="min-w-0">
-                            <p className="text-xs text-muted-foreground">{t("attendance.approval_shift_date")}</p>
-                            <p className="truncate font-medium">{shiftDateLabel}</p>
-                        </div>
-                    </div>
-                    <div className={styles.metaChip}>
-                        <Sun className="size-4 shrink-0 text-muted-foreground" />
-                        <div className="min-w-0">
-                            <p className="text-xs text-muted-foreground">{t("attendance.approval_shift_name")}</p>
-                            <p className="truncate font-medium">{shiftName}</p>
-                        </div>
-                    </div>
-                </div>
-            ) : (
-                <div className="grid grid-cols-1 gap-2 text-sm text-foreground sm:grid-cols-2 lg:grid-cols-3">
-                    <div className="min-w-0 break-words">
-                        <span className={styles.label}>{t("attendance.guard_name")}: </span>
-                        <span className="font-medium">{guardName}</span>
-                    </div>
-                    <div className="min-w-0 break-words">
-                        <span className={styles.label}>{t("attendance.approval_shift_date")}: </span>
-                        <span className="font-medium">{shiftDateLabel}</span>
-                    </div>
-                    <div className="min-w-0 break-words sm:col-span-2 lg:col-span-1">
-                        <span className={styles.label}>{t("attendance.approval_shift_name")}: </span>
-                        <span className="font-medium">{shiftName}</span>
-                    </div>
-                </div>
-            )}
+
 
             {collapsible ? (
                 <div className="flex gap-2.5 rounded-lg border bg-muted/20 px-3 py-2.5">

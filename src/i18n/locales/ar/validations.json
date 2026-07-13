@@ -161,7 +161,8 @@
     "guardId_required": "الحارس مطلوب",
     "checkInTime_required": "وقت تسجيل الدخول مطلوب",
     "checkOutTime_required": "وقت تسجيل الخروج مطلوب",
-    "date_required": "التاريخ مطلوب"
+    "date_required": "التاريخ مطلوب",
+    "Employee_inactive_or_deleted": "لا يمكن معالجة الطلب. الموظف غير نشط أو محذوف حالياً."
   },
   "role": {
     "name": {
@@ -220,7 +221,10 @@
     "days_required": "الأيام مطلوبة",
     "days_min": "الأيام لا تقل عن ٠ يوم",
     "days_max": "الأيام لا تزيد عن ٢٧ يوم",
-    "days_number_required": "الأيام لازم تكون رقم"
+    "days_number_required": "الأيام لازم تكون رقم",
+    "task_reminder_interval_min": "يجب أن يكون الفاصل الزمني لتذكير المهمة 30 دقيقة على الأقل.",
+    "task_reminder_interval_max": "يجب ألا يتجاوز الفاصل الزمني لتذكير المهمة 1440 دقيقة (24 ساعة).",
+    "task_reminder_interval_required": "مطلوب الفاصل الزمني لتذكير المهمة."
   },
   "cms": {
     "description_required": "الوصف مطلوب."
@@ -230,6 +234,13 @@
     "title_max": "يجب ألا يتجاوز العنوان 100 حرف",
     "description_required": "الوصف مطلوب",
     "description_max": "يجب ألا يتجاوز الوصف 1000 حرف"
+  },
+  "guard_module": {
+    "email_or_mobile_required": "البريد الإلكتروني أو رقم الجوال مطلوب",
+    "civil_id_or_passport_required": "الهوية المدنية أو رقم جواز السفر مطلوب",
+    "email_required": "البريد الإلكتروني مطلوب",
+    "phone_required": "رقم الجوال مطلوب",
+    "passport_number_required": "رقم جواز السفر مطلوب"
   },
   "common": {
     "created_at": "تاريخ الإنشاء",

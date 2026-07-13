@@ -161,7 +161,8 @@
     "guardId_required": "گارڈ ضروری ہے",
     "checkInTime_required": "چیک اِن وقت ضروری ہے",
     "checkOutTime_required": "چیک آؤٹ وقت ضروری ہے",
-    "date_required": "تاریخ ضروری ہے"
+    "date_required": "تاریخ ضروری ہے",
+    "Employee_inactive_or_deleted": "درخواست پر کارروائی نہیں کی جا سکتی। ملازم فی الحال غیر فعال یا حذف ہو چکا ہے।"
   },
   "role": {
     "name": {
@@ -220,7 +221,10 @@
     "days_required": "دن ضروری ہیں",
     "days_min": "دن کم از کم 0 ہونے چاہئیں",
     "days_max": "دن زیادہ سے زیادہ 27 ہونے چاہئیں",
-    "days_number_required": "دن عدد میں ہونے چاہئیں"
+    "days_number_required": "دن عدد میں ہونے چاہئیں",
+    "task_reminder_interval_min": "ٹاسک یاد دہانی کا وقفہ کم از کم 30 منٹ ہونا چاہیے۔",
+    "task_reminder_interval_max": "ٹاسک یاد دہانی کا وقفہ 1440 منٹ (24 گھنٹے) سے زیادہ نہیں ہونا چاہیے۔",
+    "task_reminder_interval_required": "ٹاسک یاد دہانی کا وقفہ درکار ہے۔"
   },
   "cms": {
     "description_required": "تفصیل درکار ہے۔"
@@ -230,6 +234,13 @@
     "title_max": "عنوان زیادہ سے زیادہ 100 حروف کا ہونا چاہیے",
     "description_required": "تفصیل درکار ہے",
     "description_max": "تفصیل زیادہ سے زیادہ 1000 حروف کی ہونی چاہیے"
+  },
+  "guard_module": {
+    "email_or_mobile_required": "ای میل یا موبائل نمبر درکار ہے۔",
+    "civil_id_or_passport_required": "سول آئی ڈی یا پاسپورٹ نمبر درکار ہے",
+    "email_required": "ای میل درکار ہے۔",
+    "phone_required": "موبائل نمبر درکار ہے۔",
+    "passport_number_required": "پاسپورٹ نمبر ضروری ہے"
   },
   "common": {
     "created_at": "تخلیق کی تاریخ",

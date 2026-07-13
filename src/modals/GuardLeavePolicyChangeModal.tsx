@@ -81,6 +81,21 @@ const GuardLeavePolicyChangeModal: FC<Props> = ({ open, close, guardId, preview,
     useHeadlessDialogEscapeClose(open, handleClose);
 
     const handleConfirm = async () => {
+        if (preview?.newLeaveSummary) {
+            for (const item of preview.newLeaveSummary) {
+                const enteredVal = allocations[item.leaveCode] ?? item.allocated;
+                if (enteredVal > item.allocated) {
+                    toast.error(
+                        t("guard_module.allocated_days_exceed_max", {
+                            leaveName: item.leaveName,
+                            maxDays: item.allocated,
+                        }) || `Allocated days for ${item.leaveName} cannot exceed the maximum allowed (${item.allocated} days).`
+                    );
+                    return;
+                }
+            }
+        }
+
         setBtnLoading(true);
         try {
             await confirmChange();
@@ -112,9 +127,8 @@ const GuardLeavePolicyChangeModal: FC<Props> = ({ open, close, guardId, preview,
                             <p className="p-4 text-sm text-muted-foreground">{t("guard_module.no_leave_balances")}</p>
                         ) : (
                             <>
-                                <div className="grid grid-cols-[1fr_auto_10rem] gap-3 px-4 py-2 text-xs font-medium text-muted-foreground border-b">
+                                <div className="grid grid-cols-[1fr_10rem] gap-3 px-4 py-2 text-xs font-medium text-muted-foreground border-b">
                                     <span>{t("leave.leave_type")}</span>
-                                    <span className="text-right min-w-[7rem]">{t("guard_module.current_leave_summary")}</span>
                                     <span>{t("guard_module.allocated_days")}</span>
                                 </div>
 
@@ -126,29 +140,17 @@ const GuardLeavePolicyChangeModal: FC<Props> = ({ open, close, guardId, preview,
                                     return (
                                         <div
                                             key={item.leaveCode}
-                                            className="grid grid-cols-[1fr_auto_10rem] gap-3 items-center px-4 py-3 text-sm border-b last:border-b-0"
+                                            className="grid grid-cols-[1fr_10rem] gap-3 items-center px-4 py-3 text-sm border-b last:border-b-0"
                                         >
                                             <div>
                                                 <p className="font-medium">{item.leaveName}</p>
                                                 <p className="text-xs text-muted-foreground">{item.leaveCode}</p>
                                             </div>
 
-                                            <div className="text-right min-w-[7rem] tabular-nums">
-                                                {current ? (
-                                                    <span>{formatBalance(current)}</span>
-                                                ) : (
-                                                    <span className="text-muted-foreground">0/0</span>
-                                                )}
-                                                <p className="text-[10px] text-muted-foreground">
-                                                    {current
-                                                        ? t("guard_module.remaining_allocated")
-                                                        : t("guard_module.new_leave_type")}
-                                                </p>
-                                            </div>
-
                                             <Input
                                                 type="number"
                                                 min={0}
+                                                max={item.allocated}
                                                 step={0.5}
                                                 className="h-9"
                                                 value={allocations[item.leaveCode] ?? item.allocated}

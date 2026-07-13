@@ -25,6 +25,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { convertToEnglishNumerals, formatTableRowIndex } from "@/utils/numeralUtils";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { sitesList } from "@/actions/siteAction";
 import {
     canCompanyActOnLeave,
     canSiteActOnLeave,
@@ -32,11 +33,29 @@ import {
     getLeaveDisplayLabel,
     getAppliedByTypeLabel,
     canCancelLeave,
+    canEditLeave,
 } from "@/helpers/leaveApprovalStatusHelper";
 import LeaveActorStatusBadge from "@/components/common/leave/LeaveActorStatusBadge";
 import {
     getLeaveDurationSummary,
 } from "@/helpers/leaveDurationHelper";
+
+const SITE_FILTER_FETCH_LIMIT = 5000;
+
+const resolveLeaveRowSiteId = (row: LeavePayload): string => {
+    const raw = row.siteId;
+    if (!raw) return "";
+    if (typeof raw === "object" && raw._id) return String(raw._id);
+    return String(raw);
+};
+
+const filterLeavesBySite = (rows: LeavePayload[], siteId: string) =>
+    rows.filter((row) => resolveLeaveRowSiteId(row) === siteId);
+
+const paginateLeaveRows = (rows: LeavePayload[], page: number, pageLimit: number) => {
+    const start = (page - 1) * pageLimit;
+    return rows.slice(start, start + pageLimit);
+};
 
 const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const searchParams = useSearchParams();
@@ -63,8 +82,24 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     const { permissions } = permissionProvider();
     const [filterLeave, setFilterLeave] = useState("");
     const [filterLeaveSite, setFilterLeaveSite] = useState("");
+    const [siteFilterId, setSiteFilterId] = useState<string>("");
     const companyTimezone = adminData?.attendanceTimezone ?? "";
     const isCompanyView = [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData?.userType);
+
+    const { data: siteData } = useQuery(
+        useMemo(() => ["leaveSiteList"], []),
+        async () => {
+            const response = await sitesList({});
+            if (response?.status == 2) handleApiError(response);
+            return response?.data;
+        },
+        {
+            enabled:
+                adminData?.userType !== UserType.SITES &&
+                (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")),
+            refetchOnWindowFocus: false,
+        }
+    );
 
     const resolveSiteStatusFilter = () => {
         if (isCompanyView && siteFilterOption !== "all") return siteFilterOption;
@@ -122,16 +157,16 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                 filterOption,
                 siteFilterOption,
                 companyFilterOption,
+                startDate,
                 endDate,
                 filterLeave,
+                siteFilterId,
             ],
-            [currentPage, limit, searchText, filterOption, siteFilterOption, companyFilterOption, endDate, filterLeave]
+            [currentPage, limit, searchText, filterOption, siteFilterOption, companyFilterOption, startDate, endDate, filterLeave, siteFilterId]
         ),
         async () => {
-            const response = await leaveList({
+            const listParams = {
                 search: searchText,
-                page: currentPage,
-                limit: limit,
                 siteStatus: resolveSiteStatusFilter(),
                 companyStatus: resolveCompanyStatusFilter(),
                 startDate: startDate ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD") : undefined,
@@ -139,14 +174,62 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                 leaveType: filterLeave,
                 isPermission: true,
                 isAll: true,
+            };
+
+            if (!siteFilterId) {
+                const response = await leaveList({
+                    ...listParams,
+                    page: currentPage,
+                    limit,
+                });
+
+                if (response?.status == 2) {
+                    handleApiError(response);
+                    return [];
+                }
+
+                return response;
+            }
+
+            const response = await leaveList({
+                ...listParams,
+                page: currentPage,
+                limit,
+                siteId: siteFilterId,
             });
 
             if (response?.status == 2) {
                 handleApiError(response);
-                return []; // Return empty array on error
+                return [];
             }
 
-            return response; // Return the full response
+            const serverTotal = response?.meta?.total ?? 0;
+            const serverRows = response?.data ?? [];
+            if (serverTotal > 0 || serverRows.length > 0) {
+                return response;
+            }
+
+            const fallbackResponse = await leaveList({
+                ...listParams,
+                page: 1,
+                limit: SITE_FILTER_FETCH_LIMIT,
+            });
+
+            if (fallbackResponse?.status == 2) {
+                handleApiError(fallbackResponse);
+                return [];
+            }
+
+            const filteredRows = filterLeavesBySite(fallbackResponse?.data ?? [], siteFilterId);
+
+            return {
+                ...fallbackResponse,
+                data: paginateLeaveRows(filteredRows, currentPage, limit),
+                meta: {
+                    ...fallbackResponse?.meta,
+                    total: filteredRows.length,
+                },
+            };
         },
         {
             enabled: adminData?.userType !== UserType.SITES,
@@ -233,7 +316,22 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
         setCurrentPage(1); // Reset to first page when changing limit
     };
 
+    const checkGuardStatus = (data: LeavePayload) => {
+        const guard = adminData?.userType === UserType.SITES ? (data as any).user : data.userId;
+        if (guard && (guard.isDeleted === 1 || guard.isActive === 2)) {
+            Swal.fire({
+                title: t("common.warning") || "Warning",
+                text: t("attendance.Employee_inactive_or_deleted") || "Cannot process request. The employee is currently inactive or deleted.",
+                icon: "warning",
+                confirmButtonText: t("common.ok") || "OK",
+            });
+            return false;
+        }
+        return true;
+    };
+
     const handleRejectData = (data: LeavePayload) => {
+        if (!checkGuardStatus(data)) return;
         setEditData(data);
         setOpenModal(true);
     };
@@ -285,6 +383,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
 
     // approve leave
     const handleLeaveApprovedData = async (data: LeavePayload) => {
+        if (!checkGuardStatus(data)) return;
         const confirmed = await Swal.fire({
             title: t("leave.approveConfirmTitle"),
             text: t("leave.approveConfirmText"),
@@ -365,17 +464,17 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     const userNameColumn: ColumnDef<LeavePayload> =
         adminData?.userType !== UserType.SITES
             ? {
-                  accessorKey: "userId.name",
-                  header: t("leave.user_name"),
-                  cell: ({ row }) => <TableTruncatedCell value={row.original.userId?.name} />,
-              }
+                accessorKey: "userId.name",
+                header: t("leave.user_name"),
+                cell: ({ row }) => <TableTruncatedCell value={row.original.userId?.name} />,
+            }
             : {
-                  accessorKey: "user.name",
-                  header: t("leave.user_name"),
-                  cell: ({ row }) => (
-                      <TableTruncatedCell value={(row.original as LeavePayload & { user?: { name?: string } }).user?.name} />
-                  ),
-              };
+                accessorKey: "user.name",
+                header: t("leave.user_name"),
+                cell: ({ row }) => (
+                    <TableTruncatedCell value={(row.original as LeavePayload & { user?: { name?: string } }).user?.name} />
+                ),
+            };
 
     const columns: ColumnDef<LeavePayload>[] = [
         {
@@ -430,6 +529,11 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             },
         },
         {
+            accessorKey: "createdAt",
+            header: t("leave.created_at"),
+            cell: ({ row }) => formatDateInTimezone(row.original.createdAt, companyTimezone),
+        },
+        {
             accessorKey: "siteStatus",
             header: t("attendance.approval_site_status"),
             cell: ({ row }) => <LeaveActorStatusBadge row={row.original} column="site" t={t} />,
@@ -440,6 +544,18 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             cell: ({ row }) => <LeaveActorStatusBadge row={row.original} column="company" t={t} />,
         },
     ];
+    // Add site name column after userNameColumn (only for non-SITES users)
+    if (adminData?.userType !== UserType.SITES) {
+        columns.splice(2, 0, {
+            id: "siteName",
+            accessorKey: "siteName",
+            header: t("site.site_name"),
+            cell: ({ row }) => {
+                const data: any = row.original;
+                return <TableTruncatedCell value={data.siteName || "-"} className="text-sm" />;
+            },
+        });
+    }
     const isSite = [UserType.SITES].includes(adminData.userType);
     const isCompany = [UserType.COMPANY].includes(adminData.userType);
     const isSupervisorWithPermissions =
@@ -460,104 +576,104 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                 header: t("general_module.action"),
                 cell: ({ row }) => {
                     const canAct = canApproveLeave(row.original);
-                    const canEdit = isGuard && !row.original.isCancelled;
+                    const canEdit = canEditLeave(row.original, adminData?.userType, companyTimezone, permissions);
                     const canCancel = canCancelLeaveRow(row.original);
 
                     return (
                         <div className="flex items-center gap-2">
-                                {([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
-                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                                        permissions.includes("leave_view")) ||
-                                    isGuard) && (
-                                        <Tooltip>
-                                            <TooltipTrigger asChild>
-                                                <Button
-                                                    size="icon-sm"
-                                                    variant="lightPrimary"
-                                                    onClick={() => handleViewData(row.original)}
-                                                >
-                                                    <EyeIcon size={20} />
-                                                </Button>
-                                            </TooltipTrigger>
-                                            <TooltipContent>
-                                                <p>{t("general_module.view")}</p>
-                                            </TooltipContent>
-                                        </Tooltip>
-                                    )}
-                                {canEdit && (
+                            {([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
+                                ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                    permissions.includes("leave_view")) ||
+                                isGuard) && (
                                     <Tooltip>
                                         <TooltipTrigger asChild>
                                             <Button
                                                 size="icon-sm"
                                                 variant="lightPrimary"
-                                                onClick={() => handleLeaveApplyData(row.original)}
+                                                onClick={() => handleViewData(row.original)}
                                             >
-                                                <Edit size={20} />
+                                                <EyeIcon size={20} />
                                             </Button>
                                         </TooltipTrigger>
                                         <TooltipContent>
-                                            <p>{t("general_module.edit")}</p>
+                                            <p>{t("general_module.view")}</p>
                                         </TooltipContent>
                                     </Tooltip>
                                 )}
-                                {canAct &&
-                                    (([UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType) &&
-                                        canCompanyActOnLeave(row.original)) ||
-                                        ([UserType.SITES].includes(adminData.userType) &&
-                                            canSiteActOnLeave(row.original))) &&
-                                    ([UserType.COMPANY].includes(adminData.userType) ||
-                                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                                            permissions.includes("leave_status_update")) ||
-                                        isSite) && (
-                                        <>
-                                            <Tooltip>
-                                                <TooltipTrigger asChild>
-                                                    <Button
-                                                        size="icon-sm"
-                                                        variant="lightSuccess"
-                                                        onClick={() => handleLeaveApprovedData(row.original)}
-                                                    >
-                                                        <Check size={20} />
-                                                    </Button>
-                                                </TooltipTrigger>
-                                                <TooltipContent>
-                                                    <p>{t("general_module.approved")}</p>
-                                                </TooltipContent>
-                                            </Tooltip>
+                            {canEdit && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button
+                                            size="icon-sm"
+                                            variant="lightPrimary"
+                                            onClick={() => handleLeaveApplyData(row.original)}
+                                        >
+                                            <Edit size={20} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("general_module.edit")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
+                            {canAct &&
+                                (([UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType) &&
+                                    canCompanyActOnLeave(row.original)) ||
+                                    ([UserType.SITES].includes(adminData.userType) &&
+                                        canSiteActOnLeave(row.original))) &&
+                                ([UserType.COMPANY].includes(adminData.userType) ||
+                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        permissions.includes("leave_status_update")) ||
+                                    isSite) && (
+                                    <>
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightSuccess"
+                                                    onClick={() => handleLeaveApprovedData(row.original)}
+                                                >
+                                                    <Check size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("general_module.approved")}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
 
-                                            <Tooltip>
-                                                <TooltipTrigger asChild>
-                                                    <Button
-                                                        size="icon-sm"
-                                                        variant="lightDanger"
-                                                        onClick={() => handleRejectData(row.original)}
-                                                    >
-                                                        <X size={20} />
-                                                    </Button>
-                                                </TooltipTrigger>
-                                                <TooltipContent>
-                                                    <p>{t("general_module.rejected")}</p>
-                                                </TooltipContent>
-                                            </Tooltip>
-                                        </>
-                                    )}
-                                {canCancel && (
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <Button
-                                                size="icon-sm"
-                                                variant="outline"
-                                                onClick={() => handleCancelLeave(row.original)}
-                                            >
-                                                <CircleX size={20} />
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            <p>{t("leave.cancel_leave")}</p>
-                                        </TooltipContent>
-                                    </Tooltip>
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightDanger"
+                                                    onClick={() => handleRejectData(row.original)}
+                                                >
+                                                    <X size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("general_module.rejected")}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    </>
                                 )}
-                            </div>
+                            {canCancel && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button
+                                            size="icon-sm"
+                                            variant="outline"
+                                            onClick={() => handleCancelLeave(row.original)}
+                                        >
+                                            <CircleX size={20} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("leave.cancel_leave")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
+                        </div>
                     );
                 },
             });
@@ -567,56 +683,83 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     return (
         <TooltipProvider>
             <>
-            <DataTable
-                columns={columns}
-                data={tableData}
-                tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
-                searchKey="guard.name site.name shift.shiftName"
-                searchPlaceholder={t("general_module.search")}
-                onSearch={handleSearch}
-                totalCount={total}
-                currentPage={currentPage}
-                limit={limit}
-                totalPages={Math.ceil(total / limit)}
-                onPageChange={handlePageChange}
-                handleLimitChange={handleLimitChange}
-                showCheckbox={false}
-                showPagination={true}
-                isLoading={isLoading}
-                loadingComponent={<Loading />}
-                headerFilters={
-                    <>
-                        <div className="flex flex-wrap gap-2">
-                            {isCompanyView ? (
-                                <>
-                                    {renderStatusFilterSelect(
-                                        siteFilterOption,
-                                        setSiteFilterOption,
-                                        "attendance.approval_filter_site_status"
-                                    )}
-                                    {renderStatusFilterSelect(
-                                        filterOption,
-                                        setFilterOption,
-                                        "attendance.approval_filter_company_status"
-                                    )}
-                                </>
-                            ) : (
-                                <>
-                                    {renderStatusFilterSelect(
-                                        filterOption,
-                                        setFilterOption,
-                                        "attendance.approval_filter_site_status"
-                                    )}
-                                    {renderStatusFilterSelect(
-                                        companyFilterOption,
-                                        setCompanyFilterOption,
-                                        "attendance.approval_filter_company_status"
-                                    )}
-                                </>
-                            )}
+                <DataTable
+                    columns={columns}
+                    data={tableData}
+                    tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
+                    searchKey="guard.name site.name shift.shiftName"
+                    searchPlaceholder={t("general_module.search")}
+                    onSearch={handleSearch}
+                    totalCount={total}
+                    currentPage={currentPage}
+                    limit={limit}
+                    totalPages={Math.ceil(total / limit)}
+                    onPageChange={handlePageChange}
+                    handleLimitChange={handleLimitChange}
+                    showCheckbox={false}
+                    showPagination={true}
+                    isLoading={isLoading}
+                    loadingComponent={<Loading />}
+                    headerFilters={
+                        <>
+                            <div className="flex flex-wrap gap-2">
+                                {isCompanyView ? (
+                                    <>
+                                        {renderStatusFilterSelect(
+                                            siteFilterOption,
+                                            setSiteFilterOption,
+                                            "attendance.approval_filter_site_status"
+                                        )}
+                                        {renderStatusFilterSelect(
+                                            filterOption,
+                                            setFilterOption,
+                                            "attendance.approval_filter_company_status"
+                                        )}
+                                    </>
+                                ) : (
+                                    <>
+                                        {renderStatusFilterSelect(
+                                            filterOption,
+                                            setFilterOption,
+                                            "attendance.approval_filter_site_status"
+                                        )}
+                                        {renderStatusFilterSelect(
+                                            companyFilterOption,
+                                            setCompanyFilterOption,
+                                            "attendance.approval_filter_company_status"
+                                        )}
+                                    </>
+                                )}
 
-                            {/* Legacy Paid/Unpaid/Comp/Floater leave type filter removed — use leave policy leave codes */}
-                            {/*
+                                {/* Site filter — Company/Supervisor only */}
+                                {adminData?.userType !== UserType.SITES &&
+                                    (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")) && (
+                                        <Select
+                                            value={siteFilterId || "all"}
+                                            onValueChange={(value: string) => {
+                                                setSiteFilterId(value === "all" ? "" : value);
+                                                setCurrentPage(1);
+                                            }}
+                                        >
+                                            <SelectTrigger className="input-class text-muted h-10 w-[160px] shrink-0">
+                                                <SelectValue placeholder={t("shifting.select_site")} />
+                                            </SelectTrigger>
+                                            <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_site") || "Search site..."}
+                                            >
+                                                <SelectGroup>
+                                                    <SelectItem value="all">{t("attendance.all_sites") || "All"}</SelectItem>
+                                                    {siteData?.map((site: any) => (
+                                                        <SelectItem key={site._id} value={site._id} className="text-sm">
+                                                            {site.name}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectGroup>
+                                            </SelectContent>
+                                        </Select>
+                                    )}
+
+                                {/* Legacy Paid/Unpaid/Comp/Floater leave type filter removed — use leave policy leave codes */}
+                                {/*
                             {adminData?.userType !== UserType.SITES && (
                                 <Select
                                     value={filterLeave}
@@ -664,23 +807,23 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                             )}
                             */}
 
-                            <div>
-                                <DatePickerRange
-                                    className="w-full !px-0"
-                                    noMaxDate={true}
-                                    startDate={startDate}
-                                    endDate={endDate}
-                                    setStartDate={handleSetStartDate}
-                                    setEndDate={handleSetEndDate}
-                                    timezone={companyTimezone}
-                                />
+                                <div>
+                                    <DatePickerRange
+                                        className="w-full !px-0"
+                                        noMaxDate={true}
+                                        startDate={startDate}
+                                        endDate={endDate}
+                                        setStartDate={handleSetStartDate}
+                                        setEndDate={handleSetEndDate}
+                                        timezone={companyTimezone}
+                                    />
+                                </div>
                             </div>
-                        </div>
                     </>
                 }
                 headerActions={
                     <>
-                        {([UserType.COMPANY].includes(adminData.userType) ||
+                        {([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
                             ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_add"))) && (
                                 <Button onClick={() => setOpenLeaveModal(true)}>{t("leave.apply_leave")}</Button>
                             )}

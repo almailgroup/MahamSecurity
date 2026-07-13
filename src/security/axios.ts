@@ -138,6 +138,8 @@ const ADMIN_API_URL = {
    visitorLog: path(BASE_URL, "/visitor/get-visitors"),
    deleteVisitor: path(BASE_URL, "/visitor/delete-visitor"),
    visitorDetails: path(BASE_URL, "/visitor/visitor-details"),
+   visitorScanHistory: path(BASE_URL, "/visitor/scan-history"),
+   visitorPublicPass: path(BASE_URL, "/visitor/public/pass"),
 
    //leave setting
    leaveSetting: path(BASE_URL, "/leave-setting/get-leave-setting"),
@@ -175,6 +177,7 @@ const ADMIN_API_URL = {
    addPayroll: path(BASE_URL, "/payroll/payroll-setting/create"),
    editPayroll: path(BASE_URL, "/payroll/payroll-setting/update"),
    payrollByIdApi: path(BASE_URL, "/payroll/payroll-setting/get"),
+   payrollSettingDateLimit: path(BASE_URL, "/payroll/payroll-setting/date-limit"),
    updateMultipleBankDetails: path(BASE_URL, "/payroll/payroll-setting/update-multiple-bank-details"),
    monthlySummary: path(BASE_URL, "/payroll/monthly-summary"),
    bulkMonthlySummary: path(BASE_URL, "/payroll/bulk-monthly-summary"),
@@ -200,6 +203,7 @@ const ADMIN_API_URL = {
    getTaskDetail: path(BASE_URL, "/task/get-scheduled-task"),
    approveScheduledTask: path(BASE_URL, "/task/approve-scheduled-task"),
    updateGuardTask: path(BASE_URL, "/task/guard/update-task"),
+   updateTaskActiveStatus: path(BASE_URL, "/task/update-task-status"),
 
    // Role
    roleList: path(BASE_URL, "/role/list"),

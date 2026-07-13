@@ -46,6 +46,10 @@ const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
     const { permissions } = permissionProvider();
     const router = useRouter();
 
+    const handleApproveClick = (data: TicketDetailsPayload) => {
+        setApproveTicket(data);
+    };
+
     const {
         data: listData,
         isFetching,
@@ -207,7 +211,7 @@ const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
                                             <Button
                                                 size="icon-sm"
                                                 variant="lightSuccess"
-                                                onClick={() => setApproveTicket(data)}
+                                                onClick={() => handleApproveClick(data)}
                                             >
                                                 <CheckCircle2 size={20} />
                                             </Button>

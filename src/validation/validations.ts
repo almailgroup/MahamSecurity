@@ -2,7 +2,10 @@ import { z } from "zod";
 import { MAX_RADIUS_KM, MIN_RADIUS_KM } from "@/lib/siteRadius";
 import DOMPurify from "dompurify";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
-import { getGuardConditionalExpiryErrors } from "@/lib/guardExpiryValidation";
+import {
+   getGuardConditionalExpiryErrors,
+   getGuardConditionalPairErrors,
+} from "@/lib/guardExpiryValidation";
 import { getGuardPasswordValidationError } from "@/lib/guardPasswordValidation";
 import { PENALTY_AMOUNT_MAX } from "@/helpers/penaltyAmountInputHelper";
 import { UserType, TaskPriority, TaskType } from "@/actions/clientCommon";
@@ -372,25 +375,23 @@ export const addGuardValidationSchema = (t: any) =>
       ),
 
       email: z.preprocess(
-         (val) => (val === "" ? undefined : val),
+         preprocessEmptyValue,
          z
-            .string({
-               required_error: t("guard_module.email_required"),
-            })
+            .string()
             .trim()
             .max(100, { message: t("guard_module.email_max") })
             .email({ message: t("guard_module.email_invalid") })
+            .optional()
       ),
 
       mobile: z.preprocess(
          preprocessEmptyMobile,
          z
-            .string({
-               required_error: t("guard_module.phone_required"),
-            })
+            .string()
             .trim()
             .min(5, { message: t("guard_module.phone_min") })
             .max(20, { message: t("guard_module.phone_max") })
+            .optional()
       ),
 
       password: z.preprocess(
@@ -593,13 +594,14 @@ export const addGuardValidationSchema = (t: any) =>
       ),
 
       passportNumber: z.preprocess(
-         (val) => (val === "" ? undefined : val),
+         preprocessEmptyValue,
          z
-            .string({ required_error: t("guard_module.passport_number_required") })
+            .string()
             .trim()
             .min(5, { message: t("guard_module.passport_number_min") })
             .max(20, { message: t("guard_module.passport_number_max") })
             .regex(/^[A-Za-z0-9]+$/, { message: t("guard_module.passport_number_format") })
+            .optional()
       ),
 
       passportExpiryDate: z.preprocess(
@@ -609,12 +611,12 @@ export const addGuardValidationSchema = (t: any) =>
             const parsed = Date.parse(val as string);
             return isNaN(parsed) ? undefined : new Date(parsed);
          },
-         z.date({
-            required_error: t("guard_module.passport_expiry_required"),
-            invalid_type_error: t("guard_module.passport_expiry_invalid"),
-         }).refine((val) => val >= new Date(new Date().setHours(0, 0, 0, 0)), {
-            message: t("guard_module.passport_expiry_future"),
-         })
+         z
+            .date({ invalid_type_error: t("guard_module.passport_expiry_invalid") })
+            .refine((val) => val >= new Date(new Date().setHours(0, 0, 0, 0)), {
+               message: t("guard_module.passport_expiry_future"),
+            })
+            .optional()
       ),
 
       drivingLicence: z.preprocess(
@@ -787,7 +789,10 @@ export const addGuardValidationSchema = (t: any) =>
       // ).max(10, { message: t("guard_module.max_10_images") })
       //   .optional(),
    }).superRefine((data, ctx) => {
-      const conditionalErrors = getGuardConditionalExpiryErrors(data, t, { checkPassport: true });
+      const conditionalErrors = {
+         ...getGuardConditionalPairErrors(data, t),
+         ...getGuardConditionalExpiryErrors(data, t, { checkPassport: true }),
+      };
       for (const [field, message] of Object.entries(conditionalErrors)) {
          ctx.addIssue({
             code: z.ZodIssueCode.custom,
@@ -814,25 +819,23 @@ export const updateGuardValidationSchema = (t: any) =>
       ),
 
       email: z.preprocess(
-         (val) => (val === "" ? undefined : val),
+         preprocessEmptyValue,
          z
-            .string({
-               required_error: t("guard_module.email_required"),
-            })
+            .string()
             .trim()
             .max(100, { message: t("guard_module.email_max") })
             .email({ message: t("guard_module.email_invalid") })
+            .optional()
       ),
 
       mobile: z.preprocess(
          preprocessEmptyMobile,
          z
-            .string({
-               required_error: t("guard_module.phone_required"),
-            })
+            .string()
             .trim()
             .min(5, { message: t("guard_module.phone_min") })
             .max(20, { message: t("guard_module.phone_max") })
+            .optional()
       ),
 
       guardNumber: z.preprocess(
@@ -1032,13 +1035,14 @@ export const updateGuardValidationSchema = (t: any) =>
       ),
 
       passportNumber: z.preprocess(
-         (val) => (val === "" ? undefined : val),
+         preprocessEmptyValue,
          z
-            .string({ required_error: t("guard_module.passport_number_required") })
+            .string()
             .trim()
             .min(5, { message: t("guard_module.passport_number_min") })
             .max(20, { message: t("guard_module.passport_number_max") })
             .regex(/^[A-Za-z0-9]+$/, { message: t("guard_module.passport_number_format") })
+            .optional()
       ),
 
       passportExpiryDate: z.preprocess(
@@ -1048,12 +1052,12 @@ export const updateGuardValidationSchema = (t: any) =>
             const parsed = Date.parse(val as string);
             return isNaN(parsed) ? undefined : new Date(parsed);
          },
-         z.date({
-            required_error: t("guard_module.passport_expiry_required"),
-            invalid_type_error: t("guard_module.passport_expiry_invalid"),
-         }).refine((val) => val >= new Date(new Date().setHours(0, 0, 0, 0)), {
-            message: t("guard_module.passport_expiry_future"),
-         })
+         z
+            .date({ invalid_type_error: t("guard_module.passport_expiry_invalid") })
+            .refine((val) => val >= new Date(new Date().setHours(0, 0, 0, 0)), {
+               message: t("guard_module.passport_expiry_future"),
+            })
+            .optional()
       ),
 
       drivingLicence: z.preprocess(
@@ -1215,7 +1219,10 @@ export const updateGuardValidationSchema = (t: any) =>
 
       // guardDocument: z.array(z.any()).max(10, { message: t("guard_module.max_10_images") }),
    }).superRefine((data, ctx) => {
-      const conditionalErrors = getGuardConditionalExpiryErrors(data, t, { checkPassport: true });
+      const conditionalErrors = {
+         ...getGuardConditionalPairErrors(data, t),
+         ...getGuardConditionalExpiryErrors(data, t, { checkPassport: true }),
+      };
       for (const [field, message] of Object.entries(conditionalErrors)) {
          ctx.addIssue({
             code: z.ZodIssueCode.custom,
@@ -2005,7 +2012,7 @@ export const manualCreateAttendanceValidationSchema = (t: any) => {
       });
 };
 
-export const payRollValidationSchema = (t: any) => {
+export const payRollValidationSchema = (t: any, minDateLimit?: string) => {
    return z.object({
       guardId: z
          .string({
@@ -2079,7 +2086,19 @@ export const payRollValidationSchema = (t: any) => {
          })
          .refine((val) => val !== "", {
             message: t("payroll.effected_date_required"),
-         }),
+         })
+         .refine(
+            (val) => {
+               if (!minDateLimit || !val) return true;
+               const [selYear, selMonth] = val.split("-").map(Number);
+               const [minYear, minMonth] = minDateLimit.split("-").map(Number);
+               if (selYear < minYear || (selYear === minYear && selMonth < minMonth)) return false;
+               return true;
+            },
+            {
+               message: t("payroll.effected_date_cannot_be_before_limit", { limit: minDateLimit }),
+            }
+         ),
 
       taxDeductions: z
          .number({
@@ -2221,6 +2240,19 @@ export const releaseSalaryValidationSchema = (t: any) => {
          }),
    });
 };
+
+export const editLeaveValidationSchema = (t: any) =>
+   z.object({
+      guardId: z.string().trim().min(1, { message: t("scheduling.guard_required") }),
+      companyLeaveTypeId: z
+         .string()
+         .trim()
+         .min(1, { message: t("leave.leave_type_required") })
+         .regex(/^[a-f\d]{24}$/i, { message: t("leave.leave_type_required") }),
+      reason: z.string().optional(),
+      fromDate: z.string().optional(),
+      toDate: z.string().optional(),
+   });
 
 export const applyLeaveValidationSchema = (t: any) =>
    z.object({
@@ -2979,6 +3011,60 @@ export const adminSettingValidationSchema = (t: any) =>
          .int()
          .min(1, { message: t("leaveSettings.reminderIntervalInvalid") })
          .max(10080, { message: t("common_setting.profileUpdateThreshold_max") }),
+      guardOneTimeTaskReminderMinutes: z
+         .union([
+            z.literal(""),
+            z
+               .number({ invalid_type_error: t("common_setting.task_reminder_interval_required") })
+               .min(30, { message: t("common_setting.task_reminder_interval_min") })
+               .max(1440, { message: t("common_setting.task_reminder_interval_max") }),
+         ])
+         .optional(),
+      guardDailyTaskReminderMinutes: z
+         .union([
+            z.literal(""),
+            z
+               .number({ invalid_type_error: t("common_setting.task_reminder_interval_required") })
+               .min(30, { message: t("common_setting.task_reminder_interval_min") })
+               .max(1440, { message: t("common_setting.task_reminder_interval_max") }),
+         ])
+         .optional(),
+      guardWeeklyTaskReminderMinutes: z
+         .union([
+            z.literal(""),
+            z
+               .number({ invalid_type_error: t("common_setting.task_reminder_interval_required") })
+               .min(30, { message: t("common_setting.task_reminder_interval_min") })
+               .max(1440, { message: t("common_setting.task_reminder_interval_max") }),
+         ])
+         .optional(),
+      siteOneTimeTaskReminderMinutes: z
+         .union([
+            z.literal(""),
+            z
+               .number({ invalid_type_error: t("common_setting.task_reminder_interval_required") })
+               .min(30, { message: t("common_setting.task_reminder_interval_min") })
+               .max(1440, { message: t("common_setting.task_reminder_interval_max") }),
+         ])
+         .optional(),
+      siteDailyTaskReminderMinutes: z
+         .union([
+            z.literal(""),
+            z
+               .number({ invalid_type_error: t("common_setting.task_reminder_interval_required") })
+               .min(30, { message: t("common_setting.task_reminder_interval_min") })
+               .max(1440, { message: t("common_setting.task_reminder_interval_max") }),
+         ])
+         .optional(),
+      siteWeeklyTaskReminderMinutes: z
+         .union([
+            z.literal(""),
+            z
+               .number({ invalid_type_error: t("common_setting.task_reminder_interval_required") })
+               .min(30, { message: t("common_setting.task_reminder_interval_min") })
+               .max(1440, { message: t("common_setting.task_reminder_interval_max") }),
+         ])
+         .optional(),
    }).refine(
       (data) => data.supportTicketReminderInterval < data.supportTicketEscalationInterval,
       {
@@ -3082,3 +3168,35 @@ export const newsValidationSchema = (t: any) => {
       }
    });
 };
+export const createPenaltyValidationSchema = (t: any) =>
+   z.object({
+      guardId: z
+         .string()
+         .min(1, { message: t("penalty.guard_required") || "Guard is required" }),
+      comments: z
+         .string()
+         .trim()
+         .min(5, { message: t("penalty.comments_min_length") }),
+      sitePenaltyAmount: z
+         .number({ invalid_type_error: t("penalty.amount_required") })
+         .min(1, { message: t("penalty.amount_positive") }),
+      date: z
+         .string()
+         .optional()
+         .nullable()
+         .refine((val) => {
+            if (!val) return true;
+            const parsed = new Date(val);
+            const limitDate = new Date();
+            limitDate.setHours(limitDate.getHours() + 24);
+            return parsed <= limitDate;
+         }, { message: t("penalty.future_date_not_allowed") || "Future date is not allowed" }),
+   });
+
+export const rejectPenaltyValidationSchema = (t: any) =>
+   z.object({
+      rejectReason: z
+         .string()
+         .trim()
+         .min(1, { message: t("penalty.reject_reason_required") }),
+   });
