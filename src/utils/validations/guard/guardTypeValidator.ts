@@ -127,7 +127,7 @@ const civilIdValidator = (req: Request) =>
     preprocessEmptyToUndefined,
     z
       .string()
-      .regex(/^\d{1,12}$/, req.t("validation.civil_id_digits_max"))
+      .regex(/^\d{12}$/, req.t("validation.civil_id_digits_max"))
       .optional()
   );
 

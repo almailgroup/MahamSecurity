@@ -60,7 +60,7 @@ const profileRoutesArray: RouteProps[] = [
         path: "/account-delete-request",
         handler: profileController.accountDeleteRequest,
         // middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES])],
-        // middleware: [JwtAuth([UserType.GUARD])],
+        middleware: [JwtAuth([UserType.GUARD])],
     },
     {
         method: "get",
