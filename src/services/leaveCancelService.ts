@@ -58,6 +58,10 @@ export const cancelLeave = async (
         throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
     }
 
+    if (leave!.isPolicyChanged) {
+        throwError("leave.Cannot_cancel_leave_policy_changed", StatusCodes.BAD_REQUEST);
+    }
+
     const guardId = leave!.userId;
     const zone = await resolveGuardAttendanceZone(guardId);
     const wasApproved = isLeaveFinalApproved(leave!);
@@ -130,6 +134,7 @@ export const cancelLeave = async (
 
 export const isLeaveEditable = (leave: leaveModelDoc, zone: string): boolean => {
     if (leave.isCancelled) return false;
+    if (leave.isPolicyChanged) return false;
     if (leave.companyStatus === LeaveApprovalStatus.REJECTED) return false;
     if (leave.status === LeaveStatus.REJECTED) return false;
     return isBeforeLeaveStartDate(leave, zone);

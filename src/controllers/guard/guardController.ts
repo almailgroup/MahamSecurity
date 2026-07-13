@@ -1204,6 +1204,15 @@ async function updateGuard(req: Request, res: Response) {
         }
 
         if (!currentPolicyId && nextPolicyId) {
+          if (await hasPendingLeaves(guardId)) {
+            if (session.inTransaction()) await session.abortTransaction();
+            return await prepareErrorResponse(
+              req,
+              res,
+              "guard.leave_policy_change_blocked_pending",
+              StatusCodes.CONFLICT
+            );
+          }
           await createAssignmentFromPolicy(
             guardId.toString(),
             companyIdFromUser.toString(),

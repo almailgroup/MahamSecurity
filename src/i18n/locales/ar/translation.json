@@ -704,7 +704,8 @@
     "leave_policy_can_change_checked": "تم التحقق من إمكانية تغيير سياسة الإجازة.",
     "leave_policy_change_preview": "تم إنشاء معاينة تغيير سياسة الإجازة.",
     "leave_policy_changed": "تم تحديث سياسة الإجازة بنجاح.",
-    "leave_policy_change_blocked_pending": "لا يمكن تغيير سياسة الإجازة بينما يوجد لدى الموظف طلبات إجازة معلقة.",
+    "leave_policy_change_blocked_pending": "لا يمكن تغيير سياسة الإجازة بينما يوجد لدى الموظف طلبات إجازة معلقة. وافق أو ارفض الإجازة المعلقة أولاً.",
+    "leave_policy_change_blocked": "لا يمكن تغيير سياسة الإجازة بينما يوجد لدى الموظف طلبات إجازة معلقة. وافق أو ارفض الإجازة المعلقة أولاً.",
     "weekoff_change_blocked_pending": "لا يمكن تحديث أيام الإجازة الأسبوعية بينما يوجد لدى الموظف طلبات إجازة معلقة.",
     "leave_policy_use_confirm_endpoint": "استخدم نقطة تأكيد تغيير سياسة الإجازة لتغيير السياسة المعينة.",
     "leave_policy_already_assigned": "سياسة الإجازة هذه معينة للموظف بالفعل.",
@@ -859,6 +860,7 @@
     "Check-in_date_cannot_be_in_the_past": "تاريخ تسجيل الدخول ما يصير بالماضي",
     "Check-in_must_be_before_or_equal_to_check-out": "تسجيل الدخول لازم يكون قبل أو يساوي تسجيل الخروج",
     "visitor_details": "تفاصيل الزائر",
+    "not_authorized_to_scan": "غير مصرح لك بمسح هذا الزائر لعدم وجود جدول نشط لك في هذا الموقع.",
     "schedule_not_found": "جدولك غير متاح حالياً، ما تقدر تضيف زائر",
     "visitor_data_not_found": "بيانات الزائر غير موجودة",
     "visitor_id_invalid": "معرّف الزائر غير صالح",
@@ -1032,9 +1034,11 @@
     "Cannot_cancel_salary_released": "لا يمكن إلغاء الإجازة لأن الراتب صُرف بالفعل للشهر المحدد.",
     "Cannot_cancel_leave": "غير مسموح لك بإلغاء طلب الإجازة هذا.",
     "Cannot_cancel_leave_outside_window": "لا يمكن إلغاء الإجازة لتواريخ قبل الشهر السابق.",
+    "Cannot_cancel_leave_policy_changed": "لا يمكن إلغاء هذه الإجازة لأن سياسة الإجازة قد تغيرت.",
     "Cannot_edit_after_start_date": "لا يمكن تعديل الإجازة بعد تاريخ بدء الإجازة.",
     "Cannot_edit_leave": "لا يمكن تعديل طلب الإجازة هذا.",
     "Cannot_edit_leave_both_must_pending": "يمكن تعديل الإجازة فقط عندما يكون موافقة الموقع والشركة معلقة.",
+    "Cannot_edit_leave_policy_changed": "لا يمكن تعديل هذه الإجازة لأن سياسة الإجازة قد تغيرت.",
     "Leave_request_data_unchanged": "لم يتم إجراء أي تغيير على طلب الإجازة هذا.",
     "Only_guard_can_edit_leave": "يمكن للحراس فقط تعديل طلبات الإجازة.",
     "Leave_already_cancelled": "الإجازة ملغية مسبقاً",
@@ -1658,5 +1662,8 @@
     "cannot_review_released_salary": "لا يمكن الموافقة على الغرامة، تم بالفعل إصدار الراتب للشهر والسنة المحددين.",
     "date_invalid": "تاريخ الغرامة غير صالح.",
     "future_date_not_allowed": "تاريخ المستقبل غير مسموح به."
+  },
+  "guard_module": {
+    "no_leave_balances_found": "لم يتم العثور على أرصدة إجازات."
   }
 }

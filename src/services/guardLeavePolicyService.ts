@@ -109,6 +109,10 @@ export const createAssignmentFromPolicy = async (
     overrides?: LeaveBalanceOverride[],
     options?: { deactivateExisting?: boolean; previousAssignmentId?: Types.ObjectId | null }
 ): Promise<GuardLeavePolicyAssignmentDoc> => {
+    if (await hasPendingLeaves(guardId)) {
+        throwError("guard.leave_policy_change_blocked_pending", StatusCodes.CONFLICT);
+    }
+
     const guardObjectId = toObjectId(guardId);
     const companyObjectId = toObjectId(companyId);
     const policyObjectId = toObjectId(policyId);
@@ -308,6 +312,31 @@ export const confirmPolicyChange = async (
                 confirmedAt: now,
             },
         ],
+        { session }
+    );
+
+    // Lock previously approved leaves so they cannot be edited/cancelled under the new policy.
+    await Leave.updateMany(
+        {
+            userId: guardObjectId,
+            isDeleted: 0,
+            isCancelled: { $ne: true },
+            isPolicyChanged: { $ne: true },
+            $or: [
+                { companyStatus: LeaveApprovalStatus.APPROVED },
+                {
+                    companyStatus: { $exists: false },
+                    status: LeaveStatus.APPROVED,
+                },
+            ],
+        },
+        {
+            $set: {
+                isPolicyChanged: true,
+                policyChangedAt: now,
+                previousLeavePolicyAssignmentId: currentAssignment?._id ?? null,
+            },
+        },
         { session }
     );
 
