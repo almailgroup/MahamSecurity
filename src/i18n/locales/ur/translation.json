@@ -1608,5 +1608,13 @@
     "Invalid_incident_report_id": "رپورٹ",
     "Incident_cannot_be_deleted_after_action_taken": "کارروائی_کے_بعد_واقعہ_نہیں_ہٹایا جا سکتا",
     "Incident_cannot_be_updated_after_action_taken": "کارروائی_کے_بعد_واقعہ_نہیں_ہو سکتا_اپ ڈیٹ کیا جا سکتا ہے۔"
+  },
+  "news": {
+    "News_created": "خبر کامیابی سے بنائی گئی۔",
+    "News_updated": "خبر کامیابی سے اپ ڈیٹ ہوئی۔",
+    "News_deleted": "خبر کامیابی سے حذف ہوئی۔",
+    "News_retrieved": "خبریں کامیابی سے حاصل ہوئیں۔",
+    "News_not_found": "خبر نہیں ملی۔",
+    "Invalid_news_id": "غلط خبر آئی ڈی۔"
   }
 }

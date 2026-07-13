@@ -116,6 +116,14 @@ const roleRoutesArray: RouteProps[] = [
             checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["sub_admin_list", "sub_admin_update"], [UserType.SUPERVISOR]: ["supervisor_list", "supervisor_update"] }),
         ],
     },
+    {
+        method: "get",
+        path: "/role-templates",
+        handler: roleController.getRoleTemplates,
+        middleware: [
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]),
+        ],
+    },
 ];
 
 const router = Router();

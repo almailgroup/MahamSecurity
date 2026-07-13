@@ -1455,7 +1455,8 @@
     "no_special_characters": "Role name cannot contain special characters.",
     "name_only_letters": "Name must only include alphabetic characters.",
     "role_already_in_use_status": "This role is currently in use and cannot be inactivated.",
-    "role_inactive": "Your role is inactive."
+    "role_inactive": "Your role is inactive.",
+    "Role_templates_retrieved": "Role templates retrieved successfully."
   },
   "dashboard": {
     "Data_fetched_successfully": "Admin Dashboard data fetched successfully",
@@ -1607,5 +1608,13 @@
     "Invalid_incident_report_id": "Invalid incident report id",
     "Incident_cannot_be_deleted_after_action_taken": "Incident cannot be deleted after action taken",
     "Incident_cannot_be_updated_after_action_taken": "Incident cannot be updated after action taken"
+  },
+  "news": {
+    "News_created": "News created successfully.",
+    "News_updated": "News updated successfully.",
+    "News_deleted": "News deleted successfully.",
+    "News_retrieved": "News retrieved successfully.",
+    "News_not_found": "News not found.",
+    "Invalid_news_id": "Invalid news id."
   }
 }

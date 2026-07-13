@@ -1606,5 +1606,13 @@
     "Invalid_incident_report_id": "معرّف تقرير الحادثة غير صالح",
     "Incident_cannot_be_deleted_after_action_taken": "لا يمكن حذف الحادثة بعد اتخاذ إجراء بشأنها.",
     "Incident_cannot_be_updated_after_action_taken": "لا يمكن تحديث الحادثة بعد اتخاذ إجراء بشأنها."
+  },
+  "news": {
+    "News_created": "تم إنشاء الخبر بنجاح.",
+    "News_updated": "تم تحديث الخبر بنجاح.",
+    "News_deleted": "تم حذف الخبر بنجاح.",
+    "News_retrieved": "تم استرداد الأخبار بنجاح.",
+    "News_not_found": "الخبر غير موجود.",
+    "Invalid_news_id": "معرّف الخبر غير صالح."
   }
 }

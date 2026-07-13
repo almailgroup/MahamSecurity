@@ -1606,5 +1606,13 @@
     "Invalid_incident_report_id": "अमान्य घटना रिपोर्ट आईडी",
     "Incident_cannot_be_deleted_after_action_taken": "कार्रवाई होने के बाद घटना को हटाया नहीं जा सकता।",
     "Incident_cannot_be_updated_after_action_taken": "कार्रवाई होने के बाद घटना को अपडेट नहीं किया जा सकता।"
+  },
+  "news": {
+    "News_created": "समाचार सफलतापूर्वक बनाया गया।",
+    "News_updated": "समाचार सफलतापूर्वक अपडेट किया गया।",
+    "News_deleted": "समाचार सफलतापूर्वक हटाया गया।",
+    "News_retrieved": "समाचार सफलतापूर्वक प्राप्त हुआ।",
+    "News_not_found": "समाचार नहीं मिला।",
+    "Invalid_news_id": "अमान्य समाचार आईडी।"
   }
 }

@@ -66,6 +66,41 @@ export async function emitRoleUpdated(userId: string) {
     }
 }
 
+/**
+ * Emit a news update to all connected clients.
+ *
+ * Strategy:
+ *  - If companyId is present → emit to that company's connected sockets only.
+ *  - If companyId is null (Admin-created news) → broadcast to every connected socket.
+ */
+export async function emitNewsUpdate({
+    action,
+    companyId,
+    news,
+}: {
+    action: "created" | "updated" | "deleted";
+    companyId: string | null;
+    news: any;
+}) {
+    const payload = { action, data: news };
+
+    if (companyId) {
+        // Target specific company sockets
+        const userClients = userMap.get(companyId.toString());
+        if (userClients) {
+            userClients.forEach((data: any) => {
+                const socket = io.sockets.sockets.get(data?.client_id);
+                if (socket) socket.emit("newsUpdate", payload);
+            });
+        }
+    } else {
+        // Admin news → broadcast to all connected sockets
+        io.sockets.sockets.forEach((socket) => {
+            socket.emit("newsUpdate", payload);
+        });
+    }
+}
+
 export async function emitSosUpdate(userIds: string[], payload: any) {
     userIds.forEach(userId => {
         const userClients = userMap.get(userId.toString());

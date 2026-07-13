@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { Permission } from "../../models/permissionModel";
 import { Role } from "../../models/roleModel";
+import { RoleTemplate } from "../../models/roleTemplateModel";
 import { throwError } from "../../utils/handler/errorHandler";
 import { StatusCodes } from "http-status-codes";
 import {
@@ -640,6 +641,30 @@ export const updateSubAdminStatus = async (req: Request, res: Response) => {
   }
 };
 
+// Get all RoleTemplates
+export async function getRoleTemplates(req: Request, res: Response) {
+  try {
+    const templates = await RoleTemplate.find({ isDeleted: 0, status: 1 })
+      .select("_id roleCode defaultName")
+      .sort({ createdAt: 1 });
+
+    return await prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "role.Role_templates_retrieved",
+      templates
+    );
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+}
+
 export default {
   addRole,
   listRole,
@@ -653,4 +678,5 @@ export default {
   updateSubAdmin,
   deleteSubAdmin,
   updateSubAdminStatus,
+  getRoleTemplates,
 };

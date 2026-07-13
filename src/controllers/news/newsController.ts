@@ -1,0 +1,579 @@
+import { Request, Response } from "express";
+import { StatusCodes } from "http-status-codes";
+import { Types } from "mongoose";
+import { News } from "../../models/newsModel";
+import { Role } from "../../models/roleModel";
+import { User } from "../../models/userModel";
+import {
+  prepareErrorResponse,
+  preparePaginationResponse,
+  prepareSuccessResponse,
+} from "../../utils/handler/responseHandler";
+import { UserPayload } from "../../utils/interface/user";
+import { throwError } from "../../utils/handler/errorHandler";
+import { UserType } from "../../utils/enum";
+import { emitNewsUpdate } from "../../utils/helper/socketHelper";
+import { RoleTemplate } from "../../models/roleTemplateModel";
+
+
+async function resolveRoleIdsFromRoleCodes(
+  roleCodes: string[],
+  createdByType: number,
+  companyId: string | null
+): Promise<Types.ObjectId[]> {
+  if (!roleCodes || roleCodes.length === 0) return [];
+
+  // isAll case → store nothing
+  const isAll =
+    roleCodes.length === 1 && roleCodes[0].toLowerCase() === "all";
+
+  if (isAll) return [];
+
+  let roleFilter: any = {
+    isDeleted: 0,
+    $or: [
+      {
+        roleName: {
+          $in: roleCodes.map((code) => new RegExp(`^${code}$`, "i")),
+        },
+      },
+      {
+        roleCode: {
+          $in: roleCodes,
+        },
+      },
+    ],
+  };
+
+  // Company login → only own company's roles
+  if (createdByType === UserType.COMPANY && companyId) {
+    roleFilter.userId = new Types.ObjectId(companyId);
+  } else {
+    // Admin → only active role templates
+    roleFilter.status = 1;
+  }
+
+  const roles = await RoleTemplate.find(roleFilter).select("_id");
+
+  return roles.map((role) => new Types.ObjectId(role._id.toString()));
+}
+
+// ─── Add / Edit News ──────────────────────────────────────────────────────────
+
+export const addOrUpdateNews = async (req: Request, res: Response) => {
+  try {
+    const user = req.user as UserPayload;
+    const userId = user._id;
+    const userType = user.userType;
+    const { _id, title, description, documents } = req.body;
+
+    if (!title?.en?.trim() || !description?.en?.trim()) {
+      return throwError(
+        "news.Title_and_description_are_required",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+    const targetType = Number(req.body.targetType);
+    const roleCodes: string[] = Array.isArray(req.body.roleCodes)
+      ? req.body.roleCodes
+      : Array.isArray(req.body.roleCode)
+        ? req.body.roleCode
+        : [];
+
+    console.log("[News] body:", JSON.stringify({ targetType, roleCodes, rawRoleCodes: req.body.roleCodes, rawRoleCode: req.body.roleCode }));
+
+    // Company login → companyId = their own _id
+    const companyId = userType === UserType.COMPANY ? userId : null;
+
+    // roleCodes store only when targetType = COMPANY (3), else empty
+    const resolvedRoleCodes =
+      targetType === UserType.COMPANY
+        ? roleCodes.filter((c) => typeof c === "string" && c.trim() !== "")
+        : [];
+
+    // Resolve userIds from roleCodes
+    const resolvedRoleIds = await resolveRoleIdsFromRoleCodes(
+      resolvedRoleCodes,
+      userType,
+      companyId?.toString() ?? null
+    );
+
+    // ── UPDATE ─────────────────────────────────────────────────────────────
+    if (_id) {
+      if (!Types.ObjectId.isValid(_id)) {
+        return throwError("news.Invalid_news_id", StatusCodes.BAD_REQUEST);
+      }
+
+      const query: Record<string, any> = { _id, isDeleted: 0 };
+      if (userType === UserType.COMPANY) {
+        query.companyId = new Types.ObjectId(userId.toString());
+      }
+
+      const existing = await News.findOne(query);
+      if (!existing) {
+        return throwError("news.News_not_found", StatusCodes.NOT_FOUND);
+      }
+
+      const updateData: Record<string, any> = {};
+      if (title) {
+        updateData.title = {
+          en: title.en?.trim() ?? "",
+          hi: title.hi?.trim() ?? "",
+          ar: title.ar?.trim() ?? "",
+          ur: title.ur?.trim() ?? "",
+        };
+      }
+
+      if (description) {
+        updateData.description = {
+          en: description.en?.trim() ?? "",
+          hi: description.hi?.trim() ?? "",
+          ar: description.ar?.trim() ?? "",
+          ur: description.ur?.trim() ?? "",
+        };
+      }
+      if (targetType !== undefined) updateData.targetType = targetType;
+      if (documents !== undefined) updateData.documents = documents;
+
+      const effectiveTargetType = targetType ?? Number(existing.targetType);
+      if (effectiveTargetType === UserType.COMPANY && roleCodes.length > 0) {
+        const codes = roleCodes.filter((c: string) => typeof c === "string" && c.trim() !== "");
+        updateData.roleCodes = codes;
+        updateData.roleIds = await resolveRoleIdsFromRoleCodes(
+          codes,
+          userType,
+          existing.companyId?.toString() ?? null
+        );
+      } else {
+        updateData.roleCodes = [];
+        updateData.roleIds = [];
+      }
+
+      const updated = await News.findByIdAndUpdate(_id, { $set: updateData }, { new: true });
+
+      await emitNewsUpdate({
+        action: "updated",
+        companyId: existing.companyId?.toString() ?? null,
+        news: updated,
+      });
+
+      return await prepareSuccessResponse(StatusCodes.OK, req, res, "news.News_updated");
+    }
+
+    // ── CREATE ─────────────────────────────────────────────────────────────
+    const created = await News.create({
+      title: {
+        en: title.en?.trim() ?? "",
+        hi: title.hi?.trim() ?? "",
+        ar: title.ar?.trim() ?? "",
+        ur: title.ur?.trim() ?? "",
+      },
+      description: {
+        en: description.en?.trim() ?? "",
+        hi: description.hi?.trim() ?? "",
+        ar: description.ar?.trim() ?? "",
+        ur: description.ur?.trim() ?? "",
+      },
+      targetType,
+      roleCodes: resolvedRoleCodes,
+      roleIds: resolvedRoleIds,
+      documents: documents ?? [],
+      createdBy: new Types.ObjectId(userId.toString()),
+      createdByType: userType,
+      companyId: companyId ? new Types.ObjectId(companyId.toString()) : null,
+    });
+
+    await emitNewsUpdate({
+      action: "created",
+      companyId: companyId?.toString() ?? null,
+      news: created,
+    });
+
+    return await prepareSuccessResponse(StatusCodes.OK, req, res, "news.News_created");
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+// ─── List News ────────────────────────────────────────────────────────────────
+
+export const getNewsList = async (req: Request, res: Response) => {
+  try {
+    const user = req.user as UserPayload;
+
+    const userId = user._id;
+    const userType = user.userType;
+
+    const page = Number(req.query.page) || 1;
+    const limit = Number(req.query.limit) || 10;
+    const search = (req.query.search as string)?.trim() || "";
+    const type = (req.query.type as string) || "created"; // created | assigned
+
+    const skip = (page - 1) * limit;
+
+    /** * Login User Details * CompanyId & RoleId will be required for assigned news */
+    const loginUser = await User.findById(userId)
+      .select("companyId roleId")
+      .lean();
+
+    if (!loginUser) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "User not found",
+        StatusCodes.NOT_FOUND
+      );
+    }
+
+    /** * Base Query */
+    let query: any = {
+      isDeleted: 0,
+    };
+
+    /** * Search */
+    if (search) {
+      query.$or = [
+        { "title.en": { $regex: search, $options: "i" } },
+        { "description.en": { $regex: search, $options: "i" } },
+      ];
+    }
+
+    /**********************************************************************
+     *
+     * CREATED LIST
+     *
+     *********************************************************************/
+    if (type === "created") {
+
+      /** * Admin * Only own created news */
+      if (userType === UserType.ADMIN) {
+        query.createdByType = UserType.ADMIN;
+      }
+      /** * Company * Only own created news */
+      else if (userType === UserType.COMPANY) {
+        query.createdByType = UserType.COMPANY;
+        query.createdBy = userId;
+      }
+      /** * Guard / Site / Supervisor etc * They don't have created list */
+      else {
+        query._id = null;
+      }
+
+    }
+
+    /**********************************************************************
+     *
+     * ASSIGNED LIST
+     *
+     *********************************************************************/
+    else {
+
+      /**
+       * Company Login
+       */
+      if (userType === UserType.COMPANY) {
+
+        query.createdByType = UserType.ADMIN;
+
+        query.targetType = UserType.COMPANY;
+
+        query.companyId = null;
+
+        query.$or = [
+
+          /** * Admin created for ALL company users */
+          {
+            roleCodes: "all",
+          },
+        ];
+
+      }
+
+      /** * Guard Login */
+      else if (userType === UserType.GUARD) {
+
+        query.$or = [
+
+          /** * Admin created * All Guards */
+          {
+            createdByType: UserType.ADMIN,
+            targetType: UserType.GUARD,
+            companyId: null,
+          },
+
+          /**  * Company created * Same Company Guards */
+          {
+            createdByType: UserType.COMPANY,
+            targetType: UserType.GUARD,
+            companyId: loginUser.companyId,
+          },
+
+        ];
+
+      }
+
+      /** * Site Login */
+      else if (userType === UserType.SITES) {
+
+        query.$or = [
+
+          /** * Admin created * All Sites */
+          {
+            createdByType: UserType.ADMIN,
+            targetType: UserType.SITES,
+            companyId: null,
+          },
+
+          /** * Company created * Same Company Sites */
+          {
+            createdByType: UserType.COMPANY,
+            targetType: UserType.SITES,
+            companyId: loginUser.companyId,
+          },
+
+        ];
+
+      }
+
+      /** * Supervisor * Same logic as Company Target */
+      else if (
+        userType === UserType.SUPERVISOR ||
+        userType === UserType.PATROLLING ||
+        userType === UserType.MAINTENANCE
+      ) {
+
+        query.targetType = UserType.COMPANY;
+
+        query.$or = [
+
+          /** * Admin created * All Roles */
+          {
+            createdByType: UserType.ADMIN,
+            roleCodes: "all",
+            companyId: null,
+          },
+
+          /** * Admin created * Selected Roles */
+          {
+            createdByType: UserType.ADMIN,
+            roleIds: loginUser.roleId,
+            companyId: null,
+          },
+
+          /** * Company created * All Roles */
+          {
+            createdByType: UserType.COMPANY,
+            roleCodes: "all",
+            companyId: loginUser.companyId,
+          },
+
+          /** Company created * Selected Roles */
+          {
+            createdByType: UserType.COMPANY,
+            roleIds: loginUser.roleId,
+            companyId: loginUser.companyId,
+          },
+
+        ];
+
+      }
+
+    }
+
+    /**********************************************************************
+  *
+  * Get Total Count
+  *
+  *********************************************************************/
+    const total = await News.countDocuments(query);
+
+    /**********************************************************************
+     *
+     * Get News List
+     *
+     *********************************************************************/
+    let newsList = await News.find(query)
+
+      /**
+       * Created By Details
+       */
+      .populate({
+        path: "createdBy",
+        select: "name email profileImage userType",
+      })
+
+      /**
+       * Company Details
+       */
+      .populate({
+        path: "companyId",
+        select: "companyName logo appName",
+      })
+
+      /**
+       * Selected Roles
+       */
+      .populate({
+        path: "roleIds",
+        select: "roleName roleCode",
+      })
+
+      /**
+       * Latest News First
+       */
+      .sort({
+        createdAt: -1,
+      })
+
+      /**
+       * Pagination
+       */
+      .skip(skip)
+      .limit(limit)
+
+      /**
+       * Convert mongoose document into object
+       */
+      .lean();
+
+    /**********************************************************************
+     *
+     * Remove unwanted role data
+     *
+     * Guard & Site target doesn't need roles
+     *
+     *********************************************************************/
+    newsList = newsList.map((item: any) => {
+
+      /**
+       * Convert document
+       */
+      item.documents = item.documents || [];
+
+      /**
+       * Guard / Site
+       * Remove roles
+       */
+      if (
+        item.targetType === UserType.GUARD ||
+        item.targetType === UserType.SITES
+      ) {
+
+        item.roleCodes = [];
+        item.roleIds = [];
+
+      }
+
+      /**
+       * Company Target
+       */
+      if (item.targetType === UserType.COMPANY) {
+
+        /**
+         * If roleCodes empty
+         */
+        item.roleCodes = item.roleCodes || [];
+
+        /**
+         * If roleIds empty
+         */
+        item.roleIds = item.roleIds || [];
+
+      }
+
+      return item;
+
+    });
+
+    /**********************************************************************
+     *
+     * Pagination Meta
+     *
+     *********************************************************************/
+    const meta = {
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+      hasNextPage: page < Math.ceil(total / limit),
+      hasPreviousPage: page > 1,
+    };
+
+    /**********************************************************************
+     *
+     * Success Response
+     *
+     *********************************************************************/
+    return preparePaginationResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      newsList,
+      meta
+    );
+
+  } catch (error: any) {
+
+    return prepareErrorResponse(
+      req,
+      res,
+      error.message,
+      StatusCodes.INTERNAL_SERVER_ERROR
+    );
+
+  }
+};
+
+// ─── Delete News ──────────────────────────────────────────────────────────────
+
+export const deleteNews = async (req: Request, res: Response) => {
+  try {
+    const user = req.user as UserPayload;
+    const userId = user._id;
+    const userType = user.userType;
+    const newsId = req.query.newsId as string;
+
+    if (!newsId || !Types.ObjectId.isValid(newsId)) {
+      return throwError("news.Invalid_news_id", StatusCodes.BAD_REQUEST);
+    }
+
+    const query: Record<string, any> = { _id: newsId, isDeleted: 0 };
+    if (userType === UserType.COMPANY) {
+      query.companyId = new Types.ObjectId(userId.toString());
+    }
+
+    const newsItem = await News.findOne(query);
+    if (!newsItem) {
+      return throwError("news.News_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    newsItem.isDeleted = 1;
+    await newsItem.save();
+
+    await emitNewsUpdate({
+      action: "deleted",
+      companyId: newsItem.companyId?.toString() ?? null,
+      news: { _id: newsItem._id },
+    });
+
+    return await prepareSuccessResponse(StatusCodes.OK, req, res, "news.News_deleted");
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+export default {
+  addOrUpdateNews,
+  getNewsList,
+  deleteNews,
+};
