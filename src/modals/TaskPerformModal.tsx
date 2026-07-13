@@ -27,17 +27,21 @@ interface Props {
 export default function TaskPerformModal({ open, close, editData, t, refetch }: Props) {
    const [btnLoading, setBtnLoading] = useState(false);
    const [status, setStatus] = useState<number>(editData?.status ?? TaskStatus.PENDING);
-   const [note, setNote] = useState<string>(() => {
-      const inProgressNote = editData?.notes?.find((n: any) => n.type === TaskStatus.IN_PROGRESS);
-      return inProgressNote?.text || "";
-   });
+   const initialNote = editData?.notes?.find((n: any) => n.type === TaskStatus.IN_PROGRESS)?.text || "";
+   const [note, setNote] = useState<string>(initialNote);
    const [noteError, setNoteError] = useState<string | null>(null);
    const [imageError, setImageError] = useState<string | null>(null);
    const [images, setImages] = useState<any[]>([]);
    const [removedDocuments, setRemovedDocuments] = useState<string[]>([]);
    const [removedImages, setRemovedImages] = useState<string[]>([]);
 
-   const hasInProgressNote = editData?.notes?.some((n: any) => n.type === TaskStatus.IN_PROGRESS) ?? false;
+   // Disable save if nothing has changed
+   const hasChanges =
+      status !== editData?.status ||
+      note.trim() !== initialNote.trim() ||
+      images.length > 0 ||
+      removedDocuments.length > 0 ||
+      removedImages.length > 0;
 
    useHeadlessDialogEscapeClose(open, close);
 
@@ -373,16 +377,10 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
                   </Button>
                   <Button
                      type="submit"
-                     disabled={
-                        btnLoading ||
-                        status === TaskStatus.PENDING
-                     }
+                     disabled={btnLoading || !hasChanges || status === TaskStatus.PENDING}
                   >
                      {btnLoading ? (
-                        <span className="flex items-center gap-2">
-                           <Loader className="w-4 h-4 animate-spin" />
-                           {t("common.saving")}
-                        </span>
+                        <Loader className="w-4 h-4 animate-spin" />
                      ) : (
                         t("common.save")
                      )}
