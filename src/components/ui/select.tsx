@@ -265,12 +265,12 @@ const getReactNodeText = (node: React.ReactNode): string => {
 const SelectItem = React.forwardRef<
    React.ElementRef<typeof SelectPrimitive.Item>,
    React.ComponentPropsWithoutRef<typeof SelectPrimitive.Item>
->(({ className, children, value, ...props }, ref) => {
+>(({ className, children, value, textValue, ...props }, ref) => {
    const context = React.useContext(SearchContext);
    const rootSearchContext = React.useContext(SelectSearchContext);
    const collectItem = React.useContext(ItemsCollectorContext);
 
-   const itemText = getReactNodeText(children);
+   const itemText = textValue || getReactNodeText(children);
 
     let isHidden = false;
     if (context?.showSearch && context.searchValue) {
@@ -295,6 +295,7 @@ const SelectItem = React.forwardRef<
       <SelectPrimitive.Item
          ref={ref}
          value={value}
+         textValue={itemText}
          title={itemText.trim() || undefined}
          className={cn(
             "relative flex w-full min-w-0 cursor-default select-none items-center overflow-hidden rounded-sm py-1.5 pl-3 pr-2 mb-1 last:mb-0 text-sm outline-none focus:outline-none focus-visible:outline-none focus:bg-primary/20 data-[highlighted]:bg-primary/20 data-[state=checked]:bg-primary/20 data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
@@ -304,8 +305,8 @@ const SelectItem = React.forwardRef<
          style={isHidden ? { display: "none" } : undefined}
          {...props}
       >
-         <SelectPrimitive.ItemText className="block min-w-0 flex-1 truncate">
-            {children}
+         <SelectPrimitive.ItemText asChild>
+            <div className="w-full min-w-0">{children}</div>
          </SelectPrimitive.ItemText>
       </SelectPrimitive.Item>
    );

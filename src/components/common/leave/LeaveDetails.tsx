@@ -278,7 +278,7 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
                                     </>
                                 )}
                             {canCancelLeave(leaveData, adminData.userType, permissions, companyTimezone) && (
-                                <Button size="sm" variant="outline" onClick={() => handleCancelLeave(leaveData)}>
+                                <Button size="sm" variant="lightDanger" onClick={() => handleCancelLeave(leaveData)}>
                                     {t("leave.cancel_leave")}
                                 </Button>
                             )}
@@ -544,17 +544,19 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
                     </div>
 
                     {/* ── Edit History ── */}
-                    <div className="bg-card rounded-2xl shadow-lg border border-border overflow-hidden">
-                        <div className="bg-muted/30 border-b border-border px-6 py-4">
-                            <h2 className="text-xl font-semibold text-foreground flex items-center gap-2">
-                                <History className="w-5 h-5" />
-                                {t("leave.edit_history.title")}
-                            </h2>
+                    {(leaveData?.editHistory?.length ?? 0) > 0 && (
+                        <div className="bg-card rounded-2xl shadow-lg border border-border overflow-hidden">
+                            <div className="bg-muted/30 border-b border-border px-6 py-4">
+                                <h2 className="text-xl font-semibold text-foreground flex items-center gap-2">
+                                    <History className="w-5 h-5" />
+                                    {t("leave.edit_history.title")}
+                                </h2>
+                            </div>
+                            <div className="p-6">
+                                <LeaveEditHistoryTimeline entries={leaveData.editHistory ?? []} t={t} />
+                            </div>
                         </div>
-                        <div className="p-6">
-                            <LeaveEditHistoryTimeline entries={leaveData?.editHistory ?? []} t={t} />
-                        </div>
-                    </div>
+                    )}
 
                     {/* ── Approval / Rejection Information ── */}
                     {(leaveData?.status === LeaveStatus.APPROVED || leaveData?.status === LeaveStatus.REJECTED) && (
