@@ -84,20 +84,6 @@ export const NewsViewModal = ({
                 <div className="overflow-y-auto flex-1 px-5 pb-5 pt-4 custom-scrollbar">
                     <div className="space-y-5">
 
-                        {/* Source */}
-                        <DetailField
-                            label={t("news.source") || "Source"}
-                            value={resolvedSource}
-                        />
-
-                        {/* Role */}
-                        {(news.targetType === "company" || news.targetType === UserType.COMPANY) && (
-                            <DetailField
-                                label={t("news.role") || "Role"}
-                                value={resolvedRole}
-                            />
-                        )}
-
                         {/* Title */}
                         <DetailField
                             label={t("news.title") || "Title"}
