@@ -235,13 +235,15 @@ export const getNewsList = async (req: Request, res: Response) => {
       isDeleted: 0,
     };
 
-    /** * Search */
-    if (search) {
-      query.$or = [
-        { "title.en": { $regex: search, $options: "i" } },
-        { "description.en": { $regex: search, $options: "i" } },
-      ];
-    }
+    // Search condition — stored separately, merged via $and later
+    const searchCondition = search
+      ? {
+          $or: [
+            { "title.en": { $regex: search, $options: "i" } },
+            { "description.en": { $regex: search, $options: "i" } },
+          ],
+        }
+      : null;
 
     /**********************************************************************
      *
@@ -390,14 +392,19 @@ export const getNewsList = async (req: Request, res: Response) => {
   * Get Total Count
   *
   *********************************************************************/
-    const total = await News.countDocuments(query);
+    // Merge search condition into query using $and to avoid $or conflict
+    const finalQuery = searchCondition
+      ? { $and: [query, searchCondition] }
+      : query;
+
+    const total = await News.countDocuments(finalQuery);
 
     /**********************************************************************
      *
      * Get News List
      *
      *********************************************************************/
-    let newsList = await News.find(query)
+    let newsList = await News.find(finalQuery)
 
       /**
        * Created By Details
