@@ -23,6 +23,7 @@ import {
 import moment from "moment";
 import QRCode from "react-qr-code";
 import { toast } from "react-toastify";
+import { Button } from "@/components/ui/button";
 import ImagePreviewModal from "@/components/common/ImagePreviewModal";
 
 const IMG_BASE = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
@@ -122,23 +123,23 @@ const PublicVisitorPassPage = () => {
           <div className="bg-card border rounded-3xl shadow-xl overflow-hidden">
 
             {/* ── Header ── */}
-            <div className="bg-primary px-6 py-5 flex items-center gap-3 relative overflow-hidden">
+            <div className="bg-card border-b border-border px-6 py-5 flex items-center gap-3 relative overflow-hidden">
               {/* decorative circles */}
-              <div className="absolute -top-6 -right-6 w-24 h-24 rounded-full bg-white/5" />
-              <div className="absolute -bottom-8 right-10 w-20 h-20 rounded-full bg-white/5" />
+              <div className="absolute -top-6 -right-6 w-24 h-24 rounded-full bg-primary/5" />
+              <div className="absolute -bottom-8 right-10 w-20 h-20 rounded-full bg-primary/5" />
 
-              <div className="bg-white/15 rounded-xl p-2.5 flex items-center justify-center shrink-0 z-10">
-                <Shield className="h-6 w-6 text-primary-foreground" />
+              <div className="bg-primary/10 rounded-xl p-2.5 flex items-center justify-center shrink-0 z-10">
+                <Shield className="h-6 w-6 text-primary" />
               </div>
               <div className="flex-1 min-w-0 z-10">
-                <div className="text-base font-extrabold text-primary-foreground tracking-wide">MAHAM</div>
-                <div className="text-xs text-primary-foreground/70 font-medium">{t("visitor.digital_access_pass")}</div>
+                <div className="text-base font-extrabold text-foreground tracking-wide">MAHAM</div>
+                <div className="text-xs text-muted-foreground font-medium">{t("visitor.digital_access_pass")}</div>
               </div>
               {/* Status badge */}
               <div className={`z-10 flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold border
                 ${isExpired
-                  ? "bg-red-500/20 border-red-400/40 text-red-200"
-                  : "bg-green-500/20 border-green-400/40 text-green-200"
+                  ? "bg-red-100 border-red-300 text-red-600 dark:bg-red-500/20 dark:border-red-400/40 dark:text-red-300"
+                  : "bg-green-100 border-green-300 text-green-700 dark:bg-green-500/20 dark:border-green-400/40 dark:text-green-300"
                 }`}>
                 {isExpired ? <XCircle className="h-3 w-3" /> : <CheckCircle2 className="h-3 w-3" />}
                 {isExpired ? t("visitor.expired").toUpperCase() : t("visitor.active").toUpperCase()}
@@ -147,25 +148,29 @@ const PublicVisitorPassPage = () => {
 
             {/* ── QR section ── */}
             <div className="flex flex-col items-center py-7 px-6 bg-muted/20 border-b border-border gap-4">
-              <div className="bg-card p-4 rounded-2xl shadow border border-border">
+              <div className="bg-white p-4 rounded-2xl shadow border border-gray-200">
                 <div ref={qrRef}>
                   <QRCode
                     value={passData.visitorPassId || passData._id}
                     size={176}
                     style={{ height: "auto", maxWidth: "100%", width: "100%", display: "block" }}
                     viewBox="0 0 256 256"
+                    bgColor="#ffffff"
+                    fgColor="#000000"
                   />
                 </div>
               </div>
               <p className="text-xs text-muted-foreground text-center">{t("visitor.present_qr_hint")}</p>
-              <button
+              <Button
                 type="button"
+                size="sm"
+                variant="outline"
                 onClick={handleDownloadQR}
-                className="flex items-center gap-2 text-xs font-semibold text-primary bg-primary/10 hover:bg-primary/20 border border-primary/25 rounded-xl px-4 py-2 transition-colors"
+                className="flex items-center gap-2 text-xs"
               >
                 <Download className="h-3.5 w-3.5" />
                 {t("visitor.download_qr")}
-              </button>
+              </Button>
             </div>
 
             {/* ── Visitor identity ── */}
