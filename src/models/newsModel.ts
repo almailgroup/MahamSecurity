@@ -8,8 +8,10 @@ export type TargetType = typeof TargetTypeValues[number];
 
 export interface INewsDocument {
   name: string;
-  url: string;
+  description: string;
   type: string;
+  fileUrl: string;
+  size: string;
 }
 export interface ILanguage {
   en: string;
@@ -64,9 +66,11 @@ const languageSchema = new Schema(
 
 const documentSchema = new Schema<INewsDocument>(
   {
-    name: { type: String },
-    url: { type: String },
-    type: { type: String },
+    name:        { type: String, default: "" },
+    description: { type: String, default: "" },
+    type:        { type: String, default: "" },
+    fileUrl:     { type: String, default: "" },
+    size:        { type: String, default: "" },
   },
   { _id: false }
 );

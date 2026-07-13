@@ -13,19 +13,19 @@ const noteRoutesArray: RouteProps[] = [
         path: "/note-add-update",
         handler: noteController.createAndUpdateNote,
         validation: validation("noteValidator"),
-        middleware: [JwtAuth([UserType.GUARD, UserType.SITES, UserType.COMPANY, UserType.ADMIN])],
+        middleware: [JwtAuth([UserType.GUARD, UserType.SITES, UserType.COMPANY, UserType.ADMIN, UserType.SUPERVISOR, UserType.SUB_ADMIN])],
     },
     {
         method: "get",
         path: "/get-notes",
         handler: noteController.getNotes,
-        middleware: [JwtAuth([UserType.GUARD, UserType.SITES, UserType.COMPANY, UserType.ADMIN])],
+        middleware: [JwtAuth([UserType.GUARD, UserType.SITES, UserType.COMPANY, UserType.ADMIN, UserType.SUPERVISOR, UserType.SUB_ADMIN])],
     },
     {
         method: "delete",
         path: "/delete-note",
         handler: noteController.deleteNote,
-        middleware: [JwtAuth([UserType.GUARD, UserType.SITES, UserType.COMPANY, UserType.ADMIN])],
+        middleware: [JwtAuth([UserType.GUARD, UserType.SITES, UserType.COMPANY, UserType.ADMIN, UserType.SUPERVISOR, UserType.SUB_ADMIN])],
     },
     {
         method: "get",
