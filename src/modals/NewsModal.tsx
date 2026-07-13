@@ -2,7 +2,6 @@
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { FC, useState, useRef, useEffect } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQueryClient, useQuery } from "react-query";
@@ -18,11 +17,15 @@ import { uploadS3File } from "@/helpers/uploadImageHelper";
 import { deleteImageS3Bucket } from "@/aws/fileUpload";
 import FileUploader from "@/components/ui/FileUploader";
 import { IncidentReportFormDocuments } from "@/components/common/incident-report/incidentReportDocuments";
+import dynamic from "next/dynamic";
+import "react-quill/dist/quill.snow.css";
 import { cn } from "@/lib/utils";
 import { roleList, roleTemplateList } from "@/actions/roleAction";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { UserType } from "@/actions/clientCommon";
+
+const ReactQuill = dynamic(() => import("react-quill"), { ssr: false });
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -519,13 +522,12 @@ const NewsModal: FC<Props> = ({ open, close, editData, t }) => {
                                     />
                                     {LANG_TABS.map(({ key, fullLabel }) => (
                                         <div key={key} className={activeDescLang === key ? "block" : "hidden"}>
-                                            <Textarea
-                                                maxLength={1000}
-                                                placeholder={`${t("news.enter_description")} (${fullLabel})`}
-                                                className="min-h-[80px] resize-y"
+                                            <ReactQuill
+                                                theme="snow"
                                                 value={values.description[key] ?? ""}
-                                                onChange={(e) => setFieldValue(`description.${key}`, e.target.value)}
-                                                dir={key === "ar" || key === "ur" ? "rtl" : "ltr"}
+                                                onChange={(val) => setFieldValue(`description.${key}`, val)}
+                                                placeholder={`${t("news.enter_description")} (${fullLabel})`}
+                                                className={`[&_.ql-editor]:min-h-[120px] ${key === "ar" || key === "ur" ? "[&_.ql-editor]:text-right" : ""}`}
                                             />
                                             {(formik.errors.description as any)?.[key] && (
                                                 <span className="pt-1 text-red-600 text-sm block">

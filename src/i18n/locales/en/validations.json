@@ -231,9 +231,13 @@
   },
   "news": {
     "title_required": "Title is required",
+    "title_min": "Title must be at least 5 characters",
     "title_max": "Title must be at most 100 characters long",
     "description_required": "Description is required",
-    "description_max": "Description must be at most 1000 characters long"
+    "description_min": "Description must be at least 15 characters",
+    "description_max": "Description must be at most 1000 characters long",
+    "source_type_required": "Source is required",
+    "role_required": "Role is required for Company"
   },
   "guard_module": {
     "email_or_mobile_required": "Email or Mobile is required",

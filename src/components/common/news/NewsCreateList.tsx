@@ -40,13 +40,18 @@ type NewsItem = {
     updatedAt?: string;
 };
 
+// Strip HTML tags to get plain text (for ReactQuill content)
+const stripHtml = (html: string): string =>
+    html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
+
 // Helper to get display text from multilingual field using the active UI language
 const getDisplayText = (val: any, fallback = "-", lang?: string): string => {
     if (!val) return fallback;
-    if (typeof val === "string") return val || fallback;
+    if (typeof val === "string") return stripHtml(val) || fallback;
     if (typeof val === "object") {
         const normalizedLang = lang && ["en", "hi", "ar", "ur"].includes(lang) ? lang : "en";
-        return val[normalizedLang] || val.en || val.hi || val.ar || val.ur || fallback;
+        const raw = val[normalizedLang] || val.en || val.hi || val.ar || val.ur || "";
+        return stripHtml(raw) || fallback;
     }
     return fallback;
 };

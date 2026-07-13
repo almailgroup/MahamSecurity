@@ -105,10 +105,22 @@ export const NewsViewModal = ({
                         />
 
                         {/* Description */}
-                        <DetailField
-                            label={t("news.description") || "Description"}
-                            value={getLocalizedText(news.description, activeLng)}
-                        />
+                        <div className="space-y-1">
+                            <p className="text-sm font-bold text-foreground mb-0.5">{t("news.description") || "Description"}</p>
+                            <div
+                                className="prose prose-sm max-w-none dark:prose-invert
+                                    prose-p:my-1 prose-headings:my-1 prose-ul:my-1 prose-ol:my-1
+                                    [&_*]:text-foreground [&_p]:text-foreground [&_span]:text-foreground
+                                    [&_strong]:text-foreground [&_b]:text-foreground
+                                    [&_em]:text-foreground [&_i]:text-foreground
+                                    [&_u]:text-foreground [&_s]:text-foreground
+                                    [&_ul]:text-foreground [&_ol]:text-foreground [&_li]:text-foreground
+                                    [&_h1]:text-foreground [&_h2]:text-foreground [&_h3]:text-foreground
+                                    [&_blockquote]:text-foreground [&_a]:text-primary
+                                    text-sm leading-relaxed"
+                                dangerouslySetInnerHTML={{ __html: getLocalizedText(news.description, activeLng) }}
+                            />
+                        </div>
 
                         {/* Date Created */}
                         <DetailField

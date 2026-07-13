@@ -3145,19 +3145,40 @@ export const employeeActivationRejectValidationSchema = (t: any) =>
    });
 
 export const newsValidationSchema = (t: any) => {
-   const createLocalizedTextSchema = (maxLength: number, requiredMessage: string, maxMessage: string) =>
+   // Strip HTML tags to get plain text length for ReactQuill content
+   const stripHtml = (html: string) => html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
+
+   const createLocalizedTextSchema = (
+      minLength: number,
+      maxLength: number,
+      requiredMessage: string,
+      minMessage: string,
+      maxMessage: string,
+   ) =>
       z.object({
-         en: z.string().trim().min(1, { message: requiredMessage }).max(maxLength, { message: maxMessage }),
-         hi: z.string().trim().min(1, { message: requiredMessage }).max(maxLength, { message: maxMessage }),
-         ar: z.string().trim().min(1, { message: requiredMessage }).max(maxLength, { message: maxMessage }),
-         ur: z.string().trim().min(1, { message: requiredMessage }).max(maxLength, { message: maxMessage }),
+         en: z.string().refine((val) => stripHtml(val).length > 0, { message: requiredMessage }).refine((val) => stripHtml(val).length === 0 || stripHtml(val).length >= minLength, { message: minMessage }).refine((val) => stripHtml(val).length <= maxLength, { message: maxMessage }),
+         hi: z.string().refine((val) => stripHtml(val).length > 0, { message: requiredMessage }).refine((val) => stripHtml(val).length === 0 || stripHtml(val).length >= minLength, { message: minMessage }).refine((val) => stripHtml(val).length <= maxLength, { message: maxMessage }),
+         ar: z.string().refine((val) => stripHtml(val).length > 0, { message: requiredMessage }).refine((val) => stripHtml(val).length === 0 || stripHtml(val).length >= minLength, { message: minMessage }).refine((val) => stripHtml(val).length <= maxLength, { message: maxMessage }),
+         ur: z.string().refine((val) => stripHtml(val).length > 0, { message: requiredMessage }).refine((val) => stripHtml(val).length === 0 || stripHtml(val).length >= minLength, { message: minMessage }).refine((val) => stripHtml(val).length <= maxLength, { message: maxMessage }),
       });
 
    return z.object({
-      title: createLocalizedTextSchema(100, t("news.title_required") || "Title is required", t("news.title_max") || "Title is too long"),
-      description: createLocalizedTextSchema(1000, t("news.description_required") || "Description is required", t("news.description_max") || "Description is too long"),
-      targetType: z.enum(["company", "site", "guard"], {
-         required_error: t("news.source_type_required") || "Source is required",
+      title: createLocalizedTextSchema(
+         5,
+         100,
+         t("news.title_required") || "Title is required",
+         t("news.title_min") || "Title must be at least 5 characters",
+         t("news.title_max") || "Title must be at most 100 characters long",
+      ),
+      description: createLocalizedTextSchema(
+         15,
+         1000,
+         t("news.description_required") || "Description is required",
+         t("news.description_min") || "Description must be at least 15 characters",
+         t("news.description_max") || "Description must be at most 1000 characters long",
+      ),
+      targetType: z.string().refine((val) => ["company", "site", "guard"].includes(val), {
+         message: t("news.source_type_required") || "Source is required",
       }),
       siteId: z.string().optional(),
       guardId: z.string().optional(),
