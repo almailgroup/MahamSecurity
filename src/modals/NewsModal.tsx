@@ -77,7 +77,6 @@ const normalizeExistingDoc = (doc: any) => {
         type: doc.type || doc.fileType || "",
         path: resolvedPath,
         fileUrl: doc.fileUrl || doc.url || "",
-        url: doc.url || doc.fileUrl || "",
         thumbnail: null,
     };
 };
@@ -262,7 +261,7 @@ const NewsModal: FC<Props> = ({ open, close, editData, t }) => {
                                 type: newFiles[index].type,
                                 fileUrl: uploaded.path,
                                 url: uploaded.path,
-                                size: newFiles[index].size,
+                                size: String(newFiles[index].size),
                             };
                         });
                     } catch (uploadError: any) {
@@ -275,7 +274,7 @@ const NewsModal: FC<Props> = ({ open, close, editData, t }) => {
                 const allDocuments = [
                     ...existingDocs.map((d: any) => ({
                         _id: d._id, name: d.name, type: d.type,
-                        fileUrl: d.fileUrl || d.url, url: d.url || d.fileUrl, size: d.size,
+                        fileUrl: d.fileUrl || d.url, url: d.url || d.fileUrl, size: String(d.size ?? ""),
                     })),
                     ...uploadedFileObjects,
                 ];
