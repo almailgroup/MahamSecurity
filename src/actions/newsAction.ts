@@ -97,13 +97,12 @@ export async function deleteNewsApi(newsId: string) {
     }
 }
 
-// ── UPDATE NEWS STATUS (isolated — replace endpoint in axios when backend is ready) ──
-export async function updateNewsStatusApi(newsId: string, isActive: number) {
+// ── UPDATE NEWS STATUS ─────────────────────────────────────────────────────────
+export async function updateNewsStatusApi(newsId: string) {
     try {
-        const response = await createAxiosPrivate().patch(ADMIN_API_URL.updateNewsStatus, {
-            newsId,
-            isActive,
-        });
+        const response = await createAxiosPrivate().patch(
+            `${ADMIN_API_URL.updateNewsStatus}?newsId=${newsId}`
+        );
         return response.data as DataResponse;
     } catch (error: any) {
         return JSON.parse(

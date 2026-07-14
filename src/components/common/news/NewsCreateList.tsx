@@ -167,7 +167,7 @@ const NewsCreateList = ({ t, lng }: { t: (key: string) => string; lng: string })
         if (!result.isConfirmed) return;
 
         try {
-            const response = await updateNewsStatusApi(data._id, isCurrentlyActive ? 0 : 1);
+            const response = await updateNewsStatusApi(data._id);
             if (response?.status == 2) {
                 toast.error(response?.error?.error || t("news.status_update_error"));
                 return;
