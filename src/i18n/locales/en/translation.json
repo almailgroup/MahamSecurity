@@ -865,7 +865,17 @@
     "visitor_data_not_found": "Visitor data not found.",
     "visitor_id_invalid": "Visitor id invalid",
     "visitor_scan_recorded": "Visitor QR code scanned and tracking history updated successfully.",
-    "visitor_history_fetched": "Visitor tracking history retrieved successfully."
+    "visitor_history_fetched": "Visitor tracking history retrieved successfully.",
+    "civil_id_images_required": "Civil ID images are required when Civil ID is provided.",
+    "civil_id_images_max_two": "You can upload a maximum of 2 Civil ID images.",
+    "invalid_civil_id_image": "Invalid Civil ID image format.",
+    "passport_images_required": "Passport images are required when Passport Number is provided.",
+    "passport_images_max_two": "You can upload a maximum of 2 Passport images.",
+    "invalid_passport_image": "Invalid Passport image format.",
+    "invalid_document_image": "Invalid document image format.",
+    "guard_not_checked_in": "You must check-in first to scan visitor QR code.",
+    "guard_not_checked_in_to_action": "You must check-in first to add or update visitor.",
+    "visitor_already_checked_out": "This visitor is already checked-out."
   },
   "shifting": {
     "Shift_created": "Shift created successfully.",

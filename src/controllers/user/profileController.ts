@@ -95,6 +95,12 @@ async function getProfile(req: Request, res: Response) {
                 if (guard) userData.guardDetails = guard;
                 const companyUserId = await getCompanyId(req);
                 userData.attendanceTimezone = await getCompanyAttendanceTimezone(companyUserId);
+                if (companyUserId) {
+                    const companyDetails = await Company.findOne({ company: companyUserId })
+                        .select("companyName _id company")
+                        .lean();
+                    if (companyDetails) userData.companyDetails = companyDetails;
+                }
                 break;
             case UserType.SITES:
                 const siteCompanyId = await getCompanyId(req);
