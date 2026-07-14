@@ -872,7 +872,9 @@
     "passport_images_required": "Passport images are required when Passport Number is provided.",
     "passport_images_max_two": "You can upload a maximum of 2 Passport images.",
     "invalid_passport_image": "Invalid Passport image format.",
-    "invalid_document_image": "Invalid document image format."
+    "invalid_document_image": "Invalid document image format.",
+    "guard_not_checked_in": "You must check-in first to scan visitor QR code.",
+    "visitor_already_checked_out": "This visitor is already checked-out."
   },
   "shifting": {
     "Shift_created": "Shift created successfully.",

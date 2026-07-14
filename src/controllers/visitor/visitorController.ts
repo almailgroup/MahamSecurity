@@ -13,6 +13,7 @@ import mongoose, { Types } from "mongoose";
 import { getCompanyAttendanceTimezone, getCompanyId } from "../../utils/helper/userHelper";
 import { User } from "../../models/userModel";
 import { Scheduling } from "../../models/schedulingModel";
+import { Attendance } from "../../models/attendanceModel";
 import moment from "moment-timezone";
 import {
   createVisitorDocument,
@@ -389,6 +390,10 @@ export const updateVisitor = async (req: Request, res: Response) => {
       return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
     }
 
+    if (visitor.checkOut) {
+      return throwError("visitor.visitor_already_checked_out", StatusCodes.BAD_REQUEST);
+    }
+
     const updatedCheckIn =
       checkIn !== undefined ? moment.tz(checkIn, companyTimezone).utc().toDate() : visitor.checkIn;
     const updatedCheckOut =
@@ -717,8 +722,23 @@ export const scanVisitorQR = async (req: Request, res: Response) => {
       });
 
       if (!activeSchedule) {
-        return throwError("visitor.not_authorized_to_scan", StatusCodes.FORBIDDEN);
+        return throwError("visitor.guard_not_checked_in", StatusCodes.BAD_REQUEST);
       }
+
+      const activeAttendance = await Attendance.findOne({
+        userId,
+        schedulingId: activeSchedule._id,
+        checkOut: null,
+        isDeleted: 0,
+      });
+
+      if (!activeAttendance) {
+        return throwError("visitor.guard_not_checked_in", StatusCodes.BAD_REQUEST);
+      }
+    }
+
+    if (visitor.checkOut) {
+      return throwError("visitor.visitor_already_checked_out", StatusCodes.BAD_REQUEST);
     }
 
     const scanHistory = await VisitorScanHistory.create({

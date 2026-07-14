@@ -872,7 +872,9 @@
     "passport_images_required": "پاسپورٹ نمبر فراہم کرتے وقت پاسپورٹ تصاویر ضروری ہیں",
     "passport_images_max_two": "آپ زیادہ سے زیادہ 2 پاسپورٹ تصاویر اپ لوڈ کر سکتے ہیں",
     "invalid_passport_image": "غلط پاسپورٹ تصویر کی شکل",
-    "invalid_document_image": "غلط دستاویز تصویر کی شکل"
+    "invalid_document_image": "غلط دستاویز تصویر کی شکل",
+    "guard_not_checked_in": "وزیٹر QR کوڈ اسکین کرنے کے لیے آپ کو پہلے چیک ان کرنا ہوگا۔",
+    "visitor_already_checked_out": "یہ وزیٹر پہلے ہی چیک آؤٹ کر چکا ہے۔"
   },
   "shifting": {
     "Shift_created": "شفٹ کامیابی سے بن گئی۔",
