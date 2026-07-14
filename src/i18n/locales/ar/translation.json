@@ -865,7 +865,14 @@
     "visitor_data_not_found": "بيانات الزائر غير موجودة",
     "visitor_id_invalid": "معرّف الزائر غير صالح",
     "visitor_scan_recorded": "تم مسح رمز الاستجابة السريعة للزائر وتحديث سجل التتبع بنجاح.",
-    "visitor_history_fetched": "تم جلب سجل تتبع الزائر بنجاح."
+    "visitor_history_fetched": "تم جلب سجل تتبع الزائر بنجاح.",
+    "civil_id_images_required": "صور الهوية المدنية مطلوبة عند تقديم رقم الهوية المدنية",
+    "civil_id_images_max_two": "يمكنك تحميل حد أقصى صورتين للهوية المدنية",
+    "invalid_civil_id_image": "تنسيق صورة الهوية المدنية غير صالح",
+    "passport_images_required": "صور جواز السفر مطلوبة عند تقديم رقم جواز السفر",
+    "passport_images_max_two": "يمكنك تحميل حد أقصى صورتين لجواز السفر",
+    "invalid_passport_image": "تنسيق صورة جواز السفر غير صالح",
+    "invalid_document_image": "تنسيق صورة المستند غير صالح"
   },
   "shifting": {
     "Shift_created": "تم إنشاء الوردية بنجاح",
