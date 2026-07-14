@@ -1101,6 +1101,7 @@
     "Manual_entry_not_found": "دستی اندراج کی درخواست نہیں ملی۔",
     "Manual_entry_request_already_processed": "یہ دستی اندراج درخواست پہلے ہی مکمل ہو چکی ہے۔ براہ کرم صفحہ ریفریش کریں۔",
     "Manual_entry_request_already_pending": "اس شفٹ کے لیے پہلے سے ایک زیر التواء دستی اندراج درخواست موجود ہے۔",
+    "Manual_entry_same_session_time_exists": "اس ملازم کے لیے اس تاریخ پر یکساں چیک ان اور چیک آؤٹ وقت کی دستی اندراج پہلے سے موجود ہے۔",
     "Manual_entry_site_pending_blocks_company": "کمپنی کا دستی اندراج بنانے سے پہلے سائٹ کی زیر التواء دستی اندراج درخواست حل کریں۔",
     "Manual_entry_already_applied": "اس دن کے لیے دستی اندراج کی کارروائی پہلے ہی لاگو ہو چکی ہے۔",
     "Manual_entry_not_allowed_for_today": "آج کی تاریخ کے لیے دستی اندراج کی اجازت نہیں ہے۔",

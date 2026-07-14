@@ -1101,6 +1101,7 @@
     "Manual_entry_not_found": "Manual entry request not found.",
     "Manual_entry_request_already_processed": "This manual entry request has already been processed. Please refresh the page.",
     "Manual_entry_request_already_pending": "A pending manual entry request already exists for this shift.",
+    "Manual_entry_same_session_time_exists": "A manual entry with the same check-in and check-out time already exists for this employee on this date.",
     "Manual_entry_site_pending_blocks_company": "Resolve the pending site manual entry request before creating a company manual entry.",
     "Manual_entry_already_applied": "A manual entry action has already been applied for this day.",
     "Manual_entry_not_allowed_for_today": "Manual entry is not allowed for today's date.",
