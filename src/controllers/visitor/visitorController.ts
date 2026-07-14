@@ -28,7 +28,6 @@ import {
 } from "../../utils/helper/visitorHelper";
 import { VisitorScanHistory } from "../../models/visitorScanHistoryModel";
 import { resolveAttendanceZone } from "../../utils/helper/attendanceDateHelper";
-import { Attendance } from "../../models/attendanceModel";
 
 export const createVisitor = async (req: Request, res: Response) => {
   const session = await mongoose.startSession();
