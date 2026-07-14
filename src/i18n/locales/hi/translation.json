@@ -735,7 +735,12 @@
     "assign_news_list": "समाचार असाइन करने की सूची",
     "all": "सभी",
     "all_languages_required": "सभी भाषाओं की आवश्यकता है",
-    "select_roles": "भूमिकाएं चुनें"
+    "select_roles": "भूमिकाएं चुनें",
+    "status": "स्थिति",
+    "activate_confirm": "क्या आप वाकई इस समाचार को सक्रिय करना चाहते हैं?",
+    "deactivate_confirm": "क्या आप वाकई इस समाचार को निष्क्रिय करना चाहते हैं?",
+    "status_update_success": "समाचार की स्थिति सफलतापूर्वक अपडेट की गई",
+    "status_update_error": "समाचार की स्थिति अपडेट करने में विफल"
   },
   "leavePolicy": {
     "leave_policy": "छुट्टी-नीति",

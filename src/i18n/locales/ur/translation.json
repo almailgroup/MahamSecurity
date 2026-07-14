@@ -735,7 +735,12 @@
     "assign_news_list": "خبریں تفویض کرنے کی فہرست",
     "all": "سب",
     "all_languages_required": "تمام زبانوں کی ضرورت ہے",
-    "select_roles": "کردار منتخب کریں"
+    "select_roles": "کردار منتخب کریں",
+    "status": "حیثیت",
+    "activate_confirm": "کیا آپ واقعی اس خبر کو فعال کرنا چاہتے ہیں؟",
+    "deactivate_confirm": "کیا آپ واقعی اس خبر کو غیر فعال کرنا چاہتے ہیں؟",
+    "status_update_success": "خبر کی حیثیت کامیابی سے اپ ڈیٹ ہو گئی",
+    "status_update_error": "خبر کی حیثیت اپ ڈیٹ کرنے میں ناکام"
   },
   "leavePolicy": {
     "leave_policy": "چھٹی کی پالیسی",

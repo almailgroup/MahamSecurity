@@ -3,17 +3,19 @@
 /**
  * NewsCreateList
  *
- * Admin / SubAdmin  → /news          : DataTable with company filter + Add/Edit/Delete
- * Company / Supervisor → /news/create: Card grid with Add/Edit/Delete
+ * Admin / SubAdmin / Company → management listing (create/edit/delete, filters, status)
+ * Other roles              → view-only assigned news listing
  */
 
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Edit, Plus, Trash2, EyeIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "react-query";
-import { getNewsList, deleteNewsApi } from "@/actions/newsAction";
+import { getNewsList, deleteNewsApi, updateNewsStatusApi } from "@/actions/newsAction";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import NewsModal from "@/modals/NewsModal";
 import { NewsViewModal } from "@/modals/NewsViewModal";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -25,26 +27,26 @@ import permissionProvider from "@/context/PermissionProvider";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { handleApiError } from "@/lib/validation";
 import Swal from "sweetalert2";
+import { toast } from "react-toastify";
 
 type NewsItem = {
     _id: string;
-    title: any; // can be { en, hi, ar, ur } object or plain string (legacy)
+    title: any;
     description: any;
     targetType?: string | number;
     roleCode?: string;
     roleCodes?: string[];
     isAll?: number;
+    isActive?: number;
     documents?: any[];
     createdAt?: string;
     date?: string;
     updatedAt?: string;
 };
 
-// Strip HTML tags to get plain text (for ReactQuill content)
 const stripHtml = (html: string): string =>
     html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
 
-// Helper to get display text from multilingual field using the active UI language
 const getDisplayText = (val: any, fallback = "-", lang?: string): string => {
     if (!val) return fallback;
     if (typeof val === "string") return stripHtml(val) || fallback;
@@ -56,9 +58,9 @@ const getDisplayText = (val: any, fallback = "-", lang?: string): string => {
     return fallback;
 };
 
-// ─── Main ─────────────────────────────────────────────────────────────────────
 const NewsCreateList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const [searchText, setSearchText] = useState("");
+    const [visibleToFilter, setVisibleToFilter] = useState("");
     const [newsModal, setNewsModal] = useState(false);
     const [viewModal, setViewModal] = useState(false);
     const [viewData, setViewData] = useState<NewsItem | null>(null);
@@ -74,15 +76,26 @@ const NewsCreateList = ({ t, lng }: { t: (key: string) => string; lng: string })
 
     const isAdmin = [UserType.ADMIN, UserType.SUB_ADMIN].includes(userType);
     const isCompany = userType === UserType.COMPANY;
-    const isSupervisor = userType === UserType.SUPERVISOR;
+    const isManagementUser = isAdmin || isCompany;
+    const isViewOnly = !isManagementUser;
+
+    const listType = isViewOnly ? "assigned" : "created";
 
     const { data: newsData, isFetching } = useQuery(
         useMemo(
-            () => ["news-create-list", searchText, currentPage, limit],
-            [searchText, currentPage, limit]
+            () => ["news-create-list", searchText, currentPage, limit, listType, visibleToFilter],
+            [searchText, currentPage, limit, listType, visibleToFilter]
         ),
         async () => {
-            const params: any = { search: searchText, page: currentPage, limit, type: "created" };
+            const params: Record<string, string | number> = {
+                search: searchText,
+                page: currentPage,
+                limit,
+                type: listType,
+            };
+            if (isManagementUser && visibleToFilter) {
+                params.targetType = visibleToFilter;
+            }
             const response = await getNewsList(params);
             if (response?.status == 2) handleApiError(response);
             setTotal(response.meta?.total ?? 0);
@@ -98,6 +111,10 @@ const NewsCreateList = ({ t, lng }: { t: (key: string) => string; lng: string })
     const handlePageChange = (page: number) => setCurrentPage(page);
     const handleLimitChange = (newLimit: number) => setLimit(newLimit);
     const handleSearch = (value: string) => { setSearchText(value); setCurrentPage(1); };
+    const handleVisibleToFilterChange = (value: string) => {
+        setVisibleToFilter(value === "all" ? "" : value);
+        setCurrentPage(1);
+    };
 
     const handleDelete = async (data: NewsItem) => {
         await Swal.fire({
@@ -130,23 +147,64 @@ const NewsCreateList = ({ t, lng }: { t: (key: string) => string; lng: string })
         });
     };
 
+    const handleStatusChange = async (data: NewsItem) => {
+        const isCurrentlyActive = data.isActive !== 0;
+        const confirmText = isCurrentlyActive
+            ? t("news.deactivate_confirm")
+            : t("news.activate_confirm");
+
+        const result = await Swal.fire({
+            title: t("news.delete_confirm_title"),
+            text: confirmText,
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: t("common.yes"),
+            cancelButtonText: t("common.cancel"),
+        });
+
+        if (!result.isConfirmed) return;
+
+        try {
+            const response = await updateNewsStatusApi(data._id, isCurrentlyActive ? 0 : 1);
+            if (response?.status == 2) {
+                toast.error(response?.error?.error || t("news.status_update_error"));
+                return;
+            }
+            toast.success(t("news.status_update_success"));
+            queryClient.invalidateQueries(["news-create-list"]);
+        } catch (error: any) {
+            toast.error(error?.message || t("news.status_update_error"));
+        }
+    };
+
     const canAdd =
-        [UserType.ADMIN].includes(userType) ||
-        ([UserType.SUB_ADMIN].includes(userType) && permissions.includes("admin_news_add")) ||
-        isCompany ||
-        (isSupervisor && permissions.includes("news_add"));
+        isManagementUser &&
+        ([UserType.ADMIN].includes(userType) ||
+            ([UserType.SUB_ADMIN].includes(userType) && permissions.includes("admin_news_add")) ||
+            isCompany ||
+            (userType === UserType.SUPERVISOR && permissions.includes("news_add")));
 
     const canEdit =
-        [UserType.ADMIN].includes(userType) ||
-        ([UserType.SUB_ADMIN].includes(userType) && permissions.includes("admin_news_update")) ||
-        isCompany ||
-        (isSupervisor && permissions.includes("news_update"));
+        isManagementUser &&
+        ([UserType.ADMIN].includes(userType) ||
+            ([UserType.SUB_ADMIN].includes(userType) && permissions.includes("admin_news_update")) ||
+            isCompany ||
+            (userType === UserType.SUPERVISOR && permissions.includes("news_update")));
 
     const canDelete =
-        [UserType.ADMIN].includes(userType) ||
-        ([UserType.SUB_ADMIN].includes(userType) && permissions.includes("admin_news_delete")) ||
-        isCompany ||
-        (isSupervisor && permissions.includes("news_delete"));
+        isManagementUser &&
+        ([UserType.ADMIN].includes(userType) ||
+            ([UserType.SUB_ADMIN].includes(userType) && permissions.includes("admin_news_delete")) ||
+            isCompany ||
+            (userType === UserType.SUPERVISOR && permissions.includes("news_delete")));
+
+    const canUpdateStatus =
+        isManagementUser &&
+        ([UserType.ADMIN].includes(userType) ||
+            ([UserType.SUB_ADMIN].includes(userType) && permissions.includes("admin_news_update")) ||
+            isCompany);
 
     const typeMap: Record<number | string, string> = {
         [UserType.COMPANY]: t("news.target_company"),
@@ -157,116 +215,7 @@ const NewsCreateList = ({ t, lng }: { t: (key: string) => string; lng: string })
         guard: t("news.target_guard"),
     };
 
-    // ── Admin: DataTable ──────────────────────────────────────────────────────
-    if (isAdmin) {
-        const columns: ColumnDef<NewsItem>[] = [
-            {
-                accessorKey: "id",
-                header: t("news.id"),
-                cell: ({ row }) => <div>{formatTableRowIndex(row.index, limit, currentPage, lng)}</div>,
-            },
-            {
-                accessorKey: "title",
-                header: t("news.title"),
-                cell: ({ row }) => <TableTruncatedCell value={getDisplayText(row.original.title, "-", lng)} />,
-            },
-            {
-                accessorKey: "description",
-                header: t("news.description"),
-                cell: ({ row }) => <TableTruncatedCell value={getDisplayText(row.original.description, "-", lng)} />,
-            },
-            {
-                id: "source",
-                header: t("news.source"),
-                cell: ({ row }) => <span>{typeMap[row.original.targetType as any] || "-"}</span>,
-            },
-            {
-                id: "role",
-                header: t("news.role"),
-                cell: ({ row }) => {
-                    const item = row.original;
-                    if (item.isAll == 1) return <span>{t("news.all") || "All"}</span>;
-                    if (item.roleCodes?.length) return <span>{item.roleCodes.join(", ")}</span>;
-                    if (item.roleCode) return <span>{item.roleCode}</span>;
-                    return <span>-</span>;
-                },
-            },
-            {
-                id: "actions",
-                header: t("news.actions"),
-                cell: ({ row }) => (
-                    <TooltipProvider>
-                        <div className="flex items-center gap-2">
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button size="icon-sm" variant="lightPrimary" onClick={() => handleViewData(row.original)}>
-                                        <EyeIcon size={20} />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent><p>{t("task.view")}</p></TooltipContent>
-                            </Tooltip>
-                            {canEdit && (
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <Button size="icon-sm" variant="lightPrimary" onClick={() => handleEditData(row.original)}>
-                                            <Edit size={20} />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent><p>{t("news.edit")}</p></TooltipContent>
-                                </Tooltip>
-                            )}
-                            {canDelete && (
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <Button size="icon-sm" variant="lightDanger" onClick={() => handleDelete(row.original)}>
-                                            <Trash2 size={20} />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent><p>{t("common.delete")}</p></TooltipContent>
-                                </Tooltip>
-                            )}
-                        </div>
-                    </TooltipProvider>
-                ),
-            },
-        ];
-
-        return (
-            <>
-                <DataTable
-                    tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
-                    columns={columns}
-                    data={newsData?.data || []}
-                    searchKey="title description"
-                    searchPlaceholder={t("common.search")}
-                    onSearch={handleSearch}
-                    totalCount={total}
-                    currentPage={currentPage}
-                    limit={limit}
-                    totalPages={Math.ceil(total / limit)}
-                    onPageChange={handlePageChange}
-                    handleLimitChange={handleLimitChange}
-                    showCheckbox={false}
-                    showPagination={true}
-                    isLoading={isFetching}
-                    loadingComponent={<Loading />}
-                    headerActions={
-                        canAdd ? (
-                            <Button type="button" onClick={() => setNewsModal(true)}>
-                                <Plus className="mr-2 h-4 w-4" />
-                                {t("news.add_news")}
-                            </Button>
-                        ) : null
-                    }
-                />
-                {newsModal && <NewsModal open={newsModal} close={handleModalClose} editData={editData} t={t} />}
-                {viewModal && <NewsViewModal open={viewModal} close={handleViewModalClose} news={viewData} t={t} />}
-            </>
-        );
-    }
-
-    // ── Company / Supervisor: DataTable ──────────────────────────────────────
-    const companyColumns: ColumnDef<NewsItem>[] = [
+    const columns: ColumnDef<NewsItem>[] = [
         {
             accessorKey: "id",
             header: t("news.id"),
@@ -282,22 +231,48 @@ const NewsCreateList = ({ t, lng }: { t: (key: string) => string; lng: string })
             header: t("news.description"),
             cell: ({ row }) => <TableTruncatedCell value={getDisplayText(row.original.description, "-", lng)} />,
         },
-        {
-            id: "source",
-            header: t("news.source"),
-            cell: ({ row }) => <span>{typeMap[row.original.targetType as any] || "-"}</span>,
-        },
-        {
-            id: "role",
-            header: t("news.role"),
-            cell: ({ row }) => {
-                const item = row.original;
-                if (item.isAll == 1) return <span>{t("news.all") || "All"}</span>;
-                if (item.roleCodes?.length) return <span>{item.roleCodes.join(", ")}</span>;
-                if (item.roleCode) return <span>{item.roleCode}</span>;
-                return <span>-</span>;
-            },
-        },
+        ...(isManagementUser
+            ? [
+                {
+                    id: "source",
+                    header: t("news.source"),
+                    cell: ({ row }: { row: { original: NewsItem } }) => (
+                        <span>{typeMap[row.original.targetType as string | number] || "-"}</span>
+                    ),
+                } as ColumnDef<NewsItem>,
+                {
+                    id: "role",
+                    header: t("news.role"),
+                    cell: ({ row }: { row: { original: NewsItem } }) => {
+                        const item = row.original;
+                        if (item.isAll == 1) return <span>{t("news.all") || "All"}</span>;
+                        if (item.roleCodes?.length) return <span>{item.roleCodes.join(", ")}</span>;
+                        if (item.roleCode) return <span>{item.roleCode}</span>;
+                        return <span>-</span>;
+                    },
+                } as ColumnDef<NewsItem>,
+                {
+                    id: "status",
+                    header: t("news.status"),
+                    cell: ({ row }: { row: { original: NewsItem } }) => {
+                        const item = row.original;
+                        const isActive = item.isActive !== 0;
+                        return (
+                            <button
+                                type="button"
+                                onClick={() => canUpdateStatus && handleStatusChange(item)}
+                                className="btn btn-link"
+                                disabled={!canUpdateStatus}
+                            >
+                                <Badge variant={isActive ? "lightSuccess" : "lightDanger"}>
+                                    {isActive ? t("common.actived") : t("common.inactived")}
+                                </Badge>
+                            </button>
+                        );
+                    },
+                } as ColumnDef<NewsItem>,
+            ]
+            : []),
         {
             id: "actions",
             header: t("news.actions"),
@@ -342,7 +317,7 @@ const NewsCreateList = ({ t, lng }: { t: (key: string) => string; lng: string })
         <>
             <DataTable
                 tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
-                columns={companyColumns}
+                columns={columns}
                 data={newsData?.data || []}
                 searchKey="title description"
                 searchPlaceholder={t("common.search")}
@@ -357,6 +332,23 @@ const NewsCreateList = ({ t, lng }: { t: (key: string) => string; lng: string })
                 showPagination={true}
                 isLoading={isFetching}
                 loadingComponent={<Loading />}
+                headerFilters={
+                    isManagementUser ? (
+                        <Select value={visibleToFilter || "all"} onValueChange={handleVisibleToFilterChange}>
+                            <SelectTrigger className="input-class text-muted w-[160px] h-10 text-sm">
+                                <SelectValue placeholder={t("news.select_source")} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectItem value="all">{t("news.all")}</SelectItem>
+                                    <SelectItem value={String(UserType.GUARD)}>{t("news.target_guard")}</SelectItem>
+                                    <SelectItem value={String(UserType.SITES)}>{t("news.target_site")}</SelectItem>
+                                    <SelectItem value={String(UserType.COMPANY)}>{t("news.target_company")}</SelectItem>
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+                    ) : undefined
+                }
                 headerActions={
                     canAdd ? (
                         <Button type="button" onClick={() => setNewsModal(true)}>

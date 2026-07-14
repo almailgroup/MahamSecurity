@@ -83,9 +83,7 @@ export function useMenuList(pathname: string): Group[] {
   const adminCmsList =
     [UserType.ADMIN].includes(adminData.userType) ||
     ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_cms_page_view"));
-  const adminNewsList =
-    [UserType.ADMIN].includes(adminData.userType) ||
-    ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_news_list"));
+  const adminNewsList = [UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData.userType);
   // const adminSettingList = [UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_setting_view"));
 
   const cmpGuardTypeList =
@@ -120,11 +118,8 @@ export function useMenuList(pathname: string): Group[] {
   const cmpCMSList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("company_cms_page_view"));
-  const cmpNewsList =
-    [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("news_list"));
-
-  const siteNewsList = [UserType.SITES].includes(adminData.userType);
+  const cmpNewsList = [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType);
+  const cmpNewsManagementList = [UserType.COMPANY].includes(adminData.userType);
 
   const cmpLeaveList =
     [UserType.COMPANY].includes(adminData.userType) ||
@@ -966,22 +961,33 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: "",
+              href: cmpNewsManagementList ? "" : `${webUser}/news`,
               label: t("news.news"),
-              active: pathname.includes("/news/create") || pathname.includes("/news/assign"),
+              active: pathname.includes("/news"),
               icon: <Newspaper className="size-5" />,
-              submenus: [
-                {
-                  href: `/${lng}/${webUser}/news/create`,
-                  label: t("news.create_news") || "Create News",
-                  active: pathname.includes("/news/create"),
-                },
-                {
-                  href: `/${lng}/${webUser}/news/assign`,
-                  label: t("news.assign_news") || "Assign News",
-                  active: pathname.includes("/news/assign"),
-                },
-              ],
+              submenus: cmpNewsManagementList
+                ? [
+                  {
+                    href: `/${lng}/${webUser}/news`,
+                    label: t("news.news_list"),
+                    active:
+                      pathname.endsWith("/news") ||
+                      (pathname.includes("/news") &&
+                        !pathname.includes("/news/create") &&
+                        !pathname.includes("/news/assign")),
+                  },
+                  {
+                    href: `/${lng}/${webUser}/news/create`,
+                    label: t("news.create_news") || "Create News",
+                    active: pathname.includes("/news/create"),
+                  },
+                  {
+                    href: `/${lng}/${webUser}/news/assign`,
+                    label: t("news.assign_news") || "Assign News",
+                    active: pathname.includes("/news/assign"),
+                  },
+                ]
+                : [],
             },
           ],
         },

@@ -112,18 +112,27 @@ export const routeArray = [
    },
    {
       routeName: "/news",
-      permissionName: [{ admin: ["admin_news_list"] }, { company: ["news_list"] }],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, ],
+      permissionName: [],
+      userType: [
+         UserType.ADMIN,
+         UserType.SUB_ADMIN,
+         UserType.COMPANY,
+         UserType.SUPERVISOR,
+         UserType.SITES,
+         UserType.GUARD,
+         UserType.PATROLLING,
+         UserType.MAINTENANCE,
+      ],
    },
    {
       routeName: "/news/create",
-      permissionName: [{ company: ["news_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+      permissionName: [{ admin: ["admin_news_list"] }, { company: ["news_list"] }],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY],
    },
    {
       routeName: "/news/assign",
-      permissionName: [{ company: ["news_list"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      permissionName: [{ admin: ["admin_news_list"] }, { company: ["news_list"] }],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY],
    },
    {
       routeName: "/guard-type",

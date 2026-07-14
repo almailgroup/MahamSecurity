@@ -735,7 +735,12 @@
     "assign_news_list": "قائمة تعيين الأخبار",
     "all": "الكل",
     "all_languages_required": "جميع اللغات مطلوبة",
-    "select_roles": "اختر الأدوار"
+    "select_roles": "اختر الأدوار",
+    "status": "الحالة",
+    "activate_confirm": "هل أنت متأكد أنك تريد تفعيل هذا الخبر؟",
+    "deactivate_confirm": "هل أنت متأكد أنك تريد إلغاء تفعيل هذا الخبر؟",
+    "status_update_success": "تم تحديث حالة الخبر بنجاح",
+    "status_update_error": "فشل تحديث حالة الخبر"
   },
   "leavePolicy": {
     "leave_policy": "سياسة الإجازات",

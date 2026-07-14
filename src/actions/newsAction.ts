@@ -17,6 +17,7 @@ interface NewsListPayload {
     limit?: number;
     search?: string;
     type?: string;
+    targetType?: string | number;
 }
 
 export async function getNewsList(params: NewsListPayload) {
@@ -84,6 +85,25 @@ export async function deleteNewsApi(newsId: string) {
         const response = await createAxiosPrivate().delete(
             `${ADMIN_API_URL.deleteNews}?newsId=${newsId}`
         );
+        return response.data as DataResponse;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+
+// ── UPDATE NEWS STATUS (isolated — replace endpoint in axios when backend is ready) ──
+export async function updateNewsStatusApi(newsId: string, isActive: number) {
+    try {
+        const response = await createAxiosPrivate().patch(ADMIN_API_URL.updateNewsStatus, {
+            newsId,
+            isActive,
+        });
         return response.data as DataResponse;
     } catch (error: any) {
         return JSON.parse(

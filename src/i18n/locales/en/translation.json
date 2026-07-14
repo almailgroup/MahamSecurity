@@ -743,7 +743,12 @@
     "all": "All",
     "all_languages_required": "All languages required",
     "select_source": "Select Visible To",
-    "select_roles": "Select Role(s)"
+    "select_roles": "Select Role(s)",
+    "status": "Status",
+    "activate_confirm": "Are you sure you want to activate this news?",
+    "deactivate_confirm": "Are you sure you want to deactivate this news?",
+    "status_update_success": "News status updated successfully",
+    "status_update_error": "Failed to update news status"
   },
   "leavePolicy": {
     "leave_policy": "Leave-Policy",
