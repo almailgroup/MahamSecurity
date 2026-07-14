@@ -26,6 +26,12 @@ const newsRoutesArray: RouteProps[] = [
     handler: newsController.deleteNews,
     middleware: [JwtAuth([UserType.ADMIN, UserType.COMPANY])],
   },
+  {
+    method: "patch",
+    path: "/news-status",
+    handler: newsController.toggleNewsStatus,
+    middleware: [JwtAuth([UserType.ADMIN, UserType.COMPANY])],
+  },
 ];
 
 const router = Router();

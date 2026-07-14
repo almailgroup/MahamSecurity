@@ -1646,7 +1646,10 @@
     "News_deleted": "समाचार सफलतापूर्वक हटाया गया।",
     "News_retrieved": "समाचार सफलतापूर्वक प्राप्त हुआ।",
     "News_not_found": "समाचार नहीं मिला।",
-    "Invalid_news_id": "अमान्य समाचार आईडी।"
+    "Invalid_news_id": "अमान्य समाचार आईडी।",
+    "News_activated": "समाचार सफलतापूर्वक सक्रिय किया गया।",
+    "News_deactivated": "समाचार सफलतापूर्वक निष्क्रिय किया गया।",
+    "Title_and_description_are_required": "शीर्षक और विवरण (अंग्रेजी) आवश्यक हैं।"
   },
   "penalty": {
     "guard_id_required": "कर्मचारी आईडी आवश्यक है।",

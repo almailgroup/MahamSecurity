@@ -1646,7 +1646,10 @@
     "News_deleted": "خبر کامیابی سے حذف ہوئی۔",
     "News_retrieved": "خبریں کامیابی سے حاصل ہوئیں۔",
     "News_not_found": "خبر نہیں ملی۔",
-    "Invalid_news_id": "غلط خبر آئی ڈی۔"
+    "Invalid_news_id": "غلط خبر آئی ڈی۔",
+    "News_activated": "خبر کامیابی سے فعال ہوئی۔",
+    "News_deactivated": "خبر کامیابی سے غیر فعال ہوئی۔",
+    "Title_and_description_are_required": "عنوان اور تفصیل (انگریزی) ضروری ہیں۔"
   },
   "penalty": {
     "guard_id_required": "ملازم کی آئی ڈی درکار ہے۔",

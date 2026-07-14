@@ -2,7 +2,6 @@ import { Request, Response } from "express";
 import { StatusCodes } from "http-status-codes";
 import { Types } from "mongoose";
 import { News } from "../../models/newsModel";
-import { Role } from "../../models/roleModel";
 import { User } from "../../models/userModel";
 import {
   prepareErrorResponse,
@@ -13,7 +12,8 @@ import { UserPayload } from "../../utils/interface/user";
 import { throwError } from "../../utils/handler/errorHandler";
 import { UserType } from "../../utils/enum";
 import { emitNewsUpdate } from "../../utils/helper/socketHelper";
-import { RoleTemplate } from "../../models/roleTemplateModel";
+import { Role } from "../../models/roleModel";
+import { RoleTemplate } from "../../models/roleTemplateModel"
 
 
 async function resolveRoleIdsFromRoleCodes(
@@ -208,6 +208,7 @@ export const getNewsList = async (req: Request, res: Response) => {
 
     const userId = user._id;
     const userType = user.userType;
+    console.log("userId userType", userId, userType);
 
     const page = Number(req.query.page) || 1;
     const limit = Number(req.query.limit) || 10;
@@ -229,21 +230,52 @@ export const getNewsList = async (req: Request, res: Response) => {
         StatusCodes.NOT_FOUND
       );
     }
+    /**
+     * Login User Role -> RoleCode -> RoleTemplate Id
+     */
+    let newsRoleId: any = null;
+
+    if (loginUser.roleId) {
+      const role = await Role.findById(loginUser.roleId)
+        .select("roleCode")
+        .lean();
+
+      if (role?.roleCode) {
+        const roleTemplate = await RoleTemplate.findOne({
+          roleCode: role.roleCode,
+        })
+          .select("_id")
+          .lean();
+
+        newsRoleId = roleTemplate?._id || null;
+      }
+    }
+
+    console.log("newsRoleId", newsRoleId);
 
     /** * Base Query */
     let query: any = {
       isDeleted: 0,
     };
 
+    // assigned list → only active news
+    if (type === "assigned") {
+      query.status = 1;
+    }
+
     // Search condition — stored separately, merged via $and later
     const searchCondition = search
       ? {
-          $or: [
-            { "title.en": { $regex: search, $options: "i" } },
-            { "description.en": { $regex: search, $options: "i" } },
-          ],
-        }
+        $or: [
+          { "title.en": { $regex: search, $options: "i" } },
+          { "description.en": { $regex: search, $options: "i" } },
+        ],
+      }
       : null;
+
+    const visibleTo = req.query.visibleTo
+      ? Number(req.query.visibleTo)
+      : undefined;
 
     /**********************************************************************
      *
@@ -343,11 +375,7 @@ export const getNewsList = async (req: Request, res: Response) => {
       }
 
       /** * Supervisor * Same logic as Company Target */
-      else if (
-        userType === UserType.SUPERVISOR ||
-        userType === UserType.PATROLLING ||
-        userType === UserType.MAINTENANCE
-      ) {
+      else {
 
         query.targetType = UserType.COMPANY;
 
@@ -363,7 +391,7 @@ export const getNewsList = async (req: Request, res: Response) => {
           /** * Admin created * Selected Roles */
           {
             createdByType: UserType.ADMIN,
-            roleIds: loginUser.roleId,
+            roleIds: newsRoleId,
             companyId: null,
           },
 
@@ -377,7 +405,7 @@ export const getNewsList = async (req: Request, res: Response) => {
           /** Company created * Selected Roles */
           {
             createdByType: UserType.COMPANY,
-            roleIds: loginUser.roleId,
+            roleIds: newsRoleId,
             companyId: loginUser.companyId,
           },
 
@@ -396,6 +424,10 @@ export const getNewsList = async (req: Request, res: Response) => {
     const finalQuery = searchCondition
       ? { $and: [query, searchCondition] }
       : query;
+
+    if (visibleTo) {
+      finalQuery.targetType = visibleTo;
+    }
 
     const total = await News.countDocuments(finalQuery);
 
@@ -579,8 +611,50 @@ export const deleteNews = async (req: Request, res: Response) => {
   }
 };
 
+// ─── Toggle News Status ───────────────────────────────────────────────────────
+
+export const toggleNewsStatus = async (req: Request, res: Response) => {
+  try {
+    const user = req.user as UserPayload;
+    const userId = user._id;
+    const userType = user.userType;
+    const newsId = req.query.newsId as string;
+
+    if (!newsId || !Types.ObjectId.isValid(newsId)) {
+      return throwError("news.Invalid_news_id", StatusCodes.BAD_REQUEST);
+    }
+
+    const query: Record<string, any> = { _id: newsId, isDeleted: 0 };
+    if (userType === UserType.COMPANY) {
+      query.companyId = new Types.ObjectId(userId.toString());
+    }
+
+    const newsItem = await News.findOne(query);
+    if (!newsItem) {
+      return throwError("news.News_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    // Toggle: 1 → 2, 2 → 1
+    newsItem.status = newsItem.status === 1 ? 2 : 1;
+    await newsItem.save();
+
+    const message =
+      newsItem.status === 1 ? "news.News_activated" : "news.News_deactivated";
+
+    return await prepareSuccessResponse(StatusCodes.OK, req, res, message);
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
 export default {
   addOrUpdateNews,
   getNewsList,
   deleteNews,
+  toggleNewsStatus,
 };

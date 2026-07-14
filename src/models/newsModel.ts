@@ -33,6 +33,7 @@ export interface newsModelDoc {
   createdByType: number;
   // Company login હોય ત્યારે store થશે, Admin માટે null રહેશે
   companyId: mongoose.Types.ObjectId | null;
+  status: number; // 1 = Active | 2 = Inactive
   isDeleted: number;
 }
 
@@ -133,6 +134,11 @@ const newsSchema = new Schema<newsModelDoc>(
       type: Number,
       default: 0,
       comment: "0 -> No | 1 -> Yes",
+    },
+    status: {
+      type: Number,
+      default: 1,
+      comment: "1 -> Active | 2 -> Inactive",
     },
   },
   { timestamps: true }

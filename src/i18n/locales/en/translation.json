@@ -1648,7 +1648,10 @@
     "News_deleted": "News deleted successfully.",
     "News_retrieved": "News retrieved successfully.",
     "News_not_found": "News not found.",
-    "Invalid_news_id": "Invalid news id."
+    "Invalid_news_id": "Invalid news id.",
+    "News_activated": "News activated successfully.",
+    "News_deactivated": "News deactivated successfully.",
+    "Title_and_description_are_required": "Title and description (English) are required."
   },
   "penalty": {
     "guard_id_required": "Employee ID is required.",
