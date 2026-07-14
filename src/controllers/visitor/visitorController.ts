@@ -27,6 +27,7 @@ import {
 } from "../../utils/helper/visitorHelper";
 import { VisitorScanHistory } from "../../models/visitorScanHistoryModel";
 import { resolveAttendanceZone } from "../../utils/helper/attendanceDateHelper";
+import { Attendance } from "../../models/attendanceModel";
 
 export const createVisitor = async (req: Request, res: Response) => {
   const session = await mongoose.startSession();
@@ -72,6 +73,17 @@ export const createVisitor = async (req: Request, res: Response) => {
     }
     if (String(currentSchedule.siteId) != String(site)) {
       return throwError("visitor.schedule_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    const activeAttendance = await Attendance.findOne({
+      userId,
+      schedulingId: currentSchedule._id,
+      checkOut: null,
+      isDeleted: 0,
+    }).session(session);
+
+    if (!activeAttendance) {
+      return throwError("visitor.guard_not_checked_in_to_action", StatusCodes.BAD_REQUEST);
     }
 
     const checkInDate = checkIn ? new Date(checkIn) : new Date();
@@ -387,6 +399,39 @@ export const updateVisitor = async (req: Request, res: Response) => {
     const visitor = await Visitor.findOne({ _id: visitorId, guard: userId }).session(session);
     if (!visitor) {
       return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    if (visitor.checkOut) {
+      return throwError("visitor.visitor_already_checked_out", StatusCodes.BAD_REQUEST);
+    }
+
+    const zone = resolveAttendanceZone(companyTimezone);
+    const nowInZone = moment.tz(moment.utc().valueOf(), zone);
+    const startOfDay = nowInZone.clone().startOf("day").toDate();
+    const endOfDay = nowInZone.clone().endOf("day").toDate();
+
+    const currentSchedule = await Scheduling.findOne({
+      guardId: userId,
+      siteId: visitor.site,
+      isDeleted: 0,
+      isCancel: 1,
+      fromDate: { $lte: endOfDay },
+      toDate: { $gte: startOfDay },
+    }).session(session);
+
+    if (!currentSchedule) {
+      return throwError("visitor.schedule_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    const activeAttendance = await Attendance.findOne({
+      userId,
+      schedulingId: currentSchedule._id,
+      checkOut: null,
+      isDeleted: 0,
+    }).session(session);
+
+    if (!activeAttendance) {
+      return throwError("visitor.guard_not_checked_in_to_action", StatusCodes.BAD_REQUEST);
     }
 
     const updatedCheckIn =

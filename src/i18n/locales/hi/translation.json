@@ -870,7 +870,10 @@
     "passport_images_required": "पासपोर्ट नंबर प्रदान करने पर पासपोर्ट छवियां आवश्यक हैं",
     "passport_images_max_two": "आप अधिकतम 2 पासपोर्ट छवियां अपलोड कर सकते हैं",
     "invalid_passport_image": "अमान्य पासपोर्ट छवि प्रारूप",
-    "invalid_document_image": "अमान्य दस्तावेज़ छवि प्रारूप"
+    "invalid_document_image": "अमान्य दस्तावेज़ छवि प्रारूप",
+    "guard_not_checked_in": "क्यूआर कोड स्कैन करने के लिए आपको पहले चेक-इन करना होगा।",
+    "guard_not_checked_in_to_action": "विज़िटर जोड़ने या अपडेट करने के लिए आपको पहले चेक-इन करना होगा।",
+    "visitor_already_checked_out": "यह विज़िटर पहले ही चेक-आउट कर चुका है।"
   },
   "shifting": {
     "Shift_created": "शिफ्ट सफलतापूर्वक बनाई गई.",
