@@ -260,6 +260,7 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess }) 
                                         id="sitePenaltyAmount"
                                         type="number"
                                         min="0"
+                                        max="99999.99"
                                         step="0.01"
                                         placeholder="0.00"
                                         value={sitePenaltyAmountStr}
