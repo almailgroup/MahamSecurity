@@ -17,7 +17,7 @@ interface NewsListPayload {
     limit?: number;
     search?: string;
     type?: string;
-    targetType?: string | number;
+    visibleTo?: string;
 }
 
 export async function getNewsList(params: NewsListPayload) {

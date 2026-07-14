@@ -94,7 +94,7 @@ const NewsCreateList = ({ t, lng }: { t: (key: string) => string; lng: string })
                 type: listType,
             };
             if (isManagementUser && visibleToFilter) {
-                params.targetType = visibleToFilter;
+                params.visibleTo = visibleToFilter;
             }
             const response = await getNewsList(params);
             if (response?.status == 2) handleApiError(response);
@@ -341,9 +341,9 @@ const NewsCreateList = ({ t, lng }: { t: (key: string) => string; lng: string })
                             <SelectContent>
                                 <SelectGroup>
                                     <SelectItem value="all">{t("news.all")}</SelectItem>
-                                    <SelectItem value={String(UserType.GUARD)}>{t("news.target_guard")}</SelectItem>
-                                    <SelectItem value={String(UserType.SITES)}>{t("news.target_site")}</SelectItem>
-                                    <SelectItem value={String(UserType.COMPANY)}>{t("news.target_company")}</SelectItem>
+                                    <SelectItem value="guard">{t("news.target_guard")}</SelectItem>
+                                    <SelectItem value="site">{t("news.target_site")}</SelectItem>
+                                    <SelectItem value="company">{t("news.target_company")}</SelectItem>
                                 </SelectGroup>
                             </SelectContent>
                         </Select>
