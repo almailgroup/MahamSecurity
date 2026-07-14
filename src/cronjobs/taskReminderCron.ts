@@ -5,7 +5,7 @@ import { Scheduling } from "../models/schedulingModel";
 import { CompnaySetting } from "../models/SettingModel";
 import { NotificationType, TaskType, TaskStatus, UserType } from "../utils/enum";
 import { sendNotification } from "../controllers/notification/notificationController";
-import { getCompanyAttendanceTimezone, getShiftStartTimeForDay } from "../utils/helper/userHelper";
+import { getCompanyAttendanceTimezone, getShiftStartTimeForDay, getShiftEndTimeForDay } from "../utils/helper/userHelper";
 
 // Helper function to check if the current time is at least 5 minutes after the guard's shift start time
 const checkShiftReminderEligibility = async (task: any, now: Date): Promise<boolean> => {
@@ -46,10 +46,18 @@ const checkShiftReminderEligibility = async (task: any, now: Date): Promise<bool
     // Get current time in company timezone
     const currentLocalTime = moment.tz(now, timezone);
 
-    // If current time is before the shift start, do not send reminder yet
-    if (currentLocalTime.isBefore(shiftStart)) {
-      console.log(`[TaskReminder] Skipping task ${task._id} reminder. Shift starts at ${shift.startTime}, current local time is ${currentLocalTime.format()}`);
-      return false;
+    // If current time is before the shift start or after the shift end, do not send reminder
+    if (shift.endTime) {
+      const shiftEnd = getShiftEndTimeForDay(shift.startTime, shift.endTime, taskDayStart, timezone);
+      if (currentLocalTime.isBefore(shiftStart) || (shiftEnd && currentLocalTime.isAfter(shiftEnd))) {
+        console.log(`[TaskReminder] Skipping task ${task._id} reminder. Shift is ${shift.startTime} to ${shift.endTime}, current local time is ${currentLocalTime.format()}`);
+        return false;
+      }
+    } else {
+      if (currentLocalTime.isBefore(shiftStart)) {
+        console.log(`[TaskReminder] Skipping task ${task._id} reminder. Shift starts at ${shift.startTime}, current local time is ${currentLocalTime.format()}`);
+        return false;
+      }
     }
 
     return true;
@@ -76,7 +84,13 @@ const processTaskReminders = async () => {
       status: { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] },
       isDeleted: 0,
       startDate: { $lte: now },
-      endDate: { $gte: now },
+      $or: [
+        { endDate: { $gte: now } }, // Standard condition (sites and current day)
+        {
+          userType: UserType.GUARD,
+          endDate: { $gte: new Date(now.getTime() - 24 * 60 * 60 * 1000) } // 24-hour grace period for overnight shifts
+        }
+      ],
     })
       .populate({ path: "guardId", select: "companyId" })
       .populate({ path: "siteId", select: "companyId" });
@@ -107,9 +121,10 @@ const processTaskReminders = async () => {
 
       const referenceTime = task.lastRemindedAt || (task as any).createdAt;
       const intervalMs = intervalMinutes * 60 * 1000;
+      const bufferMs = 2 * 60 * 1000; // 2-minute buffer to account for cron job execution delays
 
       // Check if enough time has passed since the last reminder (or creation time if first reminder)
-      if (now.getTime() - new Date(referenceTime).getTime() >= intervalMs) {
+      if (now.getTime() - new Date(referenceTime).getTime() >= (intervalMs - bufferMs)) {
         // Check shift timing eligibility before sending reminder
         const isEligible = await checkShiftReminderEligibility(task, now);
         if (!isEligible) {
@@ -161,5 +176,5 @@ export const initializeTaskReminderCron = () => {
       timezone: "UTC",
     }
   );
-  console.log("✅ Task reminder cron initialized (runs every 10 minutes)");
+  console.log("✅ Task reminder cron initialized (runs every 30 minutes)");
 };
