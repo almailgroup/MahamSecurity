@@ -292,7 +292,7 @@
     "leave_policy_change_title": "अवकाश नीति बदलें",
     "leave_policy_change_desc": "{{policyName}} पर स्विच करने से पहले शेष की समीक्षा करें। यह तुरंत लागू होता है।",
     "leave_policy_change_success": "अवकाश नीति सफलतापूर्वक अपडेट की गई।",
-    "leave_policy_change_blocked": "जब कर्मचारी की लंबित अवकाश अनुरोध हैं तो नीति नहीं बदली जा सकती।",
+    "leave_policy_change_blocked": "जब कर्मचारी की लंबित अवकाश अनुरोध हैं तो नीति नहीं बदली जा सकती। पहले लंबित अवकाश को स्वीकृत या अस्वीकार करें।",
     "leave_policy_change_pending": "कर्मचारी सहेजने से पहले अवकाश नीति परिवर्तन की पुष्टि करें।",
     "current_leave_summary": "वर्तमान शेष",
     "new_leave_summary": "नए आवंटन",
@@ -527,7 +527,15 @@
     "height_max": "ऊंचाई अधिकतम 272 होनी चाहिए",
     "weight_max": "वजन अधिकतम 500 होना चाहिए",
     "guard_number_required": "कर्मचारी ID आवश्यक है",
-    "driving_licence_format": "ड्राइविंग लाइसेंस में केवल अक्षर और संख्याएँ होनी चाहिए"
+    "driving_licence_format": "ड्राइविंग लाइसेंस में केवल अक्षर और संख्याएँ होनी चाहिए",
+    "view_leave_balance": "अवकाश शेष देखें",
+    "no_leave_balances_found": "कोई अवकाश शेष नहीं मिला।",
+    "leave_balances": "अवकाश शेष",
+    "leave_name": "अवकाश का नाम",
+    "leave_code": "अवकाश कोड",
+    "allocated": "आवंटित",
+    "taken": "लिया गया",
+    "remaining": "शेष"
   },
   "site": {
     "sites": "साइटों",
@@ -941,6 +949,9 @@
     "not_available": "उपलब्ध नहीं है",
     "unlimited_days": "∞ दिन उपलब्ध हैं",
     "insufficient_days": "अपर्याप्त दिन ({{count}} उपलब्ध)",
+    "insufficient_balance_for_request": "आपके पास पर्याप्त अवकाश शेष नहीं है। आप {{requested}} दिन का अनुरोध कर रहे हैं, लेकिन केवल {{available}} दिन उपलब्ध हैं।",
+    "zero_leave_balance": "इस कर्मचारी के पास कोई अवकाश शेष उपलब्ध नहीं है।",
+    "not_enough_balance_for_type": "इस अवकाश प्रकार के लिए पर्याप्त अवकाश शेष नहीं है।",
     "days_available": "{{count}} दिन उपलब्ध हैं",
     "paid": "भुगतान की छुट्टी",
     "unpaid": "अवैतनिक अवकाश",
@@ -2307,7 +2318,8 @@
       "assigned": "असाइन किया गया",
       "reassigned": "पुनः असाइन किया गया",
       "escalated": "एस्केलेट किया गया",
-      "closed": "बंद"
+      "closed": "बंद",
+      "guard_deactivated": "कर्मचारी निष्क्रिय किया गया"
     },
     "history_sentence": {
       "complaint_created": "शिकायत दर्ज की गई और समीक्षा की प्रतीक्षा में है।",
@@ -2324,7 +2336,8 @@
       "assigned": "शिकायत असाइन की गई।",
       "escalated": "शिकायत एस्केलेट की गई।",
       "escalated_to": "शिकायत {{name}} को एस्केलेट की गई।",
-      "closed": "शिकायत बंद कर दी गई।"
+      "closed": "शिकायत बंद कर दी गई थी।",
+      "guard_deactivated": "कर्मचारी खाते को निष्क्रिय करने या हटाने के कारण शिकायत बंद कर दी गई थी।"
     },
     "pending_review": "समीक्षा लंबित",
     "review_status": "समीक्षा स्थिति",

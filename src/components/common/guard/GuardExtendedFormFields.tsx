@@ -179,49 +179,6 @@ export const GuardExtendedFormFields = memo(function GuardExtendedFormFields({
             </div>
 
             <div className={`${GUARD_FULL_WIDTH_ROW_CLASS} grid gap-4 grid-cols-2`}>
-                <div data-guard-field="drivingLicence">
-                    <label htmlFor="drivingLicence" className={labelClass}>
-                        {t("guard_module.driving_licence")}
-                    </label>
-                    <Input
-                        id="drivingLicence"
-                        type="text"
-                        placeholder={t("guard_module.enter_driving_licence")}
-                        value={values.drivingLicence || ""}
-                        onChange={(e) => {
-                            const sanitized = e.target.value.replace(/[^A-Za-z0-9]/g, "").slice(0, 30);
-                            setFieldValue("drivingLicence", sanitized);
-                            touchField("drivingLicence");
-                            touchField("drivingLicenceExpiryDate");
-                        }}
-                        onBlur={getFieldProps("drivingLicence").onBlur as React.FocusEventHandler<HTMLInputElement>}
-                        name={getFieldProps("drivingLicence").name as string}
-                        className={cn(getFieldProps("drivingLicence").className, fieldErrorClass("drivingLicence"))}
-                    />
-                    <ErrorMessage name="drivingLicence" component="span" className="pt-1 text-red-500 text-sm" />
-                </div>
-
-                <div data-guard-field="drivingLicenceExpiryDate" className={cn(fieldErrorClass("drivingLicenceExpiryDate"))}>
-                    <label htmlFor="drivingLicenceExpiryDate" className={labelClass}>
-                        {t("guard_module.driving_licence_expiry")}
-                    </label>
-                    <AdvanceDatePicker
-                        date={drivingLicenceExpiryDateValue}
-                        onDateChange={handleExpiryChange("drivingLicenceExpiryDate")}
-                        placeholder={t("date_time_picker.placeholder")}
-                        minDate={minExpiryDate}
-                        today={today}
-                    />
-                    <ErrorMessage
-                        name="drivingLicenceExpiryDate"
-                        component="div"
-                        className="text-red-500 text-sm mt-1"
-                    />
-                </div>
-            </div>
-
-            {showPassportFields && (
-            <div className={`${GUARD_FULL_WIDTH_ROW_CLASS} grid gap-4 grid-cols-2`}>
                 <div data-guard-field="passportNumber">
                     <label htmlFor="passportNumber" className={labelClass}>
                         {t("guard_module.passport_number")}
@@ -268,7 +225,48 @@ export const GuardExtendedFormFields = memo(function GuardExtendedFormFields({
                     <ErrorMessage name="passportExpiryDate" component="div" className="text-red-500 text-sm mt-1" />
                 </div>
             </div>
-            )}
+
+            <div className={`${GUARD_FULL_WIDTH_ROW_CLASS} grid gap-4 grid-cols-2`}>
+                <div data-guard-field="drivingLicence">
+                    <label htmlFor="drivingLicence" className={labelClass}>
+                        {t("guard_module.driving_licence")}
+                    </label>
+                    <Input
+                        id="drivingLicence"
+                        type="text"
+                        placeholder={t("guard_module.enter_driving_licence")}
+                        value={values.drivingLicence || ""}
+                        onChange={(e) => {
+                            const sanitized = e.target.value.replace(/[^A-Za-z0-9]/g, "").slice(0, 30);
+                            setFieldValue("drivingLicence", sanitized);
+                            touchField("drivingLicence");
+                            touchField("drivingLicenceExpiryDate");
+                        }}
+                        onBlur={getFieldProps("drivingLicence").onBlur as React.FocusEventHandler<HTMLInputElement>}
+                        name={getFieldProps("drivingLicence").name as string}
+                        className={cn(getFieldProps("drivingLicence").className, fieldErrorClass("drivingLicence"))}
+                    />
+                    <ErrorMessage name="drivingLicence" component="span" className="pt-1 text-red-500 text-sm" />
+                </div>
+
+                <div data-guard-field="drivingLicenceExpiryDate" className={cn(fieldErrorClass("drivingLicenceExpiryDate"))}>
+                    <label htmlFor="drivingLicenceExpiryDate" className={labelClass}>
+                        {t("guard_module.driving_licence_expiry")}
+                    </label>
+                    <AdvanceDatePicker
+                        date={drivingLicenceExpiryDateValue}
+                        onDateChange={handleExpiryChange("drivingLicenceExpiryDate")}
+                        placeholder={t("date_time_picker.placeholder")}
+                        minDate={minExpiryDate}
+                        today={today}
+                    />
+                    <ErrorMessage
+                        name="drivingLicenceExpiryDate"
+                        component="div"
+                        className="text-red-500 text-sm mt-1"
+                    />
+                </div>
+            </div>
         </>
     );
 });

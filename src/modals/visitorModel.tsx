@@ -3,6 +3,7 @@ import { visitor, getVisitorScanHistory, getVisitorDetails } from "@/actions/vis
 import { FC, useRef, useState } from "react";
 import { User, Phone, Mail, CreditCard, Shield, Car, MapPin, Clock, Calendar, Download, EyeIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { useAuthStore } from "@/hooks/useAuthStore";
@@ -337,25 +338,29 @@ const VisitorModel: FC<Props> = ({ open, close, editData, t }) => {
                   <div className="md:col-span-4 space-y-6">
                      {/* Digital pass QR Code */}
                      <div className="bg-gradient-to-br from-primary/10 to-primary/5 border rounded-lg p-5 flex flex-col items-center justify-center text-center space-y-3">
-                        <div className="text-sm font-bold text-primary uppercase tracking-wider">{t("visitor.visitor_digital_pass")}</div>
+                        <div className="text-sm font-bold text-foreground uppercase tracking-wider">{t("visitor.visitor_digital_pass")}</div>
 
-                        <div ref={qrRef} className="bg-white p-3 rounded-xl shadow-md border flex items-center justify-center">
+                        <div ref={qrRef} className="bg-white p-3 rounded-xl shadow-md border border-gray-200 flex items-center justify-center">
                            <QRCode
                               value={visitorData?.visitorPassId || visitorData?._id || ""}
                               size={180}
                               style={{ height: "auto", maxWidth: "100%", width: "100%" }}
                               viewBox="0 0 256 256"
+                              bgColor="#ffffff"
+                              fgColor="#000000"
                            />
                         </div>
 
-                        <button
+                        <Button
                            type="button"
+                           size="sm"
+                           variant="outline"
                            onClick={handleDownloadQR}
-                           className="flex items-center gap-2 text-xs font-semibold text-primary hover:text-primary/80 transition-colors px-3 py-1.5 border border-primary/20 rounded-lg bg-primary/5 hover:bg-primary/10"
+                           className="flex items-center gap-2 text-xs"
                         >
                            <Download className="w-3.5 h-3.5" />
                            {t("visitor.download_qr")}
-                        </button>
+                        </Button>
 
                         <div className="font-mono text-sm font-bold text-primary bg-background border px-3.5 py-1.5 rounded-full shadow-sm">
                            {visitorData?.visitorPassId || "-"}

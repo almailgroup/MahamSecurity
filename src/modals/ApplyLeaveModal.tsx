@@ -3,7 +3,7 @@
 import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { X, Timer, Loader } from "lucide-react";
+import { X, Timer, Loader, CircleCheck, CircleX } from "lucide-react";
 import DateItem, { type LeaveDate } from "@/components/common/leave/DateItem";
 import { Button } from "@/components/ui/button";
 import { useMutation, useQuery, useQueryClient } from "react-query";
@@ -507,14 +507,18 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
    );
 
    const schema = isEditMode ? editLeaveValidationSchema(t) : applyLeaveValidationSchema(t);
-   const formik = useFormik<ApplyLeaveFormValues>({
-      enableReinitialize: Boolean(editData?._id),
-      initialValues: {
-         _id: editData?._id ?? "",
-         guardId: resolveLeaveGuardId(editData) || selectedGuardId || "",
+
+   // Stable across parent re-renders — only rebuild when the leave record or timezone changes.
+   const editLeaveId = editData?._id ?? "";
+   const formInitialValues = useMemo<ApplyLeaveFormValues>(
+      () => ({
+         _id: editLeaveId,
+         guardId: resolveLeaveGuardId(editData) || "",
          companyLeaveTypeId: resolveLeaveTypeId(editData),
          reason: editData?.reason || "",
-         leaveDate: leaveData,
+         leaveDate: editData?.leaveDate
+            ? normalizeLeaveEntriesToYmd(editData.leaveDate, companyTimezone)
+            : [],
          attachments: (editData?.documents as LeaveFormAttachment[] | undefined) ?? [],
          removeAttachments: [],
          fromDate: formatLeaveDateForForm(editData?.leaveDate?.[0]?.date, companyTimezone),
@@ -522,7 +526,15 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
             editData?.leaveDate?.[editData.leaveDate.length - 1]?.date,
             companyTimezone
          ),
-      },
+      }),
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally keyed by editLeaveId
+      [editLeaveId, companyTimezone]
+   );
+
+   const formik = useFormik<ApplyLeaveFormValues>({
+      // Only reinit when formInitialValues identity changes (keyed by editLeaveId).
+      enableReinitialize: true,
+      initialValues: formInitialValues,
       validateOnBlur: false,
       validate: createZodValidator(schema),
       onSubmit: async (values) => {
@@ -616,6 +628,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                     joinDate: policyContext.guardJoinDate,
                     attachmentCount,
                     t,
+                    enforceMedicalDocument: true,
                  })
                : {};
 
@@ -754,48 +767,36 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
       return toCompanyTimezoneLocalDate(joinDate, companyTimezone) ?? undefined;
    }, [selectedGuardData, companyTimezone]);
 
-   const policyLeaveOptions = useMemo(() => {
-      if (isEditMode && editData) {
-         const editTypeId = resolveLeaveTypeId(editData);
-         const editReservedDays = editData.totalDays ?? 0;
-         const optionsMap = new Map<string, GuardLeaveBalance>();
+   const allLeaveTypeOptions = useMemo(() => {
+      const editTypeId = isEditMode && editData ? resolveLeaveTypeId(editData) : "";
+      const editReservedDays = isEditMode && editData ? editData.totalDays ?? 0 : 0;
 
-         const currentOption = buildEditLeaveTypeOption(editData, snapshotBalances);
-         if (currentOption?.companyLeaveTypeId) {
-            optionsMap.set(String(currentOption.companyLeaveTypeId), currentOption);
-         }
-
-         for (const balance of snapshotBalances) {
-            const typeId = balance.companyLeaveTypeId ? String(balance.companyLeaveTypeId) : "";
-            if (!typeId) continue;
-
-            const baseRemaining =
-               balance.remainingDays ?? Math.max(0, balance.allocatedDays - (balance.takenDays ?? 0));
-            const isCurrentEditType =
-               typeId === editTypeId ||
-               (!!editData.leaveCode && balance.leaveCode === editData.leaveCode);
-            const maxEditableDays = isCurrentEditType
-               ? baseRemaining + editReservedDays
-               : baseRemaining;
-
-            if (isCurrentEditType || baseRemaining <= 0) {
-               optionsMap.set(typeId, { ...balance, remainingDays: baseRemaining });
-               continue;
-            }
-
-            if (daysDifference <= 0 || daysDifference <= maxEditableDays) {
-               optionsMap.set(typeId, { ...balance, remainingDays: baseRemaining });
-            }
-         }
-
-         return Array.from(optionsMap.values());
+      const balancesById = new Map<string, GuardLeaveBalance>();
+      for (const balance of snapshotBalances) {
+         const typeId = balance.companyLeaveTypeId ? String(balance.companyLeaveTypeId) : "";
+         if (!typeId) continue;
+         balancesById.set(typeId, balance);
       }
 
-      return snapshotBalances.filter((balance) => {
-         const remaining =
+      if (isEditMode && editData) {
+         const currentOption = buildEditLeaveTypeOption(editData, snapshotBalances);
+         if (currentOption?.companyLeaveTypeId) {
+            balancesById.set(String(currentOption.companyLeaveTypeId), currentOption);
+         }
+      }
+
+      return Array.from(balancesById.values()).map((balance) => {
+         const typeId = String(balance.companyLeaveTypeId ?? "");
+         const baseRemaining =
             balance.remainingDays ?? Math.max(0, balance.allocatedDays - (balance.takenDays ?? 0));
-         if (remaining === 0) return false;
-         if (daysDifference > 0 && daysDifference > remaining) return false;
+         const isCurrentEditType =
+            !!editTypeId &&
+            (typeId === editTypeId ||
+               (!!editData?.leaveCode && balance.leaveCode === editData.leaveCode));
+         const effectiveRemaining = isCurrentEditType
+            ? baseRemaining + editReservedDays
+            : baseRemaining;
+
          if (
             isGuardApplicant &&
             guardJoinDate &&
@@ -804,11 +805,99 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
             fromDate &&
             !isLeaveTypeEligibleByJoinDate(guardJoinDate, balance.eligibleAfterDays, fromDate)
          ) {
-            return false;
+            return {
+               balance,
+               typeId,
+               remaining: baseRemaining,
+               selectable: false,
+               disableReason: t("leave.not_eligible_for_leave_type", {
+                  days: balance.eligibleAfterDays,
+               }),
+            };
          }
-         return true;
+
+         if (effectiveRemaining <= 0) {
+            return {
+               balance,
+               typeId,
+               remaining: baseRemaining,
+               selectable: false,
+               disableReason: t("leave.not_enough_balance_for_type"),
+            };
+         }
+
+         if (daysDifference > 0 && daysDifference > effectiveRemaining) {
+            return {
+               balance,
+               typeId,
+               remaining: baseRemaining,
+               selectable: false,
+               disableReason: t("leave.not_enough_balance_for_type"),
+            };
+         }
+
+         return {
+            balance,
+            typeId,
+            remaining: baseRemaining,
+            selectable: true,
+            disableReason: undefined as string | undefined,
+         };
       });
-   }, [snapshotBalances, daysDifference, guardJoinDate, fromDate, isGuardApplicant, isEditMode, editData]);
+   }, [
+      snapshotBalances,
+      daysDifference,
+      guardJoinDate,
+      fromDate,
+      isGuardApplicant,
+      isEditMode,
+      editData,
+      t,
+   ]);
+
+   const selectableLeaveTypeOptions = useMemo(
+      () => allLeaveTypeOptions.filter((option) => option.selectable),
+      [allLeaveTypeOptions]
+   );
+
+   const insufficientLeaveBalanceInfo = useMemo(() => {
+      if (isEditMode || daysDifference <= 0 || balancesFetching || !snapshotBalances.length) {
+         return null;
+      }
+
+      const maxAvailable = snapshotBalances.reduce((max, balance) => {
+         const remaining =
+            balance.remainingDays ?? Math.max(0, balance.allocatedDays - (balance.takenDays ?? 0));
+         return Math.max(max, remaining);
+      }, 0);
+
+      if (maxAvailable <= 0 || daysDifference <= maxAvailable) {
+         return null;
+      }
+
+      return { requested: daysDifference, available: maxAvailable };
+   }, [isEditMode, daysDifference, balancesFetching, snapshotBalances]);
+
+   const hasZeroLeaveBalance = useMemo(() => {
+      if (isEditMode || !selectedGuardId || balancesFetching) {
+         return false;
+      }
+      if (leaveBalancesResponse === undefined) {
+         return false;
+      }
+
+      if (!snapshotBalances.length) {
+         return true;
+      }
+
+      const maxAvailable = snapshotBalances.reduce((max, balance) => {
+         const remaining =
+            balance.remainingDays ?? Math.max(0, balance.allocatedDays - (balance.takenDays ?? 0));
+         return Math.max(max, remaining);
+      }, 0);
+
+      return maxAvailable <= 0;
+   }, [isEditMode, selectedGuardId, balancesFetching, leaveBalancesResponse, snapshotBalances]);
 
    const selectedLeaveBalance = useMemo(
       () =>
@@ -851,11 +940,13 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
 
    useEffect(() => {
       if (!isEditMode || !open) return;
+      // Only seed the leave type once when the field is empty — do not overwrite user changes.
+      if (values.companyLeaveTypeId) return;
 
       const leaveTypeIdFromCode = editData?.leaveCode
          ? String(
-              policyLeaveOptions.find((balance) => balance.leaveCode === editData.leaveCode)
-                 ?.companyLeaveTypeId ??
+              allLeaveTypeOptions.find((option) => option.balance.leaveCode === editData.leaveCode)
+                 ?.typeId ??
                  snapshotBalances.find((balance) => balance.leaveCode === editData.leaveCode)
                     ?.companyLeaveTypeId ??
                  ""
@@ -864,10 +955,10 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
 
       const leaveTypeId = leaveTypeIdFromCode || resolveLeaveTypeId(editData);
 
-      if (leaveTypeId && values.companyLeaveTypeId !== leaveTypeId) {
+      if (leaveTypeId) {
          setFieldValue("companyLeaveTypeId", leaveTypeId);
       }
-   }, [isEditMode, open, editData, policyLeaveOptions, snapshotBalances, values.companyLeaveTypeId, setFieldValue]);
+   }, [isEditMode, open, editData, allLeaveTypeOptions, snapshotBalances, values.companyLeaveTypeId, setFieldValue]);
 
    const handleDurationModeChange = (nextStatus: "Fullday" | "Custom") => {
       setStatus(nextStatus);
@@ -902,18 +993,26 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
    }, [editData, snapshotBalances, values.companyLeaveTypeId, setFieldValue, isEditMode]);
 
    useEffect(() => {
-      if (isEditMode) return;
       const currentLeaveTypeId = values.companyLeaveTypeId;
-      if (!currentLeaveTypeId || daysDifference <= 0) return;
-      const balance = snapshotBalances.find(
-         (b) => String(b.companyLeaveTypeId) === String(currentLeaveTypeId)
+      if (!currentLeaveTypeId) return;
+
+      const selectedOption = allLeaveTypeOptions.find(
+         (option) => option.typeId === String(currentLeaveTypeId)
       );
-      if (!balance) return;
-      const remaining = balance.remainingDays ?? Math.max(0, balance.allocatedDays - (balance.takenDays ?? 0));
-      if (remaining === 0 || daysDifference > remaining) {
+      if (!selectedOption) return;
+
+      if (!selectedOption.selectable) {
          setFieldValue("companyLeaveTypeId", "");
+         setFieldTouched("companyLeaveTypeId", false);
+         setFieldError("companyLeaveTypeId", undefined);
       }
-   }, [daysDifference, snapshotBalances, values.companyLeaveTypeId, setFieldValue, isEditMode]);
+   }, [
+      allLeaveTypeOptions,
+      values.companyLeaveTypeId,
+      setFieldValue,
+      setFieldTouched,
+      setFieldError,
+   ]);
 
    const handleClose = () => {
       close();
@@ -1087,7 +1186,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                  {daysDifference} {t("leave.days")}
                               </p>
                            </div>
-                           <div className="flex items-end flex-col relative flex-1">
+                           <div className="flex items-start flex-col relative flex-1">
                               <label className="text-sm text-gray-500 mb-2">
                                  {t("leave.to")}
                                  <span className="text-red-600">*</span>
@@ -1103,7 +1202,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                  maxDate={leaveDateWindowMax}
                                  today={todayInCompanyTz}
                               />
-                              <ErrorMessage name="toDate" component="p" className="text-red-600 text-xs mt-1 text-right" />
+                              <ErrorMessage name="toDate" component="p" className="text-red-600 text-xs mt-1" />
                            </div>
                            </div>
                            {hasLeaveDateValidationError && (
@@ -1118,16 +1217,17 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                               <span className="text-red-600">*</span>
                            </label>
                            <Select
+                              key={`leave-type-${values.companyLeaveTypeId || "empty"}-${allLeaveTypeOptions.length}`}
                               value={values.companyLeaveTypeId || undefined}
                               onValueChange={(value) => {
-                                 setFieldValue("companyLeaveTypeId", value);
-                                 setFieldTouched("companyLeaveTypeId", true);
+                                 void setFieldValue("companyLeaveTypeId", value, true);
+                                 setFieldError("companyLeaveTypeId", undefined);
+                                 setFieldTouched("companyLeaveTypeId", true, false);
                               }}
                               disabled={
                                  !selectedGuardId ||
-                                 (!isEditMode &&
-                                    (balancesFetching || policyLeaveOptions.length === 0)) ||
-                                 (isEditMode && balancesFetching && policyLeaveOptions.length === 0)
+                                 balancesFetching ||
+                                 allLeaveTypeOptions.length === 0
                               }
                            >
                               <SelectTrigger className="input-class h-10 text-sm">
@@ -1135,30 +1235,90 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                     placeholder={
                                        balancesFetching
                                           ? t("common.loading")
-                                          : policyLeaveOptions.length === 0
-                                            ? t("leave.select_leave_type")
+                                          : allLeaveTypeOptions.length === 0
+                                            ? t("leave.zero_leave_balance")
                                             : t("leave.select_leave_type")
                                     }
                                  />
                               </SelectTrigger>
-                              <SelectContent>
-                                 {policyLeaveOptions.map((balance) => {
-                                    const remaining =
-                                       balance.remainingDays ??
-                                       Math.max(0, balance.allocatedDays - (balance.takenDays ?? 0));
-                                    const typeId = String(balance.companyLeaveTypeId);
+                              <SelectContent className="z-[200] min-w-[var(--radix-select-trigger-width)]">
+                                 {allLeaveTypeOptions.map((option) => {
+                                    if (!option.typeId) return null;
+                                    const label = `${option.balance.leaveName} (${option.balance.leaveCode})`;
+                                    const statusLabel = option.selectable
+                                       ? t("leave.days_available", { count: option.remaining })
+                                       : option.remaining > 0
+                                         ? t("leave.days_available", { count: option.remaining })
+                                         : t("leave.not_available");
+
                                     return (
-                                       <SelectItem key={typeId} value={typeId}>
-                                          {balance.leaveName} ({balance.leaveCode}) (
-                                          {t("leave.days_available", { count: remaining })}
-                                          )
+                                       <SelectItem
+                                          key={option.typeId}
+                                          value={option.typeId}
+                                          disabled={!option.selectable}
+                                          textValue={label}
+                                          className="items-start py-2.5 data-[disabled]:opacity-100 data-[disabled]:cursor-not-allowed"
+                                       >
+                                          <div className="flex w-full min-w-0 items-start gap-2.5">
+                                             {option.selectable ? (
+                                                <CircleCheck className="mt-0.5 h-4 w-4 shrink-0 text-green-600" />
+                                             ) : (
+                                                <CircleX className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                                             )}
+                                             <div className="min-w-0 flex-1">
+                                                <div className="flex w-full min-w-0 items-start justify-between gap-3">
+                                                   <p
+                                                      className={`truncate text-sm font-medium leading-5 ${
+                                                         option.selectable
+                                                            ? "text-foreground"
+                                                            : "text-muted-foreground"
+                                                      }`}
+                                                   >
+                                                      {label}
+                                                   </p>
+                                                   <span className="shrink-0 text-xs leading-5 text-muted-foreground">
+                                                      {statusLabel}
+                                                   </span>
+                                                </div>
+                                                {!option.selectable && option.disableReason && (
+                                                   <p className="mt-0.5 text-xs leading-4 text-muted-foreground">
+                                                      {option.disableReason}
+                                                   </p>
+                                                )}
+                                             </div>
+                                          </div>
                                        </SelectItem>
                                     );
                                  })}
                               </SelectContent>
                            </Select>
 
-                           <ErrorMessage name="companyLeaveTypeId" component="p" className="text-red-600 text-sm mt-1" />
+                           {!hasZeroLeaveBalance &&
+                              !insufficientLeaveBalanceInfo &&
+                              !values.companyLeaveTypeId &&
+                              selectableLeaveTypeOptions.length > 0 && (
+                              <ErrorMessage name="companyLeaveTypeId" component="p" className="text-red-600 text-sm mt-1" />
+                           )}
+                           {hasZeroLeaveBalance && (
+                              <p className="text-red-600 text-sm mt-1">{t("leave.zero_leave_balance")}</p>
+                           )}
+                           {!hasZeroLeaveBalance && insufficientLeaveBalanceInfo && (
+                              <p className="text-red-600 text-sm mt-1">
+                                 {t("leave.insufficient_balance_for_request", {
+                                    requested: insufficientLeaveBalanceInfo.requested,
+                                    available: insufficientLeaveBalanceInfo.available,
+                                 })}
+                              </p>
+                           )}
+                           {!hasZeroLeaveBalance &&
+                              !insufficientLeaveBalanceInfo &&
+                              selectableLeaveTypeOptions.length === 0 &&
+                              allLeaveTypeOptions.length > 0 &&
+                              daysDifference > 0 && (
+                              <p className="text-red-600 text-sm mt-1">
+                                 {t("leave.not_enough_balance_for_type")}
+                              </p>
+                           )}
                            {isGuardApplicant && selectedLeaveBalance?.medicalDocumentRequired && (
                               <p className="text-amber-600 dark:text-amber-400 text-xs mt-1">
                                  {t("leave.document_required_hint")}
