@@ -952,7 +952,7 @@
     "not_available": "دستیاب نہیں۔",
     "unlimited_days": "∞ دن دستیاب ہیں۔",
     "insufficient_days": "ناکافی دن ({{count}} دستیاب)",
-    "insufficient_balance_for_request": "آپ کے پاس کافی چھٹی بیلنس نہیں ہے۔ آپ {{requested}} دن کی درخواست کر رہے ہیں، لیکن صرف {{available}} دن دستیاب ہیں۔",
+    "insufficient_balance_for_request": "کسی چھٹی کی قسم میں {{requested}} دن کا کافی بیلنس نہیں ہے۔ تمام اقسام میں سب سے زیادہ دستیاب {{available}} دن ہے۔",
     "zero_leave_balance": "اس ملازم کے پاس کوئی چھٹی بیلنس دستیاب نہیں ہے۔",
     "not_enough_balance_for_type": "اس چھٹی کی قسم کے لیے کافی چھٹی بیلنس نہیں ہے۔",
     "days_available": "{{count}} دن دستیاب ہیں۔",

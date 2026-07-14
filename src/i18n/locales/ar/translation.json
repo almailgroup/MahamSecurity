@@ -952,7 +952,7 @@
     "not_available": "غير متاح",
     "unlimited_days": "∞ أيام متاحة",
     "insufficient_days": "أيام غير كافية ({{count}} متاحة)",
-    "insufficient_balance_for_request": "رصيد الإجازة غير كافٍ. أنت تطلب {{requested}} يوم/أيام، والمتاح فقط {{available}} يوم/أيام.",
+    "insufficient_balance_for_request": "لا يوجد نوع إجازة برصيد كافٍ لـ {{requested}} يوم/أيام. أعلى رصيد متاح بين أنواع الإجازة هو {{available}} يوم/أيام.",
     "zero_leave_balance": "لا يوجد رصيد إجازة متاح لهذا الموظف.",
     "not_enough_balance_for_type": "لا يوجد رصيد إجازة كافٍ لهذا النوع من الإجازة.",
     "days_available": "{{count}} أيام متاحة",

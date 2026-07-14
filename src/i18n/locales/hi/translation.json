@@ -952,7 +952,7 @@
     "not_available": "उपलब्ध नहीं है",
     "unlimited_days": "∞ दिन उपलब्ध हैं",
     "insufficient_days": "अपर्याप्त दिन ({{count}} उपलब्ध)",
-    "insufficient_balance_for_request": "आपके पास पर्याप्त अवकाश शेष नहीं है। आप {{requested}} दिन का अनुरोध कर रहे हैं, लेकिन केवल {{available}} दिन उपलब्ध हैं।",
+    "insufficient_balance_for_request": "किसी भी अवकाश प्रकार में {{requested}} दिन का पर्याप्त शेष नहीं है। अवकाश प्रकारों में अधिकतम उपलब्ध {{available}} दिन है।",
     "zero_leave_balance": "इस कर्मचारी के पास कोई अवकाश शेष उपलब्ध नहीं है।",
     "not_enough_balance_for_type": "इस अवकाश प्रकार के लिए पर्याप्त अवकाश शेष नहीं है।",
     "days_available": "{{count}} दिन उपलब्ध हैं",

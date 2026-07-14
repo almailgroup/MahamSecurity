@@ -952,7 +952,7 @@
     "not_available": "Not available",
     "unlimited_days": "∞ days available",
     "insufficient_days": "Insufficient days ({{count}} available)",
-    "insufficient_balance_for_request": "You don't have enough leave balance. You are requesting {{requested}} day(s), but only {{available}} day(s) are available.",
+    "insufficient_balance_for_request": "No leave type has enough balance for {{requested}} day(s). The highest available among leave types is {{available}} day(s).",
     "zero_leave_balance": "This employee has no leave balance available.",
     "not_enough_balance_for_type": "There is not enough leave balance for this leave type.",
     "days_available": "{{count}} days available",
