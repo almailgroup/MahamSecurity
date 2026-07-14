@@ -334,7 +334,10 @@ const NewsCreateList = ({ t, lng }: { t: (key: string) => string; lng: string })
                 loadingComponent={<Loading />}
                 headerFilters={
                     isManagementUser ? (
-                        <Select value={visibleToFilter || "all"} onValueChange={handleVisibleToFilterChange}>
+                        <Select
+                            value={visibleToFilter || undefined}
+                            onValueChange={handleVisibleToFilterChange}
+                        >
                             <SelectTrigger className="input-class text-muted w-[160px] h-10 text-sm">
                                 <SelectValue placeholder={t("news.select_source")} />
                             </SelectTrigger>
