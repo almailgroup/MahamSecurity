@@ -91,7 +91,7 @@ export async function listvisitor(params: visitorPayload) {
 
 export async function deleteVisitor(id: string) {
   try {
-    const response = await createAxiosPrivate().delete(`${ADMIN_API_URL.deleteVisitor}?visitorId=${id}`);
+    const response = await createAxiosPrivate().delete(`${ADMIN_API_URL.deleteVisitor}/${id}`);
     const responseDataObject: DataResponse = response.data;
     return responseDataObject;
   } catch (error: any) {
