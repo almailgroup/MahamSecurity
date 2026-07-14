@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { MAX_RADIUS_KM, MIN_RADIUS_KM } from "@/lib/siteRadius";
 import DOMPurify from "dompurify";
-import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { formatDateInTimezone, getTimezoneTodayYmd } from "@/helpers/timezoneHelper";
 import {
    getGuardConditionalExpiryErrors,
    getGuardConditionalPairErrors,
@@ -22,7 +22,7 @@ const parseLocalYYYYMMDD = (dateString: string | undefined): Date | undefined =>
 
 const getTodayInTimezone = (timezone?: string): Date => {
    if (timezone) {
-      const ymd = formatDateInTimezone(new Date(), timezone, "YYYY-MM-DD");
+      const ymd = getTimezoneTodayYmd(timezone);
       const today = parseLocalYYYYMMDD(ymd);
       if (today) return today;
    }
@@ -3124,7 +3124,7 @@ export const employeeActivationRejectValidationSchema = (t: any) =>
          .max(500, { message: t("employee_activation_request.reject_reason_max") }),
    });
 
-export const createPenaltyValidationSchema = (t: any) =>
+export const createPenaltyValidationSchema = (t: any, companyTimezone?: string) =>
    z.object({
       guardId: z
          .string()
@@ -3142,10 +3142,18 @@ export const createPenaltyValidationSchema = (t: any) =>
          .nullable()
          .refine((val) => {
             if (!val) return true;
-            const parsed = new Date(val);
-            const limitDate = new Date();
-            limitDate.setHours(limitDate.getHours() + 24);
-            return parsed <= limitDate;
+            const tz =
+               companyTimezone && String(companyTimezone).trim()
+                  ? String(companyTimezone).trim()
+                  : undefined;
+            const selectedYmd = /^\d{4}-\d{2}-\d{2}$/.test(val)
+               ? val
+               : formatDateInTimezone(val, tz, "YYYY-MM-DD");
+            const todayYmd = getTimezoneTodayYmd(tz);
+            if (!selectedYmd || selectedYmd === "-" || !todayYmd) {
+               return true;
+            }
+            return selectedYmd <= todayYmd;
          }, { message: t("penalty.future_date_not_allowed") || "Future date is not allowed" }),
    });
 
