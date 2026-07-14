@@ -162,6 +162,8 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
             latitude: "",
             longitude: "",
             allowedRadius: "",
+            selfieReminderCount: "",
+            selfieActionTimeoutMinutes: "",
         },
         validateOnMount: false,
         validateOnBlur: true,
@@ -184,6 +186,12 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                     dataToSubmit.longitude = Number(lngStr);
                 }
                 dataToSubmit.allowedRadius = parseKmInputToStoredKm(values.allowedRadius);
+                if (values.selfieReminderCount !== "" && values.selfieReminderCount != null) {
+                    dataToSubmit.selfieReminderCount = Number(values.selfieReminderCount);
+                }
+                if (values.selfieActionTimeoutMinutes !== "" && values.selfieActionTimeoutMinutes != null) {
+                    dataToSubmit.selfieActionTimeoutMinutes = Number(values.selfieActionTimeoutMinutes);
+                }
 
                 await editSiteApi(dataToSubmit);
             } catch (error) {
@@ -384,6 +392,14 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
             } else {
                 setFieldValue("allowedRadius", "");
             }
+            setFieldValue(
+                "selfieReminderCount",
+                site.selfieReminderCount != null ? String(site.selfieReminderCount) : ""
+            );
+            setFieldValue(
+                "selfieActionTimeoutMinutes",
+                site.selfieActionTimeoutMinutes != null ? String(site.selfieActionTimeoutMinutes) : ""
+            );
 
             // Enable location field if address exists
             if (address.fullAddress) {
@@ -826,6 +842,43 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                                                     {...getSiteTextFieldProps("longitude")}
                                                 />
                                                 <ErrorMessage name="longitude" component="p" className="text-red-600 text-md mt-1" />
+                                            </div>
+                                        </div>
+
+                                        <div className="md:col-span-2 flex flex-row gap-5 items-start">
+                                            <div className="w-1/2 min-w-0" data-guard-field="selfieReminderCount">
+                                                <label htmlFor="selfieReminderCount" className="block text-md font-medium mb-2">
+                                                    {t("common_setting.selfie_reminder_count")}
+                                                </label>
+                                                <InputIcon
+                                                    id="selfieReminderCount"
+                                                    type="text"
+                                                    inputMode="numeric"
+                                                    placeholder={t("common_setting.enter_selfie_reminder_count")}
+                                                    {...getSiteTextFieldProps("selfieReminderCount")}
+                                                    onChange={(e) => {
+                                                        const value = e.target.value.replace(/[^\d]/g, "");
+                                                        setFieldValue("selfieReminderCount", value, false);
+                                                    }}
+                                                />
+                                                <p className="text-muted-foreground text-sm mt-1">{t("common_setting.selfie_reminder_count_note")}</p>
+                                            </div>
+                                            <div className="w-1/2 min-w-0" data-guard-field="selfieActionTimeoutMinutes">
+                                                <label htmlFor="selfieActionTimeoutMinutes" className="block text-md font-medium mb-2">
+                                                    {t("common_setting.selfie_action_timeout_minutes")}
+                                                </label>
+                                                <InputIcon
+                                                    id="selfieActionTimeoutMinutes"
+                                                    type="text"
+                                                    inputMode="numeric"
+                                                    placeholder={t("common_setting.enter_selfie_action_timeout_minutes")}
+                                                    {...getSiteTextFieldProps("selfieActionTimeoutMinutes")}
+                                                    onChange={(e) => {
+                                                        const value = e.target.value.replace(/[^\d]/g, "");
+                                                        setFieldValue("selfieActionTimeoutMinutes", value, false);
+                                                    }}
+                                                />
+                                                <p className="text-muted-foreground text-sm mt-1">{t("common_setting.selfie_action_timeout_minutes_note")}</p>
                                             </div>
                                         </div>
 

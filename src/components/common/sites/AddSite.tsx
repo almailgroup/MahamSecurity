@@ -153,6 +153,8 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
             latitude: "22.307158",
             longitude: "73.181221",
             allowedRadius: "",
+            selfieReminderCount: "",
+            selfieActionTimeoutMinutes: "",
         },
         validateOnMount: false,
         validateOnBlur: false,
@@ -176,6 +178,14 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                 latitude: Number(data.latitude),
                 longitude: Number(data.longitude),
                 allowedRadius: parseKmInputToStoredKm(data.allowedRadius),
+                selfieReminderCount:
+                    data.selfieReminderCount === "" || data.selfieReminderCount == null
+                        ? undefined
+                        : Number(data.selfieReminderCount),
+                selfieActionTimeoutMinutes:
+                    data.selfieActionTimeoutMinutes === "" || data.selfieActionTimeoutMinutes == null
+                        ? undefined
+                        : Number(data.selfieActionTimeoutMinutes),
             });
         },
         {
@@ -929,6 +939,43 @@ const AddSite = ({ t }: { t: (key: string) => string }) => {
                                             onBlur={handleCoordinateBlur("longitude")}
                                         />
                                         <ErrorMessage name="longitude" component="p" className="text-red-600 text-md mt-1" />
+                                    </div>
+                                </div>
+
+                                <div className="md:col-span-2 flex flex-row gap-5 items-start">
+                                    <div className="w-1/2 min-w-0" data-guard-field="selfieReminderCount">
+                                        <label htmlFor="selfieReminderCount" className="block text-md font-medium mb-2">
+                                            {t("common_setting.selfie_reminder_count")}
+                                        </label>
+                                        <InputIcon
+                                            id="selfieReminderCount"
+                                            type="text"
+                                            inputMode="numeric"
+                                            placeholder={t("common_setting.enter_selfie_reminder_count")}
+                                            {...getSiteTextFieldProps("selfieReminderCount")}
+                                            onChange={(e) => {
+                                                const value = e.target.value.replace(/[^\d]/g, "");
+                                                setFieldValue("selfieReminderCount", value, false);
+                                            }}
+                                        />
+                                        <p className="text-muted-foreground text-sm mt-1">{t("common_setting.selfie_reminder_count_note")}</p>
+                                    </div>
+                                    <div className="w-1/2 min-w-0" data-guard-field="selfieActionTimeoutMinutes">
+                                        <label htmlFor="selfieActionTimeoutMinutes" className="block text-md font-medium mb-2">
+                                            {t("common_setting.selfie_action_timeout_minutes")}
+                                        </label>
+                                        <InputIcon
+                                            id="selfieActionTimeoutMinutes"
+                                            type="text"
+                                            inputMode="numeric"
+                                            placeholder={t("common_setting.enter_selfie_action_timeout_minutes")}
+                                            {...getSiteTextFieldProps("selfieActionTimeoutMinutes")}
+                                            onChange={(e) => {
+                                                const value = e.target.value.replace(/[^\d]/g, "");
+                                                setFieldValue("selfieActionTimeoutMinutes", value, false);
+                                            }}
+                                        />
+                                        <p className="text-muted-foreground text-sm mt-1">{t("common_setting.selfie_action_timeout_minutes_note")}</p>
                                     </div>
                                 </div>
 

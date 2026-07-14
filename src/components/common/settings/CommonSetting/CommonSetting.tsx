@@ -56,6 +56,8 @@ const normalizeAttendanceSettingsPayload = (
         siteOneTimeTaskReminderMinutes: toNumber(values.siteOneTimeTaskReminderMinutes),
         siteDailyTaskReminderMinutes: toNumber(values.siteDailyTaskReminderMinutes),
         siteWeeklyTaskReminderMinutes: toNumber(values.siteWeeklyTaskReminderMinutes),
+        selfieReminderCount: toNumber(values.selfieReminderCount, 0),
+        selfieActionTimeoutMinutes: toNumber(values.selfieActionTimeoutMinutes, 15),
     };
 };
 
@@ -136,6 +138,8 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
             siteOneTimeTaskReminderMinutes: attendanceSettingData?.[0]?.siteOneTimeTaskReminderMinutes ?? "",
             siteDailyTaskReminderMinutes: attendanceSettingData?.[0]?.siteDailyTaskReminderMinutes ?? "",
             siteWeeklyTaskReminderMinutes: attendanceSettingData?.[0]?.siteWeeklyTaskReminderMinutes ?? "",
+            selfieReminderCount: attendanceSettingData?.[0]?.selfieReminderCount ?? 0,
+            selfieActionTimeoutMinutes: attendanceSettingData?.[0]?.selfieActionTimeoutMinutes ?? 15,
         },
         validateOnBlur: false,
         validate: createZodValidator(schema),
@@ -153,7 +157,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
 
     return (
         <div className="flex justify-start">
-            <Card className="w-full max-w-md">
+            <Card className="w-full max-w-5xl">
                 {isFetching || isLeaveSettingLoading ? (
                     <Loading2 />
                 ) : (
@@ -161,7 +165,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                         <CardContent>
                             <FormikProvider value={formik}>
                                 <form onSubmit={handleSubmit} className="">
-                                    <div className="space-y-4">
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         <div>
                                             <label htmlFor="days" className="block text-md font-medium mb-2">
                                                 {t("common_setting.attendance_days")}
@@ -289,6 +293,50 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                         </div>
                                         */}
 
+                                        <div>
+                                            <label htmlFor="selfieReminderCount" className="block text-md font-medium mb-2">
+                                                {t("common_setting.selfie_reminder_count")}
+                                            </label>
+                                            <Input
+                                                id="selfieReminderCount"
+                                                type="text"
+                                                inputMode="numeric"
+                                                pattern="\d*"
+                                                maxLength={2}
+                                                placeholder={t("common_setting.enter_selfie_reminder_count")}
+                                                {...getFieldProps("selfieReminderCount")}
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    if (/^\d*$/.test(value)) {
+                                                        setFieldValue("selfieReminderCount", value === "" ? "" : parseInt(value));
+                                                    }
+                                                }}
+                                            />
+                                            <p className="text-xs text-gray-500 mt-1">{t("common_setting.selfie_reminder_count_note")}</p>
+                                            <ErrorMessage name="selfieReminderCount" component="span" className="text-red-600 text-sm block mt-1" />
+                                        </div>
+                                        <div>
+                                            <label htmlFor="selfieActionTimeoutMinutes" className="block text-md font-medium mb-2">
+                                                {t("common_setting.selfie_action_timeout_minutes")}
+                                            </label>
+                                            <Input
+                                                id="selfieActionTimeoutMinutes"
+                                                type="text"
+                                                inputMode="numeric"
+                                                pattern="\d*"
+                                                maxLength={3}
+                                                placeholder={t("common_setting.enter_selfie_action_timeout_minutes")}
+                                                {...getFieldProps("selfieActionTimeoutMinutes")}
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    if (/^\d*$/.test(value)) {
+                                                        setFieldValue("selfieActionTimeoutMinutes", value === "" ? "" : parseInt(value));
+                                                    }
+                                                }}
+                                            />
+                                            <p className="text-xs text-gray-500 mt-1">{t("common_setting.selfie_action_timeout_minutes_note")}</p>
+                                            <ErrorMessage name="selfieActionTimeoutMinutes" component="span" className="text-red-600 text-sm block mt-1" />
+                                        </div>
                                         <div>
                                             <label htmlFor="profileUpdateThreshold" className="block text-md font-medium mb-2">
                                                 {t("common_setting.profile_update_threshold")}
@@ -559,9 +607,11 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                         {([UserType.COMPANY].includes(adminData.userType) ||
                                             ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                                 permissions.includes("common_setting_update"))) && (
-                                                <Button type="submit" disabled={btnLoading || !formik.dirty} className="w-full">
-                                                    {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("auth.save")}
-                                                </Button>
+                                                <div className="md:col-span-2">
+                                                    <Button type="submit" disabled={btnLoading || !formik.dirty} className="w-full">
+                                                        {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("auth.save")}
+                                                    </Button>
+                                                </div>
                                             )}
                                     </div>
                                 </form>

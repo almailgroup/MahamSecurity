@@ -172,6 +172,10 @@ const ADMIN_API_URL = {
    manualEntryReject: path(BASE_URL, "/attendance/manual/reject"),
    manualEntryCancel: path(BASE_URL, "/attendance/manual/cancel"),
 
+   // selfie reminders
+   sendSelfieReminder: path(BASE_URL, "/selfie-reminders/send"),
+   missedSelfieReminders: path(BASE_URL, "/selfie-reminders/missed"),
+
    // PayRoll Module
    payrollList: path(BASE_URL, "/payroll/payroll-setting/list"),
    addPayroll: path(BASE_URL, "/payroll/payroll-setting/create"),

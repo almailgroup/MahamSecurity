@@ -1443,6 +1443,14 @@ export const siteValidationSchema = (t: any) =>
                message: t("site.allowed_radius_invalid"),
             })
       ),
+      selfieReminderCount: z.preprocess(
+         (val) => (val === "" || val === null || val === undefined ? undefined : Number(val)),
+         z.number().int().min(0).max(20).optional()
+      ),
+      selfieActionTimeoutMinutes: z.preprocess(
+         (val) => (val === "" || val === null || val === undefined ? undefined : Number(val)),
+         z.number().int().min(1).max(120).optional()
+      ),
 
       // stateId: z
       //   .string()
@@ -1515,6 +1523,14 @@ export const siteEditValidationSchema = (t: any) =>
             }, {
                message: t("site.allowed_radius_invalid"),
             })
+      ),
+      selfieReminderCount: z.preprocess(
+         (val) => (val === "" || val === null || val === undefined ? undefined : Number(val)),
+         z.number().int().min(0).max(20).optional()
+      ),
+      selfieActionTimeoutMinutes: z.preprocess(
+         (val) => (val === "" || val === null || val === undefined ? undefined : Number(val)),
+         z.number().int().min(1).max(120).optional()
       ),
 
       // stateId: z
@@ -3053,6 +3069,26 @@ export const adminSettingValidationSchema = (t: any) =>
                .number({ invalid_type_error: t("common_setting.task_reminder_interval_required") })
                .min(30, { message: t("common_setting.task_reminder_interval_min") })
                .max(1440, { message: t("common_setting.task_reminder_interval_max") }),
+         ])
+         .optional(),
+      selfieReminderCount: z
+         .union([
+            z.literal(""),
+            z
+               .number({ invalid_type_error: t("common_setting.selfie_reminder_count_required") })
+               .int()
+               .min(0, { message: t("common_setting.selfie_reminder_count_min") })
+               .max(20, { message: t("common_setting.selfie_reminder_count_max") }),
+         ])
+         .optional(),
+      selfieActionTimeoutMinutes: z
+         .union([
+            z.literal(""),
+            z
+               .number({ invalid_type_error: t("common_setting.selfie_action_timeout_required") })
+               .int()
+               .min(1, { message: t("common_setting.selfie_action_timeout_min") })
+               .max(120, { message: t("common_setting.selfie_action_timeout_max") }),
          ])
          .optional(),
    }).refine(
