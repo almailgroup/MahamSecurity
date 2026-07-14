@@ -124,6 +124,7 @@ export const isLeaveBothPending = (leave: leaveModelDoc): boolean =>
 
 export const isLeaveAdminEditable = (leave: leaveModelDoc): boolean => {
     if (leave.isCancelled) return false;
+    if (leave.isPolicyChanged) return false;
     if (leave.companyStatus === LeaveApprovalStatus.REJECTED) return false;
     if (leave.siteStatus === LeaveApprovalStatus.REJECTED) return false;
     if (leave.status === LeaveStatus.REJECTED) return false;
@@ -184,6 +185,8 @@ const performLeaveCoreUpdate = async (
         attachmentCount?: number;
         hasAttachmentChanges?: boolean;
         session?: ClientSession;
+        /** Site/company edits skip medical document requirement. */
+        enforceMedicalDocument?: boolean;
     }
 ) => {
     const session = options?.session;
@@ -261,6 +264,7 @@ const performLeaveCoreUpdate = async (
                     attendanceZone: zone,
                     joinDate: guardProfile?.joinDate,
                     attachmentCount: options?.attachmentCount ?? 0,
+                    enforceMedicalDocument: options?.enforceMedicalDocument ?? true,
                 },
                 leave.leaveCode ?? null
             );
@@ -372,6 +376,10 @@ export const editGuardLeave = async (
         throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
     }
 
+    if (leave!.isPolicyChanged) {
+        throwError("leave.Cannot_edit_leave_policy_changed", StatusCodes.BAD_REQUEST);
+    }
+
     if (!isLeaveBothPending(leave!)) {
         throwError("leave.Cannot_edit_leave_both_must_pending", StatusCodes.BAD_REQUEST);
     }
@@ -387,6 +395,7 @@ export const editGuardLeave = async (
         attachmentCount: options?.attachmentCount,
         hasAttachmentChanges: options?.hasAttachmentChanges,
         session,
+        enforceMedicalDocument: true,
     });
 
     if (!result.unchanged) {
@@ -423,6 +432,10 @@ export const editLeaveByActor = async (
 
     if (!leave) {
         throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    if (leave!.isPolicyChanged) {
+        throwError("leave.Cannot_edit_leave_policy_changed", StatusCodes.BAD_REQUEST);
     }
 
     if (!isLeaveAdminEditable(leave!)) {
@@ -464,6 +477,8 @@ export const editLeaveByActor = async (
         attachmentCount: options?.attachmentCount,
         hasAttachmentChanges: options?.hasAttachmentChanges,
         session: options?.session,
+        // Site/company/supervisor may apply/edit without medical documents even when leave type requires them.
+        enforceMedicalDocument: false,
     });
 
     if (result.unchanged) {

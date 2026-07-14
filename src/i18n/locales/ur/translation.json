@@ -704,7 +704,8 @@
     "leave_policy_can_change_checked": "چھٹی پالیسی تبدیلی کی اہلیت چیک ہو گئی۔",
     "leave_policy_change_preview": "چھٹی پالیسی تبدیلی کا پیش نظارہ تیار ہوا۔",
     "leave_policy_changed": "چھٹی پالیسی کامیابی سے اپ ڈیٹ ہو گئی۔",
-    "leave_policy_change_blocked_pending": "جب ملازم کی زیر التواء چھٹی درخواستیں ہوں تو پالیسی نہیں بدلی جا سکتی۔",
+    "leave_policy_change_blocked_pending": "جب ملازم کی زیر التواء چھٹی درخواستیں ہوں تو پالیسی نہیں بدلی جا سکتی۔ پہلے زیر التواء چھٹی منظور یا مسترد کریں۔",
+    "leave_policy_change_blocked": "جب ملازم کی زیر التواء چھٹی درخواستیں ہوں تو پالیسی نہیں بدلی جا سکتی۔ پہلے زیر التواء چھٹی منظور یا مسترد کریں۔",
     "weekoff_change_blocked_pending": "جب ملازم کی زیر التواء چھٹی درخواستیں ہوں تو ہفتہ وار تعطیل کے دن اپ ڈیٹ نہیں کیے جا سکتے۔",
     "leave_policy_use_confirm_endpoint": "تفویض شدہ چھٹی پالیسی بدلنے کے لیے تصدیق endpoint استعمال کریں۔",
     "leave_policy_already_assigned": "یہ چھٹی پالیسی پہلے سے ملازم کو تفویض ہے۔",
@@ -859,6 +860,7 @@
     "Check-in_date_cannot_be_in_the_past": "چیک ان کی تاریخ ماضی میں نہیں ہو سکتی۔",
     "Check-in_must_be_before_or_equal_to_check-out": "چیک ان چیک آؤٹ سے پہلے یا اس کے برابر ہونا چاہیے۔",
     "visitor_details": "وزیٹر کی تفصیلات",
+    "not_authorized_to_scan": "آپ کو اس وزٹر کو اسکین کرنے کا اختیار نہیں ہے کیونکہ اس سائٹ پر آپ کا کوئی فعال شیڈول نہیں ہے۔",
     "schedule_not_found": "آپ کا شیڈول فی الحال دستیاب نہیں ہے، اس لیے آپ نیا وزیٹر شامل نہیں کر سکتے۔",
     "visitor_data_not_found": "وزیٹر کا ڈیٹا نہیں ملا۔",
     "visitor_id_invalid": "وزیٹر کی شناخت غلط ہے۔",
@@ -1042,9 +1044,11 @@
     "Cannot_cancel_salary_released": "منتخب مہینے کی تنخواہ جاری ہو چکی ہے، اس لیے چھٹی منسوخ نہیں کی جا سکتی۔",
     "Cannot_cancel_leave": "آپ کو یہ چھٹی درخواست منسوخ کرنے کی اجازت نہیں ہے۔",
     "Cannot_cancel_leave_outside_window": "پچھلے مہینے سے پہلے کی تاریخوں کے لیے چھٹی منسوخ نہیں کی جا سکتی۔",
+    "Cannot_cancel_leave_policy_changed": "چھٹی کی پالیسی تبدیل ہونے کی وجہ سے یہ چھٹی منسوخ نہیں کی جا سکتی۔",
     "Cannot_edit_after_start_date": "چھٹی شروع ہونے کی تاریخ کے بعد ترمیم نہیں کی جا سکتی۔",
     "Cannot_edit_leave": "یہ چھٹی درخواست ترمیم نہیں کی جا سکتی۔",
     "Cannot_edit_leave_both_must_pending": "چھٹی صرف اس وقت ترمیم کی جا سکتی ہے جب سائٹ اور کمپنی دونوں کی منظوری زیر التواء ہو۔",
+    "Cannot_edit_leave_policy_changed": "چھٹی کی پالیسی تبدیل ہونے کی وجہ سے یہ چھٹی ترمیم نہیں کی جا سکتی۔",
     "Leave_request_data_unchanged": "اس چھٹی درخواست میں کوئی تبدیلی نہیں کی گئی۔",
     "Only_guard_can_edit_leave": "صرف گارڈز چھٹی کی درخواستیں ترمیم کر سکتے ہیں۔",
     "Leave_already_cancelled": "رخصت پہلے ہی کامیابی کے ساتھ منسوخ ہو گئی ہے۔",
@@ -1582,8 +1586,6 @@
     "days_max": "دن 27 سے زیادہ نہیں ہو سکتا",
     "time_min": "وقت کم از کم 5 منٹ ہونا چاہیے۔",
     "time_max": "وقت 120 منٹ سے زیادہ نہیں ہونا چاہیے۔",
-    "selfieReminderInterval_min": "وقفہ کم از کم 30 منٹ ہونا چاہیے۔",
-    "selfieReminderInterval_max": "وقفہ 720 منٹ سے زیادہ نہیں ہونا چاہیے۔",
     "profileUpdateThreshold_min": "پروفائل اپ ڈیٹ کی حد کم از کم 30 منٹ ہونی چاہیے۔",
     "profileUpdateThreshold_max": "پروفائل اپ ڈیٹ کی حد 10080 منٹ (7 دن) سے زیادہ نہیں ہونی چاہیے۔",
     "supportTicketReminderInterval_min": "سپورٹ ٹکٹ کی یاد دہانی کا وقفہ کم از کم 5 منٹ ہونا چاہیے۔",
@@ -1668,5 +1670,8 @@
     "cannot_review_released_salary": "جرمانہ منظور نہیں کیا جا سکتا، متعلقہ مہینے اور سال کی تنخواہ پہلے ہی جاری ہو چکی ہے۔",
     "date_invalid": "جرمانے کی تاریخ غیر درست ہے۔",
     "future_date_not_allowed": "مستقبل کی تاریخ کی اجازت نہیں ہے۔"
+  },
+  "guard_module": {
+    "no_leave_balances_found": "چھٹیوں کا کوئی بیلنس نہیں ملا۔"
   }
 }

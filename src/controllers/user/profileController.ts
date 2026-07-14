@@ -95,6 +95,12 @@ async function getProfile(req: Request, res: Response) {
                 if (guard) userData.guardDetails = guard;
                 const companyUserId = await getCompanyId(req);
                 userData.attendanceTimezone = await getCompanyAttendanceTimezone(companyUserId);
+                if (companyUserId) {
+                    const companyDetails = await Company.findOne({ company: companyUserId })
+                        .select("companyName _id company")
+                        .lean();
+                    if (companyDetails) userData.companyDetails = companyDetails;
+                }
                 break;
             case UserType.SITES:
                 const siteCompanyId = await getCompanyId(req);
@@ -340,17 +346,18 @@ async function deleteAccount(req: Request, res: Response) {
         const user = await User.findOne({ _id: userId, isActive: 1, isDeleted: 0 });
 
         if (!user) {
-            return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
+            return await prepareErrorResponse(req, res, "user.user_not_found", StatusCodes.NOT_FOUND);
         }
 
+        const usersToLogout: string[] = [];
+
         switch (user.userType) {
-            case UserType.COMPANY:
+            case UserType.COMPANY: {
                 const relatedUsers = await User.find({
                     $or: [{ _id: user._id }, { companyId: user._id }],
                     isDeleted: 0,
                 }).select("_id");
 
-                // Deactivate all related users
                 await User.updateMany(
                     {
                         _id: { $in: relatedUsers.map((u) => u._id) },
@@ -358,34 +365,42 @@ async function deleteAccount(req: Request, res: Response) {
                     {
                         $set: {
                             isActive: 2,
-                            // isDeleted : 1
                         },
                     }
                 );
 
-                // Invalidate tokens and emit force logout for all
-                await Promise.all(
-                    relatedUsers.map(async (u) => {
-                        await emitForceLogout(u._id.toString(), "Your company account has been deleted");
-                        await invalidateAllUserTokens(u._id.toString());
-                    })
-                );
+                usersToLogout.push(...relatedUsers.map((u) => u._id.toString()));
                 break;
+            }
 
             case UserType.SITES:
             case UserType.GUARD:
             case UserType.SUPERVISOR:
-                // Deactivate single site/guard user
                 user.isActive = 2;
-                // user.isDeleted = 1;
                 await user.save();
-
-                await emitForceLogout(user._id.toString(), "Your account has been deleted");
-                await invalidateAllUserTokens(user._id.toString());
+                usersToLogout.push(user._id.toString());
                 break;
         }
 
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, "user.account_deleted");
+        // Respond first so the client gets success before socket force-logout redirects.
+        const successResponse = await prepareSuccessResponse(
+            StatusCodes.OK,
+            req,
+            res,
+            "user.account_deleted"
+        );
+
+        // Delay logout slightly so the HTTP success response reaches the client first.
+        setTimeout(() => {
+            void Promise.all(
+                usersToLogout.map(async (id) => {
+                    await emitForceLogout(id, "Your account has been deleted");
+                    await invalidateAllUserTokens(id);
+                })
+            );
+        }, 300);
+
+        return successResponse;
     } catch (error: any) {
         return await prepareErrorResponse(
             req,

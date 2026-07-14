@@ -13,6 +13,7 @@ import mongoose, { Types } from "mongoose";
 import { getCompanyAttendanceTimezone, getCompanyId } from "../../utils/helper/userHelper";
 import { User } from "../../models/userModel";
 import { Scheduling } from "../../models/schedulingModel";
+import { Attendance } from "../../models/attendanceModel";
 import moment from "moment-timezone";
 import {
   createVisitorDocument,
@@ -32,7 +33,7 @@ import { Attendance } from "../../models/attendanceModel";
 export const createVisitor = async (req: Request, res: Response) => {
   const session = await mongoose.startSession();
   session.startTransaction();
-  
+
   try {
     const userId = (req.user as UserPayload)._id;
     const {
@@ -67,7 +68,7 @@ export const createVisitor = async (req: Request, res: Response) => {
       fromDate: { $lte: endOfDay },
       toDate: { $gte: startOfDay },
     }).session(session);
-    
+
     if (!currentSchedule) {
       return throwError("visitor.schedule_not_found", StatusCodes.NOT_FOUND);
     }
@@ -167,12 +168,12 @@ export const createVisitor = async (req: Request, res: Response) => {
 
     // Commit transaction
     await session.commitTransaction();
-    
+
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "visitor.Visitor_created");
   } catch (error: any) {
     // Rollback transaction on any error
     await session.abortTransaction();
-    
+
     return await prepareErrorResponse(
       req,
       res,
@@ -212,7 +213,7 @@ export const getVisitor = async (req: Request, res: Response) => {
       match.site = new Types.ObjectId(_id);
     } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
       const companyId = await getCompanyId(req);
-      
+
       if (guardId && Types.ObjectId.isValid(guardId)) {
         // Verify guard belongs to company
         const guardExists = await User.exists({
@@ -235,7 +236,7 @@ export const getVisitor = async (req: Request, res: Response) => {
         });
         match.guard = { $in: guardIds };
       }
-      
+
       if (siteId && Types.ObjectId.isValid(siteId)) {
         // Verify site belongs to company
         const siteExists = await User.exists({
@@ -374,7 +375,7 @@ export const getVisitor = async (req: Request, res: Response) => {
 export const updateVisitor = async (req: Request, res: Response) => {
   const session = await mongoose.startSession();
   session.startTransaction();
-  
+
   try {
     const {
       visitorId,
@@ -583,20 +584,20 @@ export const updateVisitor = async (req: Request, res: Response) => {
         }
       }
     }
-    
+
     // Save visitor within transaction
     await visitor.save({ session });
-    
+
     // Commit transaction
     await session.commitTransaction();
-    
+
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "visitor.visitor_updated", {
       visitor,
     });
   } catch (error: any) {
     // Rollback transaction on error
     await session.abortTransaction();
-    
+
     return await prepareErrorResponse(
       req,
       res,
@@ -762,8 +763,23 @@ export const scanVisitorQR = async (req: Request, res: Response) => {
       });
 
       if (!activeSchedule) {
-        return throwError("visitor.not_authorized_to_scan", StatusCodes.FORBIDDEN);
+        return throwError("visitor.guard_not_checked_in", StatusCodes.BAD_REQUEST);
       }
+
+      const activeAttendance = await Attendance.findOne({
+        userId,
+        schedulingId: activeSchedule._id,
+        checkOut: null,
+        isDeleted: 0,
+      });
+
+      if (!activeAttendance) {
+        return throwError("visitor.guard_not_checked_in", StatusCodes.BAD_REQUEST);
+      }
+    }
+
+    if (visitor.checkOut) {
+      return throwError("visitor.visitor_already_checked_out", StatusCodes.BAD_REQUEST);
     }
 
     const scanHistory = await VisitorScanHistory.create({

@@ -618,12 +618,6 @@ const guardValidator = (req: Request) =>
 
     siteId: objectIdValidator(req, "siteId"),
     leavePolicyId: objectIdValidator(req, "leavePolicyId"),
-    selfieReminderInterval: z
-      .number()
-      .min(30, { message: req.t("setting.selfieReminderInterval_min") })
-      .max(720, { message: req.t("setting.selfieReminderInterval_max") })
-      .optional()
-      .nullable(),
   }).superRefine(async (data, ctx) => {
     validateEmailOrMobileRequired(req, data, ctx);
     validateCivilIdOrPassportRequired(req, data, ctx);
@@ -906,12 +900,6 @@ const guardupdateValidator = (req: Request) =>
 
       siteId: objectIdValidator(req, "siteId"),
       leavePolicyId: objectIdValidator(req, "leavePolicyId"),
-      selfieReminderInterval: z
-        .number()
-        .min(30, { message: req.t("setting.selfieReminderInterval_min") })
-        .max(720, { message: req.t("setting.selfieReminderInterval_max") })
-        .optional()
-        .nullable(),
     })
     .superRefine(async (data, ctx: any) => {
       validateEmailOrMobileRequired(req, data, ctx);
