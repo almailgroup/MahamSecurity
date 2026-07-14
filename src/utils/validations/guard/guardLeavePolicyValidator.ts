@@ -44,7 +44,7 @@ export const confirmPolicyChangeValidator = (req: Request) =>
                                 invalid_type_error: req.t("leavePolicy1.number_of_days_per_year_min"),
                             })
                             .min(0, req.t("leavePolicy1.number_of_days_per_year_min"))
-                            .max(100, req.t("leavePolicy1.number_of_days_per_year_max")),
+                            .max(365, req.t("leavePolicy1.number_of_days_per_year_max")),
                     })
                 )
                 .optional(),

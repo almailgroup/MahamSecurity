@@ -1,0 +1,104 @@
+import mongoose, { Schema, Document } from "mongoose";
+import AppStatic from "../utils/common/AppStatic";
+import { PenaltyStatus } from "../utils/enum";
+
+export interface IPenalty extends Document {
+  guardId: mongoose.Types.ObjectId;
+  companyId: mongoose.Types.ObjectId;
+  siteId: mongoose.Types.ObjectId;
+  inspectionId?: mongoose.Types.ObjectId | null;
+  comments: string;
+  sitePenaltyAmount: number;
+  companyPenaltyAmount?: number | null;
+  status: PenaltyStatus;
+  rejectReason?: string | null;
+  actionBy?: mongoose.Types.ObjectId | null;
+  actionAt?: Date | null;
+  createdBy?: mongoose.Types.ObjectId | null;
+  date: Date;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const penaltySchema = new Schema<IPenalty>(
+  {
+    guardId: {
+      type: Schema.Types.ObjectId,
+      ref: AppStatic.modelConstants.UserModel,
+      required: true,
+    },
+    companyId: {
+      type: Schema.Types.ObjectId,
+      ref: AppStatic.modelConstants.UserModel,
+      required: true,
+    },
+    siteId: {
+      type: Schema.Types.ObjectId,
+      ref: AppStatic.modelConstants.UserModel,
+      required: true,
+    },
+    inspectionId: {
+      type: Schema.Types.ObjectId,
+      // ref: AppStatic.modelConstants.UserModel,
+      required: false,
+      default: null,
+    },
+    comments: {
+      type: String,
+      required: true,
+    },
+    sitePenaltyAmount: {
+      type: Number,
+      required: true,
+      min: 0,
+    },
+    companyPenaltyAmount: {
+      type: Number,
+      required: false,
+      default: null,
+    },
+    status: {
+      type: Number,
+      enum: [PenaltyStatus.PENDING, PenaltyStatus.APPROVED, PenaltyStatus.REJECTED],
+      default: PenaltyStatus.PENDING,
+      required: true,
+    },
+    rejectReason: {
+      type: String,
+      required: false,
+      default: null,
+    },
+    actionBy: {
+      type: Schema.Types.ObjectId,
+      ref: AppStatic.modelConstants.UserModel,
+      required: false,
+      default: null,
+    },
+    actionAt: {
+      type: Date,
+      required: false,
+      default: null,
+    },
+    createdBy: {
+      type: Schema.Types.ObjectId,
+      ref: AppStatic.modelConstants.UserModel,
+      required: false,
+      default: null,
+    },
+    date: {
+      type: Date,
+      required: true,
+      default: Date.now,
+    },
+  },
+  {
+    timestamps: true,
+  }
+);
+
+// Indexes
+penaltySchema.index({ guardId: 1, companyId: 1, status: 1 });
+penaltySchema.index({ siteId: 1, companyId: 1 });
+penaltySchema.index({ createdBy: 1 });
+
+export const Penalty = mongoose.model<IPenalty>("Penalty", penaltySchema);

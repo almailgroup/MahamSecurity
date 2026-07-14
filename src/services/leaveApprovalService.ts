@@ -214,12 +214,14 @@ export const resolveSnapshotLeaveFields = async (
     guardId: string | Types.ObjectId,
     companyLeaveTypeId: string | Types.ObjectId,
     totalDays: number,
-    policyRulesContext?: LeavePolicyRulesContext
+    policyRulesContext?: LeavePolicyRulesContext,
+    fallbackLeaveCode?: string | null
 ) => {
     const { assignment, balance } = await validateLeaveBalanceByTypeId(
         guardId,
         companyLeaveTypeId,
-        totalDays
+        totalDays,
+        fallbackLeaveCode
     );
 
     if (policyRulesContext) {
@@ -239,10 +241,9 @@ export const buildInitialApprovalState = (
     isNewLeave: boolean,
     loginUserId: Types.ObjectId
 ) => {
-    const autoApproved = [UserType.COMPANY, UserType.SUPERVISOR].includes(userType) && isNewLeave;
     const now = moment().utc().toDate();
 
-    if (autoApproved) {
+    if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType) && isNewLeave) {
         return {
             status: LeaveStatus.APPROVED,
             siteStatus: LeaveApprovalStatus.APPROVED,
@@ -253,6 +254,16 @@ export const buildInitialApprovalState = (
             companyActionAt: now,
             approvedBy: loginUserId,
             approvedAt: now,
+        };
+    }
+
+    if (userType === UserType.SITES && isNewLeave) {
+        return {
+            status: LeaveStatus.PENDING,
+            siteStatus: LeaveApprovalStatus.APPROVED,
+            companyStatus: LeaveApprovalStatus.PENDING,
+            siteActionBy: loginUserId,
+            siteActionAt: now,
         };
     }
 

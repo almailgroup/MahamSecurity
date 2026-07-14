@@ -46,6 +46,10 @@ export interface leaveModelDoc {
     reminderCount?: number;
     appliedBy?: mongoose.Types.ObjectId;
     appliedByType?: number;
+    /** Set when the guard's leave policy is changed after this leave was approved. */
+    isPolicyChanged?: boolean;
+    policyChangedAt?: Date;
+    previousLeavePolicyAssignmentId?: mongoose.Types.ObjectId;
 }
 
 const leaveModelSchema = new Schema<leaveModelDoc>(
@@ -174,6 +178,19 @@ const leaveModelSchema = new Schema<leaveModelDoc>(
         },
         appliedByType: {
             type: Number,
+            default: null,
+        },
+        isPolicyChanged: {
+            type: Boolean,
+            default: false,
+        },
+        policyChangedAt: {
+            type: Date,
+            default: null,
+        },
+        previousLeavePolicyAssignmentId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.GuardLeavePolicyAssignmentModel,
             default: null,
         },
     },

@@ -8,6 +8,8 @@ import {
     hasPendingLeaves,
 } from "../../services/guardLeavePolicyService";
 import { User } from "../../models/userModel";
+import { Guard } from "../../models/guardModel";
+import { Scheduling } from "../../models/schedulingModel";
 import {
     prepareErrorResponse,
     prepareSuccessResponse,
@@ -39,6 +41,36 @@ async function getLeaveBalances(req: Request, res: Response) {
 
         if (!guard) {
             return prepareErrorResponse(req, res, "guard.Guard_not_found", StatusCodes.NOT_FOUND);
+        }
+
+        const { userType, _id: loggedInUserId } = req.user as UserPayload;
+        if (userType === UserType.SITES) {
+            const guardProfile = await Guard.findOne({ user: guardId, isDeleted: 0 })
+                .select("siteId")
+                .lean();
+
+            const isPrimarySiteGuard =
+                guardProfile && String(guardProfile.siteId) === String(loggedInUserId);
+
+            if (!isPrimarySiteGuard) {
+                const hasSiteSchedule = await Scheduling.findOne({
+                    siteId: loggedInUserId,
+                    guardId,
+                    isDeleted: 0,
+                    isCancel: 1,
+                })
+                    .select("_id")
+                    .lean();
+
+                if (!hasSiteSchedule) {
+                    return prepareErrorResponse(
+                        req,
+                        res,
+                        "auth.unauthorized_access",
+                        StatusCodes.FORBIDDEN
+                    );
+                }
+            }
         }
 
         const assignment = await getActiveAssignment(guardId);

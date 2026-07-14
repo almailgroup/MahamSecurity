@@ -29,7 +29,7 @@ import { LeaveDurationType } from "../utils/enum";
 const toObjectId = (id: string | Types.ObjectId) =>
     id instanceof Types.ObjectId ? id : new Types.ObjectId(String(id));
 
-const revertAttendanceForLeave = async (leave: leaveModelDoc) => {
+export const revertAttendanceForLeave = async (leave: leaveModelDoc) => {
     for (const leaveDay of leave.leaveDate) {
         await updateDailyAttendanceForLeave(
             leave.userId,
@@ -56,6 +56,10 @@ export const cancelLeave = async (
 
     if (!leave) {
         throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    if (leave!.isPolicyChanged) {
+        throwError("leave.Cannot_cancel_leave_policy_changed", StatusCodes.BAD_REQUEST);
     }
 
     const guardId = leave!.userId;
@@ -130,6 +134,7 @@ export const cancelLeave = async (
 
 export const isLeaveEditable = (leave: leaveModelDoc, zone: string): boolean => {
     if (leave.isCancelled) return false;
+    if (leave.isPolicyChanged) return false;
     if (leave.companyStatus === LeaveApprovalStatus.REJECTED) return false;
     if (leave.status === LeaveStatus.REJECTED) return false;
     return isBeforeLeaveStartDate(leave, zone);

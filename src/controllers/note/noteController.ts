@@ -116,6 +116,7 @@ export const getNotes = async (req: Request, res: Response) => {
         const skip  = page && limit ? (page - 1) * limit : 0;
         const search = (req.query.search   as string)?.trim();
         const userTypeFilter = req.query.userType as string; // optional filter by createdByType
+        const siteIdParam = req.query.siteId as string; // optional filter by site
 
         // ── Build scope filter based on who is logged in ──────────────────────
         const scopeFilter: any = { isDeleted: 0 };
@@ -155,7 +156,11 @@ export const getNotes = async (req: Request, res: Response) => {
             }
         }
 
-        // ── Optional title search ─────────────────────────────────────────────
+        // ── Optional siteId filter ────────────────────────────────────────────
+        if (siteIdParam && mongoose.Types.ObjectId.isValid(siteIdParam)) {
+            scopeFilter.siteId = new mongoose.Types.ObjectId(siteIdParam);
+        }
+
         if (search) {
             scopeFilter.$or =[
                 { title: { $regex: search, $options: "i" } },

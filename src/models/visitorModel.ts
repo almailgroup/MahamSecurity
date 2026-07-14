@@ -10,20 +10,56 @@ export enum Purpose {
     Other = 6,
 }
 
+export interface VisitorDocument {
+    fileId: mongoose.Types.ObjectId;
+}
+
+export interface VisitorVehicle {
+    vehicleNo: string;
+    vehicleImage: mongoose.Types.ObjectId;
+}
+
 export interface visitorModelDoc {
     guard: mongoose.ObjectId;
     site: mongoose.ObjectId;
     name: string;
     mobile: string;
+    email?: string;
     checkIn: Date;
     checkOut?: Date;
-    vehicleNo?: string;
+    civilIdImages: VisitorDocument[];
+    passportImages: VisitorDocument[];
+    hasVehicle: boolean;
+    vehicles: VisitorVehicle[];
     civilId?: string;
     passportNumber?: string;
     purpose: number;
     notes?: string;
     isDeleted: number;
+    visitorPassId?: string;
 }
+
+const VisitorDocumentSchema = new Schema<VisitorDocument>(
+    {
+        fileId: {
+            type: Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.DocumentModel,
+            required: true,
+        },
+    },
+    { _id: false }
+);
+
+const VisitorVehicleSchema = new Schema<VisitorVehicle>(
+    {
+        vehicleNo: { type: String },
+        vehicleImage: {
+            type: Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.DocumentModel,
+        },
+    },
+    { _id: false }
+);
 
 const VisitorSchema = new Schema<visitorModelDoc>(
     {
@@ -39,9 +75,13 @@ const VisitorSchema = new Schema<visitorModelDoc>(
         },
         name: { type: String },
         mobile: { type: String },
+        email: { type: String },
         checkIn: { type: Date },
         checkOut: { type: Date },
-        vehicleNo: { type: String },
+        civilIdImages: { type: [VisitorDocumentSchema], default: [] },
+        passportImages: { type: [VisitorDocumentSchema], default: [] },
+        hasVehicle: { type: Boolean, default: true },
+        vehicles: { type: [VisitorVehicleSchema], default: [] },
         civilId: { type: String },
         passportNumber: { type: String },
         purpose: {
@@ -51,6 +91,7 @@ const VisitorSchema = new Schema<visitorModelDoc>(
         },
         notes: { type: String },
         isDeleted: { type: Number, default: 0, comment: "0 -> No | 1 -> Yes" },
+        visitorPassId: { type: String, unique: true, sparse: true },
     },
     {
         timestamps: true,

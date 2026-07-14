@@ -26,7 +26,7 @@ const visitorRoutesArray: RouteProps[] = [
     },
     {
         method: "get",
-        path: "/visitor-details",
+        path: "/visitor-details/:id",
         handler: visitorController.getVisitorDetails,
         middleware: [JwtAuth([UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.SITES])],
     },
@@ -39,12 +39,31 @@ const visitorRoutesArray: RouteProps[] = [
     },
     {
         method: "delete",
-        path: "/delete-visitor",
+        path: "/delete-visitor/:id",
         handler: visitorController.deleteVisitor,
         middleware: [
             JwtAuth([UserType.GUARD, UserType.SUPERVISOR, UserType.COMPANY, UserType.SITES]),
             checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["visitor_list", "visitor_delete"] }),
         ],
+    },
+    {
+        method: "post",
+        path: "/scan",
+        handler: visitorController.scanVisitorQR,
+        validation: validation("visitorScanValidator"),
+        middleware: [JwtAuth([UserType.GUARD])],
+    },
+    {
+        method: "get",
+        path: "/scan-history/:id",
+        handler: visitorController.getVisitorScanHistory,
+        middleware: [JwtAuth([UserType.GUARD, UserType.SUPERVISOR, UserType.COMPANY, UserType.SITES])],
+    },
+    {
+        method: "get",
+        path: "/public/pass/:id",
+        handler: visitorController.getPublicVisitorPass,
+        middleware: [], // Public endpoint
     },
 ];
 

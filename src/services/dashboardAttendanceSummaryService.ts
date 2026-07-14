@@ -213,21 +213,25 @@ const countPendingComplaints = async (
   const empty = { employee: 0, site: 0 };
   const baseMatch: Record<string, unknown> = {
     isDeleted: 0,
-    status: { $ne: ComplainStatus.RESOLVED },
   };
 
-  const countByComplainType = (complainType: ComplainType, extraMatch: Record<string, unknown>) =>
-    Complain.countDocuments({
+  const countByComplainType = async (complainType: ComplainType, extraMatch: Record<string, unknown>) => {
+    const finalQuery = {
       ...baseMatch,
       complainType,
       ...extraMatch,
-    });
+    };
+    
+    const count = await Complain.countDocuments(finalQuery);
+    return count;
+  };
 
   if (userType === UserType.SITES) {
     const assignedMatch = {
       assignToSiteId: new mongoose.Types.ObjectId(String(userId)),
       assignType: UserType.SITES,
       reviewStatus: { $in: POST_APPROVAL_COMPLAIN_REVIEW_STATUSES },
+      status: { $nin: [ComplainStatus.RESOLVED, ComplainStatus.CLOSED] },
     };
     const [employee, site] = await Promise.all([
       countByComplainType(ComplainType.GUARD, assignedMatch),
@@ -240,6 +244,7 @@ const countPendingComplaints = async (
     const companyMatch = {
       companyId: new mongoose.Types.ObjectId(String(companyId)),
       reviewStatus: ComplainReviewStatus.PENDING_REVIEW,
+      status: { $ne: ComplainStatus.CLOSED },
     };
     const [employee, site] = await Promise.all([
       countByComplainType(ComplainType.GUARD, companyMatch),
@@ -262,6 +267,7 @@ const countPendingComplaints = async (
 
     const supervisorMatch = {
       companyId: new mongoose.Types.ObjectId(String(companyId)),
+      status: { $nin: [ComplainStatus.RESOLVED, ComplainStatus.CLOSED] },
       $or: [
         {
           assignType: UserType.SUPERVISOR,

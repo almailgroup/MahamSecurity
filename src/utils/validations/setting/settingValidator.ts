@@ -23,7 +23,6 @@ export const settingValidator = (req: Request) =>
         }).refine(val => val <= 27, {
             message: req.t("setting.days_max")
         })),
-        selfieReminderInterval: z.preprocess(toOptionalNumber, z.number().min(30, { message: req.t("setting.selfieReminderInterval_min") }).max(720, { message: req.t("setting.selfieReminderInterval_max") }).optional()),
         lateCheckInTime: z.preprocess(toOptionalNumber, z.number().min(5, { message: req.t("setting.time_min") }).max(120, { message: req.t("setting.time_max") }).optional()),
         earlyCheckInTime: z.preprocess(toOptionalNumber, z.number().min(5, { message: req.t("setting.time_min") }).max(120, { message: req.t("setting.time_max") }).optional()),
         earlyCheckOutTime: z.preprocess(toOptionalNumber, z.number().min(5, { message: req.t("setting.time_min") }).max(120, { message: req.t("setting.time_max") }).optional()),
@@ -49,6 +48,12 @@ export const settingValidator = (req: Request) =>
                 .max(10080, { message: req.t("setting.profileUpdateThreshold_max") })
                 .optional()
         ),
+        guardOneTimeTaskReminderMinutes: z.preprocess(toOptionalNumber, z.number().min(30, { message: req.t("setting.task_reminder_interval_min") }).max(1440, { message: req.t("setting.task_reminder_interval_max") }).optional()),
+        guardDailyTaskReminderMinutes: z.preprocess(toOptionalNumber, z.number().min(30, { message: req.t("setting.task_reminder_interval_min") }).max(1440, { message: req.t("setting.task_reminder_interval_max") }).optional()),
+        guardWeeklyTaskReminderMinutes: z.preprocess(toOptionalNumber, z.number().min(30, { message: req.t("setting.task_reminder_interval_min") }).max(1440, { message: req.t("setting.task_reminder_interval_max") }).optional()),
+        siteOneTimeTaskReminderMinutes: z.preprocess(toOptionalNumber, z.number().min(30, { message: req.t("setting.task_reminder_interval_min") }).max(1440, { message: req.t("setting.task_reminder_interval_max") }).optional()),
+        siteDailyTaskReminderMinutes: z.preprocess(toOptionalNumber, z.number().min(30, { message: req.t("setting.task_reminder_interval_min") }).max(1440, { message: req.t("setting.task_reminder_interval_max") }).optional()),
+        siteWeeklyTaskReminderMinutes: z.preprocess(toOptionalNumber, z.number().min(30, { message: req.t("setting.task_reminder_interval_min") }).max(1440, { message: req.t("setting.task_reminder_interval_max") }).optional()),
         applyTo: z.union([z.literal(0), z.literal(1)]).optional(),
     }).refine(
         (data) => {

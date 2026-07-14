@@ -20,6 +20,7 @@ const preprocessNonNegativeInteger = (val: unknown, defaultValue = 0) => {
 };
 
 const ALPHABETIC_NAME_REGEX = /^[A-Za-z]+(?: [A-Za-z]+)*$/;
+const ALPHANUMERIC_NAME_REGEX = /^[A-Za-z0-9]+(?: [A-Za-z0-9]+)*$/;
 
 const buildAlphabeticNameField = (
     req: Request,
@@ -37,7 +38,7 @@ const buildAlphabeticNameField = (
             })
             .min(options.minLength, req.t(options.minKey))
             .max(50, req.t("leavePolicy1.name_max_length"))
-            .regex(ALPHABETIC_NAME_REGEX, req.t("leavePolicy1.name_alpha_only"))
+            .regex(ALPHANUMERIC_NAME_REGEX, req.t("leavePolicy1.name_alpha_only"))
     );
 
 const normalizeLeaveTypePayload = (val: unknown) => {
@@ -129,7 +130,7 @@ const buildLeaveTypeFieldsSchema = (req: Request) =>
                 invalid_type_error: req.t("leavePolicy1.number_of_days_per_year_min"),
             })
             .min(1, req.t("leavePolicy1.number_of_days_per_year_min"))
-            .max(100, req.t("leavePolicy1.number_of_days_per_year_max"))
+            .max(365, req.t("leavePolicy1.number_of_days_per_year_max"))
             .int(req.t("leavePolicy1.number_of_days_per_year_min")),
         carryForwardDays: z.preprocess(
             (val) => preprocessNonNegativeInteger(val, 0),
@@ -139,7 +140,7 @@ const buildLeaveTypeFieldsSchema = (req: Request) =>
                 })
                 .int(req.t("leavePolicy1.carry_forward_numeric"))
                 .min(0, req.t("leavePolicy1.carry_forward_min"))
-                .max(100, req.t("leavePolicy1.carry_forward_max"))
+                .max(365, req.t("leavePolicy1.carry_forward_max"))
         ),
         medicalDocumentRequired: z.coerce.boolean({
             required_error: req.t("leavePolicy1.medical_doc_required"),
@@ -207,11 +208,16 @@ const buildLeaveTypeFieldsSchema = (req: Request) =>
 export const companyLeavePolicyValidator = (req: Request) =>
     z
         .object({
-            policyName: buildAlphabeticNameField(req, {
-                requiredKey: "leavePolicy1.policy_name_required",
-                minLength: 2,
-                minKey: "leavePolicy1.policy_name_min",
-            }),
+            policyName: z.preprocess(
+                preprocessTrimmedString,
+                z
+                    .string({
+                        required_error: req.t("leavePolicy1.policy_name_required"),
+                    })
+                    .min(2, req.t("leavePolicy1.policy_name_min"))
+                    .max(50, req.t("leavePolicy1.name_max_length"))
+                    .regex(ALPHANUMERIC_NAME_REGEX, req.t("leavePolicy1.name_alpha_only"))
+            ),
             leaveYearType: z.preprocess(
                 (val) => normalizeCompanyLeaveYearType(val),
                 z.nativeEnum(CompanyLeaveYearType, {

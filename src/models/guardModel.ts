@@ -38,7 +38,6 @@ export interface guardModelDoc {
     siteId?: mongoose.ObjectId;
     leavePolicyId?: mongoose.ObjectId;
     activeLeaveAssignmentId?: mongoose.ObjectId | null;
-    selfieReminderInterval?: number;
     /** Recurring week-off days: 0=Sunday … 6=Saturday */
     weekOffDays?: number[];
     companyId?: mongoose.ObjectId;
@@ -90,11 +89,11 @@ const guardModelSchema = new Schema<guardModelDoc>(
         civilIdExpiryDate: { type: Date },
         passportNumber: {
             type: String,
-            required: true,
+            default: null,
         },
         passportExpiryDate: {
             type: Date,
-            required: true,
+            default: null,
         },
         drivingLicence: { type: String },
         drivingLicenceExpiryDate: { type: Date },
@@ -145,10 +144,6 @@ const guardModelSchema = new Schema<guardModelDoc>(
         activeLeaveAssignmentId: {
             type: mongoose.Types.ObjectId,
             ref: AppStatic.modelConstants.GuardLeavePolicyAssignmentModel,
-            default: null,
-        },
-        selfieReminderInterval: {
-            type: Number,
             default: null,
         },
         weekOffDays: {

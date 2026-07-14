@@ -13,7 +13,7 @@ const leaveRoutesArray: RouteProps[] = [
         path: "/apply-leave",
         handler: leaveController.applyLeave,
         validation: validation("leaveValidator"),
-        middleware: [JwtAuth([UserType.GUARD, UserType.COMPANY, UserType.SUPERVISOR])],
+        middleware: [JwtAuth([UserType.GUARD, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES])],
     },
     {
         method: "get",

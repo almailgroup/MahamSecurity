@@ -109,6 +109,10 @@ export const createAssignmentFromPolicy = async (
     overrides?: LeaveBalanceOverride[],
     options?: { deactivateExisting?: boolean; previousAssignmentId?: Types.ObjectId | null }
 ): Promise<GuardLeavePolicyAssignmentDoc> => {
+    if (await hasPendingLeaves(guardId)) {
+        throwError("guard.leave_policy_change_blocked_pending", StatusCodes.CONFLICT);
+    }
+
     const guardObjectId = toObjectId(guardId);
     const companyObjectId = toObjectId(companyId);
     const policyObjectId = toObjectId(policyId);
@@ -311,6 +315,31 @@ export const confirmPolicyChange = async (
         { session }
     );
 
+    // Lock previously approved leaves so they cannot be edited/cancelled under the new policy.
+    await Leave.updateMany(
+        {
+            userId: guardObjectId,
+            isDeleted: 0,
+            isCancelled: { $ne: true },
+            isPolicyChanged: { $ne: true },
+            $or: [
+                { companyStatus: LeaveApprovalStatus.APPROVED },
+                {
+                    companyStatus: { $exists: false },
+                    status: LeaveStatus.APPROVED,
+                },
+            ],
+        },
+        {
+            $set: {
+                isPolicyChanged: true,
+                policyChangedAt: now,
+                previousLeavePolicyAssignmentId: currentAssignment?._id ?? null,
+            },
+        },
+        { session }
+    );
+
     return {
         assignment: newAssignment,
         oldLeaveSummary: preview.oldLeaveSummary,
@@ -377,7 +406,8 @@ export const decrementTakenDays = async (
 export const validateLeaveBalanceByTypeId = async (
     guardId: string | Types.ObjectId,
     companyLeaveTypeId: string | Types.ObjectId,
-    requestedDays: number
+    requestedDays: number,
+    fallbackLeaveCode?: string | null
 ) => {
     const assignment = await getActiveAssignment(guardId);
     if (!assignment) {
@@ -385,9 +415,15 @@ export const validateLeaveBalanceByTypeId = async (
     }
 
     const typeObjectId = toObjectId(companyLeaveTypeId);
-    const balance = assignment!.leaveBalances.find(
+    let balance = assignment!.leaveBalances.find(
         (b) => b.companyLeaveTypeId?.toString() === typeObjectId.toString()
     );
+
+    if (!balance && fallbackLeaveCode?.trim()) {
+        const normalizedCode = fallbackLeaveCode.trim().toUpperCase();
+        balance = assignment!.leaveBalances.find((b) => b.leaveCode === normalizedCode);
+    }
+
     if (!balance) {
         throwError("leave.invalid_leave_type", StatusCodes.BAD_REQUEST);
     }

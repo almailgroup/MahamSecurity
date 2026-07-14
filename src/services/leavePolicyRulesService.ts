@@ -10,6 +10,8 @@ export type LeavePolicyRulesContext = {
     attendanceZone: string;
     joinDate?: Date | null;
     attachmentCount: number;
+    /** When false, medicalDocumentRequired is not enforced (site/company add/edit). Defaults to true. */
+    enforceMedicalDocument?: boolean;
 };
 
 /** Pick the advance-notice tier for the requested leave duration. */
@@ -29,7 +31,14 @@ export const validateLeavePolicyRules = (
     balance: GuardLeaveBalanceSnapshot,
     context: LeavePolicyRulesContext
 ): void => {
-    const { totalDays, earliestLeaveDate, attendanceZone, joinDate, attachmentCount } = context;
+    const {
+        totalDays,
+        earliestLeaveDate,
+        attendanceZone,
+        joinDate,
+        attachmentCount,
+        enforceMedicalDocument = true,
+    } = context;
 
     if (balance.eligibleAfterDays > 0 && joinDate) {
         const eligibleFrom = moment
@@ -45,7 +54,7 @@ export const validateLeavePolicyRules = (
         }
     }
 
-    if (balance.medicalDocumentRequired && attachmentCount < 1) {
+    if (enforceMedicalDocument && balance.medicalDocumentRequired && attachmentCount < 1) {
         throwError("leave.medical_document_required", StatusCodes.BAD_REQUEST);
     }
 

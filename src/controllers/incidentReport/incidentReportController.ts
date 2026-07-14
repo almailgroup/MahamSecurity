@@ -792,6 +792,7 @@ export const listIncidentReports = async (req: Request, res: Response) => {
         const limit = parseInt(req.query.limit as string) || 10;
         const skip = (page - 1) * limit;
         const reportType = req.query.reportType !== undefined ? parseInt(req.query.reportType as string) : undefined;
+        const siteIdParam = req.query.siteId as string;
         console.log("report type", reportType);
 
         const matchCondition: any = {
@@ -800,8 +801,8 @@ export const listIncidentReports = async (req: Request, res: Response) => {
 
         // Filter by createdByType if reportType is passed from frontend
         if (reportType !== undefined && !isNaN(reportType)) {
-            matchCondition.createdByType == reportType;
-            console.log("matchCondition.createdByType = reportTyp", matchCondition.createdByType = reportType);
+            matchCondition.createdByType = reportType;
+            console.log("matchCondition.createdByType = reportType", matchCondition.createdByType);
         }
 
         if (userType === UserType.SITES) {
@@ -810,6 +811,9 @@ export const listIncidentReports = async (req: Request, res: Response) => {
 
         if (userType === UserType.COMPANY) {
             matchCondition.companyId = userId;
+            if (siteIdParam && mongoose.Types.ObjectId.isValid(siteIdParam)) {
+                matchCondition.siteId = new mongoose.Types.ObjectId(siteIdParam);
+            }
         }
 
         if (userType === UserType.GUARD) {

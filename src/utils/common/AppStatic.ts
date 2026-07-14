@@ -19,6 +19,7 @@ const modelConstants = {
   EmailSmtpSettingModel: "EmailSmtpSetting",
   InstructionModel: "Instruction",
   VisitorModel: "Visitor",
+  VisitorScanHistoryModel: "VisitorScanHistory",
   PackageModel: "Package",
   PackageSummaryModel: "PackageSummary",
   ShiftingModel: "Shifting",
@@ -50,6 +51,7 @@ const modelConstants = {
   scheduledTaskModel: "scheduledTask",
   ComplainModel: "Complain",
   ComplainHistoryModel: "ComplainHistory",
+  LeaveEditHistoryModel: "LeaveEditHistory",
   CmsModel: "Cms",
   CompnaySetting: "CompnaySetting",
   ProfileUpdateRequestModel: "ProfileUpdateRequest",
@@ -58,6 +60,7 @@ const modelConstants = {
   ManualEntryRequestModel: "ManualEntryRequest",
   PayrollHistoryModel: "PayrollHistory",
   AccountDeleteRequestModel: "AccountDeleteRequest",
+  PenaltyModel: "Penalty",
 };
 
 export default { modelConstants };

@@ -90,7 +90,8 @@ export enum SupportTicketHistoryAction {
   ASSIGNED = "ASSIGNED",
   REASSIGNED = "REASSIGNED",
   ESCALATED = "ESCALATED",
-  RESOLVED = "RESOLVED"
+  RESOLVED = "RESOLVED",
+  CLOSED = "CLOSED",
 }
 
 export enum NotificationType {
@@ -135,6 +136,11 @@ export enum NotificationType {
   ACCOUNT_DELETE_REJECTED = 39,
   LEAVE_PENDING_REMINDER = 35,
   COMPLAIN_ASSIGNED = 40,
+  PENALTY_ISSUED = 36,
+  PENALTY_APPROVED = 43,
+  PENALTY_REJECTED = 44,
+  TASK_APPROVED = 45,
+  TASK_REJECTED = 46,
 }
 
 export enum AttendanceApprovalType {
@@ -210,6 +216,7 @@ export enum ComplainStatus {
   PENDING = 0,
   IN_PROGRESS = 1,
   RESOLVED = 2,
+  CLOSED = 3,
 }
 
 export enum ComplainReviewStatus {
@@ -237,7 +244,12 @@ export enum ComplainHistoryAction {
   REASSIGNED = "REASSIGNED",
   ESCALATED = "ESCALATED",
   CLOSED = "CLOSED",
+  GUARD_DEACTIVATED = "GUARD_DEACTIVATED",
   AUTO_ESCALATED_TO_COMPANY = "AUTO_ESCALATED_TO_COMPANY",
+}
+
+export enum LeaveEditHistoryAction {
+  LEAVE_EDITED = "LEAVE_EDITED",
 }
 
 export enum SalaryStatus {
@@ -364,4 +376,10 @@ export enum FeedbackTopic {
   SUGGESTION = 2,
   BUG        = 3,
   OTHER      = 4,
+}
+
+export enum PenaltyStatus {
+  PENDING = 1,
+  APPROVED = 2,
+  REJECTED = 3,
 }

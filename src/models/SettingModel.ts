@@ -6,7 +6,6 @@ export interface Setting extends Document {
     type: number;
     days: number;
     isDeleted: number;
-    selfieReminderInterval: number;
     lateCheckInTime: number;
     earlyCheckInTime: number;
     earlyCheckOutTime: number;
@@ -18,6 +17,12 @@ export interface Setting extends Document {
     complaintEscalationMinutes: number;
     /** Minutes between pending leave reminder notifications (default 1440 = 24 hours). */
     leavePendingReminderIntervalMinutes: number;
+    guardOneTimeTaskReminderMinutes: number;
+    guardDailyTaskReminderMinutes: number;
+    guardWeeklyTaskReminderMinutes: number;
+    siteOneTimeTaskReminderMinutes: number;
+    siteDailyTaskReminderMinutes: number;
+    siteWeeklyTaskReminderMinutes: number;
 }
 
 const SettingSchema: Schema = new Schema(
@@ -33,10 +38,6 @@ const SettingSchema: Schema = new Schema(
         },
         days: {
             type: Number,
-        },
-        selfieReminderInterval: {
-            type: Number,
-            default: 240,
         },
         lateCheckInTime: {
             type: Number,
@@ -78,6 +79,30 @@ const SettingSchema: Schema = new Schema(
             type: Number,
             default: 1440,
             min: 1,
+        },
+        guardOneTimeTaskReminderMinutes: {
+            type: Number,
+            default: 60,
+        },
+        guardDailyTaskReminderMinutes: {
+            type: Number,
+            default: 60,
+        },
+        guardWeeklyTaskReminderMinutes: {
+            type: Number,
+            default: 1440,
+        },
+        siteOneTimeTaskReminderMinutes: {
+            type: Number,
+            default: 360,
+        },
+        siteDailyTaskReminderMinutes: {
+            type: Number,
+            default: 360,
+        },
+        siteWeeklyTaskReminderMinutes: {
+            type: Number,
+            default: 360,
         },
         isDeleted: { type: Number, default: 0, comment: "0 -> No | 1 -> Yes" },
     },
