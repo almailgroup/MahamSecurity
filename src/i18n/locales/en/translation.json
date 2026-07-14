@@ -697,6 +697,11 @@
     "Cannot_delete_guard_pending_leave": "Cannot delete employee while a leave request is pending. Approve or reject it first.",
     "Cannot_delete_guard_pending_manual_entry": "Cannot delete employee while a manual entry request is pending. Resolve it first.",
     "Cannot_delete_guard_pending_attendance_approval": "Cannot delete employee while an attendance approval is pending. Resolve it first.",
+    "Cannot_delete_guard_pending_penalty": "Cannot delete employee while a penalty is pending. Resolve it first.",
+    "Cannot_deactivate_guard_pending_leave": "Cannot deactivate employee while a leave request is pending. Approve or reject it first.",
+    "Cannot_deactivate_guard_pending_manual_entry": "Cannot deactivate employee while a manual entry request is pending. Resolve it first.",
+    "Cannot_deactivate_guard_pending_attendance_approval": "Cannot deactivate employee while an attendance approval is pending. Resolve it first.",
+    "Cannot_deactivate_guard_pending_penalty": "Cannot deactivate employee while a penalty is pending. Resolve it first.",
     "Guard_not_found_or_not_in_company": "The assigned employee was not found or does not belong to your company.",
     "Default_site_not_found": "Selected site was not found or is not active for your company.",
     "Leave_policy_not_found": "Selected leave policy was not found for your company.",
@@ -1207,7 +1212,8 @@
     "salary_calculation_completed": "Salary calculation completed successfully.",
     "salary_already_released": "Salary record already released for this month, update skipped.",
     "manual_entry_pending_error": "There is a pending manual entry request for this month. Please resolve it before releasing salary.",
-    "attendance_approval_pending_error": "There is a pending attendance approval for this month. Please resolve it before releasing salary."
+    "attendance_approval_pending_error": "There is a pending attendance approval for this month. Please resolve it before releasing salary.",
+    "penalty_pending_error": "There is a pending penalty for this month. Please resolve it before releasing salary."
   },
   "note": {
     "title_required": "Title is required.",
@@ -1671,6 +1677,7 @@
     "comments_required": "Comments are mandatory.",
     "comments_min_length": "Comments must be at least 5 characters.",
     "amount_must_be_positive": "Penalty amount must be greater than or equal to 0.",
+    "amount_max": "Penalty amount cannot exceed 99999.99.",
     "inspection_id_invalid": "Invalid Inspection ID.",
     "invalid_status": "Status must be APPROVED or REJECTED.",
     "reject_reason_required": "Rejection reason is required.",

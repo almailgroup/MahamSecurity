@@ -1380,7 +1380,7 @@ async function updateGaurdStatus(req: Request, res: Response) {
         );
       }
 
-      await assertGuardHasNoPendingRequests(guardId, companyIdFromUser);
+      await assertGuardHasNoPendingRequests(guardId, companyIdFromUser, "deactivate");
 
       // Invalidate tokens and emit logout
       await emitForceLogout(guardId, "Your account has been deactivated");

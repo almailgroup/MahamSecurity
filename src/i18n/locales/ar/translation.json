@@ -697,6 +697,11 @@
     "Cannot_delete_guard_pending_leave": "لا يمكن حذف الموظف بينما يوجد طلب إجازة معلق. وافق عليه أو ارفضه أولاً.",
     "Cannot_delete_guard_pending_manual_entry": "لا يمكن حذف الموظف بينما يوجد طلب إدخال يدوي معلق. يرجى حله أولاً.",
     "Cannot_delete_guard_pending_attendance_approval": "لا يمكن حذف الموظف بينما توجد موافقة حضور معلقة. يرجى حلها أولاً.",
+    "Cannot_delete_guard_pending_penalty": "لا يمكن حذف الموظف بينما توجد غرامة معلقة. يرجى حلها أولاً.",
+    "Cannot_deactivate_guard_pending_leave": "لا يمكن إلغاء تفعيل الموظف بينما يوجد طلب إجازة معلق. وافق عليه أو ارفضه أولاً.",
+    "Cannot_deactivate_guard_pending_manual_entry": "لا يمكن إلغاء تفعيل الموظف بينما يوجد طلب إدخال يدوي معلق. يرجى حله أولاً.",
+    "Cannot_deactivate_guard_pending_attendance_approval": "لا يمكن إلغاء تفعيل الموظف بينما توجد موافقة حضور معلقة. يرجى حلها أولاً.",
+    "Cannot_deactivate_guard_pending_penalty": "لا يمكن إلغاء تفعيل الموظف بينما توجد غرامة معلقة. يرجى حلها أولاً.",
     "Guard_not_found_or_not_in_company": "الموظف المعيّن غير موجود أو ما يتبع شركتك",
     "Default_site_not_found": "الموقع المحدد غير موجود أو غير نشط لشركتك.",
     "Leave_policy_not_found": "سياسة الإجازة المحددة غير موجودة لشركتك.",
@@ -1207,7 +1212,8 @@
     "salary_calculation_completed": "تم احتساب الراتب بنجاح.",
     "salary_already_released": "تم إصدار سجل الراتب بالفعل لهذا الشهر، تم تخطي التحديث.",
     "manual_entry_pending_error": "يوجد طلب إدخال يدوي معلق لهذا الشهر. يُرجى حله قبل صرف الراتب.",
-    "attendance_approval_pending_error": "يوجد طلب موافقة حضور معلق لهذا الشهر. يُرجى حله قبل صرف الراتب."
+    "attendance_approval_pending_error": "يوجد طلب موافقة حضور معلق لهذا الشهر. يُرجى حله قبل صرف الراتب.",
+    "penalty_pending_error": "توجد غرامة معلقة لهذا الشهر. يُرجى حلها قبل صرف الراتب."
   },
   "note": {
     "title_required": "العنوان مطلوب",
@@ -1671,6 +1677,7 @@
     "comments_required": "التعليقات إلزامية.",
     "comments_min_length": "يجب أن تحتوي الملاحظات على 5 أحرف على الأقل.",
     "amount_must_be_positive": "يجب أن يكون مبلغ الغرامة أكبر من أو يساوي 0.",
+    "amount_max": "لا يمكن أن يتجاوز مبلغ الغرامة 99999.99.",
     "inspection_id_invalid": "معرف التفتيش غير صالح.",
     "invalid_status": "يجب أن تكون الحالة APPROVED أو REJECTED.",
     "reject_reason_required": "سبب الرفض مطلوب.",
