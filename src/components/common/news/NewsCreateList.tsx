@@ -27,7 +27,7 @@ import permissionProvider from "@/context/PermissionProvider";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { handleApiError } from "@/lib/validation";
 import Swal from "sweetalert2";
-import { toast } from "react-toastify";
+import { toast } from "react-toastify"; 
 
 type NewsItem = {
     _id: string;
@@ -38,6 +38,7 @@ type NewsItem = {
     roleCodes?: string[];
     isAll?: number;
     isActive?: number;
+    status?: number;
     documents?: any[];
     createdAt?: string;
     date?: string;
@@ -148,7 +149,7 @@ const NewsCreateList = ({ t, lng }: { t: (key: string) => string; lng: string })
     };
 
     const handleStatusChange = async (data: NewsItem) => {
-        const isCurrentlyActive = data.isActive !== 0;
+        const isCurrentlyActive = data.status === 1;
         const confirmText = isCurrentlyActive
             ? t("news.deactivate_confirm")
             : t("news.activate_confirm");
@@ -251,28 +252,28 @@ const NewsCreateList = ({ t, lng }: { t: (key: string) => string; lng: string })
                         return <span>-</span>;
                     },
                 } as ColumnDef<NewsItem>,
-                {
-                    id: "status",
-                    header: t("news.status"),
-                    cell: ({ row }: { row: { original: NewsItem } }) => {
-                        const item = row.original;
-                        const isActive = item.isActive !== 0;
-                        return (
-                            <button
-                                type="button"
-                                onClick={() => canUpdateStatus && handleStatusChange(item)}
-                                className="btn btn-link"
-                                disabled={!canUpdateStatus}
-                            >
-                                <Badge variant={isActive ? "lightSuccess" : "lightDanger"}>
-                                    {isActive ? t("common.actived") : t("common.inactived")}
-                                </Badge>
-                            </button>
-                        );
-                    },
-                } as ColumnDef<NewsItem>,
             ]
             : []),
+        {
+            id: "status",
+            header: t("news.status"),
+            cell: ({ row }: { row: { original: NewsItem } }) => {
+                const item = row.original;
+                const isActive = item.status === 1;
+                return (
+                    <button
+                        type="button"
+                        onClick={() => canUpdateStatus && handleStatusChange(item)}
+                        className="btn btn-link"
+                        disabled={!canUpdateStatus}
+                    >
+                        <Badge variant={isActive ? "lightSuccess" : "lightDanger"}>
+                            {isActive ? t("common.actived") : t("common.inactived")}
+                        </Badge>
+                    </button>
+                );
+            },
+        } as ColumnDef<NewsItem>,
         {
             id: "actions",
             header: t("news.actions"),
@@ -344,9 +345,9 @@ const NewsCreateList = ({ t, lng }: { t: (key: string) => string; lng: string })
                             <SelectContent>
                                 <SelectGroup>
                                     <SelectItem value="all">{t("news.all")}</SelectItem>
-                                    <SelectItem value="guard">{t("news.target_guard")}</SelectItem>
-                                    <SelectItem value="site">{t("news.target_site")}</SelectItem>
-                                    <SelectItem value="company">{t("news.target_company")}</SelectItem>
+                                    <SelectItem value={String(UserType.GUARD)}>{t("news.target_guard")}</SelectItem>
+                                    <SelectItem value={String(UserType.SITES)}>{t("news.target_site")}</SelectItem>
+                                    <SelectItem value={String(UserType.COMPANY)}>{t("news.target_company")}</SelectItem>
                                 </SelectGroup>
                             </SelectContent>
                         </Select>

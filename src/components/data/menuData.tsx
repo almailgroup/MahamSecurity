@@ -968,15 +968,6 @@ export function useMenuList(pathname: string): Group[] {
               submenus: cmpNewsManagementList
                 ? [
                   {
-                    href: `/${lng}/${webUser}/news`,
-                    label: t("news.news_list"),
-                    active:
-                      pathname.endsWith("/news") ||
-                      (pathname.includes("/news") &&
-                        !pathname.includes("/news/create") &&
-                        !pathname.includes("/news/assign")),
-                  },
-                  {
                     href: `/${lng}/${webUser}/news/create`,
                     label: t("news.create_news") || "Create News",
                     active: pathname.includes("/news/create"),
