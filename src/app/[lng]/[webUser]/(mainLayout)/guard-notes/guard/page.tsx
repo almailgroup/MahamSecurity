@@ -12,7 +12,7 @@ export default function GuardNotesPage() {
     const { t } = useTranslation(lng);
 
     return (
-        <ContentLayout title={t("notes.guard_notes")}>
+        <ContentLayout title={t("notes.employee_notes")}>
             <NotesList t={t} lng={lng} noteApiUserType={UserType.GUARD} />
         </ContentLayout>
     );

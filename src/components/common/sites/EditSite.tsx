@@ -225,6 +225,7 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                 handleSubmit,
                 formRef,
                 t,
+                skipPairNormalization: true,
             }),
         [validateForm, setErrors, setFieldError, setFieldTouched, handleSubmit, t]
     );

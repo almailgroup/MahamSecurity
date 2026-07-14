@@ -221,7 +221,7 @@ const VisitorModel: FC<Props> = ({ open, close, editData, t }) => {
                               : t("visitor.civil_id_doc")}
                         </h3>
 
-                        <div className="flex flex-col sm:flex-row gap-6 items-start sm:items-center">
+                        <div className="flex flex-col gap-6">
                            <div className="flex-1 space-y-1">
                               {visitorData?.civilId && visitorData.civilId !== "-" ? (
                                  <div>
@@ -252,31 +252,88 @@ const VisitorModel: FC<Props> = ({ open, close, editData, t }) => {
 
                            {isDetailsLoading ? (
                               <div className="flex justify-center py-4"><Loading /></div>
-                           ) : visitorData?.documentImage?.fileUrl ? (
-                              <div className="group relative cursor-pointer w-40 shrink-0">
-                                 <div
-                                    className="aspect-square bg-transparent rounded-xl border-2 border-border hover:border-indigo-500 transition-colors duration-300 shadow-sm hover:shadow-lg overflow-hidden flex items-center justify-center relative"
-                                    onClick={() => {
-                                       const imgUrl = `${BASE_URL}/${visitorData.documentImage.fileUrl}`;
-                                       handleClickImage(imgUrl);
-                                    }}
-                                 >
-                                    <img
-                                       src={`${BASE_URL}/${visitorData.documentImage.fileUrl}`}
-                                       alt="Identification Document"
-                                       className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                                    />
-                                    <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition duration-300 flex items-center justify-center">
-                                       <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                                          <div className="bg-white rounded-full p-2 shadow-lg">
-                                             <EyeIcon className="h-5 w-5 text-gray-600" />
-                                          </div>
+                           ) : (
+                              <>
+                                 {/* Civil ID Images */}
+                                 {visitorData?.civilIdImages && visitorData.civilIdImages.length > 0 && (
+                                    <div>
+                                       <div className="text-xs text-muted font-medium mb-2">{t("visitor.civil_id_images")}</div>
+                                       <div className="flex flex-wrap gap-3">
+                                          {visitorData.civilIdImages.map((doc: any, idx: number) => {
+                                             const imgUrl = doc.fileId?.fileUrl || doc.fileUrl;
+                                             if (!imgUrl) return null;
+                                             return (
+                                                <div key={idx} className="group relative cursor-pointer w-40 shrink-0">
+                                                   <div
+                                                      className="aspect-square bg-transparent rounded-xl border-2 border-border hover:border-indigo-500 transition-colors duration-300 shadow-sm hover:shadow-lg overflow-hidden flex items-center justify-center relative"
+                                                      onClick={() => {
+                                                         const fullUrl = imgUrl.startsWith("http") ? imgUrl : `${BASE_URL}/${imgUrl}`;
+                                                         handleClickImage(fullUrl);
+                                                      }}
+                                                   >
+                                                      <img
+                                                         src={imgUrl.startsWith("http") ? imgUrl : `${BASE_URL}/${imgUrl}`}
+                                                         alt={`Civil ID ${idx + 1}`}
+                                                         className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                                      />
+                                                      <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition duration-300 flex items-center justify-center">
+                                                         <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                                            <div className="bg-white rounded-full p-2 shadow-lg">
+                                                               <EyeIcon className="h-5 w-5 text-gray-600" />
+                                                            </div>
+                                                         </div>
+                                                      </div>
+                                                   </div>
+                                                </div>
+                                             );
+                                          })}
                                        </div>
                                     </div>
-                                 </div>
-                              </div>
-                           ) : (
-                              <div className="text-sm text-muted-foreground italic py-2">{t("visitor.no_civil_id_img")}</div>
+                                 )}
+
+                                 {/* Passport Images */}
+                                 {visitorData?.passportImages && visitorData.passportImages.length > 0 && (
+                                    <div>
+                                       <div className="text-xs text-muted font-medium mb-2">{t("visitor.passport_images")}</div>
+                                       <div className="flex flex-wrap gap-3">
+                                          {visitorData.passportImages.map((doc: any, idx: number) => {
+                                             const imgUrl = doc.fileId?.fileUrl || doc.fileUrl;
+                                             if (!imgUrl) return null;
+                                             return (
+                                                <div key={idx} className="group relative cursor-pointer w-40 shrink-0">
+                                                   <div
+                                                      className="aspect-square bg-transparent rounded-xl border-2 border-border hover:border-indigo-500 transition-colors duration-300 shadow-sm hover:shadow-lg overflow-hidden flex items-center justify-center relative"
+                                                      onClick={() => {
+                                                         const fullUrl = imgUrl.startsWith("http") ? imgUrl : `${BASE_URL}/${imgUrl}`;
+                                                         handleClickImage(fullUrl);
+                                                      }}
+                                                   >
+                                                      <img
+                                                         src={imgUrl.startsWith("http") ? imgUrl : `${BASE_URL}/${imgUrl}`}
+                                                         alt={`Passport ${idx + 1}`}
+                                                         className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                                      />
+                                                      <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition duration-300 flex items-center justify-center">
+                                                         <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                                            <div className="bg-white rounded-full p-2 shadow-lg">
+                                                               <EyeIcon className="h-5 w-5 text-gray-600" />
+                                                            </div>
+                                                         </div>
+                                                      </div>
+                                                   </div>
+                                                </div>
+                                             );
+                                          })}
+                                       </div>
+                                    </div>
+                                 )}
+
+                                 {/* No images message */}
+                                 {(!visitorData?.civilIdImages || visitorData.civilIdImages.length === 0) &&
+                                  (!visitorData?.passportImages || visitorData.passportImages.length === 0) && (
+                                    <div className="text-sm text-muted-foreground italic py-2">{t("visitor.no_civil_id_img")}</div>
+                                 )}
+                              </>
                            )}
                         </div>
                      </div>

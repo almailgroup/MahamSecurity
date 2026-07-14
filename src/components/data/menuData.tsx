@@ -331,7 +331,7 @@ export function useMenuList(pathname: string): Group[] {
                 },
                 {
                   href: `/${lng}/${webUser}/guard-notes/guard`,
-                  label: t("notes.guard_notes"),
+                  label: t("notes.employee_notes"),
                   active: pathname.includes("guard-notes/guard"),
                 },
               ],
@@ -608,24 +608,6 @@ export function useMenuList(pathname: string): Group[] {
     //   ]
     //   : []),
 
-    ...(cmpNotesList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: `${webUser}/guard-notes`,
-              label: t("notes.employee_notes") || "Employee Notes",
-              active: pathname.includes("guard-notes"),
-              icon: <NotebookTabs className="size-5" />,
-              submenus: [],
-            },
-          ],
-        },
-      ]
-      : []),
-
-
     ...(cmpIncidentReportList
       ? [
         {
@@ -824,7 +806,7 @@ export function useMenuList(pathname: string): Group[] {
                 },
                 {
                   href: `/${lng}/${webUser}/guard-notes/guard`,
-                  label: t("notes.guard_notes"),
+                  label: t("notes.employee_notes"),
                   active: pathname.includes("guard-notes/guard"),
                 },
               ],
