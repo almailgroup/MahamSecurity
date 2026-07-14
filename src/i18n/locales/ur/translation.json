@@ -1598,7 +1598,19 @@
     "autoCheckoutAfterShift_max": "خودکار چیک آؤٹ کی تاخیر 480 منٹ سے زیادہ نہیں ہونی چاہیے۔",
     "task_reminder_interval_min": "ٹاسک یاد دہانی کا وقفہ کم از کم 30 منٹ ہونا چاہیے۔",
     "task_reminder_interval_max": "ٹاسک یاد دہانی کا وقفہ 1440 منٹ (24 گھنٹے) سے زیادہ نہیں ہونا چاہیے۔",
-    "task_reminder_interval_required": "ٹاسک یاد دہانی کا وقفہ درکار ہے۔"
+    "task_reminder_interval_required": "ٹاسک یاد دہانی کا وقفہ درکار ہے۔",
+    "selfieReminderCount_min": "سیلفی یاد دہانیوں کی تعداد کم از کم 0 ہونی چاہیے۔",
+    "selfieReminderCount_max": "سیلفی یاد دہانیوں کی تعداد 20 سے زیادہ نہیں ہو سکتی۔",
+    "selfieActionTimeoutMinutes_min": "سیلفی ایکشن کا وقت کم از کم 1 منٹ ہونا چاہیے۔",
+    "selfieActionTimeoutMinutes_max": "سیلفی ایکشن کا وقت 120 منٹ سے زیادہ نہیں ہو سکتا۔"
+  },
+  "selfie_reminder": {
+    "sent_successfully": "سیلفی یاد دہانی کامیابی سے بھیج دی گئی۔",
+    "not_found": "سیلفی یاد دہانی نہیں ملی۔",
+    "upload_window_expired": "اپ لوڈ کی مہلت ختم ہو گئی۔ وقت ختم ہونے کے بعد سیلفی اپ لوڈ نہیں کی جا سکتی۔",
+    "already_uploaded": "اس یاد دہانی کے لیے سیلفی پہلے ہی اپ لوڈ ہو چکی ہے۔",
+    "not_ready_for_upload": "یہ یاد دہانی اپ لوڈ کے لیے تیار نہیں ہے۔",
+    "uploaded_successfully": "سیلفی کامیابی سے اپ لوڈ ہو گئی。"
   },
   "rate_limit": {
     "too_many_requests": "بہت زیادہ OTP درخواستیں۔ براہ کرم کچھ دیر بعد دوبارہ کوشش کریں۔"

@@ -1598,7 +1598,19 @@
     "autoCheckoutAfterShift_max": "Auto check-out delay must not exceed 480 minutes.",
     "task_reminder_interval_min": "Task reminder interval must be at least 30 minutes.",
     "task_reminder_interval_max": "Task reminder interval must not exceed 1440 minutes (24 hours).",
-    "task_reminder_interval_required": "Task reminder interval is required."
+    "task_reminder_interval_required": "Task reminder interval is required.",
+    "selfieReminderCount_min": "Selfie reminder count must be at least 0.",
+    "selfieReminderCount_max": "Selfie reminder count cannot exceed 20.",
+    "selfieActionTimeoutMinutes_min": "Selfie action timeout must be at least 1 minute.",
+    "selfieActionTimeoutMinutes_max": "Selfie action timeout cannot exceed 120 minutes."
+  },
+  "selfie_reminder": {
+    "sent_successfully": "Selfie reminder sent successfully.",
+    "not_found": "Selfie reminder not found.",
+    "upload_window_expired": "Upload window has expired. Selfie cannot be uploaded after the timeout.",
+    "already_uploaded": "Selfie already uploaded for this reminder.",
+    "not_ready_for_upload": "This reminder is not ready for upload.",
+    "uploaded_successfully": "Selfie uploaded successfully."
   },
   "rate_limit": {
     "too_many_requests": "Too many OTP requests. Please try again after some time."

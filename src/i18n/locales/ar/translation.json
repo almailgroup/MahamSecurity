@@ -1598,7 +1598,19 @@
     "autoCheckoutAfterShift_max": "يجب ألا يتجاوز تأخير تسجيل الخروج التلقائي 480 دقيقة.",
     "task_reminder_interval_min": "يجب أن يكون الفاصل الزمني لتذكير المهمة 30 دقيقة على الأقل.",
     "task_reminder_interval_max": "يجب ألا يتجاوز الفاصل الزمني لتذكير المهمة 1440 دقيقة (24 ساعة).",
-    "task_reminder_interval_required": "مطلوب الفاصل الزمني لتذكير المهمة."
+    "task_reminder_interval_required": "مطلوب الفاصل الزمني لتذكير المهمة.",
+    "selfieReminderCount_min": "يجب أن يكون عدد تذكيرات السيلفي 0 على الأقل.",
+    "selfieReminderCount_max": "لا يمكن أن يتجاوز عدد تذكيرات السيلفي 20.",
+    "selfieActionTimeoutMinutes_min": "يجب أن تكون مهلة إجراء السيلفي دقيقة واحدة على الأقل.",
+    "selfieActionTimeoutMinutes_max": "لا يمكن أن تتجاوز مهلة إجراء السيلفي 120 دقيقة."
+  },
+  "selfie_reminder": {
+    "sent_successfully": "تم إرسال تذكير السيلفي بنجاح.",
+    "not_found": "تذكير السيلفي غير موجود.",
+    "upload_window_expired": "انتهت مهلة الرفع. لا يمكن رفع السيلفي بعد انتهاء المهلة.",
+    "already_uploaded": "تم رفع السيلفي مسبقًا لهذا التذكير.",
+    "not_ready_for_upload": "هذا التذكير غير جاهز للرفع.",
+    "uploaded_successfully": "تم رفع السيلفي بنجاح."
   },
   "rate_limit": {
     "too_many_requests": "طلبات رمز التحقق كثيرة، حاول بعدين"

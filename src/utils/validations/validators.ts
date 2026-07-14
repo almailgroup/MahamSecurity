@@ -35,6 +35,7 @@ import incidentReportValidator from "./incidentReport/incidentReportValidator";
 import companyLeavePolicyValidator from "./companyLeavePolicy/companyLeavePolicyValidator";
 import feedbackValidator from "./feedback/feedback.validation";
 import penaltyValidator from "./penalty/penaltyValidator";
+import selfieReminderValidator from "./selfieReminder/selfieReminderValidator";
 
 export default {
   // User auth validator
@@ -206,4 +207,8 @@ export default {
   // penalty validator
   createPenaltyValidator: penaltyValidator.createPenaltyValidator,
   reviewPenaltyValidator: penaltyValidator.reviewPenaltyValidator,
+
+  // selfie reminder validator
+  sendSelfieReminderValidator: selfieReminderValidator.sendSelfieReminderValidator,
+  uploadSelfieReminderValidator: selfieReminderValidator.uploadSelfieReminderValidator,
 };

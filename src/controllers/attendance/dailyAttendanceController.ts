@@ -224,6 +224,38 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
       ...buildAppliedManualEntryRequestLookupStages(),
       ...buildManualEntryAppliedByLookupStages(),
       {
+        $lookup: {
+          from: "selfiereminderrequests",
+          let: { dailyId: "$_id" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ["$dailyAttendanceId", "$$dailyId"] },
+                    { $eq: ["$isDeleted", 0] },
+                    { $ne: ["$selfieImageUrl", null] },
+                    { $ne: ["$selfieImageUrl", ""] },
+                  ],
+                },
+              },
+            },
+            {
+              $project: {
+                _id: 1,
+                selfieImageUrl: 1,
+                selfieUploadedAt: 1,
+                sentAt: 1,
+                status: 1,
+                source: 1,
+              },
+            },
+            { $sort: { selfieUploadedAt: 1 } },
+          ],
+          as: "selfieReminders",
+        },
+      },
+      {
         $project: {
           _id: 1,
           date: 1,
@@ -254,6 +286,7 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
           site: { $arrayElemAt: ["$site", 0] },
           shifting: { $arrayElemAt: ["$shifting", 0] },
           attendances: 1,
+          selfieReminders: 1,
         },
       },
       { $sort: { date: -1 } },

@@ -1598,7 +1598,19 @@
     "autoCheckoutAfterShift_max": "स्वचालित चेक-आउट विलंब 480 मिनट से अधिक नहीं होना चाहिए।",
     "task_reminder_interval_min": "कार्य अनुस्मारक अंतराल कम से कम 30 मिनट होना चाहिए।",
     "task_reminder_interval_max": "कार्य अनुस्मारक अंतराल 1440 मिनट (24 घंटे) से अधिक नहीं होना चाहिए।",
-    "task_reminder_interval_required": "कार्य अनुस्मारक अंतराल आवश्यक है।"
+    "task_reminder_interval_required": "कार्य अनुस्मारक अंतराल आवश्यक है।",
+    "selfieReminderCount_min": "सेल्फी अनुस्मारक संख्या कम से कम 0 होनी चाहिए।",
+    "selfieReminderCount_max": "सेल्फी अनुस्मारक संख्या 20 से अधिक नहीं हो सकती।",
+    "selfieActionTimeoutMinutes_min": "सेल्फी कार्रवाई समय सीमा कम से कम 1 मिनट होनी चाहिए।",
+    "selfieActionTimeoutMinutes_max": "सेल्फी कार्रवाई समय सीमा 120 मिनट से अधिक नहीं हो सकती।"
+  },
+  "selfie_reminder": {
+    "sent_successfully": "सेल्फी अनुस्मारक सफलतापूर्वक भेजा गया।",
+    "not_found": "सेल्फी अनुस्मारक नहीं मिला।",
+    "upload_window_expired": "अपलोड विंडो समाप्त हो गई। समय सीमा के बाद सेल्फी अपलोड नहीं की जा सकती।",
+    "already_uploaded": "इस अनुस्मारक के लिए सेल्फी पहले ही अपलोड हो चुकी है।",
+    "not_ready_for_upload": "यह अनुस्मारक अपलोड के लिए तैयार नहीं है।",
+    "uploaded_successfully": "सेल्फी सफलतापूर्वक अपलोड की गई।"
   },
   "rate_limit": {
     "too_many_requests": "बहुत अधिक OTP अनुरोध. कृपया कुछ समय बाद पुनः प्रयास करें."
