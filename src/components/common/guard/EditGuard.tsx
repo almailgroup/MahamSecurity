@@ -1576,7 +1576,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                                 validateField,
                                                             });
                                                         }}
-                                                        disabled={false}
+                                                        disabled={true}
                                                     >
                                                         <SelectTrigger
                                                             className={cn(
