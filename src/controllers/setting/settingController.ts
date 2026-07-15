@@ -12,7 +12,7 @@ import redisClient from "../../utils/helper/redisHelper";
 export const createAndUpdateSetting = async (req: Request, res: Response) => {
     try {
         const companyId: any = await getCompanyId(req);
-        const { type, days, applyTo, lateCheckInTime, earlyCheckOutTime, profileUpdateThreshold, supportTicketReminderInterval, supportTicketEscalationInterval, complaintReminderMinutes, complaintEscalationMinutes, leavePendingReminderIntervalMinutes, autoCheckoutAfterShiftMinutes, earlyCheckInTime, guardOneTimeTaskReminderMinutes, guardDailyTaskReminderMinutes, guardWeeklyTaskReminderMinutes, siteOneTimeTaskReminderMinutes, siteDailyTaskReminderMinutes, siteWeeklyTaskReminderMinutes, selfieReminderCount, selfieActionTimeoutMinutes } = req.body;
+        const { type, days, applyTo, lateCheckInTime, earlyCheckOutTime, profileUpdateThreshold, supportTicketReminderInterval, supportTicketEscalationInterval, complaintReminderMinutes, complaintEscalationMinutes, leavePendingReminderIntervalMinutes, autoCheckoutAfterShiftMinutes, earlyCheckInTime, guardOneTimeTaskReminderMinutes, guardDailyTaskReminderMinutes, guardWeeklyTaskReminderMinutes, siteOneTimeTaskReminderMinutes, siteDailyTaskReminderMinutes, siteWeeklyTaskReminderMinutes } = req.body;
 
         const result = await CompnaySetting.updateOne(
             { companyId, type, isDeleted: 0 },
@@ -37,8 +37,6 @@ export const createAndUpdateSetting = async (req: Request, res: Response) => {
                     siteOneTimeTaskReminderMinutes,
                     siteDailyTaskReminderMinutes,
                     siteWeeklyTaskReminderMinutes,
-                    selfieReminderCount,
-                    selfieActionTimeoutMinutes,
                     isDeleted: 0,
                     updatedAt: new Date(),
                 },

@@ -1619,7 +1619,8 @@
     "selfieReminderCount_min": "يجب أن يكون عدد تذكيرات السيلفي 0 على الأقل.",
     "selfieReminderCount_max": "لا يمكن أن يتجاوز عدد تذكيرات السيلفي 20.",
     "selfieActionTimeoutMinutes_min": "يجب أن تكون مهلة إجراء السيلفي دقيقة واحدة على الأقل.",
-    "selfieActionTimeoutMinutes_max": "لا يمكن أن تتجاوز مهلة إجراء السيلفي 120 دقيقة."
+    "selfieActionTimeoutMinutes_max": "لا يمكن أن تتجاوز مهلة إجراء السيلفي 120 دقيقة.",
+    "selfieReminderEnabled_required": "مطلوب تمكين تذكير السيلفي."
   },
   "selfie_reminder": {
     "sent_successfully": "تم إرسال تذكير السيلفي بنجاح.",

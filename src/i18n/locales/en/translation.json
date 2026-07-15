@@ -1619,7 +1619,8 @@
     "selfieReminderCount_min": "Selfie reminder count must be at least 0.",
     "selfieReminderCount_max": "Selfie reminder count cannot exceed 20.",
     "selfieActionTimeoutMinutes_min": "Selfie action timeout must be at least 1 minute.",
-    "selfieActionTimeoutMinutes_max": "Selfie action timeout cannot exceed 120 minutes."
+    "selfieActionTimeoutMinutes_max": "Selfie action timeout cannot exceed 120 minutes.",
+    "selfieReminderEnabled_required": "Selfie reminder enabled is required."
   },
   "selfie_reminder": {
     "sent_successfully": "Selfie reminder sent successfully.",

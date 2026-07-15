@@ -1619,7 +1619,8 @@
     "selfieReminderCount_min": "सेल्फी अनुस्मारक संख्या कम से कम 0 होनी चाहिए।",
     "selfieReminderCount_max": "सेल्फी अनुस्मारक संख्या 20 से अधिक नहीं हो सकती।",
     "selfieActionTimeoutMinutes_min": "सेल्फी कार्रवाई समय सीमा कम से कम 1 मिनट होनी चाहिए।",
-    "selfieActionTimeoutMinutes_max": "सेल्फी कार्रवाई समय सीमा 120 मिनट से अधिक नहीं हो सकती।"
+    "selfieActionTimeoutMinutes_max": "सेल्फी कार्रवाई समय सीमा 120 मिनट से अधिक नहीं हो सकती।",
+    "selfieReminderEnabled_required": "सेल्फी रिमाइंडर सक्षम आवश्यक है।"
   },
   "selfie_reminder": {
     "sent_successfully": "सेल्फी अनुस्मारक सफलतापूर्वक भेजा गया।",

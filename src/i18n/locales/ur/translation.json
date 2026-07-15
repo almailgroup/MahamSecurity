@@ -1619,7 +1619,8 @@
     "selfieReminderCount_min": "سیلفی یاد دہانیوں کی تعداد کم از کم 0 ہونی چاہیے۔",
     "selfieReminderCount_max": "سیلفی یاد دہانیوں کی تعداد 20 سے زیادہ نہیں ہو سکتی۔",
     "selfieActionTimeoutMinutes_min": "سیلفی ایکشن کا وقت کم از کم 1 منٹ ہونا چاہیے۔",
-    "selfieActionTimeoutMinutes_max": "سیلفی ایکشن کا وقت 120 منٹ سے زیادہ نہیں ہو سکتا۔"
+    "selfieActionTimeoutMinutes_max": "سیلفی ایکشن کا وقت 120 منٹ سے زیادہ نہیں ہو سکتا۔",
+    "selfieReminderEnabled_required": "سیلفی ریمائنڈر فعال ضروری ہے۔"
   },
   "selfie_reminder": {
     "sent_successfully": "سیلفی یاد دہانی کامیابی سے بھیج دی گئی۔",
