@@ -63,7 +63,7 @@ const SelfiePreviewModal: React.FC<SelfiePreviewModalProps> = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 p-4 backdrop-blur-[2px] pointer-events-auto"
       onClick={onClose}
       role="presentation"
     >

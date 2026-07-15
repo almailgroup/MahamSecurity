@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { UserType } from "@/actions/clientCommon";
+import { formatTableRowIndex } from "@/utils/numeralUtils";
 
 type MissedSelfieRow = {
   _id: string;
@@ -35,6 +36,7 @@ type MissedSelfieRow = {
 
 const MissedSelfieList = ({
   t,
+  lng,
 }: {
   t: (key: string, options?: Record<string, unknown>) => string;
   lng: string;
@@ -106,55 +108,65 @@ const MissedSelfieList = ({
     setCurrentPage(1);
   };
 
-  const columns: ColumnDef<MissedSelfieRow>[] = [
-    {
-      accessorKey: "guard.name",
-      header: t("attendance.guard_name"),
-      cell: ({ row }) => <TableTruncatedCell value={row.original.guard?.name} />,
-    },
-    {
-      accessorKey: "site.name",
-      header: t("attendance.site_name"),
-      cell: ({ row }) => <TableTruncatedCell value={row.original.site?.name} />,
-    },
-    {
-      id: "shift",
-      header: t("selfie_reminder.missed_selfie_shift"),
-      cell: ({ row }) => {
-        const shift = row.original.shift;
-        if (!shift?.shiftName) return "-";
-        return (
-          <span className="text-sm">
-            {shift.shiftName}
-            {shift.startTime && shift.endTime ? ` (${shift.startTime} - ${shift.endTime})` : ""}
-          </span>
-        );
+  const columns: ColumnDef<MissedSelfieRow>[] = useMemo(
+    () => [
+      {
+        id: "id",
+        header: t("guard_module.id") || "Id",
+        cell: ({ row }) => (
+          <div>{formatTableRowIndex(row.index, limit, currentPage, lng)}</div>
+        ),
       },
-    },
-    {
-      accessorKey: "sentAt",
-      header: t("selfie_reminder.missed_selfie_sent_at"),
-      cell: ({ row }) =>
-        row.original.sentAt
-          ? formatDateInTimezone(row.original.sentAt, tz, "MMM DD, YYYY HH:mm")
-          : "-",
-    },
-    {
-      accessorKey: "deadlineAt",
-      header: t("selfie_reminder.missed_selfie_deadline"),
-      cell: ({ row }) =>
-        row.original.deadlineAt
-          ? formatDateInTimezone(row.original.deadlineAt, tz, "MMM DD, YYYY HH:mm")
-          : "-",
-    },
-    {
-      id: "status",
-      header: t("attendance.attendance_status"),
-      cell: () => (
-        <Badge variant="secondary">{t("selfie_reminder.missed_selfie_status_pending")}</Badge>
-      ),
-    },
-  ];
+      {
+        accessorKey: "guard.name",
+        header: t("attendance.guard_name"),
+        cell: ({ row }) => <TableTruncatedCell value={row.original.guard?.name} />,
+      },
+      {
+        accessorKey: "site.name",
+        header: t("attendance.site_name"),
+        cell: ({ row }) => <TableTruncatedCell value={row.original.site?.name} />,
+      },
+      {
+        id: "shift",
+        header: t("selfie_reminder.missed_selfie_shift"),
+        cell: ({ row }) => {
+          const shift = row.original.shift;
+          if (!shift?.shiftName) return "-";
+          return (
+            <span className="text-sm">
+              {shift.shiftName}
+              {shift.startTime && shift.endTime ? ` (${shift.startTime} - ${shift.endTime})` : ""}
+            </span>
+          );
+        },
+      },
+      {
+        accessorKey: "sentAt",
+        header: t("selfie_reminder.missed_selfie_sent_at"),
+        cell: ({ row }) =>
+          row.original.sentAt
+            ? formatDateInTimezone(row.original.sentAt, tz, "MMM DD, YYYY HH:mm")
+            : "-",
+      },
+      {
+        accessorKey: "deadlineAt",
+        header: t("selfie_reminder.missed_selfie_deadline"),
+        cell: ({ row }) =>
+          row.original.deadlineAt
+            ? formatDateInTimezone(row.original.deadlineAt, tz, "MMM DD, YYYY HH:mm")
+            : "-",
+      },
+      {
+        id: "status",
+        header: t("attendance.attendance_status"),
+        cell: () => (
+          <Badge variant="secondary">{t("selfie_reminder.missed_selfie_status_pending")}</Badge>
+        ),
+      },
+    ],
+    [t, lng, limit, currentPage, tz]
+  );
 
   if (isLoading && !data.length) return <Loading />;
 

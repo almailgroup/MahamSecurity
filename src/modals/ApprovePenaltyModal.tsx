@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useEffect, useState } from "react";
 import { Loader } from "lucide-react";
+import { PENALTY_AMOUNT_MAX } from "@/helpers/penaltyAmountInputHelper";
 
 interface Props {
     open: boolean;
@@ -52,6 +53,10 @@ const ApprovePenaltyModal = ({
         const parsedAmount = Number(amount);
         if (isNaN(parsedAmount) || parsedAmount < 1) {
             setError(t("penalty.amount_positive") || "Penalty amount must be at least 1.");
+            return;
+        }
+        if (parsedAmount > PENALTY_AMOUNT_MAX) {
+            setError(t("penalty.amount_max") || "Penalty amount cannot exceed 99999.99.");
             return;
         }
         setError(null);

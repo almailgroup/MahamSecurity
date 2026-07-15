@@ -1126,6 +1126,14 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                onValueChange={(value) => {
                                   setFieldValue("guardId", value);
                                   setSelectedGuardId(value);
+                                  // Reset dates when employee changes so range matches the new guard
+                                  setFromDate(undefined);
+                                  setToDate(undefined);
+                                  setFieldValue("fromDate", "");
+                                  setFieldValue("toDate", "");
+                                  setDateRange([]);
+                                  setLeaveData([]);
+                                  setDaysDifference(0);
                                }}
                                disabled={guardFetching}
                             >
@@ -1178,6 +1186,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                  minDate={leaveFromMinDate}
                                  maxDate={leaveDateWindowMax}
                                  today={todayInCompanyTz}
+                                 disabled={!selectedGuardId}
                               />
                               <ErrorMessage name="fromDate" component="p" className="text-red-600 text-xs mt-1" />
                            </div>
@@ -1201,6 +1210,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                  }
                                  maxDate={leaveDateWindowMax}
                                  today={todayInCompanyTz}
+                                 disabled={!selectedGuardId}
                               />
                               <ErrorMessage name="toDate" component="p" className="text-red-600 text-xs mt-1" />
                            </div>
