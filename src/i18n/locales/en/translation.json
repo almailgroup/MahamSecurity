@@ -2036,7 +2036,6 @@
     "next": "Next",
     "rows_per_page": "Rows per page :",
     "error": "Error",
-    "warning": "Warning",
     "select_date_range": "Select Date Range",
     "cancell": "cancel",
     "cancelled": "Cancelled",
@@ -2069,6 +2068,8 @@
     "confirmation": "Are you sure?",
     "download_success": "Excel file downloaded successfully",
     "download_error": "Failed to download Excel file",
+    "download_excel_error": "Failed to download Excel file",
+    "download_pdf_error": "Failed to download PDF file",
     "loading": "Loading ...",
     "loading_cities": "Loading cities...",
     "save": "Save",
@@ -2087,7 +2088,8 @@
     "see_more": "See more",
     "see_less": "See less",
     "select_file": "Select file",
-    "file_selected": "file selected"
+    "file_selected": "file selected",
+    "export_excel": "Export Excel"
   },
   "validation": {
     "password_min": "Password must be at least 8 characters",
