@@ -216,67 +216,132 @@ const VisitorModel: FC<Props> = ({ open, close, editData, t }) => {
                      <div className="bg-card border rounded-lg p-5 space-y-4">
                         <h3 className="text-base font-semibold border-b pb-2 text-foreground flex items-center gap-2">
                            <CreditCard className="h-4 w-4 text-primary" />
-                           {visitorData?.passportNumber && visitorData.passportNumber !== "-"
-                              ? t("visitor.passport_id_doc")
-                              : t("visitor.civil_id_doc")}
+                           {t("visitor.identity_verification")}
                         </h3>
 
-                        <div className="flex flex-col sm:flex-row gap-6 items-start sm:items-center">
-                           <div className="flex-1 space-y-1">
-                              {visitorData?.civilId && visitorData.civilId !== "-" ? (
-                                 <div>
-                                    <div className="text-xs text-muted font-medium mb-1">{t("visitor.civil_id")}</div>
-                                    <div className="text-sm font-semibold flex items-center gap-1.5">
-                                       <CreditCard className="h-3.5 w-3.5 text-muted-foreground" />
-                                       {visitorData.civilId}
-                                    </div>
-                                 </div>
-                              ) : visitorData?.passportNumber && visitorData.passportNumber !== "-" ? (
-                                 <div>
-                                    <div className="text-xs text-muted font-medium mb-1">{t("visitor.passport_number")}</div>
-                                    <div className="text-sm font-semibold flex items-center gap-1.5">
-                                       <CreditCard className="h-3.5 w-3.5 text-muted-foreground" />
-                                       {visitorData.passportNumber}
-                                    </div>
-                                 </div>
-                              ) : (
-                                 <div>
-                                    <div className="text-xs text-muted font-medium mb-1">{t("visitor.civil_id")}</div>
-                                    <div className="text-sm font-semibold flex items-center gap-1.5">
-                                       <CreditCard className="h-3.5 w-3.5 text-muted-foreground" />
-                                       {"-"}
-                                    </div>
-                                 </div>
-                              )}
-                           </div>
-
+                        <div className="flex flex-col gap-6">
                            {isDetailsLoading ? (
                               <div className="flex justify-center py-4"><Loading /></div>
-                           ) : visitorData?.documentImage?.fileUrl ? (
-                              <div className="group relative cursor-pointer w-40 shrink-0">
-                                 <div
-                                    className="aspect-square bg-transparent rounded-xl border-2 border-border hover:border-indigo-500 transition-colors duration-300 shadow-sm hover:shadow-lg overflow-hidden flex items-center justify-center relative"
-                                    onClick={() => {
-                                       const imgUrl = `${BASE_URL}/${visitorData.documentImage.fileUrl}`;
-                                       handleClickImage(imgUrl);
-                                    }}
-                                 >
-                                    <img
-                                       src={`${BASE_URL}/${visitorData.documentImage.fileUrl}`}
-                                       alt="Identification Document"
-                                       className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                                    />
-                                    <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition duration-300 flex items-center justify-center">
-                                       <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                                          <div className="bg-white rounded-full p-2 shadow-lg">
-                                             <EyeIcon className="h-5 w-5 text-gray-600" />
-                                          </div>
-                                       </div>
-                                    </div>
-                                 </div>
-                              </div>
                            ) : (
-                              <div className="text-sm text-muted-foreground italic py-2">{t("visitor.no_civil_id_img")}</div>
+                              <>
+                                 {/* Group 1: Civil ID Group */}
+                                 {((visitorData?.civilId && visitorData.civilId !== "-") ||
+                                   (visitorData?.civilIdImages && visitorData.civilIdImages.length > 0)) && (
+                                    <div className="border rounded-md p-4 bg-muted/10 space-y-4">
+                                       <div className="font-semibold text-sm text-foreground flex items-center gap-1.5 border-b pb-2">
+                                          <CreditCard className="h-4 w-4 text-primary" />
+                                          {t("visitor.civil_id_doc")}
+                                       </div>
+                                       {visitorData?.civilId && visitorData.civilId !== "-" && (
+                                          <div>
+                                             <div className="text-xs text-muted font-medium mb-1">{t("visitor.civil_id")}</div>
+                                             <div className="text-sm font-semibold flex items-center gap-1.5">
+                                                <CreditCard className="h-3.5 w-3.5 text-muted-foreground" />
+                                                {visitorData.civilId}
+                                             </div>
+                                          </div>
+                                       )}
+                                       {visitorData?.civilIdImages && visitorData.civilIdImages.length > 0 && (
+                                          <div>
+                                             <div className="text-xs text-muted font-medium mb-2">{t("visitor.civil_id_images")}</div>
+                                             <div className="flex flex-wrap gap-3">
+                                                {visitorData.civilIdImages.map((doc: any, idx: number) => {
+                                                   const imgUrl = doc.fileId?.fileUrl || doc.fileUrl;
+                                                   if (!imgUrl) return null;
+                                                   return (
+                                                      <div key={idx} className="group relative cursor-pointer w-40 shrink-0">
+                                                         <div
+                                                            className="aspect-square bg-transparent rounded-xl border-2 border-border hover:border-indigo-500 transition-colors duration-300 shadow-sm hover:shadow-lg overflow-hidden flex items-center justify-center relative"
+                                                            onClick={() => {
+                                                               const fullUrl = imgUrl.startsWith("http") ? imgUrl : `${BASE_URL}/${imgUrl}`;
+                                                               handleClickImage(fullUrl);
+                                                            }}
+                                                         >
+                                                            <img
+                                                               src={imgUrl.startsWith("http") ? imgUrl : `${BASE_URL}/${imgUrl}`}
+                                                               alt={`Civil ID ${idx + 1}`}
+                                                               className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                                            />
+                                                            <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition duration-300 flex items-center justify-center">
+                                                               <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                                                  <div className="bg-white rounded-full p-2 shadow-lg">
+                                                                     <EyeIcon className="h-5 w-5 text-gray-600" />
+                                                                  </div>
+                                                               </div>
+                                                            </div>
+                                                         </div>
+                                                      </div>
+                                                   );
+                                                })}
+                                             </div>
+                                          </div>
+                                       )}
+                                    </div>
+                                 )}
+
+                                 {/* Group 2: Passport Group */}
+                                 {((visitorData?.passportNumber && visitorData.passportNumber !== "-") ||
+                                   (visitorData?.passportImages && visitorData.passportImages.length > 0)) && (
+                                    <div className="border rounded-md p-4 bg-muted/10 space-y-4">
+                                       <div className="font-semibold text-sm text-foreground flex items-center gap-1.5 border-b pb-2">
+                                          <CreditCard className="h-4 w-4 text-primary" />
+                                          {t("visitor.passport_id_doc")}
+                                       </div>
+                                       {visitorData?.passportNumber && visitorData.passportNumber !== "-" && (
+                                          <div>
+                                             <div className="text-xs text-muted font-medium mb-1">{t("visitor.passport_number")}</div>
+                                             <div className="text-sm font-semibold flex items-center gap-1.5">
+                                                <CreditCard className="h-3.5 w-3.5 text-muted-foreground" />
+                                                {visitorData.passportNumber}
+                                             </div>
+                                          </div>
+                                       )}
+                                       {visitorData?.passportImages && visitorData.passportImages.length > 0 && (
+                                          <div>
+                                             <div className="text-xs text-muted font-medium mb-2">{t("visitor.passport_images")}</div>
+                                             <div className="flex flex-wrap gap-3">
+                                                {visitorData.passportImages.map((doc: any, idx: number) => {
+                                                   const imgUrl = doc.fileId?.fileUrl || doc.fileUrl;
+                                                   if (!imgUrl) return null;
+                                                   return (
+                                                      <div key={idx} className="group relative cursor-pointer w-40 shrink-0">
+                                                         <div
+                                                            className="aspect-square bg-transparent rounded-xl border-2 border-border hover:border-indigo-500 transition-colors duration-300 shadow-sm hover:shadow-lg overflow-hidden flex items-center justify-center relative"
+                                                            onClick={() => {
+                                                               const fullUrl = imgUrl.startsWith("http") ? imgUrl : `${BASE_URL}/${imgUrl}`;
+                                                               handleClickImage(fullUrl);
+                                                            }}
+                                                         >
+                                                            <img
+                                                               src={imgUrl.startsWith("http") ? imgUrl : `${BASE_URL}/${imgUrl}`}
+                                                               alt={`Passport ${idx + 1}`}
+                                                               className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                                            />
+                                                            <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition duration-300 flex items-center justify-center">
+                                                               <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                                                  <div className="bg-white rounded-full p-2 shadow-lg">
+                                                                     <EyeIcon className="h-5 w-5 text-gray-600" />
+                                                                  </div>
+                                                               </div>
+                                                            </div>
+                                                         </div>
+                                                      </div>
+                                                   );
+                                                })}
+                                             </div>
+                                          </div>
+                                       )}
+                                    </div>
+                                 )}
+
+                                 {/* Fallback if absolutely neither exists */}
+                                 {(!visitorData?.civilId || visitorData.civilId === "-") &&
+                                  (!visitorData?.civilIdImages || visitorData.civilIdImages.length === 0) &&
+                                  (!visitorData?.passportNumber || visitorData.passportNumber === "-") &&
+                                  (!visitorData?.passportImages || visitorData.passportImages.length === 0) && (
+                                     <div className="text-sm text-muted-foreground italic py-2">{t("visitor.no_civil_id_img")}</div>
+                                  )}
+                              </>
                            )}
                         </div>
                      </div>

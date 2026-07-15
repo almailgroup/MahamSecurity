@@ -18,9 +18,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGr
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import {
-    formatDateInTimezone,
-    getTimezoneTodayLocalDate,
     formatPickerDateAsYmd,
+    getTimezoneTodayLocalDate,
+    getTimezoneTodayYmd,
 } from "@/helpers/timezoneHelper";
 
 interface Props {
@@ -48,8 +48,10 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess }) 
     const [isFetchingGuards, setIsFetchingGuards] = useState(false);
     const [sitePenaltyAmountStr, setSitePenaltyAmountStr] = useState("");
 
+    const todayInCompanyTz = getTimezoneTodayLocalDate(companyTimezone);
+    const todayYmdInCompanyTz = getTimezoneTodayYmd(companyTimezone);
 
-    const schema = createPenaltyValidationSchema(t);
+    const schema = createPenaltyValidationSchema(t, companyTimezone);
 
     // Fetch guards list if no guardData is provided
     useEffect(() => {
@@ -94,7 +96,7 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess }) 
             guardId: guardData?._id || "",
             comments: "",
             sitePenaltyAmount: "" as any,
-            date: formatDateInTimezone(new Date(), companyTimezone, "YYYY-MM-DD"),
+            date: todayYmdInCompanyTz,
         },
         validateOnBlur: true,
         validateOnChange: true,
@@ -123,6 +125,12 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess }) 
     };
 
     const { handleSubmit, resetForm, getFieldProps, setFieldError, setFieldValue } = formik;
+
+    useEffect(() => {
+        if (!open) return;
+        setFieldValue("date", todayYmdInCompanyTz);
+        setSitePenaltyAmountStr("");
+    }, [open, todayYmdInCompanyTz, setFieldValue]);
 
     useHeadlessDialogEscapeClose(open, handleClose);
 
@@ -212,10 +220,11 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess }) 
                                         onDateChange={(val) => {
                                             const formatted = val ? formatPickerDateAsYmd(val) ?? "" : "";
                                             setFieldValue("date", formatted);
+                                            formik.setFieldTouched("date", true, false);
                                         }}
                                         placeholder={t("date_time_picker.placeholder") || "DD/MM/YYYY"}
-                                        today={getTimezoneTodayLocalDate(companyTimezone)}
-                                        maxDate={getTimezoneTodayLocalDate(companyTimezone)}
+                                        today={todayInCompanyTz}
+                                        maxDate={todayInCompanyTz}
                                     />
                                     {formik.touched.date && formik.errors.date && (
                                         <span className="pt-1 text-red-600 text-sm block">

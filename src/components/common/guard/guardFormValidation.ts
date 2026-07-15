@@ -474,15 +474,18 @@ export const createGuardFormSubmitHandler = (options: {
     formRef: RefObject<HTMLFormElement | null>;
     t: (key: string) => string;
     includePassportInPair?: boolean;
+    skipPairNormalization?: boolean;
 }) => {
     return async (event?: FormEvent<HTMLFormElement>) => {
         event?.preventDefault();
         const rawErrors = await options.validateForm();
-        const validationErrors = normalizeGuardPairFieldErrors(
-            rawErrors as Record<string, string>,
-            options.t,
-            { includePassportInPair: options.includePassportInPair ?? true }
-        );
+        const validationErrors = options.skipPairNormalization
+            ? (rawErrors as Record<string, string>)
+            : normalizeGuardPairFieldErrors(
+                rawErrors as Record<string, string>,
+                options.t,
+                { includePassportInPair: options.includePassportInPair ?? true }
+            );
 
         if (Object.keys(validationErrors).length > 0) {
             options.setSubmitAttempted(true);

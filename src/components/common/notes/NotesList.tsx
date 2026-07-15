@@ -96,7 +96,7 @@ const resolveNoteNameLabel = (noteApiUserType: number, t: (key: string) => strin
         return t("notes.admin_name");
     }
     if (noteApiUserType === UserType.GUARD || noteApiUserType === UserType.PATROLLING || noteApiUserType === UserType.MAINTENANCE) {
-        return t("notes.guard_name");
+        return t("notes.employee_name");
     }
     if (noteApiUserType === UserType.SITES) {
         return t("notes.site_name");
