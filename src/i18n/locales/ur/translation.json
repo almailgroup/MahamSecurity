@@ -865,7 +865,17 @@
     "visitor_data_not_found": "وزیٹر کا ڈیٹا نہیں ملا۔",
     "visitor_id_invalid": "وزیٹر کی شناخت غلط ہے۔",
     "visitor_scan_recorded": "وزیٹر QR کوڈ اسکین کیا گیا اور ٹریکنگ ہسٹری کامیابی سے اپ ڈیٹ ہو گئی۔",
-    "visitor_history_fetched": "وزیٹر ٹریکنگ ہسٹری کامیابی سے حاصل کر لی گئی۔"
+    "visitor_history_fetched": "وزیٹر ٹریکنگ ہسٹری کامیابی سے حاصل کر لی گئی۔",
+    "civil_id_images_required": "سول آئی ڈی فراہم کرتے وقت سول آئی ڈی تصاویر ضروری ہیں",
+    "civil_id_images_max_two": "آپ زیادہ سے زیادہ 2 سول آئی ڈی تصاویر اپ لوڈ کر سکتے ہیں",
+    "invalid_civil_id_image": "غلط سول آئی ڈی تصویر کی شکل",
+    "passport_images_required": "پاسپورٹ نمبر فراہم کرتے وقت پاسپورٹ تصاویر ضروری ہیں",
+    "passport_images_max_two": "آپ زیادہ سے زیادہ 2 پاسپورٹ تصاویر اپ لوڈ کر سکتے ہیں",
+    "invalid_passport_image": "غلط پاسپورٹ تصویر کی شکل",
+    "invalid_document_image": "غلط دستاویز تصویر کی شکل",
+    "guard_not_checked_in": "وزیٹر QR کوڈ اسکین کرنے کے لیے آپ کو پہلے چیک ان کرنا ہوگا۔",
+    "guard_not_checked_in_to_action": "وزیٹر کو شامل کرنے یا اپ ڈیٹ کرنے کے لیے آپ کو پہلے چیک ان کرنا ہوگا۔",
+    "visitor_already_checked_out": "یہ وزیٹر پہلے ہی چیک آؤٹ کر چکا ہے۔"
   },
   "shifting": {
     "Shift_created": "شفٹ کامیابی سے بن گئی۔",
@@ -1576,8 +1586,6 @@
     "days_max": "دن 27 سے زیادہ نہیں ہو سکتا",
     "time_min": "وقت کم از کم 5 منٹ ہونا چاہیے۔",
     "time_max": "وقت 120 منٹ سے زیادہ نہیں ہونا چاہیے۔",
-    "selfieReminderInterval_min": "وقفہ کم از کم 30 منٹ ہونا چاہیے۔",
-    "selfieReminderInterval_max": "وقفہ 720 منٹ سے زیادہ نہیں ہونا چاہیے۔",
     "profileUpdateThreshold_min": "پروفائل اپ ڈیٹ کی حد کم از کم 30 منٹ ہونی چاہیے۔",
     "profileUpdateThreshold_max": "پروفائل اپ ڈیٹ کی حد 10080 منٹ (7 دن) سے زیادہ نہیں ہونی چاہیے۔",
     "supportTicketReminderInterval_min": "سپورٹ ٹکٹ کی یاد دہانی کا وقفہ کم از کم 5 منٹ ہونا چاہیے۔",
