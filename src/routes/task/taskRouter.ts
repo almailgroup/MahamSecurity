@@ -92,6 +92,18 @@ const taskRoutesArray: RouteProps[] = [
         validation: validation("updateTaskActiveStatusValidator"),
         middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES])],
     },
+    {
+        method: "get",
+        path: "/export-task-summary",
+        handler: taskController.exportTaskSummary,
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES])],
+    },
+    {
+        method: "get",
+        path: "/export-scheduled-task-detail",
+        handler: taskController.exportScheduledTaskDetail,
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES])],
+    },
 ];
 
 const router = Router();

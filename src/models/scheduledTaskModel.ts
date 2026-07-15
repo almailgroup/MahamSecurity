@@ -5,6 +5,7 @@ import { TaskApprovedStatus, TaskStatus, TaskType, UserType } from "../utils/enu
 export interface scheduledTaskModelDoc {
     guardId?: mongoose.Types.ObjectId | null;
     siteId?: mongoose.Types.ObjectId | null;
+    currentSiteId?: mongoose.Types.ObjectId | null;
     scheduleId?: mongoose.Types.ObjectId | null;
     taskId: mongoose.Types.ObjectId;
     startDate: Date;
@@ -32,6 +33,12 @@ const scheduledTaskModelSchema = new Schema<scheduledTaskModelDoc>(
             default: null,
         },
         siteId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+            required: false,
+            default: null,
+        },
+        currentSiteId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
             required: false,

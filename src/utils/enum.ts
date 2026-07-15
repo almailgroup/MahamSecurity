@@ -383,3 +383,8 @@ export enum PenaltyStatus {
   APPROVED = 2,
   REJECTED = 3,
 }
+
+export enum ExportFormat {
+  EXCEL = 1,
+  PDF = 2,
+}
