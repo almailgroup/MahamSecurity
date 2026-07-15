@@ -56,8 +56,6 @@ const normalizeAttendanceSettingsPayload = (
         siteOneTimeTaskReminderMinutes: toNumber(values.siteOneTimeTaskReminderMinutes),
         siteDailyTaskReminderMinutes: toNumber(values.siteDailyTaskReminderMinutes),
         siteWeeklyTaskReminderMinutes: toNumber(values.siteWeeklyTaskReminderMinutes),
-        selfieReminderCount: toNumber(values.selfieReminderCount, 0),
-        selfieActionTimeoutMinutes: toNumber(values.selfieActionTimeoutMinutes, 15),
     };
 };
 
@@ -138,8 +136,6 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
             siteOneTimeTaskReminderMinutes: attendanceSettingData?.[0]?.siteOneTimeTaskReminderMinutes ?? "",
             siteDailyTaskReminderMinutes: attendanceSettingData?.[0]?.siteDailyTaskReminderMinutes ?? "",
             siteWeeklyTaskReminderMinutes: attendanceSettingData?.[0]?.siteWeeklyTaskReminderMinutes ?? "",
-            selfieReminderCount: attendanceSettingData?.[0]?.selfieReminderCount ?? 0,
-            selfieActionTimeoutMinutes: attendanceSettingData?.[0]?.selfieActionTimeoutMinutes ?? 15,
         },
         validateOnBlur: false,
         validate: createZodValidator(schema),
@@ -293,50 +289,6 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                         </div>
                                         */}
 
-                                        <div>
-                                            <label htmlFor="selfieReminderCount" className="block text-md font-medium mb-2">
-                                                {t("common_setting.selfie_reminder_count")}
-                                            </label>
-                                            <Input
-                                                id="selfieReminderCount"
-                                                type="text"
-                                                inputMode="numeric"
-                                                pattern="\d*"
-                                                maxLength={2}
-                                                placeholder={t("common_setting.enter_selfie_reminder_count")}
-                                                {...getFieldProps("selfieReminderCount")}
-                                                onChange={(e) => {
-                                                    const value = e.target.value;
-                                                    if (/^\d*$/.test(value)) {
-                                                        setFieldValue("selfieReminderCount", value === "" ? "" : parseInt(value));
-                                                    }
-                                                }}
-                                            />
-                                            <p className="text-xs text-gray-500 mt-1">{t("common_setting.selfie_reminder_count_note")}</p>
-                                            <ErrorMessage name="selfieReminderCount" component="span" className="text-red-600 text-sm block mt-1" />
-                                        </div>
-                                        <div>
-                                            <label htmlFor="selfieActionTimeoutMinutes" className="block text-md font-medium mb-2">
-                                                {t("common_setting.selfie_action_timeout_minutes")}
-                                            </label>
-                                            <Input
-                                                id="selfieActionTimeoutMinutes"
-                                                type="text"
-                                                inputMode="numeric"
-                                                pattern="\d*"
-                                                maxLength={3}
-                                                placeholder={t("common_setting.enter_selfie_action_timeout_minutes")}
-                                                {...getFieldProps("selfieActionTimeoutMinutes")}
-                                                onChange={(e) => {
-                                                    const value = e.target.value;
-                                                    if (/^\d*$/.test(value)) {
-                                                        setFieldValue("selfieActionTimeoutMinutes", value === "" ? "" : parseInt(value));
-                                                    }
-                                                }}
-                                            />
-                                            <p className="text-xs text-gray-500 mt-1">{t("common_setting.selfie_action_timeout_minutes_note")}</p>
-                                            <ErrorMessage name="selfieActionTimeoutMinutes" component="span" className="text-red-600 text-sm block mt-1" />
-                                        </div>
                                         <div>
                                             <label htmlFor="profileUpdateThreshold" className="block text-md font-medium mb-2">
                                                 {t("common_setting.profile_update_threshold")}

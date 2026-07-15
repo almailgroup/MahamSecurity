@@ -278,6 +278,10 @@ const ADMIN_API_URL = {
    getAttandanceSettingList: path(BASE_URL, "/setting/get-setting"),
    getAttandanceSettingV2: path(BASE_URL, "/setting/v2/get-setting"),
 
+   // Selfie Reminder Setting
+   getSelfieReminderSetting: path(BASE_URL, "/setting/selfie-reminder"),
+   updateSelfieReminderSetting: path(BASE_URL, "/setting/selfie-reminder"),
+
    // Shared support/complain role assignment (complain + support ticket)
    supportRoleCommonRolesList: path(BASE_URL, "/common/roles-list"),
    supportRoleCommonGuardDefaultSite: path(BASE_URL, "/common/guard-default-site"),
