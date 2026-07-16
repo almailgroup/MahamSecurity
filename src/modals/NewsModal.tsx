@@ -20,7 +20,7 @@ import { IncidentReportFormDocuments } from "@/components/common/incident-report
 import dynamic from "next/dynamic";
 import "react-quill/dist/quill.snow.css";
 import { cn } from "@/lib/utils";
-import { roleList, roleTemplateList } from "@/actions/roleAction";
+import { roleTemplateList } from "@/actions/roleAction";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { UserType } from "@/actions/clientCommon";
@@ -153,7 +153,7 @@ const NewsModal: FC<Props> = ({ open, close, editData, t }) => {
     const { data: rolesResponse } = useQuery(
         ["all-roles", isAdmin],
         async () => {
-            const response = isAdmin ? await roleTemplateList() : await roleList({ isAll: 1 });
+            const response = await roleTemplateList();
             if (response?.status === 2) return [];
             return response?.data || [];
         },

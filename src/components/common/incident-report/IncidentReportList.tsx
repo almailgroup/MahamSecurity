@@ -41,6 +41,8 @@ import {
     isSiteResponseClosed,
     isCompanyResponseClosed,
     matchesIncidentReportType,
+    canViewIncidentReportList,
+    canAddEditIncidentReportResponse,
 } from "./incidentReportStatus";
 import { resolveSiteCompanyId, resolveSiteCompanyName } from "./incidentReportAddress";
 import { resolveIncidentReportMutationErrorMessage } from "./incidentReportMutationErrors";
@@ -637,6 +639,16 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
         permissions,
     };
 
+    const canViewList = canViewIncidentReportList({
+        userType: adminData?.userType,
+        permissions,
+    });
+
+    const canAddEditResponse = canAddEditIncidentReportResponse({
+        userType: adminData?.userType,
+        permissions,
+    });
+
     const columns: ColumnDef<IncidentReportPayload>[] = [
         {
             accessorKey: "id",
@@ -777,26 +789,23 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
                                     <p>{t("general_module.view")}</p>
                                 </TooltipContent>
                             </Tooltip>
-                            {canManageResponse && showResponseActions && (
+                            {canManageResponse && showResponseActions && canAddEditResponse && (
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <Button
-                                            size="sm"
+                                            size="icon-sm"
                                             variant="lightPrimary"
                                             onClick={() => handleOpenResponse(row.original)}
                                         >
                                             <MessageSquareText className="w-4 h-4" />
-                                            <span className="ml-1 hidden sm:inline">
-                                                {hasResponse
-                                                    ? t("incident_report.edit_report")
-                                                    : t("incident_report.add_response")}
-                                            </span>
                                         </Button>
                                     </TooltipTrigger>
                                     <TooltipContent>
-                                        {hasResponse
-                                            ? t("incident_report.edit_report")
-                                            : t("incident_report.add_response")}
+                                        <p>
+                                            {hasResponse
+                                                ? t("incident_report.edit_report")
+                                                : t("incident_report.add_response")}
+                                        </p>
                                     </TooltipContent>
                                 </Tooltip>
                             )}
@@ -896,7 +905,7 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
                         ) : undefined
                     }
                     headerActions={
-                        isSiteUser && isSiteReportList ? (
+                        isSiteUser && isSiteReportList && canViewList ? (
                             <Button type="button" onClick={handleOpenReportModal}>
                                 <Plus className="mr-2 h-4 w-4" />
                                 {t("incident_report.add_report")}

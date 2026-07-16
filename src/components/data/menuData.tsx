@@ -83,7 +83,9 @@ export function useMenuList(pathname: string): Group[] {
   const adminCmsList =
     [UserType.ADMIN].includes(adminData.userType) ||
     ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_cms_page_view"));
-  const adminNewsList = [UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData.userType);
+  const adminNewsList =
+    [UserType.ADMIN].includes(adminData.userType) ||
+    ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_news_create_list"));
   // const adminSettingList = [UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_setting_view"));
 
   const cmpGuardTypeList =
@@ -96,7 +98,11 @@ export function useMenuList(pathname: string): Group[] {
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("employee_list_notes"));
   const adminNotesList =
-    [UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData.userType);
+    [UserType.ADMIN].includes(adminData.userType) ||
+    ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_employee_list_notes"));
+  const adminFeedbackList =
+    [UserType.ADMIN].includes(adminData.userType) ||
+    ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("feedback_list"));
   const cmpEmployeeAvailabilityList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("employee_availability_list"));
@@ -118,8 +124,14 @@ export function useMenuList(pathname: string): Group[] {
   const cmpCMSList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("company_cms_page_view"));
-  const cmpNewsList = [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType);
-  const cmpNewsManagementList = [UserType.COMPANY].includes(adminData.userType);
+  // News Assign is always visible for Company and all Supervisor roles
+  const cmpNewsList =
+    [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType);
+  // News Create List is only visible when news_create_list permission is granted
+  // Company owner always has Create News; Supervisor only if news_create_list is granted
+  const cmpNewsManagementList =
+    [UserType.COMPANY].includes(adminData.userType) ||
+    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("news_create_list"));
 
   const cmpLeaveList =
     [UserType.COMPANY].includes(adminData.userType) ||
@@ -162,7 +174,7 @@ export function useMenuList(pathname: string): Group[] {
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("view_request_profile_list"));
   const cmpEmployeeActivationRequestList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("employee_activation_request_list"));
+    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("account_delete_req_list"));
   const cmpIncidentReportList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("incident_report_list"));
@@ -358,7 +370,7 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
-    ...(adminNotesList
+    ...(adminFeedbackList
       ? [
         {
           groupLabel: "",
@@ -961,7 +973,7 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
-              href: cmpNewsManagementList ? "" : `${webUser}/news`,
+              href: cmpNewsManagementList ? "" : `${webUser}/news/assign`,
               label: t("news.news"),
               active: pathname.includes("/news"),
               icon: <Newspaper className="size-5" />,

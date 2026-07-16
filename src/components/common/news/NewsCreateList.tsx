@@ -75,9 +75,28 @@ const NewsCreateList = ({ t, lng }: { t: (key: string) => string; lng: string })
     const queryClient = useQueryClient();
     const userType = adminData?.userType;
 
-    const isAdmin = [UserType.ADMIN, UserType.SUB_ADMIN].includes(userType);
+    const isAdmin = [UserType.ADMIN].includes(userType);
+    const isSubAdmin = [UserType.SUB_ADMIN].includes(userType);
     const isCompany = userType === UserType.COMPANY;
-    const isManagementUser = isAdmin || isCompany;
+    const isSupervisor = userType === UserType.SUPERVISOR;
+
+    const isManagementUser =
+        isAdmin ||
+        (isSubAdmin && (
+            permissions.includes("admin_news_create_list") ||
+            permissions.includes("admin_add_news") ||
+            permissions.includes("admin_edit_news") ||
+            permissions.includes("admin_delete_news") ||
+            permissions.includes("admin_status_news")
+        )) ||
+        isCompany ||
+        (isSupervisor && (
+            permissions.includes("news_create_list") ||
+            permissions.includes("add_news") ||
+            permissions.includes("edit_news") ||
+            permissions.includes("delete_news") ||
+            permissions.includes("status_news")
+        ));
     const isViewOnly = !isManagementUser;
 
     const listType = isViewOnly ? "assigned" : "created";
@@ -182,30 +201,31 @@ const NewsCreateList = ({ t, lng }: { t: (key: string) => string; lng: string })
 
     const canAdd =
         isManagementUser &&
-        ([UserType.ADMIN].includes(userType) ||
-            ([UserType.SUB_ADMIN].includes(userType) && permissions.includes("admin_news_add")) ||
+        (isAdmin ||
+            (isSubAdmin && permissions.includes("admin_add_news")) ||
             isCompany ||
-            (userType === UserType.SUPERVISOR && permissions.includes("news_add")));
+            (isSupervisor && permissions.includes("add_news")));
 
     const canEdit =
         isManagementUser &&
-        ([UserType.ADMIN].includes(userType) ||
-            ([UserType.SUB_ADMIN].includes(userType) && permissions.includes("admin_news_update")) ||
+        (isAdmin ||
+            (isSubAdmin && permissions.includes("admin_edit_news")) ||
             isCompany ||
-            (userType === UserType.SUPERVISOR && permissions.includes("news_update")));
+            (isSupervisor && permissions.includes("edit_news")));
 
     const canDelete =
         isManagementUser &&
-        ([UserType.ADMIN].includes(userType) ||
-            ([UserType.SUB_ADMIN].includes(userType) && permissions.includes("admin_news_delete")) ||
+        (isAdmin ||
+            (isSubAdmin && permissions.includes("admin_delete_news")) ||
             isCompany ||
-            (userType === UserType.SUPERVISOR && permissions.includes("news_delete")));
+            (isSupervisor && permissions.includes("delete_news")));
 
     const canUpdateStatus =
         isManagementUser &&
-        ([UserType.ADMIN].includes(userType) ||
-            ([UserType.SUB_ADMIN].includes(userType) && permissions.includes("admin_news_update")) ||
-            isCompany);
+        (isAdmin ||
+            (isSubAdmin && permissions.includes("admin_status_news")) ||
+            isCompany ||
+            (isSupervisor && permissions.includes("status_news")));
 
     const typeMap: Record<number | string, string> = {
         [UserType.COMPANY]: t("news.target_company"),
