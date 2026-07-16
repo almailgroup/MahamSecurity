@@ -1443,6 +1443,14 @@ export const siteValidationSchema = (t: any) =>
                message: t("site.allowed_radius_invalid"),
             })
       ),
+      selfieReminderCount: z.preprocess(
+         (val) => (val === "" || val === null || val === undefined ? undefined : Number(val)),
+         z.number().int().min(0).max(20).optional()
+      ),
+      selfieActionTimeoutMinutes: z.preprocess(
+         (val) => (val === "" || val === null || val === undefined ? undefined : Number(val)),
+         z.number().int().min(1).max(120).optional()
+      ),
 
       // stateId: z
       //   .string()
@@ -1515,6 +1523,14 @@ export const siteEditValidationSchema = (t: any) =>
             }, {
                message: t("site.allowed_radius_invalid"),
             })
+      ),
+      selfieReminderCount: z.preprocess(
+         (val) => (val === "" || val === null || val === undefined ? undefined : Number(val)),
+         z.number().int().min(0).max(20).optional()
+      ),
+      selfieActionTimeoutMinutes: z.preprocess(
+         (val) => (val === "" || val === null || val === undefined ? undefined : Number(val)),
+         z.number().int().min(1).max(120).optional()
       ),
 
       // stateId: z
@@ -3055,6 +3071,26 @@ export const adminSettingValidationSchema = (t: any) =>
                .max(1440, { message: t("common_setting.task_reminder_interval_max") }),
          ])
          .optional(),
+      selfieReminderCount: z
+         .union([
+            z.literal(""),
+            z
+               .number({ invalid_type_error: t("common_setting.selfie_reminder_count_required") })
+               .int()
+               .min(0, { message: t("common_setting.selfie_reminder_count_min") })
+               .max(20, { message: t("common_setting.selfie_reminder_count_max") }),
+         ])
+         .optional(),
+      selfieActionTimeoutMinutes: z
+         .union([
+            z.literal(""),
+            z
+               .number({ invalid_type_error: t("common_setting.selfie_action_timeout_required") })
+               .int()
+               .min(1, { message: t("common_setting.selfie_action_timeout_min") })
+               .max(120, { message: t("common_setting.selfie_action_timeout_max") }),
+         ])
+         .optional(),
    }).refine(
       (data) => data.supportTicketReminderInterval < data.supportTicketEscalationInterval,
       {
@@ -3135,7 +3171,8 @@ export const createPenaltyValidationSchema = (t: any, companyTimezone?: string) 
          .min(5, { message: t("penalty.comments_min_length") }),
       sitePenaltyAmount: z
          .number({ invalid_type_error: t("penalty.amount_required") })
-         .min(1, { message: t("penalty.amount_positive") }),
+         .min(1, { message: t("penalty.amount_positive") })
+         .max(PENALTY_AMOUNT_MAX, { message: t("penalty.amount_max") }),
       date: z
          .string()
          .optional()

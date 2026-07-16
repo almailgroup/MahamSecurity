@@ -51,7 +51,7 @@ import {
 } from "@/helpers/manualEntryShiftHelper";
 import { buildManualEntryListHref } from "@/helpers/manualEntryActionUiHelper";
 import { useParams, usePathname } from "next/navigation";
-import SelfiePreviewModal from "./SelfiePreviewModal";
+import SelfiePreviewModal, { type SelfiePreviewDetail } from "./SelfiePreviewModal";
 
 export interface AttendanceData {
   _id: string;
@@ -202,6 +202,14 @@ export interface AttendanceData {
     startTime: string;
     endTime: string;
   };
+  selfieReminders?: Array<{
+    _id: string;
+    selfieImageUrl?: string;
+    selfieUploadedAt?: string;
+    sentAt?: string;
+    status?: number;
+    source?: number;
+  }>;
   type?: number; // 1 for check-in, 2 for check-out
 }
 
@@ -210,6 +218,12 @@ interface AttendanceListItemProps {
   t: (key: string) => string;
   lng: string;
 }
+
+type SelfiePreviewMeta = {
+  title?: string;
+  badge?: string;
+  details?: SelfiePreviewDetail[];
+};
 
 // Common Popover Content Component
 interface AttendancePopoverContentProps {
@@ -220,7 +234,7 @@ interface AttendancePopoverContentProps {
   adminData: any;
   permissions: string[];
   attendanceTimezone: string;
-  onViewSelfie: (imageUrl: string) => void;
+  onViewSelfie: (imageUrl: string, meta?: SelfiePreviewMeta) => void;
   onCancelPendingManualEntry: (attendanceData: AttendanceData, requestId: string) => void;
   onReviewPendingApprovals: (attendanceData: AttendanceData) => void;
 }
@@ -229,29 +243,86 @@ const BASE_IMAGE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL || "";
 
 const resolveImageUrl = (url?: string) => {
   if (!url) return "";
-  if (/^https?:\/\//i.test(url)) return url;
-  if (!BASE_IMAGE_URL) return url;
-  return `${BASE_IMAGE_URL.replace(/\/$/, "")}/${url.replace(/^\//, "")}`;
+  const trimmed = String(url).trim();
+  if (!trimmed) return "";
+  // Absolute / data / blob URLs — use as-is
+  if (/^(https?:\/\/|data:|blob:)/i.test(trimmed)) return trimmed;
+  if (!BASE_IMAGE_URL) return trimmed;
+  return `${BASE_IMAGE_URL.replace(/\/$/, "")}/${trimmed.replace(/^\//, "")}`;
 };
 
 const SelfieImageButton: React.FC<{
   imageUrl?: string;
   title: string;
-  onView: (imageUrl: string) => void;
-}> = ({ imageUrl, title, onView }) => {
+  badge?: string | number;
+  meta?: SelfiePreviewMeta;
+  onView: (imageUrl: string, meta?: SelfiePreviewMeta) => void;
+}> = ({ imageUrl, title, badge, meta, onView }) => {
   if (!imageUrl) return null;
   return (
-    <Button
-      type="button"
-      size="sm"
-      variant="lightWarning"
-      className="size-8 px-2"
-      title={title}
-      onClick={() => onView(resolveImageUrl(imageUrl))}
-    >
-      <ImageIcon size={16} />
-    </Button>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          type="button"
+          size="sm"
+          variant="lightWarning"
+          className="relative size-8 px-2"
+          aria-label={title}
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            onView(resolveImageUrl(imageUrl), meta ?? { title });
+          }}
+        >
+          <ImageIcon size={16} />
+          {badge != null && badge !== "" && (
+            <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-600 px-0.5 text-[10px] font-bold leading-none text-white">
+              {badge}
+            </span>
+          )}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent side="top" className="z-[100] max-w-[240px] text-center">
+        <p className="text-xs whitespace-pre-line">{title}</p>
+      </TooltipContent>
+    </Tooltip>
   );
+};
+
+const buildSelfieReminderMeta = (
+  reminder: {
+    selfieUploadedAt?: string;
+    sentAt?: string;
+    source?: number;
+  },
+  index: number,
+  timezone: string,
+  t: (key: string) => string
+): SelfiePreviewMeta & { tooltip: string } => {
+  const title = `${t("selfie_reminder.reminder_label")} #${index}`;
+  const badge =
+    reminder.source === 2
+      ? t("selfie_reminder.source_manual")
+      : reminder.source === 1
+        ? t("selfie_reminder.source_scheduled")
+        : undefined;
+  const details: SelfiePreviewDetail[] = [];
+  if (reminder.sentAt) {
+    details.push({
+      label: t("selfie_reminder.missed_selfie_sent_at"),
+      value: formatDateInTimezone(reminder.sentAt, timezone, "HH:mm"),
+    });
+  }
+  if (reminder.selfieUploadedAt) {
+    details.push({
+      label: t("selfie_reminder.uploaded_at"),
+      value: formatDateInTimezone(reminder.selfieUploadedAt, timezone, "HH:mm"),
+    });
+  }
+  const tooltip = [title, badge, ...details.map((d) => `${d.label}: ${d.value}`)]
+    .filter(Boolean)
+    .join("\n");
+  return { title, badge, details, tooltip };
 };
 
 type RecordApprovalBadgeKey =
@@ -1135,7 +1206,10 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
   const [openAttendanceModal, setOpenAttendanceModal] = useState(false);
   const [editAttendanceData, setEditAttendanceData] = useState<AttendanceData | null>(null);
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
-  const [selfieModalImage, setSelfieModalImage] = useState("");
+  const [selfiePreview, setSelfiePreview] = useState<{
+    imageUrl: string;
+    meta?: SelfiePreviewMeta;
+  } | null>(null);
   const [approvalPromptOpen, setApprovalPromptOpen] = useState(false);
   const [approvalPromptSource, setApprovalPromptSource] =
     useState<"after_save" | "pending_review">("pending_review");
@@ -1276,16 +1350,122 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
     }
   };
 
-  const handleViewSelfie = (imageUrl: string) => {
-    setSelfieModalImage(imageUrl);
+  const handleViewSelfie = (imageUrl: string, meta?: SelfiePreviewMeta) => {
+    setSelfiePreview({ imageUrl, meta });
+  };
+
+  const uploadedSelfieReminders = (attendanceData.selfieReminders || []).filter(
+    (r) => r.selfieImageUrl
+  );
+  const hasAttendanceSessions =
+    !!attendanceData.attendances && attendanceData.attendances.length > 0;
+
+  const renderAttendanceVisual = () => {
+    const hasReminderImages = uploadedSelfieReminders.length > 0;
+    if (!hasReminderImages && !hasAttendanceSessions) {
+      return <span className="text-gray-400">-</span>;
+    }
+
+    return (
+      <>
+        {hasReminderImages && (
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                type="button"
+                size="sm"
+                variant="lightWarning"
+                className="relative size-8 px-2"
+                title={`${t("selfie_reminder.all_reminders")} (${uploadedSelfieReminders.length})`}
+                aria-label={`${t("selfie_reminder.all_reminders")} (${uploadedSelfieReminders.length})`}
+              >
+                <ImageIcon size={16} />
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-600 px-0.5 text-[10px] font-bold leading-none text-white">
+                  {uploadedSelfieReminders.length}
+                </span>
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent
+              align="center"
+              className="w-64 p-0 dark:bg-card"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="border-b border-border px-3 py-2">
+                <p className="text-xs font-semibold text-foreground">
+                  {t("selfie_reminder.all_reminders")} ({uploadedSelfieReminders.length})
+                </p>
+              </div>
+              <ul className="max-h-56 overflow-y-auto py-1">
+                {uploadedSelfieReminders.map((reminder, index) => {
+                  const reminderMeta = buildSelfieReminderMeta(
+                    reminder,
+                    index + 1,
+                    adminData?.attendanceTimezone ?? "",
+                    t
+                  );
+                  return (
+                    <li key={reminder._id}>
+                      <button
+                        type="button"
+                        className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-muted/60 dark:hover:bg-white/5"
+                        onClick={() =>
+                          handleViewSelfie(
+                            resolveImageUrl(reminder.selfieImageUrl),
+                            reminderMeta
+                          )
+                        }
+                      >
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-amber-500/20 text-[11px] font-bold text-amber-600 dark:text-amber-400">
+                          {index + 1}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-xs font-medium text-foreground">
+                            {reminderMeta.title}
+                          </span>
+                          <span className="block truncate text-[11px] text-muted-foreground">
+                            {[reminderMeta.badge, ...(reminderMeta.details || []).map((d) => d.value)]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
+                        </span>
+                        <ImageIcon size={14} className="shrink-0 text-amber-500" />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </PopoverContent>
+          </Popover>
+        )}
+        {hasAttendanceSessions && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="p-1 h-8 w-8 rounded-full hover:bg-blue-50 dark:hover:bg-white/10"
+                title={t("guard_module.location")}
+                aria-label={t("guard_module.location")}
+                onClick={() => setIsMapModalOpen(true)}
+              >
+                <MapPin className="h-5 w-5 text-blue-500" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="top" className="z-[100]">
+              <p className="text-xs">{t("guard_module.location")}</p>
+            </TooltipContent>
+          </Tooltip>
+        )}
+      </>
+    );
   };
 
   return (
     <TooltipProvider delayDuration={200}>
       <>
       <div
-        className={`body ${ATTENDANCE_LIST_GRID_CLASS} overflow-hidden border-b border-border cursor-default text-sm font-medium relative bg-lightPrimary hover:bg-gray-50"
-          }`}
+        className={`body ${ATTENDANCE_LIST_GRID_CLASS} overflow-hidden border-b border-border cursor-default text-sm font-medium relative bg-lightPrimary hover:bg-gray-50 dark:hover:bg-white/5`}
       >
         {/* Date */}
         <div className="min-w-0 px-3.5 py-3 flex items-center justify-start overflow-hidden">
@@ -1322,16 +1502,9 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
           attendanceData.attendances && attendanceData.attendances.length > 0 ? (
             <>
               {/* Show map, effective, gross, and view button when attendances exist */}
-              {/* Attendance Visual */}
-              <div className="py-3 flex items-center justify-center">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="p-1 h-8 w-8 rounded-full hover:bg-blue-50"
-                  onClick={() => setIsMapModalOpen(true)}
-                >
-                  <MapPin className="h-5 w-5 text-blue-500" />
-                </Button>
+              {/* Attendance Visual: reminder selfies + location map */}
+              <div className="py-3 flex items-center justify-center gap-1 flex-wrap max-w-[160px] mx-auto">
+                {renderAttendanceVisual()}
               </div>
 
               {/* Effective Hours */}
@@ -1403,21 +1576,9 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
           )
         ) : (
           <>
-            {/* Original logic for other statuses */}
-            {/* Attendance Visual */}
-            <div className="py-3 flex items-center justify-center">
-              {attendanceData.attendances && attendanceData.attendances.length > 0 ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="p-1 h-8 w-8 rounded-full hover:bg-blue-50"
-                  onClick={() => setIsMapModalOpen(true)}
-                >
-                  <MapPin className="h-5 w-5 text-blue-500" />
-                </Button>
-              ) : (
-                <span className="text-gray-400">-</span>
-              )}
+            {/* Attendance Visual: reminder selfies + location map */}
+            <div className="py-3 flex items-center justify-center gap-1 flex-wrap max-w-[160px] mx-auto">
+              {renderAttendanceVisual()}
             </div>
 
             {/* Effective Hours */}
@@ -1482,12 +1643,18 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
         />
       )}
 
-      {selfieModalImage && (
+      {selfiePreview && (
         <SelfiePreviewModal
-          imageUrl={selfieModalImage}
-          imageAlt={attendanceData?.guard?.name || t("common.view")}
+          imageUrl={selfiePreview.imageUrl}
+          title={
+            selfiePreview.meta?.title ||
+            attendanceData?.guard?.name ||
+            t("common.view")
+          }
+          badge={selfiePreview.meta?.badge}
+          details={selfiePreview.meta?.details}
           closeLabel={t("common.close")}
-          onClose={() => setSelfieModalImage("")}
+          onClose={() => setSelfiePreview(null)}
         />
       )}
 

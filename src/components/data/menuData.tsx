@@ -19,7 +19,7 @@ import TaskIcon from "../icons/sidebar/TaskIcon";
 import SupportTicketIcon from "../icons/sidebar/SupportTicketIcon";
 import RolePermissionIcon from "../icons/sidebar/RolePermissionIcon";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { NotebookTabs, ListTodo, FileWarning, MessageSquare } from "lucide-react";
+import { NotebookTabs, ListTodo, FileWarning, MessageSquare, Camera, CircleDollarSign } from "lucide-react";
 
 type Submenu = {
   href: string;
@@ -166,6 +166,9 @@ export function useMenuList(pathname: string): Group[] {
   const cmpPenaltyList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("penalty_list"));
+  const cmpMissedSelfieList =
+    [UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
+    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("attendance_list"));
 
   return [
     {
@@ -580,7 +583,7 @@ export function useMenuList(pathname: string): Group[] {
               href: `${webUser}/penalties/list`,
               label: t("penalty.penalties") || "Penalties",
               active: pathname.includes("penalties"),
-              icon: <NotebookTabs className="size-5" />,
+              icon: <CircleDollarSign className="size-5" />,
               submenus: [],
             },
           ],
@@ -686,6 +689,24 @@ export function useMenuList(pathname: string): Group[] {
                   active: pathname.includes("manual-entry"),
                 },
               ],
+            },
+          ],
+        },
+      ]
+      : []),
+
+    ...(cmpMissedSelfieList &&
+    [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType)
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/selfie-reminders/missed`,
+              label: t("selfie_reminder.missed_selfie_actions"),
+              active: pathname.includes("selfie-reminders"),
+              icon: <Camera className="size-5" />,
+              submenus: [],
             },
           ],
         },
@@ -1105,10 +1126,22 @@ export function useMenuList(pathname: string): Group[] {
           groupLabel: "",
           menus: [
             {
+              href: `${webUser}/selfie-reminders/missed`,
+              label: t("selfie_reminder.missed_selfie_actions"),
+              active: pathname.includes("selfie-reminders"),
+              icon: <Camera className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+        {
+          groupLabel: "",
+          menus: [
+            {
               href: `${webUser}/penalties/list`,
               label: t("penalty.penalties") || "Penalties",
               active: pathname.includes("penalties"),
-              icon: <NotebookTabs className="size-5" />,
+              icon: <CircleDollarSign className="size-5" />,
               submenus: [],
             },
           ],
