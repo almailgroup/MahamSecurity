@@ -21,6 +21,7 @@ export interface scheduledTaskModelDoc {
     }[];
     images: string[];
     isApproved: number;
+    rescheduleNote?: string[];
     isDeleted: number;
 }
 
@@ -77,6 +78,7 @@ const scheduledTaskModelSchema = new Schema<scheduledTaskModelDoc>(
         },
         images: { type: [String], default: [] },
         isApproved: { type: Number, enum: TaskApprovedStatus, default: TaskApprovedStatus.PENDING },
+        rescheduleNote: { type: [String], default: [] },
         isDeleted: { type: Number, default: 0, comment: "0 -> No | 1 -> Yes" },
     },
     { timestamps: true }

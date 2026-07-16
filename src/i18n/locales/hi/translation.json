@@ -1418,7 +1418,10 @@
     "approval_rescheduled": "पुनर्निर्धारित",
     "rescheduled": "पुनर्निर्धारित",
     "reschedule_confirm_title": "कार्य पुनर्निर्धारित करें?",
-    "reschedule_confirm_text": "क्या आप वाकई इस कार्य को पुनर्निर्धारित करना चाहते हैं?"
+    "reschedule_confirm_text": "क्या आप वाकई इस कार्य को पुनर्निर्धारित करना चाहते हैं?",
+    "reschedule_reason_required": "पुनर्निर्धारित कारण आवश्यक है।",
+    "reschedule_reason_too_short": "पुनर्निर्धारित कारण कम से कम 10 वर्णों का होना चाहिए।",
+    "reschedule_reason_too_long": "पुनर्निर्धारित कारण 250 वर्णों से अधिक नहीं हो सकता।"
   },
   "permission": {
     "permissionName_required": "अनुमति नाम आवश्यक है!",

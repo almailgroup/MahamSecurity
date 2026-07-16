@@ -1418,7 +1418,10 @@
     "approval_rescheduled": "تمت إعادة الجدولة",
     "rescheduled": "تمت إعادة الجدولة",
     "reschedule_confirm_title": "إعادة جدولة المهمة؟",
-    "reschedule_confirm_text": "هل أنت متأكد أنك تريد إعادة جدولة هذه المهمة؟"
+    "reschedule_confirm_text": "هل أنت متأكد أنك تريد إعادة جدولة هذه المهمة؟",
+    "reschedule_reason_required": "مطلوب سبب إعادة الجدولة.",
+    "reschedule_reason_too_short": "يجب أن يتكون سبب إعادة الجدولة من 10 أحرف على الأقل.",
+    "reschedule_reason_too_long": "لا يمكن أن يتجاوز سبب إعادة الجدولة 250 حرفًا."
   },
   "permission": {
     "permissionName_required": "اسم الصلاحية مطلوب",

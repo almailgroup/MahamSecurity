@@ -1480,6 +1480,7 @@ export const getTaskDetails = async (req: Request, res: Response) => {
           endDate: 1,
           type: 1,
           notes: 1,
+          rescheduleNote: 1,
           status: 1,
           isApproved: 1,
           scheduleId: 1,
@@ -1603,6 +1604,7 @@ export const getScheduleTaskDetails = async (req: Request, res: Response) => {
           endDate: 1,
           type: 1,
           notes: 1,
+          rescheduleNote: 1,
           status: 1,
           isApproved: 1,
           scheduleId: 1,
@@ -1818,6 +1820,7 @@ export const getScheduledTask = async (req: Request, res: Response) => {
           endDate: 1,
           type: 1,
           notes: 1,
+          rescheduleNote: 1,
           status: 1,
           isApproved: 1,
           scheduleId: 1,
@@ -2046,10 +2049,15 @@ export const updateTask = async (req: Request, res: Response) => {
       const createdBy = task?.taskId?.createdBy?.toString();
       // Send notification ONLY to the creator of the task
       if (createdBy) {
+        const isRescheduled = task.notes && task.notes.some((n: any) => n.type === TaskStatus.RESCHEDULED);
+        const notificationTypeToSend = (isRescheduled && status === TaskStatus.COMPLETED)
+          ? NotificationType.RESCHEDULED_TASK_COMPLETED
+          : NotificationType.TASK_STATUS_UPDATE;
+
         await sendNotification({
           senderId: userId?.toString(),
           recipientId: createdBy,
-          notificationType: NotificationType.TASK_STATUS_UPDATE,
+          notificationType: notificationTypeToSend,
           taskMongoId: task?._id?.toString(),
           taskStatus: status,
         });
@@ -2215,14 +2223,22 @@ export const approveScheduledTask = async (req: Request, res: Response) => {
     }
 
     if (scheduledTask.status === TaskStatus.COMPLETED) {
-      scheduledTask.isApproved = isApproved;
+      if (isApproved === TaskApprovedStatus.RESCHEDULED) {
+        scheduledTask.status = TaskStatus.RESCHEDULED;
+        scheduledTask.isApproved = TaskApprovedStatus.PENDING;
+        if (req.body.rescheduleNote) {
+          scheduledTask.rescheduleNote.push(req.body.rescheduleNote);
+        }
+      } else {
+        scheduledTask.isApproved = isApproved;
+      }
     } else {
       return prepareErrorResponse(req, res, "task.not_completed_cannot_approve", StatusCodes.BAD_REQUEST);
     }
 
     await scheduledTask.save();
 
-    const notificationType = isApproved === TaskApprovedStatus.APPROVED ? NotificationType.TASK_APPROVED : NotificationType.TASK_REJECTED;
+    const notificationType = isApproved === TaskApprovedStatus.APPROVED ? NotificationType.TASK_APPROVED : NotificationType.TASK_RESCHEDULED;
     const recipientId = scheduledTask.userType === UserType.SITES ? scheduledTask.siteId : scheduledTask.guardId;
 
     if (recipientId) {
@@ -2282,8 +2298,8 @@ export const updateTaskActiveStatus = async (req: Request, res: Response) => {
     return prepareErrorResponse(
       req,
       res,
-        error?.message || "error.internal_server_error", error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-      );
+      error?.message || "error.internal_server_error", error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
   }
 };
 
@@ -2526,7 +2542,7 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
                 cancelled: { $sum: { $cond: [{ $eq: ["$status", TaskStatus.CANCELED] }, 1, 0] } },
                 approved: { $sum: { $cond: [{ $and: [{ $eq: ["$status", TaskStatus.COMPLETED] }, { $eq: ["$isApproved", TaskApprovedStatus.APPROVED] }] }, 1, 0] } },
                 pendingApproval: { $sum: { $cond: [{ $and: [{ $eq: ["$status", TaskStatus.COMPLETED] }, { $eq: ["$isApproved", TaskApprovedStatus.PENDING] }] }, 1, 0] } },
-                rejected: { $sum: { $cond: [{ $and: [{ $eq: ["$status", TaskStatus.COMPLETED] }, { $eq: ["$isApproved", TaskApprovedStatus.REJECTED] }] }, 1, 0] } }
+                rescheduled: { $sum: { $cond: [{ $and: [{ $eq: ["$status", TaskStatus.COMPLETED] }, { $eq: ["$isApproved", TaskApprovedStatus.RESCHEDULED] }] }, 1, 0] } }
               }
             }
           ],
@@ -2833,12 +2849,13 @@ export const exportScheduledTaskDetail = async (req: Request, res: Response) => 
       [TaskStatus.IN_PROGRESS]: "In Progress",
       [TaskStatus.COMPLETED]: "Completed",
       [TaskStatus.CANCELED]: "Cancelled",
+      [TaskStatus.RESCHEDULED]: "Rescheduled",
     };
 
     const APPROVAL_STATUS_LABELS: Record<number, string> = {
       [TaskApprovedStatus.PENDING]: "Pending",
       [TaskApprovedStatus.APPROVED]: "Approved",
-      [TaskApprovedStatus.REJECTED]: "Rejected",
+      [TaskApprovedStatus.RESCHEDULED]: "Rescheduled",
     };
 
     if (exportTypeNum === ExportFormat.EXCEL) {
@@ -2868,7 +2885,7 @@ export const exportScheduledTaskDetail = async (req: Request, res: Response) => 
       const headers = [
         "Title", "Description", "Assignee Type", "Guard Name",
         "Start Date", "End Date", "Status", "Completed At",
-        "Guard Notes", "Photos Count", "Approval Status"
+        "Guard Notes", "Rescheduled Reason", "Approval Status"
       ];
 
       const headerRow = sheet.addRow(headers);
@@ -2890,8 +2907,8 @@ export const exportScheduledTaskDetail = async (req: Request, res: Response) => 
       sheet.getColumn(6).width = 12; // End Date
       sheet.getColumn(7).width = 10; // Status
       sheet.getColumn(8).width = 15; // Completed At
-      sheet.getColumn(9).width = 35; // Guard Notes
-      sheet.getColumn(10).width = 10; // Photos Count
+      sheet.getColumn(9).width = 40; // Guard Notes
+      sheet.getColumn(10).width = 35; // Rescheduled Reason
       sheet.getColumn(11).width = 12; // Approval Status
 
       sheet.columns.forEach((column: any) => {
@@ -2906,10 +2923,20 @@ export const exportScheduledTaskDetail = async (req: Request, res: Response) => 
         const statusLabel = STATUS_LABELS[d.status] || "Unknown";
         const approvalLabel = APPROVAL_STATUS_LABELS[d.isApproved ?? TaskApprovedStatus.PENDING] || "Pending";
         const completedAtLabel = d.status === TaskStatus.COMPLETED && d.updatedAt ? moment(d.updatedAt).tz(companyAttendanceTz).format("YYYY-MM-DD HH:mm") : "-";
-        const guardNotesLabel = d.notes && d.notes.length > 0 ? d.notes.map((n: any) => {
-          const noteType = n.type === TaskStatus.IN_PROGRESS ? " (In Progress Notes)" : n.type === TaskStatus.COMPLETED ? " (Completed Notes)" : "";
+
+        let guardNotesLabel = d.notes && d.notes.length > 0 ? d.notes.map((n: any) => {
+          const noteType = n.type === TaskStatus.IN_PROGRESS ? " (In Progress)" : n.type === TaskStatus.COMPLETED ? " (Completed)" : n.type === TaskStatus.RESCHEDULED ? " (Rescheduled)" : "";
           return `- ${n.text}${noteType}`;
         }).join("\n") : "-";
+
+        let rescheduledReasonLabel = "-";
+        if (d.rescheduleNote) {
+          const notesArr = Array.isArray(d.rescheduleNote) ? d.rescheduleNote : [d.rescheduleNote];
+          if (notesArr.length > 0 && notesArr[0]) {
+            rescheduledReasonLabel = notesArr.map((r: string) => `- ${r}`).join("\n");
+          }
+        }
+
         const photosCount = d.images ? d.images.length : 0;
 
         sheet.addRow([
@@ -2922,7 +2949,7 @@ export const exportScheduledTaskDetail = async (req: Request, res: Response) => 
           statusLabel,
           completedAtLabel,
           guardNotesLabel,
-          photosCount,
+          rescheduledReasonLabel,
           approvalLabel
         ]);
       }
@@ -2938,8 +2965,20 @@ export const exportScheduledTaskDetail = async (req: Request, res: Response) => 
         const statusLabel = STATUS_LABELS[d.status] || "Unknown";
         const approvalLabel = APPROVAL_STATUS_LABELS[d.isApproved ?? 0] || "Pending";
         const completedAtLabel = d.status === 3 && d.updatedAt ? moment(d.updatedAt).tz(companyAttendanceTz).format("YYYY-MM-DD HH:mm") : "-";
-        const guardNotesLabel = d.notes && d.notes.length > 0 ? d.notes.map((n: any) => `- ${n.text}`).join("<br/>") : "-";
-        const photosCount = d.images ? d.images.length : 0;
+
+        let guardNotesLabel = d.notes && d.notes.length > 0 ? d.notes.map((n: any) => {
+          const noteType = n.type === 2 ? " (In Progress)" : n.type === 3 ? " (Completed)" : n.type === 5 ? " (Rescheduled)" : "";
+          return `- ${n.text}${noteType}`;
+        }).join("<br/>") : "-";
+
+        let rescheduledReasonLabel = "-";
+        if (d.rescheduleNote) {
+          const notesArr = Array.isArray(d.rescheduleNote) ? d.rescheduleNote : [d.rescheduleNote];
+          if (notesArr.length > 0 && notesArr[0]) {
+            rescheduledReasonLabel = notesArr.map((r: string) => `- ${r}`).join("<br/>");
+          }
+        }
+
         return {
           ...d,
           title: d.task?.title || "-",
@@ -2949,10 +2988,12 @@ export const exportScheduledTaskDetail = async (req: Request, res: Response) => 
           startDate: moment(d.startDate).tz(companyAttendanceTz).format("YYYY-MM-DD"),
           endDate: moment(d.endDate).tz(companyAttendanceTz).format("YYYY-MM-DD"),
           status: statusLabel,
+          statusCode: d.status,
           completedAt: completedAtLabel,
           approvalStatus: approvalLabel,
-          photosCount,
-          guardNotes: guardNotesLabel
+          approvalStatusCode: d.isApproved ?? 0,
+          guardNotes: guardNotesLabel,
+          rescheduledReason: rescheduledReasonLabel
         };
       });
 

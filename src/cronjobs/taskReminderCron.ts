@@ -34,10 +34,13 @@ const checkShiftReminderEligibility = async (task: any, now: Date): Promise<bool
     // Get company timezone
     const timezone = await getCompanyAttendanceTimezone(String(schedule.companyId)) || "UTC";
 
-    // task.startDate represents the start of the execution day (e.g. 00:00:00 local time)
-    const taskDayStart = moment.tz(task.startDate, timezone);
+    // Rescheduled tasks can belong to a past execution day. Their reminder must be
+    // checked against today's shift; other task statuses retain their original-day check.
+    const taskDayStart = task.status === TaskStatus.RESCHEDULED
+      ? moment.tz(now, timezone).startOf("day")
+      : moment.tz(task.startDate, timezone);
 
-    // Construct the shift start datetime on the task's scheduled day in the company timezone
+    // Construct the shift start datetime on the applicable execution day in the company timezone
     const shiftStart = getShiftStartTimeForDay(shift.startTime, taskDayStart, timezone);
     if (!shiftStart) {
       return true; // If invalid, default to allowing reminder
@@ -78,8 +81,8 @@ const processTaskReminders = async () => {
       companySettingsCache.set(String(setting.companyId), setting);
     });
 
-    // Fetch all active tasks (Daily, Weekly, One-Time)
-    const activeTasks = await ScheduledTask.find({
+    // Pending and in-progress tasks only receive reminders within their scheduled window.
+    const scheduledTasks = await ScheduledTask.find({
       type: { $in: [TaskType.DAILY, TaskType.WEEKLY, TaskType.ONE_TIME] },
       status: { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] },
       isDeleted: 0,
@@ -95,7 +98,21 @@ const processTaskReminders = async () => {
       .populate({ path: "guardId", select: "companyId" })
       .populate({ path: "siteId", select: "companyId" });
 
-    console.log(`[TaskReminder] Found ${activeTasks.length} active tasks requiring reminder check.`);
+    // A task can be rescheduled after its original end date. Do not apply the
+    // original scheduling window in that case; reminders continue until its
+    // status changes to completed, cancelled, or deleted.
+    const rescheduledTasks = await ScheduledTask.find({
+      type: { $in: [TaskType.DAILY, TaskType.WEEKLY, TaskType.ONE_TIME] },
+      status: TaskStatus.RESCHEDULED,
+      isDeleted: 0,
+    })
+      .populate({ path: "guardId", select: "companyId" })
+      .populate({ path: "siteId", select: "companyId" });
+
+    const activeTasks = [...scheduledTasks, ...rescheduledTasks];
+    console.log(
+      `[TaskReminder] Found ${scheduledTasks.length} scheduled and ${rescheduledTasks.length} rescheduled tasks requiring reminder check.`
+    );
 
     for (const task of activeTasks) {
       const isSite = task.userType === UserType.SITES;

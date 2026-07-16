@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html>
+
 <head>
   <meta charset="utf-8">
   <title>Scheduled Task Detail Report</title>
@@ -8,6 +9,7 @@
       size: A4 landscape;
       margin: 10mm 10mm 10mm 10mm;
     }
+
     body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
       color: #1f2937;
@@ -16,44 +18,54 @@
       font-size: 10.5px;
       line-height: 1.4;
     }
+
     .header-meta-container {
       padding-bottom: 8px;
       border-bottom: 2px solid #e5e7eb !important;
       text-align: left;
     }
+
     .company-name {
       font-size: 16px;
       font-weight: 700;
       color: #111827;
       margin-bottom: 2px;
     }
+
     .report-title {
       font-size: 12px;
       color: #111827;
       font-weight: 700;
     }
+
     .meta-info {
       font-size: 9.5px;
       color: #9ca3af;
       margin-top: 2px;
     }
+
     table {
       width: 100%;
       border-collapse: collapse;
       table-layout: fixed;
       page-break-inside: auto;
     }
+
     thead {
       display: table-header-group;
     }
+
     tbody {
       display: table-row-group;
     }
+
     tr {
       page-break-inside: avoid;
       page-break-after: auto;
     }
-    th, td {
+
+    th,
+    td {
       border: 1px solid #e5e7eb;
       padding: 5px 4px;
       text-align: left;
@@ -62,6 +74,7 @@
       word-break: break-all;
       font-size: 10px;
     }
+
     th {
       background-color: #f3f4f6;
       font-weight: 700;
@@ -69,9 +82,11 @@
       font-size: 8.5px;
       padding: 4px 2px;
     }
+
     tr:nth-child(even) td {
       background-color: #fdfdfd;
     }
+
     .badge {
       display: inline-block;
       padding: 1px 3px;
@@ -80,28 +95,53 @@
       font-weight: 600;
       text-transform: capitalize;
     }
-    .badge-success { background-color: #def7ec; color: #03543f; }
-    .badge-danger { background-color: #fde8e8; color: #9b1c1c; }
-    .badge-warning { background-color: #fef08a; color: #713f12; }
-    .badge-info { background-color: #e1effe; color: #1e429f; }
-    
+
+    .badge-success {
+      background-color: #def7ec;
+      color: #03543f;
+    }
+
+    .badge-danger {
+      background-color: #fde8e8;
+      color: #9b1c1c;
+    }
+
+    .badge-warning {
+      background-color: #fef08a;
+      color: #713f12;
+    }
+
+    .badge-info {
+      background-color: #e1effe;
+      color: #1e429f;
+    }
+
+    .badge-secondary {
+      background-color: #f3f4f6;
+      color: #374151;
+    }
+
     .center-hdr {
       text-align: center;
     }
+
     .number-col {
       text-align: center;
       font-weight: 500;
       white-space: nowrap;
     }
+
     .nowrap-col {
       white-space: nowrap;
     }
+
     .no-border {
       border: none !important;
       background: transparent !important;
     }
   </style>
 </head>
+
 <body>
   <table>
     <thead>
@@ -110,9 +150,13 @@
         <td colspan="11" class="no-border header-meta-container">
           <div style="display: flex; justify-content: space-between; align-items: flex-end;">
             <div>
-              <div class="company-name"><%= companyName %></div>
-              <div class="report-title">Scheduled Task Detail Report <%= dateFilter %></div>
-              <div class="meta-info">Report Generated on: <%= generatedAt %></div>
+              <div class="company-name">
+                <%= companyName %>
+              </div>
+              <div class="report-title">Scheduled Task Detail Report <%= dateFilter %>
+              </div>
+              <div class="meta-info">Report Generated on: <%= generatedAt %>
+              </div>
             </div>
             <div style="text-align: right; font-weight: 700; font-size: 11px; color: #111827; margin-bottom: 2px;">
               Total Records: <%= details.length %>
@@ -126,61 +170,71 @@
       </tr>
       <!-- Main Table Column Headers -->
       <tr>
-        <th style="width: 15%;">Title</th>
-        <th style="width: 20%;">Description</th>
-        <th class="nowrap-col" style="width: 7%;">Assignee Type</th>
-        <th style="width: 10%;">Guard Name</th>
+        <th style="width: 10%;">Title</th>
+        <th style="width: 14%;">Description</th>
+        <th class="nowrap-col" style="width: 6%;">Assignee Type</th>
+        <th style="width: 8%;">Guard Name</th>
         <th class="nowrap-col" style="width: 7%;">Start Date</th>
         <th class="nowrap-col" style="width: 7%;">End Date</th>
-        <th class="nowrap-col" style="width: 6%;">Status</th>
+        <th class="nowrap-col" style="width: 5%;">Status</th>
         <th style="width: 8%;">Completed At</th>
-        <th style="width: 12%;">Guard Notes</th>
-        <th class="center-hdr" style="width: 3%;">Photos</th>
-        <th class="nowrap-col" style="width: 5%;">Approval Status</th>
+        <th style="width: 18%;">Guard Notes</th>
+        <th style="width: 14%;">Rescheduled Reason</th>
+        <th class="nowrap-col" style="width: 3%;">Approval Status</th>
       </tr>
     </thead>
     <tbody>
-      <% if (details && details.length > 0) { %>
+      <% if (details && details.length> 0) { %>
         <% details.forEach(function(d) { %>
           <tr>
-            <td><strong><%= d.title %></strong></td>
-            <td><%= d.description ? (d.description.replace(new RegExp('<[^>]+>', 'g'), '').length > 200 ? d.description.replace(new RegExp('<[^>]+>', 'g'), '').substring(0, 200) + '...' : d.description.replace(new RegExp('<[^>]+>', 'g'), '')) : '-' %></td>
-            <td class="nowrap-col"><%= d.assigneeType %></td>
-            <td><%= d.guardName %></td>
-            <td class="nowrap-col"><%= d.startDate %></td>
-            <td class="nowrap-col"><%= d.endDate %></td>
-            <td class="nowrap-col">
-              <% 
-                var statusClass = 'badge-warning';
-                if (d.status === 'Completed') statusClass = 'badge-success';
-                else if (d.status === 'Cancelled' || d.status === 'Overdue') statusClass = 'badge-danger';
-                else if (d.status === 'In Progress') statusClass = 'badge-info';
-              %>
-              <span class="badge <%= statusClass %>">
-                <%= d.status %>
-              </span>
+            <td><strong>
+                <%= d.title %>
+              </strong></td>
+            <td>
+              <%= d.description ? (d.description.replace(new RegExp('<[^>]+>', 'g'), '').length > 200 ?
+                d.description.replace(new RegExp('<[^>]+>', 'g'), '').substring(0, 200) + '...' :
+                  d.description.replace(new RegExp('<[^>]+>', 'g'), '')) : '-' %>
             </td>
-            <td><%- d.completedAt.replace(' ', '<br/>') %></td>
-            <td><%- d.guardNotes %></td>
-            <td class="number-col"><%= d.photosCount %></td>
             <td class="nowrap-col">
-              <% 
-                var approvalClass = 'badge-warning';
-                if (d.approvalStatus === 'Approved') approvalClass = 'badge-success';
-                else if (d.approvalStatus === 'Rejected') approvalClass = 'badge-danger';
-              %>
-              <span class="badge <%= approvalClass %>">
-                <%= d.approvalStatus %>
-              </span>
+              <%= d.assigneeType %>
+            </td>
+            <td>
+              <%= d.guardName %>
+            </td>
+            <td class="nowrap-col">
+              <%= d.startDate %>
+            </td>
+            <td class="nowrap-col">
+              <%= d.endDate %>
+            </td>
+            <td class="nowrap-col">
+              <% var statusClass='badge-warning' ; if (d.statusCode===3) statusClass='badge-success' ; else if
+                (d.statusCode===4) statusClass='badge-danger' ; else if (d.statusCode===2) statusClass='badge-info' ;
+                else if (d.statusCode===5) statusClass='badge-secondary' ; %>
+                <span class="badge <%= statusClass %>">
+                  <%= d.status %>
+                </span>
+            </td>
+            <td><%- d.completedAt.replace(' ', ' <br />') %></td>
+            <td><%- d.guardNotes %></td>
+            <td><%- d.rescheduledReason %></td>
+            <td class="nowrap-col">
+              <% var approvalClass='badge-warning'; 
+                 if (d.approvalStatusCode === 1) approvalClass='badge-success'; 
+                 else if (d.approvalStatusCode === 2) approvalClass='badge-secondary'; %>
+                <span class="badge <%= approvalClass %>">
+                  <%= d.approvalStatus %>
+                </span>
             </td>
           </tr>
-        <% }); %>
-      <% } else { %>
-        <tr>
-          <td colspan="11" style="text-align: center;">No execution logs found for this period.</td>
-        </tr>
-      <% } %>
+          <% }); %>
+            <% } else { %>
+              <tr>
+                <td colspan="11" style="text-align: center;">No execution logs found for this period.</td>
+              </tr>
+              <% } %>
     </tbody>
   </table>
 </body>
+
 </html>

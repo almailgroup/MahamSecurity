@@ -184,6 +184,7 @@ export const updateTaskStatusValidator = (req: Request) =>
                             TaskStatus.IN_PROGRESS,
                             TaskStatus.COMPLETED,
                             TaskStatus.CANCELED,
+                            TaskStatus.RESCHEDULED,
                         ].includes(val),
                     { message: req.t("task.status_invalid") }
                 )
@@ -211,7 +212,31 @@ export const updateTaskStatusValidator = (req: Request) =>
                 message: req.t("task.status_required"),
                 path: ["status"],
             }
-        );
+        )
+        .superRefine((data, ctx) => {
+            if (data.status === TaskStatus.RESCHEDULED) {
+                const note = data.note?.trim();
+                if (!note) {
+                    ctx.addIssue({
+                        code: z.ZodIssueCode.custom,
+                        message: req.t("task.reschedule_reason_required"),
+                        path: ["note"],
+                    });
+                } else if (note.length < 10) {
+                    ctx.addIssue({
+                        code: z.ZodIssueCode.custom,
+                        message: req.t("task.reschedule_reason_too_short"),
+                        path: ["note"],
+                    });
+                } else if (note.length > 250) {
+                    ctx.addIssue({
+                        code: z.ZodIssueCode.custom,
+                        message: req.t("task.reschedule_reason_too_long"),
+                        path: ["note"],
+                    });
+                }
+            }
+        });
 // .refine(
 //     (data) => {
 //         if (data.type === 2) {
@@ -235,6 +260,7 @@ export const approveScheduledTaskValidator = (req: Request) =>
                 required_error: req.t("task.status_required"),
                 invalid_type_error: req.t("task.status_invalid"),
             }),
+        rescheduleNote: z.string().optional(),
     });
 
 export const updateTaskActiveStatusValidator = (req: Request) =>

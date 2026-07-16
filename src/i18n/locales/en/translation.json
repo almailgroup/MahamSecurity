@@ -1418,7 +1418,10 @@
     "approval_rescheduled": "Rescheduled",
     "rescheduled": "Rescheduled",
     "reschedule_confirm_title": "Reschedule Task?",
-    "reschedule_confirm_text": "Are you sure you want to reschedule this task?"
+    "reschedule_confirm_text": "Are you sure you want to reschedule this task?",
+    "reschedule_reason_required": "Rescheduled reason is required.",
+    "reschedule_reason_too_short": "Rescheduled reason must be at least 10 characters long.",
+    "reschedule_reason_too_long": "Rescheduled reason cannot exceed 250 characters."
   },
   "permission": {
     "permissionName_required": "Permission name is required!",
