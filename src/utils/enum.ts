@@ -140,7 +140,8 @@ export enum NotificationType {
   PENALTY_APPROVED = 43,
   PENALTY_REJECTED = 44,
   TASK_APPROVED = 45,
-  TASK_REJECTED = 46,
+  TASK_RESCHEDULED = 46,
+  RESCHEDULED_TASK_COMPLETED = 47,
 }
 
 export enum AttendanceApprovalType {
@@ -200,6 +201,7 @@ export enum TaskStatus {
   IN_PROGRESS = 2,
   COMPLETED = 3,
   CANCELED = 4,
+  RESCHEDULED = 5,
 }
 
 export enum TaskActiveStatus {
@@ -294,7 +296,7 @@ export enum TaskPriority {
 export enum TaskApprovedStatus {
   PENDING = 0,
   APPROVED = 1,
-  REJECTED = 2,
+  RESCHEDULED = 2,
 }
 
 export enum IncidentActionStatus {
