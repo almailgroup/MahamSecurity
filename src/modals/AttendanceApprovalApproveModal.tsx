@@ -108,6 +108,7 @@ const AttendanceApprovalApproveModal: FC<Props> = ({
     const dialogText = t("attendance.approval_confirm_text");
 
     return (
+        <>
         <Dialog
             open={open}
             onOpenChange={(value) => {
@@ -197,15 +198,6 @@ const AttendanceApprovalApproveModal: FC<Props> = ({
                         <p className="text-sm text-muted-foreground break-words">{dialogText}</p>
                     </div>
 
-                    {selfieModalImage && (
-                        <SelfiePreviewModal
-                            imageUrl={selfieModalImage}
-                            imageAlt={editData?.guard?.name || "Selfie"}
-                            closeLabel={t("common.close")}
-                            onClose={() => setSelfieModalImage("")}
-                        />
-                    )}
-
                     <div className="shrink-0 border-t border-border px-4 py-4 sm:px-6">
                         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                             <Button
@@ -235,6 +227,16 @@ const AttendanceApprovalApproveModal: FC<Props> = ({
                 </div>
             </DialogContent>
         </Dialog>
+
+        {selfieModalImage && (
+            <SelfiePreviewModal
+                imageUrl={selfieModalImage}
+                imageAlt={editData?.guard?.name || "Selfie"}
+                closeLabel={t("common.close")}
+                onClose={() => setSelfieModalImage("")}
+            />
+        )}
+        </>
     );
 };
 

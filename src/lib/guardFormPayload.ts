@@ -112,7 +112,6 @@ export type GuardExtendedFormValues = {
     presentAddressZipCode?: string;
     qualification?: string;
     experience?: number | string;
-    selfieReminderInterval?: number | string;
 };
 
 export const buildGuardPresentAddressPayload = (
@@ -135,29 +134,7 @@ export const buildGuardPresentAddressPayload = (
         values.presentAddressZipCode
     ) ?? null;
 
-export const resolveSelfieReminderInterval = (
-    value: number | string | undefined | null,
-    defaultInterval: number
-): number => {
-    if (value === "" || value === undefined || value === null) {
-        return defaultInterval;
-    }
-    const parsed = Number(value);
-    if (!Number.isFinite(parsed)) {
-        return defaultInterval;
-    }
-    if (parsed < 30) {
-        return 30;
-    }
-    if (parsed > 720) {
-        return 720;
-    }
-    return parsed;
-};
-
-export type AttendanceSettingRecord = {
-    selfieReminderInterval?: number;
-};
+export type AttendanceSettingRecord = {};
 
 export const resolveAttendanceSettingRecord = (data: unknown): AttendanceSettingRecord | null => {
     if (Array.isArray(data)) {
@@ -176,16 +153,8 @@ export const GUARD_ATTENDANCE_SETTING_QUERY_OPTIONS = {
     cacheTime: 0,
 };
 
-export const resolveDefaultSelfieReminderInterval = (
-    attendanceSetting: AttendanceSettingRecord | null | undefined
-): number => {
-    const parsed = Number(attendanceSetting?.selfieReminderInterval);
-    return Number.isFinite(parsed) && parsed >= 30 ? parsed : 30;
-};
-
 export const buildGuardExtendedApiFields = (
     values: GuardExtendedFormValues,
-    defaultSelfieReminderInterval = 30,
     options?: { includePassport?: boolean }
 ) => {
     const includePassport = options?.includePassport ?? true;
@@ -213,10 +182,6 @@ export const buildGuardExtendedApiFields = (
             values.experience === "" || values.experience === undefined || values.experience === null
                 ? undefined
                 : Number(values.experience),
-        selfieReminderInterval: resolveSelfieReminderInterval(
-            values.selfieReminderInterval,
-            defaultSelfieReminderInterval
-        ),
     };
 };
 
@@ -231,5 +196,4 @@ export const emptyGuardExtendedFormValues = {
     presentAddressFull: "",
     qualification: "",
     experience: "" as number | string,
-    selfieReminderInterval: "" as number | string,
 };

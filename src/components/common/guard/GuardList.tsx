@@ -1,10 +1,11 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/search-input";
-import { Edit, Plus, EyeIcon, Trash2, ArrowLeft, KeyRound, Loader } from "lucide-react";
+import { Edit, Plus, EyeIcon, Trash2, ArrowLeft, KeyRound, Loader, Camera } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
-import { useQuery, useQueryClient } from "react-query";
+import { useMutation, useQuery, useQueryClient } from "react-query";
 import { getGuardList, getGuardTypeList, deleteGuardApi, updateGuardStatusApi } from "@/actions/authAction";
+import { sendSelfieReminderApi } from "@/actions/selfieReminderAction";
 import { getLeavePoliciesApi } from "@/actions/companyLeavePolicyAction";
 import { sitesList } from "@/actions/siteAction";
 import Loading from "../loader";
@@ -30,6 +31,7 @@ import permissionProvider from "@/context/PermissionProvider";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { toast } from "react-toastify";
 
 type Guard = {
     _id: string;
@@ -46,7 +48,13 @@ type Guard = {
     };
 };
 
-const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
+const GuardList = ({
+    t,
+    lng,
+}: {
+    t: (key: string, options?: Record<string, unknown>) => string;
+    lng: string;
+}) => {
     const { navigateTo } = useAppNavigation();
     const queryClient = useQueryClient();
     const [searchText, setSearchText] = useState("");
@@ -234,6 +242,40 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
         setViewData(data);
         // Pass both guardId and companyId
         router.push(`view?id=${data._id}&companyId=${companyId}`);
+    };
+
+    const { mutateAsync: sendSelfieReminder } = useMutation(
+        async (guardId: string) => sendSelfieReminderApi(guardId),
+        {
+            onSuccess: (response) => {
+                if (response?.status == 2) {
+                    handleApiError(response);
+                } else {
+                    toast.success(response?.message || t("guard_module.send_selfie_reminder"));
+                }
+            },
+        }
+    );
+
+    const handleSendSelfieReminder = async (data: Guard) => {
+        const guardUserId = (data as any).user || data._id;
+        if (!guardUserId) return;
+
+        const confirmed = await Swal.fire({
+            title: t("guard_module.send_selfie_reminder_confirm_title"),
+            text: t("guard_module.send_selfie_reminder_confirm_text", {
+                name: data.name || "",
+            }),
+            icon: "question",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: t("common.yes"),
+            cancelButtonText: t("common.cancel"),
+        });
+
+        if (!confirmed.isConfirmed) return;
+        await sendSelfieReminder(String(guardUserId));
     };
 
     // Handle image modal close
@@ -535,6 +577,26 @@ const GuardList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                             </TooltipTrigger>
                                             <TooltipContent>
                                                 <p>{t("guard_module.view")}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    )}
+
+                                {([UserType.COMPANY].includes(userType) ||
+                                    ([UserType.SUPERVISOR].includes(userType) &&
+                                        (permissions.includes("guard_view") ||
+                                            permissions.includes("attendance_list")))) && (
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightWarning"
+                                                    onClick={() => handleSendSelfieReminder(row.original)}
+                                                >
+                                                    <Camera size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("guard_module.send_selfie_reminder")}</p>
                                             </TooltipContent>
                                         </Tooltip>
                                     )}

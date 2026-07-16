@@ -172,6 +172,10 @@ const ADMIN_API_URL = {
    manualEntryReject: path(BASE_URL, "/attendance/manual/reject"),
    manualEntryCancel: path(BASE_URL, "/attendance/manual/cancel"),
 
+   // selfie reminders
+   sendSelfieReminder: path(BASE_URL, "/selfie-reminders/send"),
+   missedSelfieReminders: path(BASE_URL, "/selfie-reminders/missed"),
+
    // PayRoll Module
    payrollList: path(BASE_URL, "/payroll/payroll-setting/list"),
    addPayroll: path(BASE_URL, "/payroll/payroll-setting/create"),
@@ -204,6 +208,8 @@ const ADMIN_API_URL = {
    approveScheduledTask: path(BASE_URL, "/task/approve-scheduled-task"),
    updateGuardTask: path(BASE_URL, "/task/guard/update-task"),
    updateTaskActiveStatus: path(BASE_URL, "/task/update-task-status"),
+   exportTaskSummary: path(BASE_URL, "/task/export-task-summary"),
+   exportScheduledTaskDetail: path(BASE_URL, "/task/export-scheduled-task-detail"),
 
    // Role
    roleList: path(BASE_URL, "/role/list"),

@@ -262,17 +262,7 @@ export const formatWeekOffRangeLabel = (
     }
 
     if (startDisplay === endDisplay) {
-        const dayOnly = formatDateInTimezone(startDate, timezone, "DD");
-        return `${dayOnly} ${weekOffLabel}`;
-    }
-
-    const startDay = formatDateInTimezone(startDate, timezone, "DD");
-    const endDay = formatDateInTimezone(endDate, timezone, "DD");
-    const startMonth = formatDateInTimezone(startDate, timezone, "MM");
-    const endMonth = formatDateInTimezone(endDate, timezone, "MM");
-
-    if (startMonth === endMonth && startDay && endDay) {
-        return `${startDay}-${endDay} ${weekOffLabel}`;
+        return `${startDisplay} ${weekOffLabel}`;
     }
 
     return `${startDisplay} - ${endDisplay} ${weekOffLabel}`;

@@ -86,6 +86,8 @@ interface addSitePayload {
     longitude: number;
     /** Geofence radius from site center in kilometers (API / DB). */
     allowedRadius: number;
+    selfieReminderCount?: number | null;
+    selfieActionTimeoutMinutes?: number | null;
 }
 
 export async function addSite(payload: addSitePayload) {
@@ -123,6 +125,8 @@ interface editSitePayload {
     longitude?: number;
     /** Kilometers */
     allowedRadius?: number;
+    selfieReminderCount?: number | null;
+    selfieActionTimeoutMinutes?: number | null;
 }
 
 export async function editSite(payload: editSitePayload) {

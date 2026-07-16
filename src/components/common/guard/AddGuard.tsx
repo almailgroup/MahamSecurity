@@ -44,7 +44,6 @@ import { GuardJoinWeekoffRow } from "@/components/common/guard/GuardJoinWeekoffR
 import { GuardLeavePolicyField } from "@/components/common/guard/GuardLeavePolicyField";
 import { useGuardFormPrerequisites, type GuardFormPrerequisiteGuardType } from "@/components/common/guard/useGuardFormPrerequisites";
 import { GuardJoinDateField } from "@/components/common/guard/GuardJoinDateField";
-import { GuardSelfieReminderField } from "@/components/common/guard/GuardSelfieReminderField";
 import { GuardAddressLocationFields } from "@/components/common/guard/GuardAddressLocationFields";
 import { validateGuardProfileImageFile } from "@/components/common/guard/guardProfileImageValidation";
 import {
@@ -56,7 +55,6 @@ import {
     parseGuardDate,
     GUARD_ATTENDANCE_SETTING_QUERY_OPTIONS,
     resolveAttendanceSettingRecord,
-    resolveDefaultSelfieReminderInterval,
 } from "@/lib/guardFormPayload";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
 import { deleteImageS3Bucket } from "@/aws/fileUpload";
@@ -196,11 +194,6 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         GUARD_ATTENDANCE_SETTING_QUERY_OPTIONS
     );
 
-    const defaultSelfieReminderInterval = useMemo(
-        () => resolveDefaultSelfieReminderInterval(attendanceSetting),
-        [attendanceSetting]
-    );
-
     const { prerequisites, isLoading: isPrerequisitesLoading } = useGuardFormPrerequisites();
     const { data: employeeTypes, isLoading: isEmployeeTypesLoading } = useQuery(
         [ADD_GUARD_EMPLOYEE_TYPES_QUERY_KEY],
@@ -296,10 +289,9 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
     const [submitAttempted, setSubmitAttempted] = useState(false);
 
     const formik = useFormik<
-        Omit<AddGuardPayload, "experience" | "civilId" | "civilIdExpiryDate" | "passportExpiryDate" | "drivingLicenceExpiryDate" | "selfieReminderInterval"> &
+        Omit<AddGuardPayload, "experience" | "civilId" | "civilIdExpiryDate" | "passportExpiryDate" | "drivingLicenceExpiryDate"> &
         {
             experience: number | string;
-            selfieReminderInterval: number | string;
             civilId: string;
             civilIdExpiryDate: Date | null;
             passportExpiryDate: Date | null;
@@ -422,8 +414,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                     email: values.email?.trim() || "",
                     mobile: normalizeGuardMobileValue(values.mobile) ?? "",
                     ...buildGuardExtendedApiFields(
-                        values as unknown as Parameters<typeof buildGuardExtendedApiFields>[0],
-                        defaultSelfieReminderInterval
+                        values as unknown as Parameters<typeof buildGuardExtendedApiFields>[0]
                     ),
                     presentAddress: presentAddressPayload,
                     presentAddressCountryId: values.presentAddressCountryId || null,
@@ -470,16 +461,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
         touched,
     } = formik;
 
-    useEffect(() => {
-        if (attendanceSetting?.selfieReminderInterval == null) {
-            return;
-        }
-        const parsed = Number(attendanceSetting.selfieReminderInterval);
-        if (!Number.isFinite(parsed)) {
-            return;
-        }
-        setFieldValue("selfieReminderInterval", parsed);
-    }, [attendanceSetting?.selfieReminderInterval, setFieldValue]);
+
 
     const formRef = useRef<HTMLFormElement>(null);
 
@@ -1355,15 +1337,7 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         value={values.nationality}
                                         onChange={handleNationalityChange}
                                     />
-                                    <GuardSelfieReminderField
-                                        t={t}
-                                        value={values.selfieReminderInterval ?? ""}
-                                        defaultInterval={defaultSelfieReminderInterval}
-                                        setFieldValue={setFieldValue}
-                                        setFieldTouched={setFieldTouched}
-                                        getFieldProps={getFieldProps as unknown as (name: string) => Record<string, unknown>}
-                                        fieldErrorClassName={getFieldErrorClass("selfieReminderInterval")}
-                                    />
+
                                 </div>
 
                                 <GuardExtendedFormFields

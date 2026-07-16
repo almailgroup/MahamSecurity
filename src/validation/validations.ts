@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { MAX_RADIUS_KM, MIN_RADIUS_KM } from "@/lib/siteRadius";
 import DOMPurify from "dompurify";
-import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { formatDateInTimezone, getTimezoneTodayYmd } from "@/helpers/timezoneHelper";
 import {
    getGuardConditionalExpiryErrors,
    getGuardConditionalPairErrors,
@@ -22,7 +22,7 @@ const parseLocalYYYYMMDD = (dateString: string | undefined): Date | undefined =>
 
 const getTodayInTimezone = (timezone?: string): Date => {
    if (timezone) {
-      const ymd = formatDateInTimezone(new Date(), timezone, "YYYY-MM-DD");
+      const ymd = getTimezoneTodayYmd(timezone);
       const today = parseLocalYYYYMMDD(ymd);
       if (today) return today;
    }
@@ -701,20 +701,6 @@ export const addGuardValidationSchema = (t: any) =>
          preprocessEmptyValue,
          z.string({ required_error: t("guard_module.leave_policy_required") })
       ),
-      selfieReminderInterval: z.preprocess(
-         (val) => {
-            if (val === "" || val === undefined || val === null) return undefined;
-            const num = Number(val);
-            return Number.isNaN(num) ? val : num;
-         },
-         z
-            .number({
-               invalid_type_error: t("common_setting.notificationInterval_required"),
-            })
-            .min(30, { message: t("common_setting.notificationInterval_min") })
-            .max(720, { message: t("common_setting.notificationInterval_max_720") })
-            .optional()
-      ),
 
       // coordinates: z
       //   .array(z.number())
@@ -1154,20 +1140,6 @@ export const updateGuardValidationSchema = (t: any) =>
          preprocessEmptyValue,
          z.string({ required_error: t("guard_module.leave_policy_required") })
       ),
-      selfieReminderInterval: z.preprocess(
-         (val) => {
-            if (val === "" || val === undefined || val === null) return undefined;
-            const num = Number(val);
-            return Number.isNaN(num) ? val : num;
-         },
-         z
-            .number({
-               invalid_type_error: t("common_setting.notificationInterval_required"),
-            })
-            .min(30, { message: t("common_setting.notificationInterval_min") })
-            .max(720, { message: t("common_setting.notificationInterval_max_720") })
-            .optional()
-      ),
 
       // coordinates: z
       //   .array(z.number())
@@ -1471,6 +1443,14 @@ export const siteValidationSchema = (t: any) =>
                message: t("site.allowed_radius_invalid"),
             })
       ),
+      selfieReminderCount: z.preprocess(
+         (val) => (val === "" || val === null || val === undefined ? undefined : Number(val)),
+         z.number().int().min(0).max(20).optional()
+      ),
+      selfieActionTimeoutMinutes: z.preprocess(
+         (val) => (val === "" || val === null || val === undefined ? undefined : Number(val)),
+         z.number().int().min(1).max(120).optional()
+      ),
 
       // stateId: z
       //   .string()
@@ -1543,6 +1523,14 @@ export const siteEditValidationSchema = (t: any) =>
             }, {
                message: t("site.allowed_radius_invalid"),
             })
+      ),
+      selfieReminderCount: z.preprocess(
+         (val) => (val === "" || val === null || val === undefined ? undefined : Number(val)),
+         z.number().int().min(0).max(20).optional()
+      ),
+      selfieActionTimeoutMinutes: z.preprocess(
+         (val) => (val === "" || val === null || val === undefined ? undefined : Number(val)),
+         z.number().int().min(1).max(120).optional()
       ),
 
       // stateId: z
@@ -2956,12 +2944,6 @@ export const adminSettingValidationSchema = (t: any) =>
          })
          .min(0, { message: t("common_setting.days_min") })
          .max(27, { message: t("common_setting.days_max") }),
-      selfieReminderInterval: z
-         .number({
-            invalid_type_error: t("common_setting.notificationInterval_required"),
-         })
-         .min(30, { message: t("common_setting.notificationInterval_min") })
-         .max(720, { message: t("common_setting.notificationInterval_max") }),
       lateCheckInTime: z
          .number({
             invalid_type_error: t("common_setting.lateCheckInTime_required"),
@@ -3089,6 +3071,26 @@ export const adminSettingValidationSchema = (t: any) =>
                .max(1440, { message: t("common_setting.task_reminder_interval_max") }),
          ])
          .optional(),
+      selfieReminderCount: z
+         .union([
+            z.literal(""),
+            z
+               .number({ invalid_type_error: t("common_setting.selfie_reminder_count_required") })
+               .int()
+               .min(0, { message: t("common_setting.selfie_reminder_count_min") })
+               .max(20, { message: t("common_setting.selfie_reminder_count_max") }),
+         ])
+         .optional(),
+      selfieActionTimeoutMinutes: z
+         .union([
+            z.literal(""),
+            z
+               .number({ invalid_type_error: t("common_setting.selfie_action_timeout_required") })
+               .int()
+               .min(1, { message: t("common_setting.selfie_action_timeout_min") })
+               .max(120, { message: t("common_setting.selfie_action_timeout_max") }),
+         ])
+         .optional(),
    }).refine(
       (data) => data.supportTicketReminderInterval < data.supportTicketEscalationInterval,
       {
@@ -3158,7 +3160,7 @@ export const employeeActivationRejectValidationSchema = (t: any) =>
          .max(500, { message: t("employee_activation_request.reject_reason_max") }),
    });
 
-export const createPenaltyValidationSchema = (t: any) =>
+export const createPenaltyValidationSchema = (t: any, companyTimezone?: string) =>
    z.object({
       guardId: z
          .string()
@@ -3169,17 +3171,26 @@ export const createPenaltyValidationSchema = (t: any) =>
          .min(5, { message: t("penalty.comments_min_length") }),
       sitePenaltyAmount: z
          .number({ invalid_type_error: t("penalty.amount_required") })
-         .min(1, { message: t("penalty.amount_positive") }),
+         .min(1, { message: t("penalty.amount_positive") })
+         .max(PENALTY_AMOUNT_MAX, { message: t("penalty.amount_max") }),
       date: z
          .string()
          .optional()
          .nullable()
          .refine((val) => {
             if (!val) return true;
-            const parsed = new Date(val);
-            const limitDate = new Date();
-            limitDate.setHours(limitDate.getHours() + 24);
-            return parsed <= limitDate;
+            const tz =
+               companyTimezone && String(companyTimezone).trim()
+                  ? String(companyTimezone).trim()
+                  : undefined;
+            const selectedYmd = /^\d{4}-\d{2}-\d{2}$/.test(val)
+               ? val
+               : formatDateInTimezone(val, tz, "YYYY-MM-DD");
+            const todayYmd = getTimezoneTodayYmd(tz);
+            if (!selectedYmd || selectedYmd === "-" || !todayYmd) {
+               return true;
+            }
+            return selectedYmd <= todayYmd;
          }, { message: t("penalty.future_date_not_allowed") || "Future date is not allowed" }),
    });
 
