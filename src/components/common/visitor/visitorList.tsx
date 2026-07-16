@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { EyeIcon, Trash2 } from "lucide-react";
+import { EyeIcon, Trash2, Download } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import Loading from "../loader";
@@ -20,13 +20,15 @@ import { sitesList } from "@/actions/siteAction";
 import { getGuardList } from "@/actions/authAction";
 import DatePickerRange from "@/components/ui/DatePicker";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { deleteVisitor, listvisitor, visitor } from "@/actions/visitorAction";
+import { deleteVisitor, listvisitor, visitor, exportVisitorApi } from "@/actions/visitorAction";
 import VisitorModel from "@/modals/visitorModel";
-import { UserType } from "@/actions/clientCommon";
+import { UserType, ExportFormat } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { convertToEnglishNumerals, formatTableRowIndex } from "@/utils/numeralUtils";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { toast } from "react-toastify";
+import moment from "moment";
 const VisitorList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
   const [searchText, setSearchText] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
@@ -45,6 +47,77 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
 
   const handleSetStartDate = (date: Date | null) => setStartDate(date);
   const handleSetEndDate = (date: Date | null) => setEndDate(date);
+
+  const [isDownloadingExcel, setIsDownloadingExcel] = useState(false);
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+
+  const handleExportExcel = async () => {
+    try {
+      setIsDownloadingExcel(true);
+      const params = {
+        search: searchText,
+        siteId: siteId,
+        guardId: guardId,
+        fromDate: startDate ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD") : undefined,
+        toDate: endDate ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD") : undefined,
+      };
+      const response = await exportVisitorApi(params, ExportFormat.EXCEL);
+      if (!response || response.error) {
+        toast.error(response?.message || t("common.download_excel_error") || "Error downloading Excel");
+        return;
+      }
+      const buffer = new Uint8Array(response);
+      const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `visitor-report-${moment().format("YYYYMMDDHHmmss")}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+      toast.success(t("common.download_success") || "Report downloaded successfully");
+    } catch (error) {
+      console.error(error);
+      toast.error(t("common.download_excel_error") || "Error downloading Excel");
+    } finally {
+      setIsDownloadingExcel(false);
+    }
+  };
+
+  const handleExportPdf = async () => {
+    try {
+      setIsDownloadingPdf(true);
+      const params = {
+        search: searchText,
+        siteId: siteId,
+        guardId: guardId,
+        fromDate: startDate ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD") : undefined,
+        toDate: endDate ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD") : undefined,
+      };
+      const response = await exportVisitorApi(params, ExportFormat.PDF);
+      if (!response || response.error) {
+        toast.error(response?.message || t("common.download_pdf_error") || "Error downloading PDF");
+        return;
+      }
+      const buffer = new Uint8Array(response);
+      const blob = new Blob([buffer], { type: "application/pdf" });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `visitor-report-${moment().format("YYYYMMDDHHmmss")}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+      toast.success(t("common.download_success") || "Report downloaded successfully");
+    } catch (error) {
+      console.error(error);
+      toast.error(t("common.download_pdf_error") || "Error downloading PDF");
+    } finally {
+      setIsDownloadingPdf(false);
+    }
+  };
 
   const { data: siteData } = useQuery(
     useMemo(() => ["siteList"], []),
@@ -348,6 +421,31 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
               />
             </div>
           </>
+        }
+        headerActions={
+          total > 0 ? (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full sm:w-auto"
+                onClick={handleExportExcel}
+                disabled={isDownloadingExcel}
+              >
+                <Download className="mr-2 h-4 w-4" />
+                {isDownloadingExcel ? t("common.downloading") || "Downloading..." : t("common.export_excel") || "Export Excel"}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleExportPdf}
+                disabled={isDownloadingPdf}
+              >
+                <Download className="mr-2 h-4 w-4" />
+                {isDownloadingPdf ? t("common.downloading") || "Downloading..." : t("common.export_pdf") || "Export PDF"}
+              </Button>
+            </>
+          ) : undefined
         }
       />
       {openModal && <VisitorModel open={openModal} close={handleModalClose} editData={editData} t={t} />}

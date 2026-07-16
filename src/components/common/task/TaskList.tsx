@@ -709,25 +709,29 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
                 }
                 headerActions={
                     <>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            className="w-full sm:w-auto"
-                            onClick={handleExportExcel}
-                            disabled={isDownloadingExcel}
-                        >
-                            <Download className="mr-2 h-4 w-4" />
-                            {isDownloadingExcel ? t("common.downloading") || "Downloading..." : t("common.export_excel") || "Export Excel"}
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={handleExportPdf}
-                            disabled={isDownloadingPdf}
-                        >
-                            <Download className="mr-2 h-4 w-4" />
-                            {isDownloadingPdf ? t("common.downloading") || "Downloading..." : t("common.export_pdf") || "Export PDF"}
-                        </Button>
+                        {total > 0 && (
+                            <>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="w-full sm:w-auto"
+                                    onClick={handleExportExcel}
+                                    disabled={isDownloadingExcel}
+                                >
+                                    <Download className="mr-2 h-4 w-4" />
+                                    {isDownloadingExcel ? t("common.downloading") || "Downloading..." : t("common.export_excel") || "Export Excel"}
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={handleExportPdf}
+                                    disabled={isDownloadingPdf}
+                                >
+                                    <Download className="mr-2 h-4 w-4" />
+                                    {isDownloadingPdf ? t("common.downloading") || "Downloading..." : t("common.export_pdf") || "Export PDF"}
+                                </Button>
+                            </>
+                        )}
                         {([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
                             ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("task_main_add"))) && (
                                 <Button type="button" onClick={() => setTaskModal(true)}>
