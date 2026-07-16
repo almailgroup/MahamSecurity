@@ -287,10 +287,15 @@ export const parseYmdToLocalDate = (ymd: string | undefined | null): Date | null
   return Number.isNaN(d.getTime()) ? null : d;
 };
 
+/** Today as YYYY-MM-DD in the given IANA timezone (fallback: browser guess). */
+export const getTimezoneTodayYmd = (timezone?: string | null): string => {
+  const tz = timezone && moment.tz.zone(timezone) ? timezone : moment.tz.guess();
+  return moment.tz(tz).locale("en").format("YYYY-MM-DD");
+};
+
 /** Today at local midnight in the given IANA timezone (fallback: browser today). */
 export const getTimezoneTodayLocalDate = (timezone?: string | null): Date => {
-  const tz = timezone && moment.tz.zone(timezone) ? timezone : moment.tz.guess();
-  const ymd = moment.tz(tz).locale("en").format("YYYY-MM-DD");
+  const ymd = getTimezoneTodayYmd(timezone);
   return parseYmdToLocalDate(ymd) ?? new Date();
 };
 

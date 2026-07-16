@@ -208,6 +208,7 @@ const AttendanceApprovalRejectModal: FC<Props> = ({
         isCascadeRejectionAction(values.rejectionActionType) && shiftRequestCount > 1;
 
     return (
+        <>
         <Dialog
             open={open}
             onOpenChange={(v) => {
@@ -296,15 +297,6 @@ const AttendanceApprovalRejectModal: FC<Props> = ({
                                     </div>
                                 </div>
                             ) : null}
-
-                            {selfieModalImage && (
-                                <SelfiePreviewModal
-                                    imageUrl={selfieModalImage}
-                                    imageAlt={resolvedEditData?.guard?.name || "Selfie"}
-                                    closeLabel={t("common.close")}
-                                    onClose={() => setSelfieModalImage("")}
-                                />
-                            )}
 
                             {showSiteRejectionProposal && (
                                 <div className="rounded-xl border border-border bg-muted/20 px-4 py-3 space-y-2">
@@ -455,6 +447,16 @@ const AttendanceApprovalRejectModal: FC<Props> = ({
                 </FormikProvider>
             </DialogContent>
         </Dialog>
+
+        {selfieModalImage && (
+            <SelfiePreviewModal
+                imageUrl={selfieModalImage}
+                imageAlt={resolvedEditData?.guard?.name || "Selfie"}
+                closeLabel={t("common.close")}
+                onClose={() => setSelfieModalImage("")}
+            />
+        )}
+        </>
     );
 };
 

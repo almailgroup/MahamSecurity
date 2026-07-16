@@ -253,7 +253,6 @@ export async function getAttandanceSettingV2() {
 export interface CreateAttendanceSettingsPayload {
     type: number;
     days: number;
-    selfieReminderInterval?: number;
     lateCheckInTime?: number;
     earlyCheckInTime?: number;
     earlyCheckOutTime?: number;

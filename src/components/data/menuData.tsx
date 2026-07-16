@@ -19,7 +19,7 @@ import TaskIcon from "../icons/sidebar/TaskIcon";
 import SupportTicketIcon from "../icons/sidebar/SupportTicketIcon";
 import RolePermissionIcon from "../icons/sidebar/RolePermissionIcon";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { NotebookTabs, ListTodo, FileWarning, MessageSquare, Newspaper } from "lucide-react";
+import { NotebookTabs, ListTodo, FileWarning, MessageSquare, Camera, CircleDollarSign, Newspaper } from "lucide-react";
 
 type Submenu = {
   href: string;
@@ -181,6 +181,9 @@ export function useMenuList(pathname: string): Group[] {
   const cmpPenaltyList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("penalty_list"));
+  const cmpMissedSelfieList =
+    [UserType.COMPANY /*, UserType.SITES */].includes(adminData.userType) || // TODO: Uncomment SITES when site side is enabled
+    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("attendance_list"));
 
   return [
     {
@@ -360,7 +363,7 @@ export function useMenuList(pathname: string): Group[] {
                 },
                 {
                   href: `/${lng}/${webUser}/guard-notes/guard`,
-                  label: t("notes.guard_notes"),
+                  label: t("notes.employee_notes"),
                   active: pathname.includes("guard-notes/guard"),
                 },
               ],
@@ -612,7 +615,7 @@ export function useMenuList(pathname: string): Group[] {
               href: `${webUser}/penalties/list`,
               label: t("penalty.penalties") || "Penalties",
               active: pathname.includes("penalties"),
-              icon: <NotebookTabs className="size-5" />,
+              icon: <CircleDollarSign className="size-5" />,
               submenus: [],
             },
           ],
@@ -724,6 +727,24 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
+    ...(cmpMissedSelfieList &&
+      [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType)
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/selfie-reminders/missed`,
+              label: t("selfie_reminder.missed_selfie_actions"),
+              active: pathname.includes("selfie-reminders"),
+              icon: <Camera className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
+
     ...(cmpTaskList
       ? [
         {
@@ -817,7 +838,7 @@ export function useMenuList(pathname: string): Group[] {
                 },
                 {
                   href: `/${lng}/${webUser}/guard-notes/guard`,
-                  label: t("notes.guard_notes"),
+                  label: t("notes.employee_notes"),
                   active: pathname.includes("guard-notes/guard"),
                 },
               ],
@@ -1009,7 +1030,8 @@ export function useMenuList(pathname: string): Group[] {
                 pathname.includes("settings/holiday-setting") ||
                 pathname.includes("settings/availability-setting") ||
                 pathname.includes("settings/leave-setting") ||
-                pathname.includes("settings/attendance-days-setting"),
+                pathname.includes("settings/attendance-days-setting") ||
+                pathname.includes("settings/selfie-reminder-setting"),
               icon: <SettingsIcon className="size-5" />,
               submenus: [
                 ...([UserType.COMPANY].includes(adminData.userType) ||
@@ -1042,6 +1064,17 @@ export function useMenuList(pathname: string): Group[] {
                       href: `/${lng}/${webUser}/settings/common-setting`,
                       label: t("general_module.common_setting"),
                       active: pathname.includes("/settings/common-setting"),
+                    },
+                  ]
+                  : []),
+                ...([UserType.COMPANY].includes(adminData.userType) ||
+                  ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                    permissions.includes("common_setting_view"))
+                  ? [
+                    {
+                      href: `/${lng}/${webUser}/settings/selfie-reminder-setting`,
+                      label: t("general_module.selfie_reminder_setting"),
+                      active: pathname.includes("/settings/selfie-reminder-setting"),
                     },
                   ]
                   : []),
@@ -1163,6 +1196,19 @@ export function useMenuList(pathname: string): Group[] {
             },
           ],
         },
+        // TODO: Uncomment when site side selfie reminder is enabled
+        // {
+        //   groupLabel: "",
+        //   menus: [
+        //     {
+        //       href: `${webUser}/selfie-reminders/missed`,
+        //       label: t("selfie_reminder.missed_selfie_actions"),
+        //       active: pathname.includes("selfie-reminders"),
+        //       icon: <Camera className="size-5" />,
+        //       submenus: [],
+        //     },
+        //   ],
+        // },
         {
           groupLabel: "",
           menus: [
@@ -1170,7 +1216,7 @@ export function useMenuList(pathname: string): Group[] {
               href: `${webUser}/penalties/list`,
               label: t("penalty.penalties") || "Penalties",
               active: pathname.includes("penalties"),
-              icon: <NotebookTabs className="size-5" />,
+              icon: <CircleDollarSign className="size-5" />,
               submenus: [],
             },
           ],

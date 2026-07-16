@@ -57,6 +57,8 @@ export const validateLeavePolicyRulesClient = (
         attachmentCount: number;
         t: (key: string, options?: Record<string, string | number>) => string;
         timezone?: string;
+        /** When false, medicalDocumentRequired is not enforced (site/company). Defaults to true. */
+        enforceMedicalDocument?: boolean;
     }
 ): LeavePolicyRuleValidationResult => {
     const errors: LeavePolicyRuleValidationResult = {};
@@ -64,7 +66,14 @@ export const validateLeavePolicyRulesClient = (
         return errors;
     }
 
-    const { totalDays, earliestLeaveDate, joinDate, attachmentCount, t } = params;
+    const {
+        totalDays,
+        earliestLeaveDate,
+        joinDate,
+        attachmentCount,
+        t,
+        enforceMedicalDocument = true,
+    } = params;
 
     if (
         balance.eligibleAfterDays &&
@@ -75,7 +84,7 @@ export const validateLeavePolicyRulesClient = (
         errors.eligibility = t("leave.not_eligible_for_leave_type", { days: balance.eligibleAfterDays });
     }
 
-    if (balance.medicalDocumentRequired && attachmentCount < 1) {
+    if (enforceMedicalDocument && balance.medicalDocumentRequired && attachmentCount < 1) {
         errors.medicalDocument = t("leave.medical_document_required");
     }
 

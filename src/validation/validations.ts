@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { MAX_RADIUS_KM, MIN_RADIUS_KM } from "@/lib/siteRadius";
 import DOMPurify from "dompurify";
-import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { formatDateInTimezone, getTimezoneTodayYmd } from "@/helpers/timezoneHelper";
 import {
    getGuardConditionalExpiryErrors,
    getGuardConditionalPairErrors,
@@ -22,7 +22,7 @@ const parseLocalYYYYMMDD = (dateString: string | undefined): Date | undefined =>
 
 const getTodayInTimezone = (timezone?: string): Date => {
    if (timezone) {
-      const ymd = formatDateInTimezone(new Date(), timezone, "YYYY-MM-DD");
+      const ymd = getTimezoneTodayYmd(timezone);
       const today = parseLocalYYYYMMDD(ymd);
       if (today) return today;
    }
@@ -389,8 +389,20 @@ export const addGuardValidationSchema = (t: any) =>
          z
             .string()
             .trim()
-            .min(5, { message: t("guard_module.phone_min") })
-            .max(20, { message: t("guard_module.phone_max") })
+            .refine(
+               (val) => {
+                  const subscriberDigits = val.replace(/^\+\d+\s*/, "").replace(/\D/g, "");
+                  return subscriberDigits.length >= 5;
+               },
+               { message: t("guard_module.phone_min") }
+            )
+            .refine(
+               (val) => {
+                  const subscriberDigits = val.replace(/^\+\d+\s*/, "").replace(/\D/g, "");
+                  return subscriberDigits.length <= 15;
+               },
+               { message: t("guard_module.phone_max") }
+            )
             .optional()
       ),
 
@@ -574,7 +586,7 @@ export const addGuardValidationSchema = (t: any) =>
          (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
          z
             .string()
-            .regex(/^\d{1,12}$/, { message: t("guard_module.civil_id_digits_max") })
+            .length(12, { message: t("guard_module.civil_id_digits_max") }).regex(/^\d+$/, { message: t("guard_module.civil_id_format") })
             .optional()
       ),
 
@@ -688,20 +700,6 @@ export const addGuardValidationSchema = (t: any) =>
       leavePolicyId: z.preprocess(
          preprocessEmptyValue,
          z.string({ required_error: t("guard_module.leave_policy_required") })
-      ),
-      selfieReminderInterval: z.preprocess(
-         (val) => {
-            if (val === "" || val === undefined || val === null) return undefined;
-            const num = Number(val);
-            return Number.isNaN(num) ? val : num;
-         },
-         z
-            .number({
-               invalid_type_error: t("common_setting.notificationInterval_required"),
-            })
-            .min(30, { message: t("common_setting.notificationInterval_min") })
-            .max(720, { message: t("common_setting.notificationInterval_max_720") })
-            .optional()
       ),
 
       // coordinates: z
@@ -833,8 +831,20 @@ export const updateGuardValidationSchema = (t: any) =>
          z
             .string()
             .trim()
-            .min(5, { message: t("guard_module.phone_min") })
-            .max(20, { message: t("guard_module.phone_max") })
+            .refine(
+               (val) => {
+                  const subscriberDigits = val.replace(/^\+\d+\s*/, "").replace(/\D/g, "");
+                  return subscriberDigits.length >= 5;
+               },
+               { message: t("guard_module.phone_min") }
+            )
+            .refine(
+               (val) => {
+                  const subscriberDigits = val.replace(/^\+\d+\s*/, "").replace(/\D/g, "");
+                  return subscriberDigits.length <= 15;
+               },
+               { message: t("guard_module.phone_max") }
+            )
             .optional()
       ),
 
@@ -1015,7 +1025,7 @@ export const updateGuardValidationSchema = (t: any) =>
          (val) => (val === "" || val === undefined || val === null ? undefined : String(val).trim()),
          z
             .string()
-            .regex(/^\d{1,12}$/, { message: t("guard_module.civil_id_digits_max") })
+            .length(12, { message: t("guard_module.civil_id_digits_max") }).regex(/^\d+$/, { message: t("guard_module.civil_id_format") })
             .optional()
       ),
 
@@ -1129,20 +1139,6 @@ export const updateGuardValidationSchema = (t: any) =>
       leavePolicyId: z.preprocess(
          preprocessEmptyValue,
          z.string({ required_error: t("guard_module.leave_policy_required") })
-      ),
-      selfieReminderInterval: z.preprocess(
-         (val) => {
-            if (val === "" || val === undefined || val === null) return undefined;
-            const num = Number(val);
-            return Number.isNaN(num) ? val : num;
-         },
-         z
-            .number({
-               invalid_type_error: t("common_setting.notificationInterval_required"),
-            })
-            .min(30, { message: t("common_setting.notificationInterval_min") })
-            .max(720, { message: t("common_setting.notificationInterval_max_720") })
-            .optional()
       ),
 
       // coordinates: z
@@ -2932,12 +2928,6 @@ export const adminSettingValidationSchema = (t: any) =>
          })
          .min(0, { message: t("common_setting.days_min") })
          .max(27, { message: t("common_setting.days_max") }),
-      selfieReminderInterval: z
-         .number({
-            invalid_type_error: t("common_setting.notificationInterval_required"),
-         })
-         .min(30, { message: t("common_setting.notificationInterval_min") })
-         .max(720, { message: t("common_setting.notificationInterval_max") }),
       lateCheckInTime: z
          .number({
             invalid_type_error: t("common_setting.lateCheckInTime_required"),
@@ -3143,7 +3133,6 @@ export const employeeActivationRejectValidationSchema = (t: any) =>
          .min(3, { message: t("employee_activation_request.reject_reason_min") })
          .max(500, { message: t("employee_activation_request.reject_reason_max") }),
    });
-
 export const newsValidationSchema = (t: any) => {
    // Strip HTML tags to get plain text length for ReactQuill content
    const stripHtml = (html: string) => html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
@@ -3195,7 +3184,8 @@ export const newsValidationSchema = (t: any) => {
       }
    });
 };
-export const createPenaltyValidationSchema = (t: any) =>
+
+export const createPenaltyValidationSchema = (t: any, companyTimezone?: string) =>
    z.object({
       guardId: z
          .string()
@@ -3206,17 +3196,26 @@ export const createPenaltyValidationSchema = (t: any) =>
          .min(5, { message: t("penalty.comments_min_length") }),
       sitePenaltyAmount: z
          .number({ invalid_type_error: t("penalty.amount_required") })
-         .min(1, { message: t("penalty.amount_positive") }),
+         .min(1, { message: t("penalty.amount_positive") })
+         .max(PENALTY_AMOUNT_MAX, { message: t("penalty.amount_max") }),
       date: z
          .string()
          .optional()
          .nullable()
          .refine((val) => {
             if (!val) return true;
-            const parsed = new Date(val);
-            const limitDate = new Date();
-            limitDate.setHours(limitDate.getHours() + 24);
-            return parsed <= limitDate;
+            const tz =
+               companyTimezone && String(companyTimezone).trim()
+                  ? String(companyTimezone).trim()
+                  : undefined;
+            const selectedYmd = /^\d{4}-\d{2}-\d{2}$/.test(val)
+               ? val
+               : formatDateInTimezone(val, tz, "YYYY-MM-DD");
+            const todayYmd = getTimezoneTodayYmd(tz);
+            if (!selectedYmd || selectedYmd === "-" || !todayYmd) {
+               return true;
+            }
+            return selectedYmd <= todayYmd;
          }, { message: t("penalty.future_date_not_allowed") || "Future date is not allowed" }),
    });
 

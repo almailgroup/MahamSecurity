@@ -56,7 +56,6 @@ import {
 } from "@/actions/guardLeavePolicyAction";
 import { useGuardFormPrerequisites } from "@/components/common/guard/useGuardFormPrerequisites";
 import { GuardJoinDateField } from "@/components/common/guard/GuardJoinDateField";
-import { GuardSelfieReminderField } from "@/components/common/guard/GuardSelfieReminderField";
 import {
     GUARD_PAIRED_FIELD_LABEL_CLASS,
     GUARD_PAIRED_ROW_CLASS,
@@ -72,7 +71,6 @@ import {
     presentAddressLine,
     GUARD_ATTENDANCE_SETTING_QUERY_OPTIONS,
     resolveAttendanceSettingRecord,
-    resolveDefaultSelfieReminderInterval,
 } from "@/lib/guardFormPayload";
 import {
     blockSpaceKeyDown,
@@ -178,11 +176,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
             return resolveAttendanceSettingRecord(response?.data);
         },
         GUARD_ATTENDANCE_SETTING_QUERY_OPTIONS
-    );
-
-    const defaultSelfieReminderInterval = useMemo(
-        () => resolveDefaultSelfieReminderInterval(attendanceSetting),
-        [attendanceSetting]
     );
 
     const { prerequisites } = useGuardFormPrerequisites();
@@ -321,10 +314,9 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
     }, [guardId]);
 
     const formik = useFormik<
-        Omit<UpdateGuardPayload, "experience" | "civilId" | "civilIdExpiryDate" | "passportExpiryDate" | "drivingLicenceExpiryDate" | "selfieReminderInterval"> &
+        Omit<UpdateGuardPayload, "experience" | "civilId" | "civilIdExpiryDate" | "passportExpiryDate" | "drivingLicenceExpiryDate"> &
         {
             experience: number | string;
-            selfieReminderInterval: number | string;
             civilId: string;
             civilIdExpiryDate: Date | null;
             passportExpiryDate: Date | null;
@@ -404,7 +396,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                 guardData?.guard?.leavePolicyId ??
                 guardData?.leavePolicyDetails?._id ??
                 "",
-            selfieReminderInterval: guardData?.guard?.selfieReminderInterval ?? 30,
         },
         validateOnMount: false,
         validateOnBlur: true,
@@ -494,8 +485,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                     email: values.email?.trim() || "",
                     mobile: resolveGuardMobileForUpdate(values.mobile),
                     ...buildGuardExtendedApiFields(
-                        values as unknown as Parameters<typeof buildGuardExtendedApiFields>[0],
-                        defaultSelfieReminderInterval
+                        values as unknown as Parameters<typeof buildGuardExtendedApiFields>[0]
                     ),
                     presentAddress: buildGuardPresentAddressPayload(values) ?? undefined,
                     presentAddressCountryId: values.presentAddressCountryId || null,
@@ -1013,7 +1003,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
         setFieldValue("presentAddressStreet", guard?.presentAddress?.street ?? "");
         setFieldValue("presentAddressZipCode", guard?.presentAddress?.zipCode ?? "");
         setFieldValue("siteId", guard?.siteId ?? "");
-        setFieldValue("selfieReminderInterval", guard?.selfieReminderInterval ?? 30);
         setFieldValue("civilIdExpiryDate", parseGuardDate(guard?.civilIdExpiryDate));
         setFieldValue("passportExpiryDate", parseGuardDate(guard?.passportExpiryDate));
         setFieldValue("drivingLicenceExpiryDate", parseGuardDate(guard?.drivingLicenceExpiryDate));
@@ -1587,7 +1576,7 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                                 validateField,
                                                             });
                                                         }}
-                                                        disabled={false}
+                                                        disabled={true}
                                                     >
                                                         <SelectTrigger
                                                             className={cn(
@@ -1651,15 +1640,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                         validateField,
                                                     });
                                                 }}
-                                            />
-                                            <GuardSelfieReminderField
-                                                t={t}
-                                                value={values.selfieReminderInterval ?? ""}
-                                                defaultInterval={defaultSelfieReminderInterval}
-                                                setFieldValue={setFieldValue}
-                                                setFieldTouched={setFieldTouched}
-                                                getFieldProps={getFieldProps as unknown as (name: string) => Record<string, unknown>}
-                                                fieldErrorClassName={getFieldErrorClass("selfieReminderInterval")}
                                             />
                                         </div>
 

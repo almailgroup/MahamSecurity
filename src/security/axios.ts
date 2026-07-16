@@ -172,6 +172,10 @@ const ADMIN_API_URL = {
    manualEntryReject: path(BASE_URL, "/attendance/manual/reject"),
    manualEntryCancel: path(BASE_URL, "/attendance/manual/cancel"),
 
+   // selfie reminders
+   sendSelfieReminder: path(BASE_URL, "/selfie-reminders/send"),
+   missedSelfieReminders: path(BASE_URL, "/selfie-reminders/missed"),
+
    // PayRoll Module
    payrollList: path(BASE_URL, "/payroll/payroll-setting/list"),
    addPayroll: path(BASE_URL, "/payroll/payroll-setting/create"),
@@ -274,6 +278,10 @@ const ADMIN_API_URL = {
    addUpdateAttandanceSetting: path(BASE_URL, "/setting/add-update-setting"),
    getAttandanceSettingList: path(BASE_URL, "/setting/get-setting"),
    getAttandanceSettingV2: path(BASE_URL, "/setting/v2/get-setting"),
+
+   // Selfie Reminder Setting
+   getSelfieReminderSetting: path(BASE_URL, "/setting/selfie-reminder"),
+   updateSelfieReminderSetting: path(BASE_URL, "/setting/selfie-reminder"),
 
    // Shared support/complain role assignment (complain + support ticket)
    supportRoleCommonRolesList: path(BASE_URL, "/common/roles-list"),

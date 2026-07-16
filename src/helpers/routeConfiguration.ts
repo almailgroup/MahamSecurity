@@ -351,6 +351,11 @@ export const routeArray = [
       userType: [UserType.COMPANY, UserType.SUPERVISOR],
    },
    {
+      routeName: "/settings/selfie-reminder-setting",
+      permissionName: [{ company: ["common_setting_view"] }],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
       routeName: "/sos",
       permissionName: [{ admin: ["admin_sos_list"] }, { company: ["sos_list"] }],
       userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
@@ -449,6 +454,11 @@ export const routeArray = [
       routeName: "/penalties/list",
       permissionName: [{ company: ["penalty_list"] }],
       userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+   },
+   {
+      routeName: "/selfie-reminders/missed",
+      permissionName: [],
+      userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
    },
    {
       routeName: "/penalties/details",

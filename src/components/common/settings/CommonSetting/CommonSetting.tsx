@@ -19,7 +19,6 @@ import Loading2 from "../../loader2";
 import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
-import { SelfieReminderModal } from "@/modals/SelfieReminderModal";
 
 const DEFAULT_EARLY_CHECK_IN_MINUTES = 30;
 const DEFAULT_AUTO_CHECKOUT_AFTER_SHIFT_MINUTES = 120;
@@ -38,7 +37,6 @@ const normalizeAttendanceSettingsPayload = (
         ...values,
         type: toNumber(values.type, 1) as number,
         days: toNumber(values.days) as number,
-        selfieReminderInterval: toNumber(values.selfieReminderInterval),
         lateCheckInTime: toNumber(values.lateCheckInTime),
         earlyCheckInTime: toNumber(values.earlyCheckInTime, DEFAULT_EARLY_CHECK_IN_MINUTES),
         earlyCheckOutTime: toNumber(values.earlyCheckOutTime),
@@ -67,9 +65,6 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
     const { permissions } = permissionProvider();
     const [btnLoading, setBtnLoading] = useState(false);
     const queryClient = useQueryClient();
-    const [isModalOpen, setIsModalOpen] = useState(false);
-    const [pendingValues, setPendingValues] = useState<CreateAttendanceSettingsPayload | null>(null);
-    const [applyTo, setApplyTo] = useState<0 | 1>(1);
 
     const { data: attendanceSettingData, isFetching } = useQuery(
         useMemo(() => ["getAttendanceSettingData"], []),
@@ -123,7 +118,6 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
         initialValues: {
             type: attendanceSettingData?.[0]?.type ?? 1,
             days: attendanceSettingData?.[0]?.days ?? "",
-            selfieReminderInterval: attendanceSettingData?.[0]?.selfieReminderInterval ?? "",
             lateCheckInTime: attendanceSettingData?.[0]?.lateCheckInTime ?? "",
             earlyCheckInTime: attendanceSettingData?.[0]?.earlyCheckInTime ?? DEFAULT_EARLY_CHECK_IN_MINUTES,
             earlyCheckOutTime: attendanceSettingData?.[0]?.earlyCheckOutTime ?? "",
@@ -146,18 +140,11 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
         validateOnBlur: false,
         validate: createZodValidator(schema),
         onSubmit: async (values) => {
-            const initialSelfieReminderInterval = attendanceSettingData?.[0]?.selfieReminderInterval ?? "";
-
-            if (values.selfieReminderInterval !== initialSelfieReminderInterval) {
-                setPendingValues(values);
-                setIsModalOpen(true);
-            } else {
-                setBtnLoading(true);
-                try {
-                    await createLeaveSettingsApi(normalizeAttendanceSettingsPayload(values));
-                } catch (error) {
-                    setBtnLoading(false);
-                }
+            setBtnLoading(true);
+            try {
+                await createLeaveSettingsApi(normalizeAttendanceSettingsPayload(values));
+            } catch (error) {
+                setBtnLoading(false);
             }
         },
     });
@@ -166,7 +153,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
 
     return (
         <div className="flex justify-start">
-            <Card className="w-full max-w-md">
+            <Card className="w-full max-w-5xl">
                 {isFetching || isLeaveSettingLoading ? (
                     <Loading2 />
                 ) : (
@@ -174,7 +161,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                         <CardContent>
                             <FormikProvider value={formik}>
                                 <form onSubmit={handleSubmit} className="">
-                                    <div className="space-y-4">
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         <div>
                                             <label htmlFor="days" className="block text-md font-medium mb-2">
                                                 {t("common_setting.attendance_days")}
@@ -301,29 +288,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                             />
                                         </div>
                                         */}
-                                        <div>
-                                            <label htmlFor="selfieReminderInterval" className="block text-md font-medium mb-2">
-                                                {t("common_setting.notification_interval")}
-                                            </label>
-                                            <Input
-                                                id="selfieReminderInterval"
-                                                type="text"
-                                                inputMode="numeric"
-                                                pattern="\d*"
-                                                maxLength={4}
-                                                placeholder={t("common_setting.enter_notification_interval")}
-                                                {...getFieldProps("selfieReminderInterval")}
-                                                onChange={(e) => {
-                                                    const value = e.target.value;
-                                                    // Only allow integers (no decimal points)
-                                                    if (/^\d*$/.test(value)) {
-                                                        setFieldValue("selfieReminderInterval", value === "" ? "" : parseInt(value));
-                                                    }
-                                                }}
-                                            />
-                                            <p className="text-xs text-gray-500 mt-1">{t("common_setting.selfie_reminder_note")}</p>
-                                            <ErrorMessage name="selfieReminderInterval" component="span" className="text-red-600 text-sm block mt-1" />
-                                        </div>
+
                                         <div>
                                             <label htmlFor="profileUpdateThreshold" className="block text-md font-medium mb-2">
                                                 {t("common_setting.profile_update_threshold")}
@@ -594,9 +559,11 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                         {([UserType.COMPANY].includes(adminData.userType) ||
                                             ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                                 permissions.includes("common_setting_update"))) && (
-                                                <Button type="submit" disabled={btnLoading || !formik.dirty} className="w-full">
-                                                    {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("auth.save")}
-                                                </Button>
+                                                <div className="md:col-span-2">
+                                                    <Button type="submit" disabled={btnLoading || !formik.dirty} className="w-full">
+                                                        {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("auth.save")}
+                                                    </Button>
+                                                </div>
                                             )}
                                     </div>
                                 </form>
@@ -605,26 +572,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                     </>
                 )}
             </Card>
-            <SelfieReminderModal
-                isOpen={isModalOpen}
-                onClose={() => setIsModalOpen(false)}
-                onConfirm={async (selectedApplyTo) => {
-                    setIsModalOpen(false);
-                    setBtnLoading(true);
-                    if (pendingValues) {
-                        try {
-                            await createLeaveSettingsApi(
-                                normalizeAttendanceSettingsPayload({ ...pendingValues, applyTo: selectedApplyTo })
-                            );
-                        } catch (error) {
-                            setBtnLoading(false);
-                        }
-                    }
-                }}
-                applyTo={applyTo}
-                setApplyTo={setApplyTo}
-                t={t}
-            />
+
         </div>
     );
 };

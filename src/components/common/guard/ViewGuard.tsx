@@ -11,7 +11,7 @@ import Image from "next/image";
 import { handleApiError } from "@/lib/validation";
 import React from "react";
 import Loading from "../loader";
-import { User, Phone, MapPin, Globe, FileText, Users, Ruler, Weight, EyeIcon } from "lucide-react";
+import { User, Phone, MapPin, Globe, FileText, Users, Ruler, Weight, EyeIcon, History } from "lucide-react";
 import ImagePreviewModal from "../ImagePreviewModal";
 import moment from "moment";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
@@ -21,6 +21,7 @@ import { sanitizeWeekOffDays, WEEK_OFF_DAYS } from "@/lib/weekOffDays";
 import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 import { cn } from "@/lib/utils";
 import { GuardLeaveBalanceModal } from "@/modals/GuardLeaveBalanceModal";
+import { GuardScheduleHistoryModal } from "@/modals/GuardScheduleHistoryModal";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: string }) => {
@@ -33,6 +34,7 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
     const [imagePreviewModal, setImagePreviewModal] = useState(false);
     const [imagePreviewLink, setImagePreviewLink] = useState<string>("");
     const [leaveBalanceModalOpen, setLeaveBalanceModalOpen] = useState(false);
+    const [scheduleHistoryOpen, setScheduleHistoryOpen] = useState(false);
 
     // Handle image preview
     const handleClickImage = (imageUrl: string) => {
@@ -442,15 +444,16 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                                                 guardData?.guard?.siteId
                                                             }
                                                             truncate
-                                                        />
-                                                        <FormField
-                                                            icon={Calendar}
-                                                            label={t("common_setting.notification_interval")}
-                                                            value={
-                                                                guardData?.guard?.selfieReminderInterval !== undefined && 
-                                                                guardData?.guard?.selfieReminderInterval !== null
-                                                                    ? `${guardData.guard.selfieReminderInterval} minutes`
-                                                                    : undefined
+                                                            actionButton={
+                                                                <Button
+                                                                    variant="outline"
+                                                                    size="sm"
+                                                                    onClick={() => setScheduleHistoryOpen(true)}
+                                                                    className="gap-1.5"
+                                                                >
+                                                                    <History className="w-4 h-4" />
+                                                                    {t("guard_module.site_history") || "History"}
+                                                                </Button>
                                                             }
                                                         />
                                                     </div>
@@ -676,6 +679,15 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                             leaveBalances={guardLeavePolicyData?.leaveBalances || []}
                             t={t}
                             policyName={leavePolicyName}
+                        />
+
+                        <GuardScheduleHistoryModal
+                            isOpen={scheduleHistoryOpen}
+                            onClose={() => setScheduleHistoryOpen(false)}
+                            guardId={guardId}
+                            guardName={guardData?.name}
+                            timezone={adminData?.attendanceTimezone}
+                            t={t}
                         />
                     </CardContent>
                 </Card>

@@ -1,0 +1,450 @@
+"use client";
+
+import { useState, useMemo } from "react";
+import { useMutation, useQuery, useQueryClient } from "react-query";
+import { toast } from "react-toastify";
+import Swal from "sweetalert2";
+import { Loader, Plus, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+import Loading2 from "../../loader2";
+import {
+    getSelfieReminderSetting,
+    updateSelfieReminderSetting,
+    SelfieReminderSettingData,
+    SiteOverride,
+    UpdateSelfieReminderPayload,
+} from "@/actions/selfieReminderSettingAction";
+import { UserType } from "@/actions/clientCommon";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import permissionProvider from "@/context/PermissionProvider";
+
+const SelfieReminderSettings = ({ t }: { t: (key: string) => string }) => {
+    const useStore = useAuthStore();
+    const { adminData } = useStore();
+    const { permissions } = permissionProvider();
+    const queryClient = useQueryClient();
+
+    const [enabled, setEnabled] = useState(false);
+    const [count, setCount] = useState(0);
+    const [timeout, setTimeout] = useState(15);
+    const [siteOverrides, setSiteOverrides] = useState<SiteOverride[]>([]);
+    const [btnLoading, setBtnLoading] = useState(false);
+    const [isDirty, setIsDirty] = useState(false);
+
+    const { data, isFetching } = useQuery(
+        useMemo(() => ["selfieReminderSettings"], []),
+        async () => {
+            const response = await getSelfieReminderSetting();
+            if (response?.status === 2) {
+                toast.error(response?.error?.message || "Failed to load settings");
+                return null;
+            }
+            return response?.data as SelfieReminderSettingData;
+        },
+        {
+            refetchOnWindowFocus: false,
+            onSuccess: (result) => {
+                if (result) {
+                    setEnabled(result.companyDefaults.selfieReminderEnabled);
+                    setCount(result.companyDefaults.selfieReminderCount);
+                    setTimeout(result.companyDefaults.selfieActionTimeoutMinutes);
+                    setSiteOverrides(result.siteOverrides || []);
+                    setIsDirty(false);
+                }
+            },
+        }
+    );
+
+    const allSites = data?.sites || [];
+
+    const usedSiteIds = useMemo(
+        () => new Set(siteOverrides.map((o) => o.siteId)),
+        [siteOverrides]
+    );
+
+    const availableSites = useMemo(
+        () => allSites.filter((s) => !usedSiteIds.has(s._id)),
+        [allSites, usedSiteIds]
+    );
+
+    const { mutateAsync: saveMutation } = useMutation(
+        async (payload: UpdateSelfieReminderPayload) => {
+            return await updateSelfieReminderSetting(payload);
+        },
+        {
+            onSuccess: (response) => {
+                if (response?.status === 2) {
+                    toast.error(response?.error?.message || "Failed to save");
+                } else {
+                    toast.success(response?.message || t("selfie_reminder_setting.saved_successfully"));
+                    queryClient.invalidateQueries(["selfieReminderSettings"]);
+                    setIsDirty(false);
+                }
+                setBtnLoading(false);
+            },
+            onError: () => {
+                toast.error("Failed to save");
+                setBtnLoading(false);
+            },
+        }
+    );
+
+    const handleSave = async () => {
+        if (count < 0 || count > 20) {
+            toast.error(t("selfie_reminder_setting.count_invalid"));
+            return;
+        }
+        if (timeout < 1 || timeout > 120) {
+            toast.error(t("selfie_reminder_setting.timeout_invalid"));
+            return;
+        }
+
+        setBtnLoading(true);
+        await saveMutation({
+            selfieReminderEnabled: enabled,
+            selfieReminderCount: count,
+            selfieActionTimeoutMinutes: timeout,
+            siteOverrides: siteOverrides.map((o) => ({
+                siteId: o.siteId,
+                selfieReminderEnabled: o.selfieReminderEnabled,
+                selfieReminderCount: o.selfieReminderCount,
+                selfieActionTimeoutMinutes: o.selfieActionTimeoutMinutes,
+            })),
+        });
+    };
+
+    const markDirty = () => setIsDirty(true);
+
+    const addSiteOverride = (siteId: string) => {
+        const site = allSites.find((s) => s._id === siteId);
+        if (!site) return;
+        setSiteOverrides((prev) => [
+            ...prev,
+            {
+                siteId: site._id,
+                siteName: site.name,
+                selfieReminderEnabled: enabled,
+                selfieReminderCount: count,
+                selfieActionTimeoutMinutes: timeout,
+            },
+        ]);
+        markDirty();
+    };
+
+    const removeAllSiteOverrides = async () => {
+        const confirmed = await Swal.fire({
+            title: t("selfie_reminder_setting.remove_all_confirm_title"),
+            text: t("selfie_reminder_setting.remove_all_confirm_text"),
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: t("common.yes"),
+            cancelButtonText: t("common.cancel"),
+        });
+        if (!confirmed.isConfirmed) return;
+        setSiteOverrides([]);
+        markDirty();
+    };
+
+    const removeSiteOverride = async (siteId: string, siteName?: string) => {
+        const confirmed = await Swal.fire({
+            title: t("selfie_reminder_setting.delete_confirm_title"),
+            text: `${t("selfie_reminder_setting.delete_confirm_text")} ${siteName || ""}?`,
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: t("common.yes"),
+            cancelButtonText: t("common.cancel"),
+        });
+        if (!confirmed.isConfirmed) return;
+        setSiteOverrides((prev) => prev.filter((o) => o.siteId !== siteId));
+        markDirty();
+    };
+
+    const updateSiteOverride = (siteId: string, field: string, value: any) => {
+        setSiteOverrides((prev) =>
+            prev.map((o) =>
+                o.siteId === siteId ? { ...o, [field]: value } : o
+            )
+        );
+        markDirty();
+    };
+
+    const canUpdate =
+        [UserType.COMPANY].includes(adminData.userType) ||
+        ([UserType.SUPERVISOR].includes(adminData.userType) &&
+            permissions.includes("common_setting_update"));
+
+    return (
+        <div className="flex justify-start">
+            <div className="w-full max-w-5xl space-y-6">
+                {isFetching ? (
+                    <Card>
+                        <Loading2 />
+                    </Card>
+                ) : (
+                    <>
+                        {/* Company Default Settings */}
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="text-lg">
+                                    {t("selfie_reminder_setting.company_defaults")}
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                <div className="space-y-5">
+                                    <div className="flex items-center justify-between">
+                                        <div>
+                                            <label className="text-md font-medium">
+                                                {t("selfie_reminder_setting.enable_selfie_reminders")}
+                                            </label>
+                                            <p className="text-xs text-gray-500 mt-1">
+                                                {t("selfie_reminder_setting.enable_note")}
+                                            </p>
+                                        </div>
+                                        <Switch
+                                            checked={enabled}
+                                            onCheckedChange={(val) => {
+                                                setEnabled(val);
+                                                markDirty();
+                                            }}
+                                            disabled={!canUpdate}
+                                        />
+                                    </div>
+
+                                    {enabled && <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div>
+                                            <label className="block text-md font-medium mb-2">
+                                                {t("selfie_reminder_setting.reminder_count")}
+                                            </label>
+                                            <Input
+                                                type="text"
+                                                inputMode="numeric"
+                                                pattern="\d*"
+                                                maxLength={2}
+                                                placeholder={t("selfie_reminder_setting.enter_reminder_count")}
+                                                value={count}
+                                                onChange={(e) => {
+                                                    const val = e.target.value;
+                                                    if (/^\d*$/.test(val)) {
+                                                        setCount(val === "" ? 0 : parseInt(val));
+                                                        markDirty();
+                                                    }
+                                                }}
+                                                disabled={!canUpdate}
+                                            />
+                                            <p className="text-xs text-gray-500 mt-1">
+                                                {t("selfie_reminder_setting.count_note")}
+                                            </p>
+                                        </div>
+                                        <div>
+                                            <label className="block text-md font-medium mb-2">
+                                                {t("selfie_reminder_setting.action_timeout")}
+                                            </label>
+                                            <Input
+                                                type="text"
+                                                inputMode="numeric"
+                                                pattern="\d*"
+                                                maxLength={3}
+                                                placeholder={t("selfie_reminder_setting.enter_action_timeout")}
+                                                value={timeout}
+                                                onChange={(e) => {
+                                                    const val = e.target.value;
+                                                    if (/^\d*$/.test(val)) {
+                                                        setTimeout(val === "" ? 1 : parseInt(val));
+                                                        markDirty();
+                                                    }
+                                                }}
+                                                disabled={!canUpdate}
+                                            />
+                                            <p className="text-xs text-gray-500 mt-1">
+                                                {t("selfie_reminder_setting.timeout_note")}
+                                            </p>
+                                        </div>
+                                    </div>}
+                                </div>
+                            </CardContent>
+                        </Card>
+
+                        {/* Site Overrides */}
+                        <Card>
+                            <CardHeader>
+                                <div className="flex items-center justify-between">
+                                    <CardTitle className="text-lg">
+                                        {t("selfie_reminder_setting.site_overrides")}
+                                    </CardTitle>
+                                    <div className="flex items-center gap-2">
+                                        {canUpdate && siteOverrides.length > 0 && (
+                                            <Button
+                                                size="icon-sm"
+                                                variant="lightDanger"
+                                                onClick={removeAllSiteOverrides}
+                                                title={t("selfie_reminder_setting.remove_all")}
+                                            >
+                                                <Trash2 size={20} />
+                                            </Button>
+                                        )}
+                                        {canUpdate && availableSites.length > 0 && (
+                                            <Select onValueChange={addSiteOverride} value="">
+                                                <SelectTrigger className="w-[250px]">
+                                                    <div className="flex items-center gap-2">
+                                                        <Plus className="w-4 h-4" />
+                                                        <span>{t("selfie_reminder_setting.select_site")}</span>
+                                                    </div>
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {availableSites.map((site) => (
+                                                        <SelectItem key={site._id} value={site._id}>
+                                                            {site.name}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                        )}
+                                    </div>
+                                </div>
+                                <p className="text-xs text-gray-500">
+                                    {t("selfie_reminder_setting.site_overrides_note")}
+                                </p>
+                            </CardHeader>
+                            <CardContent>
+                                {siteOverrides.length === 0 ? (
+                                    <p className="text-sm text-muted-foreground text-center py-4">
+                                        {t("selfie_reminder_setting.no_site_overrides")}
+                                    </p>
+                                ) : (
+                                    <div className="space-y-4">
+                                        {siteOverrides.map((override) => (
+                                            <div
+                                                key={override.siteId}
+                                                className="border rounded-lg p-4 space-y-3"
+                                            >
+                                                <div className="flex items-center justify-between">
+                                                    <h4 className="font-medium text-sm">
+                                                        {override.siteName}
+                                                    </h4>
+                                                    {canUpdate && (
+                                                        <Button
+                                                            size="icon-sm"
+                                                            variant="lightDanger"
+                                                            onClick={() =>
+                                                                removeSiteOverride(override.siteId, override.siteName)
+                                                            }
+                                                        >
+                                                            <Trash2 size={20} />
+                                                        </Button>
+                                                    )}
+                                                </div>
+
+                                                <div className="flex items-center justify-between">
+                                                    <label className="text-sm">
+                                                        {t("selfie_reminder_setting.enable_selfie_reminders")}
+                                                    </label>
+                                                    <Switch
+                                                        checked={override.selfieReminderEnabled === true}
+                                                        onCheckedChange={(val) =>
+                                                            updateSiteOverride(
+                                                                override.siteId,
+                                                                "selfieReminderEnabled",
+                                                                val
+                                                            )
+                                                        }
+                                                        disabled={!canUpdate}
+                                                    />
+                                                </div>
+
+                                                {override.selfieReminderEnabled && (
+                                                    <div className="grid grid-cols-2 gap-4">
+                                                        <div>
+                                                            <label className="block text-sm font-medium mb-1">
+                                                                {t("selfie_reminder_setting.reminder_count")}
+                                                            </label>
+                                                            <Input
+                                                                type="text"
+                                                                inputMode="numeric"
+                                                                pattern="\d*"
+                                                                maxLength={2}
+                                                                value={override.selfieReminderCount ?? ""}
+                                                                onChange={(e) => {
+                                                                    const val = e.target.value;
+                                                                    if (/^\d*$/.test(val)) {
+                                                                        updateSiteOverride(
+                                                                            override.siteId,
+                                                                            "selfieReminderCount",
+                                                                            val === "" ? null : parseInt(val)
+                                                                        );
+                                                                    }
+                                                                }}
+                                                                disabled={!canUpdate}
+                                                            />
+                                                        </div>
+                                                        <div>
+                                                            <label className="block text-sm font-medium mb-1">
+                                                                {t("selfie_reminder_setting.action_timeout")}
+                                                            </label>
+                                                            <Input
+                                                                type="text"
+                                                                inputMode="numeric"
+                                                                pattern="\d*"
+                                                                maxLength={3}
+                                                                value={
+                                                                    override.selfieActionTimeoutMinutes ?? ""
+                                                                }
+                                                                onChange={(e) => {
+                                                                    const val = e.target.value;
+                                                                    if (/^\d*$/.test(val)) {
+                                                                        updateSiteOverride(
+                                                                            override.siteId,
+                                                                            "selfieActionTimeoutMinutes",
+                                                                            val === "" ? null : parseInt(val)
+                                                                        );
+                                                                    }
+                                                                }}
+                                                                disabled={!canUpdate}
+                                                            />
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </CardContent>
+                        </Card>
+
+                        {/* Save Button */}
+                        {canUpdate && (
+                            <div className="flex justify-end">
+                                <Button
+                                    onClick={handleSave}
+                                    disabled={btnLoading || !isDirty}
+                                    className="min-w-[120px]"
+                                >
+                                    {btnLoading ? (
+                                        <Loader className="w-4 h-4 animate-spin" />
+                                    ) : (
+                                        t("auth.save")
+                                    )}
+                                </Button>
+                            </div>
+                        )}
+                    </>
+                )}
+            </div>
+        </div>
+    );
+};
+
+export default SelfieReminderSettings;

@@ -75,12 +75,13 @@ export function isLeaveFinalApproved(
 }
 
 export function canCancelLeave(
-    row: Pick<LeavePayload, "siteStatus" | "companyStatus" | "status" | "isCancelled" | "leaveDate">,
+    row: Pick<LeavePayload, "siteStatus" | "companyStatus" | "status" | "isCancelled" | "leaveDate" | "isPolicyChanged">,
     userType?: number,
     permissions: string[] = [],
     timezone?: string
 ) {
     if (isLeaveCancelledRow(row)) return false;
+    if (row.isPolicyChanged) return false;
 
     const { companyStatus } = getLeaveApprovalActorStatus(row);
     if (companyStatus === AttendanceApprovalStatus.REJECTED) return false;
@@ -147,10 +148,11 @@ export function isLeaveBeforeStartDate(
 }
 
 export function canAdminEditLeave(
-    row: Pick<LeavePayload, "siteStatus" | "companyStatus" | "status" | "isCancelled" | "isSalaryReleased">
+    row: Pick<LeavePayload, "siteStatus" | "companyStatus" | "status" | "isCancelled" | "isSalaryReleased" | "isPolicyChanged">
 ) {
     if (isLeaveCancelledRow(row)) return false;
     if (row.isSalaryReleased) return false;
+    if (row.isPolicyChanged) return false;
     const { siteStatus, companyStatus } = getLeaveApprovalActorStatus(row);
     if (siteStatus === AttendanceApprovalStatus.REJECTED) return false;
     if (companyStatus === AttendanceApprovalStatus.REJECTED) return false;

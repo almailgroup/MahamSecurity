@@ -55,6 +55,10 @@ export interface LeavePayload {
     companyRejectionReason?: string;
     isCancelled?: boolean;
     isSalaryReleased?: boolean;
+    /** True when leave policy changed after this leave was approved — edit/cancel locked. */
+    isPolicyChanged?: boolean;
+    policyChangedAt?: string;
+    previousLeavePolicyAssignmentId?: string;
     cancelledBy?: LeaveActionByUser | null;
     cancelledAt?: string;
     cancelledByType?: number;

@@ -31,7 +31,6 @@ import {
     canSiteActOnLeave,
     canUserActOnLeave,
     getLeaveDisplayLabel,
-    getAppliedByTypeLabel,
     canCancelLeave,
     canEditLeave,
 } from "@/helpers/leaveApprovalStatusHelper";
@@ -486,11 +485,6 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
         },
         userNameColumn,
         {
-            accessorKey: "leaveType",
-            header: t("leave.leave_type"),
-            cell: ({ row }) => getLeaveDisplayLabel(row.original, t),
-        },
-        {
             accessorKey: "appliedBy",
             header: t("leave.applied_by"),
             cell: ({ row }) => (
@@ -498,18 +492,24 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             ),
         },
         {
-            accessorKey: "appliedByType",
-            header: t("leave.applied_by_type"),
-            cell: ({ row }) => getAppliedByTypeLabel(row.original.appliedByType, t),
-        },
-        {
-            accessorKey: "totalDays",
-            header: t("leave.total_days"),
-        },
-        {
-            accessorKey: "leaveDate",
-            header: t("leave.duration"),
-            cell: ({ row }) => getLeaveDurationSummary(row.original.leaveDate, t),
+            id: "leaveDetails",
+            accessorKey: "leaveType",
+            header: t("leave.leave_type"),
+            cell: ({ row }) => {
+                const leave = row.original;
+                const duration = getLeaveDurationSummary(leave.leaveDate, t);
+                return (
+                    <div className="min-w-[140px] space-y-0.5 py-0.5">
+                        <p className="text-sm font-medium leading-5 text-foreground">
+                            {getLeaveDisplayLabel(leave, t)}
+                        </p>
+                        <p className="text-xs leading-4 text-muted-foreground">
+                            {leave.totalDays} {t("leave.days")}
+                            {duration ? ` (${duration})` : ""}
+                        </p>
+                    </div>
+                );
+            },
         },
         {
             accessorKey: "leaveDate",
@@ -662,7 +662,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                                     <TooltipTrigger asChild>
                                         <Button
                                             size="icon-sm"
-                                            variant="outline"
+                                            variant="lightDanger"
                                             onClick={() => handleCancelLeave(row.original)}
                                         >
                                             <CircleX size={20} />

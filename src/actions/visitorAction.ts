@@ -13,6 +13,13 @@ interface Guard {
   name: string;
 }
 
+export interface VisitorDocument {
+  fileId?: string;
+  fileUrl?: string;
+  fileType?: string;
+  fileSize?: number;
+}
+
 export interface Vehicle {
   vehicleNo: string;
   vehicleImage?: {
@@ -39,11 +46,10 @@ export interface visitor {
   visitorPassId?: string;
   civilId?: string;
   passportNumber?: string;
-  documentImage?: {
-    fileUrl: string;
-    fileType: string;
-    fileSize: number;
-  };
+  civilIdImages?: VisitorDocument[];
+  passportImages?: VisitorDocument[];
+  civilIdImagesData?: VisitorDocument[];
+  passportImagesData?: VisitorDocument[];
   hasVehicle?: boolean;
   vehicles?: Vehicle[];
 }
@@ -85,7 +91,7 @@ export async function listvisitor(params: visitorPayload) {
 
 export async function deleteVisitor(id: string) {
   try {
-    const response = await createAxiosPrivate().delete(`${ADMIN_API_URL.deleteVisitor}?visitorId=${id}`);
+    const response = await createAxiosPrivate().delete(`${ADMIN_API_URL.deleteVisitor}/${id}`);
     const responseDataObject: DataResponse = response.data;
     return responseDataObject;
   } catch (error: any) {
