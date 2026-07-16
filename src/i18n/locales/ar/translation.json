@@ -1406,7 +1406,12 @@
     "cannot_change_start_date_after_started": "لا يمكن تغيير تاريخ البدء لأن المهمة قد بدأت بالفعل.",
     "only_creator_can_update_status": "فقط المنشئ يمكنه تحديث الحالة",
     "task_status_updated": "تم تحديث حالة المهمة بنجاح",
-    "already_inactive": "المهمة غير نشطة بالفعل"
+    "already_inactive": "المهمة غير نشطة بالفعل",
+    "scheduled_task_rescheduled": "تمت إعادة جدولة المهمة بنجاح",
+    "approval_rescheduled": "تمت إعادة الجدولة",
+    "rescheduled": "تمت إعادة الجدولة",
+    "reschedule_confirm_title": "إعادة جدولة المهمة؟",
+    "reschedule_confirm_text": "هل أنت متأكد أنك تريد إعادة جدولة هذه المهمة؟"
   },
   "permission": {
     "permissionName_required": "اسم الصلاحية مطلوب",

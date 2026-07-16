@@ -1406,7 +1406,12 @@
     "cannot_change_start_date_after_started": "आरंभ तिथि नहीं बदली जा सकती क्योंकि कार्य पहले ही शुरू हो चुका है।",
     "only_creator_can_update_status": "केवल निर्माता ही स्थिति अपडेट कर सकता है",
     "task_status_updated": "कार्य की स्थिति सफलतापूर्वक अपडेट की गई",
-    "already_inactive": "कार्य पहले से ही निष्क्रिय है"
+    "already_inactive": "कार्य पहले से ही निष्क्रिय है",
+    "scheduled_task_rescheduled": "कार्य सफलतापूर्वक पुनर्निर्धारित किया गया",
+    "approval_rescheduled": "पुनर्निर्धारित",
+    "rescheduled": "पुनर्निर्धारित",
+    "reschedule_confirm_title": "कार्य पुनर्निर्धारित करें?",
+    "reschedule_confirm_text": "क्या आप वाकई इस कार्य को पुनर्निर्धारित करना चाहते हैं?"
   },
   "permission": {
     "permissionName_required": "अनुमति नाम आवश्यक है!",
