@@ -860,6 +860,7 @@
     "leave_list": "قائمة الإجازات",
     "add_leave": "إضافة إجازة",
     "edit_leave": "تعديل إجازة",
+    "leave_request_data_unchanged": "لم يتم إجراء أي تغيير على طلب الإجازة هذا.",
     "edit_history": {
       "title": "سجل التعديل",
       "empty": "لا يوجد سجل تعديل بعد.",

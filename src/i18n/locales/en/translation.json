@@ -860,6 +860,7 @@
     "leave_list": "Leave List",
     "add_leave": "Add Leave",
     "edit_leave": "Edit Leave",
+    "leave_request_data_unchanged": "No changes were made to this leave request.",
     "edit_history": {
       "title": "Edit History",
       "empty": "No edit history yet.",
