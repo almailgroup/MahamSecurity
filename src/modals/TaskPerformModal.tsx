@@ -12,7 +12,7 @@ import Swal from "sweetalert2";
 import Image from "next/image";
 import { Loader, X } from "lucide-react";
 import FileUploader from "@/components/ui/FileUploader";
-import { TaskStatus, GuardTaskUpdateType } from "@/actions/clientCommon";
+import { TaskStatus, GuardTaskUpdateType, TaskApprovedStatus } from "@/actions/clientCommon";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
@@ -27,7 +27,8 @@ interface Props {
 export default function TaskPerformModal({ open, close, editData, t, refetch }: Props) {
    const [btnLoading, setBtnLoading] = useState(false);
    const [status, setStatus] = useState<number>(editData?.status ?? TaskStatus.PENDING);
-   const initialNote = editData?.notes?.find((n: any) => n.type === TaskStatus.IN_PROGRESS)?.text || "";
+   const isRescheduled = editData?.status === TaskStatus.RESCHEDULED || editData?.isApproved === TaskApprovedStatus.RESCHEDULED;
+   const initialNote = isRescheduled ? "" : editData?.notes?.find((n: any) => n.type === TaskStatus.IN_PROGRESS)?.text || "";
    const [note, setNote] = useState<string>(initialNote);
    const [noteError, setNoteError] = useState<string | null>(null);
    const [imageError, setImageError] = useState<string | null>(null);
@@ -141,7 +142,7 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
                taskId: editData?._id,
                type: GuardTaskUpdateType.NOTE_UPDATE,
                note,
-               status,
+               status: isRescheduled ? TaskStatus.RESCHEDULED : status,
                scheduleDocument: uploadedImages.length > 0 ? uploadedImages : undefined,
                scheduleremoveDocument: removedDocuments.length > 0 ? removedDocuments : undefined,
                images: remainingImages,
@@ -208,36 +209,47 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
             <form onSubmit={handleSubmit} className="flex flex-col">
                <div className="px-6 pt-5 pb-4 space-y-4">
 
-                  {/* Status */}
-                  <div>
-                     <label className="block text-sm font-medium mb-1">
-                        {t("task.status")}
-                     </label>
-                     <Select
-                        value={status.toString()}
-                        onValueChange={(value) => {
-                           setStatus(Number(value));
-                           if (Number(value) !== TaskStatus.COMPLETED) {
-                              setNoteError(null);
-                              setImageError(null);
-                           }
-                        }}
-                     >
-                        <SelectTrigger className="input-class h-10 text-sm">
-                           <SelectValue placeholder={t("task.status")} />
-                        </SelectTrigger>
-                        <SelectContent>
-                           <SelectGroup>
-                              {status === TaskStatus.PENDING && (
-                                 <SelectItem value={TaskStatus.PENDING.toString()}>{t("task.pending")}</SelectItem>
-                              )}
-                              {editData?.status !== TaskStatus.COMPLETED && (
-                                 <SelectItem value={TaskStatus.IN_PROGRESS.toString()}>{t("task.in_progress")}</SelectItem>
-                              )}
-                              <SelectItem value={TaskStatus.COMPLETED.toString()}>{t("task.completed")}</SelectItem>
-                           </SelectGroup>
-                        </SelectContent>
-                     </Select>
+                   {/* Status */}
+                   <div>
+                      <label className="block text-sm font-medium mb-1">
+                         {t("task.status")}
+                      </label>
+                        <Select
+                          value={status.toString()}
+                          onValueChange={(value) => {
+                             setStatus(Number(value));
+                             if (Number(value) !== TaskStatus.COMPLETED) {
+                                setNoteError(null);
+                                setImageError(null);
+                             }
+                          }}
+                       >
+                          <SelectTrigger className="input-class h-10 text-sm">
+                             <SelectValue placeholder={t("task.status")} />
+                          </SelectTrigger>
+                          <SelectContent>
+                             <SelectGroup>
+                                {editData?.status === TaskStatus.RESCHEDULED || editData?.isApproved === TaskApprovedStatus.RESCHEDULED ? (
+                                   <>
+                                      {status === TaskStatus.RESCHEDULED && (
+                                         <SelectItem value={TaskStatus.RESCHEDULED.toString()}>{t("task.rescheduled")}</SelectItem>
+                                      )}
+                                      <SelectItem value={TaskStatus.COMPLETED.toString()}>{t("task.completed")}</SelectItem>
+                                   </>
+                                ) : (
+                                   <>
+                                      {status === TaskStatus.PENDING && (
+                                         <SelectItem value={TaskStatus.PENDING.toString()}>{t("task.pending")}</SelectItem>
+                                      )}
+                                      {editData?.status !== TaskStatus.COMPLETED && (
+                                         <SelectItem value={TaskStatus.IN_PROGRESS.toString()}>{t("task.in_progress")}</SelectItem>
+                                      )}
+                                      <SelectItem value={TaskStatus.COMPLETED.toString()}>{t("task.completed")}</SelectItem>
+                                   </>
+                                )}
+                             </SelectGroup>
+                          </SelectContent>
+                       </Select>
                   </div>
 
                   {/* Notes */}
@@ -249,6 +261,7 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
 
                      {/* Previous notes history */}
                      {(() => {
+                        if (editData?.status === TaskStatus.RESCHEDULED || editData?.isApproved === TaskApprovedStatus.RESCHEDULED) return null;
                         const allNotes: { text: string; addedAt?: string; type: number }[] = [
                            ...(editData?.notes || []),
                         ].filter(n => n.type !== TaskStatus.IN_PROGRESS);
@@ -261,8 +274,10 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
                                           ? t("task.in_progress")
                                           : n.type === TaskStatus.COMPLETED
                                              ? t("task.completed")
-                                             : t("task.pending")}
-                                       {n.addedAt ? ` · ${new Date(n.addedAt).toLocaleString()}` : ""}
+                                             : n.type === TaskStatus.RESCHEDULED
+                                                ? t("task.rescheduled")
+                                                : t("task.pending")}
+                                       {n.addedAt ? ` • ${new Date(n.addedAt).toLocaleString()}` : ""}
                                     </p>
                                     <p className="text-sm text-foreground">{n.text}</p>
                                  </div>
@@ -305,6 +320,7 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
 
                      {/* Existing uploaded images (hidden when completing task) */}
                      {status !== TaskStatus.COMPLETED && (() => {
+                        if (editData?.status === TaskStatus.RESCHEDULED || editData?.isApproved === TaskApprovedStatus.RESCHEDULED) return null;
                         const existingDocs = (editData?.scheduledTaskDocuments || [])
                            .filter((doc: any) => !removedDocuments.includes(doc._id))
                            .map((doc: any) => ({

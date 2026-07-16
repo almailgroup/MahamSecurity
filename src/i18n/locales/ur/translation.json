@@ -1482,6 +1482,7 @@
     "UPCOMING": "آنے والا"
   },
   "task": {
+    "reschedule_reason": "دوبارہ شیڈول کرنے کی وجہ",
     "task_documents": "کام کی دستاویزات",
     "created_by": "کی طرف سے بنایا گیا",
     "employee_document": "ملازم کی دستاویز",
@@ -2019,6 +2020,8 @@
     "free_guards_section": "دستیاب ملازم"
   },
   "common": {
+    "error": "خرابی",
+    "something_went_wrong": "کچھ غلط ہو گیا! براہ کرم دوبارہ کوشش کریں۔",
     "ok": "ٹھیک ہے",
     "warning": "تنبیہ",
     "sunday": "اتوار",

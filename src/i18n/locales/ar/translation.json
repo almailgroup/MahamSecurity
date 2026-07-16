@@ -1482,6 +1482,7 @@
     "UPCOMING": "قادم"
   },
   "task": {
+    "reschedule_reason": "سبب إعادة الجدولة",
     "task_documents": "مستندات المهمة",
     "created_by": "إنشاء بواسطة",
     "employee_document": "مستند الموظف",
@@ -2018,6 +2019,8 @@
     "free_guards_section": "حراس متاحون"
   },
   "common": {
+    "error": "خطأ",
+    "something_went_wrong": "حدث خطأ! يرجى المحاولة مرة أخرى.",
     "ok": "موافق",
     "warning": "تحذير",
     "sunday": "الأحد",

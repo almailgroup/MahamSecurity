@@ -1482,6 +1482,7 @@
     "UPCOMING": "UPCOMING"
   },
   "task": {
+    "reschedule_reason": "Rescheduled Reason",
     "task_documents": "Task Documents",
     "created_by": "Created By",
     "employee_document": "Employee Document",
@@ -2016,6 +2017,8 @@
     "free_guards_section": "Free Guards"
   },
   "common": {
+    "error": "Error",
+    "something_went_wrong": "Something went wrong! Please try again.",
     "ok": "OK",
     "warning": "Warning",
     "sunday": "Sunday",

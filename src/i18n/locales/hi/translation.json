@@ -1482,6 +1482,7 @@
     "UPCOMING": "आगामी"
   },
   "task": {
+    "reschedule_reason": "पुनर्निर्धारण का कारण",
     "task_documents": "कार्य दस्तावेज़",
     "created_by": "के द्वारा बनाया गया",
     "employee_document": "कर्मचारी दस्तावेज़",
@@ -2019,6 +2020,8 @@
     "free_guards_section": "उपलब्ध कर्मचारी"
   },
   "common": {
+    "error": "त्रुटि",
+    "something_went_wrong": "कुछ गलत हो गया! कृपया पुनः प्रयास करें।",
     "ok": "ठीक है",
     "warning": "चेतावनी",
     "sunday": "रविवार",
