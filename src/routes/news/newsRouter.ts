@@ -8,6 +8,11 @@ import { UserType } from "../../utils/enum";
 import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 
 const newsRoutesArray: RouteProps[] = [
+  /**
+   * Add / Update News
+   * SUB_ADMIN → admin_add_news
+   * SUPERVISOR → add_news
+   */
   {
     method: "post",
     path: "/add-update-news",
@@ -19,17 +24,13 @@ const newsRoutesArray: RouteProps[] = [
         UserType.SUB_ADMIN,
         UserType.COMPANY,
         UserType.SUPERVISOR,
-        UserType.PATROLLING,
-        UserType.MAINTENANCE,
-        UserType.GUARD,
-        UserType.SITES,
       ]),
       checkUserPermissionMiddleware(
         {
           [UserType.SUB_ADMIN]: ["admin_add_news"],
           [UserType.SUPERVISOR]: ["add_news"],
         },
-        true // OR logic — either add or edit permission is enough
+        true
       ),
     ],
   },
@@ -49,17 +50,14 @@ const newsRoutesArray: RouteProps[] = [
         UserType.SUB_ADMIN,
         UserType.COMPANY,
         UserType.SUPERVISOR,
-        UserType.PATROLLING,
-        UserType.MAINTENANCE,
-        UserType.GUARD,
-        UserType.SITES,
+        UserType.SITES
       ]),
       checkUserPermissionMiddleware(
         {
           [UserType.SUB_ADMIN]: ["admin_news_create_list"],
           [UserType.SUPERVISOR]: ["news_create_list"],
         },
-        true // OR logic
+        true
       ),
     ],
   },
@@ -79,10 +77,6 @@ const newsRoutesArray: RouteProps[] = [
         UserType.SUB_ADMIN,
         UserType.COMPANY,
         UserType.SUPERVISOR,
-        UserType.PATROLLING,
-        UserType.MAINTENANCE,
-        UserType.GUARD,
-        UserType.SITES,
       ]),
       checkUserPermissionMiddleware(
         {
@@ -109,10 +103,6 @@ const newsRoutesArray: RouteProps[] = [
         UserType.SUB_ADMIN,
         UserType.COMPANY,
         UserType.SUPERVISOR,
-        UserType.PATROLLING,
-        UserType.MAINTENANCE,
-        UserType.GUARD,
-        UserType.SITES,
       ]),
       checkUserPermissionMiddleware(
         {
