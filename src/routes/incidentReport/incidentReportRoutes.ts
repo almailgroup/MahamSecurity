@@ -5,6 +5,7 @@ import JwtAuth from "../../middlewares/jwtAuth";
 import { UserType } from "../../utils/enum";
 import { validation } from "../../utils/validations/validateRequest";
 import incidentReportController from "../../controllers/incidentReport/incidentReportController";
+import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 
 const incidentReportRoutesArray: RouteProps[] = [
     {
@@ -38,7 +39,10 @@ const incidentReportRoutesArray: RouteProps[] = [
         path: "/list-incident-reports",
         handler: incidentReportController.listIncidentReports,
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.GUARD])
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.GUARD]),
+            checkUserPermissionMiddleware({
+                [UserType.SUPERVISOR]: ["incident_report_list"],
+            }),
         ],
     },
     {
@@ -47,7 +51,10 @@ const incidentReportRoutesArray: RouteProps[] = [
         handler: incidentReportController.addCompanyIncidentResponse,
         validation: validation("addCompanyIncidentResponseValidator"),
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({
+                [UserType.SUPERVISOR]: ["incident_report_add_edit_responce"],
+            }),
         ],
     },
     {
@@ -56,7 +63,10 @@ const incidentReportRoutesArray: RouteProps[] = [
         handler: incidentReportController.updateCompanyIncidentResponse,
         validation: validation("updateCompanyIncidentResponseValidator"),
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({
+                [UserType.SUPERVISOR]: ["incident_report_add_edit_responce"],
+            }),
         ],
     },
     {

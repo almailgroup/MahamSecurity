@@ -82,8 +82,27 @@ export const addOrUpdateNews = async (req: Request, res: Response) => {
 
     console.log("[News] body:", JSON.stringify({ targetType, roleCodes, rawRoleCodes: req.body.roleCodes, rawRoleCode: req.body.roleCode }));
 
-    // Company login → companyId = their own _id
-    const companyId = userType === UserType.COMPANY ? userId : null;
+    let companyId: Types.ObjectId | null = null;
+
+    if (userType === UserType.COMPANY) {
+      companyId = new Types.ObjectId(userId.toString());
+    } else if (
+      [
+        UserType.SUPERVISOR,
+        UserType.SITES,
+        UserType.GUARD,
+        UserType.PATROLLING,
+        UserType.MAINTENANCE,
+      ].includes(userType)
+    ) {
+      const loginUser = await User.findById(userId)
+        .select("companyId")
+        .lean();
+
+      companyId = loginUser?.companyId
+        ? new Types.ObjectId(loginUser.companyId.toString())
+        : null;
+    }
 
     // roleCodes store only when targetType = COMPANY (3), else empty
     const resolvedRoleCodes =
@@ -106,7 +125,7 @@ export const addOrUpdateNews = async (req: Request, res: Response) => {
 
       const query: Record<string, any> = { _id, isDeleted: 0 };
       if (userType === UserType.COMPANY) {
-        query.companyId = new Types.ObjectId(userId.toString());
+        query.companyId = companyId;
       }
 
       const existing = await News.findOne(query);
@@ -180,7 +199,7 @@ export const addOrUpdateNews = async (req: Request, res: Response) => {
       documents: documents ?? [],
       createdBy: new Types.ObjectId(userId.toString()),
       createdByType: userType,
-      companyId: companyId ? new Types.ObjectId(companyId.toString()) : null,
+      companyId: companyId,
     });
 
     await emitNewsUpdate({
@@ -232,17 +251,29 @@ export const getNewsList = async (req: Request, res: Response) => {
     }
     /**
      * Login User Role -> RoleCode -> RoleTemplate Id
+     * Both newsRoleCode (string) and newsRoleId (ObjectId) are fetched
+     * so we can match news assigned via roleCodes[] OR roleIds[]
+     *
+     * Fallback: if Role.roleCode is null, derive roleCode from UserType enum key
+     * e.g. UserType.SUPERVISOR (4) → "SUPERVISOR"
      */
     let newsRoleId: any = null;
+    let newsRoleCode: string | null = null;
 
     if (loginUser.roleId) {
       const role = await Role.findById(loginUser.roleId)
-        .select("roleCode")
+        .select("roleCode roleName")
         .lean();
 
-      if (role?.roleCode) {
+      // Use roleCode if set, else fallback to roleName (company-defined), else derive from userType
+      const resolvedCode: string | null =
+        role?.roleCode?.trim() || null;
+
+      if (resolvedCode) {
+        newsRoleCode = resolvedCode;
+
         const roleTemplate = await RoleTemplate.findOne({
-          roleCode: role.roleCode,
+          roleCode: resolvedCode,
         })
           .select("_id")
           .lean();
@@ -251,7 +282,27 @@ export const getNewsList = async (req: Request, res: Response) => {
       }
     }
 
-    console.log("newsRoleId", newsRoleId);
+    // Fallback: derive roleCode from UserType enum key name (e.g. 4 → "SUPERVISOR")
+    if (!newsRoleCode) {
+      const userTypeKey = UserType[userType] as string | undefined;
+      if (userTypeKey) {
+        newsRoleCode = userTypeKey; // e.g. "SUPERVISOR", "PATROLLING", "MAINTENANCE"
+
+        // Also try to find RoleTemplate by this derived code
+        if (!newsRoleId) {
+          const roleTemplate = await RoleTemplate.findOne({
+            roleCode: { $regex: new RegExp(`^${userTypeKey}$`, "i") },
+            isDeleted: 0,
+          })
+            .select("_id")
+            .lean();
+
+          newsRoleId = roleTemplate?._id || null;
+        }
+      }
+    }
+
+    console.log("newsRoleId", newsRoleId, "newsRoleCode", newsRoleCode);
 
     /** * Base Query */
     let query: any = {
@@ -284,18 +335,31 @@ export const getNewsList = async (req: Request, res: Response) => {
      *********************************************************************/
     if (type === "created") {
 
-      /** * Admin * Only own created news */
-      if (userType === UserType.ADMIN) {
-        query.createdByType = UserType.ADMIN;
+      /**
+       * Admin / Sub-Admin
+       * Admin sees: own created + sub-admin created (companyId = null)
+       */
+      if (userType === UserType.ADMIN || userType === UserType.SUB_ADMIN) {
+        query.companyId = null;
+        query.createdByType = { $in: [UserType.ADMIN, UserType.SUB_ADMIN] };
       }
-      /** * Company * Only own created news */
+
+      /**
+       * Company Login
+       * Company sees: all news created under their company
+       * (by company itself, supervisor, patrolling, maintenance, sites, guard)
+       */
       else if (userType === UserType.COMPANY) {
-        query.createdByType = UserType.COMPANY;
-        query.createdBy = userId;
+        query.companyId = new Types.ObjectId(userId.toString());
       }
-      /** * Guard / Site / Supervisor etc * They don't have created list */
+
+      /**
+       * Supervisor / Patrolling / Maintenance / Sites / Guard
+       * Can see all news created under their company
+       * (same companyId — includes company + other roles of same company)
+       */
       else {
-        query._id = null;
+        query.companyId = loginUser.companyId ?? null;
       }
 
     }
@@ -312,7 +376,9 @@ export const getNewsList = async (req: Request, res: Response) => {
        */
       if (userType === UserType.COMPANY) {
 
-        query.createdByType = UserType.ADMIN;
+        query.createdByType = {
+          $in: [UserType.ADMIN, UserType.SUB_ADMIN],
+        };
 
         query.targetType = UserType.COMPANY;
 
@@ -335,7 +401,9 @@ export const getNewsList = async (req: Request, res: Response) => {
 
           /** * Admin created * All Guards */
           {
-            createdByType: UserType.ADMIN,
+            createdByType: {
+              $in: [UserType.ADMIN, UserType.SUB_ADMIN],
+            },
             targetType: UserType.GUARD,
             companyId: null,
           },
@@ -343,6 +411,18 @@ export const getNewsList = async (req: Request, res: Response) => {
           /**  * Company created * Same Company Guards */
           {
             createdByType: UserType.COMPANY,
+            targetType: UserType.GUARD,
+            companyId: loginUser.companyId,
+          },
+
+          /**
+           * Supervisor / other roles created * Same Company Guards
+           * (Non-Admin, Non-Company creators who belong to same company)
+           */
+          {
+            createdByType: {
+              $nin: [UserType.ADMIN, UserType.COMPANY],
+            },
             targetType: UserType.GUARD,
             companyId: loginUser.companyId,
           },
@@ -358,14 +438,26 @@ export const getNewsList = async (req: Request, res: Response) => {
 
           /** * Admin created * All Sites */
           {
-            createdByType: UserType.ADMIN,
+            createdByType: {
+              $in: [UserType.ADMIN, UserType.SUB_ADMIN],
+            },
             targetType: UserType.SITES,
             companyId: null,
           },
-
           /** * Company created * Same Company Sites */
           {
             createdByType: UserType.COMPANY,
+            targetType: UserType.SITES,
+            companyId: loginUser.companyId,
+          },
+
+          /**
+           * Supervisor / other roles created * Same Company Sites
+           */
+          {
+            createdByType: {
+              $nin: [UserType.ADMIN, UserType.COMPANY],
+            },
             targetType: UserType.SITES,
             companyId: loginUser.companyId,
           },
@@ -374,42 +466,61 @@ export const getNewsList = async (req: Request, res: Response) => {
 
       }
 
-      /** * Supervisor * Same logic as Company Target */
+      /** * Supervisor / Patrolling / Maintenance etc. * Company Target */
       else {
 
         query.targetType = UserType.COMPANY;
 
+        // Build role match conditions — match by roleIds (ObjectId) OR roleCodes (string)
+        // This handles both cases: news stored with roleIds and/or roleCodes
+        const roleMatchConditions: any[] = [
+          { roleCodes: "all" },
+        ];
+
+        // Match by RoleTemplate ObjectId (stored in roleIds[])
+        if (newsRoleId) {
+          roleMatchConditions.push({ roleIds: newsRoleId });
+        }
+
+        // Match by roleCode string — case-insensitive regex to cover
+        // "SUPERVISOR", "supervisor", "Supervisor" stored in roleCodes[]
+        if (newsRoleCode) {
+          roleMatchConditions.push({
+            roleCodes: { $elemMatch: { $regex: new RegExp(`^${newsRoleCode}$`, "i") } },
+          });
+        }
+
         query.$or = [
 
-          /** * Admin created * All Roles */
+          /** * Admin created * All/Selected Roles (companyId = null) */
           {
-            createdByType: UserType.ADMIN,
-            roleCodes: "all",
+            createdByType: {
+              $in: [UserType.ADMIN, UserType.SUB_ADMIN],
+            },
             companyId: null,
+            $or: roleMatchConditions,
           },
 
-          /** * Admin created * Selected Roles */
-          {
-            createdByType: UserType.ADMIN,
-            roleIds: newsRoleId,
-            companyId: null,
-          },
-
-          /** * Company created * All Roles */
+          /** * Company created * All/Selected Roles (same company) */
           {
             createdByType: UserType.COMPANY,
-            roleCodes: "all",
             companyId: loginUser.companyId,
+            $or: roleMatchConditions,
           },
 
-          /** Company created * Selected Roles */
+          /**
+           * Supervisor / other roles created * All/Selected Roles * Same Company
+           */
           {
-            createdByType: UserType.COMPANY,
-            roleIds: newsRoleId,
+            createdByType: { $nin: [UserType.ADMIN, UserType.COMPANY] },
             companyId: loginUser.companyId,
+            $or: roleMatchConditions,
           },
 
         ];
+
+        console.log("[News Supervisor Assigned] newsRoleCode:", newsRoleCode, "newsRoleId:", newsRoleId?.toString());
+        console.log("[News Supervisor Assigned] roleMatchConditions:", JSON.stringify(roleMatchConditions));
 
       }
 
@@ -584,6 +695,12 @@ export const deleteNews = async (req: Request, res: Response) => {
     const query: Record<string, any> = { _id: newsId, isDeleted: 0 };
     if (userType === UserType.COMPANY) {
       query.companyId = new Types.ObjectId(userId.toString());
+    } else if (
+      ![UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)
+    ) {
+      // Supervisor / Patrolling / Maintenance / Sites / Guard
+      // Can only delete their own news
+      query.createdBy = new Types.ObjectId(userId.toString());
     }
 
     const newsItem = await News.findOne(query);
@@ -627,6 +744,12 @@ export const toggleNewsStatus = async (req: Request, res: Response) => {
     const query: Record<string, any> = { _id: newsId, isDeleted: 0 };
     if (userType === UserType.COMPANY) {
       query.companyId = new Types.ObjectId(userId.toString());
+    } else if (
+      ![UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)
+    ) {
+      // Supervisor / Patrolling / Maintenance / Sites / Guard
+      // Can only toggle their own news
+      query.createdBy = new Types.ObjectId(userId.toString());
     }
 
     const newsItem = await News.findOne(query);

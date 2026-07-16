@@ -119,9 +119,8 @@ const newsSchema = new Schema<newsModelDoc>(
 
     createdByType: {
       type: Number,
-      enum: [UserType.ADMIN, UserType.COMPANY],
+      enum: Object.values(UserType).filter((v) => typeof v === "number"),
       required: true,
-      comment: `${UserType.ADMIN} -> Admin | ${UserType.COMPANY} -> Company`,
     },
 
     companyId: {
