@@ -1155,8 +1155,13 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
                     <div className="flex min-w-0 items-center gap-1.5">
                       <ArrowUpRight className="h-4 w-4 shrink-0 text-red-400" />
                       {attendance.autoCheckedOut ? (
-                        <span className="min-w-0 flex-1 text-xs text-muted-foreground sm:text-sm">
-                          {t("attendance.missing")}
+                        <span className="min-w-0 flex-1 text-xs leading-snug break-words text-muted-foreground sm:text-sm">
+                          {attendance.checkOut
+                            ? `${formatAttendanceCheckInOutDateTime(
+                                attendance.checkOut,
+                                attendanceTimezone
+                              )} (${t("attendance.missing")})`
+                            : t("attendance.missing")}
                         </span>
                       ) : (
                         <span className="min-w-0 flex-1 text-xs leading-snug break-words sm:text-sm">
