@@ -1616,6 +1616,7 @@
     "Cannot_revert_from_completed": "لا يمكن إرجاع المهمة بمجرد اكتمالها",
     "approve_confirm_title": "الموافقة على المهمة؟",
     "approve_confirm_text": "هل أنت متأكد أنك تريد الموافقة على هذه المهمة؟",
+    "reject_confirm_title": "رفض المهمة؟",
     "please_change_status_to_save": "الرجاء تغيير الحالة إلى قيد التقدم أو مكتمل للحفظ.",
     "in_progress_note_exists": "تمت إضافة التفاصيل قيد التقدم بالفعل. الرجاء تغيير الحالة إلى مكتمل لإضافة المزيد من التحديثات.",
     "upload_document": "رفع مستند",
@@ -2020,7 +2021,6 @@
     "free_guards_section": "حراس متاحون"
   },
   "common": {
-    "error": "خطأ",
     "something_went_wrong": "حدث خطأ! يرجى المحاولة مرة أخرى.",
     "ok": "موافق",
     "warning": "تحذير",
@@ -2289,7 +2289,11 @@
     "attendance_approval_rejected_details": "رفض موافقة الحضور",
     "manual_entry_request_details": "طلب الإدخال اليدوي",
     "manual_entry_approved_details": "تمت الموافقة على الإدخال اليدوي",
-    "manual_entry_rejected_details": "تم رفض الإدخال اليدوي"
+    "manual_entry_rejected_details": "تم رفض الإدخال اليدوي",
+    "taskRescheduledDetailed": "تمت إعادة جدولة المهمة '{{taskTitle}}' بواسطة {{sender}}.",
+    "rescheduledTaskCompleted": "تم إكمال المهمة المعاد جدولتها '{{title}}' بواسطة {{guard}}.",
+    "task_rescheduled_details": "تفاصيل إعادة جدولة المهمة",
+    "rescheduled_task_completed_details": "تفاصيل إكمال المهمة المعاد جدولتها"
   },
   "complain": {
     "complain_list": "قائمة الشكاوى",
