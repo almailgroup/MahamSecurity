@@ -1406,7 +1406,8 @@
     "cannot_change_start_date_after_started": "Cannot change start date because task has already started.",
     "only_creator_can_update_status": "Only the creator can update the status",
     "task_status_updated": "Task status updated successfully",
-    "already_inactive": "Task is already inactive"
+    "already_inactive": "Task is already inactive",
+    "no_tasks_found_to_export": "No tasks found to export."
   },
   "permission": {
     "permissionName_required": "Permission name is required!",
@@ -1673,5 +1674,9 @@
   },
   "guard_module": {
     "no_leave_balances_found": "No leave balances found."
+  },
+  "visitor": {
+    "no_visitors_found_to_export": "No visitors found to export.",
+    "visitor_not_found": "Visitor not found."
   }
 }

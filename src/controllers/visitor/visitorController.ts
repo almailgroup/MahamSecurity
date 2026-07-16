@@ -1,5 +1,8 @@
 import { StatusCodes } from "http-status-codes";
 import { Request, Response } from "express";
+import ExcelJS from "exceljs";
+import ejs from "ejs";
+import puppeteer from "puppeteer";
 import { Visitor, VisitorVehicle } from "../../models/visitorModel";
 import {
   prepareErrorResponse,
@@ -8,7 +11,7 @@ import {
 } from "../../utils/handler/responseHandler";
 import { UserPayload } from "../../utils/interface/user";
 import { throwError } from "../../utils/handler/errorHandler";
-import { UserType } from "../../utils/enum";
+import { UserType, ExportFormat } from "../../utils/enum";
 import mongoose, { Types } from "mongoose";
 import { getCompanyAttendanceTimezone, getCompanyId } from "../../utils/helper/userHelper";
 import { User } from "../../models/userModel";
@@ -922,6 +925,271 @@ export const getPublicVisitorPass = async (req: Request, res: Response) => {
   }
 };
 
+export const exportVisitors = async (req: Request, res: Response) => {
+  try {
+    const { userType, _id } = req.user as UserPayload;
+    const companyId = await getCompanyId(req);
+    const companyTimezone = await getCompanyAttendanceTimezone(String(companyId));
+    const search = (req.query.search as string)?.trim();
+    const guardId = req.query.guardId as string;
+    const siteId = req.query.siteId as string;
+    const fromDate = req.query.fromDate as string;
+    const toDate = req.query.toDate as string;
+    const exportTypeNum = Number(req.query.exportType || ExportFormat.EXCEL);
+
+    const match: any = { isDeleted: 0 };
+
+    if ([UserType.GUARD].includes(userType)) {
+      const scannedHistories = await VisitorScanHistory.find({
+        scannedBy: new Types.ObjectId(_id),
+      }).select("visitor").lean();
+      const scannedVisitorIds = scannedHistories.map((h) => h.visitor);
+      match.$or = [
+        { guard: new Types.ObjectId(_id) },
+        { _id: { $in: scannedVisitorIds } },
+      ];
+    } else if ([UserType.SITES].includes(userType)) {
+      match.site = new Types.ObjectId(_id);
+    } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+      if (guardId && Types.ObjectId.isValid(guardId)) {
+        const guardExists = await User.exists({ _id: guardId, companyId, userType: UserType.GUARD, isDeleted: 0 });
+        match.guard = guardExists ? new Types.ObjectId(guardId) : "";
+      } else {
+        const guardIds = await User.distinct("_id", { companyId, userType: UserType.GUARD, isDeleted: 0 });
+        match.guard = { $in: guardIds };
+      }
+      if (siteId && Types.ObjectId.isValid(siteId)) {
+        const siteExists = await User.exists({ _id: siteId, companyId, userType: UserType.SITES, isDeleted: 0 });
+        match.site = siteExists ? new Types.ObjectId(siteId) : "";
+      }
+    } else {
+      return throwError("visitor.visitor_data_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    if (fromDate && toDate) {
+      const queryStartDate = new Date(fromDate);
+      const queryEndDate = new Date(toDate);
+      queryStartDate.setHours(0, 0, 0, 0);
+      queryEndDate.setHours(23, 59, 59, 999);
+      match.checkIn = { $gte: queryStartDate, $lte: queryEndDate };
+    }
+
+    if (search) {
+      match.$or = [
+        { name: { $regex: search, $options: "i" } },
+        { mobile: { $regex: search, $options: "i" } },
+        { "vehicles.vehicleNo": { $regex: search, $options: "i" } },
+        { civilId: { $regex: search, $options: "i" } },
+        { passportNumber: { $regex: search, $options: "i" } },
+        { notes: { $regex: search, $options: "i" } },
+      ];
+    }
+
+    const visitors = await Visitor.aggregate([
+      { $match: match },
+      {
+        $lookup: {
+          from: "users",
+          localField: "guard",
+          foreignField: "_id",
+          pipeline: [{ $project: { name: 1 } }],
+          as: "guardData",
+        },
+      },
+      { $unwind: { path: "$guardData", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: "users",
+          localField: "site",
+          foreignField: "_id",
+          pipeline: [{ $project: { name: 1 } }],
+          as: "siteData",
+        },
+      },
+      { $unwind: { path: "$siteData", preserveNullAndEmptyArrays: true } },
+    ]);
+
+    if (!visitors || visitors.length === 0) {
+      return throwError("visitor.no_visitors_found_to_export", StatusCodes.BAD_REQUEST);
+    }
+
+    const purposeMap: Record<number, string> = {
+      1: "Visitor", 2: "Meeting", 3: "Delivery",
+      4: "Interview", 5: "Maintenance", 6: "Other",
+    };
+
+    const formattedDateRange =
+      fromDate && toDate
+        ? `from ${fromDate} till ${toDate}`
+        : "All Time";
+    const generatedAtStr = moment().tz(companyTimezone).format("YYYY-MM-DD HH:mm");
+    const company = await User.findById(companyId).lean();
+    const companyName = company?.name || "Company System";
+
+    if (exportTypeNum === ExportFormat.EXCEL) {
+      const workbook = new ExcelJS.Workbook();
+      const sheet = workbook.addWorksheet("Visitor Report");
+
+      sheet.addRow([]); // Row 1 empty
+
+      const companyRow = sheet.addRow([]);
+      companyRow.getCell(3).value = companyName;
+      companyRow.getCell(3).font = { bold: true, size: 12 };
+      companyRow.getCell(3).alignment = { wrapText: false };
+
+      const subtitleRow = sheet.addRow([]);
+      subtitleRow.getCell(3).value = `Visitor Report ${formattedDateRange} - Report Generated on ${generatedAtStr}`;
+      subtitleRow.getCell(3).font = { size: 10 };
+      subtitleRow.getCell(3).alignment = { wrapText: false };
+
+      subtitleRow.getCell(9).value = `Total Visitors: ${visitors.length}`;
+      subtitleRow.getCell(9).font = { bold: true, size: 10 };
+      subtitleRow.getCell(9).alignment = { horizontal: "right" };
+
+      sheet.addRow([]); // Row 4 empty
+      sheet.addRow([]); // Row 5 empty
+
+      const headers = [
+        "Pass ID", "Visitor Name", "Mobile", "Email",
+        "Purpose", "Employee (Guard)", "Site",
+        "Check In", "Check Out",
+        "Civil ID", "Passport Number",
+        "Has Vehicle", "Vehicle Nos",
+      ];
+
+      const headerRow = sheet.addRow(headers);
+      headerRow.font = { bold: true, size: 10 };
+      headerRow.alignment = { wrapText: true, vertical: "middle", horizontal: "center" };
+      headerRow.eachCell((cell: any) => {
+        cell.fill = {
+          type: "pattern",
+          pattern: "solid",
+          fgColor: { argb: "FFF3F4F6" },
+        };
+      });
+
+      sheet.getColumn(1).width = 22;  // Pass ID
+      sheet.getColumn(2).width = 20;  // Visitor Name
+      sheet.getColumn(3).width = 15;  // Mobile
+      sheet.getColumn(4).width = 22;  // Email
+      sheet.getColumn(5).width = 13;  // Purpose
+      sheet.getColumn(6).width = 18;  // Guard
+      sheet.getColumn(7).width = 18;  // Site
+      sheet.getColumn(8).width = 18;  // Check In
+      sheet.getColumn(9).width = 18;  // Check Out
+      sheet.getColumn(10).width = 16; // Civil ID
+      sheet.getColumn(11).width = 16; // Passport Number
+      sheet.getColumn(12).width = 10; // Has Vehicle
+      sheet.getColumn(13).width = 20; // Vehicle Nos
+
+      sheet.columns.forEach((column: any) => {
+        column.alignment = { wrapText: true, vertical: "top" };
+      });
+      companyRow.getCell(3).alignment = { wrapText: false };
+      subtitleRow.getCell(3).alignment = { wrapText: false };
+
+      for (const v of visitors) {
+        const checkIn = v.checkIn
+          ? moment(v.checkIn).tz(companyTimezone).format("YYYY-MM-DD HH:mm")
+          : "-";
+        const checkOut = v.checkOut
+          ? moment(v.checkOut).tz(companyTimezone).format("YYYY-MM-DD HH:mm")
+          : "-";
+        const vehicleNos = v.vehicles?.length
+          ? v.vehicles.map((vh: any) => vh.vehicleNo).join(", ")
+          : "-";
+
+        sheet.addRow([
+          v.visitorPassId || "-",
+          v.name || "-",
+          v.mobile || "-",
+          v.email || "-",
+          purposeMap[v.purpose] || "-",
+          v.guardData?.name || "-",
+          v.siteData?.name || "-",
+          checkIn,
+          checkOut,
+          v.civilId || "-",
+          v.passportNumber || "-",
+          v.hasVehicle ? "Yes" : "No",
+          vehicleNos,
+        ]);
+      }
+
+      const buffer = await workbook.xlsx.writeBuffer();
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="visitor-report-${moment().format("YYYYMMDDHHmmss")}.xlsx"`
+      );
+      res.setHeader(
+        "Content-Type",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      );
+      return res.status(StatusCodes.OK).send(buffer);
+    } else {
+      // PDF Export
+      const transformedVisitors = visitors.map((v: any) => ({
+        visitorPassId: v.visitorPassId || "-",
+        name: v.name || "-",
+        mobile: v.mobile || "-",
+        email: v.email || "-",
+        purpose: purposeMap[v.purpose] || "-",
+        guardName: v.guardData?.name || "-",
+        siteName: v.siteData?.name || "-",
+        checkIn: v.checkIn
+          ? moment(v.checkIn).tz(companyTimezone).format("YYYY-MM-DD HH:mm")
+          : "-",
+        checkOut: v.checkOut
+          ? moment(v.checkOut).tz(companyTimezone).format("YYYY-MM-DD HH:mm")
+          : "-",
+        civilId: v.civilId || "-",
+        passportNumber: v.passportNumber || "-",
+        hasVehicle: v.hasVehicle ? "Yes" : "No",
+        vehicleNos: v.vehicles?.length
+          ? v.vehicles.map((vh: any) => vh.vehicleNo).join(", ")
+          : "-",
+      }));
+
+      const html = await ejs.renderFile(
+        require("path").join(__dirname, "../../views/visitorReport.ejs"),
+        {
+          visitors: transformedVisitors,
+          companyName,
+          dateFilter: formattedDateRange,
+          generatedAt: generatedAtStr,
+        }
+      );
+
+      const browser = await puppeteer.launch({
+        headless: true,
+        args: ["--no-sandbox", "--disable-setuid-sandbox"],
+      });
+      const pdfPage = await browser.newPage();
+      await pdfPage.setContent(html);
+      const pdfBuffer = await pdfPage.pdf({
+        format: "A4",
+        landscape: true,
+        printBackground: true,
+      });
+      await browser.close();
+
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="visitor-report-${moment().format("YYYYMMDDHHmmss")}.pdf"`
+      );
+      res.setHeader("Content-Type", "application/pdf");
+      return res.status(StatusCodes.OK).send(Buffer.from(pdfBuffer));
+    }
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
 export default {
   createVisitor,
   getVisitor,
@@ -931,4 +1199,5 @@ export default {
   scanVisitorQR,
   getVisitorScanHistory,
   getPublicVisitorPass,
+  exportVisitors,
 };
