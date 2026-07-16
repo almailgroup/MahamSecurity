@@ -1421,7 +1421,10 @@
     "reschedule_confirm_text": "Are you sure you want to reschedule this task?",
     "reschedule_reason_required": "Rescheduled reason is required.",
     "reschedule_reason_too_short": "Rescheduled reason must be at least 10 characters long.",
-    "reschedule_reason_too_long": "Rescheduled reason cannot exceed 250 characters."
+    "reschedule_reason_too_long": "Rescheduled reason cannot exceed 250 characters.",
+    "notes_required": "Notes is required.",
+    "notes_min": "Notes must be at least 2 characters long.",
+    "notes_max": "Notes cannot exceed 255 characters."
   },
   "permission": {
     "permissionName_required": "Permission name is required!",

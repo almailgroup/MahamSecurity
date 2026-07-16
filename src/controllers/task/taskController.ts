@@ -1411,6 +1411,29 @@ export const getTaskDetails = async (req: Request, res: Response) => {
       {
         $lookup: {
           from: "users",
+          localField: "task.createdBy",
+          foreignField: "_id",
+          as: "creatorInfo",
+        },
+      },
+      {
+        $addFields: {
+          "task.createdBy": {
+            $let: {
+              vars: {
+                creator: { $arrayElemAt: ["$creatorInfo", 0] },
+              },
+              in: {
+                _id: "$$creator._id",
+                name: "$$creator.name",
+              },
+            },
+          },
+        },
+      },
+      {
+        $lookup: {
+          from: "users",
           let: { guardId: "$guardId", siteId: "$siteId" },
           pipeline: [
             {

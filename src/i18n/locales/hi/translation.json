@@ -1421,7 +1421,10 @@
     "reschedule_confirm_text": "क्या आप वाकई इस कार्य को पुनर्निर्धारित करना चाहते हैं?",
     "reschedule_reason_required": "पुनर्निर्धारित कारण आवश्यक है।",
     "reschedule_reason_too_short": "पुनर्निर्धारित कारण कम से कम 10 वर्णों का होना चाहिए।",
-    "reschedule_reason_too_long": "पुनर्निर्धारित कारण 250 वर्णों से अधिक नहीं हो सकता।"
+    "reschedule_reason_too_long": "पुनर्निर्धारित कारण 250 वर्णों से अधिक नहीं हो सकता।",
+    "notes_required": "नोट्स आवश्यक है.",
+    "notes_min": "नोट्स कम से कम 2 अक्षर लंबे होने चाहिए",
+    "notes_max": "नोट 255 अक्षरों से अधिक नहीं हो सकते"
   },
   "permission": {
     "permissionName_required": "अनुमति नाम आवश्यक है!",

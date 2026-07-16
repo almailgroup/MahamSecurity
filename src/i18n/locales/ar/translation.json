@@ -1421,7 +1421,10 @@
     "reschedule_confirm_text": "هل أنت متأكد أنك تريد إعادة جدولة هذه المهمة؟",
     "reschedule_reason_required": "مطلوب سبب إعادة الجدولة.",
     "reschedule_reason_too_short": "يجب أن يتكون سبب إعادة الجدولة من 10 أحرف على الأقل.",
-    "reschedule_reason_too_long": "لا يمكن أن يتجاوز سبب إعادة الجدولة 250 حرفًا."
+    "reschedule_reason_too_long": "لا يمكن أن يتجاوز سبب إعادة الجدولة 250 حرفًا.",
+    "notes_required": "الملاحظات مطلوبة.",
+    "notes_min": "الملاحظات يجب ألا تقل عن حرفين",
+    "notes_max": "الملاحظات لا يمكن أن تتجاوز 255 حرفاً"
   },
   "permission": {
     "permissionName_required": "اسم الصلاحية مطلوب",
