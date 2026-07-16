@@ -1604,11 +1604,14 @@
     "Cannot_revert_from_completed": "لا يمكن إرجاع المهمة بمجرد اكتمالها",
     "approve_confirm_title": "الموافقة على المهمة؟",
     "approve_confirm_text": "هل أنت متأكد أنك تريد الموافقة على هذه المهمة؟",
-    "reject_confirm_title": "رفض المهمة؟",
-    "reject_confirm_text": "هل أنت متأكد أنك تريد رفض هذه المهمة؟",
     "please_change_status_to_save": "الرجاء تغيير الحالة إلى قيد التقدم أو مكتمل للحفظ.",
     "in_progress_note_exists": "تمت إضافة التفاصيل قيد التقدم بالفعل. الرجاء تغيير الحالة إلى مكتمل لإضافة المزيد من التحديثات.",
-    "upload_document": "رفع مستند"
+    "upload_document": "رفع مستند",
+    "approval_rescheduled": "تمت إعادة الجدولة",
+    "reschedule_confirm_title": "إعادة جدولة المهمة؟",
+    "reschedule_confirm_text": "هل أنت متأكد أنك تريد إعادة جدولة هذه المهمة؟",
+    "scheduled_task_rescheduled": "تمت إعادة جدولة المهمة بنجاح",
+    "rescheduled": "تمت إعادة الجدولة"
   },
   "holiday": {
     "holidays_calendar": "تقويم العطل",
