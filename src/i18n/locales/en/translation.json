@@ -1482,7 +1482,12 @@
     "UPCOMING": "UPCOMING"
   },
   "task": {
+    "back": "Back",
+    "reschedule": "Reschedule",
     "reschedule_reason": "Rescheduled Reason",
+    "reschedule_reason_required": "Rescheduled reason is required.",
+    "reschedule_reason_too_short": "Rescheduled reason must be at least 10 characters long.",
+    "reschedule_reason_too_long": "Rescheduled reason cannot exceed 250 characters.",
     "task_documents": "Task Documents",
     "created_by": "Created By",
     "employee_document": "Employee Document",
@@ -2017,7 +2022,6 @@
     "free_guards_section": "Free Guards"
   },
   "common": {
-    "error": "Error",
     "something_went_wrong": "Something went wrong! Please try again.",
     "ok": "OK",
     "warning": "Warning",
@@ -2511,7 +2515,8 @@
     "pending": "Pending",
     "in_progress": "In Progress",
     "complete": "Completed",
-    "canceled": "Canceled"
+    "canceled": "Canceled",
+    "rescheduled": "Rescheduled"
   },
   "bank_details": {
     "bank_details": "Bank Details",

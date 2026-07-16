@@ -1482,7 +1482,12 @@
     "UPCOMING": "قادم"
   },
   "task": {
+    "back": "رجوع",
+    "reschedule": "إعادة جدولة",
     "reschedule_reason": "سبب إعادة الجدولة",
+    "reschedule_reason_required": "مطلوب سبب إعادة الجدولة.",
+    "reschedule_reason_too_short": "يجب أن يتكون سبب إعادة الجدولة من 10 أحرف على الأقل.",
+    "reschedule_reason_too_long": "لا يمكن أن يتجاوز سبب إعادة الجدولة 250 حرفًا.",
     "task_documents": "مستندات المهمة",
     "created_by": "إنشاء بواسطة",
     "employee_document": "مستند الموظف",
@@ -2019,7 +2024,6 @@
     "free_guards_section": "حراس متاحون"
   },
   "common": {
-    "error": "خطأ",
     "something_went_wrong": "حدث خطأ! يرجى المحاولة مرة أخرى.",
     "ok": "موافق",
     "warning": "تحذير",
@@ -2510,7 +2514,8 @@
     "pending": "قيد الانتظار",
     "in_progress": "في تَقَدم",
     "complete": "مكتمل",
-    "canceled": "تم الإلغاء"
+    "canceled": "تم الإلغاء",
+    "rescheduled": "أعيدت جدولتها"
   },
   "bank_details": {
     "bank_details": "بيانات البنك",

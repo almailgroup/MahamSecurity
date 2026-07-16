@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/select";
 import { createZodValidator } from "@/lib/validation";
 import "react-time-picker/dist/TimePicker.css";
-import { taskAddValidationSchema } from "@/validation/validations";
+import { taskAddValidationSchema, rescheduleTaskSchema } from "@/validation/validations";
 import "react-quill/dist/quill.snow.css";
 import { getGuardList } from "@/actions/authAction";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
@@ -494,9 +494,13 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                     {t("task.reschedule_reason", "Rescheduled Reason")}
                                  </span>
                                  <ul className="text-sm text-foreground leading-relaxed whitespace-pre-wrap break-words list-disc list-inside">
-                                    {editData.rescheduleNote.map((note: string, idx: number) => (
-                                       <li key={idx}>{note}</li>
-                                    ))}
+                                    {Array.isArray(editData.rescheduleNote) ? (
+                                       editData.rescheduleNote.map((note: string, idx: number) => (
+                                          <li key={idx}>{note}</li>
+                                       ))
+                                    ) : (
+                                       <li>{editData.rescheduleNote}</li>
+                                    )}
                                  </ul>
                               </div>
                            )}
@@ -762,7 +766,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                        disabled={btnLoading}
                                        className="flex-1 sm:flex-initial text-xs sm:text-sm sm:px-4"
                                     >
-                                       {t("common.back", "Back")}
+                                       {t("task.back", "Back")}
                                     </Button>
                                     <Button
                                        type="button"
@@ -770,15 +774,17 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                        size="sm"
                                        disabled={btnLoading}
                                        onClick={() => {
-                                          if (!rescheduleNote.trim()) {
-                                             setRescheduleError(t("task.reason_required", "You need to write something!"));
+                                          const trimmedNote = rescheduleNote.trim();
+                                          const validationResult = rescheduleTaskSchema(t).safeParse({ rescheduleNote: trimmedNote });
+                                          if (!validationResult.success) {
+                                             setRescheduleError(validationResult.error.errors[0].message);
                                              return;
                                           }
-                                          handleApproveTask(TaskApprovedStatus.RESCHEDULED, rescheduleNote.trim());
+                                          handleApproveTask(TaskApprovedStatus.RESCHEDULED, trimmedNote);
                                        }}
                                        className="flex-1 sm:flex-initial text-xs sm:text-sm sm:px-4"
                                     >
-                                       {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("common.reschedule", "Reschedule")}
+                                       {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("task.reschedule", "Reschedule")}
                                     </Button>
                                  </div>
                               </div>
@@ -805,7 +811,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                           onClick={() => setShowRescheduleField(true)}
                                           className="flex-1 sm:flex-initial text-xs sm:text-sm sm:px-4"
                                        >
-                                          {t("common.reschedule", "Reschedule")}
+                                          {t("task.reschedule", "Reschedule")}
                                        </Button>
                                        <Button
                                           type="button"

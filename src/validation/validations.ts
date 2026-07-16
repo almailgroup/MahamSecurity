@@ -233,6 +233,16 @@ export const getChangePasswordSchema = (t: any) => {
 };
 const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$/;
 
+export const rescheduleTaskSchema = (t: any) =>
+   z.object({
+      rescheduleNote: z
+         .string()
+         .trim()
+         .min(1, { message: t("task.reschedule_reason_required", "Rescheduled reason is required.") })
+         .min(10, { message: t("task.reschedule_reason_too_short", "Rescheduled reason must be at least 10 characters long.") })
+         .max(250, { message: t("task.reschedule_reason_too_long", "Rescheduled reason cannot exceed 250 characters.") }),
+   });
+
 export const companyValidationSchema = (t: any, isEdit = false) =>
    z.object({
       name: z.preprocess(

@@ -484,6 +484,7 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
                                     <SelectItem value={String(TaskStatus.IN_PROGRESS)}>{t("task_status.in_progress")}</SelectItem>
                                     <SelectItem value={String(TaskStatus.COMPLETED)}>{t("task_status.complete")}</SelectItem>
                                     <SelectItem value={String(TaskStatus.CANCELED)}>{t("task_status.canceled")}</SelectItem>
+                                    <SelectItem value={String(TaskStatus.RESCHEDULED)}>{t("task_status.rescheduled")}</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>

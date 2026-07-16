@@ -1482,7 +1482,12 @@
     "UPCOMING": "आगामी"
   },
   "task": {
+    "back": "वापस",
+    "reschedule": "पुनर्निर्धारित करें",
     "reschedule_reason": "पुनर्निर्धारण का कारण",
+    "reschedule_reason_required": "पुनर्निर्धारित कारण आवश्यक है।",
+    "reschedule_reason_too_short": "पुनर्निर्धारित कारण कम से कम 10 वर्णों का होना चाहिए।",
+    "reschedule_reason_too_long": "पुनर्निर्धारित कारण 250 वर्णों से अधिक नहीं हो सकता।",
     "task_documents": "कार्य दस्तावेज़",
     "created_by": "के द्वारा बनाया गया",
     "employee_document": "कर्मचारी दस्तावेज़",
@@ -2020,7 +2025,6 @@
     "free_guards_section": "उपलब्ध कर्मचारी"
   },
   "common": {
-    "error": "त्रुटि",
     "something_went_wrong": "कुछ गलत हो गया! कृपया पुनः प्रयास करें।",
     "ok": "ठीक है",
     "warning": "चेतावनी",
@@ -2515,7 +2519,8 @@
     "pending": "लंबित",
     "in_progress": "प्रगति पर है",
     "complete": "पुरा होना।",
-    "canceled": "रद्द कर दिया गया"
+    "canceled": "रद्द कर दिया गया",
+    "rescheduled": "पुनर्निर्धारित"
   },
   "bank_details": {
     "bank_details": "बैंक विवरण",

@@ -1482,7 +1482,12 @@
     "UPCOMING": "آنے والا"
   },
   "task": {
+    "back": "واپس",
+    "reschedule": "دوبارہ شیڈول کریں",
     "reschedule_reason": "دوبارہ شیڈول کرنے کی وجہ",
+    "reschedule_reason_required": "دوبارہ شیڈول کرنے کی وجہ درکار ہے۔",
+    "reschedule_reason_too_short": "دوبارہ شیڈول کی وجہ کم از کم 10 حروف پر مشتمل ہونی چاہیے۔",
+    "reschedule_reason_too_long": "دوبارہ شیڈول کی وجہ 250 حروف سے زیادہ نہیں ہو سکتی۔",
     "task_documents": "کام کی دستاویزات",
     "created_by": "کی طرف سے بنایا گیا",
     "employee_document": "ملازم کی دستاویز",
@@ -2055,7 +2060,6 @@
     "previous": "پچھلا",
     "next": "اگلا",
     "rows_per_page": "قطار فی صفحہ:",
-    "error": "خرابی",
     "select_date_range": "تاریخ کی حد منتخب کریں۔",
     "cancell": "منسوخ کریں",
     "cancelled": "منسوخ",
@@ -2515,7 +2519,8 @@
     "pending": "زیر التواء",
     "in_progress": "جاری ہے۔",
     "complete": "مکمل",
-    "canceled": "منسوخ"
+    "canceled": "منسوخ",
+    "rescheduled": "دوبارہ شیڈول"
   },
   "bank_details": {
     "bank_details": "بینک کی تفصیلات",
