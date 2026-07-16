@@ -1198,6 +1198,7 @@
       "late_minutes": "{{minutes}} मि",
       "penalty_with_amount": "जुर्माना ₹{{amount}}",
       "pending_approval": "अनुमोदन लंबित",
+      "missing": "गुम",
       "status": {
         "week_off": "साप्ताहिक अवकाश",
         "holiday": "अवकाश",

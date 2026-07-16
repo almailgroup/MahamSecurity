@@ -82,7 +82,8 @@ const formatLateMinutes = (
 export const formatAttendanceSessionHistory = (
   attendances: Array<{ checkIn?: Date | string; checkOut?: Date | string | null; autoCheckedOut?: boolean }> | undefined,
   tz: string,
-  lng = "en"
+  lng = "en",
+  missingLabel = "MISSING"
 ): string => {
   if (!attendances?.length) return "-";
 
@@ -95,8 +96,11 @@ export const formatAttendanceSessionHistory = (
     )
     .map((session) => {
       const checkIn = moment(session.checkIn).tz(tz).locale(lng).format("HH:mm");
-      if (session.checkOut && !session.autoCheckedOut) {
+      if (session.checkOut) {
         const checkOut = moment(session.checkOut).tz(tz).locale(lng).format("HH:mm");
+        if (session.autoCheckedOut) {
+          return `${checkIn}-${checkOut} (${missingLabel})`;
+        }
         return `${checkIn}-${checkOut}`;
       }
       return `${checkIn}-`;
@@ -317,7 +321,12 @@ export const buildAttendanceExportRow = (
   const statusMeta = getDetailedAttendanceStatusMeta(row, tz);
   const status = translateStatus(statusMeta, t);
   const penaltyMeta = getAttendancePenaltyMeta(row);
-  let attendanceHistory = formatAttendanceSessionHistory(row.attendances, tz, lng);
+  let attendanceHistory = formatAttendanceSessionHistory(
+    row.attendances,
+    tz,
+    lng,
+    t("attendance.export.missing")
+  );
 
   if (attendanceHistory === "-") {
     if (statusMeta.key === "absent") {

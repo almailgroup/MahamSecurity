@@ -1198,6 +1198,7 @@
       "late_minutes": "{{minutes}} منٹ",
       "penalty_with_amount": "جرمانہ ₹{{amount}}",
       "pending_approval": "منظوری زیر التواء",
+      "missing": "لاپتہ",
       "status": {
         "week_off": "ہفتہ وار چھٹی",
         "holiday": "چھٹی",

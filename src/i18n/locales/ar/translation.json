@@ -1198,6 +1198,7 @@
       "late_minutes": "{{minutes}} د",
       "penalty_with_amount": "غرامة ₹{{amount}}",
       "pending_approval": "بانتظار الموافقة",
+      "missing": "مفقود",
       "status": {
         "week_off": "عطلة أسبوعية",
         "holiday": "عطلة",

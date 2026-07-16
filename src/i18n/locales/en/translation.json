@@ -1198,6 +1198,7 @@
       "late_minutes": "{{minutes}} min",
       "penalty_with_amount": "Penalty ₹{{amount}}",
       "pending_approval": "Pending Approval",
+      "missing": "MISSING",
       "status": {
         "week_off": "Week Off",
         "holiday": "Holiday",
