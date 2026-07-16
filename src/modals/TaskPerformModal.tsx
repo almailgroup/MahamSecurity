@@ -13,6 +13,7 @@ import Image from "next/image";
 import { Loader, X } from "lucide-react";
 import FileUploader from "@/components/ui/FileUploader";
 import { TaskStatus, GuardTaskUpdateType, TaskApprovedStatus } from "@/actions/clientCommon";
+import { performTaskSchema, performTaskOptionalNoteSchema } from "@/validation/validations";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
@@ -108,18 +109,30 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
    const handleSubmit = async (e: React.FormEvent) => {
       e.preventDefault();
 
-      if (status === TaskStatus.COMPLETED) {
-         let hasError = false;
-         if (!note.trim()) {
-            setNoteError(t("task.note_is_required"));
+      let hasError = false;
+      if (status === TaskStatus.COMPLETED || status === TaskStatus.RESCHEDULED) {
+         const trimmedNote = note.trim();
+         const validationResult = performTaskSchema(t).safeParse({ note: trimmedNote });
+         if (!validationResult.success) {
+            setNoteError(validationResult.error.errors[0].message);
             hasError = true;
          }
+      } else {
+         const trimmedNote = note.trim();
+         const validationResult = performTaskOptionalNoteSchema(t).safeParse({ note: trimmedNote });
+         if (!validationResult.success) {
+            setNoteError(validationResult.error.errors[0].message);
+            hasError = true;
+         }
+      }
+
+      if (status === TaskStatus.COMPLETED) {
          if (images.length === 0) {
             setImageError(t("task.document_is_required"));
             hasError = true;
          }
-         if (hasError) return;
       }
+      if (hasError) return;
 
       setBtnLoading(true);
       try {
@@ -184,6 +197,8 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
             errorMsg = error;
          } else if (error?.message) {
             errorMsg = error.message;
+         } else if (error && typeof error === "object" && Object.keys(error).length > 0) {
+            errorMsg = Object.values(error)[0] as string;
          }
          Swal.fire({ icon: "error", title: t("common.error"), text: errorMsg });
       } finally {
@@ -254,10 +269,10 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
 
                   {/* Notes */}
                   <div>
-                     <label className="block text-sm font-medium mb-1">
-                        {t("task.notes")}
-                        {status === TaskStatus.COMPLETED && <span className="text-red-600">*</span>}
-                     </label>
+                      <label className="block text-sm font-medium mb-1">
+                         {t("task.notes")}
+                         {(status === TaskStatus.COMPLETED || status === TaskStatus.RESCHEDULED) && <span className="text-red-600">*</span>}
+                      </label>
 
                      {/* Previous notes history */}
                      {(() => {

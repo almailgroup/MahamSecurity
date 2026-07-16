@@ -342,7 +342,17 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
          });
 
          if (response.status === 2) {
-            toast.error(response.error?.error || "Failed to process task");
+            let errMsg = "Failed to process task";
+            if (response.error?.error) {
+               if (typeof response.error.error === 'string') {
+                  errMsg = response.error.error;
+               } else if (typeof response.error.error === 'object') {
+                  errMsg = Object.values(response.error.error)[0] as string;
+               }
+            } else if (response.error?.message) {
+               errMsg = response.error.message;
+            }
+            toast.error(errMsg);
          } else {
             toast.success(isApproved === TaskApprovedStatus.APPROVED ? t("task.scheduled_task_approved") : t("task.scheduled_task_rescheduled"));
             queryClient.invalidateQueries("taskdetails-list");
@@ -630,7 +640,9 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
 
 
 
-                           <hr className="border-t-2 border-solid border-gray-200 dark:border-gray-700 my-4" />
+                           {((editData?.notes && editData.notes.length > 0) || (formik.values.scheduledTaskDocuments && formik.values.scheduledTaskDocuments.length > 0)) && (
+                              <hr className="border-t-2 border-solid border-gray-200 dark:border-gray-700 my-4" />
+                           )}
                            {/* notes history */}
                            {(() => {
                               const allNotes: { text: string; addedAt?: string; type: number }[] = [
@@ -801,7 +813,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                  >
                                     {t("common.close")}
                                  </Button>
-                                 {editData?.status === TaskStatus.COMPLETED && editData?.isApproved === TaskApprovedStatus.PENDING && editData?.task?.createdBy === adminData?._id && (
+                                 {editData?.status === TaskStatus.COMPLETED && editData?.isApproved === TaskApprovedStatus.PENDING && (editData?.task?.createdBy?._id === adminData?._id || editData?.task?.createdBy === adminData?._id) && (
                                     <>
                                        <Button
                                           type="button"

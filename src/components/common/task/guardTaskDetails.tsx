@@ -415,7 +415,7 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
                 className="relative"
                 tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
                 title={
-                    <>
+                    <div className="w-full min-h-[2.5rem]">
                         {taskInfo && (
                             <div className="flex flex-col mb-2 pr-28 sm:pr-32">
                                 <div className="flex flex-wrap items-center gap-3 mb-2">
@@ -466,7 +466,7 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
                         <Button className="absolute top-6 right-6 ps-2" size="sm" onClick={() => navigateTo("task")}>
                             <ArrowLeft className="me-1" /> {t("general_module.back")}
                         </Button>
-                    </>
+                    </div>
                 }
                 columns={columns}
                 data={paginatedData}

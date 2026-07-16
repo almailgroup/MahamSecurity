@@ -242,5 +242,10 @@
     "loading": "Loading...",
     "cancel": "Cancel",
     "submit": "Submit"
+  },
+  "task": {
+    "notes_required": "Notes is required",
+    "notes_min": "Notes must be at least 2 characters long",
+    "notes_max": "Notes must be at most 255 characters long"
   }
 }

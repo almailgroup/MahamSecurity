@@ -238,9 +238,31 @@ export const rescheduleTaskSchema = (t: any) =>
       rescheduleNote: z
          .string()
          .trim()
-         .min(1, { message: t("task.reschedule_reason_required", "Rescheduled reason is required.") })
-         .min(10, { message: t("task.reschedule_reason_too_short", "Rescheduled reason must be at least 10 characters long.") })
-         .max(250, { message: t("task.reschedule_reason_too_long", "Rescheduled reason cannot exceed 250 characters.") }),
+         .min(1, { message: t("task.reschedule_reason_required") })
+         .min(10, { message: t("task.reschedule_reason_too_short") })
+         .max(250, { message: t("task.reschedule_reason_too_long") }),
+   });
+
+export const performTaskSchema = (t: any) =>
+   z.object({
+      note: z
+         .string()
+         .trim()
+         .min(1, { message: t("task.notes_required") })
+         .min(2, { message: t("task.notes_min") })
+         .max(255, { message: t("task.notes_max") }),
+   });
+
+export const performTaskOptionalNoteSchema = (t: any) =>
+   z.object({
+      note: z
+         .string()
+         .trim()
+         .max(255, { message: t("task.notes_max") })
+         .refine((val) => val === "" || val.length >= 2, {
+            message: t("task.notes_min"),
+         })
+         .optional(),
    });
 
 export const companyValidationSchema = (t: any, isEdit = false) =>
