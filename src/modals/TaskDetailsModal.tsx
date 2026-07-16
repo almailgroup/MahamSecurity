@@ -4,10 +4,11 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type React from "react";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { type FC, useState, useMemo, useEffect, useRef } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useQuery, useQueryClient } from "react-query";
-import { X, Eye, FileText } from "lucide-react";
+import { X, Eye, FileText, Loader } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import ImagePreviewModal from "@/components/common/ImagePreviewModal";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
@@ -65,6 +66,7 @@ interface TaskData {
    userType?: number;
    createdBy?: any;
    createdByName?: string;
+   rescheduleNote?: string[];
 }
 
 interface Props {
@@ -116,6 +118,9 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
    const listInnerRef = useRef<HTMLDivElement>(null);
    const [imagePreviewModal, setImagePreviewModal] = useState(false);
    const [imagePreviewLink, setImagePreviewLink] = useState<string>("");
+   const [showRescheduleField, setShowRescheduleField] = useState(false);
+   const [rescheduleNote, setRescheduleNote] = useState("");
+   const [rescheduleError, setRescheduleError] = useState("");
 
    const schemaAdd = taskAddValidationSchema(t, companyTimezone);
    const schema = schemaAdd;
@@ -192,6 +197,9 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
       setListSiteData([]);
       setSearchText("");
       setHasMoreData(true);
+      setShowRescheduleField(false);
+      setRescheduleNote("");
+      setRescheduleError("");
    };
 
    const handleClickImage = (imageUrl: string) => {
@@ -304,34 +312,39 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
       formik.setFieldValue("scheduledTaskDocuments", updatedDocs);
    };
 
-   const handleApproveTask = async (isApproved: number) => {
+   const handleApproveTask = async (isApproved: number, note?: string) => {
       const isApproving = isApproved === TaskApprovedStatus.APPROVED;
-      const confirmResult = await Swal.fire({
-         title: isApproving ? t("task.approve_confirm_title", "Approve Task?") : t("task.reject_confirm_title", "Reject Task?"),
-         text: isApproving
-            ? t("task.approve_confirm_text", "Are you sure you want to approve this task?")
-            : t("task.reject_confirm_text", "Are you sure you want to reject this task?"),
-         icon: "warning",
-         showCancelButton: true,
-         confirmButtonColor: isApproving ? "#10b981" : "#ef4444",
-         cancelButtonColor: "#6b7280",
-         confirmButtonText: isApproving ? t("common.approve", "Approve") : t("common.reject", "Reject"),
-         cancelButtonText: t("common.cancel", "Cancel"),
-      });
+      const isRescheduling = isApproved === TaskApprovedStatus.RESCHEDULED;
 
-      if (!confirmResult.isConfirmed) return;
+      if (isApproving) {
+         const confirmResult = await Swal.fire({
+            title: t("task.approve_confirm_title", "Approve Task?"),
+            text: t("task.approve_confirm_text", "Are you sure you want to approve this task?"),
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#10b981",
+            cancelButtonColor: "#6b7280",
+            confirmButtonText: t("common.approve", "Approve"),
+            cancelButtonText: t("common.cancel", "Cancel"),
+         });
+
+         if (!confirmResult.isConfirmed) return;
+      } else if (isRescheduling) {
+         // No swal needed, we are doing it directly after they filled the inline field
+      }
 
       try {
          setBtnLoading(true);
          const response = await approveScheduledTaskApi({
             scheduledTaskId: editData?._id || "",
-            isApproved
+            isApproved,
+            ...(isRescheduling && note ? { rescheduleNote: note } : {})
          });
 
          if (response.status === 2) {
-            toast.error(response.error?.error || "Failed to approve/reject task");
+            toast.error(response.error?.error || "Failed to process task");
          } else {
-            toast.success(isApproved === TaskApprovedStatus.APPROVED ? t("task.scheduled_task_approved") : t("task.scheduled_task_rejected"));
+            toast.success(isApproved === TaskApprovedStatus.APPROVED ? t("task.scheduled_task_approved") : t("task.scheduled_task_rescheduled"));
             queryClient.invalidateQueries("taskdetails-list");
             close();
          }
@@ -452,6 +465,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                        if (s === TaskStatus.IN_PROGRESS) { label = t("task_status.in_progress"); variant = "lightPrimary"; }
                                        else if (s === TaskStatus.COMPLETED) { label = t("task_status.complete"); variant = "lightSuccess"; }
                                        else if (s === TaskStatus.CANCELED) { label = t("task_status.canceled"); variant = "lightDanger"; }
+                                       else if (s === TaskStatus.RESCHEDULED) { label = t("task.rescheduled"); variant = "lightSecondary"; }
                                        return <Badge variant={variant as any}>{label}</Badge>;
                                     })()}
                                  </span>
@@ -466,14 +480,26 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                        let label = t("task.approval_pending") || "Pending";
                                        let variant = "lightWarning";
                                        if (a === TaskApprovedStatus.APPROVED) { label = t("task.approval_approved") || "Approved"; variant = "lightSuccess"; }
-                                       else if (a === TaskApprovedStatus.REJECTED) { label = t("task.approval_rejected") || "Rejected"; variant = "lightDanger"; }
+                                       else if (a === TaskApprovedStatus.RESCHEDULED) { label = t("task.approval_rescheduled") || "Rescheduled"; variant = "lightWarning"; }
                                        return <Badge variant={variant as any}>{label}</Badge>;
                                     })()}
                                  </span>
                               </div>
                            </div>
 
-
+                           {/* Reschedule Note */}
+                           {editData?.rescheduleNote && editData.rescheduleNote.length > 0 && (
+                              <div className="mb-4 mt-4">
+                                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
+                                    {t("task.reschedule_reason", "Rescheduled Reason")}
+                                 </span>
+                                 <ul className="text-sm text-foreground leading-relaxed whitespace-pre-wrap break-words list-disc list-inside">
+                                    {editData.rescheduleNote.map((note: string, idx: number) => (
+                                       <li key={idx}>{note}</li>
+                                    ))}
+                                 </ul>
+                              </div>
+                           )}
                            {/* Task Documents */}
                            {(() => {
                               const taskDocs = editData?.task?.taskDocument || editData?.taskDocuments || editData?.taskDocument || [];
@@ -620,6 +646,9 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                              } else if (n.type === TaskStatus.COMPLETED) {
                                                 borderColor = "border-green-500";
                                                 title = t("task.completed");
+                                             } else if (n.type === TaskStatus.RESCHEDULED) {
+                                                borderColor = "border-red-500";
+                                                title = t("task.rescheduled", "Rescheduled");
                                              }
 
                                              return (
@@ -698,32 +727,100 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                  </div>
                               );
                            })()}
-                           <div className="flex justify-end gap-2 !mt-2">
-                              {editData?.status === TaskStatus.COMPLETED && editData?.isApproved === TaskApprovedStatus.PENDING && editData?.task?.createdBy === adminData?._id && (
-                                 <>
+                           {showRescheduleField && (
+                              <div className="space-y-4 pt-4 border-t border-border mt-6 w-full">
+                                 <div>
+                                    <label className="block text-sm font-semibold text-foreground mb-2 text-left">
+                                       {t("task.reschedule_reason", "Reschedule Reason")} <span className="text-red-500">*</span>
+                                    </label>
+                                    <Input
+                                       type="text"
+                                       placeholder={t("task.reschedule_reason", "Reschedule Reason")}
+                                       value={rescheduleNote}
+                                       onChange={(e) => {
+                                          setRescheduleNote(e.target.value);
+                                          setRescheduleError("");
+                                       }}
+                                       className="w-full"
+                                    />
+                                    {rescheduleError && (
+                                       <span className="pt-1 text-red-600 text-xs font-medium block text-left">
+                                          {rescheduleError}
+                                       </span>
+                                    )}
+                                 </div>
+                                 <div className="flex gap-2 justify-end w-full">
                                     <Button
                                        type="button"
-                                       variant="danger"
+                                       variant="outline"
+                                       size="sm"
+                                       onClick={() => {
+                                          setShowRescheduleField(false);
+                                          setRescheduleNote("");
+                                          setRescheduleError("");
+                                       }}
                                        disabled={btnLoading}
-                                       onClick={() => handleApproveTask(TaskApprovedStatus.REJECTED)}
+                                       className="flex-1 sm:flex-initial text-xs sm:text-sm sm:px-4"
                                     >
-                                       {t("common.reject")}
+                                       {t("common.back", "Back")}
                                     </Button>
                                     <Button
                                        type="button"
-                                       variant="default"
-                                       className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                                       variant="warning"
+                                       size="sm"
                                        disabled={btnLoading}
-                                       onClick={() => handleApproveTask(TaskApprovedStatus.APPROVED)}
+                                       onClick={() => {
+                                          if (!rescheduleNote.trim()) {
+                                             setRescheduleError(t("task.reason_required", "You need to write something!"));
+                                             return;
+                                          }
+                                          handleApproveTask(TaskApprovedStatus.RESCHEDULED, rescheduleNote.trim());
+                                       }}
+                                       className="flex-1 sm:flex-initial text-xs sm:text-sm sm:px-4"
                                     >
-                                       {t("common.approve")}
+                                       {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("common.reschedule", "Reschedule")}
                                     </Button>
-                                 </>
-                              )}
-                              <Button type="button" variant="outline" onClick={close}>
-                                 {t("common.close")}
-                              </Button>
-                           </div>
+                                 </div>
+                              </div>
+                           )}
+
+                           {!showRescheduleField && (
+                              <div className="border-t border-border pt-4 flex flex-row justify-end gap-2 w-full mt-6">
+                                 <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={close}
+                                    disabled={btnLoading}
+                                    className="flex-1 sm:flex-initial text-xs sm:text-sm sm:px-4"
+                                 >
+                                    {t("common.close")}
+                                 </Button>
+                                 {editData?.status === TaskStatus.COMPLETED && editData?.isApproved === TaskApprovedStatus.PENDING && editData?.task?.createdBy === adminData?._id && (
+                                    <>
+                                       <Button
+                                          type="button"
+                                          variant="warning"
+                                          size="sm"
+                                          disabled={btnLoading}
+                                          onClick={() => setShowRescheduleField(true)}
+                                          className="flex-1 sm:flex-initial text-xs sm:text-sm sm:px-4"
+                                       >
+                                          {t("common.reschedule", "Reschedule")}
+                                       </Button>
+                                       <Button
+                                          type="button"
+                                          variant="default"
+                                          size="sm"
+                                          className="flex-1 sm:flex-initial text-xs sm:text-sm sm:px-4 bg-emerald-600 hover:bg-emerald-700 text-white"
+                                          disabled={btnLoading}
+                                          onClick={() => handleApproveTask(TaskApprovedStatus.APPROVED)}
+                                       >
+                                          {t("common.approve")}
+                                       </Button>
+                                    </>
+                                 )}
+                              </div>
+                           )}
                         </div>
                      ) : (
                         <form onSubmit={handleSubmit} className="flex flex-col"><div className="px-6 pt-5 pb-4 space-y-4">
@@ -833,6 +930,9 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                              } else if (n.type === TaskStatus.COMPLETED) {
                                                 borderColor = "border-green-500";
                                                 title = t("task.completed");
+                                             } else if (n.type === TaskStatus.RESCHEDULED) {
+                                                borderColor = "border-red-500";
+                                                title = t("task.rescheduled", "Rescheduled");
                                              }
 
                                              return (

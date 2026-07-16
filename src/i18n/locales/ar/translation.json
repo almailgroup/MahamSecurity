@@ -1483,6 +1483,7 @@
     "UPCOMING": "قادم"
   },
   "task": {
+    "reschedule_reason": "سبب إعادة الجدولة",
     "task_documents": "مستندات المهمة",
     "created_by": "إنشاء بواسطة",
     "employee_document": "مستند الموظف",
@@ -1615,11 +1616,14 @@
     "Cannot_revert_from_completed": "لا يمكن إرجاع المهمة بمجرد اكتمالها",
     "approve_confirm_title": "الموافقة على المهمة؟",
     "approve_confirm_text": "هل أنت متأكد أنك تريد الموافقة على هذه المهمة؟",
-    "reject_confirm_title": "رفض المهمة؟",
-    "reject_confirm_text": "هل أنت متأكد أنك تريد رفض هذه المهمة؟",
     "please_change_status_to_save": "الرجاء تغيير الحالة إلى قيد التقدم أو مكتمل للحفظ.",
     "in_progress_note_exists": "تمت إضافة التفاصيل قيد التقدم بالفعل. الرجاء تغيير الحالة إلى مكتمل لإضافة المزيد من التحديثات.",
-    "upload_document": "????? ???????"
+    "upload_document": "رفع مستند",
+    "approval_rescheduled": "تمت إعادة الجدولة",
+    "reschedule_confirm_title": "إعادة جدولة المهمة؟",
+    "reschedule_confirm_text": "هل أنت متأكد أنك تريد إعادة جدولة هذه المهمة؟",
+    "scheduled_task_rescheduled": "تمت إعادة جدولة المهمة بنجاح",
+    "rescheduled": "تمت إعادة الجدولة"
   },
   "holiday": {
     "holidays_calendar": "تقويم العطل",
@@ -2016,6 +2020,8 @@
     "free_guards_section": "حراس متاحون"
   },
   "common": {
+    "error": "خطأ",
+    "something_went_wrong": "حدث خطأ! يرجى المحاولة مرة أخرى.",
     "ok": "موافق",
     "warning": "تحذير",
     "sunday": "الأحد",
@@ -2076,9 +2082,14 @@
     "email": "البريد الإلكتروني",
     "mobile": "الجوال",
     "download": "تحميل",
+    "downloading": "جاري التنزيل...",
+    "export_csv": "تصدير CSV",
+    "export_pdf": "تصدير PDF",
     "confirmation": "هل أنت متأكد؟",
     "download_success": "تم تحميل ملف إكسل بنجاح",
     "download_error": "فشل تحميل ملف إكسل",
+    "download_excel_error": "فشل تحميل ملف إكسل",
+    "download_pdf_error": "فشل تحميل ملف PDF",
     "loading": "جاري التحميل...",
     "loading_cities": "جاري تحميل المدن...",
     "save": "حفظ",
@@ -2096,8 +2107,9 @@
     "date": "التاريخ",
     "see_more": "عرض المزيد",
     "see_less": "عرض أقل",
-    "select_file": "??? ?????",
-    "file_selected": "??? ????"
+    "select_file": "اختر ملفًا",
+    "file_selected": "تم اختيار الملف",
+    "export_excel": "تصدير إكسل"
   },
   "validation": {
     "password_min": "يجب أن تكون كلمة المرور 8 أحرف على الأقل",
