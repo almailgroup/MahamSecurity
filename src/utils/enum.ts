@@ -400,3 +400,7 @@ export enum SelfieReminderSource {
 export enum SelfieReminderActionStatus {
   PENDING = 1,
 }
+export enum ExportFormat {
+  EXCEL = 1,
+  PDF = 2,
+}
