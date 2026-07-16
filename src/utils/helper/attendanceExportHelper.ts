@@ -18,14 +18,74 @@ export type AttendanceExportTranslate = (
   options?: Record<string, unknown>
 ) => string;
 
-/** Convert Western digits to locale digits (e.g. Hindi १२३) via moment postformat. */
+/** Convert Western digits to locale digits (e.g. Hindi १२३, Urdu ۰۱۲). */
+const LOCALE_DIGIT_MAPS: Record<string, Record<string, string>> = {
+  // Devanagari
+  hi: {
+    "0": "०",
+    "1": "१",
+    "2": "२",
+    "3": "३",
+    "4": "४",
+    "5": "५",
+    "6": "६",
+    "7": "७",
+    "8": "८",
+    "9": "९",
+  },
+  // Extended Arabic-Indic (Persian/Urdu)
+  ur: {
+    "0": "۰",
+    "1": "۱",
+    "2": "۲",
+    "3": "۳",
+    "4": "۴",
+    "5": "۵",
+    "6": "۶",
+    "7": "۷",
+    "8": "۸",
+    "9": "۹",
+  },
+  // Eastern Arabic-Indic
+  ar: {
+    "0": "٠",
+    "1": "١",
+    "2": "٢",
+    "3": "٣",
+    "4": "٤",
+    "5": "٥",
+    "6": "٦",
+    "7": "٧",
+    "8": "٨",
+    "9": "٩",
+  },
+};
+
+const mapDigitsWithLocale = (text: string, lng: string): string => {
+  const baseLng = (lng || "en").split("-")[0].toLowerCase();
+  const digitMap = LOCALE_DIGIT_MAPS[baseLng];
+  if (!digitMap) return text;
+  return text.replace(/\d/g, (digit) => digitMap[digit] ?? digit);
+};
+
 export const localizeExportDigits = (value: string | number, lng = "en"): string => {
   const text = String(value);
   if (!lng || lng === "en") return text;
+
   const localeData = moment.localeData(lng) as moment.Locale & {
     postformat?: (input: string) => string;
   };
-  return typeof localeData.postformat === "function" ? localeData.postformat(text) : text;
+
+  // Prefer moment postformat when it actually converts digits (hi/ar).
+  if (typeof localeData.postformat === "function") {
+    const formatted = localeData.postformat(text);
+    if (formatted !== text && /[٠-٩۰-۹०-९]/.test(formatted)) {
+      return formatted;
+    }
+  }
+
+  // moment `ur` has no digit postformat — map manually (also fallback for others).
+  return mapDigitsWithLocale(text, lng);
 };
 
 export type AttendanceExportStatusKey =
@@ -338,7 +398,7 @@ export const buildAttendanceExportRow = (
 
   const localizedDate = moment(row.date).tz(tz).locale(lng);
   return {
-    date: localizedDate.format("DD-MMM-YYYY"),
+    date: localizeExportDigits(localizedDate.format("DD-MMM-YYYY"), lng),
     day: localizedDate.format("ddd"),
     dateSortValue: moment(row.date).tz(tz).format("YYYY-MM-DD"),
     employeeName: row.guard?.name || "-",

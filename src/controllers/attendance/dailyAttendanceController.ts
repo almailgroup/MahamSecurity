@@ -367,11 +367,20 @@ const exportDailyAttendanceList = async (req: Request, res: Response) => {
     const formattedDateRange: string =
       fromDate && toDate
         ? t("attendance.export.date_range_from_till", {
-            from: moment(fromDate).locale(lng).format("YYYY-MM-DD"),
-            to: moment(toDate).locale(lng).format("YYYY-MM-DD"),
+            from: localizeExportDigits(
+              moment(fromDate).locale(lng).format("YYYY-MM-DD"),
+              lng
+            ),
+            to: localizeExportDigits(
+              moment(toDate).locale(lng).format("YYYY-MM-DD"),
+              lng
+            ),
           })
         : t("attendance.export.all_time");
-    const generatedAtStr = moment().tz(tz).locale(lng).format("YYYY-MM-DD HH:mm");
+    const generatedAtStr = localizeExportDigits(
+      moment().tz(tz).locale(lng).format("YYYY-MM-DD HH:mm"),
+      lng
+    );
     const currentUser = (req as any).user;
     const company = await User.findById(companyId).lean();
     let companyName = company?.name || "Company System";

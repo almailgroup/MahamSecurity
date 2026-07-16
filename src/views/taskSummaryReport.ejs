@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html>
+<html dir="<%= typeof isRtl !== 'undefined' && isRtl ? 'rtl' : 'ltr' %>">
 
 <head>
   <meta charset="utf-8">
-  <title>Task Summary Report</title>
+  <title><%= labels.summaryReportTitle %></title>
   <style>
     @page {
       size: A4 landscape;
@@ -75,6 +75,11 @@
       font-size: 9px;
     }
 
+    html[dir="rtl"] th,
+    html[dir="rtl"] td {
+      text-align: right;
+    }
+
     th {
       background-color: #f3f4f6;
       font-weight: 700;
@@ -93,7 +98,6 @@
       border-radius: 2px;
       font-size: 8px;
       font-weight: 600;
-      text-transform: capitalize;
     }
 
     .badge-success {
@@ -164,115 +168,110 @@
 <body>
   <table>
     <thead>
-      <!-- Repeating header meta info block across pages -->
       <tr>
         <td colspan="17" class="no-border header-meta-container">
           <div style="display: flex; justify-content: space-between; align-items: flex-end;">
             <div>
               <div class="company-name"><%= companyName %></div>
-              <div class="report-title">Task Summary Report <%= dateFilter %></div>
-              <div class="meta-info">Report Generated on: <%= generatedAt %></div>
+              <div class="report-title"><%= labels.summaryReportTitle %> <%= dateFilter %></div>
+              <div class="meta-info"><%= labels.reportGeneratedOnPrefix %>: <%= generatedAt %></div>
             </div>
             <div style="text-align: right; font-weight: 700; font-size: 11px; color: #111827; margin-bottom: 2px;">
-              Total Tasks: <%= tasks.length %>
+              <%= labels.totalTasks %>
             </div>
           </div>
         </td>
       </tr>
-      <!-- Empty space row inside head -->
       <tr style="height: 12px;">
         <td colspan="17" class="no-border"></td>
       </tr>
-      <!-- Main Table Column Headers -->
       <tr>
-        <th class="title-col">Title</th>
-        <th class="desc-col">Description</th>
-        <th>Priority</th>
-        <th>Type</th>
-        <th>Assignee</th>
-        <th class="employee-site-col">Employee / Site</th>
-        <th>Start Date</th>
-        <th>End Date</th>
-        <th>Status</th>
-        <!-- <th>Created At</th> -->
-        <!-- <th>Created By</th> -->
-        <th class="center-hdr">Docs</th>
-        <th class="center-hdr">Pending</th>
-        <th class="center-hdr">In Progress</th>
-        <th class="center-hdr">Completed</th>
-        <th class="center-hdr">Cancelled</th>
-        <th class="center-hdr">Approved</th>
-        <th class="center-hdr pending-approval-col">Pending Approval</th>
-        <th class="center-hdr">Rejected</th>
+        <th class="title-col"><%= labels.title %></th>
+        <th class="desc-col"><%= labels.description %></th>
+        <th><%= labels.priority %></th>
+        <th><%= labels.type %></th>
+        <th><%= labels.assignee %></th>
+        <th class="employee-site-col"><%= labels.employeeSite %></th>
+        <th><%= labels.startDate %></th>
+        <th><%= labels.endDate %></th>
+        <th><%= labels.status %></th>
+        <th class="center-hdr"><%= labels.docs %></th>
+        <th class="center-hdr"><%= labels.pending %></th>
+        <th class="center-hdr"><%= labels.inProgress %></th>
+        <th class="center-hdr"><%= labels.completed %></th>
+        <th class="center-hdr"><%= labels.cancelled %></th>
+        <th class="center-hdr"><%= labels.approved %></th>
+        <th class="center-hdr pending-approval-col"><%= labels.pendingApproval %></th>
+        <th class="center-hdr"><%= labels.rejected %></th>
       </tr>
     </thead>
     <tbody>
       <% if (tasks && tasks.length> 0) { %>
-        <% tasks.forEach(function(t) { %>
+        <% tasks.forEach(function(taskRow) { %>
           <tr>
             <td class="title-col"><strong>
-                <%= t.title %>
+                <%= taskRow.title %>
               </strong></td>
             <td class="desc-col">
-              <% let desc='N/A' ; if (t.description) { let cleanDesc=t.description.replace(new RegExp('<[^>]+>', 'g'),
+              <% let desc = labels.na; if (taskRow.description) { let cleanDesc=taskRow.description.replace(new RegExp('<[^>]+>', 'g'),
                 '');
-                desc = cleanDesc.length > 400 ? cleanDesc.substring(0, 400) + '...' : (cleanDesc || 'N/A');
+                desc = cleanDesc.length > 400 ? cleanDesc.substring(0, 400) + '...' : (cleanDesc || labels.na);
                 }
                 %>
                 <%= desc %>
             </td>
             <td class="nowrap-col">
-              <%= t.priority %>
+              <%= taskRow.priority %>
             </td>
             <td class="nowrap-col">
-              <%= t.type %>
+              <%= taskRow.type %>
             </td>
             <td class="nowrap-col">
-              <%= t.assigneeType %>
+              <%= taskRow.assigneeType %>
             </td>
             <td class="employee-site-col">
-              <%= t.assigneeName %>
+              <%= taskRow.assigneeName %>
             </td>
             <td class="nowrap-col">
-              <%= t.startDate %>
+              <%= taskRow.startDate %>
             </td>
             <td class="nowrap-col">
-              <%= t.endDate %>
+              <%= taskRow.endDate %>
             </td>
             <td class="nowrap-col">
-              <span class="badge <%= t.status === 'Active' ? 'badge-success' : 'badge-danger' %>">
-                <%= t.status %>
+              <span class="badge <%= taskRow.isActive ? 'badge-success' : 'badge-danger' %>">
+                <%= taskRow.status %>
               </span>
             </td>
             <td class="number-col">
-              <%= t.documentsCount %>
+              <%= taskRow.documentsCount %>
             </td>
             <td class="number-col">
-              <%= t.pendingCount %>
+              <%= taskRow.pendingCount %>
             </td>
             <td class="number-col">
-              <%= t.inProgressCount %>
+              <%= taskRow.inProgressCount %>
             </td>
             <td class="number-col">
-              <%= t.completedCount %>
+              <%= taskRow.completedCount %>
             </td>
             <td class="number-col">
-              <%= t.cancelledCount %>
+              <%= taskRow.cancelledCount %>
             </td>
             <td class="number-col">
-              <%= t.approvedCount %>
+              <%= taskRow.approvedCount %>
             </td>
             <td class="number-col pending-approval-col">
-              <%= t.pendingApprovalCount %>
+              <%= taskRow.pendingApprovalCount %>
             </td>
             <td class="number-col">
-              <%= t.rejectedCount %>
+              <%= taskRow.rejectedCount %>
             </td>
           </tr>
           <% }); %>
             <% } else { %>
               <tr>
-                <td colspan="17" style="text-align: center;">No tasks found for this period.</td>
+                <td colspan="17" style="text-align: center;"><%= labels.noTasks %></td>
               </tr>
               <% } %>
     </tbody>
