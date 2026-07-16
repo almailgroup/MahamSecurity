@@ -1673,5 +1673,37 @@
   },
   "guard_module": {
     "no_leave_balances_found": "कोई अवकाश शेष नहीं मिला।"
+  },
+  "visitor": {
+    "no_visitors_found_to_export": "निर्यात करने के लिए कोई आगंतुक नहीं मिला।",
+    "visitor_not_found": "आगंतुक नहीं मिला।",
+    "visitor_report": "आगंतुक रिपोर्ट",
+    "pass_id": "पास आईडी",
+    "visitor_name": "आगंतुक का नाम",
+    "mobile": "मोबाइल",
+    "email": "ईमेल",
+    "purpose": "उद्देश्य",
+    "employee_guard": "कर्मचारी (रक्षक)",
+    "site": "साइट",
+    "check_in": "चेक इन",
+    "check_out": "चेक आउट",
+    "civil_id": "सिविल आईडी",
+    "passport_number": "पासपोर्ट नंबर",
+    "has_vehicle": "वाहन है",
+    "vehicle_nos": "वाहन नंबर",
+    "report_generated_on": "रिपोर्ट जनरेट की गई",
+    "total_visitors": "कुल आगंतुक",
+    "no_visitors_found": "कोई आगंतुक नहीं मिला।",
+    "yes": "हाँ",
+    "no": "नहीं",
+    "all_time": "हर समय",
+    "date_from": "से",
+    "date_till": "तक",
+    "purpose_visitor": "आगंतुक",
+    "purpose_meeting": "बैठक",
+    "purpose_delivery": "वितरण",
+    "purpose_interview": "साक्षात्कार",
+    "purpose_maintenance": "रखरखाव",
+    "purpose_other": "अन्य"
   }
 }

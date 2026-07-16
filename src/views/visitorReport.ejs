@@ -2,7 +2,7 @@
 <html>
 <head>
   <meta charset="utf-8">
-  <title>Visitor Report</title>
+  <title><%= titleText %></title>
   <style>
     @page {
       size: A4 landscape;
@@ -102,10 +102,10 @@
       <div>
         <div class="company-name"><%= companyName %></div>
         <div class="report-subtitle">
-          Visitor Report <%= dateFilter %> &mdash; Generated on <%= generatedAt %>
+          <%= reportText %> <%= dateFilter %> &mdash; <%= generatedOnText %> <%= generatedAt %>
         </div>
       </div>
-      <div class="total-badge">Total Visitors: <%= visitors.length %></div>
+      <div class="total-badge"><%= totalText %>: <%= visitors.length %></div>
     </div>
   </div>
 
@@ -113,32 +113,31 @@
     <thead>
       <tr>
         <th>#</th>
-        <th>Pass ID</th>
-        <th>Visitor Name</th>
-        <th>Mobile</th>
-        <th>Email</th>
-        <th>Purpose</th>
-        <th>Guard</th>
-        <th>Site</th>
-        <th>Check In</th>
-        <th>Check Out</th>
-        <th>Civil ID</th>
-        <th>Passport No.</th>
-        <th>Has Vehicle</th>
-        <th>Vehicle Nos</th>
+        <th><%= headers.passId %></th>
+        <th><%= headers.name %></th>
+        <th><%= headers.mobile %></th>
+        <th><%= headers.email %></th>
+        <th><%= headers.purpose %></th>
+        <th><%= headers.guard %></th>
+        <th><%= headers.site %></th>
+        <th><%= headers.checkIn %></th>
+        <th><%= headers.checkOut %></th>
+        <th><%= headers.civilId %></th>
+        <th><%= headers.passportNumber %></th>
+        <th><%= headers.vehicleNos %></th>
       </tr>
     </thead>
     <tbody>
       <% if (visitors.length === 0) { %>
         <tr>
-          <td colspan="14" style="text-align:center; color:#9ca3af; padding: 16px;">
-            No visitors found.
+          <td colspan="13" style="text-align:center; color:#9ca3af; padding: 16px;">
+            <%= noVisitorsText %>
           </td>
         </tr>
       <% } %>
       <% visitors.forEach(function(v, index) { %>
         <tr>
-          <td><%= index + 1 %></td>
+          <td><%= v.rowNumber %></td>
           <td><span class="badge badge-primary"><%= v.visitorPassId %></span></td>
           <td><%= v.name %></td>
           <td><%= v.mobile %></td>
@@ -150,7 +149,6 @@
           <td><%= v.checkOut %></td>
           <td><%= v.civilId %></td>
           <td><%= v.passportNumber %></td>
-          <td><%= v.hasVehicle %></td>
           <td><%= v.vehicleNos %></td>
         </tr>
       <% }); %>

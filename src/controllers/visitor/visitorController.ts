@@ -18,6 +18,9 @@ import { User } from "../../models/userModel";
 import { Scheduling } from "../../models/schedulingModel";
 import { Attendance } from "../../models/attendanceModel";
 import moment from "moment-timezone";
+import "moment/locale/ar";
+import "moment/locale/hi";
+import "moment/locale/ur";
 import {
   createVisitorDocument,
   createVisitorDocuments,
@@ -479,26 +482,30 @@ export const updateVisitor = async (req: Request, res: Response) => {
           return throwError("visitor.civil_id_images_max_two", StatusCodes.BAD_REQUEST);
         }
 
-        // Remove existing civilIdImages within transaction
-        const existingCivilIdDocIds = (visitor.civilIdImages || []).map((doc) => String(doc.fileId));
-        await removeVisitorDocuments(userId, existingCivilIdDocIds, session);
-
-        // Process new civilIdImages (can be new uploads or existing ObjectIds)
+        // STEP 1: Create new civilIdImages FIRST — confirm new docs exist in DB/S3
         const newCivilIdDocs: Types.ObjectId[] = [];
         for (const img of civilIdImages) {
           if (isVisitorDocumentInput(img)) {
+            // New upload: create document record (within transaction)
             const docId = await createVisitorDocument(userId, img, session);
             newCivilIdDocs.push(docId);
           } else if (typeof img === "string" && isObjectIdString(img)) {
+            // Existing ObjectId reference: reuse without re-uploading
             newCivilIdDocs.push(new Types.ObjectId(img));
           } else {
             return throwError("visitor.invalid_civil_id_image", StatusCodes.BAD_REQUEST);
           }
         }
 
+        // STEP 2: Only after new docs are confirmed, remove old ones from S3/Mongo
+        // Safety check in removeVisitorDocuments ensures we don't delete S3 objects
+        // still referenced by the newly created docs (same fileUrl reuse case)
+        const existingCivilIdDocIds = (visitor.civilIdImages || []).map((doc) => String(doc.fileId));
+        await removeVisitorDocuments(userId, existingCivilIdDocIds, session);
+
         visitor.civilIdImages = newCivilIdDocs.map((fileId) => ({ fileId }));
       } else {
-        // civilId is being cleared, remove all civilIdImages
+        // civilId is being cleared: no new docs needed, just remove old images
         const existingCivilIdDocIds = (visitor.civilIdImages || []).map((doc) => String(doc.fileId));
         await removeVisitorDocuments(userId, existingCivilIdDocIds, session);
         visitor.civilIdImages = [];
@@ -524,26 +531,30 @@ export const updateVisitor = async (req: Request, res: Response) => {
           return throwError("visitor.passport_images_max_two", StatusCodes.BAD_REQUEST);
         }
 
-        // Remove existing passportImages within transaction
-        const existingPassportDocIds = (visitor.passportImages || []).map((doc) => String(doc.fileId));
-        await removeVisitorDocuments(userId, existingPassportDocIds, session);
-
-        // Process new passportImages (can be new uploads or existing ObjectIds)
+        // STEP 1: Create new passportImages FIRST — confirm new docs exist in DB/S3
         const newPassportDocs: Types.ObjectId[] = [];
         for (const img of passportImages) {
           if (isVisitorDocumentInput(img)) {
+            // New upload: create document record (within transaction)
             const docId = await createVisitorDocument(userId, img, session);
             newPassportDocs.push(docId);
           } else if (typeof img === "string" && isObjectIdString(img)) {
+            // Existing ObjectId reference: reuse without re-uploading
             newPassportDocs.push(new Types.ObjectId(img));
           } else {
             return throwError("visitor.invalid_passport_image", StatusCodes.BAD_REQUEST);
           }
         }
 
+        // STEP 2: Only after new docs are confirmed, remove old ones from S3/Mongo
+        // Safety check in removeVisitorDocuments ensures we don't delete S3 objects
+        // still referenced by the newly created docs (same fileUrl reuse case)
+        const existingPassportDocIds = (visitor.passportImages || []).map((doc) => String(doc.fileId));
+        await removeVisitorDocuments(userId, existingPassportDocIds, session);
+
         visitor.passportImages = newPassportDocs.map((fileId) => ({ fileId }));
       } else {
-        // passportNumber is being cleared, remove all passportImages
+        // passportNumber is being cleared: no new docs needed, just remove old images
         const existingPassportDocIds = (visitor.passportImages || []).map((doc) => String(doc.fileId));
         await removeVisitorDocuments(userId, existingPassportDocIds, session);
         visitor.passportImages = [];
@@ -563,14 +574,21 @@ export const updateVisitor = async (req: Request, res: Response) => {
       visitor.vehicles = [];
       visitor.hasVehicle = false;
     } else {
-      // vehicles is in body → must be non-empty, full replace (delete old, add new)
+      // vehicles is in body → must be non-empty, full replace (create new, then delete old)
       if (vehicles !== undefined) {
         if (!Array.isArray(vehicles) || vehicles.length === 0) {
           return throwError("validation.vehicle_no_required", StatusCodes.BAD_REQUEST);
         }
+
+        // STEP 1: Create new vehicles (and their images) FIRST — within the same transaction
+        // resolveVisitorVehiclesForCreate handles uploading vehicle images to S3/Mongo
+        const newVehicles = await resolveVisitorVehiclesForCreate(userId, vehicles, session);
+
+        // STEP 2: Only after new vehicle docs are confirmed, remove old vehicle images
+        // Safety check in removeVisitorDocuments skips S3 delete if a key is still referenced
         const existingVehicleDocIds = (visitor.vehicles || []).map((v) => String(v.vehicleImage));
         await removeVisitorDocuments(userId, existingVehicleDocIds, session);
-        const newVehicles = await resolveVisitorVehiclesForCreate(userId, vehicles, session);
+
         visitor.vehicles = newVehicles;
         // auto-set hasVehicle true when vehicles are provided
         visitor.hasVehicle = true;
@@ -925,6 +943,52 @@ export const getPublicVisitorPass = async (req: Request, res: Response) => {
   }
 };
 
+/** Localize Western digits in any string to the script matching the current UI language. */
+const localizeDigitString = (str: string, lng: string): string => {
+  if (!str || !lng || lng === "en") return str;
+  if (lng === "hi") {
+    return str.replace(/\d/g, (d) => String.fromCharCode(0x0966 + Number(d)));
+  }
+  if (lng === "ar" || lng === "ur") {
+    const arabicNums = ["\u0660", "\u0661", "\u0662", "\u0663", "\u0664", "\u0665", "\u0666", "\u0667", "\u0668", "\u0669"];
+    return str.replace(/\d/g, (d) => arabicNums[Number(d)]);
+  }
+  return str;
+};
+
+const formatLocalizedDateTime = (
+  dateInput: any,
+  timezone: string,
+  lng: string
+): string => {
+  if (!dateInput) return "-";
+  try {
+    const momentDate = moment(dateInput).tz(timezone);
+    if (!momentDate.isValid()) return "-";
+
+    // 1. Set locale and format
+    let formatted = momentDate.clone().locale(lng || "en").format("DD-MM-YYYY, hh:mm A");
+
+    // 2. Map AM/PM if needed for ar/ur
+    if (lng === "ar" || lng === "ur") {
+      formatted = formatted.replace(/\bAM\b/g, "ص").replace(/\bPM\b/g, "م");
+    }
+
+    // 3. Localize digits
+    if (lng === "hi") {
+      formatted = formatted.replace(/\d/g, (d) => String.fromCharCode(0x0966 + Number(d)));
+    } else if (lng === "ar" || lng === "ur") {
+      const arabicNumbers = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
+      formatted = formatted.replace(/\d/g, (d) => arabicNumbers[Number(d)]);
+    }
+
+    return formatted;
+  } catch (err) {
+    console.error("formatLocalizedDateTime error:", err);
+    return "-";
+  }
+};
+
 export const exportVisitors = async (req: Request, res: Response) => {
   try {
     const { userType, _id } = req.user as UserPayload;
@@ -1014,21 +1078,31 @@ export const exportVisitors = async (req: Request, res: Response) => {
     }
 
     const purposeMap: Record<number, string> = {
-      1: "Visitor", 2: "Meeting", 3: "Delivery",
-      4: "Interview", 5: "Maintenance", 6: "Other",
+      1: req.t("visitor.purpose_visitor") || "Visitor",
+      2: req.t("visitor.purpose_meeting") || "Meeting",
+      3: req.t("visitor.purpose_delivery") || "Delivery",
+      4: req.t("visitor.purpose_interview") || "Interview",
+      5: req.t("visitor.purpose_maintenance") || "Maintenance",
+      6: req.t("visitor.purpose_other") || "Other",
     };
 
+    const allTimeStr = req.t("visitor.all_time") || "All Time";
+    const fromStr = req.t("visitor.date_from") || "from";
+    const tillStr = req.t("visitor.date_till") || "till";
     const formattedDateRange =
       fromDate && toDate
-        ? `from ${fromDate} till ${toDate}`
-        : "All Time";
-    const generatedAtStr = moment().tz(companyTimezone).format("YYYY-MM-DD HH:mm");
+        ? `${fromStr} ${fromDate} ${tillStr} ${toDate}`
+        : allTimeStr;
+    const generatedAtStr = localizeDigitString(
+      moment().tz(companyTimezone).format("YYYY-MM-DD HH:mm"),
+      req.language
+    );
     const company = await User.findById(companyId).lean();
     const companyName = company?.name || "Company System";
 
     if (exportTypeNum === ExportFormat.EXCEL) {
       const workbook = new ExcelJS.Workbook();
-      const sheet = workbook.addWorksheet("Visitor Report");
+      const sheet = workbook.addWorksheet(req.t("visitor.visitor_report") || "Visitor Report");
 
       sheet.addRow([]); // Row 1 empty
 
@@ -1038,11 +1112,14 @@ export const exportVisitors = async (req: Request, res: Response) => {
       companyRow.getCell(3).alignment = { wrapText: false };
 
       const subtitleRow = sheet.addRow([]);
-      subtitleRow.getCell(3).value = `Visitor Report ${formattedDateRange} - Report Generated on ${generatedAtStr}`;
+      const visitorReportStr = req.t("visitor.visitor_report") || "Visitor Report";
+      const reportGeneratedOnStr = req.t("visitor.report_generated_on") || "Report Generated on";
+      subtitleRow.getCell(3).value = `${visitorReportStr} ${formattedDateRange} - ${reportGeneratedOnStr} ${generatedAtStr}`;
       subtitleRow.getCell(3).font = { size: 10 };
       subtitleRow.getCell(3).alignment = { wrapText: false };
 
-      subtitleRow.getCell(9).value = `Total Visitors: ${visitors.length}`;
+      const totalVisitorsStr = req.t("visitor.total_visitors") || "Total Visitors";
+      subtitleRow.getCell(9).value = `${totalVisitorsStr}: ${visitors.length}`;
       subtitleRow.getCell(9).font = { bold: true, size: 10 };
       subtitleRow.getCell(9).alignment = { horizontal: "right" };
 
@@ -1050,11 +1127,18 @@ export const exportVisitors = async (req: Request, res: Response) => {
       sheet.addRow([]); // Row 5 empty
 
       const headers = [
-        "Pass ID", "Visitor Name", "Mobile", "Email",
-        "Purpose", "Employee (Guard)", "Site",
-        "Check In", "Check Out",
-        "Civil ID", "Passport Number",
-        "Has Vehicle", "Vehicle Nos",
+        req.t("visitor.pass_id") || "Pass ID",
+        req.t("visitor.visitor_name") || "Visitor Name",
+        req.t("visitor.mobile") || "Mobile",
+        req.t("visitor.email") || "Email",
+        req.t("visitor.purpose") || "Purpose",
+        req.t("visitor.employee_guard") || "Employee (Guard)",
+        req.t("visitor.site") || "Site Name",
+        req.t("visitor.check_in") || "Check In",
+        req.t("visitor.check_out") || "Check Out",
+        req.t("visitor.civil_id") || "Civil ID",
+        req.t("visitor.passport_number") || "Passport Number",
+        req.t("visitor.vehicle_nos") || "Vehicle Nos",
       ];
 
       const headerRow = sheet.addRow(headers);
@@ -1079,8 +1163,7 @@ export const exportVisitors = async (req: Request, res: Response) => {
       sheet.getColumn(9).width = 18;  // Check Out
       sheet.getColumn(10).width = 16; // Civil ID
       sheet.getColumn(11).width = 16; // Passport Number
-      sheet.getColumn(12).width = 10; // Has Vehicle
-      sheet.getColumn(13).width = 20; // Vehicle Nos
+      sheet.getColumn(12).width = 20; // Vehicle Nos
 
       sheet.columns.forEach((column: any) => {
         column.alignment = { wrapText: true, vertical: "top" };
@@ -1089,12 +1172,8 @@ export const exportVisitors = async (req: Request, res: Response) => {
       subtitleRow.getCell(3).alignment = { wrapText: false };
 
       for (const v of visitors) {
-        const checkIn = v.checkIn
-          ? moment(v.checkIn).tz(companyTimezone).format("YYYY-MM-DD HH:mm")
-          : "-";
-        const checkOut = v.checkOut
-          ? moment(v.checkOut).tz(companyTimezone).format("YYYY-MM-DD HH:mm")
-          : "-";
+        const checkIn = formatLocalizedDateTime(v.checkIn, companyTimezone, req.language);
+        const checkOut = formatLocalizedDateTime(v.checkOut, companyTimezone, req.language);
         const vehicleNos = v.vehicles?.length
           ? v.vehicles.map((vh: any) => vh.vehicleNo).join(", ")
           : "-";
@@ -1111,7 +1190,6 @@ export const exportVisitors = async (req: Request, res: Response) => {
           checkOut,
           v.civilId || "-",
           v.passportNumber || "-",
-          v.hasVehicle ? "Yes" : "No",
           vehicleNos,
         ]);
       }
@@ -1128,7 +1206,8 @@ export const exportVisitors = async (req: Request, res: Response) => {
       return res.status(StatusCodes.OK).send(buffer);
     } else {
       // PDF Export
-      const transformedVisitors = visitors.map((v: any) => ({
+      const transformedVisitors = visitors.map((v: any, idx: number) => ({
+        rowNumber: localizeDigitString(String(idx + 1), req.language),
         visitorPassId: v.visitorPassId || "-",
         name: v.name || "-",
         mobile: v.mobile || "-",
@@ -1136,15 +1215,10 @@ export const exportVisitors = async (req: Request, res: Response) => {
         purpose: purposeMap[v.purpose] || "-",
         guardName: v.guardData?.name || "-",
         siteName: v.siteData?.name || "-",
-        checkIn: v.checkIn
-          ? moment(v.checkIn).tz(companyTimezone).format("YYYY-MM-DD HH:mm")
-          : "-",
-        checkOut: v.checkOut
-          ? moment(v.checkOut).tz(companyTimezone).format("YYYY-MM-DD HH:mm")
-          : "-",
+        checkIn: formatLocalizedDateTime(v.checkIn, companyTimezone, req.language),
+        checkOut: formatLocalizedDateTime(v.checkOut, companyTimezone, req.language),
         civilId: v.civilId || "-",
         passportNumber: v.passportNumber || "-",
-        hasVehicle: v.hasVehicle ? "Yes" : "No",
         vehicleNos: v.vehicles?.length
           ? v.vehicles.map((vh: any) => vh.vehicleNo).join(", ")
           : "-",
@@ -1157,6 +1231,25 @@ export const exportVisitors = async (req: Request, res: Response) => {
           companyName,
           dateFilter: formattedDateRange,
           generatedAt: generatedAtStr,
+          titleText: req.t("visitor.visitor_report") || "Visitor Report",
+          reportText: req.t("visitor.visitor_report") || "Visitor Report",
+          generatedOnText: req.t("visitor.report_generated_on") || "Generated on",
+          totalText: req.t("visitor.total_visitors") || "Total Visitors",
+          noVisitorsText: req.t("visitor.no_visitors_found") || "No visitors found.",
+          headers: {
+            passId: req.t("visitor.pass_id") || "Pass ID",
+            name: req.t("visitor.visitor_name") || "Visitor Name",
+            mobile: req.t("visitor.mobile") || "Mobile",
+            email: req.t("visitor.email") || "Email",
+            purpose: req.t("visitor.purpose") || "Purpose",
+            guard: req.t("visitor.employee_guard") || "Employee (Guard)",
+            site: req.t("visitor.site") || "Site",
+            checkIn: req.t("visitor.check_in") || "Check In",
+            checkOut: req.t("visitor.check_out") || "Check Out",
+            civilId: req.t("visitor.civil_id") || "Civil ID",
+            passportNumber: req.t("visitor.passport_number") || "Passport No.",
+            vehicleNos: req.t("visitor.vehicle_nos") || "Vehicle Nos",
+          }
         }
       );
 

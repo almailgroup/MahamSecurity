@@ -1673,5 +1673,37 @@
   },
   "guard_module": {
     "no_leave_balances_found": "لم يتم العثور على أرصدة إجازات."
+  },
+  "visitor": {
+    "no_visitors_found_to_export": "لم يتم العثور على زوار لتصديرهم.",
+    "visitor_not_found": "الزائر غير موجود.",
+    "visitor_report": "تقرير الزوار",
+    "pass_id": "رقم المرور",
+    "visitor_name": "اسم الزائر",
+    "mobile": "الجوال",
+    "email": "البريد الإلكتروني",
+    "purpose": "الغرض",
+    "employee_guard": "الموظف (الحارس)",
+    "site": "الموقع",
+    "check_in": "تسجيل الدخول",
+    "check_out": "تسجيل الخروج",
+    "civil_id": "البطاقة المدنية",
+    "passport_number": "رقم جواز السفر",
+    "has_vehicle": "لديه مركبة",
+    "vehicle_nos": "أرقام المركبات",
+    "report_generated_on": "تم إنشاء التقرير في",
+    "total_visitors": "إجمالي الزوار",
+    "no_visitors_found": "لم يتم العثور على زوار.",
+    "yes": "نعم",
+    "no": "لا",
+    "all_time": "كل الوقت",
+    "date_from": "من",
+    "date_till": "حتى",
+    "purpose_visitor": "زائر",
+    "purpose_meeting": "اجتماع",
+    "purpose_delivery": "توصيل",
+    "purpose_interview": "مقابلة",
+    "purpose_maintenance": "صيانة",
+    "purpose_other": "آخر"
   }
 }
