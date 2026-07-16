@@ -59,8 +59,6 @@ export interface attendanceModelDoc {
         longitude: number;
         capturedAt: Date;
     };
-    selfieReminderSentAt?: Date | null;
-    selfieAbsentMarkedAt?: Date | null;
     checkInApprovalStatus?: number | null;
     checkOutApprovalStatus?: number | null;
     isDeleted: number;
@@ -207,12 +205,6 @@ const attendanceModelSchema = new Schema<attendanceModelDoc>(
             capturedAt: {
                 type: Date,
             },
-        },
-        selfieReminderSentAt: {
-            type: Date,
-        },
-        selfieAbsentMarkedAt: {
-            type: Date,
         },
         checkInApprovalStatus: {
             type: Number,

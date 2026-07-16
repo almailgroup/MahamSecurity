@@ -1,12 +1,13 @@
 import { Request, Response } from "express";
 import mongoose from "mongoose";
 import { StatusCodes } from "http-status-codes";
+import moment from "moment-timezone";
 import { Penalty } from "../../models/penaltyModel";
 import { User } from "../../models/userModel";
 import { Guard } from "../../models/guardModel";
 import { Salary } from "../../models/salaryModel";
 import { UserType, SalaryStatus, PenaltyStatus, NotificationType } from "../../utils/enum";
-import { getCompanyId } from "../../utils/helper/userHelper";
+import { getCompanyId, getCompanyAttendanceTimezone } from "../../utils/helper/userHelper";
 import { sendNotification } from "../notification/notificationController";
 import { sendNotificationToCompanyAndSupervisors } from "../../utils/helper/notificationHelper";
 import {
@@ -14,6 +15,20 @@ import {
   preparePaginationResponse,
   prepareSuccessResponse,
 } from "../../utils/handler/responseHandler";
+import {
+  normalizeCompanyLocalDayEndToStoredInstant,
+  normalizeJoinDateToStoredInstant,
+  resolveAttendanceZone,
+} from "../../utils/helper/attendanceDateHelper";
+
+const resolvePenaltySalaryMonthYear = (penaltyDate: Date, timezone: string) => {
+  const zone = resolveAttendanceZone(timezone);
+  const local = moment.tz(penaltyDate, zone);
+  return {
+    month: local.month() + 1,
+    year: local.year(),
+  };
+};
 
 // POST /penalties
 export const createPenalty = async (req: Request, res: Response) => {
@@ -33,6 +48,7 @@ export const createPenalty = async (req: Request, res: Response) => {
     }
 
     const resolvedCompanyId = await getCompanyId(req);
+    const companyTimezone = await getCompanyAttendanceTimezone(String(resolvedCompanyId));
     let siteId: any = null;
 
     if (loggedInUser.userType === UserType.SITES) {
@@ -48,7 +64,12 @@ export const createPenalty = async (req: Request, res: Response) => {
       return await prepareErrorResponse(req, res, "guard.guard_not_assigned_to_any_site", StatusCodes.BAD_REQUEST);
     }
 
-    const penaltyDate = date ? new Date(date) : new Date();
+    const penaltyDate = date
+      ? normalizeJoinDateToStoredInstant(date, companyTimezone)
+      : normalizeJoinDateToStoredInstant(
+          moment.tz(companyTimezone).format("YYYY-MM-DD"),
+          companyTimezone
+        );
     const isAutoApproved = [UserType.COMPANY, UserType.SUPERVISOR].includes(loggedInUser.userType);
     const status = isAutoApproved ? PenaltyStatus.APPROVED : PenaltyStatus.PENDING;
     const companyPenaltyAmount = isAutoApproved ? sitePenaltyAmount : null;
@@ -56,8 +77,7 @@ export const createPenalty = async (req: Request, res: Response) => {
     const actionAt = isAutoApproved ? new Date() : null;
 
     if (isAutoApproved) {
-      const month = penaltyDate.getMonth() + 1;
-      const year = penaltyDate.getFullYear();
+      const { month, year } = resolvePenaltySalaryMonthYear(penaltyDate, companyTimezone);
 
       let salary = await Salary.findOne({
         guard: guardId,
@@ -186,15 +206,13 @@ export const getPenalties = async (req: Request, res: Response) => {
     }
 
     if (fromDate || toDate) {
+      const companyTimezone = await getCompanyAttendanceTimezone(String(resolvedCompanyId));
       const dateQuery: any = {};
       if (fromDate) {
-        dateQuery.$gte = new Date(fromDate);
+        dateQuery.$gte = normalizeJoinDateToStoredInstant(fromDate, companyTimezone);
       }
       if (toDate) {
-        // Set to end of day to include all actions on that day
-        const endOfDay = new Date(toDate);
-        endOfDay.setHours(23, 59, 59, 999);
-        dateQuery.$lte = endOfDay;
+        dateQuery.$lte = normalizeCompanyLocalDayEndToStoredInstant(toDate, companyTimezone);
       }
       if (!query.$and) query.$and = [];
       query.$and.push({
@@ -376,8 +394,8 @@ export const reviewPenalty = async (req: Request, res: Response) => {
         : penalty.sitePenaltyAmount;
 
       const penaltyDate = new Date(penalty.date || penalty.createdAt);
-      const month = penaltyDate.getMonth() + 1;
-      const year = penaltyDate.getFullYear();
+      const companyTimezone = await getCompanyAttendanceTimezone(String(penalty.companyId));
+      const { month, year } = resolvePenaltySalaryMonthYear(penaltyDate, companyTimezone);
 
       let salary = await Salary.findOne({
         guard: penalty.guardId,

@@ -23,7 +23,6 @@ export const settingValidator = (req: Request) =>
         }).refine(val => val <= 27, {
             message: req.t("setting.days_max")
         })),
-        selfieReminderInterval: z.preprocess(toOptionalNumber, z.number().min(30, { message: req.t("setting.selfieReminderInterval_min") }).max(720, { message: req.t("setting.selfieReminderInterval_max") }).optional()),
         lateCheckInTime: z.preprocess(toOptionalNumber, z.number().min(5, { message: req.t("setting.time_min") }).max(120, { message: req.t("setting.time_max") }).optional()),
         earlyCheckInTime: z.preprocess(toOptionalNumber, z.number().min(5, { message: req.t("setting.time_min") }).max(120, { message: req.t("setting.time_max") }).optional()),
         earlyCheckOutTime: z.preprocess(toOptionalNumber, z.number().min(5, { message: req.t("setting.time_min") }).max(120, { message: req.t("setting.time_max") }).optional()),

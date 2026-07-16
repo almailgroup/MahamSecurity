@@ -6,7 +6,6 @@ export interface Setting extends Document {
     type: number;
     days: number;
     isDeleted: number;
-    selfieReminderInterval: number;
     lateCheckInTime: number;
     earlyCheckInTime: number;
     earlyCheckOutTime: number;
@@ -24,6 +23,12 @@ export interface Setting extends Document {
     siteOneTimeTaskReminderMinutes: number;
     siteDailyTaskReminderMinutes: number;
     siteWeeklyTaskReminderMinutes: number;
+    /** Whether selfie reminders are enabled company-wide. */
+    selfieReminderEnabled: boolean;
+    /** How many random mid-shift selfie reminders per checked-in shift (0 = off). */
+    selfieReminderCount: number;
+    /** Minutes after a reminder send before upload is closed and row becomes missed. */
+    selfieActionTimeoutMinutes: number;
 }
 
 const SettingSchema: Schema = new Schema(
@@ -39,10 +44,6 @@ const SettingSchema: Schema = new Schema(
         },
         days: {
             type: Number,
-        },
-        selfieReminderInterval: {
-            type: Number,
-            default: 240,
         },
         lateCheckInTime: {
             type: Number,
@@ -108,6 +109,22 @@ const SettingSchema: Schema = new Schema(
         siteWeeklyTaskReminderMinutes: {
             type: Number,
             default: 360,
+        },
+        selfieReminderEnabled: {
+            type: Boolean,
+            default: false,
+        },
+        selfieReminderCount: {
+            type: Number,
+            default: 0,
+            min: 0,
+            max: 20,
+        },
+        selfieActionTimeoutMinutes: {
+            type: Number,
+            default: 15,
+            min: 1,
+            max: 120,
         },
         isDeleted: { type: Number, default: 0, comment: "0 -> No | 1 -> Yes" },
     },

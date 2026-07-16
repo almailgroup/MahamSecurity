@@ -19,7 +19,6 @@ import {
   checkGuardActiveSchedules,
   checkPackageLimits,
   getCompanyAttendanceTimezone,
-  getCompanySelfieReminderInterval,
   getGuardScheduleEditMetadata,
   guardNumberExistsInCompany,
   checkGuardPendingRequests,
@@ -135,7 +134,6 @@ async function createGuard(req: Request, res: Response) {
       experience,
       siteId,
       leavePolicyId,
-      selfieReminderInterval,
       weekOffDays,
       // Present address location IDs
       presentAddressCountryId,
@@ -238,16 +236,6 @@ async function createGuard(req: Request, res: Response) {
 
     const resolvedPresentAddress = resolvePresentAddress(req.body);
 
-    let resolvedSelfieReminderInterval =
-      selfieReminderInterval !== undefined &&
-        selfieReminderInterval !== null &&
-        selfieReminderInterval !== ""
-        ? Number(selfieReminderInterval)
-        : undefined;
-    if (resolvedSelfieReminderInterval === undefined) {
-      resolvedSelfieReminderInterval = await getCompanySelfieReminderInterval(companyIdFromUser as any);
-    }
-
     // Guard creation payload
     const guardPayload = {
       user: user._id,
@@ -279,7 +267,6 @@ async function createGuard(req: Request, res: Response) {
       experience: experience !== undefined && experience !== null && experience !== "" ? Number(experience) : undefined,
       siteId: siteId || null,
       leavePolicyId: leavePolicyId || null,
-      selfieReminderInterval: resolvedSelfieReminderInterval,
       weekOffDays: normalizeWeekOffDays(weekOffDays),
     };
 
@@ -924,7 +911,6 @@ async function getGuardById(req: Request, res: Response) {
             experience: "$guard.experience",
             siteId: "$guard.siteId",
             leavePolicyId: "$guard.leavePolicyId",
-            selfieReminderInterval: "$guard.selfieReminderInterval",
             weekOffDays: "$guard.weekOffDays",
           },
           guardType: {
@@ -1031,7 +1017,6 @@ async function updateGuard(req: Request, res: Response) {
       experience,
       siteId,
       leavePolicyId,
-      selfieReminderInterval,
       weekOffDays,
       presentAddressCountryId,
       presentAddressStateId,
@@ -1177,12 +1162,6 @@ async function updateGuard(req: Request, res: Response) {
     if (presentAddressCityId !== undefined) guardUpdateData.presentAddressCityId = presentAddressCityId || null;
     if (isPresentSameAsPermanent !== undefined) guardUpdateData.isPresentSameAsPermanent = Boolean(isPresentSameAsPermanent);
     if (experience !== undefined && experience !== null && experience !== "") guardUpdateData.experience = Number(experience);
-    if (selfieReminderInterval !== undefined) {
-      guardUpdateData.selfieReminderInterval =
-        selfieReminderInterval !== null && selfieReminderInterval !== ""
-          ? Number(selfieReminderInterval)
-          : null;
-    }
     if (siteId !== undefined) guardUpdateData.siteId = siteId || null;
 
     const existingGuardProfile = await Guard.findOne({ user: guardId }).session(session).lean();
@@ -1204,6 +1183,15 @@ async function updateGuard(req: Request, res: Response) {
         }
 
         if (!currentPolicyId && nextPolicyId) {
+          if (await hasPendingLeaves(guardId)) {
+            if (session.inTransaction()) await session.abortTransaction();
+            return await prepareErrorResponse(
+              req,
+              res,
+              "guard.leave_policy_change_blocked_pending",
+              StatusCodes.CONFLICT
+            );
+          }
           await createAssignmentFromPolicy(
             guardId.toString(),
             companyIdFromUser.toString(),
@@ -1392,7 +1380,7 @@ async function updateGaurdStatus(req: Request, res: Response) {
         );
       }
 
-      await assertGuardHasNoPendingRequests(guardId, companyIdFromUser);
+      await assertGuardHasNoPendingRequests(guardId, companyIdFromUser, "deactivate");
 
       // Invalidate tokens and emit logout
       await emitForceLogout(guardId, "Your account has been deactivated");

@@ -853,6 +853,9 @@ const getLeaveList = async (req: Request, res: Response) => {
               siteRejectionReason: 1,
               companyRejectionReason: 1,
               isCancelled: 1,
+              isPolicyChanged: 1,
+              policyChangedAt: 1,
+              previousLeavePolicyAssignmentId: 1,
               cancelledAt: 1,
               cancelledByType: 1,
               appliedByType: 1,
@@ -1407,18 +1410,52 @@ const getLeaveDetails = async (req: Request, res: Response) => {
         return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
       }
     } else if ([UserType.SITES].includes(userType)) {
-      const leaveDates = leave.leaveDate || [];
-      const startDate = leaveDates.length ? leaveDates[0].date : undefined;
-      const endDate = leaveDates.length ? leaveDates[leaveDates.length - 1].date : undefined;
+      const guardObjectId =
+        leave.userId?._id != null
+          ? new mongoose.Types.ObjectId(String(leave.userId._id))
+          : leave.userId
+            ? new mongoose.Types.ObjectId(String(leave.userId))
+            : null;
+
+      if (!guardObjectId) {
+        return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
+      }
+
       const schedulingData = await Scheduling.find({
         siteId: userId,
-        guardId: leave.userId,
-        fromDate: { $lte: endDate },
-        toDate: { $gte: startDate },
-      });
+        guardId: guardObjectId,
+        isDeleted: 0,
+        isCancel: 1,
+      })
+        .select("fromDate toDate")
+        .lean();
 
       if (!schedulingData.length) {
         return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
+      }
+
+      // Match site leave list: company/supervisor on-behalf is visible if guard is scheduled at site.
+      // Guard-applied leaves require at least one leave day overlapping an active schedule.
+      const appliedByType = Number(leave.appliedByType);
+      const isOnBehalfByCompanyOrSupervisor = [UserType.COMPANY, UserType.SUPERVISOR].includes(
+        appliedByType
+      );
+
+      if (!isOnBehalfByCompanyOrSupervisor) {
+        const leaveDates = Array.isArray(leave.leaveDate) ? leave.leaveDate : [];
+        const hasOverlap = leaveDates.some((ld: any) => {
+          const leaveDay = new Date(ld?.date);
+          if (Number.isNaN(leaveDay.getTime())) return false;
+          return schedulingData.some((sch) => {
+            const from = new Date(sch.fromDate);
+            const to = new Date(sch.toDate);
+            return leaveDay >= from && leaveDay <= to;
+          });
+        });
+
+        if (!hasOverlap) {
+          return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);
+        }
       }
     } else {
       return throwError("leave.Leave_not_found", StatusCodes.NOT_FOUND);

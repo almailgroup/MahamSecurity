@@ -47,15 +47,30 @@ const visitorDocumentUpdateSchema = (req: Request, requiredError?: string) =>
       : undefined
   );
 
+const visitorDocumentArraySchema = (req: Request, fieldName: string) =>
+  z.array(visitorDocumentObjectSchema(req))
+    .min(1, req.t(`visitor.${fieldName}_required`))
+    .max(2, req.t(`visitor.${fieldName}_max_two`));
+
+// For update: no min(1) at schema level — min check is done conditionally in superRefine
+const visitorDocumentUpdateArraySchema = (req: Request, fieldName: string) =>
+  z.array(
+    z.union([
+      z.string().min(1), // Existing ObjectId
+      visitorDocumentObjectSchema(req), // New upload
+    ])
+  ).max(2, req.t(`visitor.${fieldName}_max_two`));
+
 const vehicleItemSchema = (req: Request) =>
   z.object({
     vehicleNo: z.preprocess(
       preprocessEmptyToUndefined,
       z
         .string()
+        .trim()
         .min(2, req.t("validation.vehicle_no_min"))
         .max(50, req.t("validation.vehicle_no_max"))
-        .regex(/^[A-Za-z0-9]+$/, req.t("validation.vehicle_no_alphanumeric"))
+        .regex(/^[A-Za-z0-9\- ]+$/, req.t("validation.vehicle_no_alphanumeric"))
     ),
     vehicleImage: z.preprocess(
       (val) => (val === "" || val === null ? undefined : val),
@@ -69,13 +84,14 @@ const vehicleUpdateItemSchema = (req: Request) =>
       preprocessEmptyToUndefined,
       z
         .string()
+        .trim()
         .min(2, req.t("validation.vehicle_no_min"))
         .max(50, req.t("validation.vehicle_no_max"))
-        .regex(/^[A-Za-z0-9]+$/, req.t("validation.vehicle_no_alphanumeric"))
+        .regex(/^[A-Za-z0-9\- ]+$/, req.t("validation.vehicle_no_alphanumeric"))
     ),
     vehicleImage: z.preprocess(
-      preprocessEmptyToUndefined,
-      visitorDocumentUpdateSchema(req).optional()
+      (val) => (val === "" || val === null ? undefined : val),
+      visitorDocumentObjectSchema(req)
     ),
   });
 
@@ -150,30 +166,30 @@ export const visitorValidator = (req: Request) =>
           .string({
             required_error: req.t("validation.name_required"),
           })
+          .trim()
           .min(2, req.t("validation.name_min"))
           .max(255, req.t("validation.name_max"))
       ),
       mobile: z.preprocess(
         preprocessEmptyToUndefined,
-        z.string().optional()
-      ).superRefine(async (mobile, ctx: any) => {
-        if (mobile) {
-          const phoneCheck = checkValidPhoneNumber(mobile);
-          if (!phoneCheck) {
-            ctx.addIssue({
-              message: req.t("validation.mobile_invalid"),
-            });
-          }
-        }
-      }),
+        z.string().trim().refine(
+          (mobile) => !mobile || checkValidPhoneNumber(mobile),
+          req.t("validation.mobile_invalid")
+        ).optional()
+      ),
       civilId: z.preprocess(
         preprocessEmptyToUndefined,
         z
           .string()
+          .trim()
           .min(8, req.t("validation.civil_id_min", { count: 8 }))
           .max(20, req.t("validation.civil_id_max", { count: 20 }))
           .regex(/^[A-Za-z0-9]+$/, req.t("validation.civil_id_format"))
           .optional()
+      ),
+      civilIdImages: z.preprocess(
+        (val) => (val === "" || val === null || val === undefined ? undefined : val),
+        visitorDocumentArraySchema(req, "civil_id_images").optional()
       ),
       email: z.preprocess(
         preprocessEmptyToUndefined,
@@ -197,10 +213,6 @@ export const visitorValidator = (req: Request) =>
           invalid_type_error: req.t("validation.purpose_invalid"),
         })
       ),
-      documentImage: z.preprocess(
-        (val) => (val === "" || val === null ? undefined : val),
-        visitorDocumentObjectSchema(req, req.t("validation.document_image_required"))
-      ),
       hasVehicle: z.preprocess(
         preprocessBooleanOptional,
         z.boolean({ required_error: req.t("validation.hasVehicle_required") })
@@ -215,6 +227,7 @@ export const visitorValidator = (req: Request) =>
           .string({
             required_error: req.t("validation.notes_required"),
           })
+          .trim()
           .min(2, req.t("validation.notes_min"))
           .max(255, req.t("validation.notes_max"))
       ),
@@ -222,10 +235,15 @@ export const visitorValidator = (req: Request) =>
         preprocessEmptyToUndefined,
         z
           .string()
+          .trim()
           .min(7, req.t("validation.passport_number_min", { count: 7 }))
           .max(10, req.t("validation.passport_number_max", { count: 10 }))
           .regex(/^[A-Za-z0-9]+$/, req.t("validation.passport_number_format"))
           .optional()
+      ),
+      passportImages: z.preprocess(
+        (val) => (val === "" || val === null || val === undefined ? undefined : val),
+        visitorDocumentArraySchema(req, "passport_images").optional()
       ),
     })
     .superRefine((data, ctx) => {
@@ -242,9 +260,36 @@ export const visitorValidator = (req: Request) =>
       if (!data.civilId && !data.passportNumber) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          path: ["passportNumber"],
-          message: req.t("validation.passport_number_required"),
+          path: ["civilId"],
+          message: req.t("validation.civil_id_or_passport_required"),
         });
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["passportNumber"],
+          message: req.t("validation.civil_id_or_passport_required"),
+        });
+      }
+
+      // Validate civilId requires civilIdImages
+      if (data.civilId && data.civilId.trim() !== "") {
+        if (!Array.isArray(data.civilIdImages) || data.civilIdImages.length === 0) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["civilIdImages"],
+            message: req.t("visitor.civil_id_images_required"),
+          });
+        }
+      }
+
+      // Validate passportNumber requires passportImages
+      if (data.passportNumber && data.passportNumber.trim() !== "") {
+        if (!Array.isArray(data.passportImages) || data.passportImages.length === 0) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["passportImages"],
+            message: req.t("visitor.passport_images_required"),
+          });
+        }
       }
     });
 
@@ -258,21 +303,28 @@ export const visitorUpdateValidator = (req: Request) =>
           .string({
             required_error: req.t("validation.name_required"),
           })
+          .trim()
           .min(2, req.t("validation.name_min"))
           .max(255, req.t("validation.name_max"))
+          .optional()
       ),
       mobile: z.preprocess(
         preprocessEmptyToUndefined,
-        z.string().optional()
+        z.string().trim().optional()
       ),
       civilId: z.preprocess(
         preprocessEmptyToUndefined,
         z
           .string()
+          .trim()
           .min(8, req.t("validation.civil_id_min", { count: 8 }))
           .max(20, req.t("validation.civil_id_max", { count: 20 }))
           .regex(/^[A-Za-z0-9]+$/, req.t("validation.civil_id_format"))
           .optional()
+      ),
+      civilIdImages: z.preprocess(
+        (val) => (val === "" || val === null || val === undefined ? undefined : val),
+        visitorDocumentUpdateArraySchema(req, "civil_id_images").optional()
       ),
       email: z.preprocess(
         preprocessEmptyToUndefined,
@@ -305,15 +357,11 @@ export const visitorUpdateValidator = (req: Request) =>
         z.nativeEnum(Purpose, {
           required_error: req.t("validation.purpose_required"),
           invalid_type_error: req.t("validation.purpose_invalid"),
-        })
-      ),
-      documentImage: z.preprocess(
-        preprocessEmptyToUndefined,
-        visitorDocumentUpdateSchema(req, req.t("validation.document_image_required")).optional()
+        }).optional()
       ),
       hasVehicle: z.preprocess(
         preprocessBooleanOptional,
-        z.boolean({ required_error: req.t("validation.hasVehicle_required") })
+        z.boolean({ required_error: req.t("validation.hasVehicle_required") }).optional()
       ),
       vehicles: z.preprocess(
         (val) => (val === "" || val === null || val === undefined ? undefined : val),
@@ -325,36 +373,85 @@ export const visitorUpdateValidator = (req: Request) =>
           .string({
             required_error: req.t("validation.notes_required"),
           })
+          .trim()
           .min(2, req.t("validation.notes_min"))
           .max(255, req.t("validation.notes_max"))
+          .optional()
       ),
       passportNumber: z.preprocess(
         preprocessEmptyToUndefined,
         z
           .string()
+          .trim()
           .min(7, req.t("validation.passport_number_min", { count: 7 }))
           .max(10, req.t("validation.passport_number_max", { count: 10 }))
           .regex(/^[A-Za-z0-9]+$/, req.t("validation.passport_number_format"))
           .optional()
       ),
+      passportImages: z.preprocess(
+        (val) => (val === "" || val === null || val === undefined ? undefined : val),
+        visitorDocumentUpdateArraySchema(req, "passport_images").optional()
+      ),
     })
     .superRefine((data, ctx) => {
-      validateVehiclesWhenRequired(req, data, ctx, true);
+      validateVehiclesWhenRequired(req, data, ctx, false);
 
-      if (!data.mobile && !data.email) {
+      // At least one of civilId or passportNumber must always be provided in update
+      const civilIdBeingCleared = data.civilId !== undefined && (!data.civilId || data.civilId.trim() === "");
+      const passportBeingCleared = data.passportNumber !== undefined && (!data.passportNumber || data.passportNumber.trim() === "");
+      const civilIdBeingSet = data.civilId !== undefined && data.civilId && data.civilId.trim() !== "";
+      const passportBeingSet = data.passportNumber !== undefined && data.passportNumber && data.passportNumber.trim() !== "";
+
+      // Neither provided in request at all
+      if ((data.civilId == null || data.civilId === "") && (data.passportNumber == null || data.passportNumber === "")) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          path: ["email"],
-          message: req.t("validation.email_required"),
+          path: ["civilId"],
+          message: req.t("validation.civil_id_or_passport_required"),
         });
-      }
-
-      if (!data.civilId && !data.passportNumber) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ["passportNumber"],
-          message: req.t("validation.passport_number_required"),
+          message: req.t("validation.civil_id_or_passport_required"),
         });
+        return;
+      }
+
+      // Both provided but both cleared — at least one must remain
+      if (civilIdBeingCleared && passportBeingCleared) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["civilId"],
+          message: req.t("validation.civil_id_or_passport_required"),
+        });
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["passportNumber"],
+          message: req.t("validation.civil_id_or_passport_required"),
+        });
+        return;
+      }
+
+      // Validate civilId requires civilIdImages (only when civilId is being set)
+      if (civilIdBeingSet) {
+        if (!Array.isArray(data.civilIdImages) || data.civilIdImages.length === 0) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["civilIdImages"],
+            message: req.t("visitor.civil_id_images_required"),
+          });
+        }
+      }
+
+      // Validate passportNumber requires passportImages (only when passportNumber is being set)
+      if (passportBeingSet) {
+        if (!Array.isArray(data.passportImages) || data.passportImages.length === 0) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["passportImages"],
+            message: req.t("visitor.passport_images_required"),
+          });
+        }
       }
     });
 
@@ -364,11 +461,13 @@ export const visitorScanValidator = (req: Request) =>
       .string({
         required_error: req.t("visitor.visitor_id_invalid"),
       })
+      .trim()
       .min(1, req.t("visitor.visitor_id_invalid")),
     location: z
       .string({
         required_error: req.t("validation.location_required"),
       })
+      .trim()
       .min(2, req.t("validation.location_min"))
       .max(100, req.t("validation.location_max")),
   });

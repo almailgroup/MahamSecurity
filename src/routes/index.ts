@@ -39,6 +39,7 @@ import profileUpdateRequestRouter from "./profileUpdateRequest/profileUpdateRequ
 import incidentReportRoutes from "./incidentReport/incidentReportRoutes";
 import newsRouter from "./news/newsRouter";
 import penaltyRoutes from "./penalty/penaltyRoutes";
+import selfieReminderRoutes from "./selfieReminder/selfieReminderRoutes";
 import JwtAuth from "../middlewares/jwtAuth";
 import { UserType } from "../utils/enum";
 import decryptedData from "../middlewares/secure/decryptData";
@@ -85,5 +86,6 @@ router.use("/profile-update-requests", profileUpdateRequestRouter);
 router.use("/incident-report", incidentReportRoutes);
 router.use("/news", newsRouter);
 router.use("/penalties", penaltyRoutes);
+router.use("/selfie-reminders", selfieReminderRoutes);
 
 export default router;

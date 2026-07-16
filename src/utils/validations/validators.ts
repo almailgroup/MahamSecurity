@@ -36,6 +36,8 @@ import companyLeavePolicyValidator from "./companyLeavePolicy/companyLeavePolicy
 import feedbackValidator from "./feedback/feedback.validation";
 import newsValidator from "./news/newsValidator";
 import penaltyValidator from "./penalty/penaltyValidator";
+import selfieReminderValidator from "./selfieReminder/selfieReminderValidator";
+import selfieReminderSettingValidator from "./setting/selfieReminderSettingValidator";
 
 export default {
   // User auth validator
@@ -209,4 +211,11 @@ export default {
   // penalty validator
   createPenaltyValidator: penaltyValidator.createPenaltyValidator,
   reviewPenaltyValidator: penaltyValidator.reviewPenaltyValidator,
+
+  // selfie reminder validator
+  sendSelfieReminderValidator: selfieReminderValidator.sendSelfieReminderValidator,
+  uploadSelfieReminderValidator: selfieReminderValidator.uploadSelfieReminderValidator,
+
+  // selfie reminder setting validator
+  selfieReminderSettingValidator: selfieReminderSettingValidator.selfieReminderSettingValidator,
 };

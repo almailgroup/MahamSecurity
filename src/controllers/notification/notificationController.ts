@@ -84,7 +84,8 @@ export const sendNotification = async (data: any) => {
     guardId,
     approvalType,
     manualEntryRequestId,
-    penaltyId
+    penaltyId,
+    selfieReminderId,
   } = data;
   let title = "";
   let body = "";
@@ -626,7 +627,7 @@ export const sendNotification = async (data: any) => {
       title = "Selfie Reminder";
       body =
         message ||
-        "Please upload your attendance image within 5 minutes. If not uploaded, the system will mark you absent automatically";
+        "Please upload your attendance selfie within the allowed time.";
 
       notification = await createNotification({
         userId: recipientId,
@@ -635,7 +636,9 @@ export const sendNotification = async (data: any) => {
         senderType: senderData?.userType,
         message: body,
         notificationType: NotificationType.SELFIE_REMINDER,
-        attendanceId
+        attendanceId,
+        siteId,
+        selfieReminderId,
       });
       break;
     }
@@ -999,6 +1002,7 @@ export const sendNotification = async (data: any) => {
   if (title && body) {
     await firebaseNotification(title, body, notification, recipientId, apns, android);
   }
+  return notification;
 };
 
 // Get notification list

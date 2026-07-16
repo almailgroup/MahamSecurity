@@ -383,3 +383,20 @@ export enum PenaltyStatus {
   APPROVED = 2,
   REJECTED = 3,
 }
+
+/** Mid-shift selfie reminder request lifecycle */
+export enum SelfieReminderStatus {
+  PENDING = 1,
+  SENT = 2,
+  RESPONDED = 3,
+  MISSED = 4,
+}
+
+export enum SelfieReminderSource {
+  SCHEDULED = 1,
+  MANUAL = 2,
+}
+
+export enum SelfieReminderActionStatus {
+  PENDING = 1,
+}

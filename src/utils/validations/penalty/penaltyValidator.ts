@@ -2,12 +2,16 @@ import { z } from "zod";
 import { Request } from "express";
 import mongoose from "mongoose";
 import { PenaltyStatus } from "../../enum";
+import { PENALTY_AMOUNT_MAX } from "../../constants/penaltyAmountConstants";
 
 export const createPenaltyValidator = (req: Request) =>
   z.object({
     guardId: z.string().min(1, req.t("penalty.guard_id_required")),
     comments: z.string().trim().min(5, req.t("penalty.comments_min_length")),
-    penaltyAmount: z.number().min(1, req.t("penalty.amount_must_be_positive")),
+    penaltyAmount: z
+      .number()
+      .min(1, req.t("penalty.amount_must_be_positive"))
+      .max(PENALTY_AMOUNT_MAX, req.t("penalty.amount_max")),
     inspectionId: z.string().optional().nullable(),
     date: z.string().optional().nullable(),
   }).superRefine((data, ctx) => {
@@ -55,7 +59,12 @@ export const reviewPenaltyValidator = (req: Request) =>
     ], {
       errorMap: () => ({ message: req.t("penalty.invalid_status") }),
     }),
-    companyPenaltyAmount: z.number().min(0, req.t("penalty.amount_must_be_positive")).optional().nullable(),
+    companyPenaltyAmount: z
+      .number()
+      .min(0, req.t("penalty.amount_must_be_positive"))
+      .max(PENALTY_AMOUNT_MAX, req.t("penalty.amount_max"))
+      .optional()
+      .nullable(),
     rejectReason: z.string().optional().nullable(),
   }).superRefine((data, ctx) => {
     if (data.status === PenaltyStatus.REJECTED && (!data.rejectReason || data.rejectReason.trim() === "")) {

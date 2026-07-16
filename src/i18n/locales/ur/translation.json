@@ -697,6 +697,11 @@
     "Cannot_delete_guard_pending_leave": "جب تک چھٹی کی درخواست زیر التواء ہے ملازم کو حذف نہیں کیا جا سکتا۔ پہلے اسے منظور یا مسترد کریں۔",
     "Cannot_delete_guard_pending_manual_entry": "جب تک دستی اندراج کی درخواست زیر التواء ہے ملازم کو حذف نہیں کیا جا سکتا۔ پہلے اسے حل کریں۔",
     "Cannot_delete_guard_pending_attendance_approval": "جب تک حاضری کی منظوری زیر التواء ہے ملازم کو حذف نہیں کیا جا سکتا۔ پہلے اسے حل کریں۔",
+    "Cannot_delete_guard_pending_penalty": "جب تک جرمانہ زیر التواء ہے ملازم کو حذف نہیں کیا جا سکتا۔ پہلے اسے حل کریں۔",
+    "Cannot_deactivate_guard_pending_leave": "جب تک چھٹی کی درخواست زیر التواء ہے ملازم کو غیر فعال نہیں کیا جا سکتا۔ پہلے اسے منظور یا مسترد کریں۔",
+    "Cannot_deactivate_guard_pending_manual_entry": "جب تک دستی اندراج کی درخواست زیر التواء ہے ملازم کو غیر فعال نہیں کیا جا سکتا۔ پہلے اسے حل کریں۔",
+    "Cannot_deactivate_guard_pending_attendance_approval": "جب تک حاضری کی منظوری زیر التواء ہے ملازم کو غیر فعال نہیں کیا جا سکتا۔ پہلے اسے حل کریں۔",
+    "Cannot_deactivate_guard_pending_penalty": "جب تک جرمانہ زیر التواء ہے ملازم کو غیر فعال نہیں کیا جا سکتا۔ پہلے اسے حل کریں۔",
     "Guard_not_found_or_not_in_company": "تفویض کردہ ملازم نہیں ملا یا اس کا تعلق آپ کی کمپنی سے نہیں ہے۔",
     "Default_site_not_found": "منتخب سائٹ نہیں ملی یا آپ کی کمپنی کے لیے فعال نہیں ہے۔",
     "Leave_policy_not_found": "منتخب چھٹی کی پالیسی آپ کی کمپنی کے لیے نہیں ملی۔",
@@ -704,7 +709,8 @@
     "leave_policy_can_change_checked": "چھٹی پالیسی تبدیلی کی اہلیت چیک ہو گئی۔",
     "leave_policy_change_preview": "چھٹی پالیسی تبدیلی کا پیش نظارہ تیار ہوا۔",
     "leave_policy_changed": "چھٹی پالیسی کامیابی سے اپ ڈیٹ ہو گئی۔",
-    "leave_policy_change_blocked_pending": "جب ملازم کی زیر التواء چھٹی درخواستیں ہوں تو پالیسی نہیں بدلی جا سکتی۔",
+    "leave_policy_change_blocked_pending": "جب ملازم کی زیر التواء چھٹی درخواستیں ہوں تو پالیسی نہیں بدلی جا سکتی۔ پہلے زیر التواء چھٹی منظور یا مسترد کریں۔",
+    "leave_policy_change_blocked": "جب ملازم کی زیر التواء چھٹی درخواستیں ہوں تو پالیسی نہیں بدلی جا سکتی۔ پہلے زیر التواء چھٹی منظور یا مسترد کریں۔",
     "weekoff_change_blocked_pending": "جب ملازم کی زیر التواء چھٹی درخواستیں ہوں تو ہفتہ وار تعطیل کے دن اپ ڈیٹ نہیں کیے جا سکتے۔",
     "leave_policy_use_confirm_endpoint": "تفویض شدہ چھٹی پالیسی بدلنے کے لیے تصدیق endpoint استعمال کریں۔",
     "leave_policy_already_assigned": "یہ چھٹی پالیسی پہلے سے ملازم کو تفویض ہے۔",
@@ -859,11 +865,22 @@
     "Check-in_date_cannot_be_in_the_past": "چیک ان کی تاریخ ماضی میں نہیں ہو سکتی۔",
     "Check-in_must_be_before_or_equal_to_check-out": "چیک ان چیک آؤٹ سے پہلے یا اس کے برابر ہونا چاہیے۔",
     "visitor_details": "وزیٹر کی تفصیلات",
+    "not_authorized_to_scan": "آپ کو اس وزٹر کو اسکین کرنے کا اختیار نہیں ہے کیونکہ اس سائٹ پر آپ کا کوئی فعال شیڈول نہیں ہے۔",
     "schedule_not_found": "آپ کا شیڈول فی الحال دستیاب نہیں ہے، اس لیے آپ نیا وزیٹر شامل نہیں کر سکتے۔",
     "visitor_data_not_found": "وزیٹر کا ڈیٹا نہیں ملا۔",
     "visitor_id_invalid": "وزیٹر کی شناخت غلط ہے۔",
     "visitor_scan_recorded": "وزیٹر QR کوڈ اسکین کیا گیا اور ٹریکنگ ہسٹری کامیابی سے اپ ڈیٹ ہو گئی۔",
-    "visitor_history_fetched": "وزیٹر ٹریکنگ ہسٹری کامیابی سے حاصل کر لی گئی۔"
+    "visitor_history_fetched": "وزیٹر ٹریکنگ ہسٹری کامیابی سے حاصل کر لی گئی۔",
+    "civil_id_images_required": "سول آئی ڈی فراہم کرتے وقت سول آئی ڈی تصاویر ضروری ہیں",
+    "civil_id_images_max_two": "آپ زیادہ سے زیادہ 2 سول آئی ڈی تصاویر اپ لوڈ کر سکتے ہیں",
+    "invalid_civil_id_image": "غلط سول آئی ڈی تصویر کی شکل",
+    "passport_images_required": "پاسپورٹ نمبر فراہم کرتے وقت پاسپورٹ تصاویر ضروری ہیں",
+    "passport_images_max_two": "آپ زیادہ سے زیادہ 2 پاسپورٹ تصاویر اپ لوڈ کر سکتے ہیں",
+    "invalid_passport_image": "غلط پاسپورٹ تصویر کی شکل",
+    "invalid_document_image": "غلط دستاویز تصویر کی شکل",
+    "guard_not_checked_in": "وزیٹر QR کوڈ اسکین کرنے کے لیے آپ کو پہلے چیک ان کرنا ہوگا۔",
+    "guard_not_checked_in_to_action": "وزیٹر کو شامل کرنے یا اپ ڈیٹ کرنے کے لیے آپ کو پہلے چیک ان کرنا ہوگا۔",
+    "visitor_already_checked_out": "یہ وزیٹر پہلے ہی چیک آؤٹ کر چکا ہے۔"
   },
   "shifting": {
     "Shift_created": "شفٹ کامیابی سے بن گئی۔",
@@ -1032,9 +1049,11 @@
     "Cannot_cancel_salary_released": "منتخب مہینے کی تنخواہ جاری ہو چکی ہے، اس لیے چھٹی منسوخ نہیں کی جا سکتی۔",
     "Cannot_cancel_leave": "آپ کو یہ چھٹی درخواست منسوخ کرنے کی اجازت نہیں ہے۔",
     "Cannot_cancel_leave_outside_window": "پچھلے مہینے سے پہلے کی تاریخوں کے لیے چھٹی منسوخ نہیں کی جا سکتی۔",
+    "Cannot_cancel_leave_policy_changed": "چھٹی کی پالیسی تبدیل ہونے کی وجہ سے یہ چھٹی منسوخ نہیں کی جا سکتی۔",
     "Cannot_edit_after_start_date": "چھٹی شروع ہونے کی تاریخ کے بعد ترمیم نہیں کی جا سکتی۔",
     "Cannot_edit_leave": "یہ چھٹی درخواست ترمیم نہیں کی جا سکتی۔",
     "Cannot_edit_leave_both_must_pending": "چھٹی صرف اس وقت ترمیم کی جا سکتی ہے جب سائٹ اور کمپنی دونوں کی منظوری زیر التواء ہو۔",
+    "Cannot_edit_leave_policy_changed": "چھٹی کی پالیسی تبدیل ہونے کی وجہ سے یہ چھٹی ترمیم نہیں کی جا سکتی۔",
     "Leave_request_data_unchanged": "اس چھٹی درخواست میں کوئی تبدیلی نہیں کی گئی۔",
     "Only_guard_can_edit_leave": "صرف گارڈز چھٹی کی درخواستیں ترمیم کر سکتے ہیں۔",
     "Leave_already_cancelled": "رخصت پہلے ہی کامیابی کے ساتھ منسوخ ہو گئی ہے۔",
@@ -1087,6 +1106,7 @@
     "Manual_entry_not_found": "دستی اندراج کی درخواست نہیں ملی۔",
     "Manual_entry_request_already_processed": "یہ دستی اندراج درخواست پہلے ہی مکمل ہو چکی ہے۔ براہ کرم صفحہ ریفریش کریں۔",
     "Manual_entry_request_already_pending": "اس شفٹ کے لیے پہلے سے ایک زیر التواء دستی اندراج درخواست موجود ہے۔",
+    "Manual_entry_same_session_time_exists": "اس ملازم کے لیے اس تاریخ پر یکساں چیک ان اور چیک آؤٹ وقت کی دستی اندراج پہلے سے موجود ہے۔",
     "Manual_entry_site_pending_blocks_company": "کمپنی کا دستی اندراج بنانے سے پہلے سائٹ کی زیر التواء دستی اندراج درخواست حل کریں۔",
     "Manual_entry_already_applied": "اس دن کے لیے دستی اندراج کی کارروائی پہلے ہی لاگو ہو چکی ہے۔",
     "Manual_entry_not_allowed_for_today": "آج کی تاریخ کے لیے دستی اندراج کی اجازت نہیں ہے۔",
@@ -1192,7 +1212,8 @@
     "salary_calculation_completed": "تنخواہ کا حساب کامیابی سے مکمل ہو گیا۔",
     "salary_already_released": "اس مہینے کے لیے تنخواہ کا ریکارڈ پہلے ہی جاری ہو چکا ہے، اپ ڈیٹ کو چھوڑ دیا گیا۔",
     "manual_entry_pending_error": "اس مہینے کے لیے ایک زیر التواء دستی انٹری درخواست ہے۔ تنخواہ جاری کرنے سے پہلے براہ کرم اسے حل کریں۔",
-    "attendance_approval_pending_error": "اس مہینے کے لیے ایک زیر التواء حاضری کی منظوری ہے۔ تنخواہ جاری کرنے سے پہلے براہ کرم اسے حل کریں۔"
+    "attendance_approval_pending_error": "اس مہینے کے لیے ایک زیر التواء حاضری کی منظوری ہے۔ تنخواہ جاری کرنے سے پہلے براہ کرم اسے حل کریں۔",
+    "penalty_pending_error": "اس مہینے کے لیے ایک زیر التواء جرمانہ ہے۔ تنخواہ جاری کرنے سے پہلے براہ کرم اسے حل کریں۔"
   },
   "note": {
     "title_required": "عنوان درکار ہے۔",
@@ -1572,8 +1593,6 @@
     "days_max": "دن 27 سے زیادہ نہیں ہو سکتا",
     "time_min": "وقت کم از کم 5 منٹ ہونا چاہیے۔",
     "time_max": "وقت 120 منٹ سے زیادہ نہیں ہونا چاہیے۔",
-    "selfieReminderInterval_min": "وقفہ کم از کم 30 منٹ ہونا چاہیے۔",
-    "selfieReminderInterval_max": "وقفہ 720 منٹ سے زیادہ نہیں ہونا چاہیے۔",
     "profileUpdateThreshold_min": "پروفائل اپ ڈیٹ کی حد کم از کم 30 منٹ ہونی چاہیے۔",
     "profileUpdateThreshold_max": "پروفائل اپ ڈیٹ کی حد 10080 منٹ (7 دن) سے زیادہ نہیں ہونی چاہیے۔",
     "supportTicketReminderInterval_min": "سپورٹ ٹکٹ کی یاد دہانی کا وقفہ کم از کم 5 منٹ ہونا چاہیے۔",
@@ -1596,7 +1615,20 @@
     "autoCheckoutAfterShift_max": "خودکار چیک آؤٹ کی تاخیر 480 منٹ سے زیادہ نہیں ہونی چاہیے۔",
     "task_reminder_interval_min": "ٹاسک یاد دہانی کا وقفہ کم از کم 30 منٹ ہونا چاہیے۔",
     "task_reminder_interval_max": "ٹاسک یاد دہانی کا وقفہ 1440 منٹ (24 گھنٹے) سے زیادہ نہیں ہونا چاہیے۔",
-    "task_reminder_interval_required": "ٹاسک یاد دہانی کا وقفہ درکار ہے۔"
+    "task_reminder_interval_required": "ٹاسک یاد دہانی کا وقفہ درکار ہے۔",
+    "selfieReminderCount_min": "سیلفی یاد دہانیوں کی تعداد کم از کم 0 ہونی چاہیے۔",
+    "selfieReminderCount_max": "سیلفی یاد دہانیوں کی تعداد 20 سے زیادہ نہیں ہو سکتی۔",
+    "selfieActionTimeoutMinutes_min": "سیلفی ایکشن کا وقت کم از کم 1 منٹ ہونا چاہیے۔",
+    "selfieActionTimeoutMinutes_max": "سیلفی ایکشن کا وقت 120 منٹ سے زیادہ نہیں ہو سکتا۔",
+    "selfieReminderEnabled_required": "سیلفی ریمائنڈر فعال ضروری ہے۔"
+  },
+  "selfie_reminder": {
+    "sent_successfully": "سیلفی یاد دہانی کامیابی سے بھیج دی گئی۔",
+    "not_found": "سیلفی یاد دہانی نہیں ملی۔",
+    "upload_window_expired": "اپ لوڈ کی مہلت ختم ہو گئی۔ وقت ختم ہونے کے بعد سیلفی اپ لوڈ نہیں کی جا سکتی۔",
+    "already_uploaded": "اس یاد دہانی کے لیے سیلفی پہلے ہی اپ لوڈ ہو چکی ہے۔",
+    "not_ready_for_upload": "یہ یاد دہانی اپ لوڈ کے لیے تیار نہیں ہے۔",
+    "uploaded_successfully": "سیلفی کامیابی سے اپ لوڈ ہو گئی。"
   },
   "rate_limit": {
     "too_many_requests": "بہت زیادہ OTP درخواستیں۔ براہ کرم کچھ دیر بعد دوبارہ کوشش کریں۔"
@@ -1657,6 +1689,7 @@
     "comments_required": "تبصرے لازمی ہیں۔",
     "comments_min_length": "تبصرے کم سے کم 5 حروف کا ہونا ضروری ہے۔",
     "amount_must_be_positive": "جرمانے کی رقم 0 یا اس سے زیادہ ہونی چاہیے۔",
+    "amount_max": "جرمانے کی رقم 99999.99 سے زیادہ نہیں ہو سکتی۔",
     "inspection_id_invalid": "غیر درست معائنہ آئی ڈی۔",
     "invalid_status": "حیثیت APPROVED یا REJECTED ہونی چاہیے۔",
     "reject_reason_required": "مسترد کرنے کی وجہ ضروری ہے۔",
@@ -1669,5 +1702,8 @@
     "cannot_review_released_salary": "جرمانہ منظور نہیں کیا جا سکتا، متعلقہ مہینے اور سال کی تنخواہ پہلے ہی جاری ہو چکی ہے۔",
     "date_invalid": "جرمانے کی تاریخ غیر درست ہے۔",
     "future_date_not_allowed": "مستقبل کی تاریخ کی اجازت نہیں ہے۔"
+  },
+  "guard_module": {
+    "no_leave_balances_found": "چھٹیوں کا کوئی بیلنس نہیں ملا۔"
   }
 }

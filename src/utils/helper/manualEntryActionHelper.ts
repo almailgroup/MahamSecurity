@@ -351,6 +351,75 @@ export async function assertNoSitePendingManualEntryForGuardDate(params: {
   }
 }
 
+const normalizeManualTimeHm = (value?: string | null): string | null => {
+  if (value == null) return null;
+  const trimmed = String(value).trim();
+  if (!trimmed) return null;
+  const match = trimmed.match(/^(\d{1,2}):(\d{2})/);
+  if (!match) return trimmed;
+  const hh = String(Math.min(23, Math.max(0, Number(match[1])))).padStart(2, "0");
+  const mm = String(Math.min(59, Math.max(0, Number(match[2])))).padStart(2, "0");
+  return `${hh}:${mm}`;
+};
+
+/** Block creating another manual entry with the same check-in/out times for the same guard/day/shift. */
+export async function assertNoDuplicateManualEntrySessionTimes(params: {
+  guardId: string;
+  companyId: string;
+  schedulingId: string;
+  startOfDay: Date;
+  endOfDay: Date;
+  checkInTime?: string | null;
+  checkOutTime?: string | null;
+  excludeRequestId?: string | mongoose.Types.ObjectId;
+}): Promise<void> {
+  const checkInTime = normalizeManualTimeHm(params.checkInTime);
+  const checkOutTime = normalizeManualTimeHm(params.checkOutTime);
+  if (!checkInTime && !checkOutTime) {
+    return;
+  }
+
+  const query: Record<string, unknown> = {
+    guardId: params.guardId,
+    companyId: params.companyId,
+    schedulingId: params.schedulingId,
+    date: { $gte: params.startOfDay, $lte: params.endOfDay },
+    status: {
+      $in: [ManualEntryRequestStatus.PENDING, ManualEntryRequestStatus.APPLIED],
+    },
+    actionType: { $ne: ManualEntryActionType.DELETE_ATTENDANCE },
+    isDeleted: 0,
+  };
+
+  if (params.excludeRequestId) {
+    query._id = { $ne: params.excludeRequestId };
+  }
+
+  const timeMatchers: Record<string, unknown>[] = [
+    {
+      checkInTime,
+      checkOutTime,
+    },
+  ];
+
+  // Applied requests may store times on applied* fields after approve
+  if (checkInTime && checkOutTime) {
+    timeMatchers.push({
+      appliedCheckInTime: checkInTime,
+      appliedCheckOutTime: checkOutTime,
+    });
+  }
+
+  query.$or = timeMatchers;
+
+  const existing = await ManualEntryRequest.findOne(query).select("_id").lean();
+  if (existing) {
+    const err = new Error("attendance.Manual_entry_same_session_time_exists");
+    (err as any).statusCode = StatusCodes.BAD_REQUEST;
+    throw err;
+  }
+}
+
 /** Site request only — link pending request to the day without applying the action. */
 export async function stampPendingManualEntryOnDaily(params: {
   guardId: string;
@@ -1191,6 +1260,16 @@ export async function applyManualAttendanceTimesOnly(
     checkOutTime: input.checkOutTime,
   });
 
+  await assertNoDuplicateManualEntrySessionTimes({
+    guardId: input.guardId,
+    companyId: input.companyId,
+    schedulingId: input.schedulingId,
+    startOfDay,
+    endOfDay,
+    checkInTime: input.checkInTime,
+    checkOutTime: input.checkOutTime,
+  });
+
   const scheduling = await Scheduling.findOne({
     _id: input.schedulingId,
     guardId: input.guardId,
@@ -1450,6 +1529,18 @@ export async function createManualEntryRequestRecord(params: {
     checkInTime: params.checkInTime,
     checkOutTime: params.checkOutTime,
   });
+
+  if (params.actionType !== ManualEntryActionType.ABSENT) {
+    await assertNoDuplicateManualEntrySessionTimes({
+      guardId: params.guardId,
+      companyId: params.companyId,
+      schedulingId: params.schedulingId,
+      startOfDay,
+      endOfDay,
+      checkInTime: params.checkInTime,
+      checkOutTime: params.checkOutTime,
+    });
+  }
 
   if (params.source === ManualEntrySource.COMPANY_DIRECT) {
     await assertNoSitePendingManualEntryForGuardDate({

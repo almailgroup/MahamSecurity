@@ -215,7 +215,7 @@
     "civil_id_min": "يجب ألا يقل الرقم المدني عن {{count}} أحرف.",
     "civil_id_max": "لا يجوز أن يتجاوز الرقم المدني {{count}} حرفًا.",
     "civil_id_format": "يجب أن يحتوي الرقم المدني على أحرف وأرقام فقط.",
-    "civil_id_digits_max": "يجب ألا يتجاوز الرقم المدني 12 رقمًا.",
+    "civil_id_digits_max": "يجب أن يكون الرقم المدني 12 رقمًا بالضبط.",
     "passport_number_min": "يجب ألا يقل رقم جواز السفر عن {{count}} أحرف.",
     "passport_number_max": "لا يجوز أن يتجاوز رقم جواز السفر {{count}} حرفًا.",
     "passport_number_format": "يجب أن يحتوي رقم جواز السفر على أحرف وأرقام فقط.",
@@ -697,6 +697,11 @@
     "Cannot_delete_guard_pending_leave": "لا يمكن حذف الموظف بينما يوجد طلب إجازة معلق. وافق عليه أو ارفضه أولاً.",
     "Cannot_delete_guard_pending_manual_entry": "لا يمكن حذف الموظف بينما يوجد طلب إدخال يدوي معلق. يرجى حله أولاً.",
     "Cannot_delete_guard_pending_attendance_approval": "لا يمكن حذف الموظف بينما توجد موافقة حضور معلقة. يرجى حلها أولاً.",
+    "Cannot_delete_guard_pending_penalty": "لا يمكن حذف الموظف بينما توجد غرامة معلقة. يرجى حلها أولاً.",
+    "Cannot_deactivate_guard_pending_leave": "لا يمكن إلغاء تفعيل الموظف بينما يوجد طلب إجازة معلق. وافق عليه أو ارفضه أولاً.",
+    "Cannot_deactivate_guard_pending_manual_entry": "لا يمكن إلغاء تفعيل الموظف بينما يوجد طلب إدخال يدوي معلق. يرجى حله أولاً.",
+    "Cannot_deactivate_guard_pending_attendance_approval": "لا يمكن إلغاء تفعيل الموظف بينما توجد موافقة حضور معلقة. يرجى حلها أولاً.",
+    "Cannot_deactivate_guard_pending_penalty": "لا يمكن إلغاء تفعيل الموظف بينما توجد غرامة معلقة. يرجى حلها أولاً.",
     "Guard_not_found_or_not_in_company": "الموظف المعيّن غير موجود أو ما يتبع شركتك",
     "Default_site_not_found": "الموقع المحدد غير موجود أو غير نشط لشركتك.",
     "Leave_policy_not_found": "سياسة الإجازة المحددة غير موجودة لشركتك.",
@@ -704,7 +709,8 @@
     "leave_policy_can_change_checked": "تم التحقق من إمكانية تغيير سياسة الإجازة.",
     "leave_policy_change_preview": "تم إنشاء معاينة تغيير سياسة الإجازة.",
     "leave_policy_changed": "تم تحديث سياسة الإجازة بنجاح.",
-    "leave_policy_change_blocked_pending": "لا يمكن تغيير سياسة الإجازة بينما يوجد لدى الموظف طلبات إجازة معلقة.",
+    "leave_policy_change_blocked_pending": "لا يمكن تغيير سياسة الإجازة بينما يوجد لدى الموظف طلبات إجازة معلقة. وافق أو ارفض الإجازة المعلقة أولاً.",
+    "leave_policy_change_blocked": "لا يمكن تغيير سياسة الإجازة بينما يوجد لدى الموظف طلبات إجازة معلقة. وافق أو ارفض الإجازة المعلقة أولاً.",
     "weekoff_change_blocked_pending": "لا يمكن تحديث أيام الإجازة الأسبوعية بينما يوجد لدى الموظف طلبات إجازة معلقة.",
     "leave_policy_use_confirm_endpoint": "استخدم نقطة تأكيد تغيير سياسة الإجازة لتغيير السياسة المعينة.",
     "leave_policy_already_assigned": "سياسة الإجازة هذه معينة للموظف بالفعل.",
@@ -859,11 +865,22 @@
     "Check-in_date_cannot_be_in_the_past": "تاريخ تسجيل الدخول ما يصير بالماضي",
     "Check-in_must_be_before_or_equal_to_check-out": "تسجيل الدخول لازم يكون قبل أو يساوي تسجيل الخروج",
     "visitor_details": "تفاصيل الزائر",
+    "not_authorized_to_scan": "غير مصرح لك بمسح هذا الزائر لعدم وجود جدول نشط لك في هذا الموقع.",
     "schedule_not_found": "جدولك غير متاح حالياً، ما تقدر تضيف زائر",
     "visitor_data_not_found": "بيانات الزائر غير موجودة",
     "visitor_id_invalid": "معرّف الزائر غير صالح",
     "visitor_scan_recorded": "تم مسح رمز الاستجابة السريعة للزائر وتحديث سجل التتبع بنجاح.",
-    "visitor_history_fetched": "تم جلب سجل تتبع الزائر بنجاح."
+    "visitor_history_fetched": "تم جلب سجل تتبع الزائر بنجاح.",
+    "civil_id_images_required": "صور الهوية المدنية مطلوبة عند تقديم رقم الهوية المدنية",
+    "civil_id_images_max_two": "يمكنك تحميل حد أقصى صورتين للهوية المدنية",
+    "invalid_civil_id_image": "تنسيق صورة الهوية المدنية غير صالح",
+    "passport_images_required": "صور جواز السفر مطلوبة عند تقديم رقم جواز السفر",
+    "passport_images_max_two": "يمكنك تحميل حد أقصى صورتين لجواز السفر",
+    "invalid_passport_image": "تنسيق صورة جواز السفر غير صالح",
+    "invalid_document_image": "تنسيق صورة المستند غير صالح",
+    "guard_not_checked_in": "يجب عليك تسجيل الدخول أولاً لمسح رمز الاستجابة السريعة للزائر.",
+    "guard_not_checked_in_to_action": "يجب عليك تسجيل الدخول أولاً لإضافة زائر أو تحديثه.",
+    "visitor_already_checked_out": "هذا الزائر قام بتسجيل الخروج بالفعل."
   },
   "shifting": {
     "Shift_created": "تم إنشاء الوردية بنجاح",
@@ -1032,9 +1049,11 @@
     "Cannot_cancel_salary_released": "لا يمكن إلغاء الإجازة لأن الراتب صُرف بالفعل للشهر المحدد.",
     "Cannot_cancel_leave": "غير مسموح لك بإلغاء طلب الإجازة هذا.",
     "Cannot_cancel_leave_outside_window": "لا يمكن إلغاء الإجازة لتواريخ قبل الشهر السابق.",
+    "Cannot_cancel_leave_policy_changed": "لا يمكن إلغاء هذه الإجازة لأن سياسة الإجازة قد تغيرت.",
     "Cannot_edit_after_start_date": "لا يمكن تعديل الإجازة بعد تاريخ بدء الإجازة.",
     "Cannot_edit_leave": "لا يمكن تعديل طلب الإجازة هذا.",
     "Cannot_edit_leave_both_must_pending": "يمكن تعديل الإجازة فقط عندما يكون موافقة الموقع والشركة معلقة.",
+    "Cannot_edit_leave_policy_changed": "لا يمكن تعديل هذه الإجازة لأن سياسة الإجازة قد تغيرت.",
     "Leave_request_data_unchanged": "لم يتم إجراء أي تغيير على طلب الإجازة هذا.",
     "Only_guard_can_edit_leave": "يمكن للحراس فقط تعديل طلبات الإجازة.",
     "Leave_already_cancelled": "الإجازة ملغية مسبقاً",
@@ -1087,6 +1106,7 @@
     "Manual_entry_not_found": "طلب الإدخال اليدوي غير موجود.",
     "Manual_entry_request_already_processed": "تمت معالجة طلب الإدخال اليدوي هذا بالفعل. يرجى تحديث الصفحة.",
     "Manual_entry_request_already_pending": "يوجد بالفعل طلب إدخال يدوي قيد الانتظار لهذه الوردية.",
+    "Manual_entry_same_session_time_exists": "يوجد بالفعل إدخال يدوي بنفس وقت تسجيل الحضور والانصراف لهذا الموظف في هذا التاريخ.",
     "Manual_entry_site_pending_blocks_company": "يرجى حل طلب الإدخال اليدوي المعلق من الموقع قبل إنشاء إدخال يدوي من الشركة.",
     "Manual_entry_already_applied": "تم بالفعل تطبيق إجراء إدخال يدوي لهذا اليوم.",
     "Manual_entry_not_allowed_for_today": "الإدخال اليدوي غير مسموح لتاريخ اليوم.",
@@ -1192,7 +1212,8 @@
     "salary_calculation_completed": "تم احتساب الراتب بنجاح.",
     "salary_already_released": "تم إصدار سجل الراتب بالفعل لهذا الشهر، تم تخطي التحديث.",
     "manual_entry_pending_error": "يوجد طلب إدخال يدوي معلق لهذا الشهر. يُرجى حله قبل صرف الراتب.",
-    "attendance_approval_pending_error": "يوجد طلب موافقة حضور معلق لهذا الشهر. يُرجى حله قبل صرف الراتب."
+    "attendance_approval_pending_error": "يوجد طلب موافقة حضور معلق لهذا الشهر. يُرجى حله قبل صرف الراتب.",
+    "penalty_pending_error": "توجد غرامة معلقة لهذا الشهر. يُرجى حلها قبل صرف الراتب."
   },
   "note": {
     "title_required": "العنوان مطلوب",
@@ -1572,8 +1593,6 @@
     "days_max": "اليوم ما يتجاوز 27",
     "time_min": "يجب أن يكون الوقت 5 دقائق على الأقل.",
     "time_max": "يجب ألا يتجاوز الوقت 120 دقيقة.",
-    "selfieReminderInterval_min": "يجب أن يكون الفاصل الزمني 30 دقيقة على الأقل.",
-    "selfieReminderInterval_max": "يجب ألا يتجاوز الفاصل الزمني 720 دقيقة.",
     "profileUpdateThreshold_min": "يجب أن يكون حد تحديث الملف الشخصي 30 دقيقة على الأقل.",
     "profileUpdateThreshold_max": "يجب ألا يتجاوز حد تحديث الملف الشخصي 10080 دقيقة (7 أيام).",
     "supportTicketReminderInterval_min": "يجب أن يكون الفاصل الزمني لتذكير تذكرة الدعم 5 دقائق على الأقل.",
@@ -1596,7 +1615,20 @@
     "autoCheckoutAfterShift_max": "يجب ألا يتجاوز تأخير تسجيل الخروج التلقائي 480 دقيقة.",
     "task_reminder_interval_min": "يجب أن يكون الفاصل الزمني لتذكير المهمة 30 دقيقة على الأقل.",
     "task_reminder_interval_max": "يجب ألا يتجاوز الفاصل الزمني لتذكير المهمة 1440 دقيقة (24 ساعة).",
-    "task_reminder_interval_required": "مطلوب الفاصل الزمني لتذكير المهمة."
+    "task_reminder_interval_required": "مطلوب الفاصل الزمني لتذكير المهمة.",
+    "selfieReminderCount_min": "يجب أن يكون عدد تذكيرات السيلفي 0 على الأقل.",
+    "selfieReminderCount_max": "لا يمكن أن يتجاوز عدد تذكيرات السيلفي 20.",
+    "selfieActionTimeoutMinutes_min": "يجب أن تكون مهلة إجراء السيلفي دقيقة واحدة على الأقل.",
+    "selfieActionTimeoutMinutes_max": "لا يمكن أن تتجاوز مهلة إجراء السيلفي 120 دقيقة.",
+    "selfieReminderEnabled_required": "مطلوب تمكين تذكير السيلفي."
+  },
+  "selfie_reminder": {
+    "sent_successfully": "تم إرسال تذكير السيلفي بنجاح.",
+    "not_found": "تذكير السيلفي غير موجود.",
+    "upload_window_expired": "انتهت مهلة الرفع. لا يمكن رفع السيلفي بعد انتهاء المهلة.",
+    "already_uploaded": "تم رفع السيلفي مسبقًا لهذا التذكير.",
+    "not_ready_for_upload": "هذا التذكير غير جاهز للرفع.",
+    "uploaded_successfully": "تم رفع السيلفي بنجاح."
   },
   "rate_limit": {
     "too_many_requests": "طلبات رمز التحقق كثيرة، حاول بعدين"
@@ -1657,6 +1689,7 @@
     "comments_required": "التعليقات إلزامية.",
     "comments_min_length": "يجب أن تحتوي الملاحظات على 5 أحرف على الأقل.",
     "amount_must_be_positive": "يجب أن يكون مبلغ الغرامة أكبر من أو يساوي 0.",
+    "amount_max": "لا يمكن أن يتجاوز مبلغ الغرامة 99999.99.",
     "inspection_id_invalid": "معرف التفتيش غير صالح.",
     "invalid_status": "يجب أن تكون الحالة APPROVED أو REJECTED.",
     "reject_reason_required": "سبب الرفض مطلوب.",
@@ -1669,5 +1702,8 @@
     "cannot_review_released_salary": "لا يمكن الموافقة على الغرامة، تم بالفعل إصدار الراتب للشهر والسنة المحددين.",
     "date_invalid": "تاريخ الغرامة غير صالح.",
     "future_date_not_allowed": "تاريخ المستقبل غير مسموح به."
+  },
+  "guard_module": {
+    "no_leave_balances_found": "لم يتم العثور على أرصدة إجازات."
   }
 }
