@@ -61,6 +61,7 @@ const modelConstants = {
   PayrollHistoryModel: "PayrollHistory",
   AccountDeleteRequestModel: "AccountDeleteRequest",
   PenaltyModel: "Penalty",
+  SelfieReminderRequestModel: "SelfieReminderRequest",
 };
 
 export default { modelConstants };

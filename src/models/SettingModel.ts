@@ -23,6 +23,10 @@ export interface Setting extends Document {
     siteOneTimeTaskReminderMinutes: number;
     siteDailyTaskReminderMinutes: number;
     siteWeeklyTaskReminderMinutes: number;
+    /** How many random mid-shift selfie reminders per checked-in shift (0 = off). */
+    selfieReminderCount: number;
+    /** Minutes after a reminder send before upload is closed and row becomes missed. */
+    selfieActionTimeoutMinutes: number;
 }
 
 const SettingSchema: Schema = new Schema(
@@ -103,6 +107,18 @@ const SettingSchema: Schema = new Schema(
         siteWeeklyTaskReminderMinutes: {
             type: Number,
             default: 360,
+        },
+        selfieReminderCount: {
+            type: Number,
+            default: 0,
+            min: 0,
+            max: 20,
+        },
+        selfieActionTimeoutMinutes: {
+            type: Number,
+            default: 15,
+            min: 1,
+            max: 120,
         },
         isDeleted: { type: Number, default: 0, comment: "0 -> No | 1 -> Yes" },
     },

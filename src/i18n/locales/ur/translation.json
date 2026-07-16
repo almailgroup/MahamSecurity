@@ -697,6 +697,11 @@
     "Cannot_delete_guard_pending_leave": "جب تک چھٹی کی درخواست زیر التواء ہے ملازم کو حذف نہیں کیا جا سکتا۔ پہلے اسے منظور یا مسترد کریں۔",
     "Cannot_delete_guard_pending_manual_entry": "جب تک دستی اندراج کی درخواست زیر التواء ہے ملازم کو حذف نہیں کیا جا سکتا۔ پہلے اسے حل کریں۔",
     "Cannot_delete_guard_pending_attendance_approval": "جب تک حاضری کی منظوری زیر التواء ہے ملازم کو حذف نہیں کیا جا سکتا۔ پہلے اسے حل کریں۔",
+    "Cannot_delete_guard_pending_penalty": "جب تک جرمانہ زیر التواء ہے ملازم کو حذف نہیں کیا جا سکتا۔ پہلے اسے حل کریں۔",
+    "Cannot_deactivate_guard_pending_leave": "جب تک چھٹی کی درخواست زیر التواء ہے ملازم کو غیر فعال نہیں کیا جا سکتا۔ پہلے اسے منظور یا مسترد کریں۔",
+    "Cannot_deactivate_guard_pending_manual_entry": "جب تک دستی اندراج کی درخواست زیر التواء ہے ملازم کو غیر فعال نہیں کیا جا سکتا۔ پہلے اسے حل کریں۔",
+    "Cannot_deactivate_guard_pending_attendance_approval": "جب تک حاضری کی منظوری زیر التواء ہے ملازم کو غیر فعال نہیں کیا جا سکتا۔ پہلے اسے حل کریں۔",
+    "Cannot_deactivate_guard_pending_penalty": "جب تک جرمانہ زیر التواء ہے ملازم کو غیر فعال نہیں کیا جا سکتا۔ پہلے اسے حل کریں۔",
     "Guard_not_found_or_not_in_company": "تفویض کردہ ملازم نہیں ملا یا اس کا تعلق آپ کی کمپنی سے نہیں ہے۔",
     "Default_site_not_found": "منتخب سائٹ نہیں ملی یا آپ کی کمپنی کے لیے فعال نہیں ہے۔",
     "Leave_policy_not_found": "منتخب چھٹی کی پالیسی آپ کی کمپنی کے لیے نہیں ملی۔",
@@ -1101,6 +1106,7 @@
     "Manual_entry_not_found": "دستی اندراج کی درخواست نہیں ملی۔",
     "Manual_entry_request_already_processed": "یہ دستی اندراج درخواست پہلے ہی مکمل ہو چکی ہے۔ براہ کرم صفحہ ریفریش کریں۔",
     "Manual_entry_request_already_pending": "اس شفٹ کے لیے پہلے سے ایک زیر التواء دستی اندراج درخواست موجود ہے۔",
+    "Manual_entry_same_session_time_exists": "اس ملازم کے لیے اس تاریخ پر یکساں چیک ان اور چیک آؤٹ وقت کی دستی اندراج پہلے سے موجود ہے۔",
     "Manual_entry_site_pending_blocks_company": "کمپنی کا دستی اندراج بنانے سے پہلے سائٹ کی زیر التواء دستی اندراج درخواست حل کریں۔",
     "Manual_entry_already_applied": "اس دن کے لیے دستی اندراج کی کارروائی پہلے ہی لاگو ہو چکی ہے۔",
     "Manual_entry_not_allowed_for_today": "آج کی تاریخ کے لیے دستی اندراج کی اجازت نہیں ہے۔",
@@ -1206,7 +1212,8 @@
     "salary_calculation_completed": "تنخواہ کا حساب کامیابی سے مکمل ہو گیا۔",
     "salary_already_released": "اس مہینے کے لیے تنخواہ کا ریکارڈ پہلے ہی جاری ہو چکا ہے، اپ ڈیٹ کو چھوڑ دیا گیا۔",
     "manual_entry_pending_error": "اس مہینے کے لیے ایک زیر التواء دستی انٹری درخواست ہے۔ تنخواہ جاری کرنے سے پہلے براہ کرم اسے حل کریں۔",
-    "attendance_approval_pending_error": "اس مہینے کے لیے ایک زیر التواء حاضری کی منظوری ہے۔ تنخواہ جاری کرنے سے پہلے براہ کرم اسے حل کریں۔"
+    "attendance_approval_pending_error": "اس مہینے کے لیے ایک زیر التواء حاضری کی منظوری ہے۔ تنخواہ جاری کرنے سے پہلے براہ کرم اسے حل کریں۔",
+    "penalty_pending_error": "اس مہینے کے لیے ایک زیر التواء جرمانہ ہے۔ تنخواہ جاری کرنے سے پہلے براہ کرم اسے حل کریں۔"
   },
   "note": {
     "title_required": "عنوان درکار ہے۔",
@@ -1613,7 +1620,19 @@
     "autoCheckoutAfterShift_max": "خودکار چیک آؤٹ کی تاخیر 480 منٹ سے زیادہ نہیں ہونی چاہیے۔",
     "task_reminder_interval_min": "ٹاسک یاد دہانی کا وقفہ کم از کم 30 منٹ ہونا چاہیے۔",
     "task_reminder_interval_max": "ٹاسک یاد دہانی کا وقفہ 1440 منٹ (24 گھنٹے) سے زیادہ نہیں ہونا چاہیے۔",
-    "task_reminder_interval_required": "ٹاسک یاد دہانی کا وقفہ درکار ہے۔"
+    "task_reminder_interval_required": "ٹاسک یاد دہانی کا وقفہ درکار ہے۔",
+    "selfieReminderCount_min": "سیلفی یاد دہانیوں کی تعداد کم از کم 0 ہونی چاہیے۔",
+    "selfieReminderCount_max": "سیلفی یاد دہانیوں کی تعداد 20 سے زیادہ نہیں ہو سکتی۔",
+    "selfieActionTimeoutMinutes_min": "سیلفی ایکشن کا وقت کم از کم 1 منٹ ہونا چاہیے۔",
+    "selfieActionTimeoutMinutes_max": "سیلفی ایکشن کا وقت 120 منٹ سے زیادہ نہیں ہو سکتا۔"
+  },
+  "selfie_reminder": {
+    "sent_successfully": "سیلفی یاد دہانی کامیابی سے بھیج دی گئی۔",
+    "not_found": "سیلفی یاد دہانی نہیں ملی۔",
+    "upload_window_expired": "اپ لوڈ کی مہلت ختم ہو گئی۔ وقت ختم ہونے کے بعد سیلفی اپ لوڈ نہیں کی جا سکتی۔",
+    "already_uploaded": "اس یاد دہانی کے لیے سیلفی پہلے ہی اپ لوڈ ہو چکی ہے۔",
+    "not_ready_for_upload": "یہ یاد دہانی اپ لوڈ کے لیے تیار نہیں ہے۔",
+    "uploaded_successfully": "سیلفی کامیابی سے اپ لوڈ ہو گئی。"
   },
   "rate_limit": {
     "too_many_requests": "بہت زیادہ OTP درخواستیں۔ براہ کرم کچھ دیر بعد دوبارہ کوشش کریں۔"
@@ -1663,6 +1682,7 @@
     "comments_required": "تبصرے لازمی ہیں۔",
     "comments_min_length": "تبصرے کم سے کم 5 حروف کا ہونا ضروری ہے۔",
     "amount_must_be_positive": "جرمانے کی رقم 0 یا اس سے زیادہ ہونی چاہیے۔",
+    "amount_max": "جرمانے کی رقم 99999.99 سے زیادہ نہیں ہو سکتی۔",
     "inspection_id_invalid": "غیر درست معائنہ آئی ڈی۔",
     "invalid_status": "حیثیت APPROVED یا REJECTED ہونی چاہیے۔",
     "reject_reason_required": "مسترد کرنے کی وجہ ضروری ہے۔",

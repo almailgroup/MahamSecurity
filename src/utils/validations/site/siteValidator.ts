@@ -146,6 +146,21 @@ const siteValidator = (req: Request) =>
       .min(0.001, req.t("validation.allowed_radius_min"))
       .max(100, req.t("validation.allowed_radius_max")),
 
+    selfieReminderCount: z.coerce
+      .number()
+      .int()
+      .min(0)
+      .max(20)
+      .optional()
+      .nullable(),
+    selfieActionTimeoutMinutes: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(120)
+      .optional()
+      .nullable(),
+
     // coordinates: z
     //   .array(z.number(), {
     //     required_error: req.t("validation.coordinates_required"),
@@ -244,6 +259,21 @@ const siteUpdateValidator = (req: Request) =>
         .min(0.001, req.t("validation.allowed_radius_min"))
         .max(100, req.t("validation.allowed_radius_max"))
         .optional(),
+
+      selfieReminderCount: z.coerce
+        .number()
+        .int()
+        .min(0)
+        .max(20)
+        .optional()
+        .nullable(),
+      selfieActionTimeoutMinutes: z.coerce
+        .number()
+        .int()
+        .min(1)
+        .max(120)
+        .optional()
+        .nullable(),
 
       // coordinates: z
       //   .array(z.number(), {

@@ -697,6 +697,11 @@
     "Cannot_delete_guard_pending_leave": "لا يمكن حذف الموظف بينما يوجد طلب إجازة معلق. وافق عليه أو ارفضه أولاً.",
     "Cannot_delete_guard_pending_manual_entry": "لا يمكن حذف الموظف بينما يوجد طلب إدخال يدوي معلق. يرجى حله أولاً.",
     "Cannot_delete_guard_pending_attendance_approval": "لا يمكن حذف الموظف بينما توجد موافقة حضور معلقة. يرجى حلها أولاً.",
+    "Cannot_delete_guard_pending_penalty": "لا يمكن حذف الموظف بينما توجد غرامة معلقة. يرجى حلها أولاً.",
+    "Cannot_deactivate_guard_pending_leave": "لا يمكن إلغاء تفعيل الموظف بينما يوجد طلب إجازة معلق. وافق عليه أو ارفضه أولاً.",
+    "Cannot_deactivate_guard_pending_manual_entry": "لا يمكن إلغاء تفعيل الموظف بينما يوجد طلب إدخال يدوي معلق. يرجى حله أولاً.",
+    "Cannot_deactivate_guard_pending_attendance_approval": "لا يمكن إلغاء تفعيل الموظف بينما توجد موافقة حضور معلقة. يرجى حلها أولاً.",
+    "Cannot_deactivate_guard_pending_penalty": "لا يمكن إلغاء تفعيل الموظف بينما توجد غرامة معلقة. يرجى حلها أولاً.",
     "Guard_not_found_or_not_in_company": "الموظف المعيّن غير موجود أو ما يتبع شركتك",
     "Default_site_not_found": "الموقع المحدد غير موجود أو غير نشط لشركتك.",
     "Leave_policy_not_found": "سياسة الإجازة المحددة غير موجودة لشركتك.",
@@ -1101,6 +1106,7 @@
     "Manual_entry_not_found": "طلب الإدخال اليدوي غير موجود.",
     "Manual_entry_request_already_processed": "تمت معالجة طلب الإدخال اليدوي هذا بالفعل. يرجى تحديث الصفحة.",
     "Manual_entry_request_already_pending": "يوجد بالفعل طلب إدخال يدوي قيد الانتظار لهذه الوردية.",
+    "Manual_entry_same_session_time_exists": "يوجد بالفعل إدخال يدوي بنفس وقت تسجيل الحضور والانصراف لهذا الموظف في هذا التاريخ.",
     "Manual_entry_site_pending_blocks_company": "يرجى حل طلب الإدخال اليدوي المعلق من الموقع قبل إنشاء إدخال يدوي من الشركة.",
     "Manual_entry_already_applied": "تم بالفعل تطبيق إجراء إدخال يدوي لهذا اليوم.",
     "Manual_entry_not_allowed_for_today": "الإدخال اليدوي غير مسموح لتاريخ اليوم.",
@@ -1206,7 +1212,8 @@
     "salary_calculation_completed": "تم احتساب الراتب بنجاح.",
     "salary_already_released": "تم إصدار سجل الراتب بالفعل لهذا الشهر، تم تخطي التحديث.",
     "manual_entry_pending_error": "يوجد طلب إدخال يدوي معلق لهذا الشهر. يُرجى حله قبل صرف الراتب.",
-    "attendance_approval_pending_error": "يوجد طلب موافقة حضور معلق لهذا الشهر. يُرجى حله قبل صرف الراتب."
+    "attendance_approval_pending_error": "يوجد طلب موافقة حضور معلق لهذا الشهر. يُرجى حله قبل صرف الراتب.",
+    "penalty_pending_error": "توجد غرامة معلقة لهذا الشهر. يُرجى حلها قبل صرف الراتب."
   },
   "note": {
     "title_required": "العنوان مطلوب",
@@ -1613,7 +1620,19 @@
     "autoCheckoutAfterShift_max": "يجب ألا يتجاوز تأخير تسجيل الخروج التلقائي 480 دقيقة.",
     "task_reminder_interval_min": "يجب أن يكون الفاصل الزمني لتذكير المهمة 30 دقيقة على الأقل.",
     "task_reminder_interval_max": "يجب ألا يتجاوز الفاصل الزمني لتذكير المهمة 1440 دقيقة (24 ساعة).",
-    "task_reminder_interval_required": "مطلوب الفاصل الزمني لتذكير المهمة."
+    "task_reminder_interval_required": "مطلوب الفاصل الزمني لتذكير المهمة.",
+    "selfieReminderCount_min": "يجب أن يكون عدد تذكيرات السيلفي 0 على الأقل.",
+    "selfieReminderCount_max": "لا يمكن أن يتجاوز عدد تذكيرات السيلفي 20.",
+    "selfieActionTimeoutMinutes_min": "يجب أن تكون مهلة إجراء السيلفي دقيقة واحدة على الأقل.",
+    "selfieActionTimeoutMinutes_max": "لا يمكن أن تتجاوز مهلة إجراء السيلفي 120 دقيقة."
+  },
+  "selfie_reminder": {
+    "sent_successfully": "تم إرسال تذكير السيلفي بنجاح.",
+    "not_found": "تذكير السيلفي غير موجود.",
+    "upload_window_expired": "انتهت مهلة الرفع. لا يمكن رفع السيلفي بعد انتهاء المهلة.",
+    "already_uploaded": "تم رفع السيلفي مسبقًا لهذا التذكير.",
+    "not_ready_for_upload": "هذا التذكير غير جاهز للرفع.",
+    "uploaded_successfully": "تم رفع السيلفي بنجاح."
   },
   "rate_limit": {
     "too_many_requests": "طلبات رمز التحقق كثيرة، حاول بعدين"
@@ -1663,6 +1682,7 @@
     "comments_required": "التعليقات إلزامية.",
     "comments_min_length": "يجب أن تحتوي الملاحظات على 5 أحرف على الأقل.",
     "amount_must_be_positive": "يجب أن يكون مبلغ الغرامة أكبر من أو يساوي 0.",
+    "amount_max": "لا يمكن أن يتجاوز مبلغ الغرامة 99999.99.",
     "inspection_id_invalid": "معرف التفتيش غير صالح.",
     "invalid_status": "يجب أن تكون الحالة APPROVED أو REJECTED.",
     "reject_reason_required": "سبب الرفض مطلوب.",

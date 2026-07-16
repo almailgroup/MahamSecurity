@@ -11,7 +11,7 @@ import {
   getCompanyId,
 } from "../../utils/helper/userHelper";
 import { Types } from "mongoose";
-import { LeaveStatus, UserType, SalaryStatus, SettingType, LeaveDurationType, LeaveType, ManualEntryActionType, AttendanceRejectionActionType, ManualEntryRequestStatus, AttendanceApprovalStatus } from "../../utils/enum";
+import { LeaveStatus, UserType, SalaryStatus, SettingType, LeaveDurationType, LeaveType, ManualEntryActionType, AttendanceRejectionActionType, ManualEntryRequestStatus, AttendanceApprovalStatus, PenaltyStatus } from "../../utils/enum";
 import { throwError } from "../../utils/handler/errorHandler";
 import { PayrollSetting } from "../../models/payrollSettingModel";
 import { PayrollHistory } from "../../models/payrollHistoryModel";
@@ -30,6 +30,7 @@ import { toWords } from "number-to-words";
 import { Leave } from "../../models/leaveModel";
 import { ManualEntryRequest } from "../../models/manualEntryRequestModel";
 import { AttendanceApproval } from "../../models/attendanceApprovalModel";
+import { Penalty } from "../../models/penaltyModel";
 import { CompnaySetting } from "../../models/SettingModel";
 import { Salary } from "../../models/salaryModel";
 import {
@@ -1215,6 +1216,25 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
           guardId: guard._id,
           name: guardName,
           error: req.t("payroll.attendance_approval_pending_error"),
+        });
+        continue;
+      }
+
+      const pendingPenalty = await Penalty.findOne({
+        guardId: guard._id,
+        companyId,
+        status: PenaltyStatus.PENDING,
+        date: {
+          $gte: selectedMonthStart,
+          $lte: selectedMonthEnd,
+        },
+      });
+
+      if (pendingPenalty) {
+        results.push({
+          guardId: guard._id,
+          name: guardName,
+          error: req.t("payroll.penalty_pending_error"),
         });
         continue;
       }

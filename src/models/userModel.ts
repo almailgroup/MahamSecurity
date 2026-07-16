@@ -42,6 +42,10 @@ export interface userModelDoc {
   cityId: mongoose.ObjectId;
   /** Geofence radius from site center, in kilometers. Legacy rows may still hold meter-scale numbers until migrated. */
   allowedRadius?: number;
+  /** Site override: mid-shift selfie reminder count (null = inherit company). */
+  selfieReminderCount?: number | null;
+  /** Site override: minutes after reminder to upload (null = inherit company). */
+  selfieActionTimeoutMinutes?: number | null;
   // QR fields — only populated for userType = SITES
   qrKey: string | null;
   qrGeneratedAt: Date | null;
@@ -128,6 +132,16 @@ const userModelSchema = new Schema<userModelDoc>(
       type: Number,
       default: null,
       comment: "Geofence radius in kilometers",
+    },
+    selfieReminderCount: {
+      type: Number,
+      default: null,
+      comment: "Site override for selfie reminder count; null inherits company",
+    },
+    selfieActionTimeoutMinutes: {
+      type: Number,
+      default: null,
+      comment: "Site override for selfie action timeout minutes; null inherits company",
     },
     // QR fields — only populated for userType = SITES
     qrKey: {
