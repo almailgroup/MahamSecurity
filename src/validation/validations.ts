@@ -3124,6 +3124,25 @@ export const EmployeeNoteValidationSchema = (t: any) =>
       }
    });
 
+// Simplified schema for NoteFormModal (Add/Edit Admin Note, Site Note, Company Note)
+// Only validates title and description — no targetType required
+export const NoteFormModalValidationSchema = (t: any) =>
+   z.object({
+      title: z
+         .string()
+         .trim()
+         .max(200, { message: t("notes.title_max") })
+         .refine((val) => val !== "", { message: t("notes.title_required") })
+         .refine((val) => val === "" || val.length >= 2, { message: t("notes.title_min") }),
+      description: z
+         .string()
+         .trim()
+         .max(2000, { message: t("notes.description_max") })
+         .refine((val) => val !== "", { message: t("notes.description_required") })
+         .refine((val) => val === "" || val.length >= 5, { message: t("notes.description_min") }),
+      document: z.array(z.any()).optional(),
+   });
+
 export const employeeActivationRejectValidationSchema = (t: any) =>
    z.object({
       rejectReason: z
