@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import type { ColumnDef } from "@tanstack/react-table";
-import { EyeIcon, MessageSquareText, Plus, Edit, Trash2, User, CalendarDays, FileText, CheckCircle2, AlignLeft, Building2, MessageCircle, Paperclip } from "lucide-react";
+import { EyeIcon, MessageSquareText, Plus, Edit, Trash2, User, CalendarDays, FileText, CheckCircle2, AlignLeft, Building2, MessageCircle, Paperclip, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { DataTable } from "../tables/DataTable";
@@ -13,16 +13,18 @@ import {
 } from "@/components/common/tables/TableTruncatedCell";
 import Loading from "../loader";
 import { GuardSearchSelect } from "@/components/common/guard/GuardSearchSelect";
-import { listIncidentReportsApi, deleteIncidentReportApi } from "@/actions/incidentReportAction";
+import DatePickerRange from "@/components/ui/DatePicker";
+import { listIncidentReportsApi, deleteIncidentReportApi, exportIncidentReportsApi } from "@/actions/incidentReportAction";
 import type { IncidentReportPayload } from "@/actions/incidentReportTypes";
 import { IncidentReportType, IncidentReportStatus } from "@/actions/incidentReportTypes";
 import { getGuardList, getProfile } from "@/actions/authAction";
 import { getOneSite } from "@/actions/siteAction";
-import { UserType } from "@/actions/clientCommon";
+import { UserType, ExportFormat } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { handleApiError } from "@/lib/validation";
 import { convertToArabicNumerals } from "@/utils/numeralUtils";
+import moment from "moment";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { toast } from "react-toastify";
 import Swal from "sweetalert2";
@@ -395,6 +397,82 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
     const [limit, setLimit] = useState(10);
     const [total, setTotal] = useState(0);
     const [guardId, setGuardId] = useState("");
+    const [startDate, setStartDate] = useState<Date | null>(null);
+    const [endDate, setEndDate] = useState<Date | null>(null);
+    const [isDownloadingExcel, setIsDownloadingExcel] = useState(false);
+    const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+
+    const handleSetStartDate = (date: Date | null) => setStartDate(date);
+    const handleSetEndDate = (date: Date | null) => setEndDate(date);
+
+    const handleExportExcel = async () => {
+        try {
+            setIsDownloadingExcel(true);
+            const params = {
+                search: searchText,
+                guardId: guardId,
+                reportType: reportType,
+                fromDate: startDate ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD") : undefined,
+                toDate: endDate ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD") : undefined,
+            };
+            const response = await exportIncidentReportsApi(params, ExportFormat.EXCEL, lng);
+            if (!response || response.error) {
+                toast.error(response?.message || t("common.download_excel_error") || "Error downloading Excel");
+                return;
+            }
+            const buffer = new Uint8Array(response);
+            const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `incident-report-${moment().format("YYYYMMDDHHmmss")}.xlsx`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+            toast.success(t("common.download_success") || "Report downloaded successfully");
+        } catch (error) {
+            console.error(error);
+            toast.error(t("common.download_excel_error") || "Error downloading Excel");
+        } finally {
+            setIsDownloadingExcel(false);
+        }
+    };
+
+    const handleExportPdf = async () => {
+        try {
+            setIsDownloadingPdf(true);
+            const params = {
+                search: searchText,
+                guardId: guardId,
+                reportType: reportType,
+                fromDate: startDate ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD") : undefined,
+                toDate: endDate ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD") : undefined,
+            };
+            const response = await exportIncidentReportsApi(params, ExportFormat.PDF, lng);
+            if (!response || response.error) {
+                toast.error(response?.message || t("common.download_pdf_error") || "Error downloading PDF");
+                return;
+            }
+            const buffer = new Uint8Array(response);
+            const blob = new Blob([buffer], { type: "application/pdf" });
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `incident-report-${moment().format("YYYYMMDDHHmmss")}.pdf`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+            toast.success(t("common.download_success") || "Report downloaded successfully");
+        } catch (error) {
+            console.error(error);
+            toast.error(t("common.download_pdf_error") || "Error downloading PDF");
+        } finally {
+            setIsDownloadingPdf(false);
+        }
+    };
+
     const [openResponseModal, setOpenResponseModal] = useState(false);
     const [openViewResponseModal, setOpenViewResponseModal] = useState(false);
     const [openReportModal, setOpenReportModal] = useState(false);
@@ -517,11 +595,17 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
                 searchText,
                 guardId,
                 reportType,
+                startDate,
+                endDate,
             ],
-            [responseOwner, contextId, currentPage, limit, searchText, guardId, reportType]
+            [responseOwner, contextId, currentPage, limit, searchText, guardId, reportType, startDate, endDate]
         ),
         async () => {
-            const response = await listIncidentReportsApi(listRequestParams);
+            const response = await listIncidentReportsApi({
+                ...listRequestParams,
+                fromDate: startDate ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD") : undefined,
+                toDate: endDate ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD") : undefined,
+            });
 
             if (response?.status === 2) {
                 handleIncidentReportListApiError(response, t);
@@ -878,30 +962,67 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
                         </div>
                     }
                     headerFilters={
-                        showGuardFilter ? (
-                            <GuardSearchSelect
-                                guards={guardData || []}
-                                value={guardId || "all"}
-                                onChange={(value: string) => {
-                                    setGuardId(value === "all" ? "" : value);
-                                    setCurrentPage(1);
-                                }}
-                                placeholder={t("scheduling.select_guard")}
-                                searchPlaceholder={t("guard_module.search_site_here")}
-                                noResultsText={t("general_module.no_guards_found")}
-                                extraOption={{ _id: "all", name: t("common.all") }}
-                                clearSentinelId="all"
-                                triggerClassName="input-class text-muted w-[160px] h-10 text-sm"
-                            />
-                        ) : undefined
+                        <>
+                            {showGuardFilter && (
+                                <GuardSearchSelect
+                                    guards={guardData || []}
+                                    value={guardId || "all"}
+                                    onChange={(value: string) => {
+                                        setGuardId(value === "all" ? "" : value);
+                                        setCurrentPage(1);
+                                    }}
+                                    placeholder={t("scheduling.select_guard")}
+                                    searchPlaceholder={t("guard_module.search_site_here")}
+                                    noResultsText={t("general_module.no_guards_found")}
+                                    extraOption={{ _id: "all", name: t("common.all") }}
+                                    clearSentinelId="all"
+                                    triggerClassName="input-class text-muted w-[160px] h-10 text-sm"
+                                />
+                            )}
+                            <div>
+                                <DatePickerRange
+                                    noMaxDate={true}
+                                    startDate={startDate}
+                                    endDate={endDate}
+                                    setStartDate={handleSetStartDate}
+                                    setEndDate={handleSetEndDate}
+                                    timezone={companyTimezone}
+                                />
+                            </div>
+                        </>
                     }
                     headerActions={
-                        isSiteUser && isSiteReportList ? (
-                            <Button type="button" onClick={handleOpenReportModal}>
-                                <Plus className="mr-2 h-4 w-4" />
-                                {t("incident_report.add_report")}
-                            </Button>
-                        ) : undefined
+                        <div className="flex items-center gap-2 flex-wrap">
+                            {total > 0 && (
+                                <>
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={handleExportExcel}
+                                        disabled={isDownloadingExcel}
+                                    >
+                                        <Download className="mr-2 h-4 w-4" />
+                                        {isDownloadingExcel ? t("common.downloading") || "Downloading..." : t("common.export_excel") || "Export Excel"}
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={handleExportPdf}
+                                        disabled={isDownloadingPdf}
+                                    >
+                                        <Download className="mr-2 h-4 w-4" />
+                                        {isDownloadingPdf ? t("common.downloading") || "Downloading..." : t("common.export_pdf") || "Export PDF"}
+                                    </Button>
+                                </>
+                            )}
+                            {isSiteUser && isSiteReportList && (
+                                <Button type="button" onClick={handleOpenReportModal}>
+                                    <Plus className="mr-2 h-4 w-4" />
+                                    {t("incident_report.add_report")}
+                                </Button>
+                            )}
+                        </div>
                     }
                 />
             )}

@@ -303,6 +303,7 @@ const ADMIN_API_URL = {
 
    // Incident Report Module
    listIncidentReports: path(BASE_URL, "/incident-report/list-incident-reports"),
+   exportIncidentReports: path(BASE_URL, "/incident-report/export-incident-reports"),
    createIncidentReport: path(BASE_URL, "/incident-report/create-incident-report"),
    addIncidentReport: path(BASE_URL, "/incident-report/add-incident-report"),
    updateIncidentReport: path(BASE_URL, "/incident-report/update-incident-report"),
