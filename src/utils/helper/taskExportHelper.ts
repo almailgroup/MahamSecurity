@@ -48,7 +48,7 @@ export const getTaskExportApprovalStatusLabel = (
 ): string => {
   if (isApproved === TaskApprovedStatus.PENDING) return t("task.export.pending");
   if (isApproved === TaskApprovedStatus.APPROVED) return t("task.export.approved");
-  if (isApproved === TaskApprovedStatus.REJECTED) return t("task.export.rejected");
+  if (isApproved === TaskApprovedStatus.RESCHEDULED) return t("task.export.rejected");
   return "-";
 };
 

@@ -2629,7 +2629,7 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
       String(req.t(key, options as any));
 
     const formattedDateRange =
-      startDate && endDate, 
+      startDate && endDate
         ? t("task.export.date_range_from_till", {
             from: localizeExportDigits(
               moment(startDate as string).locale(lng).format("YYYY-MM-DD"),
