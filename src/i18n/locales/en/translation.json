@@ -1873,7 +1873,7 @@
     "admin_assign_hint": "Select a support role and one or more users to handle this ticket.",
     "admin_multi_user_assignment_hint": "Optional. If no user is selected, every active Sub Admin in this role can access the ticket.",
     "assigned_to_admin": "Admin",
-    "admin_assigned_view_only": "This ticket is assigned to other users. You can view the chat history and reassign the ticket."
+    "admin_assigned_view_only": "This ticket is assigned to other users. You can view the chat history."
   },
   "file": {
     "max_files": "You can only upload a maximum of 5 files!",
