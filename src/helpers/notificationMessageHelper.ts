@@ -233,10 +233,10 @@ export function resolveNotificationDescription(
             );
         }
 
-        case NotificationType.TASK_REJECTED: {
+        case NotificationType.TASK_RESCHEDULED: {
             return translateNotification(
-                "notification.taskRejected",
-                { title: taskTitle, sender: senderName },
+                "notification.taskRescheduledDetailed",
+                { taskTitle: taskTitle, sender: senderName },
                 lng
             );
         }

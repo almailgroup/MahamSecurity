@@ -87,6 +87,10 @@ export function useMenuList(pathname: string): Group[] {
     [UserType.ADMIN].includes(adminData.userType) ||
     ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_news_create_list"));
   // const adminSettingList = [UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_setting_view"));
+  const adminSettingList =
+    [UserType.ADMIN].includes(adminData.userType) ||
+    ([UserType.SUB_ADMIN].includes(adminData.userType) &&
+      permissions.includes("common_setting_view"));
 
   const cmpGuardTypeList =
     [UserType.COMPANY].includes(adminData.userType) ||
@@ -803,6 +807,23 @@ export function useMenuList(pathname: string): Group[] {
               label: t("sos.sos"),
               active: pathname.includes("/sos"),
               icon: <SupportTicketIcon className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
+
+    ...(adminSettingList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/admin-setting`,
+              label: t("general_module.common_setting"),
+              active: pathname.includes("/admin-setting"),
+              icon: <SettingsIcon className="size-5" />,
               submenus: [],
             },
           ],

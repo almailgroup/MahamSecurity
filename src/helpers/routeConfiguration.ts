@@ -351,6 +351,11 @@ export const routeArray = [
       userType: [UserType.COMPANY, UserType.SUPERVISOR],
    },
    {
+      routeName: "/admin-setting",
+      permissionName: [{ admin: ["common_setting_view"] }],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN],
+   },
+   {
       routeName: "/settings/selfie-reminder-setting",
       permissionName: [{ company: ["common_setting_view"] }],
       userType: [UserType.COMPANY, UserType.SUPERVISOR],

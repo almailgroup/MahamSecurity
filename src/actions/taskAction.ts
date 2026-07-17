@@ -2,6 +2,7 @@
 
 import { ADMIN_API_URL } from "@/security/axios";
 import { createAxiosPrivate } from "@/security/useAxios";
+import { ExportFormat } from "@/actions/clientCommon";
 
 export interface DataResponse {
     data?: any;
@@ -23,6 +24,7 @@ interface taskListPayload {
     startDate?: string;
     endDate?: string;
     pendingApproval?: string;
+    siteId?: string;
 }
 
 export async function getTaskList(params: taskListPayload) {
@@ -199,6 +201,7 @@ interface taskListPayload {
     isApproved?: string;
     startDate?: string;
     endDate?: string;
+    siteId?: string;
 }
 
 export async function getTaskDetailList(params: taskListPayload) {
@@ -297,6 +300,38 @@ export async function updateTaskActiveStatusApi(payload: updateTaskActiveStatusP
                 errorCode: error.response?.status,
             })
         );
+    }
+}
+
+export async function exportTaskSummaryApi(params: taskListPayload, exportType: ExportFormat) {
+    try {
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.exportTaskSummary, {
+            params: { ...params, exportType },
+            responseType: "arraybuffer",
+        });
+        return response.data;
+    } catch (error: any) {
+        return {
+            error: error?.response?.data,
+            status: 2,
+            errorCode: error?.response?.status,
+        };
+    }
+}
+
+export async function exportScheduledTaskDetailApi(params: taskListPayload, exportType: ExportFormat) {
+    try {
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.exportScheduledTaskDetail, {
+            params: { ...params, exportType },
+            responseType: "arraybuffer",
+        });
+        return response.data;
+    } catch (error: any) {
+        return {
+            error: error?.response?.data,
+            status: 2,
+            errorCode: error?.response?.status,
+        };
     }
 }
 

@@ -239,7 +239,7 @@
     "name_max": "ملازم کی قسم زیادہ سے زیادہ 100 حروف کی ہونی چاہیے۔",
     "name_alpha_only": "ملازم کی قسم میں صرف حروف شامل ہوسکتے ہیں۔",
     "are_you_sure": "کیا آپ کو یقین ہے؟",
-    "delete_confirmation": "کیا آپ \"{{title}}\" ملازم کی قسم کو حذف کرنا چاہتے ہیں؟",
+    "delete_confirmation": "کیا آپ '{{title}}' ملازم کی قسم کو حذف کرنا چاہتے ہیں؟",
     "delete_failed": "ملازم کی قسم کو حذف کرنے میں ناکام",
     "delete_success": "{{title}} ملازم کی قسم کامیابی کے ساتھ حذف ہو گئی۔",
     "statusConfirmTitle": "کیا آپ کو یقین ہے؟",
@@ -909,6 +909,7 @@
     "leave_list": "فہرست چھوڑیں۔",
     "add_leave": "رخصت شامل کریں۔",
     "edit_leave": "رخصت میں ترمیم کریں۔",
+    "leave_request_data_unchanged": "اس چھٹی درخواست میں کوئی تبدیلی نہیں کی گئی۔",
     "edit_history": {
       "title": "ترمیم کی تاریخ",
       "empty": "ابھی تک کوئی ترمیم کی تاریخ نہیں۔",
@@ -1532,6 +1533,12 @@
     "UPCOMING": "آنے والا"
   },
   "task": {
+    "back": "واپس",
+    "reschedule": "دوبارہ شیڈول کریں",
+    "reschedule_reason": "دوبارہ شیڈول کرنے کی وجہ",
+    "reschedule_reason_required": "دوبارہ شیڈول کرنے کی وجہ درکار ہے۔",
+    "reschedule_reason_too_short": "دوبارہ شیڈول کی وجہ کم از کم 10 حروف پر مشتمل ہونی چاہیے۔",
+    "reschedule_reason_too_long": "دوبارہ شیڈول کی وجہ 250 حروف سے زیادہ نہیں ہو سکتی۔",
     "task_documents": "کام کی دستاویزات",
     "created_by": "کی طرف سے بنایا گیا",
     "employee_document": "ملازم کی دستاویز",
@@ -1665,10 +1672,14 @@
     "approve_confirm_title": "ٹاسک منظور کریں؟",
     "approve_confirm_text": "کیا آپ واقعی اس ٹاسک کو منظور کرنا چاہتے ہیں؟",
     "reject_confirm_title": "ٹاسک مسترد کریں؟",
-    "reject_confirm_text": "کیا آپ واقعی اس ٹاسک کو مسترد کرنا چاہتے ہیں؟",
     "please_change_status_to_save": "محفوظ کرنے کے لیے براہ کرم حالت کو جاری یا مکمل میں تبدیل کریں۔",
     "in_progress_note_exists": "جاری تفصیلات پہلے ہی شامل کر دی گئی ہیں۔ مزید اپ ڈیٹس شامل کرنے کے لیے براہ کرم حالت کو مکمل میں تبدیل کریں۔",
-    "upload_document": "??????? ?? ??? ????"
+    "upload_document": "دستاویز اپلوڈ کریں",
+    "approval_rescheduled": "دوبارہ شیڈول کیا گیا",
+    "reschedule_confirm_title": "ٹاسک دوبارہ شیڈول کریں؟",
+    "reschedule_confirm_text": "کیا آپ واقعی اس ٹاسک کو دوبارہ شیڈول کرنا چاہتے ہیں؟",
+    "scheduled_task_rescheduled": "ٹاسک کامیابی سے دوبارہ شیڈول ہو گیا",
+    "rescheduled": "دوبارہ شیڈول کیا گیا"
   },
   "holiday": {
     "holidays_calendar": "تعطیلات کا کیلنڈر",
@@ -1880,7 +1891,7 @@
     "history_action_assigned": "تفویض کیا گیا",
     "history_action_reassigned": "دوبارہ تفویض کیا گیا",
     "history_action_escalated": "ایسکلیٹ ہو گیا",
-    "history_action_resolved": "حل ہو گیا",
+    "history_action_closed": "بند ہو گیا",
     "history_sentence_ticket_created": "ٹکٹ بنایا گیا ہے۔",
     "history_sentence_approved": "ٹکٹ منظور کر لیا گیا ہے۔",
     "history_sentence_approved_with_assignee": "ٹکٹ منظور کر لیا گیا ہے اور {{assignee}} کو تفویض کر دیا گیا ہے۔",
@@ -1889,7 +1900,7 @@
     "history_sentence_reassigned": "ٹکٹ دوبارہ تفویض کر دیا گیا ہے۔",
     "history_sentence_reassigned_with_assignee": "ٹکٹ {{assignee}} کو دوبارہ تفویض کر دیا گیا ہے۔",
     "history_sentence_escalated": "ٹکٹ ایسکلیٹ کر دیا گیا ہے۔",
-    "history_sentence_resolved": "ٹکٹ حل کر دیا گیا ہے۔",
+    "history_sentence_closed": "ٹکٹ بند کر دیا گیا ہے۔",
     "history_assignee_suffix_site": "(سائٹ)",
     "history_assignee_suffix_role": "(کردار)",
     "history_placeholder": "سسٹم",
@@ -1902,7 +1913,16 @@
     "role_no_support_permission_warning": "اس کردار کے پاس سپورٹ ٹکٹ کی اجازتیں نہیں ہیں۔",
     "create_error": "ٹکٹ بناتے وقت خرابی پیش آئی۔",
     "create_failed": "ٹکٹ بنانے میں ناکامی۔ براہ کرم دوبارہ کوشش کریں۔",
-    "processing": "پروسیسنگ..."
+    "processing": "پروسیسنگ...",
+    "assign_success": "ٹکٹ کامیابی سے تفویض کر دیا گیا",
+    "assign_failed": "ٹکٹ تفویض کرنے میں ناکامی",
+    "assign_users_required": "براہ کرم ٹکٹ تفویض کرنے کے لیے کم از کم ایک صارف منتخب کریں۔",
+    "assign_to_role_label": "کردار کو تفویض کریں",
+    "assign_to_users_label": "صارفین کو تفویض کریں",
+    "admin_assign_hint": "اس ٹکٹ کو سنبھالنے کے لیے ایک سپورٹ کردار اور ایک یا زیادہ صارفین منتخب کریں۔",
+    "admin_multi_user_assignment_hint": "اختیاری۔ اگر کوئی صارف منتخب نہ کیا جائے تو اس کردار کے تمام فعال سب ایڈمن ٹکٹ دیکھ سکتے ہیں۔",
+    "assigned_to_admin": "ایڈمن",
+    "admin_assigned_view_only": "یہ ٹکٹ دیگر صارفین کو تفویض ہے۔ آپ چیٹ کی تاریخ دیکھ سکتے ہیں اور ٹکٹ دوبارہ تفویض کر سکتے ہیں۔"
   },
   "file": {
     "max_files": "آپ زیادہ سے زیادہ صرف 5 فائلیں اپ لوڈ کر سکتے ہیں!",
@@ -2065,6 +2085,7 @@
     "free_guards_section": "دستیاب ملازم"
   },
   "common": {
+    "something_went_wrong": "کچھ غلط ہو گیا! براہ کرم دوبارہ کوشش کریں۔",
     "ok": "ٹھیک ہے",
     "warning": "تنبیہ",
     "sunday": "اتوار",
@@ -2098,7 +2119,6 @@
     "previous": "پچھلا",
     "next": "اگلا",
     "rows_per_page": "قطار فی صفحہ:",
-    "error": "خرابی",
     "select_date_range": "تاریخ کی حد منتخب کریں۔",
     "cancell": "منسوخ کریں",
     "cancelled": "منسوخ",
@@ -2125,9 +2145,14 @@
     "email": "ای میل",
     "mobile": "موبائل",
     "download": "ڈاؤن لوڈ کریں۔",
+    "downloading": "ڈاؤن لوڈ ہو رہا ہے...",
+    "export_csv": "برآمد CSV",
+    "export_pdf": "پی ڈی ایف برآمد کریں",
     "confirmation": "کیا آپ کو یقین ہے؟",
     "download_success": "ایکسل فائل کامیابی سے ڈاؤن لوڈ ہو گئی۔",
     "download_error": "Excel فائل ڈاؤن لوڈ کرنے میں ناکام",
+    "download_excel_error": "Excel فائل ڈاؤن لوڈ کرنے میں ناکام",
+    "download_pdf_error": "PDF فائل ڈاؤن لوڈ کرنے میں ناکام",
     "loading": "لوڈ ہو رہا ہے...",
     "loading_cities": "شہر لوڈ ہو رہے ہیں...",
     "save": "محفوظ کریں۔",
@@ -2145,8 +2170,9 @@
     "date": "تاریخ",
     "see_more": "مزید دیکھیں",
     "see_less": "کم دیکھیں",
-    "select_file": "???? ????? ????",
-    "file_selected": "???? ????? ?? ???"
+    "select_file": "فائل منتخب کریں",
+    "file_selected": "فائل منتخب کی گئی",
+    "export_excel": "ایکسل برآمد کریں"
   },
   "validation": {
     "password_min": "پاس ورڈ کم از کم 8 حروف کا ہونا چاہیے",
@@ -2239,7 +2265,7 @@
     "profile_update_auto_transferred_details": "پروفائل اپ ڈیٹ خودکار منتقل شدہ تفصیلات",
     "profile_update_escalated_details": "پروفائل اپ ڈیٹ ایسکلیٹڈ تفصیلات",
     "sos": "{{sender}} سے SOS الرٹ: \"{{message}}\" — براہ کرم فوری طور پر {{location}} پر جواب دیں۔",
-    "taskScheduled": "{{sender}} نے \"{{title}}\" کو {{guard}} — {{description}} کو {{date}} پر کام تفویض کیا ہے۔",
+    "taskScheduled": "{{sender}} نے '{{title}}' کو {{guard}} — {{description}} کو {{date}} پر کام تفویض کیا ہے۔",
     "taskUpdated": "ٹاسک '{{title}}' کو {{guard}} کے ذریعہ {{status}} میں اپ ڈیٹ کیا گیا۔",
     "taskApproved": "آپ کا ٹاسک '{{title}}' {{sender}} کے ذریعہ منظور کر لیا گیا ہے۔",
     "taskRejected": "آپ کا ٹاسک '{{title}}' {{sender}} کے ذریعہ مسترد کر دیا گیا ہے۔",
@@ -2295,10 +2321,10 @@
     "support_ticket_reply_details": "سپورٹ ٹکٹ جواب کی تفصیلات",
     "selfie_reminder_details": "سیلفی یاد دہانی کی تفصیلات",
     "sos_response_details": "SOS جواب کی تفصیلات",
-    "incidentReport": "{{sender}} نے واقعے کی رپورٹ \"{{title}}\" کے لیے اپ ڈیٹ بھیجی۔",
-    "incidentReportCreated": "{{sender}} نے نئی واقعے کی رپورٹ \"{{title}}\" بنائی۔",
-    "incidentReportSiteResponse": "{{sender}} نے واقعے کی رپورٹ \"{{title}}\" میں سائٹ کا جواب شامل کیا۔",
-    "incidentReportCompanyResponse": "{{sender}} نے واقعے کی رپورٹ \"{{title}}\" میں کمپنی کا جواب شامل کیا۔",
+    "incidentReport": "{{sender}} نے واقعے کی رپورٹ '{{title}}' کے لیے اپ ڈیٹ بھیجی۔",
+    "incidentReportCreated": "{{sender}} نے نئی واقعے کی رپورٹ '{{title}}' بنائی۔",
+    "incidentReportSiteResponse": "{{sender}} نے واقعے کی رپورٹ '{{title}}' میں سائٹ کا جواب شامل کیا۔",
+    "incidentReportCompanyResponse": "{{sender}} نے واقعے کی رپورٹ '{{title}}' میں کمپنی کا جواب شامل کیا۔",
     "accountDeleteRequest": "گارڈ {{guard}} نے اکاؤنٹ حذف کرنے کی درخواست کی ہے۔",
     "accountDeleteApproved": "{{sender}} نے آپ کے اکاؤنٹ کو حذف کرنے کی درخواست منظور کر لی ہے۔",
     "accountDeleteRejected": "{{sender}} نے آپ کے اکاؤنٹ کو حذف کرنے کی درخواست مسترد کر دی ہے{{reasonSuffix}}۔",
@@ -2326,7 +2352,9 @@
     "attendance_approval_rejected_details": "حاضری منظوری مسترد",
     "manual_entry_request_details": "دستی اندراج درخواست",
     "manual_entry_approved_details": "دستی اندراج منظور",
-    "manual_entry_rejected_details": "دستی اندراج مسترد"
+    "manual_entry_rejected_details": "دستی اندراج مسترد",
+    "taskRescheduledDetailed": "ٹاسک '{{taskTitle}}' کو {{sender}} نے دوبارہ شیڈول کیا ہے۔",
+    "task_rescheduled_details": "دوبارہ شیڈول شدہ ٹاسک کی تفصیلات"
   },
   "complain": {
     "complain_list": "شکایت کی فہرست",
@@ -2548,7 +2576,8 @@
     "pending": "زیر التواء",
     "in_progress": "جاری ہے۔",
     "complete": "مکمل",
-    "canceled": "منسوخ"
+    "canceled": "منسوخ",
+    "rescheduled": "دوبارہ شیڈول"
   },
   "bank_details": {
     "bank_details": "بینک کی تفصیلات",
@@ -2579,6 +2608,20 @@
     "terms_condition_updated_successfully": "شرائط و ضوابط کامیابی کے ساتھ اپ ڈیٹ ہو گئے۔",
     "end_user_license_updated_successfully": "اختتامی صارف کا لائسنس کامیابی کے ساتھ اپ ڈیٹ ہو گیا۔",
     "description_required": "تفصیل درکار ہے۔"
+  },
+  "admin_support_setting": {
+    "tab_title": "سپورٹ ٹکٹ کی ترتیبات",
+    "reminder_interval": "سپورٹ ٹکٹ یاد دہانی (منٹ)",
+    "enter_reminder_interval": "یاد دہانی کا وقفہ درج کریں",
+    "reminder_note": "سب ایڈمن کو تفویض کردہ سپورٹ ٹکٹ کے لیے یاد دہانی بھیجنے سے پہلے کا وقت۔",
+    "escalation_interval": "سپورٹ ٹکٹ اسکیلیشن (منٹ)",
+    "enter_escalation_interval": "اسکیلیشن کا وقفہ درج کریں",
+    "escalation_note": "غیر فعال سپورٹ ٹکٹ کو ایڈمن کو دوبارہ تفویض کرنے سے پہلے کا وقت۔",
+    "reminder_required": "یاد دہانی کا وقفہ درکار ہے",
+    "escalation_required": "اسکیلیشن کا وقفہ درکار ہے",
+    "interval_min": "وقفہ کم از کم 5 منٹ ہونا چاہیے",
+    "interval_max": "وقفہ 10080 منٹ (7 دن) سے زیادہ نہیں ہونا چاہیے",
+    "reminder_less_than_escalation": "یاد دہانی کا وقفہ اسکیلیشن کے وقفے سے کم ہونا چاہیے"
   },
   "common_setting": {
     "common_setting": "عام ترتیب",

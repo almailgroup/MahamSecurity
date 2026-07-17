@@ -152,3 +152,21 @@ export async function getVisitorDetails(id: string) {
     );
   }
 }
+
+export async function exportVisitorApi(params: any, exportType: number) {
+  try {
+    const response = await createAxiosPrivate().get(ADMIN_API_URL.exportVisitors, {
+      params: { ...params, exportType },
+      responseType: "arraybuffer",
+    });
+    return response.data;
+  } catch (error: any) {
+    return JSON.parse(
+      JSON.stringify({
+        error: error.response?.data,
+        status: 2,
+        errorCode: error.response?.status,
+      })
+    );
+  }
+}

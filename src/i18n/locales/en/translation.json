@@ -239,7 +239,7 @@
     "name_max": "Employee Type must be at most 100 characters long",
     "name_alpha_only": "Employee Type may only contain letters and numbers.",
     "are_you_sure": "Are You Sure ?",
-    "delete_confirmation": "Do you want to delete \"{{title}}\" Employee Type?",
+    "delete_confirmation": "Do you want to delete '{{title}}' Employee Type?",
     "delete_failed": "Failed to delete employee type",
     "delete_success": "{{title}} Employee Type deleted successfully",
     "statusConfirmTitle": "Are you sure?",
@@ -909,6 +909,7 @@
     "leave_list": "Leave List",
     "add_leave": "Add Leave",
     "edit_leave": "Edit Leave",
+    "leave_request_data_unchanged": "No changes were made to this leave request.",
     "edit_history": {
       "title": "Edit History",
       "empty": "No edit history yet.",
@@ -1532,6 +1533,12 @@
     "UPCOMING": "UPCOMING"
   },
   "task": {
+    "back": "Back",
+    "reschedule": "Reschedule",
+    "reschedule_reason": "Rescheduled Reason",
+    "reschedule_reason_required": "Rescheduled reason is required.",
+    "reschedule_reason_too_short": "Rescheduled reason must be at least 10 characters long.",
+    "reschedule_reason_too_long": "Rescheduled reason cannot exceed 250 characters.",
     "task_documents": "Task Documents",
     "created_by": "Created By",
     "employee_document": "Employee Document",
@@ -1541,6 +1548,8 @@
     "task": "Task",
     "site_task": "Site",
     "employee_task": "Employee",
+    "scheduled_task_approved": "Scheduled task approved successfully.",
+    "scheduled_task_rejected": "Scheduled task rejected successfully.",
     "task_list": "Task List",
     "add_task": "Add Task",
     "edit_task": "Edit Task",
@@ -1642,8 +1651,6 @@
     "note_or_document_required": "Please add a note or upload at least one document to mark the task as completed.",
     "note_and_document_required": "Please add a note and upload at least one document to mark the task as completed.",
     "Task_Status_Updated": "Task status updated successfully.",
-    "scheduled_task_approved": "Scheduled task approved successfully.",
-    "scheduled_task_rejected": "Scheduled task rejected successfully.",
     "status_change_confirm": "Are you sure you want to change the status to {{status}}?",
     "select_task_for": "Select Task",
     "approval_status": "Approval Status",
@@ -1665,10 +1672,14 @@
     "approve_confirm_title": "Approve Task?",
     "approve_confirm_text": "Are you sure you want to approve this task?",
     "reject_confirm_title": "Reject Task?",
-    "reject_confirm_text": "Are you sure you want to reject this task?",
     "please_change_status_to_save": "Please change status to In Progress or Completed to save.",
     "in_progress_note_exists": "In Progress details are already added. Please change status to Completed to add further updates.",
-    "upload_document": "Upload Document"
+    "upload_document": "Upload Document",
+    "approval_rescheduled": "Rescheduled",
+    "reschedule_confirm_title": "Reschedule Task?",
+    "reschedule_confirm_text": "Are you sure you want to reschedule this task?",
+    "scheduled_task_rescheduled": "Task rescheduled successfully",
+    "rescheduled": "Rescheduled"
   },
   "holiday": {
     "holidays_calendar": "Holidays Calendar",
@@ -1882,7 +1893,7 @@
     "history_action_assigned": "Assigned",
     "history_action_reassigned": "Reassigned",
     "history_action_escalated": "Escalated",
-    "history_action_resolved": "Resolved",
+    "history_action_closed": "Closed",
     "history_sentence_ticket_created": "Ticket has been created.",
     "history_sentence_approved": "Ticket has been approved.",
     "history_sentence_approved_with_assignee": "Ticket has been approved and assigned to {{assignee}}.",
@@ -1891,7 +1902,7 @@
     "history_sentence_reassigned": "Ticket has been reassigned.",
     "history_sentence_reassigned_with_assignee": "Ticket has been reassigned to {{assignee}}.",
     "history_sentence_escalated": "Ticket has been escalated.",
-    "history_sentence_resolved": "Ticket has been resolved.",
+    "history_sentence_closed": "Ticket has been closed.",
     "history_assignee_suffix_site": "(Site)",
     "history_assignee_suffix_role": "(Role)",
     "history_placeholder": "System",
@@ -1902,7 +1913,16 @@
     "role_no_support_permission_warning": "This role does not have support ticket permissions.",
     "create_error": "An error occurred while creating the ticket.",
     "create_failed": "Failed to create ticket. Please try again.",
-    "processing": "Processing..."
+    "processing": "Processing...",
+    "assign_success": "Ticket assigned successfully",
+    "assign_failed": "Failed to assign ticket",
+    "assign_users_required": "Please select at least one user to assign the ticket.",
+    "assign_to_role_label": "Assign To Role",
+    "assign_to_users_label": "Assign To Users",
+    "admin_assign_hint": "Select a support role and one or more users to handle this ticket.",
+    "admin_multi_user_assignment_hint": "Optional. If no user is selected, every active Sub Admin in this role can access the ticket.",
+    "assigned_to_admin": "Admin",
+    "admin_assigned_view_only": "This ticket is assigned to other users. You can view the chat history and reassign the ticket."
   },
   "file": {
     "max_files": "You can only upload a maximum of 5 files!",
@@ -2065,6 +2085,7 @@
     "free_guards_section": "Free Guards"
   },
   "common": {
+    "something_went_wrong": "Something went wrong! Please try again.",
     "ok": "OK",
     "warning": "Warning",
     "sunday": "Sunday",
@@ -2125,9 +2146,14 @@
     "email": "Email",
     "mobile": "Mobile",
     "download": "Download",
+    "downloading": "Downloading...",
+    "export_csv": "Export CSV",
+    "export_pdf": "Export PDF",
     "confirmation": "Are you sure?",
     "download_success": "Excel file downloaded successfully",
     "download_error": "Failed to download Excel file",
+    "download_excel_error": "Failed to download Excel file",
+    "download_pdf_error": "Failed to download PDF file",
     "loading": "Loading ...",
     "loading_cities": "Loading cities...",
     "save": "Save",
@@ -2146,7 +2172,8 @@
     "see_more": "See more",
     "see_less": "See less",
     "select_file": "Select file",
-    "file_selected": "file selected"
+    "file_selected": "file selected",
+    "export_excel": "Export Excel"
   },
   "validation": {
     "password_min": "Password must be at least 8 characters",
@@ -2239,7 +2266,7 @@
     "profile_update_auto_transferred_details": "Profile Update Auto Transferred Details",
     "profile_update_escalated_details": "Profile Update Escalated Details",
     "sos": "SOS Alert from {{sender}}: \"{{message}}\" — Please respond immediately at {{location}}.",
-    "taskScheduled": "{{sender}} has assigned the task \"{{title}}\" to {{guard}} — {{description}} on {{date}}.",
+    "taskScheduled": "{{sender}} has assigned the task '{{title}}' to {{guard}} — {{description}} on {{date}}.",
     "taskUpdated": "Task '{{title}}' updated to {{status}} by {{guard}}.",
     "taskApproved": "Your task '{{title}}' has been approved by {{sender}}.",
     "taskRejected": "Your task '{{title}}' has been rejected by {{sender}}.",
@@ -2295,10 +2322,10 @@
     "support_ticket_reply_details": "Support Ticket Reply Details",
     "selfie_reminder_details": "Selfie Reminder Details",
     "sos_response_details": "SOS Response Details",
-    "incidentReport": "{{sender}} sent an update for incident report \"{{title}}\".",
-    "incidentReportCreated": "{{sender}} created a new incident report \"{{title}}\".",
-    "incidentReportSiteResponse": "{{sender}} added a site response to incident report \"{{title}}\".",
-    "incidentReportCompanyResponse": "{{sender}} added a company response to incident report \"{{title}}\".",
+    "incidentReport": "{{sender}} sent an update for incident report '{{title}}'.",
+    "incidentReportCreated": "{{sender}} created a new incident report '{{title}}'.",
+    "incidentReportSiteResponse": "{{sender}} added a site response to incident report '{{title}}'.",
+    "incidentReportCompanyResponse": "{{sender}} added a company response to incident report '{{title}}'.",
     "accountDeleteRequest": "Guard {{guard}} has requested account deletion.",
     "accountDeleteApproved": "{{sender}} has approved your account deletion request.",
     "accountDeleteRejected": "{{sender}} has rejected your account deletion request{{reasonSuffix}}.",
@@ -2326,7 +2353,9 @@
     "attendance_approval_rejected_details": "Attendance Approval Rejected",
     "manual_entry_request_details": "Manual Entry Request",
     "manual_entry_approved_details": "Manual Entry Approved",
-    "manual_entry_rejected_details": "Manual Entry Rejected"
+    "manual_entry_rejected_details": "Manual Entry Rejected",
+    "taskRescheduledDetailed": "The task '{{taskTitle}}' has been rescheduled by {{sender}}.",
+    "task_rescheduled_details": "Task Rescheduled Details"
   },
   "complain": {
     "complain_list": "Complain List",
@@ -2548,7 +2577,8 @@
     "pending": "Pending",
     "in_progress": "In Progress",
     "complete": "Completed",
-    "canceled": "Canceled"
+    "canceled": "Canceled",
+    "rescheduled": "Rescheduled"
   },
   "bank_details": {
     "bank_details": "Bank Details",
@@ -2579,6 +2609,20 @@
     "terms_condition_updated_successfully": "Terms & Condition updated successfully.",
     "end_user_license_updated_successfully": "End User License updated successfully.",
     "description_required": "Description is required."
+  },
+  "admin_support_setting": {
+    "tab_title": "Support Ticket Settings",
+    "reminder_interval": "Support Ticket Reminder (Minutes)",
+    "enter_reminder_interval": "Enter reminder interval",
+    "reminder_note": "Time before a reminder is sent for a support ticket assigned to a Sub Admin.",
+    "escalation_interval": "Support Ticket Escalation (Minutes)",
+    "enter_escalation_interval": "Enter escalation interval",
+    "escalation_note": "Time before an inactive support ticket is reassigned to Admin.",
+    "reminder_required": "Reminder interval is required",
+    "escalation_required": "Escalation interval is required",
+    "interval_min": "Interval must be at least 5 minutes",
+    "interval_max": "Interval must not exceed 10080 minutes (7 days)",
+    "reminder_less_than_escalation": "Reminder interval must be less than escalation interval"
   },
   "common_setting": {
     "common_setting": "Common Setting",

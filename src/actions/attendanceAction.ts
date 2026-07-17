@@ -2,6 +2,7 @@
 
 import { ADMIN_API_URL } from "@/security/axios";
 import { createAxiosPrivate } from "@/security/useAxios";
+import { ExportFormat } from "@/actions/clientCommon";
 
 export interface DataResponse {
     data?: any;
@@ -116,5 +117,24 @@ export async function deleteAttendance(id: string) {
                 errorCode: error.response?.status,
             })
         );
+    }
+}
+
+export async function exportAttendanceListApi(
+    params: AttendanceListPayload,
+    exportType: ExportFormat
+) {
+    try {
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.exportAttendanceList, {
+            params: { ...params, exportType },
+            responseType: "arraybuffer",
+        });
+        return response.data;
+    } catch (error: any) {
+        return {
+            error: error?.response?.data,
+            status: 2,
+            errorCode: error?.response?.status,
+        };
     }
 }

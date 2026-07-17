@@ -239,7 +239,7 @@
     "name_max": "कर्मचारी प्रकार अधिकतम 100 अक्षर लंबा होना चाहिए",
     "name_alpha_only": "कर्मचारी प्रकार में केवल अक्षर हो सकते हैं।",
     "are_you_sure": "क्या आपको यकीन है ?",
-    "delete_confirmation": "क्या आप \"{{title}}\" कर्मचारी प्रकार को हटाना चाहते हैं?",
+    "delete_confirmation": "क्या आप '{{title}}' कर्मचारी प्रकार को हटाना चाहते हैं?",
     "delete_failed": "कर्मचारी प्रकार हटाने में विफल",
     "delete_success": "{{title}} कर्मचारी प्रकार सफलतापूर्वक हटा दिया गया",
     "statusConfirmTitle": "क्या आपको यकीन है?",
@@ -909,6 +909,7 @@
     "leave_list": "सूची छोड़ें",
     "add_leave": "अवकाश जोड़ें",
     "edit_leave": "छोड़ें संपादित करें",
+    "leave_request_data_unchanged": "इस अवकाश अनुरोध में कोई बदलाव नहीं किया गया।",
     "edit_history": {
       "title": "संपादन इतिहास",
       "empty": "अभी तक कोई संपादन इतिहास नहीं।",
@@ -1532,6 +1533,12 @@
     "UPCOMING": "आगामी"
   },
   "task": {
+    "back": "वापस",
+    "reschedule": "पुनर्निर्धारित करें",
+    "reschedule_reason": "पुनर्निर्धारण का कारण",
+    "reschedule_reason_required": "पुनर्निर्धारित कारण आवश्यक है।",
+    "reschedule_reason_too_short": "पुनर्निर्धारित कारण कम से कम 10 वर्णों का होना चाहिए।",
+    "reschedule_reason_too_long": "पुनर्निर्धारित कारण 250 वर्णों से अधिक नहीं हो सकता।",
     "task_documents": "कार्य दस्तावेज़",
     "created_by": "के द्वारा बनाया गया",
     "employee_document": "कर्मचारी दस्तावेज़",
@@ -1665,10 +1672,14 @@
     "approve_confirm_title": "कार्य स्वीकृत करें?",
     "approve_confirm_text": "क्या आप सुनिश्चित हैं कि आप इस कार्य को स्वीकृत करना चाहते हैं?",
     "reject_confirm_title": "कार्य अस्वीकृत करें?",
-    "reject_confirm_text": "क्या आप सुनिश्चित हैं कि आप इस कार्य को अस्वीकृत करना चाहते हैं?",
     "please_change_status_to_save": "सहेजने के लिए कृपया स्थिति को प्रगति पर है या पूर्ण में बदलें।",
     "in_progress_note_exists": "प्रगति में विवरण पहले से ही जोड़े गए हैं। कृपया आगे के अपडेट जोड़ने के लिए स्थिति को पूर्ण में बदलें।",
-    "upload_document": "????????? ????? ????"
+    "upload_document": "दस्तावेज़ अपलोड करें",
+    "approval_rescheduled": "पुनर्निर्धारित",
+    "reschedule_confirm_title": "कार्य पुनर्निर्धारित करें?",
+    "reschedule_confirm_text": "क्या आप निश्चित हैं कि आप इस कार्य को पुनर्निर्धारित करना चाहते हैं?",
+    "scheduled_task_rescheduled": "कार्य सफलतापूर्वक पुनर्निर्धारित किया गया",
+    "rescheduled": "पुनर्निर्धारित"
   },
   "holiday": {
     "holidays_calendar": "छुट्टियाँ कैलेंडर",
@@ -1880,7 +1891,7 @@
     "history_action_assigned": "असाइन किया गया",
     "history_action_reassigned": "पुनः असाइन किया गया",
     "history_action_escalated": "एस्केलेट किया गया",
-    "history_action_resolved": "समाधान किया गया",
+    "history_action_closed": "बंद किया गया",
     "history_sentence_ticket_created": "टिकट बनाया गया है।",
     "history_sentence_approved": "टिकट स्वीकृत किया गया है।",
     "history_sentence_approved_with_assignee": "टिकट स्वीकृत कर लिया गया है और {{assignee}} को सौंप दिया गया है।",
@@ -1889,7 +1900,7 @@
     "history_sentence_reassigned": "टिकट पुनः असाइन किया गया है।",
     "history_sentence_reassigned_with_assignee": "टिकट {{assignee}} को फिर से सौंप दिया गया है।",
     "history_sentence_escalated": "टिकट एस्केलेट किया गया है।",
-    "history_sentence_resolved": "टिकट का समाधान किया गया है।",
+    "history_sentence_closed": "टिकट बंद कर दिया गया है।",
     "history_assignee_suffix_site": "(साइट)",
     "history_assignee_suffix_role": "(भूमिका)",
     "history_placeholder": "सिस्टम",
@@ -1902,7 +1913,16 @@
     "role_no_support_permission_warning": "इस भूमिका के पास सहायता टिकट अनुमतियाँ नहीं हैं।",
     "create_error": "टिकट बनाते समय एक त्रुटि हुई।",
     "create_failed": "टिकट बनाने में विफल। कृपया पुनः प्रयास करें।",
-    "processing": "प्रसंस्करण..."
+    "processing": "प्रसंस्करण...",
+    "assign_success": "टिकट सफलतापूर्वक असाइन किया गया",
+    "assign_failed": "टिकट असाइन करने में विफल",
+    "assign_users_required": "कृपया टिकट असाइन करने के लिए कम से कम एक उपयोगकर्ता चुनें।",
+    "assign_to_role_label": "भूमिका को असाइन करें",
+    "assign_to_users_label": "उपयोगकर्ताओं को असाइन करें",
+    "admin_assign_hint": "इस टिकट को संभालने के लिए एक सपोर्ट भूमिका और एक या अधिक उपयोगकर्ता चुनें।",
+    "admin_multi_user_assignment_hint": "वैकल्पिक। यदि कोई उपयोगकर्ता नहीं चुना जाता है, तो इस भूमिका के सभी सक्रिय सब एडमिन टिकट देख सकते हैं।",
+    "assigned_to_admin": "एडमिन",
+    "admin_assigned_view_only": "यह टिकट अन्य उपयोगकर्ताओं को असाइन है। आप चैट इतिहास देख सकते हैं और टिकट को पुनः असाइन कर सकते हैं।"
   },
   "file": {
     "max_files": "आप अधिकतम 5 फ़ाइलें ही अपलोड कर सकते हैं!",
@@ -2065,6 +2085,7 @@
     "free_guards_section": "उपलब्ध कर्मचारी"
   },
   "common": {
+    "something_went_wrong": "कुछ गलत हो गया! कृपया पुनः प्रयास करें।",
     "ok": "ठीक है",
     "warning": "चेतावनी",
     "sunday": "रविवार",
@@ -2125,9 +2146,14 @@
     "email": "ईमेल",
     "mobile": "गतिमान",
     "download": "डाउनलोड करना",
+    "downloading": "डाउनलोड हो रहा है...",
+    "export_csv": "निर्यात CSV",
+    "export_pdf": "पीडीएफ निर्यात करें",
     "confirmation": "क्या आपको यकीन है?",
     "download_success": "एक्सेल फ़ाइल सफलतापूर्वक डाउनलोड हो गई",
     "download_error": "एक्सेल फ़ाइल डाउनलोड करने में विफल",
+    "download_excel_error": "एक्सेल फ़ाइल डाउनलोड करने में विफल",
+    "download_pdf_error": "PDF फ़ाइल डाउनलोड करने में विफल",
     "loading": "लोड हो रहा है...",
     "loading_cities": "शहर लोड हो रहे हैं...",
     "save": "बचाना",
@@ -2145,8 +2171,9 @@
     "date": "दिनांक",
     "see_more": "और देखें",
     "see_less": "कम देखें",
-    "select_file": "????? ?????",
-    "file_selected": "????? ?????"
+    "select_file": "फ़ाइल चुनें",
+    "file_selected": "फ़ाइल चुनी गई",
+    "export_excel": "एक्सेल निर्यात करें"
   },
   "validation": {
     "password_min": "पासवर्ड कम से कम 8 अक्षरों का होना चाहिए",
@@ -2239,7 +2266,7 @@
     "profile_update_escalated_details": "प्रोफ़ाइल अपडेट एस्केलेटेड विवरण",
     "profile_update_auto_transferred_details": "प्रोफ़ाइल अपडेट स्वतः स्थानांतरित विवरण",
     "sos": "{{sender}} से SOS अलर्ट: \"{{message}}\" - कृपया {{location}} पर तुरंत प्रतिक्रिया दें।",
-    "taskScheduled": "{{sender}} ने {{guard}} - {{description}} को {{date}} पर \"{{title}}\" कार्य सौंपा है।",
+    "taskScheduled": "{{sender}} ने {{guard}} - {{description}} को {{date}} पर '{{title}}' कार्य सौंपा है।",
     "taskUpdated": "कार्य '{{title}}' को {{guard}} द्वारा {{status}} में अद्यतन किया गया।",
     "taskApproved": "आपका कार्य '{{title}}' {{sender}} द्वारा स्वीकृत कर दिया गया है।",
     "taskRejected": "आपका कार्य '{{title}}' {{sender}} द्वारा अस्वीकार कर दिया गया है।",
@@ -2295,10 +2322,10 @@
     "support_ticket_reply_details": "सपोर्ट टिकट उत्तर विवरण",
     "selfie_reminder_details": "सेल्फी अनुस्मारक विवरण",
     "sos_response_details": "SOS उत्तर विवरण",
-    "incidentReport": "{{sender}} ने घटना रिपोर्ट \"{{title}}\" के लिए अपडेट भेजा।",
-    "incidentReportCreated": "{{sender}} ने नई घटना रिपोर्ट \"{{title}}\" बनाई।",
-    "incidentReportSiteResponse": "{{sender}} ने घटना रिपोर्ट \"{{title}}\" में साइट प्रतिक्रिया जोड़ी।",
-    "incidentReportCompanyResponse": "{{sender}} ने घटना रिपोर्ट \"{{title}}\" में कंपनी प्रतिक्रिया जोड़ी।",
+    "incidentReport": "{{sender}} ने घटना रिपोर्ट '{{title}}' के लिए अपडेट भेजा।",
+    "incidentReportCreated": "{{sender}} ने नई घटना रिपोर्ट '{{title}}' बनाई।",
+    "incidentReportSiteResponse": "{{sender}} ने घटना रिपोर्ट '{{title}}' में साइट प्रतिक्रिया जोड़ी।",
+    "incidentReportCompanyResponse": "{{sender}} ने घटना रिपोर्ट '{{title}}' में कंपनी प्रतिक्रिया जोड़ी।",
     "accountDeleteRequest": "गार्ड {{guard}} ने खाता हटाने का अनुरोध किया है।",
     "accountDeleteApproved": "{{sender}} ने आपके खाता हटाने के अनुरोध को स्वीकृत कर दिया है।",
     "accountDeleteRejected": "{{sender}} ने आपके खाता हटाने के अनुरोध को अस्वीकृत कर दिया है{{reasonSuffix}}।",
@@ -2326,7 +2353,9 @@
     "attendance_approval_rejected_details": "उपस्थिति अनुमोदन अस्वीकृत",
     "manual_entry_request_details": "मैन्युअल प्रविष्टि अनुरोध",
     "manual_entry_approved_details": "मैन्युअल प्रविष्टि अनुमोदित",
-    "manual_entry_rejected_details": "मैन्युअल प्रविष्टि अस्वीकृत"
+    "manual_entry_rejected_details": "मैन्युअल प्रविष्टि अस्वीकृत",
+    "taskRescheduledDetailed": "कार्य '{{taskTitle}}' को {{sender}} द्वारा पुनर्निर्धारित किया गया है।",
+    "task_rescheduled_details": "कार्य पुनर्निर्धारण विवरण"
   },
   "complain": {
     "complain_list": "शिकायत सूची",
@@ -2548,7 +2577,8 @@
     "pending": "लंबित",
     "in_progress": "प्रगति पर है",
     "complete": "पुरा होना।",
-    "canceled": "रद्द कर दिया गया"
+    "canceled": "रद्द कर दिया गया",
+    "rescheduled": "पुनर्निर्धारित"
   },
   "bank_details": {
     "bank_details": "बैंक विवरण",
@@ -2579,6 +2609,20 @@
     "terms_condition_updated_successfully": "नियम एवं शर्तें सफलतापूर्वक अपडेट की गईं।",
     "end_user_license_updated_successfully": "अंतिम उपयोगकर्ता लाइसेंस सफलतापूर्वक अद्यतन किया गया।",
     "description_required": "विवरण आवश्यक है।"
+  },
+  "admin_support_setting": {
+    "tab_title": "सहायता टिकट सेटिंग्स",
+    "reminder_interval": "सहायता टिकट अनुस्मारक (मिनट)",
+    "enter_reminder_interval": "अनुस्मारक अंतराल दर्ज करें",
+    "reminder_note": "सब एडमिन को असाइन सहायता टिकट के लिए अनुस्मारक भेजने से पहले का समय।",
+    "escalation_interval": "सहायता टिकट एस्केलेशन (मिनट)",
+    "enter_escalation_interval": "एस्केलेशन अंतराल दर्ज करें",
+    "escalation_note": "निष्क्रिय सहायता टिकट को एडमिन को पुनः असाइन करने से पहले का समय।",
+    "reminder_required": "अनुस्मारक अंतराल आवश्यक है",
+    "escalation_required": "एस्केलेशन अंतराल आवश्यक है",
+    "interval_min": "अंतराल कम से कम 5 मिनट होना चाहिए",
+    "interval_max": "अंतराल 10080 मिनट (7 दिन) से अधिक नहीं होना चाहिए",
+    "reminder_less_than_escalation": "अनुस्मारक अंतराल एस्केलेशन अंतराल से कम होना चाहिए"
   },
   "common_setting": {
     "common_setting": "सामान्य सेटिंग",

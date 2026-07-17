@@ -1,10 +1,12 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Edit, Trash2, Plus, EyeIcon, FileText } from "lucide-react";
+import { Edit, Trash2, Plus, EyeIcon, FileText, Download } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
-import { getTaskList, deleteTaskAPi, updateTaskActiveStatusApi } from "@/actions/taskAction";
+import { getTaskList, deleteTaskAPi, updateTaskActiveStatusApi, exportTaskSummaryApi } from "@/actions/taskAction";
+import { ExportFormat } from "@/actions/clientCommon";
+import { toast } from "react-toastify";
 import { sitesList } from "@/actions/siteAction";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -77,6 +79,82 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
     const companyTimezone = adminData?.attendanceTimezone ?? "";
+    const [isDownloadingExcel, setIsDownloadingExcel] = useState(false);
+    const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+
+    const handleExportExcel = async () => {
+        try {
+            setIsDownloadingExcel(true);
+            const params = {
+                search: searchText,
+                userType: filterUserType,
+                status: filterStatus,
+                type: filterType,
+                pendingApproval: filterPendingApproval,
+                siteId: filterSiteId,
+                startDate: startDate ? moment(startDate).format("YYYY-MM-DD") : undefined,
+                endDate: endDate ? moment(endDate).format("YYYY-MM-DD") : undefined,
+            };
+            const response = await exportTaskSummaryApi(params, ExportFormat.EXCEL);
+            if (!response || response.error) {
+                toast.error(response?.message || t("common.download_excel_error"));
+                return;
+            }
+            const buffer = new Uint8Array(response);
+            const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `task-summary-report-${moment().format("YYYYMMDDHHmmss")}.xlsx`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+            toast.success(t("common.download_success") || "Report downloaded successfully");
+        } catch (error) {
+            console.error(error);
+            toast.error(t("common.download_excel_error"));
+        } finally {
+            setIsDownloadingExcel(false);
+        }
+    };
+
+    const handleExportPdf = async () => {
+        try {
+            setIsDownloadingPdf(true);
+            const params = {
+                search: searchText,
+                userType: filterUserType,
+                status: filterStatus,
+                type: filterType,
+                pendingApproval: filterPendingApproval,
+                siteId: filterSiteId,
+                startDate: startDate ? moment(startDate).format("YYYY-MM-DD") : undefined,
+                endDate: endDate ? moment(endDate).format("YYYY-MM-DD") : undefined,
+            };
+            const response = await exportTaskSummaryApi(params, ExportFormat.PDF);
+            if (!response || response.error) {
+                toast.error(response?.message || t("common.download_pdf_error"));
+                return;
+            }
+            const buffer = new Uint8Array(response);
+            const blob = new Blob([buffer], { type: "application/pdf" });
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `task-summary-report-${moment().format("YYYYMMDDHHmmss")}.pdf`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+            toast.success(t("common.download_success") || "Report downloaded successfully");
+        } catch (error) {
+            console.error(error);
+            toast.error(t("common.download_pdf_error"));
+        } finally {
+            setIsDownloadingPdf(false);
+        }
+    };
 
     const searchParams = useSearchParams();
     const userType = searchParams?.get("userType") || "";
@@ -194,7 +272,7 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
     const handleChangeStatus = async (data: any) => {
         const action = t("common.inactive");
         const statusStr = t("common.inactive");
-        
+
         const confirmed = await Swal.fire({
             title: t("task.statusConfirmTitle"),
             text: t("task.statusConfirmText", { action }),
@@ -356,7 +434,7 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
             cell: ({ row }) => {
                 const status = row.original.status;
                 const isCreator = !row.original.createdBy?._id || row.original.createdBy._id === adminData?._id;
-                
+
                 return (
                     <div>
                         {isCreator && status === TaskActiveStatus.ACTIVE ? (
@@ -428,21 +506,21 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
                                     <>
                                         {moment(row.original.endDate).tz(companyTimezone || moment.tz.guess()).isSameOrAfter(moment.tz(companyTimezone || moment.tz.guess()).startOf("day")) &&
                                             !(row.original.type === TaskType.ONE_TIME && row.original.hasStartedScheduledTasks) && (
-                                            <Tooltip>
-                                                <TooltipTrigger asChild>
-                                                    <Button
-                                                        size="icon-sm"
-                                                        variant="lightPrimary"
-                                                        onClick={() => handleEditData(row.original)}
-                                                    >
-                                                        <Edit size={20} />
-                                                    </Button>
-                                                </TooltipTrigger>
-                                                <TooltipContent>
-                                                    <p>{t("task.edit")}</p>
-                                                </TooltipContent>
-                                            </Tooltip>
-                                        )}
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <Button
+                                                            size="icon-sm"
+                                                            variant="lightPrimary"
+                                                            onClick={() => handleEditData(row.original)}
+                                                        >
+                                                            <Edit size={20} />
+                                                        </Button>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent>
+                                                        <p>{t("task.edit")}</p>
+                                                    </TooltipContent>
+                                                </Tooltip>
+                                            )}
                                     </>
                                 )}
                             {(!row.original.createdBy?._id || row.original.createdBy._id === adminData._id) &&
@@ -631,6 +709,29 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
                 }
                 headerActions={
                     <>
+                        {total > 0 && (
+                            <>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="w-full sm:w-auto"
+                                    onClick={handleExportExcel}
+                                    disabled={isDownloadingExcel}
+                                >
+                                    <Download className="mr-2 h-4 w-4" />
+                                    {isDownloadingExcel ? t("common.downloading") || "Downloading..." : t("common.export_excel") || "Export Excel"}
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={handleExportPdf}
+                                    disabled={isDownloadingPdf}
+                                >
+                                    <Download className="mr-2 h-4 w-4" />
+                                    {isDownloadingPdf ? t("common.downloading") || "Downloading..." : t("common.export_pdf") || "Export PDF"}
+                                </Button>
+                            </>
+                        )}
                         {([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
                             ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("task_main_add"))) && (
                                 <Button type="button" onClick={() => setTaskModal(true)}>

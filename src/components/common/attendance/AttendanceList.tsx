@@ -1,18 +1,19 @@
 "use client";
 import clsx from "clsx";
 import { useMemo, useState, useEffect, useRef } from "react";
+import { Download } from "lucide-react";
 import AttendanceListItem, { AttendanceData } from "./AttendanceListItem";
 import { ATTENDANCE_LIST_GRID_CLASS } from "./attendanceListLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useQuery } from "react-query";
 import { handleApiError } from "@/lib/validation";
-import { attendanceListApi } from "@/actions/attendanceAction";
+import { attendanceListApi, exportAttendanceListApi } from "@/actions/attendanceAction";
 import Loading2 from "../loader2";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { sitesList } from "@/actions/siteAction";
 import { getGuardList, getProfile } from "@/actions/authAction";
-import { DailyAttendanceStatus, UserType } from "@/actions/clientCommon";
+import { DailyAttendanceStatus, ExportFormat, UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import moment from "moment";
@@ -20,6 +21,7 @@ import { formatYear } from "@/utils/numeralUtils";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { useSearchParams } from "next/navigation";
 import DatePickerRange from "@/components/ui/DatePicker";
+import { toast } from "react-toastify";
 
 const ATTENDANCE_STATUS_FILTER_VALUES = [
   String(DailyAttendanceStatus.ABSENT),
@@ -114,6 +116,8 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
   const [selectYear, setSelectYear] = useState(new Date().getFullYear().toString());
   const [rangeStartDate, setRangeStartDate] = useState<Date | null>(null);
   const [rangeEndDate, setRangeEndDate] = useState<Date | null>(null);
+  const [isDownloadingExcel, setIsDownloadingExcel] = useState(false);
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
 
   const isCurrentYear = Number.parseInt(selectYear) === currentYear;
 
@@ -313,6 +317,71 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
   };
 
   const { startDate, endDate } = getDateRange();
+
+  const buildExportParams = () => ({
+    fromDate: startDate,
+    toDate: endDate,
+    guardId: guardId || undefined,
+    siteId: siteId || undefined,
+    status: statusFilter === "all" ? undefined : statusFilter,
+    checkInTiming: checkInTimingFilter || undefined,
+  });
+
+  const handleExportExcel = async () => {
+    try {
+      setIsDownloadingExcel(true);
+      const response = await exportAttendanceListApi(buildExportParams(), ExportFormat.EXCEL);
+      if (!response || response.error) {
+        toast.error(t("common.download_excel_error"));
+        return;
+      }
+      const buffer = new Uint8Array(response);
+      const blob = new Blob([buffer], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `attendance-list-report-${moment().format("YYYYMMDDHHmmss")}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+      toast.success(t("common.download_success") || "Report downloaded successfully");
+    } catch (error) {
+      console.error(error);
+      toast.error(t("common.download_excel_error"));
+    } finally {
+      setIsDownloadingExcel(false);
+    }
+  };
+
+  const handleExportPdf = async () => {
+    try {
+      setIsDownloadingPdf(true);
+      const response = await exportAttendanceListApi(buildExportParams(), ExportFormat.PDF);
+      if (!response || response.error) {
+        toast.error(t("common.download_pdf_error"));
+        return;
+      }
+      const buffer = new Uint8Array(response);
+      const blob = new Blob([buffer], { type: "application/pdf" });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `attendance-list-report-${moment().format("YYYYMMDDHHmmss")}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+      toast.success(t("common.download_success") || "Report downloaded successfully");
+    } catch (error) {
+      console.error(error);
+      toast.error(t("common.download_pdf_error"));
+    } finally {
+      setIsDownloadingPdf(false);
+    }
+  };
 
   const {
     data: attendanceList,
@@ -581,6 +650,30 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
               </div>
 
               <div className="flex items-center gap-2 shrink-0 ms-auto">
+              {total > 0 && (
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleExportExcel}
+                    disabled={isDownloadingExcel || !startDate || !endDate}
+                  >
+                    <Download className="mr-2 h-4 w-4" />
+                    {isDownloadingExcel ? t("common.downloading") || "Downloading..." : t("common.export_excel") || "Export Excel"}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleExportPdf}
+                    disabled={isDownloadingPdf || !startDate || !endDate}
+                  >
+                    <Download className="mr-2 h-4 w-4" />
+                    {isDownloadingPdf ? t("common.downloading") || "Downloading..." : t("common.export_pdf") || "Export PDF"}
+                  </Button>
+                </>
+              )}
+
               {isCurrentYear && (
                 <Button
                   type="button"

@@ -233,6 +233,38 @@ export const getChangePasswordSchema = (t: any) => {
 };
 const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$/;
 
+export const rescheduleTaskSchema = (t: any) =>
+   z.object({
+      rescheduleNote: z
+         .string()
+         .trim()
+         .min(1, { message: t("task.reschedule_reason_required") })
+         .min(10, { message: t("task.reschedule_reason_too_short") })
+         .max(250, { message: t("task.reschedule_reason_too_long") }),
+   });
+
+export const performTaskSchema = (t: any) =>
+   z.object({
+      note: z
+         .string()
+         .trim()
+         .min(1, { message: t("task.notes_required") })
+         .min(2, { message: t("task.notes_min") })
+         .max(255, { message: t("task.notes_max") }),
+   });
+
+export const performTaskOptionalNoteSchema = (t: any) =>
+   z.object({
+      note: z
+         .string()
+         .trim()
+         .max(255, { message: t("task.notes_max") })
+         .refine((val) => val === "" || val.length >= 2, {
+            message: t("task.notes_min"),
+         })
+         .optional(),
+   });
+
 export const companyValidationSchema = (t: any, isEdit = false) =>
    z.object({
       name: z.preprocess(
@@ -3068,6 +3100,30 @@ export const adminSettingValidationSchema = (t: any) =>
          path: ["complaintReminderMinutes"],
       }
    );
+
+export const adminCommonSettingValidationSchema = (t: any) =>
+   z
+      .object({
+         supportTicketReminderInterval: z
+            .number({
+               invalid_type_error: t("admin_support_setting.reminder_required"),
+            })
+            .min(5, { message: t("admin_support_setting.interval_min") })
+            .max(10080, { message: t("admin_support_setting.interval_max") }),
+         supportTicketEscalationInterval: z
+            .number({
+               invalid_type_error: t("admin_support_setting.escalation_required"),
+            })
+            .min(5, { message: t("admin_support_setting.interval_min") })
+            .max(10080, { message: t("admin_support_setting.interval_max") }),
+      })
+      .refine(
+         (data) => data.supportTicketReminderInterval < data.supportTicketEscalationInterval,
+         {
+            message: t("admin_support_setting.reminder_less_than_escalation"),
+            path: ["supportTicketReminderInterval"],
+         }
+      );
 
 export const profileUpdateRequestValidationSchema = (t: any) =>
    z.object({

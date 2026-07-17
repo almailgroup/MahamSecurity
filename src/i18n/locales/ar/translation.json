@@ -909,6 +909,7 @@
     "leave_list": "قائمة الإجازات",
     "add_leave": "إضافة إجازة",
     "edit_leave": "تعديل إجازة",
+    "leave_request_data_unchanged": "لم يتم إجراء أي تغيير على طلب الإجازة هذا.",
     "edit_history": {
       "title": "سجل التعديل",
       "empty": "لا يوجد سجل تعديل بعد.",
@@ -1532,6 +1533,12 @@
     "UPCOMING": "قادم"
   },
   "task": {
+    "back": "رجوع",
+    "reschedule": "إعادة جدولة",
+    "reschedule_reason": "سبب إعادة الجدولة",
+    "reschedule_reason_required": "مطلوب سبب إعادة الجدولة.",
+    "reschedule_reason_too_short": "يجب أن يتكون سبب إعادة الجدولة من 10 أحرف على الأقل.",
+    "reschedule_reason_too_long": "لا يمكن أن يتجاوز سبب إعادة الجدولة 250 حرفًا.",
     "task_documents": "مستندات المهمة",
     "created_by": "إنشاء بواسطة",
     "employee_document": "مستند الموظف",
@@ -1665,10 +1672,14 @@
     "approve_confirm_title": "الموافقة على المهمة؟",
     "approve_confirm_text": "هل أنت متأكد أنك تريد الموافقة على هذه المهمة؟",
     "reject_confirm_title": "رفض المهمة؟",
-    "reject_confirm_text": "هل أنت متأكد أنك تريد رفض هذه المهمة؟",
     "please_change_status_to_save": "الرجاء تغيير الحالة إلى قيد التقدم أو مكتمل للحفظ.",
     "in_progress_note_exists": "تمت إضافة التفاصيل قيد التقدم بالفعل. الرجاء تغيير الحالة إلى مكتمل لإضافة المزيد من التحديثات.",
-    "upload_document": "????? ???????"
+    "upload_document": "رفع مستند",
+    "approval_rescheduled": "تمت إعادة الجدولة",
+    "reschedule_confirm_title": "إعادة جدولة المهمة؟",
+    "reschedule_confirm_text": "هل أنت متأكد أنك تريد إعادة جدولة هذه المهمة؟",
+    "scheduled_task_rescheduled": "تمت إعادة جدولة المهمة بنجاح",
+    "rescheduled": "تمت إعادة الجدولة"
   },
   "holiday": {
     "holidays_calendar": "تقويم العطل",
@@ -1880,7 +1891,7 @@
     "history_action_assigned": "تم التعيين",
     "history_action_reassigned": "تم إعادة التعيين",
     "history_action_escalated": "تم التصعيد",
-    "history_action_resolved": "تم الحل",
+    "history_action_closed": "تم الإغلاق",
     "history_sentence_ticket_created": "تم إنشاء التذكرة.",
     "history_sentence_approved": "تمت الموافقة على التذكرة.",
     "history_sentence_approved_with_assignee": "تمت الموافقة على التذكرة وتعيينها إلى {{assignee}}.",
@@ -1889,7 +1900,7 @@
     "history_sentence_reassigned": "تم إعادة تعيين التذكرة.",
     "history_sentence_reassigned_with_assignee": "تم إعادة تعيين التذكرة إلى {{assignee}}.",
     "history_sentence_escalated": "تم تصعيد التذكرة.",
-    "history_sentence_resolved": "تم حل التذكرة.",
+    "history_sentence_closed": "تم إغلاق التذكرة.",
     "history_assignee_suffix_site": "(الموقع)",
     "history_assignee_suffix_role": "(الدور)",
     "history_placeholder": "النظام",
@@ -1902,7 +1913,16 @@
     "role_no_support_permission_warning": "هذا الدور لا يملك صلاحيات تذاكر الدعم.",
     "create_error": "حدث خطأ أثناء إنشاء التذكرة.",
     "create_failed": "فشل إنشاء التذكرة. يرجى المحاولة مرة أخرى.",
-    "processing": "جاري المعالجة..."
+    "processing": "جاري المعالجة...",
+    "assign_success": "تم تعيين التذكرة بنجاح",
+    "assign_failed": "فشل تعيين التذكرة",
+    "assign_users_required": "يرجى تحديد مستخدم واحد على الأقل لتعيين التذكرة.",
+    "assign_to_role_label": "تعيين إلى الدور",
+    "assign_to_users_label": "تعيين إلى المستخدمين",
+    "admin_assign_hint": "حدد دور دعم ومستخدمًا واحدًا أو أكثر للتعامل مع هذه التذكرة.",
+    "admin_multi_user_assignment_hint": "اختياري. إذا لم يتم تحديد مستخدم، يمكن لجميع المسؤولين الفرعيين النشطين في هذا الدور الوصول إلى التذكرة.",
+    "assigned_to_admin": "المسؤول",
+    "admin_assigned_view_only": "هذه التذكرة معينة لمستخدمين آخرين. يمكنك عرض سجل المحادثة وإعادة تعيين التذكرة."
   },
   "file": {
     "max_files": "تقدر ترفع حد أقصى 5 ملفات",
@@ -2065,6 +2085,7 @@
     "free_guards_section": "حراس متاحون"
   },
   "common": {
+    "something_went_wrong": "حدث خطأ! يرجى المحاولة مرة أخرى.",
     "ok": "موافق",
     "warning": "تحذير",
     "sunday": "الأحد",
@@ -2125,9 +2146,14 @@
     "email": "البريد الإلكتروني",
     "mobile": "الجوال",
     "download": "تحميل",
+    "downloading": "جاري التنزيل...",
+    "export_csv": "تصدير CSV",
+    "export_pdf": "تصدير PDF",
     "confirmation": "هل أنت متأكد؟",
     "download_success": "تم تحميل ملف إكسل بنجاح",
     "download_error": "فشل تحميل ملف إكسل",
+    "download_excel_error": "فشل تحميل ملف إكسل",
+    "download_pdf_error": "فشل تحميل ملف PDF",
     "loading": "جاري التحميل...",
     "loading_cities": "جاري تحميل المدن...",
     "save": "حفظ",
@@ -2145,8 +2171,9 @@
     "date": "التاريخ",
     "see_more": "عرض المزيد",
     "see_less": "عرض أقل",
-    "select_file": "??? ?????",
-    "file_selected": "??? ????"
+    "select_file": "اختر ملفًا",
+    "file_selected": "تم اختيار الملف",
+    "export_excel": "تصدير إكسل"
   },
   "validation": {
     "password_min": "يجب أن تكون كلمة المرور 8 أحرف على الأقل",
@@ -2326,7 +2353,9 @@
     "attendance_approval_rejected_details": "رفض موافقة الحضور",
     "manual_entry_request_details": "طلب الإدخال اليدوي",
     "manual_entry_approved_details": "تمت الموافقة على الإدخال اليدوي",
-    "manual_entry_rejected_details": "تم رفض الإدخال اليدوي"
+    "manual_entry_rejected_details": "تم رفض الإدخال اليدوي",
+    "taskRescheduledDetailed": "تمت إعادة جدولة المهمة '{{taskTitle}}' بواسطة {{sender}}.",
+    "task_rescheduled_details": "تفاصيل إعادة جدولة المهمة"
   },
   "complain": {
     "complain_list": "قائمة الشكاوى",
@@ -2548,7 +2577,8 @@
     "pending": "قيد الانتظار",
     "in_progress": "في تَقَدم",
     "complete": "مكتمل",
-    "canceled": "تم الإلغاء"
+    "canceled": "تم الإلغاء",
+    "rescheduled": "أعيدت جدولتها"
   },
   "bank_details": {
     "bank_details": "بيانات البنك",
@@ -2579,6 +2609,20 @@
     "terms_condition_updated_successfully": "تم تحديث الشروط والأحكام بنجاح",
     "end_user_license_updated_successfully": "تم تحديث ترخيص المستخدم النهائي بنجاح",
     "description_required": "الوصف مطلوب."
+  },
+  "admin_support_setting": {
+    "tab_title": "إعدادات تذاكر الدعم",
+    "reminder_interval": "تذكير تذكرة الدعم (بالدقائق)",
+    "enter_reminder_interval": "أدخل فترة التذكير",
+    "reminder_note": "الوقت قبل إرسال تذكير لتذكرة دعم معينة لمسؤول فرعي.",
+    "escalation_interval": "تصعيد تذكرة الدعم (بالدقائق)",
+    "enter_escalation_interval": "أدخل فترة التصعيد",
+    "escalation_note": "الوقت قبل إعادة تعيين تذكرة الدعم غير النشطة إلى المسؤول.",
+    "reminder_required": "فترة التذكير مطلوبة",
+    "escalation_required": "فترة التصعيد مطلوبة",
+    "interval_min": "يجب أن تكون الفترة 5 دقائق على الأقل",
+    "interval_max": "يجب ألا تتجاوز الفترة 10080 دقيقة (7 أيام)",
+    "reminder_less_than_escalation": "يجب أن تكون فترة التذكير أقل من فترة التصعيد"
   },
   "common_setting": {
     "common_setting": "الإعدادات العامة",
