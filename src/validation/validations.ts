@@ -233,6 +233,38 @@ export const getChangePasswordSchema = (t: any) => {
 };
 const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$/;
 
+export const rescheduleTaskSchema = (t: any) =>
+   z.object({
+      rescheduleNote: z
+         .string()
+         .trim()
+         .min(1, { message: t("task.reschedule_reason_required") })
+         .min(10, { message: t("task.reschedule_reason_too_short") })
+         .max(250, { message: t("task.reschedule_reason_too_long") }),
+   });
+
+export const performTaskSchema = (t: any) =>
+   z.object({
+      note: z
+         .string()
+         .trim()
+         .min(1, { message: t("task.notes_required") })
+         .min(2, { message: t("task.notes_min") })
+         .max(255, { message: t("task.notes_max") }),
+   });
+
+export const performTaskOptionalNoteSchema = (t: any) =>
+   z.object({
+      note: z
+         .string()
+         .trim()
+         .max(255, { message: t("task.notes_max") })
+         .refine((val) => val === "" || val.length >= 2, {
+            message: t("task.notes_min"),
+         })
+         .optional(),
+   });
+
 export const companyValidationSchema = (t: any, isEdit = false) =>
    z.object({
       name: z.preprocess(

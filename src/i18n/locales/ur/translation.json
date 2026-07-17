@@ -239,7 +239,7 @@
     "name_max": "ملازم کی قسم زیادہ سے زیادہ 100 حروف کی ہونی چاہیے۔",
     "name_alpha_only": "ملازم کی قسم میں صرف حروف شامل ہوسکتے ہیں۔",
     "are_you_sure": "کیا آپ کو یقین ہے؟",
-    "delete_confirmation": "کیا آپ \"{{title}}\" ملازم کی قسم کو حذف کرنا چاہتے ہیں؟",
+    "delete_confirmation": "کیا آپ '{{title}}' ملازم کی قسم کو حذف کرنا چاہتے ہیں؟",
     "delete_failed": "ملازم کی قسم کو حذف کرنے میں ناکام",
     "delete_success": "{{title}} ملازم کی قسم کامیابی کے ساتھ حذف ہو گئی۔",
     "statusConfirmTitle": "کیا آپ کو یقین ہے؟",
@@ -1483,6 +1483,12 @@
     "UPCOMING": "آنے والا"
   },
   "task": {
+    "back": "واپس",
+    "reschedule": "دوبارہ شیڈول کریں",
+    "reschedule_reason": "دوبارہ شیڈول کرنے کی وجہ",
+    "reschedule_reason_required": "دوبارہ شیڈول کرنے کی وجہ درکار ہے۔",
+    "reschedule_reason_too_short": "دوبارہ شیڈول کی وجہ کم از کم 10 حروف پر مشتمل ہونی چاہیے۔",
+    "reschedule_reason_too_long": "دوبارہ شیڈول کی وجہ 250 حروف سے زیادہ نہیں ہو سکتی۔",
     "task_documents": "کام کی دستاویزات",
     "created_by": "کی طرف سے بنایا گیا",
     "employee_document": "ملازم کی دستاویز",
@@ -1616,10 +1622,14 @@
     "approve_confirm_title": "ٹاسک منظور کریں؟",
     "approve_confirm_text": "کیا آپ واقعی اس ٹاسک کو منظور کرنا چاہتے ہیں؟",
     "reject_confirm_title": "ٹاسک مسترد کریں؟",
-    "reject_confirm_text": "کیا آپ واقعی اس ٹاسک کو مسترد کرنا چاہتے ہیں؟",
     "please_change_status_to_save": "محفوظ کرنے کے لیے براہ کرم حالت کو جاری یا مکمل میں تبدیل کریں۔",
     "in_progress_note_exists": "جاری تفصیلات پہلے ہی شامل کر دی گئی ہیں۔ مزید اپ ڈیٹس شامل کرنے کے لیے براہ کرم حالت کو مکمل میں تبدیل کریں۔",
-    "upload_document": "??????? ?? ??? ????"
+    "upload_document": "دستاویز اپلوڈ کریں",
+    "approval_rescheduled": "دوبارہ شیڈول کیا گیا",
+    "reschedule_confirm_title": "ٹاسک دوبارہ شیڈول کریں؟",
+    "reschedule_confirm_text": "کیا آپ واقعی اس ٹاسک کو دوبارہ شیڈول کرنا چاہتے ہیں؟",
+    "scheduled_task_rescheduled": "ٹاسک کامیابی سے دوبارہ شیڈول ہو گیا",
+    "rescheduled": "دوبارہ شیڈول کیا گیا"
   },
   "holiday": {
     "holidays_calendar": "تعطیلات کا کیلنڈر",
@@ -2016,6 +2026,8 @@
     "free_guards_section": "دستیاب ملازم"
   },
   "common": {
+    "error": "خرابی",
+    "something_went_wrong": "کچھ غلط ہو گیا! براہ کرم دوبارہ کوشش کریں۔",
     "ok": "ٹھیک ہے",
     "warning": "تنبیہ",
     "sunday": "اتوار",
@@ -2049,7 +2061,6 @@
     "previous": "پچھلا",
     "next": "اگلا",
     "rows_per_page": "قطار فی صفحہ:",
-    "error": "خرابی",
     "select_date_range": "تاریخ کی حد منتخب کریں۔",
     "cancell": "منسوخ کریں",
     "cancelled": "منسوخ",
@@ -2076,9 +2087,14 @@
     "email": "ای میل",
     "mobile": "موبائل",
     "download": "ڈاؤن لوڈ کریں۔",
+    "downloading": "ڈاؤن لوڈ ہو رہا ہے...",
+    "export_csv": "برآمد CSV",
+    "export_pdf": "پی ڈی ایف برآمد کریں",
     "confirmation": "کیا آپ کو یقین ہے؟",
     "download_success": "ایکسل فائل کامیابی سے ڈاؤن لوڈ ہو گئی۔",
     "download_error": "Excel فائل ڈاؤن لوڈ کرنے میں ناکام",
+    "download_excel_error": "Excel فائل ڈاؤن لوڈ کرنے میں ناکام",
+    "download_pdf_error": "PDF فائل ڈاؤن لوڈ کرنے میں ناکام",
     "loading": "لوڈ ہو رہا ہے...",
     "loading_cities": "شہر لوڈ ہو رہے ہیں...",
     "save": "محفوظ کریں۔",
@@ -2096,8 +2112,9 @@
     "date": "تاریخ",
     "see_more": "مزید دیکھیں",
     "see_less": "کم دیکھیں",
-    "select_file": "???? ????? ????",
-    "file_selected": "???? ????? ?? ???"
+    "select_file": "فائل منتخب کریں",
+    "file_selected": "فائل منتخب کی گئی",
+    "export_excel": "ایکسل برآمد کریں"
   },
   "validation": {
     "password_min": "پاس ورڈ کم از کم 8 حروف کا ہونا چاہیے",
@@ -2190,7 +2207,7 @@
     "profile_update_auto_transferred_details": "پروفائل اپ ڈیٹ خودکار منتقل شدہ تفصیلات",
     "profile_update_escalated_details": "پروفائل اپ ڈیٹ ایسکلیٹڈ تفصیلات",
     "sos": "{{sender}} سے SOS الرٹ: \"{{message}}\" — براہ کرم فوری طور پر {{location}} پر جواب دیں۔",
-    "taskScheduled": "{{sender}} نے \"{{title}}\" کو {{guard}} — {{description}} کو {{date}} پر کام تفویض کیا ہے۔",
+    "taskScheduled": "{{sender}} نے '{{title}}' کو {{guard}} — {{description}} کو {{date}} پر کام تفویض کیا ہے۔",
     "taskUpdated": "ٹاسک '{{title}}' کو {{guard}} کے ذریعہ {{status}} میں اپ ڈیٹ کیا گیا۔",
     "taskApproved": "آپ کا ٹاسک '{{title}}' {{sender}} کے ذریعہ منظور کر لیا گیا ہے۔",
     "taskRejected": "آپ کا ٹاسک '{{title}}' {{sender}} کے ذریعہ مسترد کر دیا گیا ہے۔",
@@ -2246,10 +2263,10 @@
     "support_ticket_reply_details": "سپورٹ ٹکٹ جواب کی تفصیلات",
     "selfie_reminder_details": "سیلفی یاد دہانی کی تفصیلات",
     "sos_response_details": "SOS جواب کی تفصیلات",
-    "incidentReport": "{{sender}} نے واقعے کی رپورٹ \"{{title}}\" کے لیے اپ ڈیٹ بھیجی۔",
-    "incidentReportCreated": "{{sender}} نے نئی واقعے کی رپورٹ \"{{title}}\" بنائی۔",
-    "incidentReportSiteResponse": "{{sender}} نے واقعے کی رپورٹ \"{{title}}\" میں سائٹ کا جواب شامل کیا۔",
-    "incidentReportCompanyResponse": "{{sender}} نے واقعے کی رپورٹ \"{{title}}\" میں کمپنی کا جواب شامل کیا۔",
+    "incidentReport": "{{sender}} نے واقعے کی رپورٹ '{{title}}' کے لیے اپ ڈیٹ بھیجی۔",
+    "incidentReportCreated": "{{sender}} نے نئی واقعے کی رپورٹ '{{title}}' بنائی۔",
+    "incidentReportSiteResponse": "{{sender}} نے واقعے کی رپورٹ '{{title}}' میں سائٹ کا جواب شامل کیا۔",
+    "incidentReportCompanyResponse": "{{sender}} نے واقعے کی رپورٹ '{{title}}' میں کمپنی کا جواب شامل کیا۔",
     "accountDeleteRequest": "گارڈ {{guard}} نے اکاؤنٹ حذف کرنے کی درخواست کی ہے۔",
     "accountDeleteApproved": "{{sender}} نے آپ کے اکاؤنٹ کو حذف کرنے کی درخواست منظور کر لی ہے۔",
     "accountDeleteRejected": "{{sender}} نے آپ کے اکاؤنٹ کو حذف کرنے کی درخواست مسترد کر دی ہے{{reasonSuffix}}۔",
@@ -2277,7 +2294,11 @@
     "attendance_approval_rejected_details": "حاضری منظوری مسترد",
     "manual_entry_request_details": "دستی اندراج درخواست",
     "manual_entry_approved_details": "دستی اندراج منظور",
-    "manual_entry_rejected_details": "دستی اندراج مسترد"
+    "manual_entry_rejected_details": "دستی اندراج مسترد",
+    "taskRescheduledDetailed": "ٹاسک '{{taskTitle}}' کو {{sender}} نے دوبارہ شیڈول کیا ہے۔",
+    "rescheduledTaskCompleted": "دوبارہ شیڈول شدہ ٹاسک '{{title}}' کو {{guard}} نے مکمل کر لیا ہے۔",
+    "task_rescheduled_details": "دوبارہ شیڈول شدہ ٹاسک کی تفصیلات",
+    "rescheduled_task_completed_details": "مکمل ہونے والے دوبارہ شیڈول شدہ ٹاسک کی تفصیلات"
   },
   "complain": {
     "complain_list": "شکایت کی فہرست",
@@ -2499,7 +2520,8 @@
     "pending": "زیر التواء",
     "in_progress": "جاری ہے۔",
     "complete": "مکمل",
-    "canceled": "منسوخ"
+    "canceled": "منسوخ",
+    "rescheduled": "دوبارہ شیڈول"
   },
   "bank_details": {
     "bank_details": "بینک کی تفصیلات",
