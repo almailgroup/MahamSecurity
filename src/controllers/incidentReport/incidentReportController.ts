@@ -1,15 +1,65 @@
 import { StatusCodes } from "http-status-codes";
 import { Request, Response } from "express";
+import ExcelJS from "exceljs";
+import ejs from "ejs";
+import puppeteer from "puppeteer";
+import moment from "moment-timezone";
+import "moment/locale/ar";
+import "moment/locale/hi";
+import "moment/locale/ur";
 import { IncidentReport } from "../../models/incidentReportModel";
 import { UserPayload } from "../../utils/interface/user";
-import { IncidentActionStatus, NotificationType, UserType } from "../../utils/enum";
+import { IncidentActionStatus, NotificationType, UserType, ExportFormat } from "../../utils/enum";
 import { sendNotification } from "../notification/notificationController";
 import { prepareErrorResponse, prepareSuccessResponse, preparePaginationResponse } from "../../utils/handler/responseHandler";
-import { getCompanyId } from "../../utils/helper/userHelper";
+import { throwError } from "../../utils/handler/errorHandler";
+import { getCompanyId, getCompanyAttendanceTimezone } from "../../utils/helper/userHelper";
 import { acquireLock, releaseLock } from "../../utils/redisLock";
 import { Guard } from "../../models/guardModel";
 import { User } from "../../models/userModel";
 import mongoose from "mongoose";
+
+const localizeDigitString = (str: string, lng: string): string => {
+    if (!str || !lng || lng === "en") return str;
+    if (lng === "hi") {
+        return str.replace(/\d/g, (d) => String.fromCharCode(0x0966 + Number(d)));
+    }
+    if (lng === "ar" || lng === "ur") {
+        const arabicNums = ["\u0660", "\u0661", "\u0662", "\u0663", "\u0664", "\u0665", "\u0666", "\u0667", "\u0668", "\u0669"];
+        return str.replace(/\d/g, (d) => arabicNums[Number(d)]);
+    }
+    return str;
+};
+
+const formatLocalizedDateTime = (
+    dateInput: any,
+    timezone: string,
+    lng: string
+): string => {
+    if (!dateInput) return "-";
+    try {
+        const momentDate = moment(dateInput).tz(timezone);
+        if (!momentDate.isValid()) return "-";
+
+        let formatted = momentDate.clone().locale(lng || "en").format("DD-MM-YYYY, hh:mm A");
+
+        if (lng === "ar" || lng === "ur") {
+            formatted = formatted.replace(/\bAM\b/g, "ص").replace(/\bPM\b/g, "م");
+        }
+
+        if (lng === "hi") {
+            formatted = formatted.replace(/\d/g, (d) => String.fromCharCode(0x0966 + Number(d)));
+        } else if (lng === "ar" || lng === "ur") {
+            const arabicNumbers = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
+            formatted = formatted.replace(/\d/g, (d) => arabicNumbers[Number(d)]);
+        }
+
+        return formatted;
+    } catch (err) {
+        console.error("formatLocalizedDateTime error:", err);
+        return "-";
+    }
+};
 function parseGeoPoint(latitude: unknown, longitude: unknown): { type: "Point"; coordinates: [number, number] } | null {
     if (latitude === undefined || longitude === undefined || latitude === null || longitude === null) {
         return null;
@@ -791,18 +841,29 @@ export const listIncidentReports = async (req: Request, res: Response) => {
         const page = parseInt(req.query.page as string) || 1;
         const limit = parseInt(req.query.limit as string) || 10;
         const skip = (page - 1) * limit;
-        const reportType = req.query.reportType !== undefined ? parseInt(req.query.reportType as string) : undefined;
+        const reportTypeRaw = req.query.reportType;
+        let reportType: number | undefined;
+        if (reportTypeRaw !== undefined) {
+            const parsed = parseInt(reportTypeRaw as string);
+            if (!isNaN(parsed)) {
+                reportType = parsed;
+            } else if (reportTypeRaw === "site") {
+                reportType = UserType.SITES;
+            } else if (reportTypeRaw === "guard") {
+                reportType = UserType.GUARD;
+            }
+        }
         const siteIdParam = req.query.siteId as string;
-        console.log("report type", reportType);
+        const guardIdParam = req.query.guardId as string;
+        const fromDate = req.query.fromDate as string;
+        const toDate = req.query.toDate as string;
 
         const matchCondition: any = {
             isDeleted: 0,
         };
 
-        // Filter by createdByType if reportType is passed from frontend
-        if (reportType !== undefined && !isNaN(reportType)) {
+        if (reportType !== undefined) {
             matchCondition.createdByType = reportType;
-            console.log("matchCondition.createdByType = reportType", matchCondition.createdByType);
         }
 
         if (userType === UserType.SITES) {
@@ -818,6 +879,26 @@ export const listIncidentReports = async (req: Request, res: Response) => {
 
         if (userType === UserType.GUARD) {
             matchCondition.guardId = userId;
+        }
+
+        if (guardIdParam && mongoose.Types.ObjectId.isValid(guardIdParam)) {
+            matchCondition.guardId = new mongoose.Types.ObjectId(guardIdParam);
+        }
+
+        if (fromDate && toDate) {
+            const queryStartDate = new Date(fromDate);
+            const queryEndDate = new Date(toDate);
+            queryStartDate.setHours(0, 0, 0, 0);
+            queryEndDate.setHours(23, 59, 59, 999);
+            matchCondition.createdAt = { $gte: queryStartDate, $lte: queryEndDate };
+        } else if (fromDate) {
+            const queryStartDate = new Date(fromDate);
+            queryStartDate.setHours(0, 0, 0, 0);
+            matchCondition.createdAt = { $gte: queryStartDate };
+        } else if (toDate) {
+            const queryEndDate = new Date(toDate);
+            queryEndDate.setHours(23, 59, 59, 999);
+            matchCondition.createdAt = { $lte: queryEndDate };
         }
 
         if (search) {
@@ -882,6 +963,349 @@ export const listIncidentReports = async (req: Request, res: Response) => {
         );
     }
 };
+export const exportIncidentReports = async (req: Request, res: Response) => {
+    try {
+        const { _id: userId, userType } = req.user as UserPayload;
+        const companyId = await getCompanyId(req);
+        const companyTimezone = await getCompanyAttendanceTimezone(String(companyId));
+
+        const search = (req.query.search as string)?.trim();
+        const reportTypeRaw = req.query.reportType;
+        let reportType: number | undefined;
+        if (reportTypeRaw !== undefined) {
+            const parsed = parseInt(reportTypeRaw as string);
+            if (!isNaN(parsed)) {
+                reportType = parsed;
+            } else if (reportTypeRaw === "site") {
+                reportType = UserType.SITES;
+            } else if (reportTypeRaw === "guard") {
+                reportType = UserType.GUARD;
+            }
+        }
+        const siteIdParam = req.query.siteId as string;
+        const guardIdParam = req.query.guardId as string;
+        const fromDate = req.query.fromDate as string;
+        const toDate = req.query.toDate as string;
+        const exportTypeNum = Number(req.query.exportType || ExportFormat.EXCEL);
+
+        const matchCondition: any = {
+            isDeleted: 0,
+        };
+
+        if (reportType !== undefined) {
+            matchCondition.createdByType = reportType;
+        }
+
+        if (userType === UserType.SITES) {
+            matchCondition.siteId = userId;
+        }
+
+        if (userType === UserType.COMPANY || userType === UserType.SUPERVISOR) {
+            matchCondition.companyId = companyId;
+            if (siteIdParam && mongoose.Types.ObjectId.isValid(siteIdParam)) {
+                matchCondition.siteId = new mongoose.Types.ObjectId(siteIdParam);
+            }
+        }
+
+        if (userType === UserType.GUARD) {
+            matchCondition.guardId = userId;
+        }
+
+        if (guardIdParam && mongoose.Types.ObjectId.isValid(guardIdParam)) {
+            matchCondition.guardId = new mongoose.Types.ObjectId(guardIdParam);
+        }
+
+        if (fromDate && toDate) {
+            const queryStartDate = new Date(fromDate);
+            const queryEndDate = new Date(toDate);
+            queryStartDate.setHours(0, 0, 0, 0);
+            queryEndDate.setHours(23, 59, 59, 999);
+            matchCondition.createdAt = { $gte: queryStartDate, $lte: queryEndDate };
+        } else if (fromDate) {
+            const queryStartDate = new Date(fromDate);
+            queryStartDate.setHours(0, 0, 0, 0);
+            matchCondition.createdAt = { $gte: queryStartDate };
+        } else if (toDate) {
+            const queryEndDate = new Date(toDate);
+            queryEndDate.setHours(23, 59, 59, 999);
+            matchCondition.createdAt = { $lte: queryEndDate };
+        }
+
+        if (search) {
+            matchCondition.$or = [
+                { subject: { $regex: search, $options: "i" } },
+                { description: { $regex: search, $options: "i" } },
+            ];
+        }
+
+        const reports = await IncidentReport.find(matchCondition)
+            .populate({
+                path: "siteId",
+                select: "name email companyName userType",
+            })
+            .populate({
+                path: "companyId",
+                select: "name email companyName userType",
+            })
+            .populate({
+                path: "guardId",
+                select: "name email companyName userType",
+            })
+            .sort({ createdAt: -1 })
+            .lean() as any;
+
+        if (!reports || reports.length === 0) {
+            return throwError("incident.no_reports_found_to_export", StatusCodes.BAD_REQUEST);
+        }
+
+        const lng = (req.headers.lang || req.language || "en").toString();
+        const t = (key: string, options?: Record<string, unknown>): string =>
+            String(req.t(key, { lng, ...options } as any));
+
+        const getStatusLabel = (status: string) => {
+            if (status === "pending") return t("incident.export.status_pending");
+            if (status === "open") return t("incident.export.status_open");
+            if (status === "underInvestigation") return t("incident.export.status_under_investigation");
+            if (status === "close") return t("incident.export.status_close");
+            return t("incident.export.status_unknown");
+        };
+
+        const getStatusClass = (status: string) => {
+            if (status === "pending") return "badge-secondary";
+            if (status === "open") return "badge-info";
+            if (status === "underInvestigation") return "badge-warning";
+            if (status === "close") return "badge-success";
+            return "badge-secondary";
+        };
+
+        const formattedDateRange =
+            fromDate && toDate
+                ? t("incident.export.date_range_from_till", {
+                    from: localizeDigitString(moment(fromDate).locale(lng).format("YYYY-MM-DD"), lng),
+                    to: localizeDigitString(moment(toDate).locale(lng).format("YYYY-MM-DD"), lng),
+                })
+                : t("incident.export.all_time");
+
+        const generatedAtStr = formatLocalizedDateTime(new Date(), companyTimezone, lng);
+
+        const company = await User.findById(companyId).lean();
+        let companyName = company?.name || "Company System";
+
+        if (siteIdParam) {
+            const site = await User.findById(siteIdParam).lean();
+            if (site) companyName = site.name;
+        } else if (userType === UserType.SITES) {
+            const site = await User.findById(userId).lean();
+            if (site) companyName = site.name;
+        }
+
+        const reportTitle = reportType === UserType.SITES
+            ? t("incident.export.site_report_title")
+            : t("incident.export.guard_report_title");
+
+            
+        const labels = {
+            reportTitle,
+            dateFilter: t("incident.export.date_range"),
+            generatedOn: t("incident.export.report_generated_on"),
+            subject: t("incident.export.subject"),
+            description: t("incident.export.description"),
+            creatorType: t("incident.export.creator_type"),
+            guardName: t("incident.export.guard_name"),
+            siteName: t("incident.export.site_name"),
+            createdAt: t("incident.export.created_at"),
+            siteStatus: t("incident.export.site_status"),
+            companyStatus: t("incident.export.company_status"),
+            noReports: t("incident.export.no_reports"),
+        };
+
+        const totalText = t("incident.export.total_reports", { count: localizeDigitString(String(reports.length), lng) });
+
+        const isSiteReport = reportType === UserType.SITES;
+        const isSiteDownloader = userType === UserType.SITES;
+
+        const showGuardNameCol = !isSiteReport;
+        const showSiteNameCol = !isSiteDownloader;
+        const showSiteStatusCol = !isSiteReport;
+
+        if (exportTypeNum === ExportFormat.EXCEL) {
+            const workbook = new ExcelJS.Workbook();
+            const sheet = workbook.addWorksheet(reportTitle);
+
+            sheet.addRow([]);
+
+            const companyRow = sheet.addRow([]);
+            companyRow.getCell(3).value = companyName;
+            companyRow.getCell(3).font = { bold: true, size: 12 };
+
+            const subtitleRow = sheet.addRow([]);
+            subtitleRow.getCell(3).value = `${reportTitle} ${formattedDateRange} - ${labels.generatedOn} ${generatedAtStr}`;
+            subtitleRow.getCell(3).font = { size: 10 };
+
+            let totalCols = 5;
+            if (showGuardNameCol) totalCols++;
+            if (showSiteNameCol) totalCols++;
+            if (showSiteStatusCol) totalCols++;
+
+            subtitleRow.getCell(totalCols).value = totalText;
+            subtitleRow.getCell(totalCols).font = { bold: true, size: 10 };
+            subtitleRow.getCell(totalCols).alignment = { horizontal: "right" };
+
+            sheet.addRow([]);
+            sheet.addRow([]);
+
+            const headers = [
+                "#",
+                labels.subject,
+                labels.description,
+            ];
+            if (showGuardNameCol) {
+                headers.push(labels.guardName);
+            }
+            if (showSiteNameCol) {
+                headers.push(labels.siteName);
+            }
+            headers.push(labels.createdAt);
+            if (showSiteStatusCol) {
+                headers.push(labels.siteStatus);
+            }
+            headers.push(labels.companyStatus);
+
+            const headerRow = sheet.addRow(headers);
+            headerRow.font = { bold: true, size: 10 };
+            headerRow.alignment = { wrapText: true, vertical: "middle", horizontal: "center" };
+            headerRow.eachCell((cell: any) => {
+                cell.fill = {
+                    type: "pattern",
+                    pattern: "solid",
+                    fgColor: { argb: "FFF3F4F6" },
+                };
+            });
+
+            // Set column widths dynamically
+            let colIdx = 1;
+            sheet.getColumn(colIdx++).width = 6;   // #
+            sheet.getColumn(colIdx++).width = 25;  // Subject
+            sheet.getColumn(colIdx++).width = 35;  // Description
+            if (showGuardNameCol) {
+                sheet.getColumn(colIdx++).width = 20;  // Guard Name
+            }
+            if (showSiteNameCol) {
+                sheet.getColumn(colIdx++).width = 20;  // Site Name
+            }
+            sheet.getColumn(colIdx++).width = 20;  // Created At
+            if (showSiteStatusCol) {
+                sheet.getColumn(colIdx++).width = 15;  // Site Status
+            }
+            sheet.getColumn(colIdx++).width = 15;  // Company Status
+
+            sheet.columns.forEach((column: any) => {
+                column.alignment = { wrapText: true, vertical: "top" };
+            });
+
+            companyRow.getCell(3).alignment = { wrapText: false };
+            subtitleRow.getCell(3).alignment = { wrapText: false };
+
+            let rowIdx = 1;
+            for (const r of reports) {
+                const createdAtFormatted = formatLocalizedDateTime(r.createdAt, companyTimezone, lng);
+                const isGuardReport = r.createdByType === UserType.GUARD;
+
+                const rowData = [
+                    localizeDigitString(String(rowIdx++), lng),
+                    r.subject || "-",
+                    r.description || "-",
+                ];
+                if (showGuardNameCol) {
+                    rowData.push((r.guardId as any)?.name || "-");
+                }
+                if (showSiteNameCol) {
+                    rowData.push((r.siteId as any)?.name || "-");
+                }
+                rowData.push(createdAtFormatted);
+                if (showSiteStatusCol) {
+                    rowData.push(isGuardReport ? getStatusLabel(r.siteStatus || "pending") : "-");
+                }
+                rowData.push(getStatusLabel(r.status || "pending"));
+
+                sheet.addRow(rowData);
+            }
+
+            const buffer = await workbook.xlsx.writeBuffer();
+            res.setHeader(
+                "Content-Disposition",
+                `attachment; filename="incident-report-${moment().format("YYYYMMDDHHmmss")}.xlsx"`
+            );
+            res.setHeader(
+                "Content-Type",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            );
+            return res.status(StatusCodes.OK).send(buffer);
+        } else {
+            // PDF Export
+            const transformedReports = reports.map((r: any, idx: number) => {
+                const isGuardReport = r.createdByType === UserType.GUARD;
+                return {
+                    rowNumber: localizeDigitString(String(idx + 1), lng),
+                    subject: r.subject || "-",
+                    description: r.description || "-",
+                    guardName: (r.guardId as any)?.name || "-",
+                    siteName: (r.siteId as any)?.name || "-",
+                    createdAt: formatLocalizedDateTime(r.createdAt, companyTimezone, lng),
+                    showSiteStatus: isGuardReport,
+                    siteStatus: getStatusLabel(r.siteStatus || "pending"),
+                    siteStatusClass: getStatusClass(r.siteStatus || "pending"),
+                    companyStatus: getStatusLabel(r.status || "pending"),
+                    companyStatusClass: getStatusClass(r.status || "pending")
+                };
+            });
+
+            const html = await ejs.renderFile(
+                require("path").join(__dirname, "../../views/incidentReport.ejs"),
+                {
+                    reports: transformedReports,
+                    companyName,
+                    dateFilter: formattedDateRange,
+                    generatedAt: generatedAtStr,
+                    labels,
+                    totalText,
+                    isRtl: lng === "ar",
+                    showGuardNameCol,
+                    showSiteNameCol,
+                    showSiteStatusCol,
+                }
+            );
+
+            const browser = await puppeteer.launch({
+                headless: true,
+                args: ["--no-sandbox", "--disable-setuid-sandbox"],
+            });
+            const pdfPage = await browser.newPage();
+            await pdfPage.setContent(html);
+            const pdfBuffer = await pdfPage.pdf({
+                format: "A4",
+                landscape: true,
+                printBackground: true,
+            });
+            await browser.close();
+
+            res.setHeader(
+                "Content-Disposition",
+                `attachment; filename="incident-report-${moment().format("YYYYMMDDHHmmss")}.pdf"`
+            );
+            res.setHeader("Content-Type", "application/pdf");
+            return res.status(StatusCodes.OK).send(Buffer.from(pdfBuffer));
+        }
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+};
+
 export default {
     createIncidentReport,
     updateIncidentReport,
@@ -891,4 +1315,5 @@ export default {
     updateCompanyIncidentResponse,
     addSiteIncidentResponse,
     updateSiteIncidentResponse,
+    exportIncidentReports,
 };
