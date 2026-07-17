@@ -1,6 +1,6 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { Check, CircleX, Edit, EyeIcon, X } from "lucide-react";
+import { Check, CircleX, Download, Edit, EyeIcon, X } from "lucide-react";
 import { useMemo, useState, useEffect, useRef } from "react";
 import { useQuery } from "react-query";
 import Loading from "../loader";
@@ -18,9 +18,9 @@ import { handleApiError } from "@/lib/validation";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import LeaveRejectModal from "@/modals/LeaveRejectModal";
 import DatePickerRange from "@/components/ui/DatePicker";
-import { approveRejectLeave, cancelLeave, leaveList, LeavePayload, siteLeaveList } from "@/actions/leaveAction";
+import { approveRejectLeave, cancelLeave, exportLeaveListApi, leaveList, LeavePayload, siteLeaveList } from "@/actions/leaveAction";
 import ApplyLeaveModal from "@/modals/ApplyLeaveModal";
-import { UserType } from "@/actions/clientCommon";
+import { ExportFormat, UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { convertToEnglishNumerals, formatTableRowIndex } from "@/utils/numeralUtils";
@@ -38,6 +38,8 @@ import LeaveActorStatusBadge from "@/components/common/leave/LeaveActorStatusBad
 import {
     getLeaveDurationSummary,
 } from "@/helpers/leaveDurationHelper";
+import moment from "moment";
+import { toast } from "react-toastify";
 
 const SITE_FILTER_FETCH_LIMIT = 5000;
 
@@ -82,6 +84,8 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     const [filterLeave, setFilterLeave] = useState("");
     const [filterLeaveSite, setFilterLeaveSite] = useState("");
     const [siteFilterId, setSiteFilterId] = useState<string>("");
+    const [isDownloadingExcel, setIsDownloadingExcel] = useState(false);
+    const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
     const companyTimezone = adminData?.attendanceTimezone ?? "";
     const isCompanyView = [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData?.userType);
 
@@ -140,6 +144,68 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
 
     const handleSetStartDate = (date: Date | null) => setStartDate(date);
     const handleSetEndDate = (date: Date | null) => setEndDate(date);
+
+    const handleExport = async (exportType: ExportFormat) => {
+        const isExcel = exportType === ExportFormat.EXCEL;
+        try {
+            isExcel ? setIsDownloadingExcel(true) : setIsDownloadingPdf(true);
+            const response = await exportLeaveListApi(
+                {
+                    search: searchText,
+                    siteStatus: resolveSiteStatusFilter(),
+                    companyStatus: resolveCompanyStatusFilter(),
+                    startDate: startDate
+                        ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD")
+                        : undefined,
+                    endDate: endDate
+                        ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD")
+                        : undefined,
+                    leaveType:
+                        adminData?.userType === UserType.SITES
+                            ? filterLeaveSite
+                            : filterLeave,
+                    siteId:
+                        adminData?.userType === UserType.SITES
+                            ? undefined
+                            : siteFilterId || undefined,
+                    isAll: true,
+                },
+                exportType
+            );
+            if (!response || response.error) {
+                toast.error(
+                    isExcel
+                        ? t("common.download_excel_error") || "Error downloading Excel"
+                        : t("common.download_pdf_error") || "Error downloading PDF"
+                );
+                return;
+            }
+
+            const extension = isExcel ? "xlsx" : "pdf";
+            const mimeType = isExcel
+                ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                : "application/pdf";
+            const blob = new Blob([new Uint8Array(response)], { type: mimeType });
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `leave-list-report-${moment().format("YYYYMMDDHHmmss")}.${extension}`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+            toast.success(t("common.download_success") || "Report downloaded successfully");
+        } catch (error) {
+            console.error(error);
+            toast.error(
+                isExcel
+                    ? t("common.download_excel_error") || "Error downloading Excel"
+                    : t("common.download_pdf_error") || "Error downloading PDF"
+            );
+        } finally {
+            isExcel ? setIsDownloadingExcel(false) : setIsDownloadingPdf(false);
+        }
+    };
 
     // Fixed regular leave list query
     const {
@@ -822,12 +888,39 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                     </>
                 }
                 headerActions={
-                    <>
+                    <div className="flex flex-wrap items-center gap-2">
+                        {total > 0 && (
+                            <>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => handleExport(ExportFormat.EXCEL)}
+                                    disabled={isDownloadingExcel}
+                                >
+                                    <Download className="mr-2 h-4 w-4" />
+                                    {isDownloadingExcel
+                                        ? t("common.downloading") || "Downloading..."
+                                        : t("common.export_excel") || "Export Excel"}
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => handleExport(ExportFormat.PDF)}
+                                    disabled={isDownloadingPdf}
+                                >
+                                    <Download className="mr-2 h-4 w-4" />
+                                    {isDownloadingPdf
+                                        ? t("common.downloading") || "Downloading..."
+                                        : t("common.export_pdf") || "Export PDF"}
+                                </Button>
+                            </>
+                        )}
                         {([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
                             ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("leave_add"))) && (
                                 <Button onClick={() => setOpenLeaveModal(true)}>{t("leave.apply_leave")}</Button>
                             )}
-                    </>
+                    </div>
                 }
             />
             {openModal && <LeaveRejectModal open={openModal} close={handleModalClose} editData={editData} t={t} />}
