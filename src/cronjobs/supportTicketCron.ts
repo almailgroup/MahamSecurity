@@ -364,7 +364,7 @@ const processSupportTicketReminder = async () => {
 
 export const initializeSupportTicketRemiderCron = () => {
     cron.schedule(
-        "*/30 * * * *",
+        "*/15 * * * *",
         async () => {
             await processSupportTicketReminder();
         },
@@ -374,5 +374,5 @@ export const initializeSupportTicketRemiderCron = () => {
         }
     );
 
-    console.log("Support ticket SLA cron initialized to run every 30 minutes (UTC)");
+    console.log("Support ticket SLA cron initialized to run every 15 minutes (UTC)");
 };
