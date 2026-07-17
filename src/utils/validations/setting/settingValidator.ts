@@ -54,24 +54,6 @@ export const settingValidator = (req: Request) =>
         siteOneTimeTaskReminderMinutes: z.preprocess(toOptionalNumber, z.number().min(30, { message: req.t("setting.task_reminder_interval_min") }).max(1440, { message: req.t("setting.task_reminder_interval_max") }).optional()),
         siteDailyTaskReminderMinutes: z.preprocess(toOptionalNumber, z.number().min(30, { message: req.t("setting.task_reminder_interval_min") }).max(1440, { message: req.t("setting.task_reminder_interval_max") }).optional()),
         siteWeeklyTaskReminderMinutes: z.preprocess(toOptionalNumber, z.number().min(30, { message: req.t("setting.task_reminder_interval_min") }).max(1440, { message: req.t("setting.task_reminder_interval_max") }).optional()),
-        selfieReminderCount: z.preprocess(
-            toOptionalNumber,
-            z
-                .number()
-                .int()
-                .min(0, { message: req.t("setting.selfieReminderCount_min") })
-                .max(20, { message: req.t("setting.selfieReminderCount_max") })
-                .optional()
-        ),
-        selfieActionTimeoutMinutes: z.preprocess(
-            toOptionalNumber,
-            z
-                .number()
-                .int()
-                .min(1, { message: req.t("setting.selfieActionTimeoutMinutes_min") })
-                .max(120, { message: req.t("setting.selfieActionTimeoutMinutes_max") })
-                .optional()
-        ),
         applyTo: z.union([z.literal(0), z.literal(1)]).optional(),
     }).refine(
         (data) => {

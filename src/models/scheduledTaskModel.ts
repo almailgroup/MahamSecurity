@@ -5,6 +5,7 @@ import { TaskApprovedStatus, TaskStatus, TaskType, UserType } from "../utils/enu
 export interface scheduledTaskModelDoc {
     guardId?: mongoose.Types.ObjectId | null;
     siteId?: mongoose.Types.ObjectId | null;
+    currentSiteId?: mongoose.Types.ObjectId | null;
     scheduleId?: mongoose.Types.ObjectId | null;
     taskId: mongoose.Types.ObjectId;
     startDate: Date;
@@ -20,6 +21,7 @@ export interface scheduledTaskModelDoc {
     }[];
     images: string[];
     isApproved: number;
+    rescheduleNote?: string[];
     isDeleted: number;
 }
 
@@ -32,6 +34,12 @@ const scheduledTaskModelSchema = new Schema<scheduledTaskModelDoc>(
             default: null,
         },
         siteId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+            required: false,
+            default: null,
+        },
+        currentSiteId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
             required: false,
@@ -70,6 +78,7 @@ const scheduledTaskModelSchema = new Schema<scheduledTaskModelDoc>(
         },
         images: { type: [String], default: [] },
         isApproved: { type: Number, enum: TaskApprovedStatus, default: TaskApprovedStatus.PENDING },
+        rescheduleNote: { type: [String], default: [] },
         isDeleted: { type: Number, default: 0, comment: "0 -> No | 1 -> Yes" },
     },
     { timestamps: true }

@@ -23,6 +23,7 @@ const EDGE_BUFFER_MINUTES = 5;
 const MIN_GAP_MINUTES = 10;
 
 export type ResolvedSelfieReminderSettings = {
+  enabled: boolean;
   reminderCount: number;
   actionTimeoutMinutes: number;
 };
@@ -35,9 +36,10 @@ export const resolveSelfieReminderSettings = async (
     companyId,
     isDeleted: 0,
   })
-    .select("selfieReminderCount selfieActionTimeoutMinutes")
+    .select("selfieReminderEnabled selfieReminderCount selfieActionTimeoutMinutes")
     .lean();
 
+  let enabled = companySetting?.selfieReminderEnabled === true;
   let reminderCount =
     companySetting?.selfieReminderCount !== undefined &&
     companySetting?.selfieReminderCount !== null
@@ -51,8 +53,11 @@ export const resolveSelfieReminderSettings = async (
 
   if (siteId) {
     const site = await User.findOne({ _id: siteId, isDeleted: 0 })
-      .select("selfieReminderCount selfieActionTimeoutMinutes")
+      .select("selfieReminderEnabled selfieReminderCount selfieActionTimeoutMinutes")
       .lean();
+    if (site?.selfieReminderEnabled !== undefined && site?.selfieReminderEnabled !== null) {
+      enabled = site.selfieReminderEnabled === true;
+    }
     if (site?.selfieReminderCount !== undefined && site?.selfieReminderCount !== null) {
       reminderCount = Number(site.selfieReminderCount);
     }
@@ -65,6 +70,7 @@ export const resolveSelfieReminderSettings = async (
   }
 
   return {
+    enabled,
     reminderCount: Math.max(0, Math.min(20, Math.floor(reminderCount) || 0)),
     actionTimeoutMinutes: Math.max(
       1,
@@ -180,7 +186,7 @@ export const ensureSelfieReminderSlotsForCheckIn = async (params: {
   }
 
   const settings = await resolveSelfieReminderSettings(companyId, String(scheduling.siteId));
-  if (settings.reminderCount <= 0) {
+  if (!settings.enabled || settings.reminderCount <= 0) {
     return;
   }
 

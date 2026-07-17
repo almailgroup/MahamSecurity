@@ -17,6 +17,15 @@ const dailyAttendanceRoutesArray: RouteProps[] = [
     ],
   },
   {
+    method: "get",
+    path: "/export-list",
+    handler: dailyAttendanceController.exportDailyAttendanceList,
+    middleware: [
+      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
+      checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["attendance_list"] }),
+    ],
+  },
+  {
     method: "patch",
     path: "/:attendanceId/status",
     handler: dailyAttendanceController.updateDailyAttendanceStatus,

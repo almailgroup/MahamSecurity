@@ -47,12 +47,22 @@ interface EnvConfig {
 
     QR_HMAC_SECRET: string;
 
+    SMS_CLIENT: string;
+
     TWILIO_ACCOUNT_SID: string;
     TWILIO_AUTH_TOKEN: string;
     TWILIO_PHONE_NUMBER: string;
     TWILIO_SENDGRID_API_KEY: string;
     TWILIO_FROM_EMAIL: string;
     TWILIO_REPLY_TO: string;
+
+    CONCEPT_SMS_API_URL: string;
+    CONCEPT_SMS_API_KEY: string;
+    CONCEPT_SMS_CLIENT_ID: string;
+    CONCEPT_SMS_USERNAME: string;
+    CONCEPT_SMS_PASSWORD: string;
+    CONCEPT_SMS_SENDER_ID: string;
+    CONCEPT_SMS_COUNTRY_ID: string;
 }
 
 const getEnv = <T extends keyof EnvConfig>(key: T): EnvConfig[T] => {
