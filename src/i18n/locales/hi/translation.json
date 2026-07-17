@@ -948,7 +948,9 @@
     "Cannot_delete_same_day_checkin_checkout": "यदि कर्मचारी ने पहले ही चेक इन कर लिया है तो आज की शेड्यूलिंग को हटाया नहीं जा सकता।",
     "Cannot_deactive_same_day_checkin_checkout": "यदि कर्मचारी ने पहले ही चेक इन कर लिया है तो आज की शेड्यूलिंग को निष्क्रिय नहीं किया जा सकता।",
     "Cannot_update_running_scheduling": "आप केवल निर्देश और आज की तारीख बदल सकते हैं क्योंकि यह शेड्यूल पहले से ही प्रगति पर है (कर्मचारी ने चेक इन कर लिया है)।",
-    "Cannot_reactivate_cancelled_scheduling": "रद्द होने के बाद शेड्यूल को पुनः सक्रिय नहीं किया जा सकता।"
+    "Cannot_reactivate_cancelled_scheduling": "रद्द होने के बाद शेड्यूल को पुनः सक्रिय नहीं किया जा सकता।",
+    "Cannot_delete_started_scheduling": "पहले से शुरू हो चुके शेड्यूल को हटाया नहीं जा सकता।",
+    "Cannot_update_cancelled_scheduling": "रद्द किए गए शेड्यूल को संपादित नहीं किया जा सकता।"
   },
   "leavePolicy": {
     "Leave_policy_created": "अवकाश नीति सफलतापूर्वक जोड़ दी गई है.",

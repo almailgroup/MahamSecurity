@@ -948,7 +948,9 @@
     "Cannot_delete_same_day_checkin_checkout": "ما تقدر تحذف جدولة اليوم إذا الموظف سجل دخول",
     "Cannot_deactive_same_day_checkin_checkout": "ما تقدر توقف جدولة اليوم إذا الموظف سجل دخول",
     "Cannot_update_running_scheduling": "تقدر تغيّر التعليمات وتاريخ النهاية فقط لأن الجدول جاري",
-    "Cannot_reactivate_cancelled_scheduling": "لا يمكن إعادة تفعيل الجدول بعد إلغائه."
+    "Cannot_reactivate_cancelled_scheduling": "لا يمكن إعادة تفعيل الجدول بعد إلغائه.",
+    "Cannot_delete_started_scheduling": "لا يمكن حذف جدول بدأ بالفعل.",
+    "Cannot_update_cancelled_scheduling": "لا يمكن تعديل جدول ملغى."
   },
   "leavePolicy": {
     "Leave_policy_created": "تمت إضافة سياسة الإجازات بنجاح",

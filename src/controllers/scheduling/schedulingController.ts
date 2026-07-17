@@ -615,6 +615,12 @@ async function updateScheduling(req: Request, res: Response) {
     });
 
     if (!scheduling) return throwError("scheduling.Scheduling_Not_found", StatusCodes.NOT_FOUND);
+    if (scheduling.isCancel === 2) {
+      return throwError(
+        "scheduling.Cannot_update_cancelled_scheduling",
+        StatusCodes.BAD_REQUEST
+      );
+    }
 
     // Validate instructions if provided
     await validateInstructions(instructions, siteId);
@@ -946,6 +952,15 @@ async function deleteScheduling(req: Request, res: Response) {
 
     if (!scheduling) {
       return throwError("scheduling.Scheduling_Not_found", StatusCodes.NOT_FOUND);
+    }
+
+    const scheduleStart = moment(scheduling.fromDate).tz(companyTimezone).startOf("day");
+    const today = moment.tz(companyTimezone).startOf("day");
+    if (scheduleStart.isSameOrBefore(today)) {
+      return throwError(
+        "scheduling.Cannot_delete_started_scheduling",
+        StatusCodes.BAD_REQUEST
+      );
     }
 
     // Check if guard has already checked in and out for this scheduling

@@ -948,7 +948,9 @@
     "Cannot_delete_same_day_checkin_checkout": "اگر ملازم پہلے ہی چیک ان کرچکا ہے تو آج کی شیڈولنگ کو حذف نہیں کیا جاسکتا۔",
     "Cannot_deactive_same_day_checkin_checkout": "اگر ملازم پہلے ہی چیک ان کرچکا ہے تو آج کے شیڈولنگ کو غیر فعال نہیں کیا جاسکتا۔",
     "Cannot_update_running_scheduling": "آپ صرف ہدایات اور تاریخ کو تبدیل کر سکتے ہیں کیونکہ یہ شیڈول پہلے سے جاری ہے (ملازم نے چیک ان کیا ہے)۔",
-    "Cannot_reactivate_cancelled_scheduling": "ایک بار منسوخ ہونے کے بعد شیڈول دوبارہ فعال نہیں کیا جا سکتا۔"
+    "Cannot_reactivate_cancelled_scheduling": "ایک بار منسوخ ہونے کے بعد شیڈول دوبارہ فعال نہیں کیا جا سکتا۔",
+    "Cannot_delete_started_scheduling": "پہلے سے شروع ہونے والے شیڈول کو حذف نہیں کیا جا سکتا۔",
+    "Cannot_update_cancelled_scheduling": "منسوخ شدہ شیڈول میں ترمیم نہیں کی جا سکتی۔"
   },
   "leavePolicy": {
     "Leave_policy_created": "چھٹی کی پالیسی کامیابی کے ساتھ شامل کر دی گئی ہے۔",

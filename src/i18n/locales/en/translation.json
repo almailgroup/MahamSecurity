@@ -948,7 +948,9 @@
     "Cannot_delete_same_day_checkin_checkout": "Cannot delete today's scheduling if employee already checked in.",
     "Cannot_deactive_same_day_checkin_checkout": "Cannot deactive today's scheduling if employee already checked in.",
     "Cannot_update_running_scheduling": "You can change only instructions and todate because this schedule is already in progress (the employee has checked in).",
-    "Cannot_reactivate_cancelled_scheduling": "Cannot reactivate schedule once it is canceled."
+    "Cannot_reactivate_cancelled_scheduling": "Cannot reactivate schedule once it is canceled.",
+    "Cannot_delete_started_scheduling": "Cannot delete a schedule that has already started.",
+    "Cannot_update_cancelled_scheduling": "Cannot edit a cancelled schedule."
   },
   "leavePolicy": {
     "Leave_policy_created": "Leave policy has been successfully added.",
