@@ -28,6 +28,18 @@ const sosRoutesArray: RouteProps[] = [
         ],
     },
     {
+        method: "get",
+        path: "/export",
+        handler: sosController.exportSosHistory,
+        middleware: [
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SITES, UserType.SUPERVISOR, UserType.GUARD]),
+            checkUserPermissionMiddleware({
+                [UserType.SUPERVISOR]: ["sos_list"],
+                [UserType.SUB_ADMIN]: ["admin_sos_list"]
+            })
+        ],
+    },
+    {
         method: "post",
         path: "/response",
         handler: sosController.addSosResponse,
