@@ -153,7 +153,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
 
     return (
         <div className="flex justify-start">
-            <Card className="w-full max-w-5xl">
+            <Card className="w-full max-w-7xl">
                 {isFetching || isLeaveSettingLoading ? (
                     <Loading2 />
                 ) : (
@@ -161,7 +161,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                         <CardContent>
                             <FormikProvider value={formik}>
                                 <form onSubmit={handleSubmit} className="">
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 [&>div]:min-w-0 [&>div>p]:cursor-pointer [&>div>p]:truncate">
                                         <div>
                                             <label htmlFor="days" className="block text-md font-medium mb-2">
                                                 {t("common_setting.attendance_days")}
@@ -184,7 +184,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                             />
                                             <ErrorMessage name="days" component="span" className="text-red-600 text-sm" />
                                         </div>
-                                        <div>
+                                        <div className="xl:col-start-1">
                                             <label htmlFor="lateCheckInTime" className="block text-md font-medium mb-2">
                                                 {t("common_setting.late_checkin_time")}
                                             </label>
@@ -203,7 +203,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                     }
                                                 }}
                                             />
-                                            <p className="text-xs text-gray-500 mt-1">{t("common_setting.late_checkin_note")}</p>
+                                            <p className="text-xs text-gray-500 mt-1" title={t("common_setting.late_checkin_note")}>{t("common_setting.late_checkin_note")}</p>
                                             <ErrorMessage name="lateCheckInTime" component="span" className="text-red-600 text-sm block mt-1" />
                                         </div>
                                         {/* Early check-in allowance — hidden for now */}
@@ -226,7 +226,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                     }
                                                 }}
                                             />
-                                            <p className="text-xs text-gray-500 mt-1">{t("common_setting.early_checkin_note")}</p>
+                                            <p className="text-xs text-gray-500 mt-1" title={t("common_setting.early_checkin_note")}>{t("common_setting.early_checkin_note")}</p>
                                             <ErrorMessage name="earlyCheckInTime" component="span" className="text-red-600 text-sm block mt-1" />
                                         </div>
                                        
@@ -249,7 +249,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                     }
                                                 }}
                                             />
-                                            <p className="text-xs text-gray-500 mt-1">{t("common_setting.early_checkout_note")}</p>
+                                            <p className="text-xs text-gray-500 mt-1" title={t("common_setting.early_checkout_note")}>{t("common_setting.early_checkout_note")}</p>
                                             <ErrorMessage name="earlyCheckOutTime" component="span" className="text-red-600 text-sm block mt-1" />
                                         </div>
                                         {/* Auto check-out after shift — hidden for now
@@ -278,7 +278,10 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                     }
                                                 }}
                                             />
-                                            <p className="text-xs text-gray-500 mt-1">
+                                            <p
+                                                className="text-xs text-gray-500 mt-1"
+                                                title={t("common_setting.auto_checkout_after_shift_note")}
+                                            >
                                                 {t("common_setting.auto_checkout_after_shift_note")}
                                             </p>
                                             <ErrorMessage
@@ -289,28 +292,6 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                         </div>
                                         */}
 
-                                        <div>
-                                            <label htmlFor="profileUpdateThreshold" className="block text-md font-medium mb-2">
-                                                {t("common_setting.profile_update_threshold")}
-                                            </label>
-                                            <Input
-                                                id="profileUpdateThreshold"
-                                                type="text"
-                                                inputMode="numeric"
-                                                pattern="\d*"
-                                                maxLength={5}
-                                                placeholder={t("common_setting.enter_profile_update_threshold")}
-                                                {...getFieldProps("profileUpdateThreshold")}
-                                                onChange={(e) => {
-                                                    const value = e.target.value;
-                                                    if (/^\d*$/.test(value)) {
-                                                        setFieldValue("profileUpdateThreshold", value === "" ? "" : parseInt(value));
-                                                    }
-                                                }}
-                                            />
-                                            <p className="text-xs text-gray-500 mt-1">{t("common_setting.profile_update_threshold_note")}</p>
-                                            <ErrorMessage name="profileUpdateThreshold" component="span" className="text-red-600 text-sm block mt-1" />
-                                        </div>
                                         <div>
                                             <label htmlFor="supportTicketReminderInterval" className="block text-md font-medium mb-2">
                                                 {t("common_setting.support_ticket_reminder_interval")}
@@ -330,7 +311,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                     }
                                                 }}
                                             />
-                                            <p className="text-xs text-gray-500 mt-1">{t("common_setting.support_ticket_reminder_interval_note")}</p>
+                                            <p className="text-xs text-gray-500 mt-1" title={t("common_setting.support_ticket_reminder_interval_note")}>{t("common_setting.support_ticket_reminder_interval_note")}</p>
                                             <ErrorMessage name="supportTicketReminderInterval" component="span" className="text-red-600 text-sm block mt-1" />
                                         </div>
                                         <div>
@@ -352,8 +333,30 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                     }
                                                 }}
                                             />
-                                            <p className="text-xs text-gray-500 mt-1">{t("common_setting.support_ticket_escalation_interval_note")}</p>
+                                            <p className="text-xs text-gray-500 mt-1" title={t("common_setting.support_ticket_escalation_interval_note")}>{t("common_setting.support_ticket_escalation_interval_note")}</p>
                                             <ErrorMessage name="supportTicketEscalationInterval" component="span" className="text-red-600 text-sm block mt-1" />
+                                        </div>
+                                        <div>
+                                            <label htmlFor="profileUpdateThreshold" className="block text-md font-medium mb-2">
+                                                {t("common_setting.profile_update_threshold")}
+                                            </label>
+                                            <Input
+                                                id="profileUpdateThreshold"
+                                                type="text"
+                                                inputMode="numeric"
+                                                pattern="\d*"
+                                                maxLength={5}
+                                                placeholder={t("common_setting.enter_profile_update_threshold")}
+                                                {...getFieldProps("profileUpdateThreshold")}
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    if (/^\d*$/.test(value)) {
+                                                        setFieldValue("profileUpdateThreshold", value === "" ? "" : parseInt(value));
+                                                    }
+                                                }}
+                                            />
+                                            <p className="text-xs text-gray-500 mt-1" title={t("common_setting.profile_update_threshold_note")}>{t("common_setting.profile_update_threshold_note")}</p>
+                                            <ErrorMessage name="profileUpdateThreshold" component="span" className="text-red-600 text-sm block mt-1" />
                                         </div>
                                         <div>
                                             <label htmlFor="complaintReminderMinutes" className="block text-md font-medium mb-2">
@@ -374,7 +377,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                     }
                                                 }}
                                             />
-                                            <p className="text-xs text-gray-500 mt-1">{t("common_setting.complaint_reminder_interval_note")}</p>
+                                            <p className="text-xs text-gray-500 mt-1" title={t("common_setting.complaint_reminder_interval_note")}>{t("common_setting.complaint_reminder_interval_note")}</p>
                                             <ErrorMessage name="complaintReminderMinutes" component="span" className="text-red-600 text-sm block mt-1" />
                                         </div>
                                         <div>
@@ -396,7 +399,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                     }
                                                 }}
                                             />
-                                            <p className="text-xs text-gray-500 mt-1">{t("common_setting.complaint_escalation_interval_note")}</p>
+                                            <p className="text-xs text-gray-500 mt-1" title={t("common_setting.complaint_escalation_interval_note")}>{t("common_setting.complaint_escalation_interval_note")}</p>
                                             <ErrorMessage name="complaintEscalationMinutes" component="span" className="text-red-600 text-sm block mt-1" />
                                         </div>
                                         <div>
@@ -421,7 +424,10 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                     }
                                                 }}
                                             />
-                                            <p className="text-xs text-gray-500 mt-1">
+                                            <p
+                                                className="text-xs text-gray-500 mt-1"
+                                                title={t("common_setting.leave_pending_reminder_interval_note")}
+                                            >
                                                 {t("common_setting.leave_pending_reminder_interval_note")}
                                             </p>
                                             <ErrorMessage
@@ -430,7 +436,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                                 className="text-red-600 text-sm block mt-1"
                                             />
                                         </div>
-                                        <div>
+                                        <div className="xl:col-start-1">
                                             <label htmlFor="guardOneTimeTaskReminderMinutes" className="block text-md font-medium mb-2">
                                                 {t("common_setting.guard_onetime_task_reminder")}
                                             </label>
@@ -559,7 +565,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                         {([UserType.COMPANY].includes(adminData.userType) ||
                                             ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                                 permissions.includes("common_setting_update"))) && (
-                                                <div className="md:col-span-2">
+                                                <div className="md:col-span-2 xl:col-span-3">
                                                     <Button type="submit" disabled={btnLoading || !formik.dirty} className="w-full">
                                                         {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("auth.save")}
                                                     </Button>
