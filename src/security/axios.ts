@@ -140,6 +140,7 @@ const ADMIN_API_URL = {
    visitorDetails: path(BASE_URL, "/visitor/visitor-details"),
    visitorScanHistory: path(BASE_URL, "/visitor/scan-history"),
    visitorPublicPass: path(BASE_URL, "/visitor/public/pass"),
+   exportVisitors: path(BASE_URL, "/visitor/export"),
 
    //leave setting
    leaveSetting: path(BASE_URL, "/leave-setting/get-leave-setting"),
