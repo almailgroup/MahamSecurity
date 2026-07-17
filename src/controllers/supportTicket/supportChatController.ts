@@ -10,7 +10,7 @@ import {
 } from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
 import { MessageType, NotificationType, SupportTicketAssignType, SupportTicketReviewStatus, SupportTicketStatus, UserType } from "../../utils/enum";
-import { getCompanyAttendanceTimezone, getCompanyId } from "../../utils/helper/userHelper";
+import { getCompanyAttendanceTimezone, getCompanyId, getSuperAdminId } from "../../utils/helper/userHelper";
 import { resolveAttendanceZone } from "../../utils/helper/attendanceDateHelper";
 import mongoose, { PipelineStage } from "mongoose";
 import { throwError } from "../../utils/handler/errorHandler";
@@ -23,21 +23,26 @@ import { t } from "../../i18n/i18n";
 import { Role } from "../../models/roleModel";
 import {
     addSupportTicketHistoryLog,
+    applyAdminTicketAssignment,
     applyTicketAssignment,
-    buildSupervisorRoleTicketFilter,
+    buildSubAdminTicketAccessFilter,
     buildSupervisorTicketAccessFilter,
     buildSupportTicketAssignmentLookupStages,
     buildSupportTicketListProjection,
+    canAdminAssignCompanyTicket,
+    canAdminInteractWithCompanyTicket,
     canApproveTicket,
     canUserApproveTicket,
-    getAssignmentRecipients,
     getActiveSiteForGuard,
+    getAdminAssignmentRecipients,
+    isAdminTicketAssignedToSupport,
+    isCompanyAdminTicket,
     isGuardOrSiteTicket,
     POST_APPROVAL_REVIEW_STATUSES,
+    subAdminHasAccessToTicket,
     validateCompanyRole,
     validateCompanyRoleSupportPermission,
     checkIfRoleIsCeo,
-    supervisorHasRoleAccessToTicket,
 } from "../../utils/helper/supportTicketHelper";
 import { SupportTicketHistoryAction } from "../../utils/enum";
 
@@ -87,7 +92,7 @@ async function createTicket(req: Request, res: Response) {
             msgType,
         });
 
-        if (isGuardOrSiteTicket(userType)) {
+        if (isGuardOrSiteTicket(userType) || isCompanyAdminTicket(userType)) {
             await addSupportTicketHistoryLog({
                 ticketId: ticketData._id,
                 actionBy: { user: userId, userType },
@@ -109,14 +114,14 @@ async function createTicket(req: Request, res: Response) {
                     ticketId: ticketData._id.toString(),
                 });
             }
-        } else {
-            // For Company/Supervisor tickets: notify admin/sub-admins as before
-            const recipients = await getSupportNotificationRecipients(userType, companyId.toString());
+        } else if (isCompanyAdminTicket(userType)) {
+            // Company/Supervisor tickets are assigned to Admin by default — notify Admin only
+            const admins = await User.find({ userType: UserType.ADMIN, isDeleted: 0 }, "_id");
             await Promise.all(
-                recipients.map((rec) =>
+                admins.map((admin) =>
                     sendNotification({
                         senderId: userId,
-                        recipientId: rec.id,
+                        recipientId: admin._id.toString(),
                         notificationType: NotificationType.SUPPORT_TICKET_CREATED,
                         ticketId: ticketData._id.toString(),
                     })
@@ -143,8 +148,11 @@ async function createTicket(req: Request, res: Response) {
 async function buildTicketSearchQuery(req: Request, userType: UserType, userId: string) {
     let searchQuery: any = {};
 
-    if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
+    if (userType === UserType.ADMIN) {
         searchQuery.userType = { $in: [UserType.COMPANY, UserType.SUPERVISOR] };
+    } else if (userType === UserType.SUB_ADMIN) {
+        const currentUser = await User.findById(userId).select("roleId");
+        searchQuery = buildSubAdminTicketAccessFilter(currentUser?.roleId, userId);
     } else if ([UserType.COMPANY].includes(userType)) {
         const companyId: any = await getCompanyId(req);
         const companyUsers = await User.find({
@@ -391,7 +399,10 @@ async function listOfTicket(req: Request, res: Response) {
 
         const enrichedTickets = tickets.map((ticket: any) => ({
             ...ticket,
-            canApprove: canUserApproveTicket(userType, ticket, isCeo, hasCeoUser),
+            canApprove:
+                userType === UserType.ADMIN
+                    ? canAdminAssignCompanyTicket(ticket)
+                    : canUserApproveTicket(userType, ticket, isCeo, hasCeoUser),
         }));
 
         return preparePaginationResponse(StatusCodes.OK, req, res, enrichedTickets, {
@@ -508,7 +519,10 @@ async function getTicketData(req: Request, res: Response) {
 
         const ticketResponse = {
             ...ticketDetails,
-            canApprove: canUserApproveTicket(userType, ticketDetails, isCeo, ceoUserExists),
+            canApprove:
+                userType === UserType.ADMIN
+                    ? canAdminAssignCompanyTicket(ticketDetails)
+                    : canUserApproveTicket(userType, ticketDetails, isCeo, ceoUserExists),
         };
 
         return await prepareSuccessResponse(
@@ -558,6 +572,19 @@ async function sendMessage(req: Request, res: Response) {
         const isCompanyResponse = [UserType.COMPANY, UserType.SUPERVISOR].includes(userType);
         const isCompanyTicket = [UserType.COMPANY, UserType.SUPERVISOR].includes(findTicket.userType);
         const isLowerLevelTicket = [UserType.GUARD, UserType.SITES].includes(findTicket.userType);
+
+        if (userType === UserType.ADMIN && isCompanyAdminTicket(findTicket.userType)) {
+            if (!canAdminInteractWithCompanyTicket(findTicket)) {
+                return throwError("support.admin_cannot_chat_while_assigned", StatusCodes.FORBIDDEN);
+            }
+        }
+
+        if (userType === UserType.SUB_ADMIN && isCompanyAdminTicket(findTicket.userType)) {
+            const roleId = req.user?.roleId || (await User.findById(userId).select("roleId"))?.roleId;
+            if (!subAdminHasAccessToTicket(findTicket, userId.toString(), roleId)) {
+                return throwError("support.Ticket_not_found", StatusCodes.NOT_FOUND);
+            }
+        }
 
         if (userType === UserType.COMPANY && isLowerLevelTicket) {
             if (findTicket.reviewStatus === SupportTicketReviewStatus.APPROVED) {
@@ -638,9 +665,9 @@ async function sendMessage(req: Request, res: Response) {
         const recipients = await getSupportMessageRecipients(
             userType,
             findTicket?.userType,
-            findTicket?.userId?.toString()
+            findTicket?.userId?.toString(),
+            findTicket
         );
-        console.log(recipients);
 
         await Promise.all(
             recipients.map((target) =>
@@ -765,6 +792,19 @@ async function closeTicket(req: Request, res: Response) {
             return throwError("support.company_cannot_close_approved_ticket", StatusCodes.FORBIDDEN);
         }
 
+        if (userType === UserType.ADMIN && isCompanyAdminTicket(findTicket.userType)) {
+            if (!canAdminInteractWithCompanyTicket(findTicket)) {
+                return throwError("support.admin_cannot_update_status_while_assigned", StatusCodes.FORBIDDEN);
+            }
+        }
+
+        if (userType === UserType.SUB_ADMIN && isCompanyAdminTicket(findTicket.userType)) {
+            const roleId = req.user?.roleId || (await User.findById(userId).select("roleId"))?.roleId;
+            if (!subAdminHasAccessToTicket(findTicket, userId.toString(), roleId)) {
+                return throwError("support.Ticket_not_found", StatusCodes.NOT_FOUND);
+            }
+        }
+
         await SupportTicket.updateOne(
             { _id: ticketId },
             {
@@ -777,14 +817,14 @@ async function closeTicket(req: Request, res: Response) {
             }
         );
 
-        if (isGuardOrSiteTicket(findTicket.userType)) {
+        if (isGuardOrSiteTicket(findTicket.userType) || isCompanyAdminTicket(findTicket.userType)) {
             const currentStatus = findTicket.reviewStatus ?? SupportTicketReviewStatus.PENDING_REVIEW;
             await addSupportTicketHistoryLog({
                 ticketId: findTicket._id,
                 actionBy: { user: userId, userType },
                 fromStatus: currentStatus,
                 toStatus: currentStatus,
-                action: SupportTicketHistoryAction.RESOLVED,
+                action: SupportTicketHistoryAction.CLOSED,
             });
         }
 
@@ -912,7 +952,14 @@ export async function getSupportNotificationRecipients(
 export async function getSupportMessageRecipients(
     senderType: number,
     ticketUserType: number,
-    ticketUserId: string
+    ticketUserId: string,
+    ticket?: {
+        reviewStatus?: number | null;
+        assignType?: number | null;
+        assignToRoleId?: any;
+        assignToUserIds?: any[] | null;
+        userType?: number;
+    } | null
 ): Promise<{ id: string; type: number }[]> {
     const recipients: { id: string; type: number }[] = [];
 
@@ -951,19 +998,22 @@ export async function getSupportMessageRecipients(
         [UserType.COMPANY, UserType.SUPERVISOR].includes(senderType) &&
         [UserType.COMPANY, UserType.SUPERVISOR].includes(ticketUserType)
     ) {
-        const [admins, subAdmins] = await Promise.all([
-            User.find({ userType: UserType.ADMIN, isDeleted: 0 }, "_id"),
-            User.find({ userType: UserType.SUB_ADMIN, isActive: 1, isDeleted: 0 }, "_id"),
-        ]);
-        for (const subAdmin of subAdmins) {
-            const hasPerm = await isPermission(subAdmin._id.toString(), UserType.SUB_ADMIN, {
-                [UserType.SUB_ADMIN]: ["admin_support_ticket_list", "admin_support_ticket_view_chat"],
-            });
-            if (hasPerm) {
-                recipients.push({ id: subAdmin._id.toString(), type: UserType.SUB_ADMIN });
+        if (ticket && isAdminTicketAssignedToSupport(ticket)) {
+            const adminOwner = await User.findOne({ userType: UserType.ADMIN, isDeleted: 0 }).select(
+                "_id"
+            );
+            if (adminOwner) {
+                const assigned = await getAdminAssignmentRecipients({
+                    assignToRoleId: ticket.assignToRoleId,
+                    assignToUserIds: ticket.assignToUserIds,
+                    adminOwnerId: adminOwner._id.toString(),
+                });
+                recipients.push(...assigned);
             }
+        } else {
+            const admins = await User.find({ userType: UserType.ADMIN, isDeleted: 0 }, "_id");
+            recipients.push(...admins.map((a) => ({ id: a._id.toString(), type: UserType.ADMIN })));
         }
-        recipients.push(...admins.map((a) => ({ id: a._id.toString(), type: UserType.ADMIN })));
     }
 
     if (
@@ -1136,15 +1186,64 @@ async function approveTicket(req: Request, res: Response) {
 
 async function assignTicket(req: Request, res: Response) {
     try {
-        const companyId = await getCompanyId(req);
         const { ticketId, assignType, assignTo, assignToUserIds, assignmentNotes } =
             req.body;
         const { userType, _id: userId } = req.user as UserPayload;
 
+        const findTicket = await validateAndGetTicket(req, userType, userId.toString(), ticketId);
+
+        // Admin assigns Company/Supervisor tickets to Sub Admin role + users
+        if (userType === UserType.ADMIN && isCompanyAdminTicket(findTicket.userType)) {
+            if (!canAdminAssignCompanyTicket(findTicket)) {
+                return throwError("support.ticket_cannot_be_assigned", StatusCodes.BAD_REQUEST);
+            }
+
+            const resolvedRoleId =
+                Number(assignType) === SupportTicketAssignType.SUB_ADMIN ||
+                Number(assignType) === SupportTicketAssignType.ROLE ||
+                assignType === undefined
+                    ? assignTo
+                    : null;
+
+            if (!resolvedRoleId || !mongoose.Types.ObjectId.isValid(resolvedRoleId)) {
+                return throwError("support.assign_role_required", StatusCodes.BAD_REQUEST);
+            }
+
+            const adminOwnerId = (await getSuperAdminId(req)).toString();
+            const isReassign = isAdminTicketAssignedToSupport(findTicket);
+            const assignmentRecipients = await applyAdminTicketAssignment({
+                ticket: findTicket,
+                assignToRoleId: resolvedRoleId,
+                assignToUserIds,
+                assignmentNotes,
+                adminOwnerId,
+                actionBy: { user: userId, userType },
+                isReassign,
+            });
+
+            await Promise.all(
+                assignmentRecipients.map((rec) =>
+                    sendNotification({
+                        senderId: userId.toString(),
+                        recipientId: rec.id,
+                        notificationType: NotificationType.SUPPORT_TICKET_ASSIGNED,
+                        ticketId: ticketId.toString(),
+                        message: assignmentNotes,
+                    })
+                )
+            );
+
+            return await prepareSuccessResponse(
+                StatusCodes.OK,
+                req,
+                res,
+                "support.Ticket_assigned_successfully"
+            );
+        }
+
+        const companyId = await getCompanyId(req);
         const assignToRoleId = Number(assignType) === SupportTicketAssignType.ROLE ? assignTo : null;
         const assignToSiteId = Number(assignType) === SupportTicketAssignType.SITE ? assignTo : null;
-
-        const findTicket = await validateAndGetTicket(req, userType, userId.toString(), ticketId);
 
         if (userType === UserType.SUPERVISOR) {
             const roleId = req.user?.roleId || (await User.findById(userId).select("roleId"))?.roleId;

@@ -82,6 +82,7 @@ export enum SupportTicketReviewStatus {
 export enum SupportTicketAssignType {
   ROLE = UserType.SUPERVISOR,
   SITE = UserType.SITES,
+  SUB_ADMIN = UserType.SUB_ADMIN,
 }
 
 export enum SupportTicketHistoryAction {
@@ -90,7 +91,6 @@ export enum SupportTicketHistoryAction {
   ASSIGNED = "ASSIGNED",
   REASSIGNED = "REASSIGNED",
   ESCALATED = "ESCALATED",
-  RESOLVED = "RESOLVED",
   CLOSED = "CLOSED",
 }
 

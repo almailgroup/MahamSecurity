@@ -1334,7 +1334,11 @@
     "Guard_default_site_found": "تم جلب الموقع الافتراضي للحارس بنجاح.",
     "no_active_site_for_guard": "لم يتم العثور على جدول موقع نشط لهذا الحارس.",
     "guard_site_default_not_applicable": "البحث عن الموقع الافتراضي متاح فقط لتذاكر الحراس.",
-    "role_no_support_permission": "الدور المحدد لا يملك صلاحيات تذاكر الدعم."
+    "role_no_support_permission": "الدور المحدد لا يملك صلاحيات تذاكر الدعم.",
+    "assign_users_required": "يرجى تحديد مستخدم واحد على الأقل لتعيين التذكرة.",
+    "ticket_cannot_be_assigned": "لا يمكن تعيين هذه التذكرة.",
+    "admin_cannot_chat_while_assigned": "لا يمكن للمسؤول إرسال الرسائل أثناء تعيين التذكرة لمستخدمين آخرين.",
+    "admin_cannot_update_status_while_assigned": "لا يمكن للمسؤول تغيير حالة التذكرة أثناء تعيينها لمستخدمين آخرين."
   },
   "taxSetting": {
     "already_exists": "إعداد الضريبة موجود مسبقاً لهالشركة والدولة",
@@ -1595,8 +1599,10 @@
     "time_max": "يجب ألا يتجاوز الوقت 120 دقيقة.",
     "profileUpdateThreshold_min": "يجب أن يكون حد تحديث الملف الشخصي 30 دقيقة على الأقل.",
     "profileUpdateThreshold_max": "يجب ألا يتجاوز حد تحديث الملف الشخصي 10080 دقيقة (7 أيام).",
+    "supportTicketReminderInterval_required": "الفاصل الزمني لتذكير تذكرة الدعم مطلوب.",
     "supportTicketReminderInterval_min": "يجب أن يكون الفاصل الزمني لتذكير تذكرة الدعم 5 دقائق على الأقل.",
     "supportTicketReminderInterval_max": "يجب ألا يتجاوز الفاصل الزمني لتذكير تذكرة الدعم 10080 دقيقة (7 أيام).",
+    "supportTicketEscalationInterval_required": "الفاصل الزمني لتصعيد تذكرة الدعم مطلوب.",
     "supportTicketEscalationInterval_min": "يجب أن يكون الفاصل الزمني لتصعيد تذكرة الدعم 5 دقائق على الأقل.",
     "supportTicketEscalationInterval_max": "يجب ألا يتجاوز الفاصل الزمني لتصعيد تذكرة الدعم 10080 دقيقة (7 أيام).",
     "supportTicketReminderLessThanEscalation": "يجب أن يكون تذكير لتذكرة الدعم (بالدقائق) أقل من تصعيد لتذكرة الدعم (بالدقائق).",

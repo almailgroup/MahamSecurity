@@ -1334,7 +1334,11 @@
     "Guard_default_site_found": "गार्ड की डिफ़ॉल्ट साइट सफलतापूर्वक प्राप्त हुई।",
     "no_active_site_for_guard": "इस गार्ड के लिए कोई सक्रिय साइट शेड्यूल नहीं मिला।",
     "guard_site_default_not_applicable": "डिफ़ॉल्ट साइट खोज केवल गार्ड टिकटों के लिए उपलब्ध है।",
-    "role_no_support_permission": "चयनित भूमिका के पास सहायता टिकट अनुमतियाँ नहीं हैं।"
+    "role_no_support_permission": "चयनित भूमिका के पास सहायता टिकट अनुमतियाँ नहीं हैं।",
+    "assign_users_required": "कृपया टिकट असाइन करने के लिए कम से कम एक उपयोगकर्ता चुनें।",
+    "ticket_cannot_be_assigned": "इस टिकट को असाइन नहीं किया जा सकता।",
+    "admin_cannot_chat_while_assigned": "टिकट अन्य उपयोगकर्ताओं को असाइन होने पर एडमिन संदेश नहीं भेज सकता।",
+    "admin_cannot_update_status_while_assigned": "टिकट अन्य उपयोगकर्ताओं को असाइन होने पर एडमिन स्थिति नहीं बदल सकता।"
   },
   "taxSetting": {
     "already_exists": "इस कंपनी और देश के लिए कर सेटिंग पहले से मौजूद है.",
@@ -1595,8 +1599,10 @@
     "time_max": "समय 120 मिनट से अधिक नहीं होना चाहिए।",
     "profileUpdateThreshold_min": "प्रोफ़ाइल अपडेट सीमा कम से कम 30 मिनट होनी चाहिए।",
     "profileUpdateThreshold_max": "प्रोफ़ाइल अपडेट सीमा 10080 मिनट (7 दिन) से अधिक नहीं होनी चाहिए।",
+    "supportTicketReminderInterval_required": "सहायता टिकट अनुस्मारक अंतराल आवश्यक है।",
     "supportTicketReminderInterval_min": "सहायता टिकट अनुस्मारक अंतराल कम से कम 5 मिनट होना चाहिए।",
     "supportTicketReminderInterval_max": "सहायता टिकट अनुस्मारक अंतराल 10080 मिनट (7 दिन) से अधिक नहीं होना चाहिए।",
+    "supportTicketEscalationInterval_required": "सहायता टिकट एस्केलेशन अंतराल आवश्यक है।",
     "supportTicketEscalationInterval_min": "सहायता टिकट एस्केलेशन अंतराल कम से कम 5 मिनट होना चाहिए।",
     "supportTicketEscalationInterval_max": "सहायता टिकट एस्केलेशन अंतराल 10080 मिनट (7 दिन) से अधिक नहीं होना चाहिए।",
     "supportTicketReminderLessThanEscalation": "सहायता टिकट अनुस्मारक (मिनट) सहायता टिकट वृद्धि (मिनट) से कम होना चाहिए।",

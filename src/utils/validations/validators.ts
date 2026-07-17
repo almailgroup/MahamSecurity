@@ -36,6 +36,7 @@ import companyLeavePolicyValidator from "./companyLeavePolicy/companyLeavePolicy
 import feedbackValidator from "./feedback/feedback.validation";
 import penaltyValidator from "./penalty/penaltyValidator";
 import selfieReminderValidator from "./selfieReminder/selfieReminderValidator";
+import adminSettingValidator from "./adminSetting/adminSettingValidator";
 
 export default {
   // User auth validator
@@ -187,6 +188,7 @@ export default {
 
   // setting validator
   settingValidator: settingValidator.settingValidator,
+  adminSettingValidator: adminSettingValidator.adminSettingValidator,
 
   // profile update request validator
   createProfileUpdateRequestValidator: profileUpdateRequestValidator.createProfileUpdateRequestValidator,
