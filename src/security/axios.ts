@@ -158,6 +158,7 @@ const ADMIN_API_URL = {
 
    // attendance
    attendanceList: path(BASE_URL, "/attendance/daily-attendance/list"),
+   exportAttendanceList: path(BASE_URL, "/attendance/daily-attendance/export-list"),
    manualAttendanceUpdate: path(BASE_URL, "/attendance/manual/update"),
    manualAttendanceCreate: path(BASE_URL, "/attendance/manual/create"),
    manualAttendanceTimes: path(BASE_URL, "/attendance/manual/times"),
