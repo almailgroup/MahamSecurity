@@ -2,9 +2,47 @@ import { Request, Response, NextFunction } from "express";
 import { logger } from "../utils/logger";
 
 const MASK_FIELDS = ["password", "token", "accessToken", "refreshToken", "authorization"];
+const MAX_LOG_STRING_LENGTH = 2000;
+
+const isBinaryBody = (body: any): boolean => {
+  if (Buffer.isBuffer(body)) return true;
+  if (body instanceof ArrayBuffer || ArrayBuffer.isView(body)) return true;
+  return false;
+};
+
+const summarizeBinaryBody = (body: any) => {
+  if (Buffer.isBuffer(body)) {
+    return { type: "Buffer", byteLength: body.length };
+  }
+  if (body instanceof ArrayBuffer) {
+    return { type: "ArrayBuffer", byteLength: body.byteLength };
+  }
+  if (ArrayBuffer.isView(body)) {
+    return {
+      type: body.constructor?.name || "TypedArray",
+      byteLength: body.byteLength,
+    };
+  }
+  return { type: "binary", byteLength: 0 };
+};
+
+const isBinaryContentType = (contentType?: string): boolean => {
+  if (!contentType) return false;
+  const type = contentType.toLowerCase();
+  return (
+    type.includes("application/pdf") ||
+    type.includes("application/octet-stream") ||
+    type.includes("spreadsheetml") ||
+    type.includes("ms-excel") ||
+    type.includes("application/zip") ||
+    type.includes("image/") ||
+    type.includes("multipart/")
+  );
+};
 
 const maskSensitiveData = (data: any): any => {
   if (!data || typeof data !== "object") return data;
+  if (isBinaryBody(data)) return summarizeBinaryBody(data);
 
   const maskedData = Array.isArray(data) ? [...data] : { ...data };
   for (const key in maskedData) {
@@ -15,6 +53,33 @@ const maskSensitiveData = (data: any): any => {
     }
   }
   return maskedData;
+};
+
+const sanitizeResponseBody = (body: any, contentType?: string) => {
+  if (body == null) return body;
+  if (isBinaryBody(body)) {
+    return summarizeBinaryBody(body);
+  }
+  if (isBinaryContentType(contentType)) {
+    return {
+      type: "binary",
+      contentType,
+      byteLength: typeof body === "string" ? Buffer.byteLength(body) : undefined,
+    };
+  }
+
+  if (typeof body === "string") {
+    try {
+      return maskSensitiveData(JSON.parse(body));
+    } catch {
+      if (body.length > MAX_LOG_STRING_LENGTH) {
+        return `${body.slice(0, MAX_LOG_STRING_LENGTH)}...[truncated ${body.length} chars]`;
+      }
+      return body;
+    }
+  }
+
+  return maskSensitiveData(body);
 };
 
 export const apiLoggerMiddleware = (req: Request, res: Response, next: NextFunction) => {
@@ -28,7 +93,7 @@ export const apiLoggerMiddleware = (req: Request, res: Response, next: NextFunct
     headers: req.headers,
     body: maskSensitiveData(req.body),
     query: req.query,
-    params: req.params
+    params: req.params,
   };
 
   // Override res.send, res.json, res.end to capture response body
@@ -48,8 +113,8 @@ export const apiLoggerMiddleware = (req: Request, res: Response, next: NextFunct
   };
 
   res.end = function (chunk?: any, encoding?: any, cb?: any): Response {
-    if (chunk && !responseBody) {
-      responseBody = chunk.toString();
+    if (chunk && responseBody == null) {
+      responseBody = chunk;
     }
     return originalEnd.call(res, chunk, encoding, cb);
   } as any;
@@ -57,27 +122,24 @@ export const apiLoggerMiddleware = (req: Request, res: Response, next: NextFunct
   // Log on finish
   res.on("finish", () => {
     const duration = Date.now() - start;
-
-    // Attempt to parse response body if it's a JSON string
-    let parsedResponseBody = responseBody;
-    if (typeof responseBody === "string") {
-      try {
-        parsedResponseBody = JSON.parse(responseBody);
-      } catch (e) {
-        // Not a JSON string, keep as is
-      }
-    }
+    const contentType = res.getHeader("content-type")?.toString();
+    const parsedResponseBody = sanitizeResponseBody(responseBody, contentType);
 
     const responseInfo = {
       statusCode: res.statusCode,
       durationMs: duration,
-      data: maskSensitiveData(parsedResponseBody),
-      error: res.statusCode >= 400 ? parsedResponseBody?.message || parsedResponseBody?.error || "Error" : null
+      data: parsedResponseBody,
+      error:
+        res.statusCode >= 400
+          ? (parsedResponseBody as any)?.message ||
+            (parsedResponseBody as any)?.error ||
+            "Error"
+          : null,
     };
 
     const logMeta = {
       request: requestInfo,
-      response: responseInfo
+      response: responseInfo,
     };
 
     if (res.statusCode >= 500) {

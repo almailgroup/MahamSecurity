@@ -31,6 +31,19 @@ import {
 import { User } from "../../models/userModel";
 import { NotificationType, UserType, TaskType, TaskStatus, TaskActiveStatus, TaskPriority, TaskApprovedStatus, ExportFormat } from "../../utils/enum";
 import moment from "moment-timezone";
+import {
+  buildTaskDetailExportLabels,
+  buildTaskSummaryExportLabels,
+  formatTaskExportDate,
+  formatTaskExportDateTime,
+  getTaskExportActiveStatusLabel,
+  getTaskExportApprovalStatusLabel,
+  getTaskExportAssigneeTypeLabel,
+  getTaskExportPriorityLabel,
+  getTaskExportScheduleStatusLabel,
+  getTaskExportTypeLabel,
+  localizeExportDigits,
+} from "../../utils/helper/taskExportHelper";
 import { ScheduledTask } from "../../models/scheduledTaskModel";
 import { Scheduling } from "../../models/schedulingModel";
 import { UserPayload } from "../../utils/interface/user";
@@ -2607,13 +2620,28 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
     ];
 
     const tasks = await Task.aggregate(pipeline);
-
     if (!tasks || tasks.length === 0) {
       return throwError("task.no_tasks_found_to_export", StatusCodes.BAD_REQUEST);
     }
 
-    const formattedDateRange = startDate && endDate ? `from ${moment(startDate).format("YYYY-MM-DD")} till ${moment(endDate).format("YYYY-MM-DD")}` : "All Time";
-    const generatedAtStr = moment().tz(companyAttendanceTz).format("YYYY-MM-DD HH:mm");
+    const lng = (req.language || req.headers.lang || "en").toString();
+    const t = (key: string, options?: Record<string, unknown>): string =>
+      String(req.t(key, options as any));
+
+    const formattedDateRange =
+      startDate && endDate, 
+        ? t("task.export.date_range_from_till", {
+            from: localizeExportDigits(
+              moment(startDate as string).locale(lng).format("YYYY-MM-DD"),
+              lng
+            ),
+            to: localizeExportDigits(
+              moment(endDate as string).locale(lng).format("YYYY-MM-DD"),
+              lng
+            ),
+          })
+        : t("task.export.all_time");
+    const generatedAtStr = formatTaskExportDateTime(new Date(), companyAttendanceTz, lng);
     const currentUser = (req as any).user;
     const company = await User.findById(companyId).lean();
     let companyName = company?.name || "Company System";
@@ -2626,10 +2654,12 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
       if (site) companyName = site.name;
     }
 
+    const labels = buildTaskSummaryExportLabels(t, lng, tasks.length);
+
     if (exportTypeNum === ExportFormat.EXCEL) {
       // Excel Export
       const workbook = new ExcelJS.Workbook();
-      const sheet = workbook.addWorksheet("Task Summary Report");
+      const sheet = workbook.addWorksheet(labels.summaryReportTitle);
 
       sheet.addRow([]); // Row 1 is empty
 
@@ -2639,11 +2669,11 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
       companyRow.getCell(3).alignment = { wrapText: false };
 
       const subtitleRow = sheet.addRow([]);
-      subtitleRow.getCell(3).value = `Task Summary Report ${formattedDateRange} - Report Generated on ${generatedAtStr}`;
+      subtitleRow.getCell(3).value = `${labels.summaryReportTitle} ${formattedDateRange} - ${labels.reportGeneratedOnPrefix} ${generatedAtStr}`;
       subtitleRow.getCell(3).font = { size: 10 };
       subtitleRow.getCell(3).alignment = { wrapText: false };
 
-      subtitleRow.getCell(17).value = `Total Tasks: ${tasks.length}`;
+      subtitleRow.getCell(17).value = labels.totalTasks;
       subtitleRow.getCell(17).font = { bold: true, size: 10 };
       subtitleRow.getCell(17).alignment = { horizontal: 'right' };
 
@@ -2651,10 +2681,23 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
       sheet.addRow([]); // Row 5 is empty
 
       const headers = [
-        "Title", "Description", "Priority", "Type", "Assignee Type", "Employee / Site",
-        "Start Date", "End Date", "Status", "Documents Count",
-        "Pending Tasks", "In Progress Tasks", "Completed Tasks", "Cancelled Tasks",
-        "Approved Tasks", "Pending Approval Tasks", "Rejected Tasks"
+        labels.title,
+        labels.description,
+        labels.priority,
+        labels.type,
+        labels.assigneeType,
+        labels.employeeSite,
+        labels.startDate,
+        labels.endDate,
+        labels.status,
+        labels.documentsCount,
+        labels.pendingTasks,
+        labels.inProgressTasks,
+        labels.completedTasks,
+        labels.cancelledTasks,
+        labels.approvedTasks,
+        labels.pendingApprovalTasks,
+        labels.rejectedTasks,
       ];
 
       const headerRow = sheet.addRow(headers);
@@ -2693,31 +2736,25 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
       companyRow.getCell(3).alignment = { wrapText: false };
       subtitleRow.getCell(3).alignment = { wrapText: false };
 
-      for (const t of tasks) {
-        const typeLabel = t.type === TaskType.DAILY ? "Daily" : t.type === TaskType.WEEKLY ? "Weekly" : t.type === TaskType.ONE_TIME ? "One-Time" : "Unknown";
-        const priorityLabel = t.priority === TaskPriority.LOW ? "Low" : t.priority === TaskPriority.HIGH ? "High" : t.priority === TaskPriority.URGENT ? "Urgent" : "Medium";
-        const userTypeLabel = t.userType === UserType.SITES ? "Site" : "Guard";
-        const statusLabel = t.status === TaskActiveStatus.ACTIVE ? "Active" : "Inactive";
-        const employeeSiteName = t.guard?.name || "-";
-
+      for (const task of tasks) {
         sheet.addRow([
-          t.title,
-          t.description || "-",
-          priorityLabel,
-          typeLabel,
-          userTypeLabel,
-          employeeSiteName,
-          moment(t.startDate).tz(companyAttendanceTz).format("YYYY-MM-DD"),
-          moment(t.endDate).tz(companyAttendanceTz).format("YYYY-MM-DD"),
-          statusLabel,
-          t.documentsCount,
-          t.pendingCount,
-          t.inProgressCount,
-          t.completedCount,
-          t.cancelledCount,
-          t.approvedCount,
-          t.pendingApprovalCount,
-          t.rejectedCount
+          task.title,
+          task.description || "-",
+          getTaskExportPriorityLabel(task.priority, t),
+          getTaskExportTypeLabel(task.type, t),
+          getTaskExportAssigneeTypeLabel(task.userType, t),
+          task.guard?.name || "-",
+          formatTaskExportDate(task.startDate, companyAttendanceTz, lng),
+          formatTaskExportDate(task.endDate, companyAttendanceTz, lng),
+          getTaskExportActiveStatusLabel(task.status, t),
+          localizeExportDigits(task.documentsCount, lng),
+          localizeExportDigits(task.pendingCount, lng),
+          localizeExportDigits(task.inProgressCount, lng),
+          localizeExportDigits(task.completedCount, lng),
+          localizeExportDigits(task.cancelledCount, lng),
+          localizeExportDigits(task.approvedCount, lng),
+          localizeExportDigits(task.pendingApprovalCount, lng),
+          localizeExportDigits(task.rejectedCount, lng),
         ]);
       }
 
@@ -2727,21 +2764,26 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
       return res.status(StatusCodes.OK).send(buffer);
     } else {
       // PDF Export
-      const transformedTasks = tasks.map((t: any) => {
-        const typeLabel = t.type === TaskType.DAILY ? "Daily" : t.type === TaskType.WEEKLY ? "Weekly" : t.type === TaskType.ONE_TIME ? "One-Time" : "Unknown";
-        const priorityLabel = t.priority === TaskPriority.LOW ? "Low" : t.priority === TaskPriority.HIGH ? "High" : t.priority === TaskPriority.URGENT ? "Urgent" : "Medium";
-        const userTypeLabel = t.userType === UserType.SITES ? "Site" : "Guard";
-        const statusLabel = t.status === TaskActiveStatus.ACTIVE ? "Active" : "Inactive";
-        const employeeSiteName = t.guard?.name || "-";
+      const transformedTasks = tasks.map((task: any) => {
+        const isActive = task.status === TaskActiveStatus.ACTIVE;
         return {
-          ...t,
-          type: typeLabel,
-          priority: priorityLabel,
-          assigneeType: userTypeLabel,
-          assigneeName: employeeSiteName,
-          status: statusLabel,
-          startDate: moment(t.startDate).tz(companyAttendanceTz).format("YYYY-MM-DD"),
-          endDate: moment(t.endDate).tz(companyAttendanceTz).format("YYYY-MM-DD")
+          ...task,
+          type: getTaskExportTypeLabel(task.type, t),
+          priority: getTaskExportPriorityLabel(task.priority, t),
+          assigneeType: getTaskExportAssigneeTypeLabel(task.userType, t),
+          assigneeName: task.guard?.name || "-",
+          status: getTaskExportActiveStatusLabel(task.status, t),
+          isActive,
+          startDate: formatTaskExportDate(task.startDate, companyAttendanceTz, lng),
+          endDate: formatTaskExportDate(task.endDate, companyAttendanceTz, lng),
+          documentsCount: localizeExportDigits(task.documentsCount, lng),
+          pendingCount: localizeExportDigits(task.pendingCount, lng),
+          inProgressCount: localizeExportDigits(task.inProgressCount, lng),
+          completedCount: localizeExportDigits(task.completedCount, lng),
+          cancelledCount: localizeExportDigits(task.cancelledCount, lng),
+          approvedCount: localizeExportDigits(task.approvedCount, lng),
+          pendingApprovalCount: localizeExportDigits(task.pendingApprovalCount, lng),
+          rejectedCount: localizeExportDigits(task.rejectedCount, lng),
         };
       });
 
@@ -2749,7 +2791,9 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
         tasks: transformedTasks,
         companyName,
         dateFilter: formattedDateRange,
-        generatedAt: generatedAtStr
+        generatedAt: generatedAtStr,
+        labels,
+        isRtl: lng === "ar",
       });
       const browser = await puppeteer.launch({ headless: true, args: ["--no-sandbox", "--disable-setuid-sandbox"] });
       const pdfPage = await browser.newPage();
@@ -2863,8 +2907,24 @@ export const exportScheduledTaskDetail = async (req: Request, res: Response) => 
       { $sort: { createdAt: -1, startDate: -1 } }
     ]);
 
-    const formattedDateRange = startDate && endDate ? `from ${moment(startDate).format("YYYY-MM-DD")} till ${moment(endDate).format("YYYY-MM-DD")}` : "All Time";
-    const generatedAtStr = moment().tz(companyAttendanceTz).format("YYYY-MM-DD HH:mm");
+    const lng = (req.language || req.headers.lang || "en").toString();
+    const t = (key: string, options?: Record<string, unknown>): string =>
+      String(req.t(key, options as any));
+
+    const formattedDateRange =
+      startDate && endDate
+        ? t("task.export.date_range_from_till", {
+            from: localizeExportDigits(
+              moment(startDate).locale(lng).format("YYYY-MM-DD"),
+              lng
+            ),
+            to: localizeExportDigits(
+              moment(endDate).locale(lng).format("YYYY-MM-DD"),
+              lng
+            ),
+          })
+        : t("task.export.all_time");
+    const generatedAtStr = formatTaskExportDateTime(new Date(), companyAttendanceTz, lng);
     const company = await User.findById(companyId).lean();
     let companyName = company?.name || "Company System";
     if (currentUser?.userType === UserType.SITES) {
@@ -2872,24 +2932,12 @@ export const exportScheduledTaskDetail = async (req: Request, res: Response) => 
       if (site) companyName = site.name;
     }
 
-    const STATUS_LABELS: Record<number, string> = {
-      [TaskStatus.PENDING]: "Pending",
-      [TaskStatus.IN_PROGRESS]: "In Progress",
-      [TaskStatus.COMPLETED]: "Completed",
-      [TaskStatus.CANCELED]: "Cancelled",
-      [TaskStatus.RESCHEDULED]: "Rescheduled",
-    };
-
-    const APPROVAL_STATUS_LABELS: Record<number, string> = {
-      [TaskApprovedStatus.PENDING]: "Pending",
-      [TaskApprovedStatus.APPROVED]: "Approved",
-      [TaskApprovedStatus.RESCHEDULED]: "Rescheduled",
-    };
+    const labels = buildTaskDetailExportLabels(t, lng, details.length);
 
     if (exportTypeNum === ExportFormat.EXCEL) {
       // Excel Export
       const workbook = new ExcelJS.Workbook();
-      const sheet = workbook.addWorksheet("Scheduled Task Detail Report");
+      const sheet = workbook.addWorksheet(labels.detailReportTitle);
 
       sheet.addRow([]); // Row 1 is empty
 
@@ -2899,11 +2947,11 @@ export const exportScheduledTaskDetail = async (req: Request, res: Response) => 
       companyRow.getCell(3).alignment = { wrapText: false };
 
       const subtitleRow = sheet.addRow([]);
-      subtitleRow.getCell(3).value = `Scheduled Task Detail Report ${formattedDateRange} - Report Generated on ${generatedAtStr}`;
+      subtitleRow.getCell(3).value = `${labels.detailReportTitle} ${formattedDateRange} - ${labels.reportGeneratedOnPrefix} ${generatedAtStr}`;
       subtitleRow.getCell(3).font = { size: 10 };
       subtitleRow.getCell(3).alignment = { wrapText: false };
 
-      subtitleRow.getCell(11).value = `Total Records: ${details.length}`;
+      subtitleRow.getCell(11).value = labels.totalRecords;
       subtitleRow.getCell(11).font = { bold: true, size: 10 };
       subtitleRow.getCell(11).alignment = { horizontal: 'right' };
 
@@ -2911,9 +2959,17 @@ export const exportScheduledTaskDetail = async (req: Request, res: Response) => 
       sheet.addRow([]); // Row 5 is empty
 
       const headers = [
-        "Title", "Description", "Assignee Type", "Guard Name",
-        "Start Date", "End Date", "Status", "Completed At",
-        "Guard Notes", "Rescheduled Reason", "Approval Status"
+        labels.title,
+        labels.description,
+        labels.assigneeType,
+        labels.guardName,
+        labels.startDate,
+        labels.endDate,
+        labels.status,
+        labels.completedAt,
+        labels.guardNotes,
+        labels.photosCount,
+        labels.approvalStatus,
       ];
 
       const headerRow = sheet.addRow(headers);
@@ -2947,38 +3003,38 @@ export const exportScheduledTaskDetail = async (req: Request, res: Response) => 
       subtitleRow.getCell(3).alignment = { wrapText: false };
 
       for (const d of details) {
-        const userTypeLabel = d.userType === UserType.SITES ? "Site" : "Guard";
-        const statusLabel = STATUS_LABELS[d.status] || "Unknown";
-        const approvalLabel = APPROVAL_STATUS_LABELS[d.isApproved ?? TaskApprovedStatus.PENDING] || "Pending";
-        const completedAtLabel = d.status === TaskStatus.COMPLETED && d.updatedAt ? moment(d.updatedAt).tz(companyAttendanceTz).format("YYYY-MM-DD HH:mm") : "-";
-
-        let guardNotesLabel = d.notes && d.notes.length > 0 ? d.notes.map((n: any) => {
-          const noteType = n.type === TaskStatus.IN_PROGRESS ? " (In Progress)" : n.type === TaskStatus.COMPLETED ? " (Completed)" : n.type === TaskStatus.RESCHEDULED ? " (Rescheduled)" : "";
-          return `- ${n.text}${noteType}`;
-        }).join("\n") : "-";
-
-        let rescheduledReasonLabel = "-";
-        if (d.rescheduleNote) {
-          const notesArr = Array.isArray(d.rescheduleNote) ? d.rescheduleNote : [d.rescheduleNote];
-          if (notesArr.length > 0 && notesArr[0]) {
-            rescheduledReasonLabel = notesArr.map((r: string) => `- ${r}`).join("\n");
-          }
-        }
-
+        const guardNotesLabel =
+          d.notes && d.notes.length > 0
+            ? d.notes
+                .map((n: any) => {
+                  const noteType =
+                    n.type === TaskStatus.IN_PROGRESS
+                      ? ` (${labels.inProgressNotes})`
+                      : n.type === TaskStatus.COMPLETED
+                        ? ` (${labels.completedNotes})`
+                        : "";
+                  return `- ${n.text}${noteType}`;
+                })
+                .join("\n")
+            : "-";
         const photosCount = d.images ? d.images.length : 0;
+        const completedAtLabel =
+          d.status === TaskStatus.COMPLETED && d.updatedAt
+            ? formatTaskExportDateTime(d.updatedAt, companyAttendanceTz, lng)
+            : "-";
 
         sheet.addRow([
           d.task?.title || "-",
           d.task?.description || "-",
-          userTypeLabel,
+          getTaskExportAssigneeTypeLabel(d.userType, t),
           d.guard?.name || "-",
-          moment(d.startDate).tz(companyAttendanceTz).format("YYYY-MM-DD"),
-          moment(d.endDate).tz(companyAttendanceTz).format("YYYY-MM-DD"),
-          statusLabel,
+          formatTaskExportDate(d.startDate, companyAttendanceTz, lng),
+          formatTaskExportDate(d.endDate, companyAttendanceTz, lng),
+          getTaskExportScheduleStatusLabel(d.status, t),
           completedAtLabel,
           guardNotesLabel,
-          rescheduledReasonLabel,
-          approvalLabel
+          localizeExportDigits(photosCount, lng),
+          getTaskExportApprovalStatusLabel(d.isApproved ?? TaskApprovedStatus.PENDING, t),
         ]);
       }
 
@@ -2989,39 +3045,30 @@ export const exportScheduledTaskDetail = async (req: Request, res: Response) => 
     } else {
       // PDF Export
       const transformedDetails = details.map((d: any) => {
-        const userTypeLabel = d.userType === UserType.SITES ? "Site" : "Guard";
-        const statusLabel = STATUS_LABELS[d.status] || "Unknown";
-        const approvalLabel = APPROVAL_STATUS_LABELS[d.isApproved ?? 0] || "Pending";
-        const completedAtLabel = d.status === 3 && d.updatedAt ? moment(d.updatedAt).tz(companyAttendanceTz).format("YYYY-MM-DD HH:mm") : "-";
-
-        let guardNotesLabel = d.notes && d.notes.length > 0 ? d.notes.map((n: any) => {
-          const noteType = n.type === 2 ? " (In Progress)" : n.type === 3 ? " (Completed)" : n.type === 5 ? " (Rescheduled)" : "";
-          return `- ${n.text}${noteType}`;
-        }).join("<br/>") : "-";
-
-        let rescheduledReasonLabel = "-";
-        if (d.rescheduleNote) {
-          const notesArr = Array.isArray(d.rescheduleNote) ? d.rescheduleNote : [d.rescheduleNote];
-          if (notesArr.length > 0 && notesArr[0]) {
-            rescheduledReasonLabel = notesArr.map((r: string) => `- ${r}`).join("<br/>");
-          }
-        }
-
+        const guardNotesLabel =
+          d.notes && d.notes.length > 0
+            ? d.notes.map((n: any) => `- ${n.text}`).join("<br/>")
+            : "-";
+        const photosCount = d.images ? d.images.length : 0;
+        const completedAtLabel =
+          d.status === TaskStatus.COMPLETED && d.updatedAt
+            ? formatTaskExportDateTime(d.updatedAt, companyAttendanceTz, lng)
+            : "-";
         return {
           ...d,
           title: d.task?.title || "-",
           description: d.task?.description || "-",
-          assigneeType: userTypeLabel,
+          assigneeType: getTaskExportAssigneeTypeLabel(d.userType, t),
           guardName: d.guard?.name || "-",
-          startDate: moment(d.startDate).tz(companyAttendanceTz).format("YYYY-MM-DD"),
-          endDate: moment(d.endDate).tz(companyAttendanceTz).format("YYYY-MM-DD"),
-          status: statusLabel,
+          startDate: formatTaskExportDate(d.startDate, companyAttendanceTz, lng),
+          endDate: formatTaskExportDate(d.endDate, companyAttendanceTz, lng),
+          status: getTaskExportScheduleStatusLabel(d.status, t),
           statusCode: d.status,
           completedAt: completedAtLabel,
-          approvalStatus: approvalLabel,
+          approvalStatus: getTaskExportApprovalStatusLabel(d.isApproved ?? 0, t),
           approvalStatusCode: d.isApproved ?? 0,
+          photosCount: localizeExportDigits(photosCount, lng),
           guardNotes: guardNotesLabel,
-          rescheduledReason: rescheduledReasonLabel
         };
       });
 
@@ -3029,7 +3076,9 @@ export const exportScheduledTaskDetail = async (req: Request, res: Response) => 
         details: transformedDetails,
         companyName,
         dateFilter: formattedDateRange,
-        generatedAt: generatedAtStr
+        generatedAt: generatedAtStr,
+        labels,
+        isRtl: lng === "ar",
       });
       const browser = await puppeteer.launch({ headless: true, args: ["--no-sandbox", "--disable-setuid-sandbox"] });
       const pdfPage = await browser.newPage();

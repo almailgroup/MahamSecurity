@@ -357,15 +357,14 @@ export async function buildShiftActionContext(
     .map(enrichWithCompanyActionMeta);
 
   const scheduling = await Scheduling.findOne({
-    _id: triggerApproval.schedulingId,
-    isDeleted: 0,
+    _id: triggerApproval.schedulingId
   })
     .select("shiftId")
     .lean();
 
   let shiftName: string | undefined;
   if (scheduling?.shiftId) {
-    const shift = await Shifting.findOne({ _id: scheduling.shiftId, isDeleted: 0 })
+    const shift = await Shifting.findOne({ _id: scheduling.shiftId })
       .select("shiftName")
       .lean();
     shiftName = shift?.shiftName;

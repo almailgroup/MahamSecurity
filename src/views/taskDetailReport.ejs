@@ -1,9 +1,8 @@
 <!DOCTYPE html>
-<html>
-
+<html dir="<%= typeof isRtl !== 'undefined' && isRtl ? 'rtl' : 'ltr' %>">
 <head>
   <meta charset="utf-8">
-  <title>Scheduled Task Detail Report</title>
+  <title><%= labels.detailReportTitle %></title>
   <style>
     @page {
       size: A4 landscape;
@@ -74,7 +73,10 @@
       word-break: break-all;
       font-size: 10px;
     }
-
+    html[dir="rtl"] th,
+    html[dir="rtl"] td {
+      text-align: right;
+    }
     th {
       background-color: #f3f4f6;
       font-weight: 700;
@@ -93,7 +95,6 @@
       border-radius: 2px;
       font-size: 9px;
       font-weight: 600;
-      text-transform: capitalize;
     }
 
     .badge-success {
@@ -145,94 +146,78 @@
 <body>
   <table>
     <thead>
-      <!-- Repeating header meta info block across pages -->
       <tr>
         <td colspan="11" class="no-border header-meta-container">
           <div style="display: flex; justify-content: space-between; align-items: flex-end;">
             <div>
-              <div class="company-name">
-                <%= companyName %>
-              </div>
-              <div class="report-title">Scheduled Task Detail Report <%= dateFilter %>
-              </div>
-              <div class="meta-info">Report Generated on: <%= generatedAt %>
-              </div>
+              <div class="company-name"><%= companyName %></div>
+              <div class="report-title"><%= labels.detailReportTitle %> <%= dateFilter %></div>
+              <div class="meta-info"><%= labels.reportGeneratedOnPrefix %>: <%= generatedAt %></div>
             </div>
             <div style="text-align: right; font-weight: 700; font-size: 11px; color: #111827; margin-bottom: 2px;">
-              Total Records: <%= details.length %>
+              <%= labels.totalRecords %>
             </div>
           </div>
         </td>
       </tr>
-      <!-- Empty space row inside head -->
       <tr style="height: 12px;">
         <td colspan="11" class="no-border"></td>
       </tr>
-      <!-- Main Table Column Headers -->
       <tr>
-        <th style="width: 10%;">Title</th>
-        <th style="width: 14%;">Description</th>
-        <th class="nowrap-col" style="width: 6%;">Assignee Type</th>
-        <th style="width: 8%;">Guard Name</th>
-        <th class="nowrap-col" style="width: 7%;">Start Date</th>
-        <th class="nowrap-col" style="width: 7%;">End Date</th>
-        <th class="nowrap-col" style="width: 5%;">Status</th>
-        <th style="width: 8%;">Completed At</th>
-        <th style="width: 18%;">Guard Notes</th>
-        <th style="width: 14%;">Rescheduled Reason</th>
-        <th class="nowrap-col" style="width: 3%;">Approval Status</th>
+        <th style="width: 15%;"><%= labels.title %></th>
+        <th style="width: 20%;"><%= labels.description %></th>
+        <th class="nowrap-col" style="width: 7%;"><%= labels.assigneeType %></th>
+        <th style="width: 10%;"><%= labels.guardName %></th>
+        <th class="nowrap-col" style="width: 7%;"><%= labels.startDate %></th>
+        <th class="nowrap-col" style="width: 7%;"><%= labels.endDate %></th>
+        <th class="nowrap-col" style="width: 6%;"><%= labels.status %></th>
+        <th style="width: 8%;"><%= labels.completedAt %></th>
+        <th style="width: 12%;"><%= labels.guardNotes %></th>
+        <th class="center-hdr" style="width: 3%;"><%= labels.photosCount %></th>
+        <th class="nowrap-col" style="width: 5%;"><%= labels.approvalStatus %></th>
       </tr>
     </thead>
     <tbody>
       <% if (details && details.length> 0) { %>
         <% details.forEach(function(d) { %>
           <tr>
-            <td><strong>
-                <%= d.title %>
-              </strong></td>
-            <td>
-              <%= d.description ? (d.description.replace(new RegExp('<[^>]+>', 'g'), '').length > 200 ?
-                d.description.replace(new RegExp('<[^>]+>', 'g'), '').substring(0, 200) + '...' :
-                  d.description.replace(new RegExp('<[^>]+>', 'g'), '')) : '-' %>
-            </td>
+            <td><strong><%= d.title %></strong></td>
+            <td><%= d.description ? (d.description.replace(new RegExp('<[^>]+>', 'g'), '').length > 200 ? d.description.replace(new RegExp('<[^>]+>', 'g'), '').substring(0, 200) + '...' : d.description.replace(new RegExp('<[^>]+>', 'g'), '')) : '-' %></td>
+            <td class="nowrap-col"><%= d.assigneeType %></td>
+            <td><%= d.guardName %></td>
+            <td class="nowrap-col"><%= d.startDate %></td>
+            <td class="nowrap-col"><%= d.endDate %></td>
             <td class="nowrap-col">
-              <%= d.assigneeType %>
+              <% 
+                var statusClass = 'badge-warning';
+                if (d.statusCode === 3) statusClass = 'badge-success';
+                else if (d.statusCode === 4) statusClass = 'badge-danger';
+                else if (d.statusCode === 2) statusClass = 'badge-info';
+              %>
+              <span class="badge <%= statusClass %>">
+                <%= d.status %>
+              </span>
             </td>
-            <td>
-              <%= d.guardName %>
-            </td>
-            <td class="nowrap-col">
-              <%= d.startDate %>
-            </td>
-            <td class="nowrap-col">
-              <%= d.endDate %>
-            </td>
-            <td class="nowrap-col">
-              <% var statusClass='badge-warning' ; if (d.statusCode===3) statusClass='badge-success' ; else if
-                (d.statusCode===4) statusClass='badge-danger' ; else if (d.statusCode===2) statusClass='badge-info' ;
-                else if (d.statusCode===5) statusClass='badge-secondary' ; %>
-                <span class="badge <%= statusClass %>">
-                  <%= d.status %>
-                </span>
-            </td>
-            <td><%- d.completedAt.replace(' ', ' <br />') %></td>
+            <td><%- String(d.completedAt).replace(' ', '<br/>') %></td>
             <td><%- d.guardNotes %></td>
-            <td><%- d.rescheduledReason %></td>
+            <td class="number-col"><%= d.photosCount %></td>
             <td class="nowrap-col">
-              <% var approvalClass='badge-warning'; 
-                 if (d.approvalStatusCode === 1) approvalClass='badge-success'; 
-                 else if (d.approvalStatusCode === 2) approvalClass='badge-secondary'; %>
-                <span class="badge <%= approvalClass %>">
-                  <%= d.approvalStatus %>
-                </span>
+              <% 
+                var approvalClass = 'badge-warning';
+                if (d.approvalStatusCode === 1) approvalClass = 'badge-success';
+                else if (d.approvalStatusCode === 2) approvalClass = 'badge-danger';
+              %>
+              <span class="badge <%= approvalClass %>">
+                <%= d.approvalStatus %>
+              </span>
             </td>
           </tr>
-          <% }); %>
-            <% } else { %>
-              <tr>
-                <td colspan="11" style="text-align: center;">No execution logs found for this period.</td>
-              </tr>
-              <% } %>
+        <% }); %>
+      <% } else { %>
+        <tr>
+          <td colspan="11" style="text-align: center;"><%= labels.noTasks %></td>
+        </tr>
+      <% } %>
     </tbody>
   </table>
 </body>
