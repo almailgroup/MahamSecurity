@@ -1413,7 +1413,18 @@
     "cannot_change_start_date_after_started": "شروع کرنے کی تاریخ تبدیل نہیں کی جا سکتی کیونکہ کام پہلے ہی شروع ہو چکا ہے۔",
     "only_creator_can_update_status": "صرف بنانے والا ہی حیثیت کو اپ ڈیٹ کر سکتا ہے",
     "task_status_updated": "ٹاسک کی حیثیت کامیابی کے ساتھ اپ ڈیٹ ہو گئی",
-    "already_inactive": "ٹاسک پہلے سے ہی غیر فعال ہے"
+    "already_inactive": "ٹاسک پہلے سے ہی غیر فعال ہے",
+    "scheduled_task_rescheduled": "کام کامیابی سے دوبارہ شیڈول ہو گیا",
+    "approval_rescheduled": "دوبارہ شیڈول کیا گیا",
+    "rescheduled": "دوبارہ شیڈول کیا گیا",
+    "reschedule_confirm_title": "کام دوبارہ شیڈول کریں؟",
+    "reschedule_confirm_text": "کیا آپ واقعی اس کام کو دوبارہ شیڈول کرنا چاہتے ہیں؟",
+    "reschedule_reason_required": "دوبارہ شیڈول کرنے کی وجہ درکار ہے۔",
+    "reschedule_reason_too_short": "دوبارہ شیڈول کی وجہ کم از کم 10 حروف پر مشتمل ہونی چاہیے۔",
+    "reschedule_reason_too_long": "دوبارہ شیڈول کی وجہ 250 حروف سے زیادہ نہیں ہو سکتی۔",
+    "notes_required": "نوٹس درکار ہیں۔",
+    "notes_min": "نوٹس کم از کم 2 حروف کے ہونے چاہئیں",
+    "notes_max": "نوٹس 255 حروف سے زیادہ نہیں ہو سکتے"
   },
   "permission": {
     "permissionName_required": "اجازت نام کی ضرورت ہے!",

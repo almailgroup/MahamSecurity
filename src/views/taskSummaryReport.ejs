@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="utf-8">
+  <title>Task Summary Report</title>
+  <style>
+    @page {
+      size: A4 landscape;
+      margin: 10mm 10mm 10mm 10mm;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: #1f2937;
+      margin: 0;
+      padding: 0;
+      font-size: 9.5px;
+      line-height: 1.4;
+    }
+
+    .header-meta-container {
+      padding-bottom: 8px;
+      border-bottom: 2px solid #e5e7eb !important;
+      text-align: left;
+    }
+
+    .company-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: #111827;
+      margin-bottom: 2px;
+    }
+
+    .report-title {
+      font-size: 11px;
+      color: #111827;
+      font-weight: 700;
+    }
+
+    .meta-info {
+      font-size: 9px;
+      color: #9ca3af;
+      margin-top: 2px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: auto;
+      page-break-inside: auto;
+    }
+
+    thead {
+      display: table-header-group;
+    }
+
+    tbody {
+      display: table-row-group;
+    }
+
+    tr {
+      page-break-inside: avoid;
+      page-break-after: auto;
+    }
+
+    th,
+    td {
+      border: 1px solid #e5e7eb;
+      padding: 5px 4px;
+      text-align: left;
+      vertical-align: middle;
+      word-wrap: break-word;
+      word-break: break-word;
+      font-size: 9px;
+    }
+
+    th {
+      background-color: #f3f4f6;
+      font-weight: 700;
+      color: #111827;
+      font-size: 8px;
+      padding: 4px 2px;
+    }
+
+    tr:nth-child(even) td {
+      background-color: #fdfdfd;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 1px 3px;
+      border-radius: 2px;
+      font-size: 8px;
+      font-weight: 600;
+      text-transform: capitalize;
+    }
+
+    .badge-success {
+      background-color: #def7ec;
+      color: #03543f;
+    }
+
+    .badge-danger {
+      background-color: #fde8e8;
+      color: #9b1c1c;
+    }
+
+    .badge-warning {
+      background-color: #fef08a;
+      color: #713f12;
+    }
+
+    .badge-info {
+      background-color: #e1effe;
+      color: #1e429f;
+    }
+
+    .center-hdr {
+      text-align: center;
+    }
+
+    .number-col {
+      text-align: center;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .nowrap-col {
+      white-space: nowrap;
+    }
+
+    .no-border {
+      border: none !important;
+      background: transparent !important;
+    }
+
+    .title-col {
+      width: 140px;
+      max-width: 160px;
+      min-width: 110px;
+    }
+
+    .desc-col {
+      width: 180px;
+      max-width: 200px;
+      min-width: 140px;
+    }
+
+    .employee-site-col {
+      width: 70px !important;
+      max-width: 70px !important;
+      white-space: normal !important;
+    }
+
+    .pending-approval-col {
+      width: 50px !important;
+      max-width: 50px !important;
+      white-space: normal !important;
+    }
+  </style>
+</head>
+
+<body>
+  <table>
+    <thead>
+      <!-- Repeating header meta info block across pages -->
+      <tr>
+        <td colspan="17" class="no-border header-meta-container">
+          <div style="display: flex; justify-content: space-between; align-items: flex-end;">
+            <div>
+              <div class="company-name"><%= companyName %></div>
+              <div class="report-title">Task Summary Report <%= dateFilter %></div>
+              <div class="meta-info">Report Generated on: <%= generatedAt %></div>
+            </div>
+            <div style="text-align: right; font-weight: 700; font-size: 11px; color: #111827; margin-bottom: 2px;">
+              Total Tasks: <%= tasks.length %>
+            </div>
+          </div>
+        </td>
+      </tr>
+      <!-- Empty space row inside head -->
+      <tr style="height: 12px;">
+        <td colspan="17" class="no-border"></td>
+      </tr>
+      <!-- Main Table Column Headers -->
+      <tr>
+        <th class="title-col">Title</th>
+        <th class="desc-col">Description</th>
+        <th>Priority</th>
+        <th>Type</th>
+        <th>Assignee</th>
+        <th class="employee-site-col">Employee / Site</th>
+        <th>Start Date</th>
+        <th>End Date</th>
+        <th>Status</th>
+        <!-- <th>Created At</th> -->
+        <!-- <th>Created By</th> -->
+        <th class="center-hdr">Docs</th>
+        <th class="center-hdr">Pending</th>
+        <th class="center-hdr">In Progress</th>
+        <th class="center-hdr">Completed</th>
+        <th class="center-hdr">Cancelled</th>
+        <th class="center-hdr">Approved</th>
+        <th class="center-hdr pending-approval-col">Pending Approval</th>
+        <th class="center-hdr">Rejected</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% if (tasks && tasks.length> 0) { %>
+        <% tasks.forEach(function(t) { %>
+          <tr>
+            <td class="title-col"><strong>
+                <%= t.title %>
+              </strong></td>
+            <td class="desc-col">
+              <% let desc='N/A' ; if (t.description) { let cleanDesc=t.description.replace(new RegExp('<[^>]+>', 'g'),
+                '');
+                desc = cleanDesc.length > 400 ? cleanDesc.substring(0, 400) + '...' : (cleanDesc || 'N/A');
+                }
+                %>
+                <%= desc %>
+            </td>
+            <td class="nowrap-col">
+              <%= t.priority %>
+            </td>
+            <td class="nowrap-col">
+              <%= t.type %>
+            </td>
+            <td class="nowrap-col">
+              <%= t.assigneeType %>
+            </td>
+            <td class="employee-site-col">
+              <%= t.assigneeName %>
+            </td>
+            <td class="nowrap-col">
+              <%= t.startDate %>
+            </td>
+            <td class="nowrap-col">
+              <%= t.endDate %>
+            </td>
+            <td class="nowrap-col">
+              <span class="badge <%= t.status === 'Active' ? 'badge-success' : 'badge-danger' %>">
+                <%= t.status %>
+              </span>
+            </td>
+            <td class="number-col">
+              <%= t.documentsCount %>
+            </td>
+            <td class="number-col">
+              <%= t.pendingCount %>
+            </td>
+            <td class="number-col">
+              <%= t.inProgressCount %>
+            </td>
+            <td class="number-col">
+              <%= t.completedCount %>
+            </td>
+            <td class="number-col">
+              <%= t.cancelledCount %>
+            </td>
+            <td class="number-col">
+              <%= t.approvedCount %>
+            </td>
+            <td class="number-col pending-approval-col">
+              <%= t.pendingApprovalCount %>
+            </td>
+            <td class="number-col">
+              <%= t.rejectedCount %>
+            </td>
+          </tr>
+          <% }); %>
+            <% } else { %>
+              <tr>
+                <td colspan="17" style="text-align: center;">No tasks found for this period.</td>
+              </tr>
+              <% } %>
+    </tbody>
+  </table>
+</body>
+
+</html>

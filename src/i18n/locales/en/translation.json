@@ -1413,7 +1413,18 @@
     "cannot_change_start_date_after_started": "Cannot change start date because task has already started.",
     "only_creator_can_update_status": "Only the creator can update the status",
     "task_status_updated": "Task status updated successfully",
-    "already_inactive": "Task is already inactive"
+    "already_inactive": "Task is already inactive",
+    "scheduled_task_rescheduled": "Task rescheduled successfully",
+    "approval_rescheduled": "Rescheduled",
+    "rescheduled": "Rescheduled",
+    "reschedule_confirm_title": "Reschedule Task?",
+    "reschedule_confirm_text": "Are you sure you want to reschedule this task?",
+    "reschedule_reason_required": "Rescheduled reason is required.",
+    "reschedule_reason_too_short": "Rescheduled reason must be at least 10 characters long.",
+    "reschedule_reason_too_long": "Rescheduled reason cannot exceed 250 characters.",
+    "notes_required": "Notes is required.",
+    "notes_min": "Notes must be at least 2 characters long.",
+    "notes_max": "Notes cannot exceed 255 characters."
   },
   "permission": {
     "permissionName_required": "Permission name is required!",

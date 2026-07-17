@@ -219,18 +219,38 @@ export const sendNotification = async (data: any) => {
       break;
     }
 
+    case NotificationType.RESCHEDULED_TASK_COMPLETED: {
+      const findTaskStatus: any = await ScheduledTask.findOne({ _id: taskMongoId })
+        .populate("taskId", "title description")
+        .populate("guardId", "name email");
+
+      title = "Rescheduled Task Completed";
+      body = `Rescheduled task "${findTaskStatus?.taskId?.title}" has been completed by ${senderData?.name}.`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.RESCHEDULED_TASK_COMPLETED,
+        taskId: taskMongoId,
+      });
+      break;
+    }
+
     case NotificationType.TASK_APPROVED:
-    case NotificationType.TASK_REJECTED: {
+    case NotificationType.TASK_RESCHEDULED: {
       const isApproved = notificationType === NotificationType.TASK_APPROVED;
       const findTask: any = await ScheduledTask.findOne({ _id: taskMongoId })
         .populate("taskId", "title description");
       const taskTitle = findTask?.taskId?.title || "Task";
       const approverName = senderData?.name || "Someone";
       
-      title = isApproved ? "Task Approved" : "Task Rejected";
+      title = isApproved ? "Task Approved" : "Task Rescheduled";
       body = isApproved 
-        ? `Your task "${taskTitle}" has been approved by ${approverName}.`
-        : `Your task "${taskTitle}" has been rejected by ${approverName}.`;
+        ? `Your task '${taskTitle}' has been approved by ${approverName}.`
+        : `Your task '${taskTitle}' has been rescheduled by ${approverName}.`;
       
       notification = await createNotification({
         userId: recipientId,
