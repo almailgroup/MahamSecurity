@@ -1424,7 +1424,8 @@
     "reschedule_reason_too_long": "Rescheduled reason cannot exceed 250 characters.",
     "notes_required": "Notes is required.",
     "notes_min": "Notes must be at least 2 characters long.",
-    "notes_max": "Notes cannot exceed 255 characters."
+    "notes_max": "Notes cannot exceed 255 characters.",
+    "no_tasks_found_to_export": "No tasks found to export."
   },
   "permission": {
     "permissionName_required": "Permission name is required!",
@@ -1705,5 +1706,37 @@
   },
   "guard_module": {
     "no_leave_balances_found": "No leave balances found."
+  },
+  "visitor": {
+    "no_visitors_found_to_export": "No visitors found to export.",
+    "visitor_not_found": "Visitor not found.",
+    "visitor_report": "Visitor Report",
+    "pass_id": "Pass ID",
+    "visitor_name": "Visitor Name",
+    "mobile": "Mobile",
+    "email": "Email",
+    "purpose": "Purpose",
+    "employee_guard": "Employee (Guard)",
+    "site": "Site Name",
+    "check_in": "Check In",
+    "check_out": "Check Out",
+    "civil_id": "Civil ID",
+    "passport_number": "Passport Number",
+    "has_vehicle": "Has Vehicle",
+    "vehicle_nos": "Vehicle Nos",
+    "report_generated_on": "Report Generated on",
+    "total_visitors": "Total Visitors",
+    "no_visitors_found": "No visitors found.",
+    "yes": "Yes",
+    "no": "No",
+    "all_time": "All Time",
+    "date_from": "from",
+    "date_till": "till",
+    "purpose_visitor": "Visitor",
+    "purpose_meeting": "Meeting",
+    "purpose_delivery": "Delivery",
+    "purpose_interview": "Interview",
+    "purpose_maintenance": "Maintenance",
+    "purpose_other": "Other"
   }
 }

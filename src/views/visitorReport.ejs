@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title><%= titleText %></title>
+  <style>
+    @page {
+      size: A4 landscape;
+      margin: 10mm 10mm 10mm 10mm;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: #1f2937;
+      margin: 0;
+      padding: 0;
+      font-size: 9.5px;
+      line-height: 1.4;
+    }
+
+    .header-meta-container {
+      padding-bottom: 8px;
+      border-bottom: 2px solid #e5e7eb;
+      text-align: left;
+      margin-bottom: 12px;
+    }
+
+    .company-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: #111827;
+      margin: 0 0 2px 0;
+    }
+
+    .report-subtitle {
+      font-size: 9px;
+      color: #6b7280;
+    }
+
+    .report-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+
+    .total-badge {
+      font-size: 10px;
+      font-weight: 600;
+      color: #374151;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th {
+      background-color: #f3f4f6;
+      padding: 5px 6px;
+      text-align: left;
+      font-weight: 600;
+      font-size: 9px;
+      color: #374151;
+      border: 1px solid #e5e7eb;
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 5px 6px;
+      border: 1px solid #e5e7eb;
+      font-size: 9px;
+      color: #1f2937;
+      vertical-align: top;
+      word-break: break-word;
+    }
+
+    tr:nth-child(even) td {
+      background-color: #f9fafb;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 8px;
+      font-weight: 600;
+    }
+
+    .badge-primary {
+      background-color: #eff6ff;
+      color: #1d4ed8;
+    }
+
+    .text-muted {
+      color: #9ca3af;
+    }
+  </style>
+</head>
+<body>
+  <div class="header-meta-container">
+    <div class="report-meta">
+      <div>
+        <div class="company-name"><%= companyName %></div>
+        <div class="report-subtitle">
+          <%= reportText %> <%= dateFilter %> &mdash; <%= generatedOnText %> <%= generatedAt %>
+        </div>
+      </div>
+      <div class="total-badge"><%= totalText %>: <%= visitors.length %></div>
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th><%= headers.passId %></th>
+        <th><%= headers.name %></th>
+        <th><%= headers.mobile %></th>
+        <th><%= headers.email %></th>
+        <th><%= headers.purpose %></th>
+        <th><%= headers.guard %></th>
+        <th><%= headers.site %></th>
+        <th><%= headers.checkIn %></th>
+        <th><%= headers.checkOut %></th>
+        <th><%= headers.civilId %></th>
+        <th><%= headers.passportNumber %></th>
+        <th><%= headers.vehicleNos %></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% if (visitors.length === 0) { %>
+        <tr>
+          <td colspan="13" style="text-align:center; color:#9ca3af; padding: 16px;">
+            <%= noVisitorsText %>
+          </td>
+        </tr>
+      <% } %>
+      <% visitors.forEach(function(v, index) { %>
+        <tr>
+          <td><%= v.rowNumber %></td>
+          <td><span class="badge badge-primary"><%= v.visitorPassId %></span></td>
+          <td><%= v.name %></td>
+          <td><%= v.mobile %></td>
+          <td><%= v.email %></td>
+          <td><%= v.purpose %></td>
+          <td><%= v.guardName %></td>
+          <td><%= v.siteName %></td>
+          <td><%= v.checkIn %></td>
+          <td><%= v.checkOut %></td>
+          <td><%= v.civilId %></td>
+          <td><%= v.passportNumber %></td>
+          <td><%= v.vehicleNos %></td>
+        </tr>
+      <% }); %>
+    </tbody>
+  </table>
+</body>
+</html>

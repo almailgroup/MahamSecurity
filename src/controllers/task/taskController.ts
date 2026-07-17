@@ -12,6 +12,7 @@ import {
   prepareSuccessResponse,
 } from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
+import { throwError } from "../../utils/handler/errorHandler";
 import uploadHelper from "../../utils/helper/uploadHelper";
 import {
   findSupervisorsByCompany,
@@ -2606,6 +2607,10 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
     ];
 
     const tasks = await Task.aggregate(pipeline);
+
+    if (!tasks || tasks.length === 0) {
+      return throwError("task.no_tasks_found_to_export", StatusCodes.BAD_REQUEST);
+    }
 
     const formattedDateRange = startDate && endDate ? `from ${moment(startDate).format("YYYY-MM-DD")} till ${moment(endDate).format("YYYY-MM-DD")}` : "All Time";
     const generatedAtStr = moment().tz(companyAttendanceTz).format("YYYY-MM-DD HH:mm");

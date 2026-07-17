@@ -1705,5 +1705,37 @@
   },
   "guard_module": {
     "no_leave_balances_found": "چھٹیوں کا کوئی بیلنس نہیں ملا۔"
+  },
+  "visitor": {
+    "no_visitors_found_to_export": "برآمد کرنے کے لیے کوئی زائرین نہیں ملے۔",
+    "visitor_not_found": "زائر نہیں ملا۔",
+    "visitor_report": "زائرین کی رپورٹ",
+    "pass_id": "پاس آئی ڈی",
+    "visitor_name": "زائر کا نام",
+    "mobile": "موبائل",
+    "email": "ای میل",
+    "purpose": "مقصد",
+    "employee_guard": "ملازم (گارڈ)",
+    "site": "سائٹ",
+    "check_in": "چیک ان",
+    "check_out": "چیک آؤٹ",
+    "civil_id": "سول آئی ڈی",
+    "passport_number": "پاسپورٹ نمبر",
+    "has_vehicle": "گاڑی ہے",
+    "vehicle_nos": "گاڑی کا نمبر",
+    "report_generated_on": "رپورٹ تیار کی گئی",
+    "total_visitors": "کل زائرین",
+    "no_visitors_found": "کوئی زائرین نہیں ملے۔",
+    "yes": "ہاں",
+    "no": "نہیں",
+    "all_time": "ہر وقت",
+    "date_from": "سے",
+    "date_till": "تک",
+    "purpose_visitor": "زائر",
+    "purpose_meeting": "ملاقات",
+    "purpose_delivery": "ترسیل",
+    "purpose_interview": "انٹرویو",
+    "purpose_maintenance": "دیکھ بھال",
+    "purpose_other": "دیگر"
   }
 }
