@@ -1526,21 +1526,6 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                     markGuardFieldTouched(setFieldTouched, "weekOffDays");
                                                 }}
                                             />
-                                            <GuardLeavePolicyField
-                                                t={t}
-                                                value={values.leavePolicyId ?? ""}
-                                                options={leavePolicyOptions}
-                                                errorClassName={getFieldErrorClass("leavePolicyId")}
-                                                currentPolicy={
-                                                    guardData?.leavePolicyDetails
-                                                        ? {
-                                                              _id: guardData.leavePolicyDetails._id,
-                                                              policyName: guardData.leavePolicyDetails.policyName,
-                                                          }
-                                                        : null
-                                                }
-                                                onValueChange={handleLeavePolicyValueChange}
-                                            />
                                         </div>
 
                                         <div className={GUARD_PAIRED_ROW_CLASS}>
@@ -1640,6 +1625,21 @@ const EditGuard = ({ t }: { t: (key: string) => string }) => {
                                                         validateField,
                                                     });
                                                 }}
+                                            />
+                                            <GuardLeavePolicyField
+                                                t={t}
+                                                value={values.leavePolicyId ?? ""}
+                                                options={leavePolicyOptions}
+                                                errorClassName={getFieldErrorClass("leavePolicyId")}
+                                                currentPolicy={
+                                                    guardData?.leavePolicyDetails
+                                                        ? {
+                                                              _id: guardData.leavePolicyDetails._id,
+                                                              policyName: guardData.leavePolicyDetails.policyName,
+                                                          }
+                                                        : null
+                                                }
+                                                onValueChange={handleLeavePolicyValueChange}
                                             />
                                         </div>
 
