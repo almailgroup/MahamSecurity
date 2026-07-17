@@ -9,7 +9,9 @@ import { getCompanyId } from "../../utils/helper/userHelper";
 import { acquireLock, releaseLock } from "../../utils/redisLock";
 import { Guard } from "../../models/guardModel";
 import { User } from "../../models/userModel";
-import mongoose from "mongoose";
+import mongoose, { Types } from "mongoose";
+import uploadHelper from "../../utils/helper/uploadHelper";
+import { UserDocumentType, Document as IncidentDocumentModel } from "../../models/documentModel";
 function parseGeoPoint(latitude: unknown, longitude: unknown): { type: "Point"; coordinates: [number, number] } | null {
     if (latitude === undefined || longitude === undefined || latitude === null || longitude === null) {
         return null;
@@ -436,9 +438,17 @@ export const createIncidentReport = async (req: Request, res: Response) => {
         const {
             subject,
             description,
-            document,
             address,
         } = req.body;
+
+        // Accept both "document" and "documents" keys from frontend
+        const rawDoc = req.body.document ?? req.body.documents;
+        const normalizedDocs = Array.isArray(rawDoc)
+            ? rawDoc.map((doc: any) => ({
+                ...doc,
+                path: doc.path || doc.fileUrl || doc.url || "",
+            }))
+            : [];
 
         let siteId = null;
         let companyId = null;
@@ -477,7 +487,7 @@ export const createIncidentReport = async (req: Request, res: Response) => {
             siteId = userId;
             companyId = siteUser.companyId;
         }
-        console.log(siteId, 'siteId', companyId, 'companyId', guardId, 'guardId');
+
         const lat = req.body.latitude ?? address?.latitude;
         const lng = req.body.longitude ?? address?.longitude;
         const geo = parseGeoPoint(lat, lng);
@@ -490,33 +500,33 @@ export const createIncidentReport = async (req: Request, res: Response) => {
         const incidentData = await IncidentReport.create({
             siteId,
             companyId,
-            // Guard create kare to guardId avse    
-            // Site create kare ane guard select kare to guardId avse
-            // Site guard select na kare to null rehse
             guardId: guardId || null,
-
-            createdByType:
-                userType === UserType.SITES
-                    ? UserType.SITES
-                    : UserType.GUARD,
-
+            createdByType: userType === UserType.SITES ? UserType.SITES : UserType.GUARD,
             createdById: userId,
-
             subject: subject?.trim(),
             description: description?.trim(),
-            document,
             address: cleanAddress,
             location: finalLocation,
             isDeleted: 0,
-
             siteResponse: [],
             companyResponse: [],
         });
-        console.log(incidentData, 'incidentData');
+
+        // Store documents in Document collection (same as news/note flow)
+        if (normalizedDocs.length > 0) {
+            await uploadHelper.createDocuments(
+                normalizedDocs,
+                new Types.ObjectId(userId.toString()),
+                UserDocumentType.INCIDENT_REPORT,
+                undefined,
+                undefined,
+                undefined,
+                undefined,
+                new Types.ObjectId(incidentData._id.toString())
+            );
+        }
+
         if (userType === UserType.GUARD) {
-
-            // Existing flow - no changes
-
             await sendNotification({
                 senderId: userId,
                 recipientId: siteId,
@@ -536,12 +546,7 @@ export const createIncidentReport = async (req: Request, res: Response) => {
                     siteId,
                 });
             }
-
-
         } else if (userType === UserType.SITES) {
-
-            // If guard selected then notify guard
-
             if (guardId) {
                 await sendNotification({
                     senderId: userId,
@@ -552,9 +557,6 @@ export const createIncidentReport = async (req: Request, res: Response) => {
                     siteId,
                 });
             }
-
-            // Always notify company
-
             await sendNotification({
                 senderId: userId,
                 recipientId: companyId,
@@ -588,14 +590,19 @@ export const updateIncidentReport = async (req: Request, res: Response) => {
         const { _id: userId } = req.user as UserPayload;
         const {
             incidentReportId,
-            // siteId,
-            // companyId,
-            // guardId,
             subject,
             description,
-            document,
             address,
         } = req.body;
+
+        // Accept both "document" and "documents" keys from frontend
+        const rawDoc = req.body.document ?? req.body.documents;
+        const normalizedDocs = Array.isArray(rawDoc)
+            ? rawDoc.map((doc: any) => ({
+                ...doc,
+                path: doc.path || doc.fileUrl || doc.url || "",
+            }))
+            : [];
 
         if (!incidentReportId) {
             return await prepareErrorResponse(
@@ -633,16 +640,10 @@ export const updateIncidentReport = async (req: Request, res: Response) => {
         const companyEntries: any[] = incident.companyResponse || [];
         const siteEntries: any[] = incident.siteResponse || [];
         const lastCompany = companyEntries[companyEntries.length - 1];
-        const lastSite = siteEntries[siteEntries.length - 1];
+        const lastSite    = siteEntries[siteEntries.length - 1];
 
-        const companyAction = lastCompany?.action;
-        const siteAction = lastSite?.action;
-
-        const companyActionTaken =
-            companyAction && companyAction !== IncidentActionStatus.PENDING;
-
-        const siteActionTaken =
-            siteAction && siteAction !== IncidentActionStatus.PENDING;
+        const companyActionTaken = lastCompany?.action && lastCompany.action !== IncidentActionStatus.PENDING;
+        const siteActionTaken    = lastSite?.action    && lastSite.action    !== IncidentActionStatus.PENDING;
 
         if (companyActionTaken || siteActionTaken) {
             return await prepareErrorResponse(
@@ -654,12 +655,8 @@ export const updateIncidentReport = async (req: Request, res: Response) => {
         }
 
         const updateData: any = {};
-        // if (siteId !== undefined) updateData.siteId = siteId;
-        // if (companyId !== undefined) updateData.companyId = companyId;
-        // if (guardId !== undefined) updateData.guardId = guardId || null;
-        if (subject !== undefined) updateData.subject = subject.trim();
+        if (subject     !== undefined) updateData.subject     = subject.trim();
         if (description !== undefined) updateData.description = description.trim();
-        if (document !== undefined) updateData.document = document;
 
         if (address !== undefined) {
             const cleanAddress = { ...address };
@@ -671,22 +668,73 @@ export const updateIncidentReport = async (req: Request, res: Response) => {
         const lat = req.body.latitude ?? address?.latitude;
         const lng = req.body.longitude ?? address?.longitude;
         const geo = parseGeoPoint(lat, lng);
-        if (geo) {
-            updateData.location = geo;
-        }
+        if (geo) updateData.location = geo;
 
-        const updatedIncident = await IncidentReport.findByIdAndUpdate(
-            incidentReportId,
-            { $set: updateData },
-            { new: true }
-        );
+        await IncidentReport.findByIdAndUpdate(incidentReportId, { $set: updateData }, { new: true });
+
+        // ── Document flow (same as news/note) ─────────────────────────────────
+        if (normalizedDocs.length > 0) {
+            const existingDocs = await IncidentDocumentModel.find({
+                incidentReport: new Types.ObjectId(incidentReportId),
+                type:           UserDocumentType.INCIDENT_REPORT,
+                isDeleted:      0,
+            });
+
+            // Soft-delete docs not in new list
+            const incomingPaths = normalizedDocs.map((d: any) => d.path).filter(Boolean);
+            const docsToDelete  = existingDocs.filter((doc) => !incomingPaths.includes(doc.fileUrl));
+            if (docsToDelete.length > 0) {
+                await uploadHelper.removeDocuments(
+                    docsToDelete.map((d) => d._id.toString()),
+                    userId.toString(),
+                    UserDocumentType.INCIDENT_REPORT
+                );
+            }
+
+            for (const newDoc of normalizedDocs) {
+                const match = existingDocs.find((doc) => doc.fileUrl === newDoc.path);
+                if (match) {
+                    await IncidentDocumentModel.findByIdAndUpdate(match._id, {
+                        name:      newDoc.name,
+                        fileUrl:   newDoc.path,
+                        fileType:  newDoc.type,
+                        fileSize:  newDoc.size,
+                        thumbnail: newDoc.thumbnail ?? null,
+                    });
+                } else {
+                    await uploadHelper.createDocuments(
+                        [newDoc],
+                        new Types.ObjectId(userId.toString()),
+                        UserDocumentType.INCIDENT_REPORT,
+                        undefined,
+                        undefined,
+                        undefined,
+                        undefined,
+                        new Types.ObjectId(incidentReportId)
+                    );
+                }
+            }
+        } else if (normalizedDocs.length === 0 && Array.isArray(rawDoc)) {
+            // Empty array sent → remove all existing docs
+            const existingDocs = await IncidentDocumentModel.find({
+                incidentReport: new Types.ObjectId(incidentReportId),
+                type:           UserDocumentType.INCIDENT_REPORT,
+                isDeleted:      0,
+            });
+            if (existingDocs.length > 0) {
+                await uploadHelper.removeDocuments(
+                    existingDocs.map((d) => d._id.toString()),
+                    userId.toString(),
+                    UserDocumentType.INCIDENT_REPORT
+                );
+            }
+        }
 
         return await prepareSuccessResponse(
             StatusCodes.OK,
             req,
             res,
             "incident.Incident_updated_successfully",
-            updatedIncident
         );
     } catch (error: any) {
         return await prepareErrorResponse(
@@ -764,6 +812,21 @@ export const deleteIncidentReport = async (req: Request, res: Response) => {
         await IncidentReport.findByIdAndUpdate(incidentReportId, {
             $set: { isDeleted: 1 },
         });
+
+        // Soft-delete all linked documents
+        const linkedDocs = await IncidentDocumentModel.find({
+            incidentReport: new Types.ObjectId(incidentReportId),
+            type:           UserDocumentType.INCIDENT_REPORT,
+            isDeleted:      0,
+        }).select("_id").lean();
+
+        if (linkedDocs.length > 0) {
+            await uploadHelper.removeDocuments(
+                linkedDocs.map((d: any) => d._id.toString()),
+                userId.toString(),
+                UserDocumentType.INCIDENT_REPORT
+            );
+        }
 
         return await prepareSuccessResponse(
             StatusCodes.OK,
@@ -862,11 +925,30 @@ export const listIncidentReports = async (req: Request, res: Response) => {
         //     };
         // });
 
+        // Fetch documents for all incidents in one query (same as news/note flow)
+        const incidentIds = data.map((n: any) => n._id);
+        const allDocs = await IncidentDocumentModel.find({
+            incidentReport: { $in: incidentIds },
+            type:           UserDocumentType.INCIDENT_REPORT,
+            isDeleted:      0,
+        }).lean();
+
+        const docsByIncidentId = allDocs.reduce((acc: any, doc: any) => {
+            const key = doc.incidentReport.toString();
+            if (!acc[key]) acc[key] = [];
+            acc[key].push(doc);
+            return acc;
+        }, {});
+
         return await preparePaginationResponse(
             StatusCodes.OK,
             req,
             res,
-            data,
+            data.map((item: any) => ({
+                ...item,
+                document:  docsByIncidentId[item._id.toString()] || [],
+                documents: docsByIncidentId[item._id.toString()] || [],
+            })),
             {
                 total,
                 page,

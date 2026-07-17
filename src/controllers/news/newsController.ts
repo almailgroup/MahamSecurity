@@ -13,7 +13,10 @@ import { throwError } from "../../utils/handler/errorHandler";
 import { UserType } from "../../utils/enum";
 import { emitNewsUpdate } from "../../utils/helper/socketHelper";
 import { Role } from "../../models/roleModel";
-import { RoleTemplate } from "../../models/roleTemplateModel"
+import { RoleTemplate } from "../../models/roleTemplateModel";
+import { checkUserPermission } from "../../middlewares/userPermission";
+import uploadHelper from "../../utils/helper/uploadHelper";
+import { UserDocumentType, Document as NewsDocumentModel } from "../../models/documentModel";
 
 
 async function resolveRoleIdsFromRoleCodes(
@@ -65,7 +68,20 @@ export const addOrUpdateNews = async (req: Request, res: Response) => {
     const user = req.user as UserPayload;
     const userId = user._id;
     const userType = user.userType;
-    const { _id, title, description, documents } = req.body;
+    // Accept both "document" and "documents" keys from frontend
+    const rawDoc = req.body.document ?? req.body.documents;
+    const { _id, title, description } = req.body;
+    const newsDocument = rawDoc;
+
+    // Normalize: frontend may send fileUrl instead of path
+    const normalizedDocs = Array.isArray(newsDocument)
+      ? newsDocument.map((doc: any) => ({
+          ...doc,
+          path: doc.path || doc.fileUrl || "",
+        }))
+      : [];
+      console.log("normalizedDocs", normalizedDocs);
+      
 
     if (!title?.en?.trim() || !description?.en?.trim()) {
       return throwError(
@@ -152,7 +168,6 @@ export const addOrUpdateNews = async (req: Request, res: Response) => {
         };
       }
       if (targetType !== undefined) updateData.targetType = targetType;
-      if (documents !== undefined) updateData.documents = documents;
 
       const effectiveTargetType = targetType ?? Number(existing.targetType);
       if (effectiveTargetType === UserType.COMPANY && roleCodes.length > 0) {
@@ -169,6 +184,63 @@ export const addOrUpdateNews = async (req: Request, res: Response) => {
       }
 
       const updated = await News.findByIdAndUpdate(_id, { $set: updateData }, { new: true });
+
+      // ── Document flow (same as note) ──────────────────────────────────────
+      if (normalizedDocs.length > 0) {
+        const existingDocs = await NewsDocumentModel.find({
+          news:      new Types.ObjectId(_id),
+          type:      UserDocumentType.NEWS,
+          isDeleted: 0,
+        });
+
+        // Soft-delete docs not in new list
+        const incomingPaths = normalizedDocs.map((d: any) => d.path).filter(Boolean);
+        const docsToDelete  = existingDocs.filter((doc) => !incomingPaths.includes(doc.fileUrl));
+        if (docsToDelete.length > 0) {
+          await uploadHelper.removeDocuments(
+            docsToDelete.map((d) => d._id.toString()),
+            userId.toString(),
+            UserDocumentType.NEWS
+          );
+        }
+
+        for (const newDoc of normalizedDocs) {
+          const match = existingDocs.find((doc) => doc.fileUrl === newDoc.path);
+          if (match) {
+            await NewsDocumentModel.findByIdAndUpdate(match._id, {
+              name:      newDoc.name,
+              fileUrl:   newDoc.path,
+              fileType:  newDoc.type,
+              fileSize:  newDoc.size,
+              thumbnail: newDoc.thumbnail ?? null,
+            });
+          } else {
+            await uploadHelper.createDocuments(
+              [newDoc],
+              new Types.ObjectId(userId.toString()),
+              UserDocumentType.NEWS,
+              undefined,
+              undefined,
+              undefined,
+              new Types.ObjectId(_id)
+            );
+          }
+        }
+      } else if (normalizedDocs.length === 0 && Array.isArray(rawDoc)) {
+        // Empty array sent → remove all existing docs
+        const existingDocs = await NewsDocumentModel.find({
+          news:      new Types.ObjectId(_id),
+          type:      UserDocumentType.NEWS,
+          isDeleted: 0,
+        });
+        if (existingDocs.length > 0) {
+          await uploadHelper.removeDocuments(
+            existingDocs.map((d) => d._id.toString()),
+            userId.toString(),
+            UserDocumentType.NEWS
+          );
+        }
+      }
 
       await emitNewsUpdate({
         action: "updated",
@@ -196,11 +268,23 @@ export const addOrUpdateNews = async (req: Request, res: Response) => {
       targetType,
       roleCodes: resolvedRoleCodes,
       roleIds: resolvedRoleIds,
-      documents: documents ?? [],
       createdBy: new Types.ObjectId(userId.toString()),
       createdByType: userType,
       companyId: companyId,
     });
+
+    // Store documents in Document table
+    if (normalizedDocs.length > 0) {
+      await uploadHelper.createDocuments(
+        normalizedDocs,
+        new Types.ObjectId(userId.toString()),
+        UserDocumentType.NEWS,
+        undefined,
+        undefined,
+        undefined,
+        new Types.ObjectId(created._id.toString())
+      );
+    }
 
     await emitNewsUpdate({
       action: "created",
@@ -235,6 +319,14 @@ export const getNewsList = async (req: Request, res: Response) => {
     const type = (req.query.type as string) || "created"; // created | assigned
 
     const skip = (page - 1) * limit;
+
+    // Permission check only for "created" list — assigned list is open to all
+    if (type === "created") {
+      await checkUserPermission(userId.toString(), userType, {
+        [UserType.SUB_ADMIN]: ["admin_news_create_list"],
+        [UserType.SUPERVISOR]: ["news_create_list"],
+      });
+    }
 
     /** * Login User Details * CompanyId & RoleId will be required for assigned news */
     const loginUser = await User.findById(userId)
@@ -598,47 +690,36 @@ export const getNewsList = async (req: Request, res: Response) => {
      * Guard & Site target doesn't need roles
      *
      *********************************************************************/
-    newsList = newsList.map((item: any) => {
+    newsList = newsList.map((item: any) => ({
+      ...item,
+      document:  [],   // placeholder — filled below after doc fetch
+      documents: [],   // frontend uses "documents" key
+      roleCodes: (item.targetType === UserType.GUARD || item.targetType === UserType.SITES)
+        ? [] : (item.roleCodes || []),
+      roleIds: (item.targetType === UserType.GUARD || item.targetType === UserType.SITES)
+        ? [] : (item.roleIds || []),
+    }));
 
-      /**
-       * Convert document
-       */
-      item.documents = item.documents || [];
+    // Fetch documents for all news in one query
+    const newsIds = newsList.map((n: any) => n._id);
+    const allDocs = await NewsDocumentModel.find({
+      news:      { $in: newsIds },
+      type:      UserDocumentType.NEWS,
+      isDeleted: 0,
+    }).lean();
 
-      /**
-       * Guard / Site
-       * Remove roles
-       */
-      if (
-        item.targetType === UserType.GUARD ||
-        item.targetType === UserType.SITES
-      ) {
+    const docsByNewsId = allDocs.reduce((acc: any, doc: any) => {
+      const key = doc.news.toString();
+      if (!acc[key]) acc[key] = [];
+      acc[key].push(doc);
+      return acc;
+    }, {});
 
-        item.roleCodes = [];
-        item.roleIds = [];
-
-      }
-
-      /**
-       * Company Target
-       */
-      if (item.targetType === UserType.COMPANY) {
-
-        /**
-         * If roleCodes empty
-         */
-        item.roleCodes = item.roleCodes || [];
-
-        /**
-         * If roleIds empty
-         */
-        item.roleIds = item.roleIds || [];
-
-      }
-
-      return item;
-
-    });
+    newsList = newsList.map((item: any) => ({
+      ...item,
+      document:  docsByNewsId[item._id.toString()] || [],
+      documents: docsByNewsId[item._id.toString()] || [],
+    }));
 
     /**********************************************************************
      *
@@ -710,6 +791,21 @@ export const deleteNews = async (req: Request, res: Response) => {
 
     newsItem.isDeleted = 1;
     await newsItem.save();
+
+    // Soft-delete all linked documents
+    const linkedDocs = await NewsDocumentModel.find({
+      news:      newsItem._id,
+      type:      UserDocumentType.NEWS,
+      isDeleted: 0,
+    }).select("_id").lean();
+
+    if (linkedDocs.length > 0) {
+      await uploadHelper.removeDocuments(
+        linkedDocs.map((d: any) => d._id.toString()),
+        userId.toString(),
+        UserDocumentType.NEWS
+      );
+    }
 
     await emitNewsUpdate({
       action: "deleted",

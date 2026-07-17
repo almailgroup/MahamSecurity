@@ -3,11 +3,14 @@ import { Request } from "express";
 import { UserType } from "../../../utils/enum";
 
 const documentSchema = z.object({
-  name:        z.string().min(1, "Document name is required"),
+  name:        z.string().optional().default(""),
   description: z.string().optional().default(""),
-  type:        z.string().min(1, "Document type is required"),
-  fileUrl:     z.string().min(1, "Document URL is required"),
+  type:        z.string().optional().default(""),
+  path:        z.string().optional().default(""),
+  fileUrl:     z.string().optional().default(""),
+  url:         z.string().optional().default(""),
   size:        z.string().optional().default(""),
+  thumbnail:   z.string().optional().default(""),
 });
 
 // targetType accepts UserType numbers: 3 (Company), 5 (Guard), 8 (Site)
@@ -62,6 +65,7 @@ export const newsValidator = (req: Request) =>
     // Optional — only needed when targetType = Company (3)
     roleCodes: z.array(z.string()).optional().default([]),
 
+    document:  z.array(documentSchema).optional().default([]),
     documents: z.array(documentSchema).optional().default([]),
   });
 

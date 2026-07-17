@@ -19,9 +19,6 @@ const newsRoutesArray: RouteProps[] = [
         UserType.SUB_ADMIN,
         UserType.COMPANY,
         UserType.SUPERVISOR,
-        UserType.PATROLLING,
-        UserType.MAINTENANCE,
-        UserType.GUARD,
         UserType.SITES,
       ]),
       checkUserPermissionMiddleware(
@@ -36,8 +33,9 @@ const newsRoutesArray: RouteProps[] = [
 
   /**
    * Get News List (created + assigned)
-   * SUB_ADMIN → admin_news_create_list
-   * SUPERVISOR → news_create_list
+   * Permission is checked conditionally inside the controller:
+   *   type=created  → SUB_ADMIN: admin_news_create_list | SUPERVISOR: news_create_list
+   *   type=assigned → no permission check (open to all authenticated users)
    */
   {
     method: "get",
@@ -49,18 +47,8 @@ const newsRoutesArray: RouteProps[] = [
         UserType.SUB_ADMIN,
         UserType.COMPANY,
         UserType.SUPERVISOR,
-        UserType.PATROLLING,
-        UserType.MAINTENANCE,
-        UserType.GUARD,
         UserType.SITES,
       ]),
-      checkUserPermissionMiddleware(
-        {
-          [UserType.SUB_ADMIN]: ["admin_news_create_list"],
-          [UserType.SUPERVISOR]: ["news_create_list"],
-        },
-        true // OR logic
-      ),
     ],
   },
 
@@ -79,9 +67,6 @@ const newsRoutesArray: RouteProps[] = [
         UserType.SUB_ADMIN,
         UserType.COMPANY,
         UserType.SUPERVISOR,
-        UserType.PATROLLING,
-        UserType.MAINTENANCE,
-        UserType.GUARD,
         UserType.SITES,
       ]),
       checkUserPermissionMiddleware(
@@ -109,9 +94,6 @@ const newsRoutesArray: RouteProps[] = [
         UserType.SUB_ADMIN,
         UserType.COMPANY,
         UserType.SUPERVISOR,
-        UserType.PATROLLING,
-        UserType.MAINTENANCE,
-        UserType.GUARD,
         UserType.SITES,
       ]),
       checkUserPermissionMiddleware(

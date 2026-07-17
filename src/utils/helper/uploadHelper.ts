@@ -267,9 +267,12 @@ async function createDocuments(
     userId: Types.ObjectId,
     type: number,
     taskId?: Types.ObjectId,
-    complainId?: Types.ObjectId
+    complainId?: Types.ObjectId,
+    noteId?: Types.ObjectId,
+    newsId?: Types.ObjectId,
+    incidentReportId?: Types.ObjectId
 ) {
-    // console.log(docs,userId,type);
+    console.log(docs,userId,type,noteId);
     const documentPromises = docs.map((doc) =>
         Document.create({
             name: doc.name,
@@ -281,9 +284,14 @@ async function createDocuments(
             user: userId,
             task: taskId ?? undefined,
             complain: complainId ?? undefined,
+            note: noteId ?? undefined,
+            news: newsId ?? undefined,
+            incidentReport: incidentReportId ?? undefined,
         })
     );
     const createdDocuments = await Promise.all(documentPromises);
+    console.log("createdDocuments");
+    
     return createdDocuments.map((doc) => doc._id);
 }
 
@@ -294,7 +302,10 @@ async function createDocumentsWithSession(
     type: number,
     session: mongoose.ClientSession,
     taskId?: Types.ObjectId,
-    complainId?: Types.ObjectId
+    complainId?: Types.ObjectId,
+    noteId?: Types.ObjectId,
+    newsId?: Types.ObjectId,
+    incidentReportId?: Types.ObjectId
 ) {
     const docIds = [];
     for (const doc of docs) {
@@ -308,6 +319,9 @@ async function createDocumentsWithSession(
             user: userId,
             task: taskId ?? undefined,
             complain: complainId ?? undefined,
+            note: noteId ?? undefined,
+            news: newsId ?? undefined,
+            incidentReport: incidentReportId ?? undefined,
         });
         await newDoc.save({ session });
         docIds.push(newDoc._id);
