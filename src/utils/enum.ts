@@ -141,7 +141,6 @@ export enum NotificationType {
   PENALTY_REJECTED = 44,
   TASK_APPROVED = 45,
   TASK_RESCHEDULED = 46,
-  RESCHEDULED_TASK_COMPLETED = 47,
 }
 
 export enum AttendanceApprovalType {
