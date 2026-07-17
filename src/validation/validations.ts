@@ -3101,6 +3101,30 @@ export const adminSettingValidationSchema = (t: any) =>
       }
    );
 
+export const adminCommonSettingValidationSchema = (t: any) =>
+   z
+      .object({
+         supportTicketReminderInterval: z
+            .number({
+               invalid_type_error: t("admin_support_setting.reminder_required"),
+            })
+            .min(5, { message: t("admin_support_setting.interval_min") })
+            .max(10080, { message: t("admin_support_setting.interval_max") }),
+         supportTicketEscalationInterval: z
+            .number({
+               invalid_type_error: t("admin_support_setting.escalation_required"),
+            })
+            .min(5, { message: t("admin_support_setting.interval_min") })
+            .max(10080, { message: t("admin_support_setting.interval_max") }),
+      })
+      .refine(
+         (data) => data.supportTicketReminderInterval < data.supportTicketEscalationInterval,
+         {
+            message: t("admin_support_setting.reminder_less_than_escalation"),
+            path: ["supportTicketReminderInterval"],
+         }
+      );
+
 export const profileUpdateRequestValidationSchema = (t: any) =>
    z.object({
       action: z.number(),

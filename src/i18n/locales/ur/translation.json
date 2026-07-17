@@ -1842,7 +1842,7 @@
     "history_action_assigned": "تفویض کیا گیا",
     "history_action_reassigned": "دوبارہ تفویض کیا گیا",
     "history_action_escalated": "ایسکلیٹ ہو گیا",
-    "history_action_resolved": "حل ہو گیا",
+    "history_action_closed": "بند ہو گیا",
     "history_sentence_ticket_created": "ٹکٹ بنایا گیا ہے۔",
     "history_sentence_approved": "ٹکٹ منظور کر لیا گیا ہے۔",
     "history_sentence_approved_with_assignee": "ٹکٹ منظور کر لیا گیا ہے اور {{assignee}} کو تفویض کر دیا گیا ہے۔",
@@ -1851,7 +1851,7 @@
     "history_sentence_reassigned": "ٹکٹ دوبارہ تفویض کر دیا گیا ہے۔",
     "history_sentence_reassigned_with_assignee": "ٹکٹ {{assignee}} کو دوبارہ تفویض کر دیا گیا ہے۔",
     "history_sentence_escalated": "ٹکٹ ایسکلیٹ کر دیا گیا ہے۔",
-    "history_sentence_resolved": "ٹکٹ حل کر دیا گیا ہے۔",
+    "history_sentence_closed": "ٹکٹ بند کر دیا گیا ہے۔",
     "history_assignee_suffix_site": "(سائٹ)",
     "history_assignee_suffix_role": "(کردار)",
     "history_placeholder": "سسٹم",
@@ -1864,7 +1864,16 @@
     "role_no_support_permission_warning": "اس کردار کے پاس سپورٹ ٹکٹ کی اجازتیں نہیں ہیں۔",
     "create_error": "ٹکٹ بناتے وقت خرابی پیش آئی۔",
     "create_failed": "ٹکٹ بنانے میں ناکامی۔ براہ کرم دوبارہ کوشش کریں۔",
-    "processing": "پروسیسنگ..."
+    "processing": "پروسیسنگ...",
+    "assign_success": "ٹکٹ کامیابی سے تفویض کر دیا گیا",
+    "assign_failed": "ٹکٹ تفویض کرنے میں ناکامی",
+    "assign_users_required": "براہ کرم ٹکٹ تفویض کرنے کے لیے کم از کم ایک صارف منتخب کریں۔",
+    "assign_to_role_label": "کردار کو تفویض کریں",
+    "assign_to_users_label": "صارفین کو تفویض کریں",
+    "admin_assign_hint": "اس ٹکٹ کو سنبھالنے کے لیے ایک سپورٹ کردار اور ایک یا زیادہ صارفین منتخب کریں۔",
+    "admin_multi_user_assignment_hint": "اختیاری۔ اگر کوئی صارف منتخب نہ کیا جائے تو اس کردار کے تمام فعال سب ایڈمن ٹکٹ دیکھ سکتے ہیں۔",
+    "assigned_to_admin": "ایڈمن",
+    "admin_assigned_view_only": "یہ ٹکٹ دیگر صارفین کو تفویض ہے۔ آپ چیٹ کی تاریخ دیکھ سکتے ہیں اور ٹکٹ دوبارہ تفویض کر سکتے ہیں۔"
   },
   "file": {
     "max_files": "آپ زیادہ سے زیادہ صرف 5 فائلیں اپ لوڈ کر سکتے ہیں!",
@@ -2297,9 +2306,7 @@
     "manual_entry_approved_details": "دستی اندراج منظور",
     "manual_entry_rejected_details": "دستی اندراج مسترد",
     "taskRescheduledDetailed": "ٹاسک '{{taskTitle}}' کو {{sender}} نے دوبارہ شیڈول کیا ہے۔",
-    "rescheduledTaskCompleted": "دوبارہ شیڈول شدہ ٹاسک '{{title}}' کو {{guard}} نے مکمل کر لیا ہے۔",
-    "task_rescheduled_details": "دوبارہ شیڈول شدہ ٹاسک کی تفصیلات",
-    "rescheduled_task_completed_details": "مکمل ہونے والے دوبارہ شیڈول شدہ ٹاسک کی تفصیلات"
+    "task_rescheduled_details": "دوبارہ شیڈول شدہ ٹاسک کی تفصیلات"
   },
   "complain": {
     "complain_list": "شکایت کی فہرست",
@@ -2553,6 +2560,20 @@
     "terms_condition_updated_successfully": "شرائط و ضوابط کامیابی کے ساتھ اپ ڈیٹ ہو گئے۔",
     "end_user_license_updated_successfully": "اختتامی صارف کا لائسنس کامیابی کے ساتھ اپ ڈیٹ ہو گیا۔",
     "description_required": "تفصیل درکار ہے۔"
+  },
+  "admin_support_setting": {
+    "tab_title": "سپورٹ ٹکٹ کی ترتیبات",
+    "reminder_interval": "سپورٹ ٹکٹ یاد دہانی (منٹ)",
+    "enter_reminder_interval": "یاد دہانی کا وقفہ درج کریں",
+    "reminder_note": "سب ایڈمن کو تفویض کردہ سپورٹ ٹکٹ کے لیے یاد دہانی بھیجنے سے پہلے کا وقت۔",
+    "escalation_interval": "سپورٹ ٹکٹ اسکیلیشن (منٹ)",
+    "enter_escalation_interval": "اسکیلیشن کا وقفہ درج کریں",
+    "escalation_note": "غیر فعال سپورٹ ٹکٹ کو ایڈمن کو دوبارہ تفویض کرنے سے پہلے کا وقت۔",
+    "reminder_required": "یاد دہانی کا وقفہ درکار ہے",
+    "escalation_required": "اسکیلیشن کا وقفہ درکار ہے",
+    "interval_min": "وقفہ کم از کم 5 منٹ ہونا چاہیے",
+    "interval_max": "وقفہ 10080 منٹ (7 دن) سے زیادہ نہیں ہونا چاہیے",
+    "reminder_less_than_escalation": "یاد دہانی کا وقفہ اسکیلیشن کے وقفے سے کم ہونا چاہیے"
   },
   "common_setting": {
     "common_setting": "عام ترتیب",

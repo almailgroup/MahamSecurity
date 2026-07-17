@@ -45,9 +45,22 @@ export const TICKET_STATUS_VARIANTS: Record<number, string> = {
     2: "lightDanger",
 };
 
-export const getTicketAssignedToLabel = (ticket: TicketDetailsPayload | null | undefined, pendingLabel = "Pending Approval") => {
+export const getTicketAssignedToLabel = (ticket: TicketDetailsPayload | null | undefined, pendingLabel =
+ "Pending Approval",
+    isAdminCompanyTicket = false
+) => {
     if (!ticket) return pendingLabel;
     const reviewStatus = ticket.reviewStatus;
+
+    // Admin portal: Company/Supervisor tickets default to Admin until assigned
+    if (isAdminCompanyTicket) {
+        if (reviewStatus === undefined || reviewStatus === null || reviewStatus === PENDING_REVIEW_STATUS) {
+            return pendingLabel;
+        }
+        if (reviewStatus === 2) {
+            return ticket.assignedTo || pendingLabel;
+        }
+    }
 
     // Treat missing/null reviewStatus as pending
     if (reviewStatus === undefined || reviewStatus === null || reviewStatus === PENDING_REVIEW_STATUS) {

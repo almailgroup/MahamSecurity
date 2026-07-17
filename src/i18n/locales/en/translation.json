@@ -1844,7 +1844,7 @@
     "history_action_assigned": "Assigned",
     "history_action_reassigned": "Reassigned",
     "history_action_escalated": "Escalated",
-    "history_action_resolved": "Resolved",
+    "history_action_closed": "Closed",
     "history_sentence_ticket_created": "Ticket has been created.",
     "history_sentence_approved": "Ticket has been approved.",
     "history_sentence_approved_with_assignee": "Ticket has been approved and assigned to {{assignee}}.",
@@ -1853,7 +1853,7 @@
     "history_sentence_reassigned": "Ticket has been reassigned.",
     "history_sentence_reassigned_with_assignee": "Ticket has been reassigned to {{assignee}}.",
     "history_sentence_escalated": "Ticket has been escalated.",
-    "history_sentence_resolved": "Ticket has been resolved.",
+    "history_sentence_closed": "Ticket has been closed.",
     "history_assignee_suffix_site": "(Site)",
     "history_assignee_suffix_role": "(Role)",
     "history_placeholder": "System",
@@ -1864,7 +1864,16 @@
     "role_no_support_permission_warning": "This role does not have support ticket permissions.",
     "create_error": "An error occurred while creating the ticket.",
     "create_failed": "Failed to create ticket. Please try again.",
-    "processing": "Processing..."
+    "processing": "Processing...",
+    "assign_success": "Ticket assigned successfully",
+    "assign_failed": "Failed to assign ticket",
+    "assign_users_required": "Please select at least one user to assign the ticket.",
+    "assign_to_role_label": "Assign To Role",
+    "assign_to_users_label": "Assign To Users",
+    "admin_assign_hint": "Select a support role and one or more users to handle this ticket.",
+    "admin_multi_user_assignment_hint": "Optional. If no user is selected, every active Sub Admin in this role can access the ticket.",
+    "assigned_to_admin": "Admin",
+    "admin_assigned_view_only": "This ticket is assigned to other users. You can view the chat history and reassign the ticket."
   },
   "file": {
     "max_files": "You can only upload a maximum of 5 files!",
@@ -2297,9 +2306,7 @@
     "manual_entry_approved_details": "Manual Entry Approved",
     "manual_entry_rejected_details": "Manual Entry Rejected",
     "taskRescheduledDetailed": "The task '{{taskTitle}}' has been rescheduled by {{sender}}.",
-    "rescheduledTaskCompleted": "Rescheduled task '{{title}}' has been completed by {{guard}}.",
-    "task_rescheduled_details": "Task Rescheduled Details",
-    "rescheduled_task_completed_details": "Rescheduled Task Completed Details"
+    "task_rescheduled_details": "Task Rescheduled Details"
   },
   "complain": {
     "complain_list": "Complain List",
@@ -2553,6 +2560,20 @@
     "terms_condition_updated_successfully": "Terms & Condition updated successfully.",
     "end_user_license_updated_successfully": "End User License updated successfully.",
     "description_required": "Description is required."
+  },
+  "admin_support_setting": {
+    "tab_title": "Support Ticket Settings",
+    "reminder_interval": "Support Ticket Reminder (Minutes)",
+    "enter_reminder_interval": "Enter reminder interval",
+    "reminder_note": "Time before a reminder is sent for a support ticket assigned to a Sub Admin.",
+    "escalation_interval": "Support Ticket Escalation (Minutes)",
+    "enter_escalation_interval": "Enter escalation interval",
+    "escalation_note": "Time before an inactive support ticket is reassigned to Admin.",
+    "reminder_required": "Reminder interval is required",
+    "escalation_required": "Escalation interval is required",
+    "interval_min": "Interval must be at least 5 minutes",
+    "interval_max": "Interval must not exceed 10080 minutes (7 days)",
+    "reminder_less_than_escalation": "Reminder interval must be less than escalation interval"
   },
   "common_setting": {
     "common_setting": "Common Setting",

@@ -1,6 +1,6 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { MessagesSquare, Plus } from "lucide-react";
+import { History, MessagesSquare, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import Loading from "../../loader";
@@ -20,6 +20,7 @@ import { UserType } from "@/actions/clientCommon";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import DatePickerRange from "@/components/ui/DatePicker";
+import SupportTicketHistoryModal from "@/modals/SupportTicketHistoryModal";
 
 
 const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
@@ -31,6 +32,7 @@ const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
     const [filterOption, setFilterOption] = useState("");
     const [startDate, setStartDate] = useState<Date | null>(null);
     const [endDate, setEndDate] = useState<Date | null>(null);
+    const [historyTicket, setHistoryTicket] = useState<TicketDetailsPayload | null>(null);
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const companyTimezone = adminData?.attendanceTimezone;
@@ -167,6 +169,22 @@ const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
                     return (
                         <TooltipProvider>
                             <div className="flex items-center gap-2">
+                                {!isCompany && (
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button
+                                                size="icon-sm"
+                                                variant="lightPrimary"
+                                                onClick={() => setHistoryTicket(row.original)}
+                                            >
+                                                <History size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("ticket.history_title")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                )}
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <Button
@@ -189,6 +207,13 @@ const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
     }
     return (
         <>
+            <SupportTicketHistoryModal
+                open={!!historyTicket}
+                close={() => setHistoryTicket(null)}
+                ticketId={historyTicket?.ticketId ?? ""}
+                ticketSubject={historyTicket?.subject ?? ""}
+                t={t}
+            />
             <DataTable
                 columns={columns}
                 data={listData || []}

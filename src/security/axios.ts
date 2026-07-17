@@ -282,6 +282,7 @@ const ADMIN_API_URL = {
    addUpdateAttandanceSetting: path(BASE_URL, "/setting/add-update-setting"),
    getAttandanceSettingList: path(BASE_URL, "/setting/get-setting"),
    getAttandanceSettingV2: path(BASE_URL, "/setting/v2/get-setting"),
+   adminSetting: path(BASE_URL, "/admin-setting"),
 
    // Selfie Reminder Setting
    getSelfieReminderSetting: path(BASE_URL, "/setting/selfie-reminder"),
