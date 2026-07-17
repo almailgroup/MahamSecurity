@@ -37,6 +37,7 @@ import feedbackValidator from "./feedback/feedback.validation";
 import newsValidator from "./news/newsValidator";
 import penaltyValidator from "./penalty/penaltyValidator";
 import selfieReminderValidator from "./selfieReminder/selfieReminderValidator";
+import adminSettingValidator from "./adminSetting/adminSettingValidator";
 import selfieReminderSettingValidator from "./setting/selfieReminderSettingValidator";
 
 export default {
@@ -189,6 +190,7 @@ export default {
 
   // setting validator
   settingValidator: settingValidator.settingValidator,
+  adminSettingValidator: adminSettingValidator.adminSettingValidator,
 
   // profile update request validator
   createProfileUpdateRequestValidator: profileUpdateRequestValidator.createProfileUpdateRequestValidator,

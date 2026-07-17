@@ -65,6 +65,15 @@ const visitorRoutesArray: RouteProps[] = [
         handler: visitorController.getPublicVisitorPass,
         middleware: [], // Public endpoint
     },
+    {
+        method: "get",
+        path: "/export",
+        handler: visitorController.exportVisitors,
+        middleware: [
+            JwtAuth([UserType.SUPERVISOR, UserType.COMPANY, UserType.GUARD, UserType.SITES]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["visitor_list"] }),
+        ],
+    },
 ];
 
 const router = Router();

@@ -18,6 +18,7 @@ import { getCompanyId, getCompanyAttendanceTimezone } from "../../utils/helper/u
 import { createManualSelfieReminder } from "../../utils/helper/selfieReminderHelper";
 import { calculateDistanceInKm } from "../../utils/helper/distanceHelper";
 import { resolveAttendanceZone } from "../../utils/helper/attendanceDateHelper";
+import { verifyAttendanceProfileFace } from "../../utils/helper/attendanceProfileFaceHelper";
 
 export const sendManualSelfieReminder = async (req: Request, res: Response) => {
   try {
@@ -186,14 +187,30 @@ export const uploadSelfieReminderImage = async (req: Request, res: Response) => 
       );
     }
 
-    const zone = resolveAttendanceZone(
-      await getCompanyAttendanceTimezone(String(row.companyId))
+    const companyTz = await getCompanyAttendanceTimezone(String(row.companyId));
+    const profileVerification = await verifyAttendanceProfileFace(
+      userId,
+      String(selfieImage).trim(),
+      Number(latitude),
+      Number(longitude),
+      companyTz,
+      "attendance.Profile_image_required_before_checkin"
     );
+    if (profileVerification.ok === false) {
+      return prepareErrorResponse(
+        req,
+        res,
+        profileVerification.messageKey,
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    const zone = resolveAttendanceZone(companyTz);
     const uploadedAt = moment.tz(zone).utc().toDate();
 
-    row.selfieImageUrl = String(selfieImage).trim();
-    row.selfieLatitude = Number(latitude);
-    row.selfieLongitude = Number(longitude);
+    row.selfieImageUrl = profileVerification.selfie.imageUrl;
+    row.selfieLatitude = profileVerification.selfie.latitude;
+    row.selfieLongitude = profileVerification.selfie.longitude;
     row.selfieUploadedAt = uploadedAt;
     row.withinGeofence = true;
     row.status = SelfieReminderStatus.RESPONDED;

@@ -90,6 +90,7 @@ export async function createScheduledTask(task: any, startDate: Date, endDate: D
   const newScheduledTask = new ScheduledTask({
     guardId: isSiteTask ? null : task.guardId,
     siteId: isSiteTask ? task.siteId : null,
+    currentSiteId: task.currentSiteId,
     scheduleId: task.scheduleId,
     taskId: task._id,
     title: task.title,
