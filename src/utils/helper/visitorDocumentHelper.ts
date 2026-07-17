@@ -27,6 +27,13 @@ export function mapVisitorDocumentForCreate(doc: VisitorDocumentInput) {
   };
 }
 
+function normalizeDocumentId(documentId: unknown): Types.ObjectId {
+  if (documentId instanceof Types.ObjectId) {
+    return documentId;
+  }
+  return new Types.ObjectId(String(documentId));
+}
+
 export async function createVisitorDocument(
   userId: Types.ObjectId,
   document: VisitorDocumentInput,
@@ -39,15 +46,15 @@ export async function createVisitorDocument(
       UserDocumentType.VISITOR,
       session
     );
-    return documentId;
+    return normalizeDocumentId(documentId);
   }
-  
+
   const [documentId] = await uploadHelper.createDocuments(
     [mapVisitorDocumentForCreate(document)],
     userId,
     UserDocumentType.VISITOR
   );
-  return documentId;
+  return normalizeDocumentId(documentId);
 }
 
 export async function createVisitorDocuments(
@@ -66,7 +73,7 @@ export async function createVisitorDocuments(
       UserDocumentType.VISITOR,
       session
     );
-    return documentIds;
+    return documentIds.map(normalizeDocumentId);
   }
 
   const documentIds = await uploadHelper.createDocuments(
@@ -74,7 +81,7 @@ export async function createVisitorDocuments(
     userId,
     UserDocumentType.VISITOR
   );
-  return documentIds;
+  return documentIds.map(normalizeDocumentId);
 }
 
 export async function removeVisitorDocuments(

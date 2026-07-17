@@ -202,7 +202,7 @@
         <th class="center-hdr"><%= labels.cancelled %></th>
         <th class="center-hdr"><%= labels.approved %></th>
         <th class="center-hdr pending-approval-col"><%= labels.pendingApproval %></th>
-        <th class="center-hdr"><%= labels.rejected %></th>
+        <th class="center-hdr"><%= labels.rescheduled %></th>
       </tr>
     </thead>
     <tbody>
@@ -265,7 +265,7 @@
               <%= taskRow.pendingApprovalCount %>
             </td>
             <td class="number-col">
-              <%= taskRow.rejectedCount %>
+              <%= taskRow.rescheduledCount %>
             </td>
           </tr>
           <% }); %>

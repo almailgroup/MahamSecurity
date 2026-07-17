@@ -2608,7 +2608,7 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
           cancelledCount: { $ifNull: ["$stats.cancelled", 0] },
           approvedCount: { $ifNull: ["$stats.approved", 0] },
           pendingApprovalCount: { $ifNull: ["$stats.pendingApproval", 0] },
-          rejectedCount: { $ifNull: ["$stats.rejected", 0] }
+          rescheduledCount: { $ifNull: ["$stats.rescheduled", 0] }
         }
       },
       { $sort: pendingApproval === String(TaskApprovedStatus.PENDING) ? { latestPendingDate: -1 } : { createdAt: sortOrder } }
@@ -2692,7 +2692,7 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
         labels.cancelledTasks,
         labels.approvedTasks,
         labels.pendingApprovalTasks,
-        labels.rejectedTasks,
+        labels.rescheduledTasks,
       ];
 
       const headerRow = sheet.addRow(headers);
@@ -2722,7 +2722,7 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
       sheet.getColumn(14).width = 10; // Cancelled
       sheet.getColumn(15).width = 10; // Approved
       sheet.getColumn(16).width = 10; // Pending Approval
-      sheet.getColumn(17).width = 10; // Rejected
+      sheet.getColumn(17).width = 10; // Rescheduled
 
       sheet.columns.forEach((column: any) => {
         column.alignment = { wrapText: true, vertical: 'top' };
@@ -2749,7 +2749,7 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
           localizeExportDigits(task.cancelledCount, lng),
           localizeExportDigits(task.approvedCount, lng),
           localizeExportDigits(task.pendingApprovalCount, lng),
-          localizeExportDigits(task.rejectedCount, lng),
+          localizeExportDigits(task.rescheduledCount, lng),
         ]);
       }
 
@@ -2778,7 +2778,7 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
           cancelledCount: localizeExportDigits(task.cancelledCount, lng),
           approvedCount: localizeExportDigits(task.approvedCount, lng),
           pendingApprovalCount: localizeExportDigits(task.pendingApprovalCount, lng),
-          rejectedCount: localizeExportDigits(task.rejectedCount, lng),
+          rescheduledCount: localizeExportDigits(task.rescheduledCount, lng),
         };
       });
 
