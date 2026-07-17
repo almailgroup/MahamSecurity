@@ -25,6 +25,15 @@ const leaveRoutesArray: RouteProps[] = [
         ],
     },
     {
+        method: "get",
+        path: "/export",
+        handler: leaveController.exportLeaveList,
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.GUARD, UserType.SITES, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["leave_list", "payroll_release"] }),
+        ],
+    },
+    {
         method: "post",
         path: "/update-leave-status",
         handler: leaveController.handleLeaveApproval,
