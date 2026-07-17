@@ -1,6 +1,6 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { MessagesSquare } from "lucide-react";
+import { History, MessagesSquare, UserPlus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import Loading from "../../loader";
@@ -23,7 +23,13 @@ import { UserType } from "@/actions/clientCommon";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import DatePickerRange from "@/components/ui/DatePicker";
-import { canShowSupportTicketChat } from "@/helpers/supportTicketHelper";
+import {
+    getTicketAssignedToLabel,
+    REVIEW_STATUS_LABELS,
+    REVIEW_STATUS_VARIANTS,
+} from "@/helpers/supportTicketHelper";
+import AdminAssignTicketModal from "@/modals/AdminAssignTicketModal";
+import SupportTicketHistoryModal from "@/modals/SupportTicketHistoryModal";
 
 const CompanySupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const [searchText, setSearchText] = useState("");
@@ -35,9 +41,12 @@ const CompanySupportTicket = ({ t, lng }: { t: (key: string) => string; lng: str
     const [filterOption, setFilterOption] = useState(
         statusFromUrl === "0" || statusFromUrl === "1" || statusFromUrl === "2" ? statusFromUrl : ""
     );
+    const [reviewStatusFilter, setReviewStatusFilter] = useState("");
     const [userOption, setUserOption] = useState("");
     const [startDate, setStartDate] = useState<Date | null>(null);
     const [endDate, setEndDate] = useState<Date | null>(null);
+    const [assignTicket, setAssignTicket] = useState<TicketDetailsPayload | null>(null);
+    const [historyTicket, setHistoryTicket] = useState<TicketDetailsPayload | null>(null);
     const router = useRouter();
     const useStore = useAuthStore();
     const { adminData } = useStore();
@@ -47,11 +56,10 @@ const CompanySupportTicket = ({ t, lng }: { t: (key: string) => string; lng: str
     const {
         data: listData,
         isFetching,
-        refetch,
     } = useQuery(
         useMemo(
-            () => ["company-ticket-list", currentPage, limit, searchText, filterOption, userOption, startDate, endDate],
-            [currentPage, limit, searchText, filterOption, userOption, startDate, endDate]
+            () => ["company-ticket-list", currentPage, limit, searchText, filterOption, reviewStatusFilter, userOption, startDate, endDate],
+            [currentPage, limit, searchText, filterOption, reviewStatusFilter, userOption, startDate, endDate]
         ),
         async () => {
             const response = await supportTicketList({
@@ -59,6 +67,7 @@ const CompanySupportTicket = ({ t, lng }: { t: (key: string) => string; lng: str
                 page: currentPage,
                 limit: limit,
                 status: filterOption,
+                reviewStatus: reviewStatusFilter,
                 userType: userOption,
                 fromDate: startDate
                     ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD")
@@ -137,7 +146,35 @@ const CompanySupportTicket = ({ t, lng }: { t: (key: string) => string; lng: str
             accessorKey: "ticketNo",
             header: t("ticket.ticket_no"),
         },
-
+        {
+            accessorKey: "assignedTo",
+            header: t("ticket.assigned_to"),
+            cell: ({ row }) => (
+                <TableTruncatedCell
+                    value={getTicketAssignedToLabel(
+                        row.original,
+                        t("ticket.assigned_to_admin"),
+                        true
+                    )}
+                />
+            ),
+        },
+        {
+            accessorKey: "reviewStatus",
+            header: t("ticket.review_status"),
+            cell: ({ row }) => {
+                const reviewStatus = row.original.reviewStatus;
+                if (reviewStatus === undefined || reviewStatus === null) {
+                    return <Badge variant="lightWarning">{t("ticket.review_pending_review")}</Badge>;
+                }
+                const labelKey = REVIEW_STATUS_LABELS[reviewStatus];
+                return (
+                    <Badge variant={(REVIEW_STATUS_VARIANTS[reviewStatus] as any) || "lightWarning"}>
+                        {labelKey ? t(`ticket.review_${labelKey}`) : "-"}
+                    </Badge>
+                );
+            },
+        },
         {
             accessorKey: "status",
             header: t("general_module.status"),
@@ -164,23 +201,54 @@ const CompanySupportTicket = ({ t, lng }: { t: (key: string) => string; lng: str
     ];
     const isAdmin = [UserType.ADMIN].includes(adminData.userType);
     const isSubAdminWithPermissions =
-        [UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_support_ticket_view_chat");
+        [UserType.SUB_ADMIN].includes(adminData.userType) &&
+        permissions.includes("admin_support_ticket_view_chat");
     {
         (isAdmin || isSubAdminWithPermissions) &&
             columns.push({
                 id: "actions",
                 header: t("general_module.action"),
                 cell: ({ row }) => {
+                    const data = row.original;
                     return (
                         <TooltipProvider>
                             <div className="flex items-center gap-2">
-                                {/* {canShowSupportTicketChat(row.original) && ( */}
+                                {isAdmin && data.canApprove && (
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button
+                                                size="icon-sm"
+                                                variant="lightSuccess"
+                                                onClick={() => setAssignTicket(data)}
+                                            >
+                                                <UserPlus size={20} />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t("ticket.assign_ticket")}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                )}
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <Button
                                             size="icon-sm"
                                             variant="lightPrimary"
-                                            onClick={() => handleMessageData(row.original)}
+                                            onClick={() => setHistoryTicket(data)}
+                                        >
+                                            <History size={20} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("ticket.history_title")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button
+                                            size="icon-sm"
+                                            variant="lightPrimary"
+                                            onClick={() => handleMessageData(data)}
                                         >
                                             <MessagesSquare size={20} />
                                         </Button>
@@ -189,7 +257,6 @@ const CompanySupportTicket = ({ t, lng }: { t: (key: string) => string; lng: str
                                         <p>{t("general_module.message")}</p>
                                     </TooltipContent>
                                 </Tooltip>
-                                {/* )} */}
                             </div>
                         </TooltipProvider>
                     );
@@ -198,6 +265,20 @@ const CompanySupportTicket = ({ t, lng }: { t: (key: string) => string; lng: str
     }
     return (
         <>
+            <AdminAssignTicketModal
+                open={!!assignTicket}
+                close={() => setAssignTicket(null)}
+                ticket={assignTicket}
+                t={t}
+                listQueryKey="company-ticket-list"
+            />
+            <SupportTicketHistoryModal
+                open={!!historyTicket}
+                close={() => setHistoryTicket(null)}
+                ticketId={historyTicket?.ticketId ?? ""}
+                ticketSubject={historyTicket?.subject ?? ""}
+                t={t}
+            />
             <DataTable
                 tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
                 columns={columns}
@@ -244,6 +325,26 @@ const CompanySupportTicket = ({ t, lng }: { t: (key: string) => string; lng: str
                                     <SelectItem value="0">{t("common.close")}</SelectItem>
                                     <SelectItem value="1">{t("common.pending")}</SelectItem>
                                     <SelectItem value="2">{t("common.responded")}</SelectItem>
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+
+                        <Select
+                            value={reviewStatusFilter}
+                            onValueChange={(value) => {
+                                setReviewStatusFilter(value.trim());
+                                setCurrentPage(1);
+                            }}
+                        >
+                            <SelectTrigger className="input-class text-muted w-[180px]">
+                                <SelectValue placeholder={t("ticket.select_review_status")} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                    <SelectItem value="0">{t("ticket.review_pending_review")}</SelectItem>
+                                    <SelectItem value="1">{t("ticket.review_approved")}</SelectItem>
+                                    <SelectItem value="2">{t("ticket.review_escalated")}</SelectItem>
                                 </SelectGroup>
                             </SelectContent>
                         </Select>

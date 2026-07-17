@@ -48,8 +48,8 @@ const dotColor = (action: string): string => {
             return "border-primary bg-primary/10";
         case "ESCALATED":
             return "border-orange-600 bg-orange-100 dark:bg-orange-700/30";
-        case "RESOLVED":
-            return "border-blue-600 bg-blue-100 dark:bg-blue-700/30";
+        case "CLOSED":
+            return "border-slate-600 bg-slate-100 dark:bg-slate-700/30";
         default:
             return "border-secondary bg-secondary/10";
     }
@@ -92,7 +92,7 @@ const SupportTicketHistoryModal: FC<Props> = ({ open, close, ticketId, ticketSub
             ASSIGNED: t("ticket.history_action_assigned"),
             REASSIGNED: t("ticket.history_action_reassigned"),
             ESCALATED: t("ticket.history_action_escalated"),
-            RESOLVED: t("ticket.history_action_resolved"),
+            CLOSED: t("ticket.history_action_closed"),
         };
         return keys[action] ?? action;
     };
@@ -126,8 +126,8 @@ const SupportTicketHistoryModal: FC<Props> = ({ open, close, ticketId, ticketSub
                     : t("ticket.history_sentence_reassigned");
             case "ESCALATED":
                 return t("ticket.history_sentence_escalated");
-            case "RESOLVED":
-                return t("ticket.history_sentence_resolved");
+            case "CLOSED":
+                return t("ticket.history_sentence_closed");
             default:
                 return "";
         }

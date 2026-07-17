@@ -326,6 +326,11 @@ export const routeArray = [
       userType: [UserType.COMPANY, UserType.SUPERVISOR],
    },
    {
+      routeName: "/admin-setting",
+      permissionName: [{ admin: ["common_setting_view"] }],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN],
+   },
+   {
       routeName: "/sos",
       permissionName: [{ admin: ["admin_sos_list"] }, { company: ["sos_list"] }],
       userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],

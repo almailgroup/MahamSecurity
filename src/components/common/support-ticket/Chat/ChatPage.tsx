@@ -4,7 +4,7 @@ import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { InputIcon } from "@/components/ui/input-icon";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
-import { ArrowLeft, Loader, PlusIcon, Send, Smile, X } from "lucide-react";
+import { ArrowLeft, History, Loader, PlusIcon, Send, Smile, X } from "lucide-react";
 import Image from "next/image";
 import { useMemo, useState, useRef, useEffect, useContext, useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "react-query";
@@ -33,6 +33,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { getTicketAssignedToLabel } from "@/helpers/supportTicketHelper";
 import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
+import SupportTicketHistoryModal from "@/modals/SupportTicketHistoryModal";
 
 const BASE_PATH = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 interface SendMessagePayload {
@@ -653,6 +654,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
     const [mediaItems, setMediaItems] = useState<MediaItem[]>([]);
     const [initialIndex, setInitialIndex] = useState<number>(0);
     const [previewModalOpen, setPreviewModalOpen] = useState<boolean>(false);
+    const [historyOpen, setHistoryOpen] = useState(false);
 
     // Handle media click with proper typing
     const handleMediaClick = (mediaList: MediaItem[], index: number = 0) => {
@@ -676,6 +678,15 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
 
     return (
         <Card>
+            {adminData?.userType !== UserType.COMPANY && (
+                <SupportTicketHistoryModal
+                    open={historyOpen}
+                    close={() => setHistoryOpen(false)}
+                    ticketId={userData?.ticketId ?? ""}
+                    ticketSubject={userData?.subject ?? ""}
+                    t={t}
+                />
+            )}
             {isLoading ? (
                 <Loading2 />
             ) : (
@@ -709,7 +720,13 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                 </p>
                                 <p className="text-muted-foreground text-sm">
                                     {t("ticket.assigned_to")} :{" "}
-                                    {getTicketAssignedToLabel(userData as TicketDetailsPayload, t("ticket.pending_approval"))}
+                                    {getTicketAssignedToLabel(
+                                        userData as TicketDetailsPayload,
+                                        [UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData?.userType)
+                                            ? t("ticket.assigned_to_admin")
+                                            : t("ticket.pending_approval"),
+                                        [UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData?.userType)
+                                    )}
                                 </p>
                                 {userData?.assignmentNotes?.trim() && (
                                     <p className="text-muted-foreground text-sm">
@@ -720,6 +737,17 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                         </div>
 
                         <div className="flex items-center gap-3">
+                            {adminData?.userType !== UserType.COMPANY && (
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => setHistoryOpen(true)}
+                                    disabled={!userData?.ticketId}
+                                >
+                                    <History className="me-1 h-4 w-4" />
+                                    {t("ticket.history_title")}
+                                </Button>
+                            )}
                             {userData?.status !== 0 &&
                                 (
                                     (
@@ -727,7 +755,14 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                             userData?.userType !== UserType.SUPERVISOR &&
                                             !(adminData?.userType === UserType.SITES && userData?.userType === UserType.GUARD)) ||
                                             ([1, 2].includes(adminData?.userType) && userData?.userType === 4)) &&
-                                        (([UserType.ADMIN].includes(adminData?.userType) || (adminData?.userType === UserType.COMPANY && !(userData?.reviewStatus === 1 || (userData?.reviewStatus === 2 && (userData?.assignToRoleId || userData?.assignToSiteId))))) ||
+                                        (([UserType.ADMIN].includes(adminData?.userType) &&
+                                            userData?.reviewStatus !== 1) ||
+                                            (adminData?.userType === UserType.COMPANY &&
+                                                !(
+                                                    userData?.reviewStatus === 1 ||
+                                                    (userData?.reviewStatus === 2 &&
+                                                        (userData?.assignToRoleId || userData?.assignToSiteId))
+                                                )) ||
                                             (adminData?.userType === UserType.SUB_ADMIN &&
                                                 permissions.includes("admin_support_ticket_close")) ||
                                             (adminData?.userType === UserType.SUPERVISOR &&
@@ -1038,6 +1073,12 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                 <div className="p-4 text-center border-t bg-muted/10">
                                     <p className="text-base font-medium text-secondary-foreground">
                                         {t("ticket.ticket_has_approved_view_only")}
+                                    </p>
+                                </div>
+                            ) : (adminData?.userType === UserType.ADMIN && userData?.reviewStatus === 1) ? (
+                                <div className="p-4 text-center border-t bg-muted/10">
+                                    <p className="text-base font-medium text-secondary-foreground">
+                                        {t("ticket.admin_assigned_view_only")}
                                     </p>
                                 </div>
                             ) : (
