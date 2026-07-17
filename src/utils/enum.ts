@@ -82,6 +82,7 @@ export enum SupportTicketReviewStatus {
 export enum SupportTicketAssignType {
   ROLE = UserType.SUPERVISOR,
   SITE = UserType.SITES,
+  SUB_ADMIN = UserType.SUB_ADMIN,
 }
 
 export enum SupportTicketHistoryAction {
@@ -90,7 +91,6 @@ export enum SupportTicketHistoryAction {
   ASSIGNED = "ASSIGNED",
   REASSIGNED = "REASSIGNED",
   ESCALATED = "ESCALATED",
-  RESOLVED = "RESOLVED",
   CLOSED = "CLOSED",
 }
 
@@ -141,7 +141,6 @@ export enum NotificationType {
   PENALTY_REJECTED = 44,
   TASK_APPROVED = 45,
   TASK_RESCHEDULED = 46,
-  RESCHEDULED_TASK_COMPLETED = 47,
 }
 
 export enum AttendanceApprovalType {

@@ -1438,7 +1438,11 @@
     "Guard_default_site_found": "Guard default site fetched successfully.",
     "no_active_site_for_guard": "No active site schedule found for this guard.",
     "guard_site_default_not_applicable": "Default site lookup is only available for guard tickets.",
-    "role_no_support_permission": "The selected role does not have support ticket permissions."
+    "role_no_support_permission": "The selected role does not have support ticket permissions.",
+    "assign_users_required": "Please select at least one user to assign the ticket.",
+    "ticket_cannot_be_assigned": "This ticket cannot be assigned.",
+    "admin_cannot_chat_while_assigned": "Admin cannot send messages while the ticket is assigned to other users.",
+    "admin_cannot_update_status_while_assigned": "Admin cannot change ticket status while the ticket is assigned to other users."
   },
   "taxSetting": {
     "already_exists": "Tax setting already exists for this company and country.",
@@ -1769,8 +1773,10 @@
     "time_max": "Time must not exceed 120 minutes.",
     "profileUpdateThreshold_min": "Profile update threshold must be at least 30 minutes.",
     "profileUpdateThreshold_max": "Profile update threshold must not exceed 10080 minutes(7 Days).",
+    "supportTicketReminderInterval_required": "Support ticket reminder interval is required.",
     "supportTicketReminderInterval_min": "Support ticket reminder interval must be at least 5 minutes.",
     "supportTicketReminderInterval_max": "Support ticket reminder interval must not exceed 10080 minutes(7 Days).",
+    "supportTicketEscalationInterval_required": "Support ticket escalation interval is required.",
     "supportTicketEscalationInterval_min": "Support ticket escalation interval must be at least 5 minutes.",
     "supportTicketEscalationInterval_max": "Support ticket escalation interval must not exceed 10080 minutes(7 Days).",
     "supportTicketReminderLessThanEscalation": "Support Ticket Reminder (Minutes) must be less than Support Ticket Escalation (Minutes).",

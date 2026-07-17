@@ -45,6 +45,7 @@ const modelConstants = {
   NotificationModel: "Notification",
   SupportTicketModel: "SupportTicket",
   SupportChatModel: "SupportChat",
+  AdminSettingModel: "AdminSetting",
   SalaryModel: "Salary",
   taxSettingModal: "Tax",
   taskModel: "Task",

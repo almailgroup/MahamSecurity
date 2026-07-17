@@ -88,6 +88,7 @@ const assignTicketValidator = (req: Request) =>
     assignType: z.union([
       z.literal(SupportTicketAssignType.ROLE),
       z.literal(SupportTicketAssignType.SITE),
+      z.literal(SupportTicketAssignType.SUB_ADMIN),
     ], {
       required_error: req.t("validation.assignType_required"),
     }),

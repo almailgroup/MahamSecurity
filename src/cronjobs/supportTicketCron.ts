@@ -1,6 +1,7 @@
 import cron from "node-cron";
 import moment from "moment";
 import { SupportTicket } from "../models/supportTicketModel";
+import { AdminSetting } from "../models/adminSettingModel";
 import { CompnaySetting } from "../models/SettingModel";
 import { User } from "../models/userModel";
 import mongoose from "mongoose";
@@ -15,13 +16,20 @@ import {
 import { sendNotification } from "../controllers/notification/notificationController";
 import {
     addSupportTicketHistoryLog,
+    getAdminAssignmentRecipients,
+    getAdminUsers,
     getCeoRoleUsers,
     GUARD_SITE_USER_TYPES,
+    COMPANY_ADMIN_TICKET_USER_TYPES,
     isGuardOrSiteTicket,
     getAssignmentRecipients,
+    reassignAdminTicketToAdmin,
     validateCompanyRoleSupportPermission,
 } from "../utils/helper/supportTicketHelper";
 import { SupportTicketHistoryAction } from "../utils/enum";
+
+const DEFAULT_REMINDER_INTERVAL = 1440;
+const DEFAULT_ESCALATION_INTERVAL = 2880;
 
 const getCompanyIdFromTicketCreator = async (creatorUserId: string) => {
     const creator = await User.findOne({ _id: creatorUserId, isDeleted: 0 }).select(
@@ -34,17 +42,12 @@ const getCompanyIdFromTicketCreator = async (creatorUserId: string) => {
     return creator._id.toString();
 };
 
-const processSupportTicketRemider = async () => {
-    try {
-        const now = moment.utc();
-
+const processGuardSiteTickets = async (now: moment.Moment) => {
         const openGuardSiteTickets = await SupportTicket.find({
             isDeleted: 0,
             status: { $ne: SupportTicketStatus.CLOSE },
             userType: { $in: GUARD_SITE_USER_TYPES },
-
         }).lean();
-
         const companySettingsCache = new Map<string, any>();
 
         for (const ticket of openGuardSiteTickets) {
@@ -55,14 +58,19 @@ const processSupportTicketRemider = async () => {
 
             let companySetting = companySettingsCache.get(companyId);
             if (!companySetting) {
-                companySetting = await CompnaySetting.findOne({ companyId, isDeleted: 0 }).lean();
+                companySetting = await CompnaySetting.findOne({
+                    companyId,
+                    isDeleted: 0,
+                }).lean();
                 if (companySetting) {
                     companySettingsCache.set(companyId, companySetting);
                 }
             }
 
-            const reminderMinutes = companySetting?.supportTicketReminderInterval ?? 1440;
-            const escalationMinutes = companySetting?.supportTicketEscalationInterval ?? 2880;
+            const reminderMinutes =
+                companySetting?.supportTicketReminderInterval ?? DEFAULT_REMINDER_INTERVAL;
+            const escalationMinutes =
+                companySetting?.supportTicketEscalationInterval ?? DEFAULT_ESCALATION_INTERVAL;
 
             const lastActionTime = ticket.assignedAt || ticket.createdAt;
             const lastReminderTime = ticket.lastReminderAt || lastActionTime;
@@ -258,6 +266,97 @@ const processSupportTicketRemider = async () => {
                 }
             }
         }
+};
+
+const processCompanyAdminTickets = async (now: moment.Moment) => {
+        // Company/Supervisor tickets assigned by Admin to a Sub Admin role/users.
+        // These intervals are owned by AdminSetting, not company settings.
+        const adminOwner = await User.findOne({
+            userType: UserType.ADMIN,
+            isDeleted: 0,
+        }).select("_id");
+        const adminOwnerId = adminOwner?._id?.toString();
+
+        if (adminOwnerId) {
+            const [adminSetting, openCompanyAdminTickets] = await Promise.all([
+                AdminSetting.findOne({}).lean(),
+                SupportTicket.find({
+                    isDeleted: 0,
+                    status: { $ne: SupportTicketStatus.CLOSE },
+                    userType: { $in: COMPANY_ADMIN_TICKET_USER_TYPES },
+                    reviewStatus: SupportTicketReviewStatus.APPROVED,
+                    assignType: SupportTicketAssignType.SUB_ADMIN,
+                }).lean(),
+            ]);
+
+            const reminderMinutes =
+                adminSetting?.supportTicketReminderInterval ?? DEFAULT_REMINDER_INTERVAL;
+            const escalationMinutes =
+                adminSetting?.supportTicketEscalationInterval ?? DEFAULT_ESCALATION_INTERVAL;
+
+            for (const ticket of openCompanyAdminTickets) {
+                const companyId = await getCompanyIdFromTicketCreator(ticket.userId.toString());
+                if (!companyId) continue;
+
+                const lastActionTime = ticket.assignedAt || ticket.createdAt;
+                const lastReminderTime = ticket.lastReminderAt || lastActionTime;
+                const reminderCutoff = now.clone().subtract(reminderMinutes, "minutes").toDate();
+                const escalationCutoff = now.clone().subtract(escalationMinutes, "minutes").toDate();
+
+                if (!ticket.escalatedAt && lastActionTime <= escalationCutoff) {
+                    await reassignAdminTicketToAdmin({
+                        ticket,
+                        escalationMinutes,
+                    });
+
+                    const adminRecipients = await getAdminUsers();
+                    await Promise.all(
+                        adminRecipients.map((recipient) =>
+                            sendNotification({
+                                senderId: companyId,
+                                recipientId: recipient.id,
+                                notificationType: NotificationType.SUPPORT_TICKET_ESCALATED,
+                                ticketId: ticket._id.toString(),
+                                message: `Support ticket "${ticket.subject || ticket.ticketNo || "Details"}" was reassigned to Admin due to inactivity.`,
+                            })
+                        )
+                    );
+                    continue;
+                }
+
+                if (lastReminderTime <= reminderCutoff) {
+                    const recipients = await getAdminAssignmentRecipients({
+                        assignToRoleId: ticket.assignToRoleId?.toString(),
+                        assignToUserIds: (ticket.assignToUserIds ?? []) as unknown as mongoose.Types.ObjectId[],
+                        adminOwnerId,
+                    });
+
+                    await Promise.all(
+                        recipients.map((recipient) =>
+                            sendNotification({
+                                senderId: adminOwnerId,
+                                recipientId: recipient.id,
+                                notificationType: NotificationType.SUPPORT_TICKET_REMINDER,
+                                ticketId: ticket._id.toString(),
+                                message: `Please check the support ticket "${ticket.subject || ticket.ticketNo || "Details"}".`,
+                            })
+                        )
+                    );
+
+                    await SupportTicket.updateOne(
+                        { _id: ticket._id },
+                        { $set: { lastReminderAt: now.toDate() } }
+                    );
+                }
+            }
+        }
+};
+
+const processSupportTicketReminder = async () => {
+    try {
+        const now = moment.utc();
+        await processGuardSiteTickets(now);
+        await processCompanyAdminTickets(now);
     } catch (error) {
         console.error("Error in support ticket SLA cron:", error);
     }
@@ -267,7 +366,7 @@ export const initializeSupportTicketRemiderCron = () => {
     cron.schedule(
         "*/30 * * * *",
         async () => {
-            await processSupportTicketRemider();
+            await processSupportTicketReminder();
         },
         {
             scheduled: true,

@@ -2086,15 +2086,10 @@ export const updateTask = async (req: Request, res: Response) => {
       const createdBy = task?.taskId?.createdBy?.toString();
       // Send notification ONLY to the creator of the task
       if (createdBy) {
-        const isRescheduled = task.notes && task.notes.some((n: any) => n.type === TaskStatus.RESCHEDULED);
-        const notificationTypeToSend = (isRescheduled && status === TaskStatus.COMPLETED)
-          ? NotificationType.RESCHEDULED_TASK_COMPLETED
-          : NotificationType.TASK_STATUS_UPDATE;
-
         await sendNotification({
           senderId: userId?.toString(),
           recipientId: createdBy,
-          notificationType: notificationTypeToSend,
+          notificationType: NotificationType.TASK_STATUS_UPDATE,
           taskMongoId: task?._id?.toString(),
           taskStatus: status,
         });

@@ -10,7 +10,15 @@ const supportRoleCommonRoutesArray: RouteProps[] = [
         method: "get",
         path: "/roles-list",
         handler: supportRoleCommonController.listSupportRoleCommonRoles,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES])],
+        middleware: [
+            JwtAuth([
+                UserType.ADMIN,
+                UserType.COMPANY,
+                UserType.SUPERVISOR,
+                UserType.GUARD,
+                UserType.SITES,
+            ]),
+        ],
     },
     {
         method: "get",
@@ -22,7 +30,7 @@ const supportRoleCommonRoutesArray: RouteProps[] = [
         method: "get",
         path: "/role-users",
         handler: supportRoleCommonController.listSupportRoleCommonRoleUsers,
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
+        middleware: [JwtAuth([UserType.ADMIN, UserType.COMPANY, UserType.SUPERVISOR])],
     },
 ];
 
