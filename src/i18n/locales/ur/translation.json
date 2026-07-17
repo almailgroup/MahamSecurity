@@ -2305,9 +2305,7 @@
     "manual_entry_approved_details": "دستی اندراج منظور",
     "manual_entry_rejected_details": "دستی اندراج مسترد",
     "taskRescheduledDetailed": "ٹاسک '{{taskTitle}}' کو {{sender}} نے دوبارہ شیڈول کیا ہے۔",
-    "rescheduledTaskCompleted": "دوبارہ شیڈول شدہ ٹاسک '{{title}}' کو {{guard}} نے مکمل کر لیا ہے۔",
-    "task_rescheduled_details": "دوبارہ شیڈول شدہ ٹاسک کی تفصیلات",
-    "rescheduled_task_completed_details": "مکمل ہونے والے دوبارہ شیڈول شدہ ٹاسک کی تفصیلات"
+    "task_rescheduled_details": "دوبارہ شیڈول شدہ ٹاسک کی تفصیلات"
   },
   "complain": {
     "complain_list": "شکایت کی فہرست",

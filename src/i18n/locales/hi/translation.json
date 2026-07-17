@@ -2306,9 +2306,7 @@
     "manual_entry_approved_details": "मैन्युअल प्रविष्टि अनुमोदित",
     "manual_entry_rejected_details": "मैन्युअल प्रविष्टि अस्वीकृत",
     "taskRescheduledDetailed": "कार्य '{{taskTitle}}' को {{sender}} द्वारा पुनर्निर्धारित किया गया है।",
-    "rescheduledTaskCompleted": "पुनर्निर्धारित कार्य '{{title}}' को {{guard}} द्वारा पूरा किया गया है।",
-    "task_rescheduled_details": "कार्य पुनर्निर्धारण विवरण",
-    "rescheduled_task_completed_details": "पुनर्निर्धारित कार्य पूर्ण विवरण"
+    "task_rescheduled_details": "कार्य पुनर्निर्धारण विवरण"
   },
   "complain": {
     "complain_list": "शिकायत सूची",

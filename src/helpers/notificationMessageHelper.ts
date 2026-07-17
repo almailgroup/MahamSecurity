@@ -233,14 +233,6 @@ export function resolveNotificationDescription(
             );
         }
 
-        case NotificationType.RESCHEDULED_TASK_COMPLETED: {
-            return translateNotification(
-                "notification.rescheduledTaskCompleted",
-                { title: taskTitle, guard: guardName },
-                lng
-            );
-        }
-
         case NotificationType.TASK_RESCHEDULED: {
             return translateNotification(
                 "notification.taskRescheduledDetailed",

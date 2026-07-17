@@ -2306,9 +2306,7 @@
     "manual_entry_approved_details": "Manual Entry Approved",
     "manual_entry_rejected_details": "Manual Entry Rejected",
     "taskRescheduledDetailed": "The task '{{taskTitle}}' has been rescheduled by {{sender}}.",
-    "rescheduledTaskCompleted": "Rescheduled task '{{title}}' has been completed by {{guard}}.",
-    "task_rescheduled_details": "Task Rescheduled Details",
-    "rescheduled_task_completed_details": "Rescheduled Task Completed Details"
+    "task_rescheduled_details": "Task Rescheduled Details"
   },
   "complain": {
     "complain_list": "Complain List",

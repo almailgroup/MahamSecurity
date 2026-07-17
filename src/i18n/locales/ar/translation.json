@@ -2306,9 +2306,7 @@
     "manual_entry_approved_details": "تمت الموافقة على الإدخال اليدوي",
     "manual_entry_rejected_details": "تم رفض الإدخال اليدوي",
     "taskRescheduledDetailed": "تمت إعادة جدولة المهمة '{{taskTitle}}' بواسطة {{sender}}.",
-    "rescheduledTaskCompleted": "تم إكمال المهمة المعاد جدولتها '{{title}}' بواسطة {{guard}}.",
-    "task_rescheduled_details": "تفاصيل إعادة جدولة المهمة",
-    "rescheduled_task_completed_details": "تفاصيل إكمال المهمة المعاد جدولتها"
+    "task_rescheduled_details": "تفاصيل إعادة جدولة المهمة"
   },
   "complain": {
     "complain_list": "قائمة الشكاوى",
