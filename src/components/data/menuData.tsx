@@ -1346,12 +1346,12 @@ export function useMenuList(pathname: string): Group[] {
                 {
                   href: `/${lng}/${webUser}/support-ticket/company`,
                   label: t("general_module.company"),
-                  active: pathname.includes("company") || pathname.includes("support-ticket/chat"),
+                  active: pathname.includes("company") || (pathname.includes("support-ticket/chat") && ticketType === "company"),
                 },
                 {
                   href: `/${lng}/${webUser}/support-ticket/guards`,
                   label: t("general_module.guard"),
-                  active: pathname.includes("guards") || pathname.includes("support-ticket/chat"),
+                  active: pathname.includes("guards") || (pathname.includes("support-ticket/chat") && ticketType === "guards"),
                 },
               ],
             },
