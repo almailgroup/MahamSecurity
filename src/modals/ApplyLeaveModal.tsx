@@ -42,6 +42,7 @@ import {
    filterWeekOffLeaveEntries,
    filterScheduleLeaveEntries,
    getLeaveDateRejectMessage,
+   normalizeLeaveDateToYmd,
    normalizeLeaveEntriesToYmd,
    resolveLeaveDateRejectReason,
    type GuardScheduleWindow,
@@ -604,6 +605,44 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                toast.error(t("leave.no_available_leaves"));
                setBtnLoading(false);
                return;
+            }
+
+            if (isEditMode && editData) {
+               const serializeLeaveDates = (
+                  entries: Array<{ date: string | Date; durationType: number }>
+               ) =>
+                  [...entries]
+                     .map((entry) => {
+                        const ymd =
+                           typeof entry.date === "string" &&
+                           /^\d{4}-\d{2}-\d{2}/.test(entry.date.trim())
+                              ? entry.date.trim().slice(0, 10)
+                              : normalizeLeaveDateToYmd(entry.date, companyTimezone);
+                        return `${ymd}:${Number(entry.durationType)}`;
+                     })
+                     .filter((item) => !item.startsWith(":"))
+                     .sort()
+                     .join("|");
+
+               const originalTypeId = String(resolveLeaveTypeId(editData) || "");
+               const nextTypeId = String(values.companyLeaveTypeId || "");
+               const originalDates = normalizeLeaveEntriesToYmd(
+                  editData.leaveDate || [],
+                  companyTimezone
+               );
+               const sameType = originalTypeId === nextTypeId;
+               const sameDates =
+                  serializeLeaveDates(originalDates) ===
+                  serializeLeaveDates(submissionLeaveData);
+
+               if (sameType && sameDates) {
+                  toast.error(
+                     t("leave.leave_request_data_unchanged") ||
+                        "No changes were made to this leave request."
+                  );
+                  setBtnLoading(false);
+                  return;
+               }
             }
 
             const submissionTotalDays = calculateLeaveDaysFromEntries(submissionLeaveData);

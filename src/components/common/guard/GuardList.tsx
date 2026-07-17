@@ -6,6 +6,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import { getGuardList, getGuardTypeList, deleteGuardApi, updateGuardStatusApi } from "@/actions/authAction";
 import { sendSelfieReminderApi } from "@/actions/selfieReminderAction";
+import { getSelfieReminderSetting } from "@/actions/selfieReminderSettingAction";
 import { getLeavePoliciesApi } from "@/actions/companyLeavePolicyAction";
 import { sitesList } from "@/actions/siteAction";
 import Loading from "../loader";
@@ -144,6 +145,40 @@ const GuardList = ({
             staleTime: 60_000,
             refetchOnWindowFocus: false,
         }
+    );
+
+    const { data: selfieReminderSettings } = useQuery(
+        useMemo(() => ["selfieReminderSettingsForGuardList"], []),
+        async () => {
+            const response = await getSelfieReminderSetting();
+            if (response?.status === 2) return null;
+            return response?.data as {
+                companyDefaults: { selfieReminderEnabled: boolean };
+                siteOverrides: { siteId: string; selfieReminderEnabled?: boolean | null }[];
+            } | null;
+        },
+        {
+            enabled: isAuthReady && [UserType.COMPANY, UserType.SUPERVISOR].includes(userType),
+            staleTime: 60_000,
+            refetchOnWindowFocus: false,
+        }
+    );
+
+    const isSelfieReminderEnabledForGuard = useCallback(
+        (guard: Guard) => {
+            if (!selfieReminderSettings) return false;
+            const siteId = (guard as any).guard?.siteId || (guard as any).siteDetails?._id;
+            if (siteId) {
+                const siteOverride = selfieReminderSettings.siteOverrides?.find(
+                    (o) => String(o.siteId) === String(siteId)
+                );
+                if (siteOverride && siteOverride.selfieReminderEnabled !== null && siteOverride.selfieReminderEnabled !== undefined) {
+                    return siteOverride.selfieReminderEnabled;
+                }
+            }
+            return selfieReminderSettings.companyDefaults?.selfieReminderEnabled ?? false;
+        },
+        [selfieReminderSettings]
     );
 
     // Create query key for react-query
@@ -581,7 +616,8 @@ const GuardList = ({
                                         </Tooltip>
                                     )}
 
-                                {([UserType.COMPANY].includes(userType) ||
+                                {isSelfieReminderEnabledForGuard(row.original) &&
+                                    ([UserType.COMPANY].includes(userType) ||
                                     ([UserType.SUPERVISOR].includes(userType) &&
                                         (permissions.includes("guard_view") ||
                                             permissions.includes("attendance_list")))) && (

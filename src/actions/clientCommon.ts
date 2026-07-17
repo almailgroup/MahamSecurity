@@ -54,7 +54,8 @@ export enum NotificationType {
     PENALTY_APPROVED = 43,
     PENALTY_REJECTED = 44,
     TASK_APPROVED = 45,
-    TASK_REJECTED = 46,
+    TASK_RESCHEDULED = 46,
+    RESCHEDULED_TASK_COMPLETED = 47,
     ACCOUNT_DELETE_REQUEST = 37,
     ACCOUNT_DELETE_APPROVED = 38,
     ACCOUNT_DELETE_REJECTED = 39,
@@ -201,6 +202,7 @@ export enum TaskStatus {
   IN_PROGRESS = 2,
   COMPLETED = 3,
   CANCELED = 4,
+  RESCHEDULED = 5
 }
 
 export enum TaskActiveStatus {
@@ -218,7 +220,7 @@ export enum TaskPriority {
 export enum TaskApprovedStatus {
   PENDING = 0,
   APPROVED = 1,
-  REJECTED = 2,
+  RESCHEDULED = 2,
 }
 
 /** The `type` field for the guard task update API.
@@ -234,4 +236,9 @@ export enum PenaltyStatus {
     PENDING = 1,
     APPROVED = 2,
     REJECTED = 3,
+}
+
+export enum ExportFormat {
+  EXCEL = 1,
+  PDF = 2,
 }

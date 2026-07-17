@@ -2,10 +2,12 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Trash2, EyeIcon, Search, X } from "lucide-react";
+import { Trash2, EyeIcon, Search, X, Download } from "lucide-react";
 import React, { useMemo, useState, useEffect } from "react";
 import { useQuery } from "react-query";
-import { getTaskDetailsList, deleteTaskDetailsAPi } from "@/actions/taskAction";
+import { getTaskDetailsList, deleteTaskDetailsAPi, exportScheduledTaskDetailApi } from "@/actions/taskAction";
+import { toast } from "react-toastify";
+import { ExportFormat } from "@/actions/clientCommon";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -69,31 +71,105 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
     const router = useRouter();
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const taskId: any = searchParams.get("id");
+    const [isDownloadingExcel, setIsDownloadingExcel] = useState(false);
+    const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+
+    const handleExportExcel = async () => {
+        try {
+            setIsDownloadingExcel(true);
+            const params = {
+                taskId: taskId || undefined,
+                search: searchText,
+                status: statusFilter === "all" ? undefined : statusFilter,
+                isApproved: approvalStatusFilter === "all" ? undefined : approvalStatusFilter,
+                startDate: startDate ? moment(startDate).format("YYYY-MM-DD") : undefined,
+                endDate: endDate ? moment(endDate).format("YYYY-MM-DD") : undefined,
+            };
+            const response = await exportScheduledTaskDetailApi(params, ExportFormat.EXCEL);
+            if (!response || response.error) {
+                toast.error(response?.message || t("common.download_excel_error"));
+                return;
+            }
+            const buffer = new Uint8Array(response);
+            const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `task-detail-report-${moment().format("YYYYMMDDHHmmss")}.xlsx`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+            toast.success(t("common.download_success") || "Report downloaded successfully");
+        } catch (error) {
+            console.error(error);
+            toast.error(t("common.download_excel_error"));
+        } finally {
+            setIsDownloadingExcel(false);
+        }
+    };
+
+    const handleExportPdf = async () => {
+        try {
+            setIsDownloadingPdf(true);
+            const params = {
+                taskId: taskId || undefined,
+                search: searchText,
+                status: statusFilter === "all" ? undefined : statusFilter,
+                isApproved: approvalStatusFilter === "all" ? undefined : approvalStatusFilter,
+                startDate: startDate ? moment(startDate).format("YYYY-MM-DD") : undefined,
+                endDate: endDate ? moment(endDate).format("YYYY-MM-DD") : undefined,
+            };
+            const response = await exportScheduledTaskDetailApi(params, ExportFormat.PDF);
+            if (!response || response.error) {
+                toast.error(response?.message || t("common.download_pdf_error"));
+                return;
+            }
+            const buffer = new Uint8Array(response);
+            const blob = new Blob([buffer], { type: "application/pdf" });
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `task-detail-report-${moment().format("YYYYMMDDHHmmss")}.pdf`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+            toast.success(t("common.download_success") || "Report downloaded successfully");
+        } catch (error) {
+            console.error(error);
+            toast.error(t("common.download_pdf_error"));
+        } finally {
+            setIsDownloadingPdf(false);
+        }
+    };
 
     const STATUS_LABELS: Record<number, string> = {
         [TaskStatus.PENDING]: t("task_status.pending"),
         [TaskStatus.IN_PROGRESS]: t("task_status.in_progress"),
         [TaskStatus.COMPLETED]: t("task_status.complete"),
         [TaskStatus.CANCELED]: t("task_status.canceled"),
+        [TaskStatus.RESCHEDULED]: t("task.rescheduled"),
     } as const;
 
-    const STATUS_BADGE_VARIANTS: Record<number, "lightWarning" | "lightPrimary" | "lightSuccess" | "lightDanger"> = {
+    const STATUS_BADGE_VARIANTS: Record<number, "lightWarning" | "lightPrimary" | "lightSuccess" | "lightDanger" | "lightSecondary"> = {
         [TaskStatus.PENDING]: "lightWarning",
         [TaskStatus.IN_PROGRESS]: "lightPrimary",
         [TaskStatus.COMPLETED]: "lightSuccess",
         [TaskStatus.CANCELED]: "lightDanger",
+        [TaskStatus.RESCHEDULED]: "lightSecondary",
     };
 
     const APPROVAL_STATUS_LABELS: Record<number, string> = {
         [TaskApprovedStatus.PENDING]: t("task.approval_pending"),
         [TaskApprovedStatus.APPROVED]: t("task.approval_approved"),
-        [TaskApprovedStatus.REJECTED]: t("task.approval_rejected"),
+        [TaskApprovedStatus.RESCHEDULED]: t("task.approval_rescheduled"),
     } as const;
 
-    const APPROVAL_BADGE_VARIANTS: Record<number, "lightWarning" | "lightSuccess" | "lightDanger"> = {
+    const APPROVAL_BADGE_VARIANTS: Record<number, "lightWarning" | "lightSuccess" | "lightDanger" | "lightSecondary"> = {
         [TaskApprovedStatus.PENDING]: "lightWarning",
         [TaskApprovedStatus.APPROVED]: "lightSuccess",
-        [TaskApprovedStatus.REJECTED]: "lightDanger",
+        [TaskApprovedStatus.RESCHEDULED]: "lightSecondary",
     };
 
     const {
@@ -339,7 +415,7 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
                 className="relative"
                 tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
                 title={
-                    <>
+                    <div className="w-full min-h-[2.5rem]">
                         {taskInfo && (
                             <div className="flex flex-col mb-2 pr-28 sm:pr-32">
                                 <div className="flex flex-wrap items-center gap-3 mb-2">
@@ -390,7 +466,7 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
                         <Button className="absolute top-6 right-6 ps-2" size="sm" onClick={() => navigateTo("task")}>
                             <ArrowLeft className="me-1" /> {t("general_module.back")}
                         </Button>
-                    </>
+                    </div>
                 }
                 columns={columns}
                 data={paginatedData}
@@ -408,6 +484,7 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
                                     <SelectItem value={String(TaskStatus.IN_PROGRESS)}>{t("task_status.in_progress")}</SelectItem>
                                     <SelectItem value={String(TaskStatus.COMPLETED)}>{t("task_status.complete")}</SelectItem>
                                     <SelectItem value={String(TaskStatus.CANCELED)}>{t("task_status.canceled")}</SelectItem>
+                                    <SelectItem value={String(TaskStatus.RESCHEDULED)}>{t("task_status.rescheduled")}</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
@@ -420,7 +497,7 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
                                     <SelectItem value="all">{t("common.all")} {t("task.approval_status")}</SelectItem>
                                     <SelectItem value={String(TaskApprovedStatus.PENDING)}>{t("task.approval_pending")}</SelectItem>
                                     <SelectItem value={String(TaskApprovedStatus.APPROVED)}>{t("task.approval_approved")}</SelectItem>
-                                    <SelectItem value={String(TaskApprovedStatus.REJECTED)}>{t("task.approval_rejected")}</SelectItem>
+                                    <SelectItem value={String(TaskApprovedStatus.RESCHEDULED)}>{t("task.approval_rescheduled")}</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
@@ -446,6 +523,30 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
                 showPagination={true}
                 isLoading={isFetching}
                 loadingComponent={<Loading />}
+                headerActions={
+                    <div className="flex gap-2">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={handleExportExcel}
+                            disabled={isDownloadingExcel}
+                        >
+                            <Download className="mr-2 h-4 w-4" />
+                            {isDownloadingExcel ? t("common.downloading") || "Downloading..." : t("common.export_excel") || "Export Excel"}
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={handleExportPdf}
+                            disabled={isDownloadingPdf}
+                        >
+                            <Download className="mr-2 h-4 w-4" />
+                            {isDownloadingPdf ? t("common.downloading") || "Downloading..." : t("common.export_pdf") || "Export PDF"}
+                        </Button>
+                    </div>
+                }
             />
 
             {/* Add the TaskModal component here - this was missing! */}
@@ -471,3 +572,4 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
 };
 
 export default TaskDetailsList;
+

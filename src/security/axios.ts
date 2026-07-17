@@ -140,6 +140,7 @@ const ADMIN_API_URL = {
    visitorDetails: path(BASE_URL, "/visitor/visitor-details"),
    visitorScanHistory: path(BASE_URL, "/visitor/scan-history"),
    visitorPublicPass: path(BASE_URL, "/visitor/public/pass"),
+   exportVisitors: path(BASE_URL, "/visitor/export"),
 
    //leave setting
    leaveSetting: path(BASE_URL, "/leave-setting/get-leave-setting"),
@@ -157,6 +158,7 @@ const ADMIN_API_URL = {
 
    // attendance
    attendanceList: path(BASE_URL, "/attendance/daily-attendance/list"),
+   exportAttendanceList: path(BASE_URL, "/attendance/daily-attendance/export-list"),
    manualAttendanceUpdate: path(BASE_URL, "/attendance/manual/update"),
    manualAttendanceCreate: path(BASE_URL, "/attendance/manual/create"),
    manualAttendanceTimes: path(BASE_URL, "/attendance/manual/times"),
@@ -208,6 +210,8 @@ const ADMIN_API_URL = {
    approveScheduledTask: path(BASE_URL, "/task/approve-scheduled-task"),
    updateGuardTask: path(BASE_URL, "/task/guard/update-task"),
    updateTaskActiveStatus: path(BASE_URL, "/task/update-task-status"),
+   exportTaskSummary: path(BASE_URL, "/task/export-task-summary"),
+   exportScheduledTaskDetail: path(BASE_URL, "/task/export-scheduled-task-detail"),
 
    // Role
    roleList: path(BASE_URL, "/role/list"),
@@ -278,6 +282,10 @@ const ADMIN_API_URL = {
    getAttandanceSettingList: path(BASE_URL, "/setting/get-setting"),
    getAttandanceSettingV2: path(BASE_URL, "/setting/v2/get-setting"),
    adminSetting: path(BASE_URL, "/admin-setting"),
+
+   // Selfie Reminder Setting
+   getSelfieReminderSetting: path(BASE_URL, "/setting/selfie-reminder"),
+   updateSelfieReminderSetting: path(BASE_URL, "/setting/selfie-reminder"),
 
    // Shared support/complain role assignment (complain + support ticket)
    supportRoleCommonRolesList: path(BASE_URL, "/common/roles-list"),

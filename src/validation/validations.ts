@@ -233,6 +233,38 @@ export const getChangePasswordSchema = (t: any) => {
 };
 const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$/;
 
+export const rescheduleTaskSchema = (t: any) =>
+   z.object({
+      rescheduleNote: z
+         .string()
+         .trim()
+         .min(1, { message: t("task.reschedule_reason_required") })
+         .min(10, { message: t("task.reschedule_reason_too_short") })
+         .max(250, { message: t("task.reschedule_reason_too_long") }),
+   });
+
+export const performTaskSchema = (t: any) =>
+   z.object({
+      note: z
+         .string()
+         .trim()
+         .min(1, { message: t("task.notes_required") })
+         .min(2, { message: t("task.notes_min") })
+         .max(255, { message: t("task.notes_max") }),
+   });
+
+export const performTaskOptionalNoteSchema = (t: any) =>
+   z.object({
+      note: z
+         .string()
+         .trim()
+         .max(255, { message: t("task.notes_max") })
+         .refine((val) => val === "" || val.length >= 2, {
+            message: t("task.notes_min"),
+         })
+         .optional(),
+   });
+
 export const companyValidationSchema = (t: any, isEdit = false) =>
    z.object({
       name: z.preprocess(
@@ -1443,14 +1475,6 @@ export const siteValidationSchema = (t: any) =>
                message: t("site.allowed_radius_invalid"),
             })
       ),
-      selfieReminderCount: z.preprocess(
-         (val) => (val === "" || val === null || val === undefined ? undefined : Number(val)),
-         z.number().int().min(0).max(20).optional()
-      ),
-      selfieActionTimeoutMinutes: z.preprocess(
-         (val) => (val === "" || val === null || val === undefined ? undefined : Number(val)),
-         z.number().int().min(1).max(120).optional()
-      ),
 
       // stateId: z
       //   .string()
@@ -1523,14 +1547,6 @@ export const siteEditValidationSchema = (t: any) =>
             }, {
                message: t("site.allowed_radius_invalid"),
             })
-      ),
-      selfieReminderCount: z.preprocess(
-         (val) => (val === "" || val === null || val === undefined ? undefined : Number(val)),
-         z.number().int().min(0).max(20).optional()
-      ),
-      selfieActionTimeoutMinutes: z.preprocess(
-         (val) => (val === "" || val === null || val === undefined ? undefined : Number(val)),
-         z.number().int().min(1).max(120).optional()
       ),
 
       // stateId: z
@@ -3069,26 +3085,6 @@ export const adminSettingValidationSchema = (t: any) =>
                .number({ invalid_type_error: t("common_setting.task_reminder_interval_required") })
                .min(30, { message: t("common_setting.task_reminder_interval_min") })
                .max(1440, { message: t("common_setting.task_reminder_interval_max") }),
-         ])
-         .optional(),
-      selfieReminderCount: z
-         .union([
-            z.literal(""),
-            z
-               .number({ invalid_type_error: t("common_setting.selfie_reminder_count_required") })
-               .int()
-               .min(0, { message: t("common_setting.selfie_reminder_count_min") })
-               .max(20, { message: t("common_setting.selfie_reminder_count_max") }),
-         ])
-         .optional(),
-      selfieActionTimeoutMinutes: z
-         .union([
-            z.literal(""),
-            z
-               .number({ invalid_type_error: t("common_setting.selfie_action_timeout_required") })
-               .int()
-               .min(1, { message: t("common_setting.selfie_action_timeout_min") })
-               .max(120, { message: t("common_setting.selfie_action_timeout_max") }),
          ])
          .optional(),
    }).refine(
