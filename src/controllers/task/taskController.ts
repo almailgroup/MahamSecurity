@@ -1323,8 +1323,8 @@ export const getTask = async (req: Request, res: Response) => {
     const tasks = result[0]?.data?.map((t: any) => {
       if (t.scheduleObj) {
         const siteName = t.scheduleObj.siteInfo?.name || "Unknown Site";
-        const fromDateFormatted = moment(t.scheduleObj.fromDate).format("DD-MMM-YYYY");
-        const toDateFormatted = moment(t.scheduleObj.toDate).format("DD-MMM-YYYY");
+        const fromDateFormatted = moment(t.scheduleObj.fromDate).format("DD-MM-YYYY");
+        const toDateFormatted = moment(t.scheduleObj.toDate).format("DD-MM-YYYY");
         t.scheduleLabel = `${siteName} | ${fromDateFormatted} to ${toDateFormatted}`;
       }
       return t;
@@ -1965,8 +1965,6 @@ export const updateTask = async (req: Request, res: Response) => {
     if (alreadyCancelled) {
       return prepareErrorResponse(req, res, "task.task_already_cancelled", StatusCodes.BAD_REQUEST);
     }
-
-
 
     const task: any = await ScheduledTask.findOne(queryFilter)
       .populate({ path: "guardId", select: "companyId name" })
