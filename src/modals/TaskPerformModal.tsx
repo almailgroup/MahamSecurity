@@ -30,8 +30,15 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
    const attempts = normalizeScheduledTaskAttempts(editData);
    const currentAttempt = attempts[attempts.length - 1];
    const currentAttemptDocuments = getAttemptDocuments(currentAttempt);
+   // After reschedule, top-level status stays RESCHEDULED while the new attempt is PENDING.
+   // Show RESCHEDULED in the modal so it matches the task list.
+   const initialStatus =
+      editData?.status === TaskStatus.RESCHEDULED &&
+      (currentAttempt?.status ?? TaskStatus.PENDING) === TaskStatus.PENDING
+         ? TaskStatus.RESCHEDULED
+         : (currentAttempt?.status ?? TaskStatus.PENDING);
    const [btnLoading, setBtnLoading] = useState(false);
-   const [status, setStatus] = useState<number>(currentAttempt?.status ?? TaskStatus.PENDING);
+   const [status, setStatus] = useState<number>(initialStatus);
    const initialNote =
       currentAttempt?.statusHistory
          ?.filter((entry) => entry.status === TaskStatus.IN_PROGRESS && entry.note)
@@ -42,10 +49,12 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
    const [images, setImages] = useState<any[]>([]);
    const [removedDocuments, setRemovedDocuments] = useState<string[]>([]);
    const [removedImages, setRemovedImages] = useState<string[]>([]);
+   const isNonActionableStatus =
+      status === TaskStatus.PENDING || status === TaskStatus.RESCHEDULED;
 
    // Disable save if nothing has changed
    const hasChanges =
-      status !== currentAttempt?.status ||
+      status !== initialStatus ||
       note.trim() !== initialNote.trim() ||
       images.length > 0 ||
       removedDocuments.length > 0 ||
@@ -55,14 +64,14 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
 
    useEffect(() => {
       if (!open) return;
-      setStatus(currentAttempt?.status ?? TaskStatus.PENDING);
+      setStatus(initialStatus);
       setNote(initialNote);
       setImages([]);
       setRemovedDocuments([]);
       setRemovedImages([]);
       setNoteError(null);
       setImageError(null);
-   }, [open, editData?._id, currentAttempt?.attemptNumber]);
+   }, [open, editData?._id, currentAttempt?.attemptNumber, initialStatus]);
 
    useEffect(() => {
       if (status === TaskStatus.COMPLETED && currentAttempt?.status === TaskStatus.IN_PROGRESS) {
@@ -257,6 +266,9 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
                                 {status === TaskStatus.PENDING && (
                                    <SelectItem value={TaskStatus.PENDING.toString()}>{t("task.pending")}</SelectItem>
                                 )}
+                                {status === TaskStatus.RESCHEDULED && (
+                                   <SelectItem value={TaskStatus.RESCHEDULED.toString()}>{t("task.rescheduled")}</SelectItem>
+                                )}
                                 {currentAttempt?.status !== TaskStatus.COMPLETED && (
                                    <SelectItem value={TaskStatus.IN_PROGRESS.toString()}>{t("task.in_progress")}</SelectItem>
                                 )}
@@ -392,7 +404,7 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
                   </div>
 
                   {/* Hint messages */}
-                  {status === TaskStatus.PENDING && (
+                  {isNonActionableStatus && (
                      <p className="text-yellow-600 text-sm font-medium">
                         {t("task.please_change_status_to_save")}
                      </p>
@@ -405,7 +417,7 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
                   </Button>
                   <Button
                      type="submit"
-                     disabled={btnLoading || !hasChanges || status === TaskStatus.PENDING}
+                     disabled={btnLoading || !hasChanges || isNonActionableStatus}
                   >
                      {btnLoading ? (
                         <Loader className="w-4 h-4 animate-spin" />

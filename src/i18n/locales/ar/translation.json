@@ -1600,6 +1600,8 @@
     "status_change_confirm": "هل أنت متأكد أنك تريد تغيير الحالة إلى {{status}}؟",
     "select_task_for": "اختر المهمة لـ",
     "approval_status": "حالة الموافقة",
+    "approved_on": "تمت الموافقة في",
+    "rescheduled_on": "تمت إعادة الجدولة في",
     "existing_images": "الصور الموجودة",
     "new_note_and_document_required": "مطلوب مذكرة ووثيقة",
     "note_is_required": "مطلوب ملاحظة",

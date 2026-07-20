@@ -64,6 +64,7 @@ interface TaskData {
    task?: any;
    status?: number;
    isApproved?: number;
+   approvedAt?: string;
    updatedAt?: string;
    createdAt?: string;
    userType?: number;
@@ -491,6 +492,18 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                        return <Badge variant={variant as any}>{label}</Badge>;
                                     })()}
                                  </span>
+                                 {editData?.isApproved === TaskApprovedStatus.APPROVED && editData?.approvedAt && (
+                                    <p className="text-xs text-muted-foreground mt-1">
+                                       {t("task.approved_on")}:{" "}
+                                       {formatDateInTimezone(editData.approvedAt, companyTimezone, "DD MMM YYYY, hh:mm A")}
+                                    </p>
+                                 )}
+                                 {selectedAttempt?.rescheduledAt && (
+                                    <p className="text-xs text-muted-foreground mt-1">
+                                       {t("task.rescheduled_on")}:{" "}
+                                       {formatDateInTimezone(selectedAttempt.rescheduledAt, companyTimezone, "DD MMM YYYY, hh:mm A")}
+                                    </p>
+                                 )}
                               </div>
                            </div>
 
@@ -572,9 +585,6 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                                    <span className="text-sm font-semibold">
                                                       PDF Document
                                                    </span>
-                                                   <span className="text-[10px] text-gray-400 truncate w-full px-1">
-                                                      {doc.name || doc.fileName || `Document ${idx + 1}`}
-                                                   </span>
                                                 </div>
                                              ) : (
                                                 <div className="flex flex-col items-center justify-center text-gray-500 px-2 text-center select-none w-full overflow-hidden">
@@ -597,9 +607,6 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                                    <span className="text-sm font-semibold">
                                                       Document
                                                    </span>
-                                                   <span className="text-[10px] text-gray-400 truncate w-full px-1">
-                                                      {doc.name || doc.fileName || `Document ${idx + 1}`}
-                                                   </span>
                                                 </div>
                                              )}
 
@@ -619,62 +626,86 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                            })()}
 
                            {/* Attempt selector */}
-                           <div className="space-y-2">
+                           <div className="space-y-3">
                               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
                                  {t("task.attempt_history", "Attempt History")}
                               </span>
-                              <div className="overflow-x-auto pb-1">
-                                 <div className="flex w-max min-w-full gap-2">
-                                    {attempts.map((attempt) => (
-                                       <Button
-                                          key={attempt.attemptNumber}
-                                          type="button"
-                                          variant={attempt.attemptNumber === selectedAttempt?.attemptNumber ? "default" : "outline"}
-                                          className="shrink-0"
-                                          onClick={() => setSelectedAttemptNumber(attempt.attemptNumber)}
-                                       >
-                                          {t("task.attempt", "Attempt")} {attempt.attemptNumber}
-                                       </Button>
-                                    ))}
+                              <div className="rounded-lg border border-border bg-muted/30 p-1">
+                                 <div className="flex flex-wrap gap-1">
+                                    {attempts.map((attempt) => {
+                                       const isSelected = attempt.attemptNumber === selectedAttempt?.attemptNumber;
+                                       return (
+                                          <button
+                                             key={attempt.attemptNumber}
+                                             type="button"
+                                             onClick={() => setSelectedAttemptNumber(attempt.attemptNumber)}
+                                             className={`inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors ${
+                                                isSelected
+                                                   ? "bg-background text-foreground shadow-sm font-medium"
+                                                   : "text-muted-foreground hover:text-foreground hover:bg-background/60"
+                                             }`}
+                                          >
+                                             <span
+                                                className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-semibold ${
+                                                   isSelected
+                                                      ? "bg-primary text-primary-foreground"
+                                                      : "bg-muted-foreground/15 text-muted-foreground"
+                                                }`}
+                                             >
+                                                {attempt.attemptNumber}
+                                             </span>
+                                             <span>{t("task.attempt", "Attempt")}</span>
+                                          </button>
+                                       );
+                                    })}
                                  </div>
                               </div>
                            </div>
 
                            {selectedAttempt?.rescheduleReason && (
-                              <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3">
-                                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
-                                    {t("task.reschedule_reason", "Rescheduled Reason")}
-                                 </span>
+                              <div className="rounded-lg border border-amber-500/25 bg-amber-500/10 px-4 py-3">
+                                 <div className="flex items-start justify-between gap-3 mb-1">
+                                    <span className="text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wider">
+                                       {t("task.reschedule_reason", "Rescheduled Reason")}
+                                    </span>
+                                    {selectedAttempt.rescheduledAt && (
+                                       <span className="text-[11px] text-muted-foreground shrink-0">
+                                          {formatDateInTimezone(selectedAttempt.rescheduledAt, companyTimezone, "DD MMM YYYY, hh:mm A")}
+                                       </span>
+                                    )}
+                                 </div>
                                  <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap break-words">
                                     {selectedAttempt.rescheduleReason}
                                  </p>
                               </div>
                            )}
 
-                           {((selectedAttempt?.statusHistory?.length || 0) > 0 || (formik.values.scheduledTaskDocuments && formik.values.scheduledTaskDocuments.length > 0)) && (
-                              <hr className="border-t-2 border-solid border-gray-200 dark:border-gray-700 my-4" />
-                           )}
                            {/* Status-wise notes and images */}
                            {(() => {
                               const history = selectedAttempt?.statusHistory || [];
                               const previouslyDisplayedDocuments = new Set<string>();
 
                               return history.length > 0 ? (
-                                 <div>
-                                    <label className="block text-sm font-medium mb-2">{t("task.notes")}</label>
-                                    <div className="mb-4 ml-2 mt-1">
-                                       <div className="relative space-y-6 pb-2">
+                                 <div className="space-y-3">
+                                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
+                                       {t("task.notes")}
+                                    </span>
+                                    <div className="space-y-2.5">
                                           {history.map((entry, idx) => {
-                                             let borderColor = "border-gray-400";
+                                             let accent = "border-l-muted-foreground/40";
+                                             let badgeVariant = "lightWarning";
                                              let title = t("task.pending");
                                              if (entry.status === TaskStatus.IN_PROGRESS) {
-                                                borderColor = "border-blue-500";
+                                                accent = "border-l-blue-500";
+                                                badgeVariant = "lightPrimary";
                                                 title = t("task.in_progress");
                                              } else if (entry.status === TaskStatus.COMPLETED) {
-                                                borderColor = "border-green-500";
+                                                accent = "border-l-emerald-500";
+                                                badgeVariant = "lightSuccess";
                                                 title = t("task.completed");
                                              } else if (entry.status === TaskStatus.RESCHEDULED) {
-                                                borderColor = "border-red-500";
+                                                accent = "border-l-amber-500";
+                                                badgeVariant = "lightSecondary";
                                                 title = t("task.rescheduled", "Rescheduled");
                                              }
 
@@ -687,33 +718,28 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                              });
 
                                              return (
-                                                <div key={`${entry.status}-${entry.changedAt}-${idx}`} className="relative pl-6">
-                                                   {idx !== history.length - 1 && (
-                                                      <span className="absolute left-[4.5px] top-4 bottom-[-24px] w-px bg-gray-200 dark:bg-gray-700" />
-                                                   )}
-                                                   <span className={`absolute left-0 top-1.5 w-2.5 h-2.5 rounded-full border-2 bg-white dark:bg-gray-950 z-10 ${borderColor}`} />
-
-                                                   <div className="flex flex-col">
-                                                      <h4 className="text-sm font-semibold text-gray-900 dark:text-white">
-                                                         {title}
-                                                      </h4>
-                                                      {entry.note && (
-                                                         <span className="mt-1 text-sm text-gray-700 dark:text-gray-300">
-                                                            {entry.note}
-                                                         </span>
-                                                      )}
+                                                <div
+                                                   key={`${entry.status}-${entry.changedAt}-${idx}`}
+                                                   className={`rounded-lg border border-border bg-card/50 border-l-[3px] ${accent} px-3.5 py-3`}
+                                                >
+                                                   <div className="flex items-center justify-between gap-3">
+                                                      <Badge variant={badgeVariant as any}>{title}</Badge>
                                                       {entry.changedAt && (
-                                                         <span className="text-[11px] text-gray-400 dark:text-gray-500 font-medium">
-                                                            {new Date(entry.changedAt).toLocaleString()}
+                                                         <span className="text-[11px] text-muted-foreground shrink-0">
+                                                            {formatDateInTimezone(entry.changedAt, companyTimezone, "DD MMM YYYY, hh:mm A")}
                                                          </span>
                                                       )}
+                                                   </div>
+
+                                                   {entry.note && (
+                                                      <p className="mt-2 text-sm text-foreground leading-relaxed whitespace-pre-wrap break-words">
+                                                         {entry.note}
+                                                      </p>
+                                                   )}
 
                                                       {statusDocuments.length > 0 && (
-                                                         <div className="mt-3">
-                                                            <span className="block text-xs font-medium text-muted-foreground mb-2">
-                                                               {title} {t("task.images")}
-                                                            </span>
-                                                            <div className="flex flex-wrap gap-4">
+                                                      <div className="mt-3 pt-3 border-t border-border/60">
+                                                         <div className="flex flex-wrap gap-2.5">
                                                                {statusDocuments.map((document, documentIndex) => {
                                                                   const filePath =
                                                                      document.startsWith("http") ||
@@ -727,18 +753,18 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                                                         className="group relative cursor-pointer"
                                                                         onClick={() => handleClickImage(filePath)}
                                                                      >
-                                                                        <div className="relative w-24 h-24 bg-transparent rounded-xl border-2 border-border hover:border-indigo-500 transition-colors duration-300 shadow-sm hover:shadow-lg overflow-hidden flex items-center justify-center">
+                                                                     <div className="relative w-20 h-20 rounded-lg border border-border overflow-hidden bg-muted/40 hover:border-primary/50 transition-colors">
                                                                            <Image
                                                                               src={filePath}
                                                                               alt={`${title}-${documentIndex + 1}`}
                                                                               width={200}
                                                                               height={200}
-                                                                              className="w-full h-full object-cover rounded-xl transition-transform duration-300 group-hover:scale-105"
+                                                                           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                                                                            />
-                                                                           <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition duration-300 flex items-center justify-center">
+                                                                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition duration-300 flex items-center justify-center">
                                                                               <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                                                                                 <div className="bg-white rounded-full p-2 shadow-lg">
-                                                                                    <Eye className="h-5 w-5 text-gray-600" />
+                                                                              <div className="bg-background rounded-full p-1.5 shadow">
+                                                                                 <Eye className="h-4 w-4 text-foreground" />
                                                                                  </div>
                                                                               </div>
                                                                            </div>
@@ -749,11 +775,9 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                                             </div>
                                                          </div>
                                                       )}
-                                                   </div>
                                                 </div>
                                              );
                                           })}
-                                       </div>
                                     </div>
                                  </div>
                               ) : null;

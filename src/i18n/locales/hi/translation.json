@@ -1600,6 +1600,8 @@
     "status_change_confirm": "क्या आप वाकई स्थिति को {{status}} में बदलना चाहते हैं?",
     "select_task_for": "कार्य के लिए चुनें",
     "approval_status": "अनुमोदन स्थिति",
+    "approved_on": "अनुमोदित तिथि",
+    "rescheduled_on": "पुनर्निर्धारित तिथि",
     "existing_images": "मौजूदा चित्र",
     "new_note_and_document_required": "एक नोट और दस्तावेज़ आवश्यक है",
     "note_is_required": "एक नोट आवश्यक है",

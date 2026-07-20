@@ -1596,6 +1596,8 @@
     "perform_task": "کام انجام دیں",
     "enter_notes": "نوٹس درج کریں...",
     "approval_status": "منظوری کی حیثیت",
+    "approved_on": "منظوری کی تاریخ",
+    "rescheduled_on": "دوبارہ شیڈول کی تاریخ",
     "existing_images": "موجودہ تصاویر",
     "new_note_and_document_required": "ایک نوٹ اور دستاویز درکار ہے۔",
     "note_is_required": "ایک نوٹ درکار ہے",
