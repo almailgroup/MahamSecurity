@@ -143,7 +143,7 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
       return response?.data;
     },
     {
-      enabled: true && (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("guard_list")),
+      enabled: true && (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("employee_list")),
       refetchOnWindowFocus: false,
     }
   );
@@ -387,7 +387,7 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
                   </SelectContent>
                 </Select>
               )}
-            {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("guard_list")) && (
+            {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("employee_list")) && (
               <Select
                 value={guardId}
                 onValueChange={(value) => {
