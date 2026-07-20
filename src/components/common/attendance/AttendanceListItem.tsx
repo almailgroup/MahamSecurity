@@ -437,7 +437,7 @@ const AttendanceApprovalBadge = ({
     return (
       <span className="shrink-0 text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-red-100 text-red-800 border border-red-200 dark:bg-red-900/40 dark:text-red-200 dark:border-red-500/40">
         {penaltyAmount
-          ? `${t("attendance.approval_reject_penalty_deduction")} (₹${penaltyAmount})`
+          ? `${t("attendance.approval_reject_penalty_deduction")} (KWD ${penaltyAmount})`
           : t("attendance.approval_reject_penalty_deduction")}
       </span>
     );
@@ -779,7 +779,7 @@ const AttendanceManualEntryBadge = ({
     return (
       <span className="shrink-0 text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-red-100 text-red-800 border border-red-200 dark:bg-red-900/40 dark:text-red-200 dark:border-red-500/40">
         {penaltyAmount
-          ? `${t("attendance.approval_reject_penalty_deduction")} (₹${penaltyAmount})`
+          ? `${t("attendance.approval_reject_penalty_deduction")} (KWD ${penaltyAmount})`
           : t("attendance.approval_reject_penalty_deduction")}
       </span>
     );

@@ -119,7 +119,7 @@ const ManualAttendanceApprovalPromptModal: FC<Props> = ({
         }
         if (request.rejectionActionType === AttendanceRejectionActionType.PENALTY_DEDUCTION) {
             return request.penaltyAmount
-                ? `${t("attendance.approval_reject_penalty_deduction")} (₹${request.penaltyAmount})`
+                ? `${t("attendance.approval_reject_penalty_deduction")} (KWD ${request.penaltyAmount})`
                 : t("attendance.approval_reject_penalty_deduction");
         }
         return null;

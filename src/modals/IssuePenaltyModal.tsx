@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { PenaltyAmountInput } from "@/components/common/penalty/PenaltyAmountInput";
 import { FC, useState, useEffect } from "react";
 import { useFormik, FormikProvider } from "formik";
 import { useMutation } from "react-query";
@@ -256,12 +257,9 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess }) 
                                         {t("penalty.penalty_amount")}
                                         <span className="text-red-500 ms-1">*</span>
                                     </label>
-                                    <Input
+                                    <PenaltyAmountInput
                                         id="sitePenaltyAmount"
-                                        type="number"
-                                        min="0"
-                                        max="99999.99"
-                                        step="0.01"
+                                        name="sitePenaltyAmount"
                                         placeholder="0.00"
                                         value={sitePenaltyAmountStr}
                                         onChange={(e) => {

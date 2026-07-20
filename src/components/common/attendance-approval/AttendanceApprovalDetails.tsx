@@ -309,7 +309,7 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
                                 {approvalData.penaltyAmount != null && approvalData.penaltyAmount > 0 && (
                                     <div className={detailFieldClass}>
                                         <p className="text-xs text-muted-foreground">{t("attendance.approval_penalty_amount")}</p>
-                                        <p className="font-medium">₹{approvalData.penaltyAmount}</p>
+                                        <p className="font-medium">KWD {approvalData.penaltyAmount}</p>
                                     </div>
                                 )}
                                 {approvalData.rejectionReason && (

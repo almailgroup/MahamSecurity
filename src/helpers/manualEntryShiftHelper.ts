@@ -4,6 +4,7 @@ import {
     formatAttendanceCheckInOutDateTime,
     formatDateInTimezone,
 } from "@/helpers/timezoneHelper";
+import { formatAppCurrency } from "@/constants/currency";
 import moment from "moment-timezone";
 
 const SESSION_TIME_FORMAT = "HH:mm";
@@ -54,7 +55,7 @@ export function formatManualEntryActionSummary(
     }
 
     if (actionType === ManualEntryActionType.PENALTY_DEDUCTION && options?.penaltyAmount) {
-        label += ` (₹${options.penaltyAmount})`;
+        label += ` (${formatAppCurrency(options.penaltyAmount)})`;
     }
 
     const time = formatManualEntryRequestTime(
@@ -91,7 +92,7 @@ export function formatManualEntryActionTypeLabel(
 
     if (normalizedActionType === ManualEntryActionType.PENALTY_DEDUCTION) {
         const base = t("attendance.approval_reject_penalty_deduction");
-        return options?.penaltyAmount ? `${base} (₹${options.penaltyAmount})` : base;
+        return options?.penaltyAmount ? `${base} (${formatAppCurrency(options.penaltyAmount)})` : base;
     }
     if (normalizedActionType === ManualEntryActionType.HALF_DAY) {
         return t("attendance.manual_entry_half_day");

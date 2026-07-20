@@ -21,6 +21,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { UserType } from "@/actions/clientCommon";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
+import { formatAppCurrency } from "@/constants/currency";
 
 type Guard = {
     _id: string;
@@ -238,17 +239,17 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
         {
             accessorKey: "basicWage",
             header: t("payroll.basicwage"),
-            cell: ({ getValue }) => `$${getValue() ?? 0}`,
+            cell: ({ getValue }) => formatAppCurrency(String(getValue() ?? 0)),
         },
         {
             accessorKey: "grossWage",
             header: t("payroll.grosswage"),
-            cell: ({ getValue }) => `$${getValue() ?? 0}`,
+            cell: ({ getValue }) => formatAppCurrency(String(getValue() ?? 0)),
         },
         {
             accessorKey: "netWage",
             header: t("payroll.netwage"),
-            cell: ({ getValue }) => `$${getValue() ?? 0}`,
+            cell: ({ getValue }) => formatAppCurrency(String(getValue() ?? 0)),
         },
 
 

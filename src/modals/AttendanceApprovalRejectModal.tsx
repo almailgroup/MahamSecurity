@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import AttendanceApprovalExistingActionsSection from "@/components/common/attendance-approval/AttendanceApprovalExistingActionsSection";
+import { PenaltyAmountInput } from "@/components/common/penalty/PenaltyAmountInput";
 import { getApprovalActorStatus } from "@/helpers/attendanceApprovalStatusHelper";
 import { sanitizePenaltyAmountInput } from "@/helpers/penaltyAmountInputHelper";
 import { cn } from "@/lib/utils";
@@ -13,7 +14,7 @@ import { useQuery } from "react-query";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useQueryClient } from "react-query";
 import { toast } from "react-toastify";
-import { CalendarClock, IndianRupee, Info, Loader, UserX, Image as ImageIcon } from "lucide-react";
+import { CalendarClock, Banknote, Info, Loader, UserX, Image as ImageIcon } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import SelfiePreviewModal from "@/components/common/attendance/SelfiePreviewModal";
 import { createZodValidator, handleApiError } from "@/lib/validation";
@@ -55,7 +56,7 @@ const rejectionActionOptions = [
         value: AttendanceRejectionActionType.PENALTY_DEDUCTION,
         id: "reject-penalty",
         labelKey: "attendance.approval_reject_penalty_deduction",
-        Icon: IndianRupee,
+        Icon: Banknote,
     },
     {
         value: AttendanceRejectionActionType.HALF_DAY_LEAVE,
@@ -119,7 +120,7 @@ const AttendanceApprovalRejectModal: FC<Props> = ({
         }
         if (resolvedEditData.rejectionActionType === AttendanceRejectionActionType.PENALTY_DEDUCTION) {
             return resolvedEditData.penaltyAmount
-                ? `${t("attendance.approval_reject_penalty_deduction")} (₹${resolvedEditData.penaltyAmount})`
+                ? `${t("attendance.approval_reject_penalty_deduction")} (KWD ${resolvedEditData.penaltyAmount})`
                 : t("attendance.approval_reject_penalty_deduction");
         }
         return null;
@@ -381,11 +382,8 @@ const AttendanceApprovalRejectModal: FC<Props> = ({
                                         {t("attendance.approval_penalty_amount")}{" "}
                                         <span className="text-red-600">*</span>
                                     </Label>
-                                    <Input
+                                    <PenaltyAmountInput
                                         id="penaltyAmount"
-                                        type="text"
-                                        inputMode="decimal"
-                                        autoComplete="off"
                                         placeholder={t("attendance.approval_enter_penalty_amount")}
                                         value={values.penaltyAmount}
                                         onChange={(event) =>

@@ -21,6 +21,7 @@ import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
+import { formatAppCurrency } from "@/constants/currency";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 const getMonthNumber = (monthName: string): number | null => {
@@ -211,16 +212,22 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
         month: monthNumber,
         year: selectedYear,
       });
-      if (!response) {
+      if (!response || (response as any)?.status === 2) {
         toast.error("Failed to download payslip");
         return;
       }
-      const buffer = new Uint8Array(response);
+      const buffer = new Uint8Array(response as ArrayBuffer);
+      // Reject non-PDF payloads (e.g. JSON error bodies saved as .pdf)
+      const header = String.fromCharCode(...buffer.slice(0, 4));
+      if (header !== "%PDF") {
+        toast.error("Failed to download payslip");
+        return;
+      }
       const blob = new Blob([buffer], { type: "application/pdf" });
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `payslip-${paySlipData?.guard?.guardDetails?.guardNumber}-${selectedMonth}-${selectedYear}.pdf`;
+      link.download = `payslip-${paySlipData?.guard?.guardDetails?.guardNumber || "N/A"}-${monthNumber}-${selectedYear}.pdf`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -532,46 +539,46 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
                             <div className="flex flex-col gap-1 text-sm text-foreground sm:w-[60%] lg:w-[40%] ms-auto pe-2">
                               <div className="flex justify-between">
                                 <span>{t("salary.basic_wage")}:</span>
-                                <span>${(paySlipData?.payrollSetting?.basicWage ?? 0).toFixed(2)}</span>
+                                <span>{formatAppCurrency((paySlipData?.payrollSetting?.basicWage ?? 0).toFixed(2))}</span>
                               </div>
                               <div className="flex justify-between">
                                 <span>{t("salary.gross_wage")}:</span>
-                                <span>${(paySlipData?.payrollSetting?.grossWage ?? 0).toFixed(2)}</span>
+                                <span>{formatAppCurrency((paySlipData?.payrollSetting?.grossWage ?? 0).toFixed(2))}</span>
                               </div>
                               <div className="flex justify-between">
                                 <span>{t("salary.net_wage")}:</span>
-                                <span>${(paySlipData?.payrollSetting?.netWage ?? 0).toFixed(2)}</span>
+                                <span>{formatAppCurrency((paySlipData?.payrollSetting?.netWage ?? 0).toFixed(2))}</span>
                               </div>
                               {/* <div className="flex justify-between">
                         <span>Total Wage:</span>
-                        <span>${paySlipData?.payrollSummary?.totalWage?.toFixed(2)}</span>
+                        <span>{formatAppCurrency(paySlipData?.payrollSummary?.totalWage?.toFixed(2))}</span>
                       </div> */}
                               <div className="flex justify-between">
                                 <span>{t("salary.present_days_wage")}:</span>
-                                <span>${(paySlipData?.payrollSummary?.presentDaysWage ?? 0).toFixed(2)}</span>
+                                <span>{formatAppCurrency((paySlipData?.payrollSummary?.presentDaysWage ?? 0).toFixed(2))}</span>
                               </div>
                               <div className="flex justify-between">
                                 <span>{t("salary.overtime_amount")}:</span>
-                                <span>${(paySlipData?.payrollSummary?.overTimeAmount ?? 0).toFixed(2)}</span>
+                                <span>{formatAppCurrency((paySlipData?.payrollSummary?.overTimeAmount ?? 0).toFixed(2))}</span>
                               </div>
                               <div className="flex justify-between">
                                 <span>{t("salary.bonus")}:</span>
-                                <span>${(paySlipData?.bonus ?? 0).toFixed(2)}</span>
+                                <span>{formatAppCurrency((paySlipData?.bonus ?? 0).toFixed(2))}</span>
                               </div>
                               <div className="flex justify-between">
                                 <span>{t("salary.unpaid_leave_cut")}:</span>
-                                <span>${(paySlipData?.payrollSummary?.unpaidLeaveCut ?? 0).toFixed(2)}</span>
+                                <span>{formatAppCurrency((paySlipData?.payrollSummary?.unpaidLeaveCut ?? 0).toFixed(2))}</span>
                               </div>
                               {/* <div className="flex justify-between">
                         <span>Tax Amount:</span>
-                        <span>₹{paySlipData?.payrollSummary?.taxAmount?.toFixed(2)}</span>
+                        <span>{formatAppCurrency(paySlipData?.payrollSummary?.taxAmount?.toFixed(2))}</span>
                       </div> */}
                             </div>
 
                             <div className="bg-gray-200 my-4 p-2 dark:bg-muted rounded-sm">
                               <div className="flex justify-between text-sm font-semibold sm:w-[60%] lg:w-[40%] ms-auto">
                                 <span>{t("salary.payable_salary")}:</span>
-                                <span>${(paySlipData?.payrollSummary?.netSalary ?? 0).toFixed(2)}</span>
+                                <span>{formatAppCurrency((paySlipData?.payrollSummary?.netSalary ?? 0).toFixed(2))}</span>
                               </div>
                               <div className="flex justify-between text-sm sm:w-[60%] lg:w-[40%] font-semibold  ms-auto">
                                 <span>{t("salary.salary_in_words")}:</span>
@@ -584,7 +591,7 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
                               <strong>{t("salary.note")} :</strong>{" "}
                               <span className="italic">
                                 {t("salary.all_amounts_displayed_in_this_payslip_are_in")}{" "}
-                                <strong>{t("salary.usd")} ($)</strong>
+                                <strong>{t("salary.kwd")}</strong>
                               </span>
                             </p>
                             <p className="italic text-[11px] mt-1 text-foreground">

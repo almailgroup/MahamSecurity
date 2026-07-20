@@ -19,6 +19,7 @@ import { handleApiError } from "@/lib/validation";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { formatYear } from "@/utils/numeralUtils";
+import { formatAppCurrency } from "@/constants/currency";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 
 enum PayrollStatus {
@@ -364,28 +365,28 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                 <div className="flex gap-8 justify-between">
                                     <div className="flex flex-col">
                                         <p className="text-xs text-gray-500 dark:text-gray-400">Total Payroll Cost</p>
-                                        <p className="text-sm text-black dark:text-white">INR {employeeList?.totalPayrollCost}</p>
+                                        <p className="text-sm text-black dark:text-white">KWD {employeeList?.totalPayrollCost}</p>
                                         <p className="text-xs text-black dark:text-gray-300">
                                             {pastEmployeeList?.monthName}:{" "}
-                                            <span className="text-primary"> INR {pastEmployeeList?.totalPayrollCost}</span>
+                                            <span className="text-primary"> KWD {pastEmployeeList?.totalPayrollCost}</span>
                                         </p>
                                     </div>
                                     <span className="text-gray-500 dark:text-gray-400">=</span>
                                     <div className="flex flex-col">
                                         <p className="text-xs text-gray-500 dark:text-gray-400">Employee Deposit</p>
-                                        <p className="text-sm text-black dark:text-white">INR {employeeList?.totalSalary}</p>
+                                        <p className="text-sm text-black dark:text-white">KWD {employeeList?.totalSalary}</p>
                                         <p className="text-xs text-black dark:text-gray-300">
                                             {pastEmployeeList?.monthName}:{" "}
-                                            <span className="text-primary"> INR {pastEmployeeList?.totalSalary}</span>
+                                            <span className="text-primary"> KWD {pastEmployeeList?.totalSalary}</span>
                                         </p>
                                     </div>
                                     <span className="text-gray-500 dark:text-gray-400">+</span>
                                     <div className="flex flex-col">
                                         <p className="text-xs text-gray-500 dark:text-gray-400">Total Deduction</p>
-                                        <p className="text-sm text-black dark:text-white">INR {employeeList?.totalDeductions}</p>
+                                        <p className="text-sm text-black dark:text-white">KWD {employeeList?.totalDeductions}</p>
                                         <p className="text-xs text-black dark:text-gray-300">
                                             {pastEmployeeList?.monthName}:{" "}
-                                            <span className="text-primary"> INR {pastEmployeeList?.totalDeductions}</span>
+                                            <span className="text-primary"> KWD {pastEmployeeList?.totalDeductions}</span>
                                         </p>
                                     </div>
                                 </div>
@@ -593,16 +594,16 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                                     {t("payroll.bank_transfer")}
                                                 </p>
                                                 <p className="font-medium text-base text-gray-900 dark:text-gray-100">
-                                                    ${dashboardSummuryData?.totalBankTransfer || 0}
+                                                    {formatAppCurrency(dashboardSummuryData?.totalBankTransfer || 0)}
                                                 </p>
                                             </div>
                                             {/* <div>
                                             <p className="text-sm text-gray-500 dark:text-gray-400">Cheques</p>
-                                            <p className="font-medium text-base text-gray-900 dark:text-gray-100">INR 0.00</p>
+                                            <p className="font-medium text-base text-gray-900 dark:text-gray-100">KWD 0.00</p>
                                         </div>
                                         <div>
                                             <p className="text-sm text-gray-500 dark:text-gray-400">Cash</p>
-                                            <p className="font-medium text-base text-gray-900 dark:text-gray-100">INR 0.00</p>
+                                            <p className="font-medium text-base text-gray-900 dark:text-gray-100">KWD 0.00</p>
                                         </div> */}
                                             {/* <div className="text-right">
                                             <button className="px-4 py-2 bg-primary text-white rounded text-xs cursor-pointer hover:bg-primary/90">
@@ -622,7 +623,7 @@ const RunPayroll = ({ t }: { t: (key: string) => string }) => {
                                             </div>
                                             <div>
                                                 <p className="text-sm text-gray-500 dark:text-gray-400">Income Tax</p>
-                                                <p className="font-medium text-base text-gray-900 dark:text-gray-100">INR 0.00</p>
+                                                <p className="font-medium text-base text-gray-900 dark:text-gray-100">KWD 0.00</p>
                                             </div>
                                         </div>
                                         <div className="text-right">

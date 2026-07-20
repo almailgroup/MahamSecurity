@@ -4,7 +4,6 @@ import { approveManualEntryRequest, type ManualEntryRequestPayload } from "@/act
 import { ManualEntryActionType } from "@/actions/clientCommon";
 import ManualEntryShiftDetailSections from "@/components/common/manual-entry/ManualEntryShiftDetailSections";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import TimeInput from "@/components/ui/TimeInput";
@@ -19,9 +18,10 @@ import {
     formatManualEntryShiftTime,
 } from "@/helpers/manualEntryShiftHelper";
 import { sanitizePenaltyAmountInput, isPenaltyAmountFormatValid, isPenaltyAmountWithinRange } from "@/helpers/penaltyAmountInputHelper";
+import { PenaltyAmountInput } from "@/components/common/penalty/PenaltyAmountInput";
 import { cn } from "@/lib/utils";
 import { handleApiError } from "@/lib/validation";
-import { CalendarClock, IndianRupee, Loader, UserX } from "lucide-react";
+import { CalendarClock, Banknote, Loader, UserX } from "lucide-react";
 import { FC, useEffect, useState } from "react";
 import { useQuery } from "react-query";
 import { useQueryClient } from "react-query";
@@ -45,7 +45,7 @@ const actionOptions = [
         value: ManualEntryActionType.PENALTY_DEDUCTION,
         id: "approve-manual-penalty",
         labelKey: "attendance.approval_reject_penalty_deduction",
-        Icon: IndianRupee,
+        Icon: Banknote,
     },
     {
         value: ManualEntryActionType.HALF_DAY,
@@ -331,11 +331,8 @@ const ManualEntryApproveModal: FC<Props> = ({
                                         {t("attendance.approval_penalty_amount")}{" "}
                                         <span className="text-red-600">*</span>
                                     </Label>
-                                    <Input
+                                    <PenaltyAmountInput
                                         id="approveManualEntryPenaltyAmount"
-                                        type="text"
-                                        inputMode="decimal"
-                                        autoComplete="off"
                                         placeholder={t("attendance.approval_enter_penalty_amount")}
                                         value={penaltyAmount}
                                         onChange={(event) =>

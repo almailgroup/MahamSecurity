@@ -140,10 +140,9 @@ export const columns: ColumnDef<Payment>[] = [
     cell: ({ row }) => {
       const amount = parseFloat(row.getValue("amount"));
 
-      // Format the amount as a dollar amount
-      const formatted = new Intl.NumberFormat("en-US", {
+      const formatted = new Intl.NumberFormat("en-KW", {
         style: "currency",
-        currency: "USD",
+        currency: "KWD",
       }).format(amount);
 
       return <div className="font-medium">{formatted ?? "-"}</div>;

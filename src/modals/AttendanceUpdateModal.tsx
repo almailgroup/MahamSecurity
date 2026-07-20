@@ -21,12 +21,13 @@ import {
    isPenaltyAmountWithinRange,
 } from "@/helpers/penaltyAmountInputHelper";
 import { attendanceDayHasPendingManualEntry } from "@/helpers/attendanceManualApprovalHelper";
+import { PenaltyAmountInput } from "@/components/common/penalty/PenaltyAmountInput";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { cn } from "@/lib/utils";
 import { handleApiError } from "@/lib/validation";
 import { convertToEnglishNumerals } from "@/utils/numeralUtils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { CalendarClock, IndianRupee, Loader, UserX } from "lucide-react";
+import { CalendarClock, Banknote, Loader, UserX } from "lucide-react";
 import moment from "moment-timezone";
 import { FC, useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "react-query";
@@ -79,7 +80,7 @@ const actionOptions = [
       value: ManualEntryActionType.PENALTY_DEDUCTION,
       id: "edit-time-penalty",
       labelKey: "attendance.approval_reject_penalty_deduction",
-      Icon: IndianRupee,
+        Icon: Banknote,
    },
    {
       value: ManualEntryActionType.HALF_DAY,
@@ -508,11 +509,8 @@ const AttendanceUpdateModal: FC<Props> = ({ open, close, editData, companyTimezo
                         {t("attendance.approval_penalty_amount")}{" "}
                         <span className="text-red-600">*</span>
                      </Label>
-                     <Input
+                     <PenaltyAmountInput
                         id="editTimePenaltyAmount"
-                        type="text"
-                        inputMode="decimal"
-                        autoComplete="off"
                         placeholder={t("attendance.approval_enter_penalty_amount")}
                         value={penaltyAmount}
                         onChange={(event) => {

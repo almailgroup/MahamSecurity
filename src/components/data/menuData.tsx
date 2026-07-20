@@ -19,7 +19,7 @@ import TaskIcon from "../icons/sidebar/TaskIcon";
 import SupportTicketIcon from "../icons/sidebar/SupportTicketIcon";
 import RolePermissionIcon from "../icons/sidebar/RolePermissionIcon";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { NotebookTabs, ListTodo, FileWarning, MessageSquare, Camera, CircleDollarSign } from "lucide-react";
+import { NotebookTabs, ListTodo, FileWarning, MessageSquare, Camera, Banknote } from "lucide-react";
 
 type Submenu = {
   href: string;
@@ -586,7 +586,7 @@ export function useMenuList(pathname: string): Group[] {
               href: `${webUser}/penalties/list`,
               label: t("penalty.penalties") || "Penalties",
               active: pathname.includes("penalties"),
-              icon: <CircleDollarSign className="size-5" />,
+              icon: <Banknote className="size-5" />,
               submenus: [],
             },
           ],
@@ -1162,7 +1162,7 @@ export function useMenuList(pathname: string): Group[] {
               href: `${webUser}/penalties/list`,
               label: t("penalty.penalties") || "Penalties",
               active: pathname.includes("penalties"),
-              icon: <CircleDollarSign className="size-5" />,
+              icon: <Banknote className="size-5" />,
               submenus: [],
             },
           ],

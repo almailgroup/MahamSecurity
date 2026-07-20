@@ -246,7 +246,7 @@ const AttendanceApprovalList = ({
         }
         if (row.rejectionActionType === AttendanceRejectionActionType.PENALTY_DEDUCTION) {
             return row.penaltyAmount
-                ? `${t("attendance.approval_reject_penalty_deduction")} (₹${row.penaltyAmount})`
+                ? `${t("attendance.approval_reject_penalty_deduction")} (KWD ${row.penaltyAmount})`
                 : t("attendance.approval_reject_penalty_deduction");
         }
         return null;
