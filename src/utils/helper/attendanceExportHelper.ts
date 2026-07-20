@@ -4,6 +4,8 @@ import moment from "moment-timezone";
 require("moment/locale/ar");
 require("moment/locale/hi");
 require("moment/locale/ur");
+require("moment/locale/ne");
+require("moment/locale/ta");
 import {
   AttendanceApprovalStatus,
   AttendanceRejectionActionType,

@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <title><%= labels.detailReportTitle %></title>
+  <%- include('partials/pdfUnicodeFonts') %>
   <style>
     @page {
       size: A4 landscape;
@@ -10,7 +11,7 @@
     }
 
     body {
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-family: "Noto Sans Tamil", "Noto Sans Devanagari", "Noto Sans Arabic", "Noto Sans", Arial, sans-serif;
       color: #1f2937;
       margin: 0;
       padding: 0;

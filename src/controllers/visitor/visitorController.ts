@@ -27,6 +27,11 @@ import {
 } from "../../utils/helper/visitorDocumentHelper";
 import { localizeExportDigits } from "../../utils/helper/attendanceExportHelper";
 import {
+  getExportT,
+  resolveExportLanguage,
+  exportFileTimestamp,
+} from "../../utils/helper/exportLanguageHelper";
+import {
   generateUniquePassId,
   resolveVisitorVehiclesForCreate,
 } from "../../utils/helper/visitorHelper";
@@ -1055,32 +1060,35 @@ export const exportVisitors = async (req: Request, res: Response) => {
       return throwError("visitor.no_visitors_found_to_export", StatusCodes.BAD_REQUEST);
     }
 
+    const lng = resolveExportLanguage(req);
+    const t = getExportT(req, lng);
+
     const purposeMap: Record<number, string> = {
-      1: req.t("visitor.purpose_visitor") || "Visitor",
-      2: req.t("visitor.purpose_meeting") || "Meeting",
-      3: req.t("visitor.purpose_delivery") || "Delivery",
-      4: req.t("visitor.purpose_interview") || "Interview",
-      5: req.t("visitor.purpose_maintenance") || "Maintenance",
-      6: req.t("visitor.purpose_other") || "Other",
+      1: t("visitor.purpose_visitor") || "Visitor",
+      2: t("visitor.purpose_meeting") || "Meeting",
+      3: t("visitor.purpose_delivery") || "Delivery",
+      4: t("visitor.purpose_interview") || "Interview",
+      5: t("visitor.purpose_maintenance") || "Maintenance",
+      6: t("visitor.purpose_other") || "Other",
     };
 
-    const allTimeStr = req.t("visitor.all_time") || "All Time";
-    const fromStr = req.t("visitor.date_from") || "from";
-    const tillStr = req.t("visitor.date_till") || "till";
+    const allTimeStr = t("visitor.all_time") || "All Time";
+    const fromStr = t("visitor.date_from") || "from";
+    const tillStr = t("visitor.date_till") || "till";
     const formattedDateRange =
       fromDate && toDate
         ? `${fromStr} ${fromDate} ${tillStr} ${toDate}`
         : allTimeStr;
     const generatedAtStr = localizeDigitString(
-      moment().tz(companyTimezone).format("YYYY-MM-DD HH:mm"),
-      req.language
+      moment().tz(companyTimezone).locale(lng).format("YYYY-MM-DD HH:mm"),
+      lng
     );
     const company = await User.findById(companyId).lean();
     const companyName = company?.name || "Company System";
 
     if (exportTypeNum === ExportFormat.EXCEL) {
       const workbook = new ExcelJS.Workbook();
-      const sheet = workbook.addWorksheet(req.t("visitor.visitor_report") || "Visitor Report");
+      const sheet = workbook.addWorksheet(t("visitor.visitor_report") || "Visitor Report");
 
       sheet.addRow([]); // Row 1 empty
 
@@ -1090,13 +1098,13 @@ export const exportVisitors = async (req: Request, res: Response) => {
       companyRow.getCell(3).alignment = { wrapText: false };
 
       const subtitleRow = sheet.addRow([]);
-      const visitorReportStr = req.t("visitor.visitor_report") || "Visitor Report";
-      const reportGeneratedOnStr = req.t("visitor.report_generated_on") || "Report Generated on";
+      const visitorReportStr = t("visitor.visitor_report") || "Visitor Report";
+      const reportGeneratedOnStr = t("visitor.report_generated_on") || "Report Generated on";
       subtitleRow.getCell(3).value = `${visitorReportStr} ${formattedDateRange} - ${reportGeneratedOnStr} ${generatedAtStr}`;
       subtitleRow.getCell(3).font = { size: 10 };
       subtitleRow.getCell(3).alignment = { wrapText: false };
 
-      const totalVisitorsStr = req.t("visitor.total_visitors") || "Total Visitors";
+      const totalVisitorsStr = t("visitor.total_visitors") || "Total Visitors";
       subtitleRow.getCell(9).value = `${totalVisitorsStr}: ${visitors.length}`;
       subtitleRow.getCell(9).font = { bold: true, size: 10 };
       subtitleRow.getCell(9).alignment = { horizontal: "right" };
@@ -1105,18 +1113,18 @@ export const exportVisitors = async (req: Request, res: Response) => {
       sheet.addRow([]); // Row 5 empty
 
       const headers = [
-        req.t("visitor.pass_id") || "Pass ID",
-        req.t("visitor.visitor_name") || "Visitor Name",
-        req.t("visitor.mobile") || "Mobile",
-        req.t("visitor.email") || "Email",
-        req.t("visitor.purpose") || "Purpose",
-        req.t("visitor.employee_guard") || "Employee (Guard)",
-        req.t("visitor.site") || "Site Name",
-        req.t("visitor.check_in") || "Check In",
-        req.t("visitor.check_out") || "Check Out",
-        req.t("visitor.civil_id") || "Civil ID",
-        req.t("visitor.passport_number") || "Passport Number",
-        req.t("visitor.vehicle_nos") || "Vehicle Nos",
+        t("visitor.pass_id") || "Pass ID",
+        t("visitor.visitor_name") || "Visitor Name",
+        t("visitor.mobile") || "Mobile",
+        t("visitor.email") || "Email",
+        t("visitor.purpose") || "Purpose",
+        t("visitor.employee_guard") || "Employee (Guard)",
+        t("visitor.site") || "Site Name",
+        t("visitor.check_in") || "Check In",
+        t("visitor.check_out") || "Check Out",
+        t("visitor.civil_id") || "Civil ID",
+        t("visitor.passport_number") || "Passport Number",
+        t("visitor.vehicle_nos") || "Vehicle Nos",
       ];
 
       const headerRow = sheet.addRow(headers);
@@ -1150,8 +1158,8 @@ export const exportVisitors = async (req: Request, res: Response) => {
       subtitleRow.getCell(3).alignment = { wrapText: false };
 
       for (const v of visitors) {
-        const checkIn = formatLocalizedDateTime(v.checkIn, companyTimezone, req.language);
-        const checkOut = formatLocalizedDateTime(v.checkOut, companyTimezone, req.language);
+        const checkIn = formatLocalizedDateTime(v.checkIn, companyTimezone, lng);
+        const checkOut = formatLocalizedDateTime(v.checkOut, companyTimezone, lng);
         const vehicleNos = v.vehicles?.length
           ? v.vehicles.map((vh: any) => vh.vehicleNo).join(", ")
           : "-";
@@ -1175,7 +1183,7 @@ export const exportVisitors = async (req: Request, res: Response) => {
       const buffer = await workbook.xlsx.writeBuffer();
       res.setHeader(
         "Content-Disposition",
-        `attachment; filename="visitor-report-${moment().format("YYYYMMDDHHmmss")}.xlsx"`
+        `attachment; filename="visitor-report-${exportFileTimestamp()}.xlsx"`
       );
       res.setHeader(
         "Content-Type",
@@ -1185,7 +1193,7 @@ export const exportVisitors = async (req: Request, res: Response) => {
     } else {
       // PDF Export
       const transformedVisitors = visitors.map((v: any, idx: number) => ({
-        rowNumber: localizeDigitString(String(idx + 1), req.language),
+        rowNumber: localizeDigitString(String(idx + 1), lng),
         visitorPassId: v.visitorPassId || "-",
         name: v.name || "-",
         mobile: v.mobile || "-",
@@ -1193,8 +1201,8 @@ export const exportVisitors = async (req: Request, res: Response) => {
         purpose: purposeMap[v.purpose] || "-",
         guardName: v.guardData?.name || "-",
         siteName: v.siteData?.name || "-",
-        checkIn: formatLocalizedDateTime(v.checkIn, companyTimezone, req.language),
-        checkOut: formatLocalizedDateTime(v.checkOut, companyTimezone, req.language),
+        checkIn: formatLocalizedDateTime(v.checkIn, companyTimezone, lng),
+        checkOut: formatLocalizedDateTime(v.checkOut, companyTimezone, lng),
         civilId: v.civilId || "-",
         passportNumber: v.passportNumber || "-",
         vehicleNos: v.vehicles?.length
@@ -1206,28 +1214,28 @@ export const exportVisitors = async (req: Request, res: Response) => {
         require("path").join(__dirname, "../../views/visitorReport.ejs"),
         {
           visitors: transformedVisitors,
-          visitorsCount: localizeDigitString(String(visitors.length), req.language),
+          visitorsCount: localizeDigitString(String(visitors.length), lng),
           companyName,
           dateFilter: formattedDateRange,
           generatedAt: generatedAtStr,
-          titleText: req.t("visitor.visitor_report") || "Visitor Report",
-          reportText: req.t("visitor.visitor_report") || "Visitor Report",
-          generatedOnText: req.t("visitor.report_generated_on") || "Generated on",
-          totalText: req.t("visitor.total_visitors") || "Total Visitors",
-          noVisitorsText: req.t("visitor.no_visitors_found") || "No visitors found.",
+          titleText: t("visitor.visitor_report") || "Visitor Report",
+          reportText: t("visitor.visitor_report") || "Visitor Report",
+          generatedOnText: t("visitor.report_generated_on") || "Generated on",
+          totalText: t("visitor.total_visitors") || "Total Visitors",
+          noVisitorsText: t("visitor.no_visitors_found") || "No visitors found.",
           headers: {
-            passId: req.t("visitor.pass_id") || "Pass ID",
-            name: req.t("visitor.visitor_name") || "Visitor Name",
-            mobile: req.t("visitor.mobile") || "Mobile",
-            email: req.t("visitor.email") || "Email",
-            purpose: req.t("visitor.purpose") || "Purpose",
-            guard: req.t("visitor.employee_guard") || "Employee (Guard)",
-            site: req.t("visitor.site") || "Site",
-            checkIn: req.t("visitor.check_in") || "Check In",
-            checkOut: req.t("visitor.check_out") || "Check Out",
-            civilId: req.t("visitor.civil_id") || "Civil ID",
-            passportNumber: req.t("visitor.passport_number") || "Passport No.",
-            vehicleNos: req.t("visitor.vehicle_nos") || "Vehicle Nos",
+            passId: t("visitor.pass_id") || "Pass ID",
+            name: t("visitor.visitor_name") || "Visitor Name",
+            mobile: t("visitor.mobile") || "Mobile",
+            email: t("visitor.email") || "Email",
+            purpose: t("visitor.purpose") || "Purpose",
+            guard: t("visitor.employee_guard") || "Employee (Guard)",
+            site: t("visitor.site") || "Site",
+            checkIn: t("visitor.check_in") || "Check In",
+            checkOut: t("visitor.check_out") || "Check Out",
+            civilId: t("visitor.civil_id") || "Civil ID",
+            passportNumber: t("visitor.passport_number") || "Passport No.",
+            vehicleNos: t("visitor.vehicle_nos") || "Vehicle Nos",
           }
         }
       );
@@ -1237,7 +1245,7 @@ export const exportVisitors = async (req: Request, res: Response) => {
         args: ["--no-sandbox", "--disable-setuid-sandbox"],
       });
       const pdfPage = await browser.newPage();
-      await pdfPage.setContent(html);
+      await pdfPage.setContent(html, { waitUntil: "domcontentloaded" });
       const pdfBuffer = await pdfPage.pdf({
         format: "A4",
         landscape: true,
@@ -1247,7 +1255,7 @@ export const exportVisitors = async (req: Request, res: Response) => {
 
       res.setHeader(
         "Content-Disposition",
-        `attachment; filename="visitor-report-${moment().format("YYYYMMDDHHmmss")}.pdf"`
+        `attachment; filename="visitor-report-${exportFileTimestamp()}.pdf"`
       );
       res.setHeader("Content-Type", "application/pdf");
       return res.status(StatusCodes.OK).send(Buffer.from(pdfBuffer));

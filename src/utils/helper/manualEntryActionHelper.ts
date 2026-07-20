@@ -23,6 +23,7 @@ import {
 } from "./attendanceApprovalRejectionHelper";
 import { isAttendanceSessionCountable, hydrateApprovalActorStatuses } from "./attendanceApprovalStatusHelper";
 import { PENALTY_AMOUNT_MAX } from "../constants/penaltyAmountConstants";
+import { formatAppCurrency } from "../constants/currencyConstants";
 import {
   markDailyAttendanceAbsentForDate,
   updateDailyAttendanceForCheckIn,
@@ -1220,7 +1221,7 @@ export async function applyManualEntryAction(
     });
     if (dailyAttendance) {
       dailyAttendance.notes =
-        input.reason?.trim() || `Manual Entry - Penalty ₹${penaltyAmount}`;
+        input.reason?.trim() || `Manual Entry - Penalty ${formatAppCurrency(penaltyAmount)}`;
     }
   }
 

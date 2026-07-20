@@ -35,6 +35,7 @@ import { Guard } from "../../models/guardModel";
 import { Company } from "../../models/companyModel";
 import { User } from "../../models/userModel";
 import { toWords } from "number-to-words";
+import { preparePayslipPdfI18n } from "../../utils/helper/payslipPdfHelper";
 import { Leave } from "../../models/leaveModel";
 import { isEmpty } from "lodash";
 import { CompnaySetting } from "../../models/SettingModel";
@@ -2847,13 +2848,7 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
     result.salaryReleasedAt = null;
     result.salaryReleasedBy = null;
     result.salaryStatus = null;
-    result.salaryMonth = moment({ month: month - 1 })
-      .format("MMMM")
-      .toUpperCase();
-    result.salaryYear = year;
-    result.salaryStatus = null;
     result.notes = "";
-    result.guardJoinDate = moment(result?.guard?.guardDetails?.joinDate).format("DD-MM-YYYY");
     result.salaryInWord = toWords(Math.floor(result?.payrollSummary?.netSalary || 0));
     const logoPath = result?.company?.companyDetails?.logo
       ? path.join(__dirname, `../../../uploads/${result?.company?.companyDetails?.logo}`)
@@ -2863,9 +2858,12 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
       logoPath && fs.existsSync(logoPath)
         ? `data:image/svg+xml;base64,${fs.readFileSync(logoPath).toString("base64")}`
         : null;
+
+    preparePayslipPdfI18n(req, result, month, year);
+
     const filePath = path.join(__dirname, "../../views/salary.ejs");
     const template = fs.readFileSync(filePath, "utf-8");
-    const html = ejs.render(template, result);
+    const html = ejs.render(template, result, { filename: filePath });
     const browser = await puppeteer.launch({
       headless: true,
       ignoreDefaultArgs: ["--disable-extensions"],
@@ -2873,8 +2871,13 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
       // executablePath: '/usr/bin/chromium-browser',
     });
     const page = await browser.newPage();
-    await page.setContent(html, { waitUntil: "networkidle0" as any });
-    const pdfBuffer = await page.pdf({ format: "A4", printBackground: true });
+    await page.setContent(html, { waitUntil: "domcontentloaded" });
+    const pdfBuffer = await page.pdf({
+      format: "A4",
+      printBackground: true,
+      preferCSSPageSize: true,
+      margin: { top: "0mm", right: "0mm", bottom: "0mm", left: "0mm" },
+    });
     await browser.close();
 
     const newBuffer = Buffer.from(pdfBuffer);
@@ -3050,11 +3053,6 @@ const sendEmailFunction = async (req: Request, res: Response) => {
     }
 
     // Add salary status flag
-    result.salaryMonth = moment({ month: month - 1 })
-      .format("MMMM")
-      .toUpperCase();
-    result.salaryYear = year;
-    result.guardJoinDate = moment(result?.guard?.guardDetails?.joinDate).format("DD-MM-YYYY");
     result.salaryInWord = toWords(Math.floor(result?.payrollSummary?.netSalary || 0));
     const logoPath = result?.company?.companyDetails?.logo
       ? path.join(__dirname, `../../../uploads/${result?.company?.companyDetails?.logo}`)
@@ -3064,9 +3062,12 @@ const sendEmailFunction = async (req: Request, res: Response) => {
       logoPath && fs.existsSync(logoPath)
         ? `data:image/svg+xml;base64,${fs.readFileSync(logoPath).toString("base64")}`
         : null;
+
+    preparePayslipPdfI18n(req, result, month, year);
+
     const filePath = path.join(__dirname, "../../views/salary.ejs");
     const template = fs.readFileSync(filePath, "utf-8");
-    const html = ejs.render(template, result);
+    const html = ejs.render(template, result, { filename: filePath });
     const browser = await puppeteer.launch({
       headless: true,
       ignoreDefaultArgs: ["--disable-extensions"],
@@ -3074,8 +3075,13 @@ const sendEmailFunction = async (req: Request, res: Response) => {
       // executablePath: '/usr/bin/chromium-browser',
     });
     const page = await browser.newPage();
-    await page.setContent(html, { waitUntil: "networkidle0" as any });
-    const pdfBuffer = await page.pdf({ format: "A4", printBackground: true });
+    await page.setContent(html, { waitUntil: "domcontentloaded" });
+    const pdfBuffer = await page.pdf({
+      format: "A4",
+      printBackground: true,
+      preferCSSPageSize: true,
+      margin: { top: "0mm", right: "0mm", bottom: "0mm", left: "0mm" },
+    });
     await browser.close();
 
     const newBuffer = Buffer.from(pdfBuffer);

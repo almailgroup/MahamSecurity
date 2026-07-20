@@ -23,9 +23,10 @@ export const initI18n = async () => {
             defaultNS,
             fallbackNS: defaultNS,
             detection: {
+                // Portal sends custom `lang` header (en|ar|hi|ur|ne|ta)
                 order: ["header"],
                 lookupCookie: "i18next",
-                lookupHeader: "accept-language",
+                lookupHeader: "lang",
                 caches: ["cookie"],
             },
             interpolation: {
