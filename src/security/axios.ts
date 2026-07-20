@@ -264,6 +264,7 @@ const ADMIN_API_URL = {
    sosHistoryList: path(BASE_URL, "/sos/history"),
    sosResponse: path(BASE_URL, "/sos/response"),
    sosDetails: path(BASE_URL, "/sos/details"),
+   sosExport: path(BASE_URL, "/sos/export"),
 
    // CMS Module
    listCms: path(BASE_URL, "/cms/get-cms"),
