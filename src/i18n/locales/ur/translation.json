@@ -1904,7 +1904,29 @@
     "details_retrieved": "جرمانے کی تفصیلات کامیابی سے حاصل کر لی گئیں۔",
     "cannot_review_released_salary": "جرمانہ منظور نہیں کیا جا سکتا، متعلقہ مہینے اور سال کی تنخواہ پہلے ہی جاری ہو چکی ہے۔",
     "date_invalid": "جرمانے کی تاریخ غیر درست ہے۔",
-    "future_date_not_allowed": "مستقبل کی تاریخ کی اجازت نہیں ہے۔"
+    "future_date_not_allowed": "مستقبل کی تاریخ کی اجازت نہیں ہے۔",
+    "export": {
+      "report_title": "جرمانوں کی فہرست رپورٹ",
+      "date_range_from_till": "{{from}} سے {{to}} تک",
+      "all_time": "(تمام وقت)",
+      "generated_on": "رپورٹ تیار کی گئی: {{datetime}}",
+      "total_records": "کل ریکارڈز: {{count}}",
+      "id": "شناخت",
+      "employee": "ملازم",
+      "site": "سائٹ",
+      "created_by": "بنانے والا",
+      "comments": "تبصرے",
+      "site_amount": "سائٹ جرمانے کی رقم",
+      "company_amount": "کمپنی کی منظور شدہ رقم",
+      "status": "حالت",
+      "date": "تاریخ",
+      "created_date": "تخلیق کی تاریخ",
+      "pending": "زیر التوا",
+      "approved": "منظور شدہ",
+      "rejected": "مسترد",
+      "no_records": "جرمانے کا کوئی ریکارڈ نہیں ملا",
+      "invalid_export_type": "برآمد کی قسم درست نہیں ہے"
+    }
   },
   "guard_module": {
     "no_leave_balances_found": "چھٹیوں کا کوئی بیلنس نہیں ملا۔"

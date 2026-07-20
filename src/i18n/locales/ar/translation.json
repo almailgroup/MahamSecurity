@@ -1904,7 +1904,29 @@
     "details_retrieved": "تم استرداد تفاصيل الغرامة بنجاح.",
     "cannot_review_released_salary": "لا يمكن الموافقة على الغرامة، تم بالفعل إصدار الراتب للشهر والسنة المحددين.",
     "date_invalid": "تاريخ الغرامة غير صالح.",
-    "future_date_not_allowed": "تاريخ المستقبل غير مسموح به."
+    "future_date_not_allowed": "تاريخ المستقبل غير مسموح به.",
+    "export": {
+      "report_title": "تقرير قائمة الجزاءات",
+      "date_range_from_till": "من {{from}} إلى {{to}}",
+      "all_time": "(كل الوقت)",
+      "generated_on": "تم إنشاء التقرير في: {{datetime}}",
+      "total_records": "إجمالي السجلات: {{count}}",
+      "id": "المعرّف",
+      "employee": "الموظف",
+      "site": "الموقع",
+      "created_by": "أنشأه",
+      "comments": "التعليقات",
+      "site_amount": "مبلغ جزاء الموقع",
+      "company_amount": "المبلغ المعتمد من الشركة",
+      "status": "الحالة",
+      "date": "التاريخ",
+      "created_date": "تاريخ الإنشاء",
+      "pending": "قيد الانتظار",
+      "approved": "موافق عليه",
+      "rejected": "مرفوض",
+      "no_records": "لم يتم العثور على سجلات جزاءات",
+      "invalid_export_type": "نوع التصدير غير صالح"
+    }
   },
   "guard_module": {
     "no_leave_balances_found": "لم يتم العثور على أرصدة إجازات."

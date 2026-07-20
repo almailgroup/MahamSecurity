@@ -1,12 +1,16 @@
 import { Request, Response } from "express";
 import mongoose from "mongoose";
+import ExcelJS from "exceljs";
+import ejs from "ejs";
+import puppeteer from "puppeteer";
+import path from "path";
 import { StatusCodes } from "http-status-codes";
 import moment from "moment-timezone";
 import { Penalty } from "../../models/penaltyModel";
 import { User } from "../../models/userModel";
 import { Guard } from "../../models/guardModel";
 import { Salary } from "../../models/salaryModel";
-import { UserType, SalaryStatus, PenaltyStatus, NotificationType } from "../../utils/enum";
+import { ExportFormat, UserType, SalaryStatus, PenaltyStatus, NotificationType } from "../../utils/enum";
 import { getCompanyId, getCompanyAttendanceTimezone } from "../../utils/helper/userHelper";
 import { sendNotification } from "../notification/notificationController";
 import { sendNotificationToCompanyAndSupervisors } from "../../utils/helper/notificationHelper";
@@ -20,6 +24,7 @@ import {
   normalizeJoinDateToStoredInstant,
   resolveAttendanceZone,
 } from "../../utils/helper/attendanceDateHelper";
+import { localizeExportDigits } from "../../utils/helper/attendanceExportHelper";
 
 const resolvePenaltySalaryMonthYear = (penaltyDate: Date, timezone: string) => {
   const zone = resolveAttendanceZone(timezone);
@@ -170,8 +175,11 @@ export const getPenalties = async (req: Request, res: Response) => {
     const loggedInUser = req.user;
     const resolvedCompanyId = await getCompanyId(req);
 
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 10;
+    const requestedPage = parseInt(req.query.page as string);
+    const requestedLimit = parseInt(req.query.limit as string);
+    const hasPagination = requestedPage > 0 && requestedLimit > 0;
+    const page = requestedPage || 1;
+    const limit = requestedLimit || 10;
     const skip = (page - 1) * limit;
     const search = (req.query.search as string)?.trim();
     const status = req.query.status as string;
@@ -254,17 +262,18 @@ export const getPenalties = async (req: Request, res: Response) => {
       });
     }
 
-    const [penalties, total] = await Promise.all([
-      Penalty.find(query)
+    let penaltyQuery = Penalty.find(query)
         .populate({ path: "guardId", select: "name email mobile profileImage" })
         .populate({ path: "siteId", select: "name email" })
         .populate({ path: "companyId", select: "name companyName" })
         .populate({ path: "actionBy", select: "name" })
         .populate({ path: "createdBy", select: "name" })
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(limit)
-        .lean(),
+        .sort({ createdAt: -1 });
+    if (hasPagination) {
+      penaltyQuery = penaltyQuery.skip(skip).limit(limit);
+    }
+    const [penalties, total] = await Promise.all([
+      penaltyQuery.lean(),
       Penalty.countDocuments(query),
     ]);
 
@@ -292,6 +301,267 @@ export const getPenalties = async (req: Request, res: Response) => {
     );
   } catch (error: any) {
     return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+const fetchPenaltiesForExport = async (req: Request): Promise<any[]> => {
+  let responseBody: any;
+  let responseStatus = StatusCodes.OK;
+  const captureRes: any = {
+    status(code: number) {
+      responseStatus = code;
+      return this;
+    },
+    json(payload: any) {
+      responseBody = payload;
+      return this;
+    },
+    send(payload: any) {
+      responseBody = payload;
+      return this;
+    },
+  };
+  const exportReq = Object.assign(
+    Object.create(Object.getPrototypeOf(req)),
+    req,
+    {
+      query: { ...req.query, page: undefined, limit: undefined },
+      headers: { ...req.headers, env: "test" },
+    }
+  ) as Request;
+
+  await getPenalties(exportReq, captureRes);
+  if (responseStatus >= StatusCodes.BAD_REQUEST) {
+    throw Object.assign(new Error(responseBody?.error || "Unable to export penalties"), {
+      statusCode: responseStatus,
+    });
+  }
+  return Array.isArray(responseBody?.data) ? responseBody.data : [];
+};
+
+export const exportPenalties = async (req: Request, res: Response) => {
+  try {
+    const exportType = Number(req.query.exportType || ExportFormat.EXCEL);
+    if (![ExportFormat.EXCEL, ExportFormat.PDF].includes(exportType)) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "penalty.export.invalid_export_type",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    const penalties = await fetchPenaltiesForExport(req);
+    const companyId = await getCompanyId(req);
+    const timezone = resolveAttendanceZone(
+      await getCompanyAttendanceTimezone(String(companyId))
+    );
+    const lng = (req.language || req.headers.lang || "en").toString();
+    const t = (key: string, options?: Record<string, unknown>): string =>
+      String(req.t(key, options as any));
+    const formatDate = (value: Date | string | undefined, withTime = false) => {
+      if (!value) return "-";
+      const date = moment(value).tz(timezone);
+      return date.isValid()
+        ? localizeExportDigits(
+            date.locale(lng).format(withTime ? "DD-MM-YYYY HH:mm" : "DD-MM-YYYY"),
+            lng
+          )
+        : "-";
+    };
+    const formatAmount = (value: number | null | undefined) => {
+      if (value === null || value === undefined) return "-";
+      const amount = Number(value);
+      return localizeExportDigits(
+        Number.isInteger(amount) ? amount.toFixed(0) : amount.toFixed(2),
+        lng
+      );
+    };
+    const statusLabel = (status: number) => {
+      if (status === PenaltyStatus.APPROVED) return t("penalty.export.approved");
+      if (status === PenaltyStatus.REJECTED) return t("penalty.export.rejected");
+      return t("penalty.export.pending");
+    };
+    const rows = penalties.map((penalty, index) => ({
+      id: localizeExportDigits(index + 1, lng),
+      employee: penalty.guardName || "-",
+      site: penalty.siteName || "-",
+      createdBy: penalty.createdByName || "-",
+      comments: penalty.comments || "-",
+      siteAmount: formatAmount(penalty.sitePenaltyAmount),
+      companyAmount: formatAmount(penalty.companyPenaltyAmount),
+      status: statusLabel(Number(penalty.status)),
+      date: formatDate(penalty.date || penalty.createdAt),
+      createdDate: formatDate(penalty.createdAt, true),
+    }));
+    const owner = await User.findById(
+      req.user.userType === UserType.SITES ? req.user._id : companyId
+    )
+      .select("name")
+      .lean();
+    const companyName = owner?.name || "Company System";
+    const fromDate = req.query.fromDate as string;
+    const toDate = req.query.toDate as string;
+    const dateFilter =
+      fromDate && toDate
+        ? t("penalty.export.date_range_from_till", {
+            from: localizeExportDigits(
+              moment(fromDate).locale(lng).format("DD-MM-YYYY"),
+              lng
+            ),
+            to: localizeExportDigits(
+              moment(toDate).locale(lng).format("DD-MM-YYYY"),
+              lng
+            ),
+          })
+        : t("penalty.export.all_time");
+    const generatedAt = formatDate(new Date(), true);
+    const labels = {
+      reportTitle: t("penalty.export.report_title"),
+      generatedOn: t("penalty.export.generated_on", { datetime: generatedAt }),
+      totalRecords: t("penalty.export.total_records", {
+        count: localizeExportDigits(rows.length, lng),
+      }),
+      id: t("penalty.export.id"),
+      employee: t("penalty.export.employee"),
+      site: t("penalty.export.site"),
+      createdBy: t("penalty.export.created_by"),
+      comments: t("penalty.export.comments"),
+      siteAmount: t("penalty.export.site_amount"),
+      companyAmount: t("penalty.export.company_amount"),
+      status: t("penalty.export.status"),
+      date: t("penalty.export.date"),
+      createdDate: t("penalty.export.created_date"),
+      noRecords: t("penalty.export.no_records"),
+    };
+    const headers = [
+      labels.id,
+      labels.employee,
+      labels.site,
+      labels.createdBy,
+      labels.comments,
+      labels.siteAmount,
+      labels.companyAmount,
+      labels.status,
+      labels.date,
+      labels.createdDate,
+    ];
+
+    if (exportType === ExportFormat.EXCEL) {
+      const workbook = new ExcelJS.Workbook();
+      const sheet = workbook.addWorksheet(labels.reportTitle);
+      [8, 22, 22, 22, 34, 16, 18, 14, 14, 20].forEach((width, index) => {
+        sheet.getColumn(index + 1).width = width;
+      });
+      sheet.addRow([]);
+      const companyRow = sheet.addRow([companyName]);
+      sheet.mergeCells(companyRow.number, 1, companyRow.number, 10);
+      companyRow.getCell(1).font = { bold: true, size: 12 };
+      companyRow.getCell(1).alignment = { vertical: "middle", wrapText: false };
+
+      const titleRow = sheet.addRow([`${labels.reportTitle} ${dateFilter}`]);
+      sheet.mergeCells(titleRow.number, 1, titleRow.number, 9);
+      titleRow.getCell(1).font = { bold: true, size: 10 };
+      titleRow.getCell(10).value = labels.totalRecords;
+      titleRow.getCell(10).font = { bold: true, size: 10 };
+      titleRow.getCell(10).alignment = { horizontal: "right" };
+
+      const generatedRow = sheet.addRow([labels.generatedOn]);
+      sheet.mergeCells(generatedRow.number, 1, generatedRow.number, 10);
+      generatedRow.getCell(1).font = { size: 9, color: { argb: "FF9CA3AF" } };
+      sheet.addRow([]);
+
+      const headerRow = sheet.addRow(headers);
+      headerRow.font = { bold: true, size: 10 };
+      headerRow.alignment = {
+        wrapText: true,
+        vertical: "middle",
+        horizontal: "center",
+      };
+      headerRow.eachCell((cell) => {
+        cell.fill = {
+          type: "pattern",
+          pattern: "solid",
+          fgColor: { argb: "FFF3F4F6" },
+        };
+      });
+
+      if (!rows.length) {
+        const emptyRow = sheet.addRow([labels.noRecords]);
+        sheet.mergeCells(emptyRow.number, 1, emptyRow.number, 10);
+      } else {
+        rows.forEach((row) => {
+          sheet.addRow([
+            row.id,
+            row.employee,
+            row.site,
+            row.createdBy,
+            row.comments,
+            row.siteAmount,
+            row.companyAmount,
+            row.status,
+            row.date,
+            row.createdDate,
+          ]);
+        });
+      }
+      sheet.eachRow((row) => {
+        if (row.number > headerRow.number) {
+          row.alignment = { vertical: "middle", wrapText: true };
+        }
+      });
+
+      const buffer = await workbook.xlsx.writeBuffer();
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="penalty-list-report-${moment().format("YYYYMMDDHHmmss")}.xlsx"`
+      );
+      res.setHeader(
+        "Content-Type",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      );
+      return res.status(StatusCodes.OK).send(buffer);
+    }
+
+    const html = await ejs.renderFile(
+      path.join(__dirname, "../../views/penaltyListReport.ejs"),
+      {
+        rows,
+        companyName,
+        dateFilter,
+        labels,
+        isRtl: ["ar", "ur"].includes(lng.split("-")[0].toLowerCase()),
+      }
+    );
+    const browser = await puppeteer.launch({
+      headless: true,
+      args: ["--no-sandbox", "--disable-setuid-sandbox"],
+    });
+    try {
+      const page = await browser.newPage();
+      await page.setContent(html, { waitUntil: "networkidle0" });
+      const pdfBuffer = await page.pdf({
+        format: "A4",
+        landscape: true,
+        printBackground: true,
+      });
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="penalty-list-report-${moment().format("YYYYMMDDHHmmss")}.pdf"`
+      );
+      res.setHeader("Content-Type", "application/pdf");
+      return res.status(StatusCodes.OK).send(Buffer.from(pdfBuffer));
+    } finally {
+      await browser.close();
+    }
+  } catch (error: any) {
+    console.error("Export penalties error:", error);
+    return prepareErrorResponse(
       req,
       res,
       error?.message || "error.internal_server_error",

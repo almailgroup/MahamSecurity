@@ -1904,7 +1904,29 @@
     "details_retrieved": "जुर्माना विवरण सफलतापूर्वक प्राप्त किया गया।",
     "cannot_review_released_salary": "जुर्माना स्वीकृत नहीं किया जा सकता, संबंधित महीने और वर्ष का वेतन पहले ही जारी किया जा चुका है।",
     "date_invalid": "अमान्य जुर्माना तिथि।",
-    "future_date_not_allowed": "भविष्य की तिथि की अनुमति नहीं है।"
+    "future_date_not_allowed": "भविष्य की तिथि की अनुमति नहीं है।",
+    "export": {
+      "report_title": "जुर्माना सूची रिपोर्ट",
+      "date_range_from_till": "{{from}} से {{to}} तक",
+      "all_time": "(सभी समय)",
+      "generated_on": "रिपोर्ट बनाई गई: {{datetime}}",
+      "total_records": "कुल रिकॉर्ड: {{count}}",
+      "id": "आईडी",
+      "employee": "कर्मचारी",
+      "site": "साइट",
+      "created_by": "निर्माता",
+      "comments": "टिप्पणियां",
+      "site_amount": "साइट जुर्माना राशि",
+      "company_amount": "कंपनी स्वीकृत राशि",
+      "status": "स्थिति",
+      "date": "तिथि",
+      "created_date": "निर्माण तिथि",
+      "pending": "लंबित",
+      "approved": "स्वीकृत",
+      "rejected": "अस्वीकृत",
+      "no_records": "कोई जुर्माना रिकॉर्ड नहीं मिला",
+      "invalid_export_type": "अमान्य निर्यात प्रकार"
+    }
   },
   "guard_module": {
     "no_leave_balances_found": "कोई अवकाश शेष नहीं मिला।"

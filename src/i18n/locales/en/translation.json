@@ -1904,7 +1904,29 @@
     "details_retrieved": "Penalty details retrieved successfully.",
     "cannot_review_released_salary": "Cannot approve penalty, the salary for the applicable month and year is already released.",
     "date_invalid": "Invalid penalty date.",
-    "future_date_not_allowed": "Future date is not allowed."
+    "future_date_not_allowed": "Future date is not allowed.",
+    "export": {
+      "report_title": "Penalty List Report",
+      "date_range_from_till": "from {{from}} to {{to}}",
+      "all_time": "(All Time)",
+      "generated_on": "Report generated on: {{datetime}}",
+      "total_records": "Total records: {{count}}",
+      "id": "ID",
+      "employee": "Employee",
+      "site": "Site",
+      "created_by": "Created by",
+      "comments": "Comments",
+      "site_amount": "Site penalty amount",
+      "company_amount": "Company approved amount",
+      "status": "Status",
+      "date": "Date",
+      "created_date": "Created date",
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "no_records": "No penalty records found",
+      "invalid_export_type": "Invalid export type"
+    }
   },
   "guard_module": {
     "no_leave_balances_found": "No leave balances found."

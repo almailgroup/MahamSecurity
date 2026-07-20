@@ -6,6 +6,7 @@ import JwtAuth from "../../middlewares/jwtAuth";
 import { UserType } from "../../utils/enum";
 import {
   createPenalty,
+  exportPenalties,
   getPenalties,
   getPenaltyById,
   reviewPenalty,
@@ -30,6 +31,22 @@ const penaltyRoutesArray: RouteProps[] = [
     method: "get",
     path: "/",
     handler: getPenalties,
+    middleware: [
+      JwtAuth([
+        UserType.COMPANY,
+        UserType.SUPERVISOR,
+        UserType.SITES,
+        UserType.GUARD,
+      ]),
+      checkUserPermissionMiddleware({
+        [UserType.SUPERVISOR]: ["penalty_list"],
+      }),
+    ],
+  },
+  {
+    method: "get",
+    path: "/export",
+    handler: exportPenalties,
     middleware: [
       JwtAuth([
         UserType.COMPANY,
