@@ -676,7 +676,7 @@ export function getPasswordResetPermissionMap(loggedInUserType: UserType): Parti
   };
 
   const supervisorPermissionMap: Partial<Record<UserType, string>> = {
-    [UserType.GUARD]: "supervisor_guard_changes_password",
+    [UserType.GUARD]: "supervisor_employee_changes_password",
     [UserType.SITES]: "supervisor_site_changes_password",
     [UserType.SUPERVISOR]: "supervisor_supervisor_changes_password",
   };
