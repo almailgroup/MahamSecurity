@@ -135,16 +135,18 @@ export async function deleteTaskAPi(id: string) {
 }
 
 interface taskDetailsListPayload {
-    taskId?: string;
+    taskId: string;
     page?: number;
     limit?: number;
-    search?: string;
-    isActive?: string;
+    status?: string;
+    isApproved?: string;
+    startDate?: string;
+    endDate?: string;
 }
 
-export async function getTaskDetailsList(taskId: string) {
+export async function getTaskDetailsList(params: taskDetailsListPayload) {
     try {
-        const response = await createAxiosPrivate().get(`${ADMIN_API_URL.taskDetailsList}?taskId=${taskId}`);
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.taskDetailsList, { params });
         const responseDataObject: DataResponse = response.data;
         return responseDataObject;
     } catch (error: any) {

@@ -348,6 +348,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
          } else {
             toast.success(isApproved === TaskApprovedStatus.APPROVED ? t("task.scheduled_task_approved") : t("task.scheduled_task_rescheduled"));
             queryClient.invalidateQueries("taskdetails-list");
+            queryClient.invalidateQueries("taskdetail-list");
             close();
          }
       } catch (error: any) {
