@@ -680,32 +680,29 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                               </div>
                            )}
 
-                           {/* Status-wise notes and images */}
+                           {/* Status history stepper */}
                            {(() => {
                               const history = selectedAttempt?.statusHistory || [];
                               const previouslyDisplayedDocuments = new Set<string>();
 
                               return history.length > 0 ? (
-                                 <div className="space-y-3">
-                                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
-                                       {t("task.notes")}
+                                 <div>
+                                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-2">
+                                       {t("task.status_history")}
                                     </span>
-                                    <div className="space-y-2.5">
+                                    <div className="mb-4 ml-2 mt-1">
+                                       <div className="relative space-y-6 pb-2">
                                           {history.map((entry, idx) => {
-                                             let accent = "border-l-muted-foreground/40";
-                                             let badgeVariant = "lightWarning";
+                                             let borderColor = "border-gray-400";
                                              let title = t("task.pending");
                                              if (entry.status === TaskStatus.IN_PROGRESS) {
-                                                accent = "border-l-blue-500";
-                                                badgeVariant = "lightPrimary";
+                                                borderColor = "border-blue-500";
                                                 title = t("task.in_progress");
                                              } else if (entry.status === TaskStatus.COMPLETED) {
-                                                accent = "border-l-emerald-500";
-                                                badgeVariant = "lightSuccess";
+                                                borderColor = "border-green-500";
                                                 title = t("task.completed");
                                              } else if (entry.status === TaskStatus.RESCHEDULED) {
-                                                accent = "border-l-amber-500";
-                                                badgeVariant = "lightSecondary";
+                                                borderColor = "border-amber-500";
                                                 title = t("task.rescheduled", "Rescheduled");
                                              }
 
@@ -718,28 +715,33 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                              });
 
                                              return (
-                                                <div
-                                                   key={`${entry.status}-${entry.changedAt}-${idx}`}
-                                                   className={`rounded-lg border border-border bg-card/50 border-l-[3px] ${accent} px-3.5 py-3`}
-                                                >
-                                                   <div className="flex items-center justify-between gap-3">
-                                                      <Badge variant={badgeVariant as any}>{title}</Badge>
+                                                <div key={`${entry.status}-${entry.changedAt}-${idx}`} className="relative pl-6">
+                                                   {idx !== history.length - 1 && (
+                                                      <span className="absolute left-[4.5px] top-4 bottom-[-24px] w-px bg-gray-200 dark:bg-gray-700" />
+                                                   )}
+                                                   <span className={`absolute left-0 top-1.5 w-2.5 h-2.5 rounded-full border-2 bg-white dark:bg-gray-950 z-10 ${borderColor}`} />
+
+                                                   <div className="flex flex-col">
+                                                      <h4 className="text-sm font-semibold text-gray-900 dark:text-white">
+                                                         {title}
+                                                      </h4>
+                                                      {entry.note && (
+                                                         <span className="mt-1 text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap break-words">
+                                                            {entry.note}
+                                                         </span>
+                                                      )}
                                                       {entry.changedAt && (
-                                                         <span className="text-[11px] text-muted-foreground shrink-0">
+                                                         <span className="text-[11px] text-gray-400 dark:text-gray-500 font-medium">
                                                             {formatDateInTimezone(entry.changedAt, companyTimezone, "DD MMM YYYY, hh:mm A")}
                                                          </span>
                                                       )}
-                                                   </div>
-
-                                                   {entry.note && (
-                                                      <p className="mt-2 text-sm text-foreground leading-relaxed whitespace-pre-wrap break-words">
-                                                         {entry.note}
-                                                      </p>
-                                                   )}
 
                                                       {statusDocuments.length > 0 && (
-                                                      <div className="mt-3 pt-3 border-t border-border/60">
-                                                         <div className="flex flex-wrap gap-2.5">
+                                                         <div className="mt-3">
+                                                            <span className="block text-xs font-medium text-muted-foreground mb-2">
+                                                               {title} {t("task.images")}
+                                                            </span>
+                                                            <div className="flex flex-wrap gap-3">
                                                                {statusDocuments.map((document, documentIndex) => {
                                                                   const filePath =
                                                                      document.startsWith("http") ||
@@ -753,18 +755,18 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                                                         className="group relative cursor-pointer"
                                                                         onClick={() => handleClickImage(filePath)}
                                                                      >
-                                                                     <div className="relative w-20 h-20 rounded-lg border border-border overflow-hidden bg-muted/40 hover:border-primary/50 transition-colors">
+                                                                        <div className="relative w-20 h-20 rounded-lg border border-border overflow-hidden bg-muted/40 hover:border-primary/50 transition-colors">
                                                                            <Image
                                                                               src={filePath}
                                                                               alt={`${title}-${documentIndex + 1}`}
                                                                               width={200}
                                                                               height={200}
-                                                                           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                                                              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                                                                            />
-                                                                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition duration-300 flex items-center justify-center">
+                                                                           <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition duration-300 flex items-center justify-center">
                                                                               <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                                                                              <div className="bg-background rounded-full p-1.5 shadow">
-                                                                                 <Eye className="h-4 w-4 text-foreground" />
+                                                                                 <div className="bg-background rounded-full p-1.5 shadow">
+                                                                                    <Eye className="h-4 w-4 text-foreground" />
                                                                                  </div>
                                                                               </div>
                                                                            </div>
@@ -775,9 +777,11 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                                             </div>
                                                          </div>
                                                       )}
+                                                   </div>
                                                 </div>
                                              );
                                           })}
+                                       </div>
                                     </div>
                                  </div>
                               ) : null;
