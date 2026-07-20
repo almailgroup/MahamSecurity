@@ -62,6 +62,7 @@ export async function isGuardUnavailableForTaskOnDate(
 export async function createScheduledTask(task: any, startDate: Date, endDate: Date) {
   const isSiteTask = task.userType === UserType.SITES;
   const assigneeId = isSiteTask ? task.siteId : task.guardId;
+  const createdAt = new Date();
 
   // Get assignee's details and company ID, checking they are active and not deleted
   const guard = await User.findOne({ _id: assigneeId, isActive: 1, isDeleted: 0 }).select("companyId name");
@@ -101,6 +102,15 @@ export async function createScheduledTask(task: any, startDate: Date, endDate: D
     // Store userType directly on the execution record (ScheduledTask) so we can query or filter by it directly without needing expensive database lookups/joins later.
     userType: task.userType || UserType.GUARD,
     status: TaskStatus.PENDING,
+    attempts: [{
+      attemptNumber: 1,
+      status: TaskStatus.PENDING,
+      statusHistory: [{
+        status: TaskStatus.PENDING,
+        documents: [],
+        changedAt: createdAt,
+      }],
+    }],
     isDeleted: 0,
   });
 

@@ -12,18 +12,49 @@ export interface scheduledTaskModelDoc {
     endDate: Date;
     type: number;
     userType: number;
-    status: number;
+    status: TaskStatus;
     lastRemindedAt?: Date | null;
-    notes?: {
-        text: string;
-        addedAt: Date;
-        type: number;
-    }[];
-    images: string[];
     isApproved: number;
-    rescheduleNote?: string[];
+    approvedAt?: Date | null;
+    attempts?: {
+        attemptNumber: number;
+        status: TaskStatus;
+        statusHistory: {
+            status: TaskStatus;
+            note?: string;
+            documents: string[];
+            changedAt: Date;
+        }[];
+        rescheduleReason?: string;
+        startedAt?: Date;
+        completedAt?: Date;
+        rescheduledAt?: Date;
+    }[];
     isDeleted: number;
 }
+
+const statusHistorySchema = new Schema(
+    {
+        status: { type: Number, enum: TaskStatus, required: true },
+        note: { type: String, required: false },
+        documents: { type: [String], default: [] },
+        changedAt: { type: Date, default: Date.now },
+    },
+    { _id: false }
+);
+
+const taskAttemptSchema = new Schema(
+    {
+        attemptNumber: { type: Number, required: true },
+        status: { type: Number, enum: TaskStatus, default: TaskStatus.PENDING },
+        statusHistory: { type: [statusHistorySchema], default: [] },
+        rescheduleReason: { type: String, required: false },
+        startedAt: { type: Date, required: false },
+        completedAt: { type: Date, required: false },
+        rescheduledAt: { type: Date, required: false },
+    },
+    { _id: false }
+);
 
 const scheduledTaskModelSchema = new Schema<scheduledTaskModelDoc>(
     {
@@ -66,19 +97,9 @@ const scheduledTaskModelSchema = new Schema<scheduledTaskModelDoc>(
         },
         status: { type: Number, enum: TaskStatus, default: TaskStatus.PENDING },
         lastRemindedAt: { type: Date, default: null },
-        notes: {
-            type: [
-                {
-                    text: { type: String },
-                    addedAt: { type: Date, default: Date.now },
-                    type: { type: Number },
-                },
-            ],
-            default: [],
-        },
-        images: { type: [String], default: [] },
         isApproved: { type: Number, enum: TaskApprovedStatus, default: TaskApprovedStatus.PENDING },
-        rescheduleNote: { type: [String], default: [] },
+        approvedAt: { type: Date, default: null },
+        attempts: { type: [taskAttemptSchema], default: [] },
         isDeleted: { type: Number, default: 0, comment: "0 -> No | 1 -> Yes" },
     },
     { timestamps: true }

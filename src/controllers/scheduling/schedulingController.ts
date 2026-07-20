@@ -888,7 +888,7 @@ async function cancelScheduling(req: Request, res: Response) {
         {
           scheduleId: scheduling._id,
           userType: UserType.GUARD,
-          status: { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] }
+          status: { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS, TaskStatus.RESCHEDULED] }
         },
         {
           status: TaskStatus.CANCELED
@@ -908,7 +908,7 @@ async function cancelScheduling(req: Request, res: Response) {
       {
         scheduleId: scheduling._id,
         userType: UserType.GUARD,
-        status: { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] }
+        status: { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS, TaskStatus.RESCHEDULED] }
       },
       {
         status: TaskStatus.CANCELED
@@ -993,7 +993,7 @@ async function deleteScheduling(req: Request, res: Response) {
       {
         scheduleId: scheduling._id,
         userType: UserType.GUARD,
-        status: { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] }
+        status: { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS, TaskStatus.RESCHEDULED] }
       },
       {
         status: TaskStatus.CANCELED

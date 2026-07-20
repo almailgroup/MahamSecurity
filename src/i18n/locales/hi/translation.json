@@ -1538,7 +1538,6 @@
     "task_status_updated": "कार्य की स्थिति सफलतापूर्वक अपडेट की गई",
     "already_inactive": "कार्य पहले से ही निष्क्रिय है",
     "scheduled_task_rescheduled": "कार्य सफलतापूर्वक पुनर्निर्धारित किया गया",
-    "approval_rescheduled": "पुनर्निर्धारित",
     "rescheduled": "पुनर्निर्धारित",
     "reschedule_confirm_title": "कार्य पुनर्निर्धारित करें?",
     "reschedule_confirm_text": "क्या आप वाकई इस कार्य को पुनर्निर्धारित करना चाहते हैं?",
