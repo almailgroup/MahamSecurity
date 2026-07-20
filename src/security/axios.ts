@@ -178,6 +178,7 @@ const ADMIN_API_URL = {
    // selfie reminders
    sendSelfieReminder: path(BASE_URL, "/selfie-reminders/send"),
    missedSelfieReminders: path(BASE_URL, "/selfie-reminders/missed"),
+   exportMissedSelfieReminders: path(BASE_URL, "/selfie-reminders/missed/export"),
 
    // PayRoll Module
    payrollList: path(BASE_URL, "/payroll/payroll-setting/list"),

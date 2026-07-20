@@ -3,14 +3,22 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import moment from "moment-timezone";
-import { getMissedSelfieRemindersApi } from "@/actions/selfieReminderAction";
+import { Download } from "lucide-react";
+import { toast } from "react-toastify";
+import {
+  exportMissedSelfieRemindersApi,
+  getMissedSelfieRemindersApi,
+} from "@/actions/selfieReminderAction";
 import { sitesList } from "@/actions/siteAction";
+import { ExportFormat, UserType } from "@/actions/clientCommon";
 import { handleApiError } from "@/lib/validation";
 import Loading from "@/components/common/loader";
 import { DataTable } from "@/components/common/tables/DataTable";
 import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import DatePickerRange from "@/components/ui/DatePicker";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { SearchInput } from "@/components/ui/search-input";
@@ -22,8 +30,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { UserType } from "@/actions/clientCommon";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
+import { formatLocalizedShiftLabel } from "@/helpers/shiftNameHelper";
 
 type MissedSelfieRow = {
   _id: string;
@@ -50,9 +58,20 @@ const MissedSelfieList = ({
   const [searchText, setSearchText] = useState("");
   const [searchInputValue, setSearchInputValue] = useState("");
   const [siteFilter, setSiteFilter] = useState("");
+  const [startDate, setStartDate] = useState<Date | null>(null);
+  const [endDate, setEndDate] = useState<Date | null>(null);
+  const [isDownloadingExcel, setIsDownloadingExcel] = useState(false);
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const tz = adminData?.attendanceTimezone || moment.tz.guess();
 
   const showSiteFilter = [UserType.COMPANY, UserType.SUPERVISOR].includes(userType);
+
+  const formattedFromDate = startDate
+    ? formatDateInTimezone(startDate, tz, "YYYY-MM-DD")
+    : undefined;
+  const formattedToDate = endDate
+    ? formatDateInTimezone(endDate, tz, "YYYY-MM-DD")
+    : undefined;
 
   const { data: siteOptions = [], isLoading: isSiteOptionsLoading } = useQuery(
     useMemo(() => ["sitesForMissedSelfieFilter", userType], [userType]),
@@ -73,8 +92,16 @@ const MissedSelfieList = ({
 
   const { data = [], isLoading, isFetching } = useQuery(
     useMemo(
-      () => ["missedSelfieReminders", currentPage, limit, searchText, siteFilter],
-      [currentPage, limit, searchText, siteFilter]
+      () => [
+        "missedSelfieReminders",
+        currentPage,
+        limit,
+        searchText,
+        siteFilter,
+        startDate,
+        endDate,
+      ],
+      [currentPage, limit, searchText, siteFilter, startDate, endDate]
     ),
     async () => {
       const response = await getMissedSelfieRemindersApi({
@@ -82,6 +109,8 @@ const MissedSelfieList = ({
         limit,
         search: searchText.trim() || undefined,
         siteId: siteFilter.trim() || undefined,
+        fromDate: formattedFromDate,
+        toDate: formattedToDate,
       });
       if (response?.status === 2) {
         handleApiError(response);
@@ -106,6 +135,54 @@ const MissedSelfieList = ({
     setSearchInputValue("");
     setSearchText("");
     setCurrentPage(1);
+  };
+
+  const handleExport = async (exportType: ExportFormat) => {
+    const isExcel = exportType === ExportFormat.EXCEL;
+    try {
+      isExcel ? setIsDownloadingExcel(true) : setIsDownloadingPdf(true);
+      const response = await exportMissedSelfieRemindersApi(
+        {
+          search: searchText.trim() || undefined,
+          siteId: siteFilter.trim() || undefined,
+          fromDate: formattedFromDate,
+          toDate: formattedToDate,
+        },
+        exportType
+      );
+      if (!response || response.error) {
+        toast.error(
+          isExcel
+            ? t("common.download_excel_error") || "Error downloading Excel"
+            : t("common.download_pdf_error") || "Error downloading PDF"
+        );
+        return;
+      }
+
+      const extension = isExcel ? "xlsx" : "pdf";
+      const mimeType = isExcel
+        ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        : "application/pdf";
+      const blob = new Blob([new Uint8Array(response)], { type: mimeType });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `missed-selfie-actions-report-${moment().format("YYYYMMDDHHmmss")}.${extension}`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+      toast.success(t("common.download_success") || "Report downloaded successfully");
+    } catch (error) {
+      console.error(error);
+      toast.error(
+        isExcel
+          ? t("common.download_excel_error") || "Error downloading Excel"
+          : t("common.download_pdf_error") || "Error downloading PDF"
+      );
+    } finally {
+      isExcel ? setIsDownloadingExcel(false) : setIsDownloadingPdf(false);
+    }
   };
 
   const columns: ColumnDef<MissedSelfieRow>[] = useMemo(
@@ -134,10 +211,7 @@ const MissedSelfieList = ({
           const shift = row.original.shift;
           if (!shift?.shiftName) return "-";
           return (
-            <span className="text-sm">
-              {shift.shiftName}
-              {shift.startTime && shift.endTime ? ` (${shift.startTime} - ${shift.endTime})` : ""}
-            </span>
+            <span className="text-sm">{formatLocalizedShiftLabel(shift, lng)}</span>
           );
         },
       },
@@ -186,6 +260,35 @@ const MissedSelfieList = ({
       showCheckbox={false}
       showPagination={true}
       isLoading={isFetching}
+      inlineHeaderFilters
+      headerActions={
+        total > 0 ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => handleExport(ExportFormat.EXCEL)}
+              disabled={isDownloadingExcel}
+            >
+              <Download className="mr-2 h-4 w-4" />
+              {isDownloadingExcel
+                ? t("common.downloading") || "Downloading..."
+                : t("common.export_excel") || "Export Excel"}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => handleExport(ExportFormat.PDF)}
+              disabled={isDownloadingPdf}
+            >
+              <Download className="mr-2 h-4 w-4" />
+              {isDownloadingPdf
+                ? t("common.downloading") || "Downloading..."
+                : t("common.export_pdf") || "Export PDF"}
+            </Button>
+          </div>
+        ) : null
+      }
       headerFilters={
         <div className="flex flex-wrap items-center gap-3">
           <SearchInput
@@ -224,6 +327,23 @@ const MissedSelfieList = ({
               </SelectContent>
             </Select>
           ) : null}
+          <div className="w-[220px] shrink-0">
+            <DatePickerRange
+              className="!px-0 w-full"
+              noMaxDate={false}
+              startDate={startDate}
+              endDate={endDate}
+              setStartDate={(d) => {
+                setStartDate(d);
+                setCurrentPage(1);
+              }}
+              setEndDate={(d) => {
+                setEndDate(d);
+                setCurrentPage(1);
+              }}
+              timezone={tz}
+            />
+          </div>
         </div>
       }
     />
