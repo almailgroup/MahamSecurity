@@ -309,6 +309,12 @@ const ADMIN_API_URL = {
    deleteNews: path(BASE_URL, "/news/delete-news"),
    updateNewsStatus: path(BASE_URL, "/news/news-status"),
 
+   // Announcement Module
+   announcementList: path(BASE_URL, "/announcements/get-announcements"),
+   addOrUpdateAnnouncement: path(BASE_URL, "/announcements/add-update-announcement"),
+   deleteAnnouncement: path(BASE_URL, "/announcements/delete-announcement"),
+   updateAnnouncementStatus: path(BASE_URL, "/announcements/announcement-status"),
+
    // Incident Report Module
    listIncidentReports: path(BASE_URL, "/incident-report/list-incident-reports"),
    createIncidentReport: path(BASE_URL, "/incident-report/create-incident-report"),

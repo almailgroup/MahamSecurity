@@ -136,6 +136,31 @@ export const routeArray = [
       userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
    },
    {
+      routeName: "/announcement",
+      permissionName: [],
+      userType: [
+         UserType.ADMIN,
+         UserType.SUB_ADMIN,
+         UserType.COMPANY,
+         UserType.SUPERVISOR,
+         UserType.SITES,
+         UserType.GUARD,
+         UserType.PATROLLING,
+         UserType.MAINTENANCE,
+      ],
+   },
+   {
+      routeName: "/announcement/create",
+      permissionName: [{ admin: ["admin_announcement_create_list"] }, { company: ["announcement_create_list"] }],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+      differentMatch: true,
+   },
+   {
+      routeName: "/announcement/assign",
+      permissionName: [],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
       routeName: "/guard-type",
       permissionName: [{ company: ["guard_type_list"] }],
       userType: [UserType.COMPANY, UserType.SUPERVISOR],

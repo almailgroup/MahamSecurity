@@ -19,7 +19,7 @@ import TaskIcon from "../icons/sidebar/TaskIcon";
 import SupportTicketIcon from "../icons/sidebar/SupportTicketIcon";
 import RolePermissionIcon from "../icons/sidebar/RolePermissionIcon";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { NotebookTabs, ListTodo, FileWarning, MessageSquare, Camera, CircleDollarSign, Newspaper } from "lucide-react";
+import { NotebookTabs, ListTodo, FileWarning, MessageSquare, Camera, CircleDollarSign, Newspaper, Megaphone } from "lucide-react";
 
 type Submenu = {
   href: string;
@@ -136,6 +136,17 @@ export function useMenuList(pathname: string): Group[] {
   const cmpNewsManagementList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("news_create_list"));
+
+  // Announcement: Assign is always visible for Company and all Supervisor roles
+  const cmpAnnouncementList =
+    [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType);
+  // Announcement Create List is only visible when announcement_create_list permission is granted
+  const cmpAnnouncementManagementList =
+    [UserType.COMPANY].includes(adminData.userType) ||
+    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("announcement_create_list"));
+  const adminAnnouncementList =
+    [UserType.ADMIN].includes(adminData.userType) ||
+    ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_announcement_create_list"));
 
   const cmpLeaveList =
     [UserType.COMPANY].includes(adminData.userType) ||
@@ -332,6 +343,23 @@ export function useMenuList(pathname: string): Group[] {
               label: t("news.news"),
               active: pathname.includes("/news"),
               icon: <Newspaper className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
+
+    ...(adminAnnouncementList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/announcement`,
+              label: t("announcement.announcement"),
+              active: pathname.includes("/announcement"),
+              icon: <Megaphone className="size-5" />,
               submenus: [],
             },
           ],
@@ -1039,6 +1067,36 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
+    ...(cmpAnnouncementList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: cmpAnnouncementManagementList ? "" : `${webUser}/announcement/assign`,
+              label: t("announcement.announcement"),
+              active: pathname.includes("/announcement"),
+              icon: <Megaphone className="size-5" />,
+              submenus: cmpAnnouncementManagementList
+                ? [
+                  {
+                    href: `/${lng}/${webUser}/announcement/create`,
+                    label: t("announcement.create_announcement") || "Create Announcement",
+                    active: pathname.includes("/announcement/create"),
+                  },
+                  {
+                    href: `/${lng}/${webUser}/announcement/assign`,
+                    label: t("announcement.assign_announcement") || "Assign Announcement",
+                    active: pathname.includes("/announcement/assign"),
+                  },
+                ]
+                : [],
+            },
+          ],
+        },
+      ]
+      : []),
+
     ...(cmpSettingList
       ? [
         {
@@ -1428,6 +1486,18 @@ export function useMenuList(pathname: string): Group[] {
               label: t("news.news"),
               active: pathname.includes("/news"),
               icon: <Newspaper className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/announcement`,
+              label: t("announcement.announcement"),
+              active: pathname.includes("/announcement"),
+              icon: <Megaphone className="size-5" />,
               submenus: [],
             },
           ],
