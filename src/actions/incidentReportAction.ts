@@ -306,3 +306,29 @@ export async function updateIncidentReportResponseApi(payload: AddIncidentReport
         );
     }
 }
+
+export async function exportIncidentReportsApi(params: any, exportType: number, langCode?: string) {
+    try {
+        const queryParams = Object.fromEntries(
+            Object.entries(params).filter(([, value]) => value !== undefined && value !== "")
+        );
+        const headers: Record<string, string> = {};
+        if (langCode) {
+            headers.lang = langCode;
+        }
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.exportIncidentReports, {
+            params: { ...queryParams, exportType },
+            headers,
+            responseType: "arraybuffer",
+        });
+        return response.data;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}

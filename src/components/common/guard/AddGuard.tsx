@@ -1248,25 +1248,6 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         weekOffDays={values.weekOffDays}
                                         onWeekOffDaysChange={(next) => setFieldValue("weekOffDays", next)}
                                     />
-                                    <GuardLeavePolicyField
-                                        t={t}
-                                        value={values.leavePolicyId ?? ""}
-                                        options={leavePolicyOptions}
-                                        errorClassName={getFieldErrorClass("leavePolicyId")}
-                                        onValueChange={(value) => {
-                                            handleGuardFieldValueChange({
-                                                field: "leavePolicyId",
-                                                value,
-                                                setFieldValue,
-                                                setFieldError,
-                                                setErrors,
-                                                errors,
-                                                backendErrors: backendErrorsRef.current,
-                                                setFieldTouched,
-                                                validateField,
-                                            });
-                                        }}
-                                    />
                                 </div>
 
                                 <div className={GUARD_PAIRED_ROW_CLASS}>
@@ -1316,10 +1297,10 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                                     {siteOptions
                                                         .filter((site) => site.isActive !== 0)
                                                         .map((site) => (
-                                                            <SelectItem key={site._id} value={site._id} className="text-md">
+                                                              <SelectItem key={site._id} value={site._id} className="text-md">
                                                                 {site.name}
-                                                            </SelectItem>
-                                                        ))}
+                                                              </SelectItem>
+                                                          ))}
                                                 </SelectContent>
                                             </Select>
                                             <ErrorMessage
@@ -1337,7 +1318,25 @@ const AddGuard = ({ t }: { t: (key: string) => string }) => {
                                         value={values.nationality}
                                         onChange={handleNationalityChange}
                                     />
-
+                                    <GuardLeavePolicyField
+                                        t={t}
+                                        value={values.leavePolicyId ?? ""}
+                                        options={leavePolicyOptions}
+                                        errorClassName={getFieldErrorClass("leavePolicyId")}
+                                        onValueChange={(value) => {
+                                            handleGuardFieldValueChange({
+                                                field: "leavePolicyId",
+                                                value,
+                                                setFieldValue,
+                                                setFieldError,
+                                                setErrors,
+                                                errors,
+                                                backendErrors: backendErrorsRef.current,
+                                                setFieldTouched,
+                                                validateField,
+                                            });
+                                        }}
+                                    />
                                 </div>
 
                                 <GuardExtendedFormFields

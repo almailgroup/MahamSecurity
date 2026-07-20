@@ -422,7 +422,9 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
             header: t("scheduling.is_cancel"),
             cell: ({ row }) => {
                 const data: any = row.original;
-                const today = moment().format("YYYY-MM-DD");
+                const today =
+                    formatDateInTimezone(new Date(), companyTimezone, "YYYY-MM-DD") ||
+                    moment().format("YYYY-MM-DD");
                 const toDate = data.toDate ? moment(data.toDate).format("YYYY-MM-DD") : null;
                 const canChangeStatus = toDate && toDate > today;
 
@@ -467,14 +469,22 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
             header: t("general_module.action"),
             cell: ({ row }) => {
                 const data: any = row.original;
-                const today = moment().format("YYYY-MM-DD");
+                const today =
+                    formatDateInTimezone(new Date(), companyTimezone, "YYYY-MM-DD") ||
+                    moment().format("YYYY-MM-DD");
                 const toDate = data.toDate ? moment(data.toDate).format("YYYY-MM-DD") : null;
+                const fromDate = data.fromDate
+                    ? formatDateInTimezone(data.fromDate, companyTimezone, "YYYY-MM-DD")
+                    : null;
                 const canEdit = toDate && toDate > today;
+                const hasScheduleStarted = !fromDate || fromDate <= today;
 
                 const isCompany = adminData?.userType === UserType.COMPANY;
                 const isSupervisor = adminData?.userType === UserType.SUPERVISOR;
                 const canUpdate = isCompany || (isSupervisor && permissions.includes("scheduling_update"));
-                const canDelete = isCompany || (isSupervisor && permissions.includes("scheduling_delete"));
+                const canDelete =
+                    !hasScheduleStarted &&
+                    (isCompany || (isSupervisor && permissions.includes("scheduling_delete")));
 
                 const siteStatus = data.site?.isActive;
                 const shiftStatus = data.shift?.isActive;
@@ -496,7 +506,8 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                             </Tooltip>
 
                             {/* Edit permission check */}
-                            {siteStatus == 1 &&
+                            {data?.isCancel === 1 &&
+                                siteStatus == 1 &&
                                 shiftStatus == 1 &&
                                 guardStatus == 1 &&
                                 data?.guard?.isDeleted === 0 &&

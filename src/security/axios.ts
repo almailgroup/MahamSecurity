@@ -148,6 +148,7 @@ const ADMIN_API_URL = {
 
    // leave
    leaveList: path(BASE_URL, "/leave/leave-list"),
+   exportLeaveList: path(BASE_URL, "/leave/export"),
    approvedRejectLeave: path(BASE_URL, "/leave/update-leave-status"),
    getLeaveById: path(BASE_URL, "/leave/leave-details"),
    applyLeave: path(BASE_URL, "/leave/apply-leave"),
@@ -304,6 +305,7 @@ const ADMIN_API_URL = {
 
    // Incident Report Module
    listIncidentReports: path(BASE_URL, "/incident-report/list-incident-reports"),
+   exportIncidentReports: path(BASE_URL, "/incident-report/export-incident-reports"),
    createIncidentReport: path(BASE_URL, "/incident-report/create-incident-report"),
    addIncidentReport: path(BASE_URL, "/incident-report/add-incident-report"),
    updateIncidentReport: path(BASE_URL, "/incident-report/update-incident-report"),

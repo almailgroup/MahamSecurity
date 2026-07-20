@@ -111,6 +111,8 @@ export interface IncidentReportListPayload {
     siteId?: string;
     guardId?: string;
     reportType?: number;
+    fromDate?: string;
+    toDate?: string;
 }
 
 export enum IncidentReportType {
