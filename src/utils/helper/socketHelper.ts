@@ -1,10 +1,35 @@
 import mongoose from "mongoose";
+import { Socket } from "socket.io";
 import { userMap } from "../../socket/socketProvider";
 import { getUnreadNotificationCount } from "./notificationHelper";
 import { io } from "../../server";
 import { User } from "../../models/userModel";
 import { UserType } from "../enum";
 import { sos } from "../../models/sosModel";
+
+/**
+ * Emit a notification event directly on a known socket instance.
+ * Use this at create time when you already have the socket reference
+ * (e.g. inside socketProvider or any handler that receives the Socket object).
+ *
+ * This avoids the userMap lookup entirely and is safe to call before the
+ * user has been added to the map.
+ */
+export async function emitNotificationToSocket({
+    socket,
+    userId,
+    type,
+    payload = {},
+}: {
+    socket: Socket;
+    userId: string;
+    type: "new" | "read" | "readAll" | "delete" | "deleteAll" | "count";
+    payload?: any;
+}) {
+    const count = await getUnreadNotificationCount(userId);
+    socket.emit("notificationCount", { count });
+    socket.emit("notification", { type, data: payload });
+}
 
 export async function emitNotificationToUser({
     userId,
@@ -97,6 +122,38 @@ export async function emitNewsUpdate({
         // Admin news → broadcast to all connected sockets
         io.sockets.sockets.forEach((socket) => {
             socket.emit("newsUpdate", payload);
+        });
+    }
+}
+
+/**
+ * Emit a real-time announcement event to specific recipient user IDs.
+ *
+ * Strategy:
+ *  - action "created"       → new announcement, push to all resolved recipients
+ *  - action "updated"       → announcement edited, push to same recipients
+ *  - action "deleted"       → announcement removed
+ *  - action "statusChanged" → announcement activated / deactivated
+ *
+ * Each recipient gets a "announcementUpdate" socket event with { action, data }.
+ */
+export async function emitAnnouncementUpdate({
+    action,
+    recipientIds,
+    announcement,
+}: {
+    action: "created" | "updated" | "deleted" | "statusChanged";
+    recipientIds: string[];
+    announcement: any;
+}) {
+    const payload = { action, data: announcement };
+
+    for (const userId of recipientIds) {
+        const userClients = userMap.get(userId.toString());
+        if (!userClients) continue;
+        userClients.forEach((data: any) => {
+            const socket = io.sockets.sockets.get(data?.client_id);
+            if (socket) socket.emit("announcementUpdate", payload);
         });
     }
 }

@@ -1802,6 +1802,16 @@
     "News_deactivated": "समाचार सफलतापूर्वक निष्क्रिय किया गया।",
     "Title_and_description_are_required": "शीर्षक और विवरण (अंग्रेजी) आवश्यक हैं।"
   },
+  "announcement": {
+    "Announcement_created": "घोषणा सफलतापूर्वक बनाई गई।",
+    "Announcement_updated": "घोषणा सफलतापूर्वक अपडेट की गई।",
+    "Announcement_deleted": "घोषणा सफलतापूर्वक हटाई गई।",
+    "Announcement_not_found": "घोषणा नहीं मिली।",
+    "Invalid_announcement_id": "अमान्य घोषणा आईडी।",
+    "Announcement_activated": "घोषणा सफलतापूर्वक सक्रिय की गई।",
+    "Announcement_deactivated": "घोषणा सफलतापूर्वक निष्क्रिय की गई।",
+    "Title_and_description_are_required": "शीर्षक और विवरण (अंग्रेजी) आवश्यक हैं।"
+  },
   "penalty": {
     "guard_id_required": "कर्मचारी आईडी आवश्यक है।",
     "guard_id_invalid": "अमान्य कर्मचारी आईडी।",

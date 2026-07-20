@@ -1802,6 +1802,16 @@
     "News_deactivated": "خبر کامیابی سے غیر فعال ہوئی۔",
     "Title_and_description_are_required": "عنوان اور تفصیل (انگریزی) ضروری ہیں۔"
   },
+  "announcement": {
+    "Announcement_created": "اعلان کامیابی کے ساتھ بنایا گیا۔",
+    "Announcement_updated": "اعلان کامیابی کے ساتھ اپ ڈیٹ کیا گیا۔",
+    "Announcement_deleted": "اعلان کامیابی کے ساتھ حذف کر دیا گیا۔",
+    "Announcement_not_found": "اعلان نہیں ملا۔",
+    "Invalid_announcement_id": "غلط اعلان آئی ڈی۔",
+    "Announcement_activated": "اعلان کامیابی کے ساتھ فعال کر دیا گیا۔",
+    "Announcement_deactivated": "اعلان کامیابی کے ساتھ غیر فعال کر دیا گیا۔",
+    "Title_and_description_are_required": "عنوان اور تفصیل (انگریزی) لازمی ہیں۔"
+  },
   "penalty": {
     "guard_id_required": "ملازم کی آئی ڈی درکار ہے۔",
     "guard_id_invalid": "غیر درست ملازم آئی ڈی۔",

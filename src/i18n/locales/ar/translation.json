@@ -1802,6 +1802,16 @@
     "News_deactivated": "تم تعطيل الخبر بنجاح.",
     "Title_and_description_are_required": "العنوان والوصف (بالإنجليزية) مطلوبان."
   },
+  "announcement": {
+    "Announcement_created": "تم إنشاء الإعلان بنجاح.",
+    "Announcement_updated": "تم تحديث الإعلان بنجاح.",
+    "Announcement_deleted": "تم حذف الإعلان بنجاح.",
+    "Announcement_not_found": "الإعلان غير موجود.",
+    "Invalid_announcement_id": "معرّف الإعلان غير صالح.",
+    "Announcement_activated": "تم تفعيل الإعلان بنجاح.",
+    "Announcement_deactivated": "تم تعطيل الإعلان بنجاح.",
+    "Title_and_description_are_required": "العنوان والوصف (بالإنجليزية) مطلوبان."
+  },
   "penalty": {
     "guard_id_required": "معرف الموظف مطلوب.",
     "guard_id_invalid": "معرف الموظف غير صالح.",

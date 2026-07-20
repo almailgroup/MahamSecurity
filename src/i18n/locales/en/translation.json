@@ -1804,6 +1804,16 @@
     "News_deactivated": "News deactivated successfully.",
     "Title_and_description_are_required": "Title and description (English) are required."
   },
+  "announcement": {
+    "Announcement_created": "Announcement created successfully.",
+    "Announcement_updated": "Announcement updated successfully.",
+    "Announcement_deleted": "Announcement deleted successfully.",
+    "Announcement_not_found": "Announcement not found.",
+    "Invalid_announcement_id": "Invalid announcement id.",
+    "Announcement_activated": "Announcement activated successfully.",
+    "Announcement_deactivated": "Announcement deactivated successfully.",
+    "Title_and_description_are_required": "Title and description (English) are required."
+  },
   "penalty": {
     "guard_id_required": "Employee ID is required.",
     "guard_id_invalid": "Invalid Employee ID.",

@@ -16,7 +16,7 @@ import { RoleTemplate } from "../../models/roleTemplateModel";
 import { checkUserPermission } from "../../middlewares/userPermission";
 import uploadHelper from "../../utils/helper/uploadHelper";
 import { UserDocumentType, Document as AnnouncementDocumentModel } from "../../models/documentModel";
-import { emitAnnouncementUpdate } from "../../utils/helper/socketHelper";
+import { sendAnnouncementNotifications } from "../../utils/helper/notificationHelper";
 
 async function resolveRoleIdsFromRoleCodes(
   roleCodes: string[],
@@ -208,11 +208,25 @@ export const addOrUpdateAnnouncement = async (req: Request, res: Response) => {
         }
       }
 
-      await emitAnnouncementUpdate({
-        action: "updated",
-        companyId: existing.companyId?.toString() ?? null,
-        announcement: updated,
-      });
+      // ── SOCKET: notify recipients about the update ─────────────────────────
+      const updatedDoc = updated ?? existing;
+      const effectiveRoleCodes = (updateData.roleCodes ?? existing.roleCodes ?? []) as string[];
+      const effectiveRoleIds = (updateData.roleIds ?? existing.roleIds ?? []) as Types.ObjectId[];
+      sendAnnouncementNotifications({
+        announcement: {
+          _id:           updatedDoc._id,
+          targetType:    updateData.targetType ?? Number(existing.targetType),
+          roleCodes:     effectiveRoleCodes,
+          roleIds:       effectiveRoleIds,
+          companyId,
+          createdByType: userType,
+          title:         { en: (updateData.title?.en ?? existing.title?.en ?? "") },
+        },
+        senderId:        userId,
+        senderType:      userType,
+        action:          "updated",
+        announcementPayload: updatedDoc,
+      }).catch((err) => console.error("Announcement update socket error:", err));
 
       return await prepareSuccessResponse(StatusCodes.OK, req, res, "announcement.Announcement_updated");
     }
@@ -253,11 +267,23 @@ export const addOrUpdateAnnouncement = async (req: Request, res: Response) => {
       );
     }
 
-    await emitAnnouncementUpdate({
-      action: "created",
-      companyId: companyId?.toString() ?? null,
-      announcement: created,
-    });
+    // ── SEND NOTIFICATIONS ─────────────────────────────────────────────────
+    // Fire-and-forget — don't let notification errors block the response
+    sendAnnouncementNotifications({
+      announcement: {
+        _id:           created._id,
+        targetType,
+        roleCodes:     resolvedRoleCodes,
+        roleIds:       resolvedRoleIds,
+        companyId:     companyId,
+        createdByType: userType,
+        title:         { en: title.en?.trim() ?? "" },
+      },
+      senderId:        userId,
+      senderType:      userType,
+      action:          "created",
+      announcementPayload: created,
+    }).catch((err) => console.error("Announcement notification error:", err));
 
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "announcement.Announcement_created");
   } catch (error: any) {
@@ -488,11 +514,22 @@ export const deleteAnnouncement = async (req: Request, res: Response) => {
       );
     }
 
-    await emitAnnouncementUpdate({
-      action: "deleted",
-      companyId: announcementItem.companyId?.toString() ?? null,
-      announcement: { _id: announcementItem._id },
-    });
+    // ── SOCKET: notify recipients about deletion ───────────────────────────
+    sendAnnouncementNotifications({
+      announcement: {
+        _id:           announcementItem._id,
+        targetType:    Number(announcementItem.targetType),
+        roleCodes:     (announcementItem.roleCodes as string[]) ?? [],
+        roleIds:       (announcementItem.roleIds as Types.ObjectId[]) ?? [],
+        companyId:     announcementItem.companyId ? new Types.ObjectId(announcementItem.companyId.toString()) : null,
+        createdByType: userType,
+        title:         { en: (announcementItem.title as any)?.en ?? "" },
+      },
+      senderId:        userId,
+      senderType:      userType,
+      action:          "deleted",
+      announcementPayload: { _id: announcementItem._id },
+    }).catch((err) => console.error("Announcement delete socket error:", err));
 
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "announcement.Announcement_deleted");
   } catch (error: any) {
@@ -536,6 +573,23 @@ export const toggleAnnouncementStatus = async (req: Request, res: Response) => {
     const message = announcementItem.status === 1
       ? "announcement.Announcement_activated"
       : "announcement.Announcement_deactivated";
+
+    // ── SOCKET: notify recipients about status change ──────────────────────
+    sendAnnouncementNotifications({
+      announcement: {
+        _id:           announcementItem._id,
+        targetType:    Number(announcementItem.targetType),
+        roleCodes:     (announcementItem.roleCodes as string[]) ?? [],
+        roleIds:       (announcementItem.roleIds as Types.ObjectId[]) ?? [],
+        companyId:     announcementItem.companyId ? new Types.ObjectId(announcementItem.companyId.toString()) : null,
+        createdByType: userType,
+        title:         { en: (announcementItem.title as any)?.en ?? "" },
+      },
+      senderId:        userId,
+      senderType:      userType,
+      action:          "statusChanged",
+      announcementPayload: { _id: announcementItem._id, status: announcementItem.status },
+    }).catch((err) => console.error("Announcement status socket error:", err));
 
     return await prepareSuccessResponse(StatusCodes.OK, req, res, message);
   } catch (error: any) {

@@ -16,6 +16,8 @@ import { formatManualEntryRequestActionLabel } from "./manualEntryShiftContextHe
 import moment from "moment";
 import mongoose from "mongoose";
 import { isPermission } from "../../middlewares/userPermission";
+import { Role } from "../../models/roleModel";
+import { RoleTemplate } from "../../models/roleTemplateModel";
 
 export const incidentReportNotificationLookupStages = [
     {
@@ -1021,4 +1023,239 @@ export async function sendManualEntryRejectedNotification({
         schedulingId: request.schedulingId,
         message: `Manual entry request for ${resolvedGuardName} (${actionSummary}) has been rejected by ${approver?.name || "Company"}.${reasonSuffix}`,
     });
+}
+
+/**
+ * Resolve RoleTemplate._id[] → Role._id[] → User._id[]
+ *
+ * Same 2-step flow used by getAnnouncementList:
+ *   RoleTemplate._id  →  RoleTemplate.roleCode
+ *   roleCode          →  Role._id[]  (scoped to companyId when provided)
+ *   Role._id[]        →  User._id[]
+ */
+async function resolveUsersFromRoleTemplateIds(
+    roleTemplateIds: mongoose.Types.ObjectId[],
+    companyId: mongoose.Types.ObjectId | null
+): Promise<mongoose.Types.ObjectId[]> {
+    if (!roleTemplateIds.length) return [];
+
+    // Step 1 – RoleTemplate._id → roleCode
+    const templates = await RoleTemplate.find({
+        _id: { $in: roleTemplateIds },
+        isDeleted: 0,
+    }).select("roleCode").lean();
+    const roleCodes = templates.map((t) => t.roleCode).filter(Boolean);
+    if (!roleCodes.length) return [];
+
+    // Step 2 – roleCode → Role._id (company-scoped or global)
+    // Role.roleCode is often null (default: null in schema), so we match
+    // case-insensitively and also fall back to roleName match.
+    const roleFilter: Record<string, any> = {
+        isDeleted: 0,
+        $or: [
+            { roleCode: { $in: roleCodes.map((c) => new RegExp(`^${c}$`, "i")) } },
+            { roleName: { $in: roleCodes.map((c) => new RegExp(`^${c}$`, "i")) } },
+        ],
+    };
+    if (companyId) {
+        roleFilter.userId = companyId; // Role.userId = company owner
+    }
+    const roles = await Role.find(roleFilter).select("_id").lean();
+    const roleIds = roles.map((r) => r._id as mongoose.Types.ObjectId);
+
+    // Step 3 – Role._id → User._id
+    // Also include users whose Role.userId matches companyId directly
+    // (covers cases where Role has no roleCode but is assigned to user)
+    const userFilter: Record<string, any> = { isDeleted: 0 };
+    if (companyId) {
+        userFilter.companyId = companyId;
+    }
+
+    if (roleIds.length > 0) {
+        userFilter.roleId = { $in: roleIds };
+    } else {
+        // No roles found via roleCode/roleName — fall back to finding roles
+        // by company and matching RoleTemplate codes via roleName
+        const fallbackRoleFilter: Record<string, any> = { isDeleted: 0 };
+        if (companyId) fallbackRoleFilter.userId = companyId;
+        const allCompanyRoles = await Role.find(fallbackRoleFilter).select("_id roleName roleCode").lean();
+        const matchedRoleIds = allCompanyRoles
+            .filter((r) =>
+                roleCodes.some(
+                    (code) =>
+                        (r.roleCode && r.roleCode.toLowerCase() === code.toLowerCase()) ||
+                        (r.roleName && r.roleName.toLowerCase() === code.toLowerCase())
+                )
+            )
+            .map((r) => r._id as mongoose.Types.ObjectId);
+
+        if (!matchedRoleIds.length) return [];
+        userFilter.roleId = { $in: matchedRoleIds };
+    }
+
+    const users = await User.find(userFilter).select("_id").lean();
+    return users.map((u) => u._id as mongoose.Types.ObjectId);
+}
+
+/**
+ * Send push/in-app notifications when an announcement is created.
+ *
+ * Admin side:
+ *   targetType = COMPANY + roleCodes ["all"]   → every company owner (userType COMPANY)
+ *   targetType = COMPANY + specific roleIds    → RoleTemplate → Role → User (all companies)
+ *   targetType = GUARD                          → all guards system-wide
+ *   targetType = SITES                          → all sites system-wide
+ *
+ * Company side (companyId always set):
+ *   targetType = GUARD                          → all guards of that company
+ *   targetType = SITES                          → all sites of that company
+ *   targetType = COMPANY + roleCodes ["all"]   → all users of that company (all roles)
+ *   targetType = COMPANY + specific roleIds    → RoleTemplate → Role (this company) → User
+ */
+export async function sendAnnouncementNotifications({
+    announcement,
+    senderId,
+    senderType,
+    action = "created",
+    announcementPayload,
+}: {
+    announcement: {
+        _id: mongoose.Types.ObjectId | string;
+        targetType: number;
+        roleCodes: string[];
+        roleIds: mongoose.Types.ObjectId[];
+        companyId: mongoose.Types.ObjectId | null;
+        createdByType: number;
+        title: { en: string };
+    };
+    senderId: mongoose.Types.ObjectId | string;
+    senderType: number;
+    /** Socket action: created | updated | deleted | statusChanged */
+    action?: "created" | "updated" | "deleted" | "statusChanged";
+    /** Full announcement object to send via socket (optional, falls back to minimal data) */
+    announcementPayload?: any;
+}) {
+    try {
+        const announcementId = announcement._id;
+        const { targetType, roleCodes, roleIds, companyId, createdByType } = announcement;
+        const isAll = roleCodes.length === 1 && roleCodes[0]?.toLowerCase() === "all";
+        const titleText = announcement.title?.en || "New Announcement";
+
+        let recipientIds: mongoose.Types.ObjectId[] = [];
+
+        const isAdmin =
+            createdByType === UserType.ADMIN || createdByType === UserType.SUB_ADMIN;
+
+        // ── ADMIN / SUB_ADMIN creating ─────────────────────────────────────────
+        if (isAdmin) {
+            if (targetType === UserType.GUARD) {
+                const users = await User.find({ userType: UserType.GUARD, isDeleted: 0 })
+                    .select("_id").lean();
+                recipientIds = users.map((u) => u._id as mongoose.Types.ObjectId);
+
+            } else if (targetType === UserType.SITES) {
+                const users = await User.find({ userType: UserType.SITES, isDeleted: 0 })
+                    .select("_id").lean();
+                recipientIds = users.map((u) => u._id as mongoose.Types.ObjectId);
+
+            } else if (targetType === UserType.COMPANY) {
+                if (isAll) {
+                    // All company owners across all companies
+                    const users = await User.find({
+                        userType: { $in: [UserType.COMPANY, UserType.SUPERVISOR] },
+                        isDeleted: 0,
+                    }).select("_id").lean();
+                    recipientIds = users.map((u) => u._id as mongoose.Types.ObjectId);
+                } else if (roleIds.length > 0) {
+                    // RoleTemplate._id → Role (any company) → User
+                    recipientIds = await resolveUsersFromRoleTemplateIds(roleIds, null);
+                } else {
+                    return;
+                }
+            } else {
+                return;
+            }
+        }
+        // ── COMPANY / SUPERVISOR / others creating ─────────────────────────────
+        else {
+            if (!companyId) return;
+
+            if (targetType === UserType.GUARD) {
+                const users = await User.find({
+                    userType: UserType.GUARD,
+                    companyId,
+                    isDeleted: 0,
+                }).select("_id").lean();
+                recipientIds = users.map((u) => u._id as mongoose.Types.ObjectId);
+
+            } else if (targetType === UserType.SITES) {
+                const users = await User.find({
+                    userType: UserType.SITES,
+                    companyId,
+                    isDeleted: 0,
+                }).select("_id").lean();
+                recipientIds = users.map((u) => u._id as mongoose.Types.ObjectId);
+
+            } else if (targetType === UserType.COMPANY) {
+                if (isAll) {
+                    // All users in this company — excluding GUARD and SITES
+                    // (those are targeted separately via their own targetType)
+                    const users = await User.find({
+                        companyId,
+                        userType: {
+                            $in: [
+                                UserType.SUPERVISOR,
+                                UserType.PATROLLING,
+                                UserType.MAINTENANCE,
+                            ],
+                        },
+                        isDeleted: 0,
+                    }).select("_id").lean();
+                    recipientIds = users.map((u) => u._id as mongoose.Types.ObjectId);
+                } else if (roleIds.length > 0) {
+                    // RoleTemplate._id → Role (this company only) → User
+                    recipientIds = await resolveUsersFromRoleTemplateIds(roleIds, companyId);
+                } else {
+                    return;
+                }
+            } else {
+                return;
+            }
+        }
+
+        if (!recipientIds.length) return;
+
+        const senderIdStr = senderId.toString();
+        const recipientIdStrings = recipientIds
+            .filter((id) => id.toString() !== senderIdStr)
+            .map((id) => id.toString());
+
+        if (!recipientIdStrings.length) return;
+
+        // ── Push notification + in-app (only for "created") ───────────────────
+        if (action === "created") {
+            for (const recipientId of recipientIdStrings) {
+                await sendNotification({
+                    senderId,
+                    recipientId,
+                    notificationType: NotificationType.ANNOUNCEMENT_CREATED,
+                    message: titleText,
+                    announcementId,
+                });
+            }
+        }
+
+        // ── Real-time socket event for all actions ─────────────────────────────
+        const { emitAnnouncementUpdate } = await import("./socketHelper");
+        await emitAnnouncementUpdate({
+            action,
+            recipientIds: recipientIdStrings,
+            announcement: announcementPayload ?? {
+                _id: announcementId,
+                title: announcement.title,
+            },
+        });
+    } catch (error) {
+        console.error("Error sending announcement notifications:", error);
+    }
 }
