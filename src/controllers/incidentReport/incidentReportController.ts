@@ -8,6 +8,7 @@ import "moment/locale/ar";
 import "moment/locale/hi";
 import "moment/locale/ur";
 import { IncidentReport } from "../../models/incidentReportModel";
+import { Document as IncidentDocumentModel, UserDocumentType } from "../../models/documentModel";
 import { UserPayload } from "../../utils/interface/user";
 import { IncidentActionStatus, NotificationType, UserType, ExportFormat } from "../../utils/enum";
 import { sendNotification } from "../notification/notificationController";
@@ -17,7 +18,8 @@ import { getCompanyId, getCompanyAttendanceTimezone } from "../../utils/helper/u
 import { acquireLock, releaseLock } from "../../utils/redisLock";
 import { Guard } from "../../models/guardModel";
 import { User } from "../../models/userModel";
-import mongoose from "mongoose";
+import mongoose, { Types } from "mongoose";
+import uploadHelper from "../../utils/helper/uploadHelper";
 
 const localizeDigitString = (str: string, lng: string): string => {
     if (!str || !lng || lng === "en") return str;
