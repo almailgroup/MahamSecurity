@@ -192,7 +192,8 @@
                 var statusClass = 'badge-warning';
                 if (d.statusCode === 3) statusClass = 'badge-success';
                 else if (d.statusCode === 4) statusClass = 'badge-danger';
-                else if (d.statusCode === 2 || d.statusCode === 5) statusClass = 'badge-info';
+                else if (d.statusCode === 2) statusClass = 'badge-info';
+                else if (d.statusCode === 5) statusClass = 'badge-secondary';
               %>
               <span class="badge <%= statusClass %>">
                 <%= d.status %>

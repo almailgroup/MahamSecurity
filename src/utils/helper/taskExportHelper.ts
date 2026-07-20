@@ -42,7 +42,6 @@ export const getTaskExportScheduleStatusLabel = (status: number, t: TaskExportTr
   if (status === TaskStatus.RESCHEDULED) return t("task.export.rescheduled");
   return "-";
 };
-
 export const getTaskExportApprovalStatusLabel = (
   isApproved: number | null | undefined,
   t: TaskExportTranslate

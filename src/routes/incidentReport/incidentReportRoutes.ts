@@ -42,6 +42,14 @@ const incidentReportRoutesArray: RouteProps[] = [
         ],
     },
     {
+        method: "get",
+        path: "/export-incident-reports",
+        handler: incidentReportController.exportIncidentReports,
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.GUARD])
+        ],
+    },
+    {
         method: "post",
         path: "/add-company-incident-response",
         handler: incidentReportController.addCompanyIncidentResponse,
