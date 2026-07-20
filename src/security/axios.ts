@@ -178,6 +178,7 @@ const ADMIN_API_URL = {
    // selfie reminders
    sendSelfieReminder: path(BASE_URL, "/selfie-reminders/send"),
    missedSelfieReminders: path(BASE_URL, "/selfie-reminders/missed"),
+   exportMissedSelfieReminders: path(BASE_URL, "/selfie-reminders/missed/export"),
 
    // PayRoll Module
    payrollList: path(BASE_URL, "/payroll/payroll-setting/list"),
@@ -264,6 +265,7 @@ const ADMIN_API_URL = {
    sosHistoryList: path(BASE_URL, "/sos/history"),
    sosResponse: path(BASE_URL, "/sos/response"),
    sosDetails: path(BASE_URL, "/sos/details"),
+   sosExport: path(BASE_URL, "/sos/export"),
 
    // CMS Module
    listCms: path(BASE_URL, "/cms/get-cms"),
@@ -302,6 +304,13 @@ const ADMIN_API_URL = {
    // Feedback Module
    getFeedbacks: path(BASE_URL, "/feedback/get-feedbacks"),
    addFeedback: path(BASE_URL, "/feedback/add-feedback"),
+
+   // penalty
+   createPenalty: path(BASE_URL, "/penalties"),
+   getPenalties: path(BASE_URL, "/penalties"),
+   exportPenalties: path(BASE_URL, "/penalties/export"),
+   getPenaltyById: path(BASE_URL, "/penalties"),
+   reviewPenalty: path(BASE_URL, "/penalties"),
 
    // Incident Report Module
    listIncidentReports: path(BASE_URL, "/incident-report/list-incident-reports"),

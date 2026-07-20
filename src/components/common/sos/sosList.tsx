@@ -2,19 +2,21 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { handleApiError } from "@/lib/validation";
-import { Clock, ShieldAlert } from "lucide-react";
+import { Clock, ShieldAlert, Download } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "react-query";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import moment from "moment";
 import NotificationListSkeleton from "../notification/NotificationListSkeleton";
-import { sosHistoryList, addSosResponse } from "@/actions/sosAction";
+import { sosHistoryList, addSosResponse, exportSosHistory } from "@/actions/sosAction";
 import { toast } from "react-toastify";
 import { MessageCircle, Send } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import SosDetailsModal from "./SosDetailsModal";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { UserType } from "@/actions/clientCommon";
+import { UserType, ExportFormat } from "@/actions/clientCommon";
+import DatePickerRange from "@/components/ui/DatePicker";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 
 const formatTime = (date: Date) => {
     return moment(date).format("hh:mm A");
@@ -55,12 +57,97 @@ const SosList = ({ t }: { t: (key: string) => string }) => {
     const [replyText, setReplyText] = useState<Record<string, string>>({});
     const [isSubmitting, setIsSubmitting] = useState<Record<string, boolean>>({});
     const [selectedSosId, setSelectedSosId] = useState<string | null>(null);
+    const [startDate, setStartDate] = useState<Date | null>(null);
+    const [endDate, setEndDate] = useState<Date | null>(null);
+    const [isDownloadingExcel, setIsDownloadingExcel] = useState(false);
+    const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
     const queryClient = useQueryClient();
 
+    const companyTimezone = adminData?.attendanceTimezone ?? "";
+
+    const handleSetStartDate = (date: Date | null) => {
+        setStartDate(date);
+        setCurrentPage(1);
+        setClickNextPage(true);
+    };
+
+    const handleSetEndDate = (date: Date | null) => {
+        setEndDate(date);
+        setCurrentPage(1);
+        setClickNextPage(true);
+    };
+
+    const handleExportExcel = async () => {
+        try {
+            setIsDownloadingExcel(true);
+            const params = {
+                startDate: startDate ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD") : undefined,
+                endDate: endDate ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD") : undefined,
+            };
+            const response = await exportSosHistory(params, ExportFormat.EXCEL);
+            if (!response || response.error) {
+                toast.error(response?.message || t("common.download_excel_error") || "Error downloading Excel");
+                return;
+            }
+            const buffer = new Uint8Array(response);
+            const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `sos-history-report-${moment().format("YYYYMMDDHHmmss")}.xlsx`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+            toast.success(t("common.download_success") || "Report downloaded successfully");
+        } catch (error) {
+            console.error(error);
+            toast.error(t("common.download_excel_error") || "Error downloading Excel");
+        } finally {
+            setIsDownloadingExcel(false);
+        }
+    };
+
+    const handleExportPdf = async () => {
+        try {
+            setIsDownloadingPdf(true);
+            const params = {
+                startDate: startDate ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD") : undefined,
+                endDate: endDate ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD") : undefined,
+            };
+            const response = await exportSosHistory(params, ExportFormat.PDF);
+            if (!response || response.error) {
+                toast.error(response?.message || t("common.download_pdf_error") || "Error downloading PDF");
+                return;
+            }
+            const buffer = new Uint8Array(response);
+            const blob = new Blob([buffer], { type: "application/pdf" });
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `sos-history-report-${moment().format("YYYYMMDDHHmmss")}.pdf`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+            toast.success(t("common.download_success") || "Report downloaded successfully");
+        } catch (error) {
+            console.error(error);
+            toast.error(t("common.download_pdf_error") || "Error downloading PDF");
+        } finally {
+            setIsDownloadingPdf(false);
+        }
+    };
+
     const { data: sosAlerts, isFetching: isSosLoading } = useQuery(
-        ["sos-history-list", currentPage, limit],
+        ["sos-history-list", currentPage, limit, startDate, endDate],
         async () => {
-            const response = await sosHistoryList({ page: currentPage, limit });
+            const response = await sosHistoryList({
+                page: currentPage,
+                limit,
+                startDate: startDate ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD") : undefined,
+                endDate: endDate ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD") : undefined,
+            });
             if (response?.status == 2) handleApiError(response);
             setSosAllData((prev) => {
                 if (currentPage === 1) return response?.data || [];
@@ -144,8 +231,46 @@ const SosList = ({ t }: { t: (key: string) => string }) => {
     return (
         <>
             <Card className="min-h-[calc(100vh-140px)]">
+                <div className="flex flex-wrap items-center justify-between gap-4 p-4 border-b border-secondary/10 dark:border-white/10">
+                    <div className="flex items-center gap-2">
+                        <ShieldAlert className="w-6 h-6 text-red-500" />
+                        <h2 className="text-lg font-bold text-secondary dark:text-white">{t("sos.sos_list")}</h2>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <div className="w-[220px]">
+                            <DatePickerRange
+                                noMaxDate={false}
+                                startDate={startDate}
+                                endDate={endDate}
+                                setStartDate={handleSetStartDate}
+                                setEndDate={handleSetEndDate}
+                                timezone={companyTimezone}
+                            />
+                        </div>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={handleExportExcel}
+                            disabled={isDownloadingExcel || sosAllData.length === 0}
+                            className="h-10 px-4"
+                        >
+                            <Download className="mr-2 h-4 w-4" />
+                            {isDownloadingExcel ? t("common.downloading") || "Downloading..." : t("common.export_excel") || "Export Excel"}
+                        </Button>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={handleExportPdf}
+                            disabled={isDownloadingPdf || sosAllData.length === 0}
+                            className="h-10 px-4"
+                        >
+                            <Download className="mr-2 h-4 w-4" />
+                            {isDownloadingPdf ? t("common.downloading") || "Downloading..." : t("common.export_pdf") || "Export PDF"}
+                        </Button>
+                    </div>
+                </div>
                 {sosAllData.length === 0 && !isSosLoading ? (
-                    <div className="h-[calc(85vh-50px)] flex items-center justify-center p-4">
+                    <div className="h-[calc(80vh-100px)] flex items-center justify-center p-4">
                         <div className="flex items-center justify-center flex-col gap-4">
                             <ShieldAlert className="w-12 h-12 text-red-500 mb-4" />
                             <h3 className="text-xl font-semibold">{t("sos.no_sos_found")}</h3>
