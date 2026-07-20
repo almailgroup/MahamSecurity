@@ -56,7 +56,6 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
     const [viewMode, setViewMode] = useState(false);
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
-    const [total, setTotal] = useState(0);
     const [imagePreviewModal, setImagePreviewModal] = useState(false);
     const [imagePreviewLink, setImagePreviewLink] = useState<string | undefined>("");
     const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -163,13 +162,11 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
     const APPROVAL_STATUS_LABELS: Record<number, string> = {
         [TaskApprovedStatus.PENDING]: t("task.approval_pending"),
         [TaskApprovedStatus.APPROVED]: t("task.approval_approved"),
-        [TaskApprovedStatus.RESCHEDULED]: t("task.approval_rescheduled"),
     } as const;
 
     const APPROVAL_BADGE_VARIANTS: Record<number, "lightWarning" | "lightSuccess" | "lightDanger" | "lightSecondary"> = {
         [TaskApprovedStatus.PENDING]: "lightWarning",
         [TaskApprovedStatus.APPROVED]: "lightSuccess",
-        [TaskApprovedStatus.RESCHEDULED]: "lightSecondary",
     };
 
     const {
@@ -179,12 +176,28 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
         refetch,
     } = useQuery(
         useMemo(
-            () => ["taskdetails-list", taskId, searchText, currentPage, limit, statusFilter],
-            [taskId, searchText, currentPage, limit, statusFilter]
+            () => [
+                "taskdetails-list",
+                taskId,
+                currentPage,
+                limit,
+                statusFilter,
+                approvalStatusFilter,
+                startDate ? moment(startDate).format("YYYY-MM-DD") : "",
+                endDate ? moment(endDate).format("YYYY-MM-DD") : "",
+            ],
+            [taskId, currentPage, limit, statusFilter, approvalStatusFilter, startDate, endDate]
         ),
         async () => {
-            const response = await getTaskDetailsList(taskId);
-            setTotal(response.meta.total);
+            const response = await getTaskDetailsList({
+                taskId,
+                page: currentPage,
+                limit,
+                status: statusFilter === "all" ? undefined : statusFilter,
+                isApproved: approvalStatusFilter === "all" ? undefined : approvalStatusFilter,
+                startDate: startDate ? moment(startDate).format("YYYY-MM-DD") : undefined,
+                endDate: endDate ? moment(endDate).format("YYYY-MM-DD") : undefined,
+            });
             return response;
         },
         {
@@ -212,7 +225,6 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
         setTaskDetailsModal(true); // Make sure this is set after the data
     };
 
-    const totalPages = useMemo(() => Math.ceil(total / limit), [total, limit]);
 
     const handlePageChange = (page: number) => {
         setCurrentPage(page);
@@ -383,31 +395,9 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
     const isLongDescription = wordsArray.length > 10;
     const truncatedDesc = wordsArray.slice(0, 10).join(' ') + '...';
 
-    const filteredData = useMemo(() => {
-        let result = taskDetailsData?.data || [];
-        if (statusFilter !== "all") {
-            result = result.filter((item: any) => item.status?.toString() === statusFilter);
-        }
-        if (approvalStatusFilter !== "all") {
-            result = result.filter((item: any) => (item.isApproved ?? TaskApprovedStatus.PENDING).toString() === approvalStatusFilter);
-        }
-        if (startDate) {
-            const start = moment(startDate).startOf("day");
-            result = result.filter((item: any) => moment(item.startDate).isSameOrAfter(start));
-        }
-        if (endDate) {
-            const end = moment(endDate).endOf("day");
-            result = result.filter((item: any) => moment(item.startDate).isSameOrBefore(end));
-        }
-        return result;
-    }, [taskDetailsData?.data, statusFilter, approvalStatusFilter, startDate, endDate]);
-
-    const paginatedData = useMemo(() => {
-        const startIndex = (currentPage - 1) * limit;
-        return filteredData.slice(startIndex, startIndex + limit);
-    }, [filteredData, currentPage, limit]);
-
-    const displayTotal = filteredData.length;
+    const paginatedData = taskDetailsData?.data || [];
+    const displayTotal = taskDetailsData?.meta?.total || 0;
+    const totalPages = useMemo(() => Math.ceil(displayTotal / limit), [displayTotal, limit]);
 
     return (
         <>
@@ -497,7 +487,6 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
                                     <SelectItem value="all">{t("common.all")} {t("task.approval_status")}</SelectItem>
                                     <SelectItem value={String(TaskApprovedStatus.PENDING)}>{t("task.approval_pending")}</SelectItem>
                                     <SelectItem value={String(TaskApprovedStatus.APPROVED)}>{t("task.approval_approved")}</SelectItem>
-                                    <SelectItem value={String(TaskApprovedStatus.RESCHEDULED)}>{t("task.approval_rescheduled")}</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
@@ -516,7 +505,7 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
                 totalCount={displayTotal}
                 currentPage={currentPage}
                 limit={limit}
-                totalPages={Math.ceil(displayTotal / limit)}
+                totalPages={totalPages}
                 onPageChange={handlePageChange}
                 handleLimitChange={handleLimitChange}
                 showCheckbox={false}

@@ -235,7 +235,7 @@ const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$
 
 export const rescheduleTaskSchema = (t: any) =>
    z.object({
-      rescheduleNote: z
+      rescheduleReason: z
          .string()
          .trim()
          .min(1, { message: t("task.reschedule_reason_required") })

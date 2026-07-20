@@ -578,7 +578,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
 
       const hasInvalidType = files.some((file) => !allowedTypes.includes(file.type));
       if (hasInvalidType) {
-         toast.error(t("task.invalid_file_type"));
+         toast.error(t("task.invalid_document_file_type"));
          return;
       }
 
