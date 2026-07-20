@@ -12,15 +12,15 @@ export interface scheduledTaskModelDoc {
     endDate: Date;
     type: number;
     userType: number;
-    status: number;
+    status: TaskStatus;
     lastRemindedAt?: Date | null;
     isApproved: number;
     approvedAt?: Date | null;
     attempts?: {
         attemptNumber: number;
-        status: number;
+        status: TaskStatus;
         statusHistory: {
-            status: number;
+            status: TaskStatus;
             note?: string;
             documents: string[];
             changedAt: Date;

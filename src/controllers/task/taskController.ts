@@ -2161,8 +2161,8 @@ export const updateTask = async (req: Request, res: Response) => {
 
     if (type === 1 || type === 3) {
       const createdBy = task?.taskId?.createdBy?.toString();
-      // Send notification ONLY to the creator of the task
-      if (createdBy) {
+      // Send notification ONLY to the creator of the task (Excluding IN_PROGRESS status update)
+      if (createdBy && status === TaskStatus.COMPLETED) {
         await sendNotification({
           senderId: userId?.toString(),
           recipientId: createdBy,
@@ -2338,13 +2338,13 @@ export const approveScheduledTask = async (req: Request, res: Response) => {
     const currentAttempt = getCurrentTaskAttempt(scheduledTask);
 
     if (currentAttempt.status === TaskStatus.COMPLETED) {
-      if (req.body.rescheduleReason?.trim()) {
-        createNextTaskAttempt(scheduledTask, req.body.rescheduleReason.trim());
-      } else if (isApproved === TaskApprovedStatus.APPROVED) {
-        scheduledTask.isApproved = isApproved;
+      if (isApproved === TaskApprovedStatus.APPROVED) {
+        scheduledTask.isApproved = TaskApprovedStatus.APPROVED;
         scheduledTask.approvedAt = new Date();
+      } else if (isApproved === TaskApprovedStatus.PENDING && req.body.rescheduleReason?.trim()) {
+        createNextTaskAttempt(scheduledTask, req.body.rescheduleReason.trim());
       } else {
-        return prepareErrorResponse(req, res, "task.status_invalid", StatusCodes.BAD_REQUEST);
+        return prepareErrorResponse(req, res, "task.reschedule_reason_required", StatusCodes.BAD_REQUEST);
       }
     } else {
       return prepareErrorResponse(req, res, "task.not_completed_cannot_approve", StatusCodes.BAD_REQUEST);
@@ -2352,9 +2352,9 @@ export const approveScheduledTask = async (req: Request, res: Response) => {
 
     await scheduledTask.save();
 
-    const notificationType = req.body.rescheduleReason?.trim()
-      ? NotificationType.TASK_RESCHEDULED
-      : NotificationType.TASK_APPROVED;
+    const notificationType = isApproved === TaskApprovedStatus.APPROVED
+      ? NotificationType.TASK_APPROVED
+      : NotificationType.TASK_RESCHEDULED;
     const recipientId = scheduledTask.userType === UserType.SITES ? scheduledTask.siteId : scheduledTask.guardId;
 
     if (recipientId) {
