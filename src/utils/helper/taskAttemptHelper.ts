@@ -131,6 +131,7 @@ export const createNextTaskAttempt = (task: any, reason: string) => {
 
   task.status = TaskStatus.RESCHEDULED;
   task.isApproved = TaskApprovedStatus.PENDING;
+  task.approvedAt = null;
   task.lastRemindedAt = null;
   task.markModified?.("attempts");
   return attempts[attempts.length - 1];

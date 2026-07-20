@@ -15,6 +15,7 @@ export interface scheduledTaskModelDoc {
     status: number;
     lastRemindedAt?: Date | null;
     isApproved: number;
+    approvedAt?: Date | null;
     attempts?: {
         attemptNumber: number;
         status: number;
@@ -97,6 +98,7 @@ const scheduledTaskModelSchema = new Schema<scheduledTaskModelDoc>(
         status: { type: Number, enum: TaskStatus, default: TaskStatus.PENDING },
         lastRemindedAt: { type: Date, default: null },
         isApproved: { type: Number, enum: TaskApprovedStatus, default: TaskApprovedStatus.PENDING },
+        approvedAt: { type: Date, default: null },
         attempts: { type: [taskAttemptSchema], default: [] },
         isDeleted: { type: Number, default: 0, comment: "0 -> No | 1 -> Yes" },
     },
