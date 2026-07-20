@@ -238,7 +238,7 @@ const GuardList = ({
     const showAddEmployeeButton =
         [UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData?.userType) ||
         [UserType.COMPANY].includes(userType) ||
-        ([UserType.SUPERVISOR].includes(userType) && permissions.includes("guard_add"));
+        ([UserType.SUPERVISOR].includes(userType) && permissions.includes("employee_add"));
 
     // Handle search input
     const handleSearch = (value: string) => {
@@ -542,7 +542,7 @@ const GuardList = ({
 
                 const canUpdateStatus =
                     [UserType.COMPANY].includes(userType) ||
-                    ([UserType.SUPERVISOR].includes(userType) && permissions.includes("guard_update"));
+                    ([UserType.SUPERVISOR].includes(userType) && permissions.includes("employee_update"));
 
                 // Create the badge element that's used in both cases
                 const badgeElement = (
@@ -582,9 +582,9 @@ const GuardList = ({
     const isCompany = [UserType.COMPANY].includes(userType);
     const isSupervisorWithPermissions =
         [UserType.SUPERVISOR].includes(userType) &&
-        (permissions.includes("guard_view") ||
-            permissions.includes("guard_update") ||
-            permissions.includes("guard_delete"));
+        (permissions.includes("employee_view") ||
+            permissions.includes("employee_update") ||
+            permissions.includes("employee_delete"));
     {
         (isSite || isAdmin || isSubAdminWithPermissions || isCompany || isSupervisorWithPermissions) &&
             columns.push({
@@ -598,7 +598,7 @@ const GuardList = ({
                                     ([UserType.SUB_ADMIN].includes(userType) &&
                                         permissions.includes("company_guard_view")) ||
                                     [UserType.COMPANY].includes(userType) ||
-                                    ([UserType.SUPERVISOR].includes(userType) && permissions.includes("guard_view")) ||
+                                    ([UserType.SUPERVISOR].includes(userType) && permissions.includes("employee_view")) ||
                                     userType === UserType.SITES) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
@@ -619,7 +619,7 @@ const GuardList = ({
                                 {isSelfieReminderEnabledForGuard(row.original) &&
                                     ([UserType.COMPANY].includes(userType) ||
                                     ([UserType.SUPERVISOR].includes(userType) &&
-                                        (permissions.includes("guard_view") ||
+                                        (permissions.includes("employee_view") ||
                                             permissions.includes("attendance_list")))) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
@@ -640,7 +640,7 @@ const GuardList = ({
                                 {/* Change Password button - available for COMPANY and SUPERVISOR with permission */}
                                 {([UserType.COMPANY].includes(userType) ||
                                     ([UserType.SUPERVISOR].includes(userType) &&
-                                        permissions.includes("supervisor_guard_changes_password"))) && (
+                                        permissions.includes("supervisor_employee_changes_password"))) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
                                                 <Button
@@ -663,7 +663,7 @@ const GuardList = ({
                                             <>
                                                 {([UserType.COMPANY].includes(userType) ||
                                                     ([UserType.SUPERVISOR].includes(userType) &&
-                                                        permissions.includes("guard_update"))) && (
+                                                        permissions.includes("employee_update"))) && (
                                                         <Tooltip>
                                                             <TooltipTrigger asChild>
                                                                 <Button
@@ -682,7 +682,7 @@ const GuardList = ({
 
                                                 {([UserType.COMPANY].includes(userType) ||
                                                     ([UserType.SUPERVISOR].includes(userType) &&
-                                                        permissions.includes("guard_delete"))) && (
+                                                        permissions.includes("employee_delete"))) && (
                                                         <Tooltip>
                                                             <TooltipTrigger asChild>
                                                                 <Button

@@ -218,9 +218,10 @@ export function resolveNotificationDescription(
                 (notification?.taskStatus as number | undefined) ||
                 (notification?.scheduledTask as { status?: number } | undefined)?.status;
             const statusText = taskStatusMap[statusCode ?? 0] || "Updated";
+            const updatedBy = senderName !== "Someone" ? senderName : guardName;
             return translateNotification(
                 "notification.taskUpdated",
-                { title: taskTitle, status: statusText, guard: guardName },
+                { title: taskTitle, status: statusText, guard: updatedBy },
                 lng
             );
         }

@@ -2223,7 +2223,7 @@
     "profile_update_auto_transferred_details": "प्रोफ़ाइल अपडेट स्वतः स्थानांतरित विवरण",
     "sos": "{{sender}} से SOS अलर्ट: \"{{message}}\" - कृपया {{location}} पर तुरंत प्रतिक्रिया दें।",
     "taskScheduled": "{{sender}} ने {{guard}} - {{description}} को {{date}} पर '{{title}}' कार्य सौंपा है।",
-    "taskUpdated": "कार्य '{{title}}' को {{guard}} द्वारा {{status}} में अद्यतन किया गया।",
+    "taskUpdated": "{{guard}} ने '{{title}}' को {{status}} के रूप में चिह्नित किया।",
     "taskApproved": "आपका कार्य '{{title}}' {{sender}} द्वारा स्वीकृत कर दिया गया है।",
     "taskRejected": "आपका कार्य '{{title}}' {{sender}} द्वारा अस्वीकार कर दिया गया है।",
     "leaveApplied": {

@@ -2223,7 +2223,7 @@
     "profile_update_escalated_details": "پروفائل اپ ڈیٹ ایسکلیٹڈ تفصیلات",
     "sos": "{{sender}} سے SOS الرٹ: \"{{message}}\" — براہ کرم فوری طور پر {{location}} پر جواب دیں۔",
     "taskScheduled": "{{sender}} نے '{{title}}' کو {{guard}} — {{description}} کو {{date}} پر کام تفویض کیا ہے۔",
-    "taskUpdated": "ٹاسک '{{title}}' کو {{guard}} کے ذریعہ {{status}} میں اپ ڈیٹ کیا گیا۔",
+    "taskUpdated": "{{guard}} نے '{{title}}' کو {{status}} کے طور پر نشان زد کیا۔",
     "taskApproved": "آپ کا ٹاسک '{{title}}' {{sender}} کے ذریعہ منظور کر لیا گیا ہے۔",
     "taskRejected": "آپ کا ٹاسک '{{title}}' {{sender}} کے ذریعہ مسترد کر دیا گیا ہے۔",
     "leaveApplied": {
