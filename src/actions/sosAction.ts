@@ -7,6 +7,8 @@ import { DataResponse } from "./notificationAction";
 export interface SosListPayload {
   page?: number;
   limit?: number;
+  startDate?: string;
+  endDate?: string;
 }
 
 export async function sosHistoryList(payload: SosListPayload) {
@@ -14,6 +16,8 @@ export async function sosHistoryList(payload: SosListPayload) {
     const params = {
       page: payload.page,
       limit: payload.limit,
+      startDate: payload.startDate,
+      endDate: payload.endDate,
     };
     const response = await createAxiosPrivate().get(ADMIN_API_URL.sosHistoryList, { params });
     const responseDataObject: DataResponse = response.data;
@@ -58,6 +62,24 @@ export async function getSosDetails(sosId: string) {
     const response = await createAxiosPrivate().get(`${ADMIN_API_URL.sosDetails}/${sosId}`);
     const responseDataObject: DataResponse = response.data;
     return responseDataObject;
+  } catch (error: any) {
+    return JSON.parse(
+      JSON.stringify({
+        error: error.response?.data,
+        status: 2,
+        errorCode: error.response?.status,
+      })
+    );
+  }
+}
+
+export async function exportSosHistory(params: any, exportType: number) {
+  try {
+    const response = await createAxiosPrivate().get(ADMIN_API_URL.sosExport, {
+      params: { ...params, exportType },
+      responseType: "arraybuffer",
+    });
+    return response.data;
   } catch (error: any) {
     return JSON.parse(
       JSON.stringify({

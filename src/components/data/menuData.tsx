@@ -1108,7 +1108,6 @@ export function useMenuList(pathname: string): Group[] {
               active:
                 pathname.includes("settings/holiday-setting") ||
                 pathname.includes("settings/availability-setting") ||
-                pathname.includes("settings/leave-setting") ||
                 pathname.includes("settings/attendance-days-setting") ||
                 pathname.includes("settings/selfie-reminder-setting"),
               icon: <SettingsIcon className="size-5" />,
@@ -1121,17 +1120,6 @@ export function useMenuList(pathname: string): Group[] {
                       href: `/${lng}/${webUser}/settings/holiday-setting`,
                       label: t("general_module.holiday_setting"),
                       active: pathname.includes("settings/holiday-setting"),
-                    },
-                  ]
-                  : []),
-                ...([UserType.COMPANY].includes(adminData.userType) ||
-                  ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                    permissions.includes("leave_setting_view"))
-                  ? [
-                    {
-                      href: `/${lng}/${webUser}/settings/leave-setting`,
-                      label: t("general_module.leave_setting"),
-                      active: pathname.includes("/settings/leave-setting"),
                     },
                   ]
                   : []),
@@ -1467,12 +1455,12 @@ export function useMenuList(pathname: string): Group[] {
                 {
                   href: `/${lng}/${webUser}/support-ticket/company`,
                   label: t("general_module.company"),
-                  active: pathname.includes("company") || pathname.includes("support-ticket/chat"),
+                  active: pathname.includes("company") || (pathname.includes("support-ticket/chat") && ticketType === "company"),
                 },
                 {
                   href: `/${lng}/${webUser}/support-ticket/guards`,
                   label: t("general_module.guard"),
-                  active: pathname.includes("guards") || pathname.includes("support-ticket/chat"),
+                  active: pathname.includes("guards") || (pathname.includes("support-ticket/chat") && ticketType === "guards"),
                 },
               ],
             },

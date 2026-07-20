@@ -9,15 +9,16 @@ import { formatTime } from "@/components/common/NotificationDropdown";
 import { resolveLeaveTotalDays, resolveNotificationDescription, resolveNotificationTypes } from "@/helpers/notificationMessageHelper";
 import { normalizeAppLanguage } from "@/i18n/settings";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { NotificationType, UserType } from "@/actions/clientCommon";
+import { NotificationType, TaskStatus, UserType } from "@/actions/clientCommon";
 import { useParams } from "next/navigation";
 import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 
 const taskStatusMap: Record<number, string> = {
-   1: "Pending",
-   2: "In Progress",
-   3: "Completed",
-   4: "Canceled",
+   [TaskStatus.PENDING]: "Pending",
+   [TaskStatus.IN_PROGRESS]: "In Progress",
+   [TaskStatus.COMPLETED]: "Completed",
+   [TaskStatus.CANCELED]: "Canceled",
+   [TaskStatus.RESCHEDULED]: "Rescheduled",
 };
 interface Props {
    open: boolean;

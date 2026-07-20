@@ -3,10 +3,10 @@
 import { Button } from "@/components/ui/button";
 import DatePickerRange from "@/components/ui/DatePicker";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { EyeIcon, Check, X, NotebookTabs } from "lucide-react";
+import { EyeIcon, Check, Download, X, NotebookTabs } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "react-query";
-import { getPenaltiesApi, reviewPenaltyApi } from "@/actions/penaltyAction";
+import { exportPenaltiesApi, getPenaltiesApi, reviewPenaltyApi } from "@/actions/penaltyAction";
 import RejectPenaltyModal from "@/modals/RejectPenaltyModal";
 import ApprovePenaltyModal from "@/modals/ApprovePenaltyModal";
 import { toast } from "react-toastify";
@@ -17,7 +17,7 @@ import { useRouter, useParams } from "next/navigation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { UserType, PenaltyStatus } from "@/actions/clientCommon";
+import { ExportFormat, UserType, PenaltyStatus } from "@/actions/clientCommon";
 import IssuePenaltyModal from "@/modals/IssuePenaltyModal";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import permissionProvider from "@/context/PermissionProvider";
@@ -26,6 +26,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import AttendanceApprovalList from "@/components/common/attendance-approval/AttendanceApprovalList";
 import ManualEntryList from "@/components/common/manual-entry/ManualEntryList";
+import moment from "moment";
 
 interface Props {
     t: (key: string, options?: any) => string;
@@ -66,6 +67,8 @@ const PenaltyList = ({ t, lng }: Props) => {
     const [statusFilter, setStatusFilter] = useState("ALL");
     const [startDate, setStartDate] = useState<Date | null>(null);
     const [endDate, setEndDate] = useState<Date | null>(null);
+    const [isDownloadingExcel, setIsDownloadingExcel] = useState(false);
+    const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
 
     const [isIssueModalOpen, setIsIssueModalOpen] = useState(false);
     const [rejectModalOpen, setRejectModalOpen] = useState(false);
@@ -189,6 +192,58 @@ const PenaltyList = ({ t, lng }: Props) => {
     const handleApproveSubmit = async (companyPenaltyAmount: number | null) => {
         if (!approvePenaltyId) return;
         await approvePenalty({ id: approvePenaltyId, companyPenaltyAmount });
+    };
+
+    const handleExport = async (exportType: ExportFormat) => {
+        const isExcel = exportType === ExportFormat.EXCEL;
+        try {
+            isExcel ? setIsDownloadingExcel(true) : setIsDownloadingPdf(true);
+            const response = await exportPenaltiesApi(
+                {
+                    search: searchText.trim() || undefined,
+                    status: statusFilter === "ALL" ? undefined : statusFilter,
+                    fromDate: startDate
+                        ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD")
+                        : undefined,
+                    toDate: endDate
+                        ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD")
+                        : undefined,
+                },
+                exportType
+            );
+            if (!response || response.error) {
+                toast.error(
+                    isExcel
+                        ? t("common.download_excel_error") || "Error downloading Excel"
+                        : t("common.download_pdf_error") || "Error downloading PDF"
+                );
+                return;
+            }
+
+            const extension = isExcel ? "xlsx" : "pdf";
+            const mimeType = isExcel
+                ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                : "application/pdf";
+            const blob = new Blob([new Uint8Array(response)], { type: mimeType });
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `penalty-list-report-${moment().format("YYYYMMDDHHmmss")}.${extension}`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+            toast.success(t("common.download_success") || "Report downloaded successfully");
+        } catch (error) {
+            console.error(error);
+            toast.error(
+                isExcel
+                    ? t("common.download_excel_error") || "Error downloading Excel"
+                    : t("common.download_pdf_error") || "Error downloading PDF"
+            );
+        } finally {
+            isExcel ? setIsDownloadingExcel(false) : setIsDownloadingPdf(false);
+        }
     };
 
     const getStatusBadge = (row: any) => {
@@ -407,16 +462,44 @@ const PenaltyList = ({ t, lng }: Props) => {
                         showPagination={true}
                         isLoading={isFetching}
                         headerActions={
-                            ([UserType.SITES, UserType.COMPANY].includes(userType) ||
-                                (userType === UserType.SUPERVISOR && permissions.includes("penalty_add"))) && (
-                                <Button
-                                    onClick={() => setIsIssueModalOpen(true)}
-                                    className="flex items-center gap-1.5"
-                                  >
-                                    <NotebookTabs className="w-4 h-4" />
-                                    {t("penalty.issue_penalty") || "Issue Penalty"}
-                                </Button>
-                            )
+                            <div className="flex flex-wrap items-center gap-2">
+                                {(listData?.meta?.total ?? 0) > 0 && (
+                                    <>
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => handleExport(ExportFormat.EXCEL)}
+                                            disabled={isDownloadingExcel}
+                                        >
+                                            <Download className="mr-2 h-4 w-4" />
+                                            {isDownloadingExcel
+                                                ? t("common.downloading") || "Downloading..."
+                                                : t("common.export_excel") || "Export Excel"}
+                                        </Button>
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => handleExport(ExportFormat.PDF)}
+                                            disabled={isDownloadingPdf}
+                                        >
+                                            <Download className="mr-2 h-4 w-4" />
+                                            {isDownloadingPdf
+                                                ? t("common.downloading") || "Downloading..."
+                                                : t("common.export_pdf") || "Export PDF"}
+                                        </Button>
+                                    </>
+                                )}
+                                {([UserType.SITES, UserType.COMPANY].includes(userType) ||
+                                    (userType === UserType.SUPERVISOR && permissions.includes("penalty_add"))) && (
+                                    <Button
+                                        onClick={() => setIsIssueModalOpen(true)}
+                                        className="flex items-center gap-1.5"
+                                    >
+                                        <NotebookTabs className="w-4 h-4" />
+                                        {t("penalty.issue_penalty") || "Issue Penalty"}
+                                    </Button>
+                                )}
+                            </div>
                         }
                         headerDatePicker={
                             <DatePickerRange

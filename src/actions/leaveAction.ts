@@ -3,6 +3,7 @@
 import { ADMIN_API_URL } from "@/security/axios";
 import { createAxiosPrivate } from "@/security/useAxios";
 import type { LeaveEditHistoryEntry } from "@/components/common/leave/leaveEditHistoryTypes";
+import { ExportFormat } from "./clientCommon";
 
 export interface DataResponse {
     data?: any;
@@ -105,6 +106,25 @@ export async function leaveList(params: leaveListPayload) {
                 errorCode: error.response?.status,
             })
         );
+    }
+}
+
+export async function exportLeaveListApi(
+    params: leaveListPayload,
+    exportType: ExportFormat
+) {
+    try {
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.exportLeaveList, {
+            params: { ...params, exportType },
+            responseType: "arraybuffer",
+        });
+        return response.data;
+    } catch (error: any) {
+        return {
+            error: error?.response?.data,
+            status: 2,
+            errorCode: error?.response?.status,
+        };
     }
 }
 
