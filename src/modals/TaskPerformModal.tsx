@@ -30,6 +30,13 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
    const attempts = normalizeScheduledTaskAttempts(editData);
    const currentAttempt = attempts[attempts.length - 1];
    const currentAttemptDocuments = getAttemptDocuments(currentAttempt);
+   const inProgressDocuments = Array.from(
+      new Set(
+         (currentAttempt?.statusHistory || [])
+            .filter((entry) => entry.status === TaskStatus.IN_PROGRESS)
+            .flatMap((entry) => (Array.isArray(entry.documents) ? entry.documents : []))
+      )
+   );
    // After reschedule, top-level status stays RESCHEDULED while the new attempt is PENDING.
    // Show RESCHEDULED in the modal so it matches the task list.
    const initialStatus =
@@ -51,6 +58,13 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
    const [removedImages, setRemovedImages] = useState<string[]>([]);
    const isNonActionableStatus =
       status === TaskStatus.PENDING || status === TaskStatus.RESCHEDULED;
+   // While editing In Progress, only manage that status's images (not completed ones).
+   const editableDocuments =
+      status === TaskStatus.COMPLETED
+         ? []
+         : status === TaskStatus.IN_PROGRESS || currentAttempt?.status === TaskStatus.IN_PROGRESS
+            ? inProgressDocuments
+            : currentAttemptDocuments;
 
    // Disable save if nothing has changed
    const hasChanges =
@@ -82,8 +96,6 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
       } else if (status === TaskStatus.IN_PROGRESS && currentAttempt?.status === TaskStatus.IN_PROGRESS) {
          setNote(initialNote);
          setImages([]);
-         setRemovedDocuments([]);
-         setRemovedImages([]);
       }
    }, [status, currentAttempt?.status, initialNote]);
 
@@ -152,7 +164,7 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
       }
 
       if (status === TaskStatus.COMPLETED) {
-         if (images.length === 0 && currentAttemptDocuments.length === 0) {
+         if (images.length === 0 && editableDocuments.filter((img) => !removedImages.includes(img)).length === 0) {
             setImageError(t("task.document_is_required"));
             hasError = true;
          }
@@ -173,7 +185,7 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
             }));
          }
 
-         const remainingImages = currentAttemptDocuments.filter((img: string) => !removedImages.includes(img));
+         const remainingImages = editableDocuments.filter((img: string) => !removedImages.includes(img));
          const hasDetailsUpdate =
             note.trim().length > 0 ||
             uploadedImages.length > 0 ||
@@ -350,18 +362,16 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
 
                      {/* Existing uploaded images (hidden when completing task) */}
                      {status !== TaskStatus.COMPLETED && (() => {
-                        const existingDocs: { url: string; id?: string }[] = [];
-                        const existingImages = currentAttemptDocuments
-                           .filter((imgUrl: string) => !removedImages.includes(imgUrl) && !existingDocs.some((d: any) => d.url.endsWith(imgUrl)))
+                        const existingImages = editableDocuments
+                           .filter((imgUrl: string) => !removedImages.includes(imgUrl))
                            .map((imgUrl: string) => ({ url: `${BASE_URL}/${imgUrl}`, imgUrl }));
-                        const allExisting = [...existingDocs, ...existingImages];
-                        return allExisting.length > 0 ? (
+                        return existingImages.length > 0 ? (
                            <div className="mt-3">
                               <p className="text-xs text-muted-foreground mb-2">
                                  {t("task.existing_images")}
                               </p>
                               <div className="flex flex-wrap gap-2">
-                                 {allExisting.map((img: any, idx: number) => (
+                                 {existingImages.map((img: any, idx: number) => (
                                     <div
                                        key={idx}
                                        className="relative w-24 h-24 border rounded overflow-hidden"

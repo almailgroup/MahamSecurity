@@ -162,13 +162,11 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
     const APPROVAL_STATUS_LABELS: Record<number, string> = {
         [TaskApprovedStatus.PENDING]: t("task.approval_pending"),
         [TaskApprovedStatus.APPROVED]: t("task.approval_approved"),
-        [TaskApprovedStatus.RESCHEDULED]: t("task.approval_rescheduled"),
     } as const;
 
     const APPROVAL_BADGE_VARIANTS: Record<number, "lightWarning" | "lightSuccess" | "lightDanger" | "lightSecondary"> = {
         [TaskApprovedStatus.PENDING]: "lightWarning",
         [TaskApprovedStatus.APPROVED]: "lightSuccess",
-        [TaskApprovedStatus.RESCHEDULED]: "lightSecondary",
     };
 
     const {
@@ -489,7 +487,6 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
                                     <SelectItem value="all">{t("common.all")} {t("task.approval_status")}</SelectItem>
                                     <SelectItem value={String(TaskApprovedStatus.PENDING)}>{t("task.approval_pending")}</SelectItem>
                                     <SelectItem value={String(TaskApprovedStatus.APPROVED)}>{t("task.approval_approved")}</SelectItem>
-                                    <SelectItem value={String(TaskApprovedStatus.RESCHEDULED)}>{t("task.approval_rescheduled")}</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>

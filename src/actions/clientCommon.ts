@@ -219,7 +219,6 @@ export enum TaskPriority {
 export enum TaskApprovedStatus {
   PENDING = 0,
   APPROVED = 1,
-  RESCHEDULED = 2,
 }
 
 /** The `type` field for the guard task update API.
