@@ -98,6 +98,7 @@ export enum ManualEntryActionType {
     HALF_DAY = 2,
     ABSENT = 3,
     DELETE_ATTENDANCE = 4,
+    EDIT_ATTENDANCE = 5,
 }
 
 export enum ManualEntryRequestStatus {

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownLeft, ArrowUpRight, Eye, ImageIcon, MapPin, PenLine, Plus, Trash2 } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Edit, Eye, ImageIcon, MapPin, PenLine, Plus, Trash2 } from "lucide-react";
 import type React from "react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import { isCompanyDateToday } from "@/lib/schedulingDateHelper";
 import { formatMinutesAsHoursAndMinutes, localizeFormattedDateDigits } from "@/utils/numeralUtils";
 import MapViewModal from "@/modals/LeaveMapViewModal";
 import ManualEntryCreateModal from "@/modals/ManualEntryCreateModal";
+import AttendanceUpdateModal from "@/modals/AttendanceUpdateModal";
 import ManualAttendanceApprovalPromptModal, {
   ManualAttendanceApprovalRequestSummary,
 } from "@/modals/ManualAttendanceApprovalPromptModal";
@@ -35,6 +36,7 @@ import permissionProvider from "@/context/PermissionProvider";
 import {
   canAddManualEntryForDay,
   canDeleteAttendanceSession,
+  canEditAttendanceSession,
   canManualAttendanceUpsert,
   attendanceDayHasBlockingPendingManualEntry,
   attendanceDayHasPendingManualEntry,
@@ -231,6 +233,8 @@ interface AttendancePopoverContentProps {
   t: (key: string) => string;
   onCreateAttendance: (data: AttendanceData) => void;
   onDelete: (data: any) => void;
+  onEditCheckIn: (attendance: AttendanceData["attendances"][number]) => void;
+  onEditCheckOut: (attendance: AttendanceData["attendances"][number]) => void;
   adminData: any;
   permissions: string[];
   attendanceTimezone: string;
@@ -807,6 +811,9 @@ const getPendingManualEntryBadgeLabel = (
   if (actionType === ManualEntryActionType.DELETE_ATTENDANCE) {
     return t("attendance.manual_entry_badge_delete_pending");
   }
+  if (actionType === ManualEntryActionType.EDIT_ATTENDANCE) {
+    return t("attendance.manual_entry_badge_edit_pending");
+  }
   if (actionType === ManualEntryActionType.ABSENT) {
     return t("attendance.manual_entry_badge_absent_pending");
   }
@@ -952,6 +959,8 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
   t,
   onCreateAttendance,
   onDelete,
+  onEditCheckIn,
+  onEditCheckOut,
   adminData,
   permissions,
   attendanceTimezone,
@@ -1118,6 +1127,13 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
               permissions,
               ...dayActionOptions,
             });
+            const canEdit = canEditAttendanceSession(attendance, {
+              userType: adminData.userType,
+              permissions,
+              ...dayActionOptions,
+            });
+            const canEditCheckOut =
+              canEdit && (!attendance.autoCheckedOut || Boolean(attendance.checkOut));
 
             return (
               <li
@@ -1146,6 +1162,16 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
                       <span className="min-w-0 flex-1 text-xs leading-snug break-words sm:text-sm">
                         {formatAttendanceCheckInOutDateTime(attendance.checkIn, attendanceTimezone)}
                       </span>
+                      {canEdit && (
+                        <Button
+                          size="sm"
+                          variant="lightPrimary"
+                          className="size-8 shrink-0 px-2"
+                          onClick={() => onEditCheckIn(attendance)}
+                        >
+                          <Edit size={16} />
+                        </Button>
+                      )}
                       <SelfieImageButton
                         imageUrl={attendance.selfieVerifications?.imageUrl}
                         title={t("attendance.check_in")}
@@ -1172,6 +1198,16 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
                               )
                             : "--"}
                         </span>
+                      )}
+                      {canEditCheckOut && (
+                        <Button
+                          size="sm"
+                          variant="lightPrimary"
+                          className="size-8 shrink-0 px-2"
+                          onClick={() => onEditCheckOut(attendance)}
+                        >
+                          <Edit size={16} />
+                        </Button>
                       )}
                       {!attendance.autoCheckedOut && (
                         <SelfieImageButton
@@ -1209,7 +1245,22 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
 const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData, t, lng }) => {
   const [isMapModalOpen, setIsMapModalOpen] = useState(false);
   const [openAttendanceModal, setOpenAttendanceModal] = useState(false);
+  const [openAttendanceUpdateModal, setOpenAttendanceUpdateModal] = useState(false);
   const [editAttendanceData, setEditAttendanceData] = useState<AttendanceData | null>(null);
+  const [updateAttendanceData, setUpdateAttendanceData] = useState<{
+    _id: string;
+    date: string;
+    type: 1 | 2;
+    checkIn?: string;
+    checkOut?: string;
+    guard?: AttendanceData["guard"];
+    schedule?: AttendanceData["schedule"];
+    site?: AttendanceData["site"];
+    shifting?: AttendanceData["shifting"];
+    hasManualEntryAction?: boolean;
+    pendingManualEntryRequest?: AttendanceData["pendingManualEntryRequest"];
+    pendingManualEntryRequests?: AttendanceData["pendingManualEntryRequests"];
+  } | null>(null);
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
   const [selfiePreview, setSelfiePreview] = useState<{
     imageUrl: string;
@@ -1259,6 +1310,49 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
   const handleAttendanceModalClose = () => {
     setOpenAttendanceModal(false);
     setEditAttendanceData(null);
+  };
+
+  const handleAttendanceUpdateModalClose = () => {
+    setOpenAttendanceUpdateModal(false);
+    setUpdateAttendanceData(null);
+  };
+
+  const handleCheckInEditData = (
+    attendance: AttendanceData["attendances"][number]
+  ) => {
+    setUpdateAttendanceData({
+      ...attendance,
+      type: 1,
+      date: attendanceData.date,
+      guard: attendanceData.guard,
+      schedule: attendanceData.schedule,
+      site: attendanceData.site,
+      shifting: attendanceData.shifting,
+      hasManualEntryAction: attendanceData.hasManualEntryAction,
+      pendingManualEntryRequest: attendanceData.pendingManualEntryRequest,
+      pendingManualEntryRequests: attendanceData.pendingManualEntryRequests,
+    });
+    setOpenAttendanceUpdateModal(true);
+    setIsPopoverOpen(false);
+  };
+
+  const handleCheckOutEditData = (
+    attendance: AttendanceData["attendances"][number]
+  ) => {
+    setUpdateAttendanceData({
+      ...attendance,
+      type: 2,
+      date: attendanceData.date,
+      guard: attendanceData.guard,
+      schedule: attendanceData.schedule,
+      site: attendanceData.site,
+      shifting: attendanceData.shifting,
+      hasManualEntryAction: attendanceData.hasManualEntryAction,
+      pendingManualEntryRequest: attendanceData.pendingManualEntryRequest,
+      pendingManualEntryRequests: attendanceData.pendingManualEntryRequests,
+    });
+    setOpenAttendanceUpdateModal(true);
+    setIsPopoverOpen(false);
   };
 
   const handleReviewPendingApprovals = (data: AttendanceData) => {
@@ -1539,6 +1633,8 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
                     t={t}
                     onCreateAttendance={handleCreateAttendanceData}
                     onDelete={handleDelete}
+                    onEditCheckIn={handleCheckInEditData}
+                    onEditCheckOut={handleCheckOutEditData}
                     adminData={adminData}
                     permissions={permissions}
                     attendanceTimezone={adminData?.attendanceTimezone ?? ""}
@@ -1568,6 +1664,8 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
                     t={t}
                     onCreateAttendance={handleCreateAttendanceData}
                     onDelete={handleDelete}
+                    onEditCheckIn={handleCheckInEditData}
+                    onEditCheckOut={handleCheckOutEditData}
                     adminData={adminData}
                     permissions={permissions}
                     attendanceTimezone={adminData?.attendanceTimezone ?? ""}
@@ -1613,6 +1711,8 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
                   t={t}
                   onCreateAttendance={handleCreateAttendanceData}
                   onDelete={handleDelete}
+                  onEditCheckIn={handleCheckInEditData}
+                  onEditCheckOut={handleCheckOutEditData}
                   adminData={adminData}
                   permissions={permissions}
                   attendanceTimezone={adminData?.attendanceTimezone ?? ""}
@@ -1642,6 +1742,17 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
           open={openAttendanceModal}
           close={handleAttendanceModalClose}
           editData={editAttendanceData}
+          companyTimezone={adminData?.attendanceTimezone ?? ""}
+          t={t}
+          lng={lng}
+        />
+      )}
+
+      {openAttendanceUpdateModal && (
+        <AttendanceUpdateModal
+          open={openAttendanceUpdateModal}
+          close={handleAttendanceUpdateModalClose}
+          editData={updateAttendanceData}
           companyTimezone={adminData?.attendanceTimezone ?? ""}
           t={t}
           lng={lng}

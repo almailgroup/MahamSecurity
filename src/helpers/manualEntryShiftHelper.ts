@@ -49,6 +49,8 @@ export function formatManualEntryActionSummary(
         label = t("attendance.manual_entry_absent");
     } else if (actionType === ManualEntryActionType.DELETE_ATTENDANCE) {
         label = t("attendance.manual_entry_delete_attendance");
+    } else if (actionType === ManualEntryActionType.EDIT_ATTENDANCE) {
+        label = t("attendance.manual_entry_edit_attendance");
     }
 
     if (actionType === ManualEntryActionType.PENALTY_DEDUCTION && options?.penaltyAmount) {
@@ -99,6 +101,9 @@ export function formatManualEntryActionTypeLabel(
     }
     if (normalizedActionType === ManualEntryActionType.DELETE_ATTENDANCE) {
         return t("attendance.manual_entry_delete_attendance");
+    }
+    if (normalizedActionType === ManualEntryActionType.EDIT_ATTENDANCE) {
+        return t("attendance.manual_entry_edit_attendance");
     }
 
     return "-";

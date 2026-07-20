@@ -15,6 +15,7 @@ import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import {
     formatManualEntryActionSummary,
     formatManualEntrySessionTime,
+    formatManualEntryRequestTime,
     formatManualEntryShiftTime,
 } from "@/helpers/manualEntryShiftHelper";
 import { sanitizePenaltyAmountInput, isPenaltyAmountFormatValid, isPenaltyAmountWithinRange } from "@/helpers/penaltyAmountInputHelper";
@@ -78,9 +79,11 @@ const ManualEntryApproveModal: FC<Props> = ({
     const [penaltyAmount, setPenaltyAmount] = useState("");
 
     const isDeleteRequest = editData?.actionType === ManualEntryActionType.DELETE_ATTENDANCE;
-    const showTimes = !isDeleteRequest && appliedActionType !== ManualEntryActionType.ABSENT;
+    const isEditRequest = editData?.actionType === ManualEntryActionType.EDIT_ATTENDANCE;
+    const isSimpleApproveRequest = isDeleteRequest || isEditRequest;
+    const showTimes = !isSimpleApproveRequest && appliedActionType !== ManualEntryActionType.ABSENT;
     const showPenaltyAmount =
-        !isDeleteRequest && appliedActionType === ManualEntryActionType.PENALTY_DEDUCTION;
+        !isSimpleApproveRequest && appliedActionType === ManualEntryActionType.PENALTY_DEDUCTION;
 
     const { data: detailExtras } = useQuery(
         ["manual-entry-detail-extras", editData?._id],
@@ -95,7 +98,8 @@ const ManualEntryApproveModal: FC<Props> = ({
         if (!editData || !open) return;
 
         const initialAction =
-            editData.actionType === ManualEntryActionType.DELETE_ATTENDANCE
+            editData.actionType === ManualEntryActionType.DELETE_ATTENDANCE ||
+            editData.actionType === ManualEntryActionType.EDIT_ATTENDANCE
                 ? ManualEntryActionType.ABSENT
                 : editData.actionType ?? ManualEntryActionType.PENALTY_DEDUCTION;
 
@@ -119,7 +123,7 @@ const ManualEntryApproveModal: FC<Props> = ({
     const handleApprove = async () => {
         if (!editData?._id) return;
 
-        if (!isDeleteRequest) {
+        if (!isSimpleApproveRequest) {
             if (showTimes && (!checkInTime.trim() || !checkOutTime.trim())) {
                 toast.error(t("attendance.At_least_one_time_required"));
                 return;
@@ -149,7 +153,7 @@ const ManualEntryApproveModal: FC<Props> = ({
         setBtnLoading(true);
         try {
             const response = await approveManualEntryRequest(
-                isDeleteRequest
+                isSimpleApproveRequest
                     ? { requestId: editData._id }
                     : {
                           requestId: editData._id,
@@ -212,7 +216,9 @@ const ManualEntryApproveModal: FC<Props> = ({
                     <p className="text-sm text-muted-foreground break-words">
                         {isDeleteRequest
                             ? t("attendance.manual_entry_approve_delete_text")
-                            : t("attendance.manual_entry_approve_override_text")}
+                            : isEditRequest
+                              ? t("attendance.manual_entry_approve_override_text")
+                              : t("attendance.manual_entry_approve_override_text")}
                     </p>
 
                     <div className="rounded-lg border border-border bg-muted/20 p-4 text-sm space-y-2 min-w-0 overflow-hidden">
@@ -234,10 +240,16 @@ const ManualEntryApproveModal: FC<Props> = ({
                             <span className="font-medium">{t("attendance.manual_entry_shift_time")}: </span>
                             {formatManualEntryShiftTime(editData?.shift)}
                         </p>
-                        {isDeleteRequest && (
+                        {(isDeleteRequest || isEditRequest) && (
                             <p>
                                 <span className="font-medium">{t("attendance.manual_entry_session_time")}: </span>
-                                {formatManualEntrySessionTime(t, editData ?? {}, companyTimezone)}
+                                {isDeleteRequest
+                                    ? formatManualEntrySessionTime(t, editData ?? {}, companyTimezone)
+                                    : formatManualEntryRequestTime(
+                                          editData?.actionType,
+                                          editData?.checkInTime,
+                                          editData?.checkOutTime
+                                      )}
                             </p>
                         )}
                         <p>
@@ -246,7 +258,7 @@ const ManualEntryApproveModal: FC<Props> = ({
                         </p>
                     </div>
 
-                    {!isDeleteRequest && (
+                    {!isSimpleApproveRequest && (
                         <>
                             <div className="space-y-3">
                                 <Label className="text-base font-semibold">

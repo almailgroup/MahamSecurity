@@ -109,8 +109,15 @@ export function attendanceDayHasBlockingPendingManualEntry(
     "pendingManualEntryRequest" | "pendingManualEntryRequests"
   > | null
 ): boolean {
-  return getPendingManualEntryRequests(attendanceData).some(
-    (request) => request.actionType !== ManualEntryActionType.DELETE_ATTENDANCE
+  const blockingActionTypes = new Set([
+    ManualEntryActionType.PENALTY_DEDUCTION,
+    ManualEntryActionType.HALF_DAY,
+    ManualEntryActionType.ABSENT,
+    ManualEntryActionType.EDIT_ATTENDANCE,
+  ]);
+
+  return getPendingManualEntryRequests(attendanceData).some((request) =>
+    blockingActionTypes.has(Number(request.actionType) as ManualEntryActionType)
   );
 }
 
@@ -140,6 +147,46 @@ export function canDeleteAttendanceSession(
   if (!hasDeleteRole) return false;
   if (isToday) return false;
   if (userType === UserType.SITES && isCompanyCreatedManualEntrySession(attendance)) return false;
+  if (
+    hasBlockingPendingManualEntry ??
+    (hasPendingManualEntry === true)
+  ) {
+    return false;
+  }
+  if (attendanceSessionHasPendingApproval(attendance)) return false;
+
+  return true;
+}
+
+export function canEditAttendanceSession(
+  attendance: AttendanceSession,
+  options: {
+    userType?: number;
+    permissions: string[];
+    isToday: boolean;
+    hasPendingManualEntry?: boolean;
+    hasBlockingPendingManualEntry?: boolean;
+  }
+): boolean {
+  const {
+    userType,
+    permissions,
+    isToday,
+    hasPendingManualEntry,
+    hasBlockingPendingManualEntry,
+  } = options;
+
+  const hasEditRole =
+    userType === UserType.COMPANY ||
+    userType === UserType.SITES ||
+    (userType === UserType.SUPERVISOR && supervisorHasAttendancePermission(permissions));
+
+  if (!hasEditRole) return false;
+  if (isToday) return false;
+  // Company-created manual sessions are not editable by site.
+  if (userType === UserType.SITES && isCompanyCreatedManualEntrySession(attendance)) {
+    return false;
+  }
   if (
     hasBlockingPendingManualEntry ??
     (hasPendingManualEntry === true)
