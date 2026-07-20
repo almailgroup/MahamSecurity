@@ -4,9 +4,6 @@ import ExcelJS from "exceljs";
 import ejs from "ejs";
 import puppeteer from "puppeteer";
 import moment from "moment-timezone";
-import "moment/locale/ar";
-import "moment/locale/hi";
-import "moment/locale/ur";
 import { IncidentReport } from "../../models/incidentReportModel";
 import { UserPayload } from "../../utils/interface/user";
 import { IncidentActionStatus, NotificationType, UserType, ExportFormat } from "../../utils/enum";
@@ -18,18 +15,9 @@ import { acquireLock, releaseLock } from "../../utils/redisLock";
 import { Guard } from "../../models/guardModel";
 import { User } from "../../models/userModel";
 import mongoose from "mongoose";
+import { localizeExportDigits } from "../../utils/helper/attendanceExportHelper";
 
-const localizeDigitString = (str: string, lng: string): string => {
-    if (!str || !lng || lng === "en") return str;
-    if (lng === "hi") {
-        return str.replace(/\d/g, (d) => String.fromCharCode(0x0966 + Number(d)));
-    }
-    if (lng === "ar" || lng === "ur") {
-        const arabicNums = ["\u0660", "\u0661", "\u0662", "\u0663", "\u0664", "\u0665", "\u0666", "\u0667", "\u0668", "\u0669"];
-        return str.replace(/\d/g, (d) => arabicNums[Number(d)]);
-    }
-    return str;
-};
+const localizeDigitString = (str: string, lng: string): string => localizeExportDigits(str, lng);
 
 const formatLocalizedDateTime = (
     dateInput: any,
@@ -47,14 +35,7 @@ const formatLocalizedDateTime = (
             formatted = formatted.replace(/\bAM\b/g, "ص").replace(/\bPM\b/g, "م");
         }
 
-        if (lng === "hi") {
-            formatted = formatted.replace(/\d/g, (d) => String.fromCharCode(0x0966 + Number(d)));
-        } else if (lng === "ar" || lng === "ur") {
-            const arabicNumbers = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
-            formatted = formatted.replace(/\d/g, (d) => arabicNumbers[Number(d)]);
-        }
-
-        return formatted;
+        return localizeExportDigits(formatted, lng);
     } catch (err) {
         console.error("formatLocalizedDateTime error:", err);
         return "-";

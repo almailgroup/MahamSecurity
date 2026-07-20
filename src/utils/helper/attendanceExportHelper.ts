@@ -18,9 +18,9 @@ export type AttendanceExportTranslate = (
   options?: Record<string, unknown>
 ) => string;
 
-/** Convert Western digits to locale digits (e.g. Hindi १२३, Urdu ۰۱۲). */
+/** Convert Western digits to locale digits (e.g. Hindi १२३, Urdu ۰۱۲, Tamil ௧௨௩). */
 const LOCALE_DIGIT_MAPS: Record<string, Record<string, string>> = {
-  // Devanagari
+  // Devanagari (Hindi + Nepali)
   hi: {
     "0": "०",
     "1": "१",
@@ -32,6 +32,31 @@ const LOCALE_DIGIT_MAPS: Record<string, Record<string, string>> = {
     "7": "७",
     "8": "८",
     "9": "९",
+  },
+  ne: {
+    "0": "०",
+    "1": "१",
+    "2": "२",
+    "3": "३",
+    "4": "४",
+    "5": "५",
+    "6": "६",
+    "7": "७",
+    "8": "८",
+    "9": "९",
+  },
+  // Tamil decimal
+  ta: {
+    "0": "௦",
+    "1": "௧",
+    "2": "௨",
+    "3": "௩",
+    "4": "௪",
+    "5": "௫",
+    "6": "௬",
+    "7": "௭",
+    "8": "௮",
+    "9": "௯",
   },
   // Extended Arabic-Indic (Persian/Urdu)
   ur: {
@@ -79,12 +104,12 @@ export const localizeExportDigits = (value: string | number, lng = "en"): string
   // Prefer moment postformat when it actually converts digits (hi/ar).
   if (typeof localeData.postformat === "function") {
     const formatted = localeData.postformat(text);
-    if (formatted !== text && /[٠-٩۰-۹०-९]/.test(formatted)) {
+    if (formatted !== text && /[٠-٩۰-۹०-९௦-௯]/.test(formatted)) {
       return formatted;
     }
   }
 
-  // moment `ur` has no digit postformat — map manually (also fallback for others).
+  // moment `ur` / `ne` / `ta` may have no digit postformat — map manually.
   return mapDigitsWithLocale(text, lng);
 };
 

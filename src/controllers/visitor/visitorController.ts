@@ -18,9 +18,6 @@ import { User } from "../../models/userModel";
 import { Scheduling } from "../../models/schedulingModel";
 import { Attendance } from "../../models/attendanceModel";
 import moment from "moment-timezone";
-import "moment/locale/ar";
-import "moment/locale/hi";
-import "moment/locale/ur";
 import {
   createVisitorDocument,
   createVisitorDocuments,
@@ -28,6 +25,7 @@ import {
   isVisitorDocumentInput,
   removeVisitorDocuments,
 } from "../../utils/helper/visitorDocumentHelper";
+import { localizeExportDigits } from "../../utils/helper/attendanceExportHelper";
 import {
   generateUniquePassId,
   resolveVisitorVehiclesForCreate,
@@ -944,17 +942,7 @@ export const getPublicVisitorPass = async (req: Request, res: Response) => {
 };
 
 /** Localize Western digits in any string to the script matching the current UI language. */
-const localizeDigitString = (str: string, lng: string): string => {
-  if (!str || !lng || lng === "en") return str;
-  if (lng === "hi") {
-    return str.replace(/\d/g, (d) => String.fromCharCode(0x0966 + Number(d)));
-  }
-  if (lng === "ar" || lng === "ur") {
-    const arabicNums = ["\u0660", "\u0661", "\u0662", "\u0663", "\u0664", "\u0665", "\u0666", "\u0667", "\u0668", "\u0669"];
-    return str.replace(/\d/g, (d) => arabicNums[Number(d)]);
-  }
-  return str;
-};
+const localizeDigitString = (str: string, lng: string): string => localizeExportDigits(str, lng);
 
 const formatLocalizedDateTime = (
   dateInput: any,
@@ -966,23 +954,13 @@ const formatLocalizedDateTime = (
     const momentDate = moment(dateInput).tz(timezone);
     if (!momentDate.isValid()) return "-";
 
-    // 1. Set locale and format
     let formatted = momentDate.clone().locale(lng || "en").format("DD-MM-YYYY, hh:mm A");
 
-    // 2. Map AM/PM if needed for ar/ur
     if (lng === "ar" || lng === "ur") {
       formatted = formatted.replace(/\bAM\b/g, "ص").replace(/\bPM\b/g, "م");
     }
 
-    // 3. Localize digits
-    if (lng === "hi") {
-      formatted = formatted.replace(/\d/g, (d) => String.fromCharCode(0x0966 + Number(d)));
-    } else if (lng === "ar" || lng === "ur") {
-      const arabicNumbers = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
-      formatted = formatted.replace(/\d/g, (d) => arabicNumbers[Number(d)]);
-    }
-
-    return formatted;
+    return localizeExportDigits(formatted, lng);
   } catch (err) {
     console.error("formatLocalizedDateTime error:", err);
     return "-";

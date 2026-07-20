@@ -17,6 +17,7 @@ import { UserPayload } from "../../utils/interface/user";
 import { emitSosUpdate } from "../../utils/helper/socketHelper";
 import { getCompanyAttendanceTimezone, getCompanyId } from "../../utils/helper/userHelper";
 import { normalizeJoinDateToStoredInstant, normalizeCompanyLocalDayEndToStoredInstant } from "../../utils/helper/attendanceDateHelper";
+import { localizeExportDigits } from "../../utils/helper/attendanceExportHelper";
 
 
 export const sosAlertNotification = async (req: Request, res: Response) => {
@@ -736,31 +737,14 @@ const formatLocalizedDateTime = (
       formatted = formatted.replace(/\bAM\b/g, "ص").replace(/\bPM\b/g, "م");
     }
 
-    if (lng === "hi") {
-      formatted = formatted.replace(/\d/g, (d) => String.fromCharCode(0x0966 + Number(d)));
-    } else if (lng === "ar" || lng === "ur") {
-      const arabicNumbers = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
-      formatted = formatted.replace(/\d/g, (d) => arabicNumbers[Number(d)]);
-    }
-
-    return formatted;
+    return localizeExportDigits(formatted, lng);
   } catch (err) {
     console.error("formatLocalizedDateTime error:", err);
     return "-";
   }
 };
 
-const localizeDigitString = (str: string, lng: string): string => {
-  if (!str || !lng || lng === "en") return str;
-  if (lng === "hi") {
-    return str.replace(/\d/g, (d) => String.fromCharCode(0x0966 + Number(d)));
-  }
-  if (lng === "ar" || lng === "ur") {
-    const arabicNums = ["\u0660", "\u0661", "\u0662", "\u0663", "\u0664", "\u0665", "\u0666", "\u0667", "\u0668", "\u0669"];
-    return str.replace(/\d/g, (d) => arabicNums[Number(d)]);
-  }
-  return str;
-};
+const localizeDigitString = (str: string, lng: string): string => localizeExportDigits(str, lng);
 
 export const exportSosHistory = async (req: Request, res: Response) => {
   try {
