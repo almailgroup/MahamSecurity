@@ -2340,11 +2340,13 @@ export const approveScheduledTask = async (req: Request, res: Response) => {
     const currentAttempt = getCurrentTaskAttempt(scheduledTask);
 
     if (currentAttempt.status === TaskStatus.COMPLETED) {
-      if (isApproved === TaskApprovedStatus.RESCHEDULED) {
+      if (req.body.rescheduleReason?.trim()) {
         createNextTaskAttempt(scheduledTask, req.body.rescheduleReason.trim());
-      } else {
+      } else if (isApproved === TaskApprovedStatus.APPROVED) {
         scheduledTask.isApproved = isApproved;
         scheduledTask.approvedAt = new Date();
+      } else {
+        return prepareErrorResponse(req, res, "task.status_invalid", StatusCodes.BAD_REQUEST);
       }
     } else {
       return prepareErrorResponse(req, res, "task.not_completed_cannot_approve", StatusCodes.BAD_REQUEST);
@@ -2352,7 +2354,9 @@ export const approveScheduledTask = async (req: Request, res: Response) => {
 
     await scheduledTask.save();
 
-    const notificationType = isApproved === TaskApprovedStatus.APPROVED ? NotificationType.TASK_APPROVED : NotificationType.TASK_RESCHEDULED;
+    const notificationType = req.body.rescheduleReason?.trim()
+      ? NotificationType.TASK_RESCHEDULED
+      : NotificationType.TASK_APPROVED;
     const recipientId = scheduledTask.userType === UserType.SITES ? scheduledTask.siteId : scheduledTask.guardId;
 
     if (recipientId) {

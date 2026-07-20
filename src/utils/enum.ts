@@ -295,7 +295,6 @@ export enum TaskPriority {
 export enum TaskApprovedStatus {
   PENDING = 0,
   APPROVED = 1,
-  RESCHEDULED = 2,
 }
 
 export enum IncidentActionStatus {

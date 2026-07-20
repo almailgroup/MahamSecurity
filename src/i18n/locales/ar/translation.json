@@ -1523,7 +1523,6 @@
     "task_status_updated": "تم تحديث حالة المهمة بنجاح",
     "already_inactive": "المهمة غير نشطة بالفعل",
     "scheduled_task_rescheduled": "تمت إعادة جدولة المهمة بنجاح",
-    "approval_rescheduled": "تمت إعادة الجدولة",
     "rescheduled": "تمت إعادة الجدولة",
     "reschedule_confirm_title": "إعادة جدولة المهمة؟",
     "reschedule_confirm_text": "هل أنت متأكد أنك تريد إعادة جدولة هذه المهمة؟",

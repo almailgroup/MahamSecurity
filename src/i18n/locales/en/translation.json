@@ -1523,7 +1523,6 @@
     "task_status_updated": "Task status updated successfully",
     "already_inactive": "Task is already inactive",
     "scheduled_task_rescheduled": "Task rescheduled successfully",
-    "approval_rescheduled": "Rescheduled",
     "rescheduled": "Rescheduled",
     "reschedule_confirm_title": "Reschedule Task?",
     "reschedule_confirm_text": "Are you sure you want to reschedule this task?",
