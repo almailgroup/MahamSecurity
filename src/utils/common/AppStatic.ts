@@ -62,6 +62,7 @@ const modelConstants = {
   PayrollHistoryModel: "PayrollHistory",
   AccountDeleteRequestModel: "AccountDeleteRequest",
   NewsModel: "News",
+  AnnouncementModel: "Announcement",
   PenaltyModel: "Penalty",
   SelfieReminderRequestModel: "SelfieReminderRequest",
 };

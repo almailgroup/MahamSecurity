@@ -23,8 +23,8 @@ const newsRoutesArray: RouteProps[] = [
       ]),
       checkUserPermissionMiddleware(
         {
-          [UserType.SUB_ADMIN]: ["admin_add_news"],
-          [UserType.SUPERVISOR]: ["add_news"],
+          [UserType.SUB_ADMIN]: ["admin_add_news", "admin_edit_news"],
+          [UserType.SUPERVISOR]: ["add_news", "edit_news"],
         },
         true // OR logic — either add or edit permission is enough
       ),
@@ -98,8 +98,8 @@ const newsRoutesArray: RouteProps[] = [
       ]),
       checkUserPermissionMiddleware(
         {
-          [UserType.SUB_ADMIN]: ["admin_edit_news"],
-          [UserType.SUPERVISOR]: ["edit_news"],
+          [UserType.SUB_ADMIN]: ["admin_status_news"],
+          [UserType.SUPERVISOR]: ["status_news"],
         },
         true
       ),

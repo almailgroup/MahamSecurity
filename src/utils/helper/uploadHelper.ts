@@ -270,7 +270,8 @@ async function createDocuments(
     complainId?: Types.ObjectId,
     noteId?: Types.ObjectId,
     newsId?: Types.ObjectId,
-    incidentReportId?: Types.ObjectId
+    incidentReportId?: Types.ObjectId,
+    announcementId?: Types.ObjectId
 ) {
     console.log(docs,userId,type,noteId);
     const documentPromises = docs.map((doc) =>
@@ -287,6 +288,7 @@ async function createDocuments(
             note: noteId ?? undefined,
             news: newsId ?? undefined,
             incidentReport: incidentReportId ?? undefined,
+            announcement: announcementId ?? undefined,
         })
     );
     const createdDocuments = await Promise.all(documentPromises);
@@ -305,7 +307,8 @@ async function createDocumentsWithSession(
     complainId?: Types.ObjectId,
     noteId?: Types.ObjectId,
     newsId?: Types.ObjectId,
-    incidentReportId?: Types.ObjectId
+    incidentReportId?: Types.ObjectId,
+    announcementId?: Types.ObjectId
 ) {
     const docIds = [];
     for (const doc of docs) {
@@ -322,6 +325,7 @@ async function createDocumentsWithSession(
             note: noteId ?? undefined,
             news: newsId ?? undefined,
             incidentReport: incidentReportId ?? undefined,
+            announcement: announcementId ?? undefined,
         });
         await newDoc.save({ session });
         docIds.push(newDoc._id);

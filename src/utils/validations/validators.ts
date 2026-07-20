@@ -35,6 +35,7 @@ import incidentReportValidator from "./incidentReport/incidentReportValidator";
 import companyLeavePolicyValidator from "./companyLeavePolicy/companyLeavePolicyValidator";
 import feedbackValidator from "./feedback/feedback.validation";
 import newsValidator from "./news/newsValidator";
+import announcementValidator from "./announcement/announcementValidator";
 import penaltyValidator from "./penalty/penaltyValidator";
 import selfieReminderValidator from "./selfieReminder/selfieReminderValidator";
 import adminSettingValidator from "./adminSetting/adminSettingValidator";
@@ -210,6 +211,9 @@ export default {
 
   // news validator
   newsValidator: newsValidator.newsValidator,
+
+  // announcement validator
+  announcementValidator: announcementValidator.announcementValidator,
   // penalty validator
   createPenaltyValidator: penaltyValidator.createPenaltyValidator,
   reviewPenaltyValidator: penaltyValidator.reviewPenaltyValidator,
