@@ -1487,6 +1487,8 @@
     "back": "Back",
     "reschedule": "Reschedule",
     "reschedule_reason": "Rescheduled Reason",
+    "attempt": "Attempt",
+    "attempt_history": "Attempt History",
     "reschedule_reason_required": "Rescheduled reason is required.",
     "reschedule_reason_too_short": "Rescheduled reason must be at least 10 characters long.",
     "reschedule_reason_too_long": "Rescheduled reason cannot exceed 250 characters.",

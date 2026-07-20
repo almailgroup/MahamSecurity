@@ -225,10 +225,12 @@ export enum TaskApprovedStatus {
 /** The `type` field for the guard task update API.
  *  STATUS_UPDATE  → only change the task status
  *  NOTE_UPDATE    → add a note and/or attach documents
+ *  STATUS_AND_NOTE_UPDATE → update both atomically
  */
 export enum GuardTaskUpdateType {
   STATUS_UPDATE = 1,
   NOTE_UPDATE = 2,
+  STATUS_AND_NOTE_UPDATE = 3,
 }
 
 export enum PenaltyStatus {

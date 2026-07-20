@@ -43,7 +43,6 @@ type task = {
     };
     task?: any;
     userType?: number;
-    rescheduleNote?: string[];
 };
 
 const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {

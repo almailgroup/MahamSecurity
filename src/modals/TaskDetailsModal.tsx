@@ -35,6 +35,11 @@ import { approveScheduledTaskApi } from "@/actions/taskAction";
 import Swal from "sweetalert2";
 import { UserType, TaskType, TaskPriority, TaskStatus, TaskApprovedStatus } from "@/actions/clientCommon";
 import { toast } from "react-toastify";
+import {
+   getAttemptDocuments,
+   normalizeScheduledTaskAttempts,
+   ScheduledTaskAttempt,
+} from "@/helpers/taskAttemptHelper";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 const todayDate = new Date().toISOString().split("T")[0];
@@ -48,7 +53,6 @@ interface TaskData {
    _id: string;
    guard?: Guard;
    note: string;
-   notes?: { text: string; addedAt: string; type: number }[];
    startDate: string;
    endDate: string;
    type: number;
@@ -60,13 +64,12 @@ interface TaskData {
    task?: any;
    status?: number;
    isApproved?: number;
-   images?: string[];
    updatedAt?: string;
    createdAt?: string;
    userType?: number;
    createdBy?: any;
    createdByName?: string;
-   rescheduleNote?: string[];
+   attempts?: ScheduledTaskAttempt[];
 }
 
 interface Props {
@@ -119,8 +122,26 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
    const [imagePreviewModal, setImagePreviewModal] = useState(false);
    const [imagePreviewLink, setImagePreviewLink] = useState<string>("");
    const [showRescheduleField, setShowRescheduleField] = useState(false);
-   const [rescheduleNote, setRescheduleNote] = useState("");
+   const [rescheduleReason, setRescheduleReason] = useState("");
    const [rescheduleError, setRescheduleError] = useState("");
+   const attempts = useMemo(() => normalizeScheduledTaskAttempts(editData), [editData]);
+   const [selectedAttemptNumber, setSelectedAttemptNumber] = useState(1);
+   const selectedAttempt =
+      attempts.find((attempt) => attempt.attemptNumber === selectedAttemptNumber) ||
+      attempts[attempts.length - 1];
+   const latestAttempt = attempts[attempts.length - 1];
+
+   useEffect(() => {
+      if (open && latestAttempt) {
+         setSelectedAttemptNumber(latestAttempt.attemptNumber);
+      }
+   }, [open, editData?._id, latestAttempt?.attemptNumber]);
+
+   useEffect(() => {
+      setShowRescheduleField(false);
+      setRescheduleReason("");
+      setRescheduleError("");
+   }, [selectedAttemptNumber]);
 
    const schemaAdd = taskAddValidationSchema(t, companyTimezone);
    const schema = schemaAdd;
@@ -198,7 +219,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
       setSearchText("");
       setHasMoreData(true);
       setShowRescheduleField(false);
-      setRescheduleNote("");
+      setRescheduleReason("");
       setRescheduleError("");
    };
 
@@ -216,43 +237,13 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
    useHeadlessDialogEscapeClose(imagePreviewModal, handleImageModalClose);
 
    useEffect(() => {
-      let combinedImages: any[] = [];
-
-      // Load documents
-      if (editData?.scheduledTaskDocuments && editData.scheduledTaskDocuments.length > 0) {
-         const formattedDocs = editData.scheduledTaskDocuments.map((doc: any) => {
-            const imagePath = `${BASE_URL}/${doc.fileUrl}`;
-            return {
-               path: imagePath,
-               name: doc.name,
-               _id: doc._id,
-            };
-         });
-         combinedImages = [...combinedImages, ...formattedDocs];
-      }
-
-      // Load direct images added by guard/site app
-      if (editData?.images && editData.images.length > 0) {
-         const existingPaths = new Set(combinedImages.map(img => img.path));
-
-         const formattedDirectImages = editData.images
-            .map((imgUrl: string, index: number) => {
-               const imagePath = `${BASE_URL}/${imgUrl}`;
-               return {
-                  path: imagePath,
-                  name: `image-${index}`,
-                  _id: `img-${index}`,
-               };
-            })
-            .filter((img: any) => !existingPaths.has(img.path));
-
-         combinedImages = [...combinedImages, ...formattedDirectImages];
-      }
-
-      if (combinedImages.length > 0) {
-         formik.setFieldValue("scheduledTaskDocuments", combinedImages);
-      }
-   }, [editData]);
+      const attemptDocuments = getAttemptDocuments(selectedAttempt).map((fileUrl, index) => ({
+         path: fileUrl.startsWith("http") ? fileUrl : `${BASE_URL}/${fileUrl}`,
+         name: `attempt-${selectedAttempt?.attemptNumber || 1}-image-${index + 1}`,
+         _id: `attempt-${selectedAttempt?.attemptNumber || 1}-image-${index}`,
+      }));
+      formik.setFieldValue("scheduledTaskDocuments", attemptDocuments);
+   }, [editData?._id, selectedAttemptNumber]);
 
    /**
     * Convert a Date from the picker (in browser local time) to YYYY-MM-DD string.
@@ -338,7 +329,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
          const response = await approveScheduledTaskApi({
             scheduledTaskId: editData?._id || "",
             isApproved,
-            ...(isRescheduling && note ? { rescheduleNote: note } : {})
+            ...(isRescheduling && note ? { rescheduleReason: note } : {})
          });
 
          if (response.status === 2) {
@@ -461,6 +452,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                  </span>
                               </div>
                            </div>
+
                            {/* Status and Approval Status */}
                            <div className="grid grid-cols-2 gap-4">
                               <div>
@@ -469,7 +461,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                  </span>
                                  <span className="text-base font-medium text-foreground break-all">
                                     {(() => {
-                                       const s = editData?.status ?? TaskStatus.PENDING;
+                                       const s = selectedAttempt?.status ?? TaskStatus.PENDING;
                                        let label = t("task_status.pending");
                                        let variant = "lightWarning";
                                        if (s === TaskStatus.IN_PROGRESS) { label = t("task_status.in_progress"); variant = "lightPrimary"; }
@@ -486,7 +478,12 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                  </span>
                                  <span className="text-base font-medium text-foreground break-all">
                                     {(() => {
-                                       const a = editData?.isApproved ?? TaskApprovedStatus.PENDING;
+                                       const isLatestAttempt = selectedAttempt?.attemptNumber === latestAttempt?.attemptNumber;
+                                       const a = isLatestAttempt
+                                          ? editData?.isApproved ?? TaskApprovedStatus.PENDING
+                                          : selectedAttempt?.rescheduleReason
+                                             ? TaskApprovedStatus.RESCHEDULED
+                                             : TaskApprovedStatus.PENDING;
                                        let label = t("task.approval_pending") || "Pending";
                                        let variant = "lightWarning";
                                        if (a === TaskApprovedStatus.APPROVED) { label = t("task.approval_approved") || "Approved"; variant = "lightSuccess"; }
@@ -497,23 +494,6 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                               </div>
                            </div>
 
-                           {/* Reschedule Note */}
-                           {editData?.rescheduleNote && editData.rescheduleNote.length > 0 && (
-                              <div className="mb-4 mt-4">
-                                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
-                                    {t("task.reschedule_reason", "Rescheduled Reason")}
-                                 </span>
-                                 <ul className="text-sm text-foreground leading-relaxed whitespace-pre-wrap break-words list-disc list-inside">
-                                    {Array.isArray(editData.rescheduleNote) ? (
-                                       editData.rescheduleNote.map((note: string, idx: number) => (
-                                          <li key={idx}>{note}</li>
-                                       ))
-                                    ) : (
-                                       <li>{editData.rescheduleNote}</li>
-                                    )}
-                                 </ul>
-                              </div>
-                           )}
                            {/* Task Documents */}
                            {(() => {
                               const taskDocs = editData?.task?.taskDocument || editData?.taskDocuments || editData?.taskDocument || [];
@@ -534,7 +514,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                           return (
                                              <div key={idx} className="group relative cursor-pointer">
                                                 <div
-                                                   className="relative w-32 h-32 bg-transparent rounded-xl border-2 border-border hover:border-indigo-500 transition-colors duration-300 shadow-sm hover:shadow-lg overflow-hidden flex items-center justify-center"
+                                                   className="relative w-24 h-24 bg-transparent rounded-xl border-2 border-border hover:border-indigo-500 transition-colors duration-300 shadow-sm hover:shadow-lg overflow-hidden flex items-center justify-center"
                                                    onClick={() => handleClickImage(docPath)}
                                                 >
                                                    <Image
@@ -569,7 +549,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                              target="_blank" 
                                              rel="noopener noreferrer"
                                              title={doc.name || `Document ${idx + 1}`}
-                                             className="group relative flex items-center justify-center w-32 h-32 bg-transparent rounded-xl border-2 border-border hover:border-indigo-500 transition-colors duration-300 shadow-sm hover:shadow-lg overflow-hidden"
+                                             className="group relative flex items-center justify-center w-24 h-24 bg-transparent rounded-xl border-2 border-border hover:border-indigo-500 transition-colors duration-300 shadow-sm hover:shadow-lg overflow-hidden"
                                           >
                                              {isPdf ? (
                                                 <div className="flex flex-col items-center justify-center text-gray-500 px-2 text-center select-none w-full overflow-hidden">
@@ -638,57 +618,135 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                               );
                            })()}
 
+                           {/* Attempt selector */}
+                           <div className="space-y-2">
+                              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
+                                 {t("task.attempt_history", "Attempt History")}
+                              </span>
+                              <div className="overflow-x-auto pb-1">
+                                 <div className="flex w-max min-w-full gap-2">
+                                    {attempts.map((attempt) => (
+                                       <Button
+                                          key={attempt.attemptNumber}
+                                          type="button"
+                                          variant={attempt.attemptNumber === selectedAttempt?.attemptNumber ? "default" : "outline"}
+                                          className="shrink-0"
+                                          onClick={() => setSelectedAttemptNumber(attempt.attemptNumber)}
+                                       >
+                                          {t("task.attempt", "Attempt")} {attempt.attemptNumber}
+                                       </Button>
+                                    ))}
+                                 </div>
+                              </div>
+                           </div>
 
+                           {selectedAttempt?.rescheduleReason && (
+                              <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3">
+                                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
+                                    {t("task.reschedule_reason", "Rescheduled Reason")}
+                                 </span>
+                                 <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap break-words">
+                                    {selectedAttempt.rescheduleReason}
+                                 </p>
+                              </div>
+                           )}
 
-                           {((editData?.notes && editData.notes.length > 0) || (formik.values.scheduledTaskDocuments && formik.values.scheduledTaskDocuments.length > 0)) && (
+                           {((selectedAttempt?.statusHistory?.length || 0) > 0 || (formik.values.scheduledTaskDocuments && formik.values.scheduledTaskDocuments.length > 0)) && (
                               <hr className="border-t-2 border-solid border-gray-200 dark:border-gray-700 my-4" />
                            )}
-                           {/* notes history */}
+                           {/* Status-wise notes and images */}
                            {(() => {
-                              const allNotes: { text: string; addedAt?: string; type: number }[] = [
-                                 ...(editData?.notes || []),
-                              ];
-                              return allNotes.length > 0 ? (
+                              const history = selectedAttempt?.statusHistory || [];
+                              const previouslyDisplayedDocuments = new Set<string>();
+
+                              return history.length > 0 ? (
                                  <div>
                                     <label className="block text-sm font-medium mb-2">{t("task.notes")}</label>
                                     <div className="mb-4 ml-2 mt-1">
                                        <div className="relative space-y-6 pb-2">
-                                          {allNotes.map((n: any, idx: number) => {
+                                          {history.map((entry, idx) => {
                                              let borderColor = "border-gray-400";
                                              let title = t("task.pending");
-                                             if (n.type === TaskStatus.IN_PROGRESS) {
+                                             if (entry.status === TaskStatus.IN_PROGRESS) {
                                                 borderColor = "border-blue-500";
                                                 title = t("task.in_progress");
-                                             } else if (n.type === TaskStatus.COMPLETED) {
+                                             } else if (entry.status === TaskStatus.COMPLETED) {
                                                 borderColor = "border-green-500";
                                                 title = t("task.completed");
-                                             } else if (n.type === TaskStatus.RESCHEDULED) {
+                                             } else if (entry.status === TaskStatus.RESCHEDULED) {
                                                 borderColor = "border-red-500";
                                                 title = t("task.rescheduled", "Rescheduled");
                                              }
 
+                                             const statusDocuments = Array.from(
+                                                new Set(entry.documents || [])
+                                             ).filter((document) => {
+                                                if (previouslyDisplayedDocuments.has(document)) return false;
+                                                previouslyDisplayedDocuments.add(document);
+                                                return true;
+                                             });
+
                                              return (
-                                                <div key={idx} className="relative pl-6">
-                                                   {/* Timeline connecting line */}
-                                                   {idx !== allNotes.length - 1 && (
+                                                <div key={`${entry.status}-${entry.changedAt}-${idx}`} className="relative pl-6">
+                                                   {idx !== history.length - 1 && (
                                                       <span className="absolute left-[4.5px] top-4 bottom-[-24px] w-px bg-gray-200 dark:bg-gray-700" />
                                                    )}
-                                                   {/* Timeline dot */}
                                                    <span className={`absolute left-0 top-1.5 w-2.5 h-2.5 rounded-full border-2 bg-white dark:bg-gray-950 z-10 ${borderColor}`} />
 
                                                    <div className="flex flex-col">
                                                       <h4 className="text-sm font-semibold text-gray-900 dark:text-white">
                                                          {title}
                                                       </h4>
+                                                      {entry.note && (
+                                                         <span className="mt-1 text-sm text-gray-700 dark:text-gray-300">
+                                                            {entry.note}
+                                                         </span>
+                                                      )}
+                                                      {entry.changedAt && (
+                                                         <span className="text-[11px] text-gray-400 dark:text-gray-500 font-medium">
+                                                            {new Date(entry.changedAt).toLocaleString()}
+                                                         </span>
+                                                      )}
 
-                                                      {(n.text || n.addedAt) && (
-                                                         <div className="mt-1 flex flex-col gap-0.5">
-                                                            {n.text && <span className="text-sm text-gray-700 dark:text-gray-300">{n.text}</span>}
-                                                            {n.addedAt && (
-                                                               <span className="text-[11px] text-gray-400 dark:text-gray-500 font-medium">
-                                                                  {new Date(n.addedAt).toLocaleString()}
-                                                               </span>
-                                                            )}
+                                                      {statusDocuments.length > 0 && (
+                                                         <div className="mt-3">
+                                                            <span className="block text-xs font-medium text-muted-foreground mb-2">
+                                                               {title} {t("task.images")}
+                                                            </span>
+                                                            <div className="flex flex-wrap gap-4">
+                                                               {statusDocuments.map((document, documentIndex) => {
+                                                                  const filePath =
+                                                                     document.startsWith("http") ||
+                                                                     document.startsWith("blob:") ||
+                                                                     document.startsWith("data:")
+                                                                        ? document
+                                                                        : `${BASE_URL}/${document}`;
+                                                                  return (
+                                                                     <div
+                                                                        key={`${document}-${documentIndex}`}
+                                                                        className="group relative cursor-pointer"
+                                                                        onClick={() => handleClickImage(filePath)}
+                                                                     >
+                                                                        <div className="relative w-24 h-24 bg-transparent rounded-xl border-2 border-border hover:border-indigo-500 transition-colors duration-300 shadow-sm hover:shadow-lg overflow-hidden flex items-center justify-center">
+                                                                           <Image
+                                                                              src={filePath}
+                                                                              alt={`${title}-${documentIndex + 1}`}
+                                                                              width={200}
+                                                                              height={200}
+                                                                              className="w-full h-full object-cover rounded-xl transition-transform duration-300 group-hover:scale-105"
+                                                                           />
+                                                                           <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition duration-300 flex items-center justify-center">
+                                                                              <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                                                                 <div className="bg-white rounded-full p-2 shadow-lg">
+                                                                                    <Eye className="h-5 w-5 text-gray-600" />
+                                                                                 </div>
+                                                                              </div>
+                                                                           </div>
+                                                                        </div>
+                                                                     </div>
+                                                                  );
+                                                               })}
+                                                            </div>
                                                          </div>
                                                       )}
                                                    </div>
@@ -700,49 +758,6 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                  </div>
                               ) : null;
                            })()}
-                           {/* Images */}
-                           {(() => {
-                              const scheduledDocs = formik.values.scheduledTaskDocuments || [];
-                              return scheduledDocs.length > 0 && (
-                                 <div>
-                                    <label className="block text-sm font-medium mb-1">{t("task.images")}</label>
-                                    <div className="flex flex-wrap mt-2 gap-4">
-                                       {scheduledDocs.map((file: any, idx: any) => {
-                                          let filePath = file.path || file.url || file.fileUrl || file || "/placeholder.svg";
-                                          if (typeof filePath === 'string' && filePath !== "/placeholder.svg" && !filePath.startsWith("http") && !filePath.startsWith("blob:") && !filePath.startsWith("data:")) {
-                                             filePath = `${BASE_URL}/${filePath}`;
-                                          }
-                                          return (
-                                          <div key={idx} className="group relative cursor-pointer">
-                                             <div
-                                                className="relative w-32 h-32 bg-transparent rounded-xl border-2 border-border hover:border-indigo-500 transition-colors duration-300 shadow-sm hover:shadow-lg overflow-hidden flex items-center justify-center"
-                                                onClick={() => handleClickImage(filePath)}
-                                             >
-                                                <Image
-                                                   src={filePath}
-                                                   alt={`preview-${idx}`}
-                                                   width={200}
-                                                   height={200}
-                                                   className="w-full h-full object-cover rounded-xl transition-transform duration-300 group-hover:scale-105"
-                                                   onError={(e) => {
-                                                      e.currentTarget.src =
-                                                         "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23f3f4f6'/%3E%3Ctext x='50' y='50' font-family='Arial' font-size='12' fill='%23666' text-anchor='middle' dy='0.3em'%3EImage%3C/text%3E%3C/svg%3E";
-                                                   }}
-                                                />
-                                                <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition duration-300 flex items-center justify-center">
-                                                   <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                                                      <div className="bg-white rounded-full p-2 shadow-lg">
-                                                         <Eye className="h-5 w-5 text-gray-600" />
-                                                      </div>
-                                                   </div>
-                                                </div>
-                                             </div>
-                                          </div>
-                                       )})}
-                                    </div>
-                                 </div>
-                              );
-                           })()}
                            {showRescheduleField && (
                               <div className="space-y-4 pt-4 border-t border-border mt-6 w-full">
                                  <div>
@@ -752,9 +767,9 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                     <Input
                                        type="text"
                                        placeholder={t("task.reschedule_reason", "Reschedule Reason")}
-                                       value={rescheduleNote}
+                                       value={rescheduleReason}
                                        onChange={(e) => {
-                                          setRescheduleNote(e.target.value);
+                                          setRescheduleReason(e.target.value);
                                           setRescheduleError("");
                                        }}
                                        className="w-full"
@@ -772,7 +787,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                        size="sm"
                                        onClick={() => {
                                           setShowRescheduleField(false);
-                                          setRescheduleNote("");
+                                          setRescheduleReason("");
                                           setRescheduleError("");
                                        }}
                                        disabled={btnLoading}
@@ -786,8 +801,8 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                        size="sm"
                                        disabled={btnLoading}
                                        onClick={() => {
-                                          const trimmedNote = rescheduleNote.trim();
-                                          const validationResult = rescheduleTaskSchema(t).safeParse({ rescheduleNote: trimmedNote });
+                                          const trimmedNote = rescheduleReason.trim();
+                                          const validationResult = rescheduleTaskSchema(t).safeParse({ rescheduleReason: trimmedNote });
                                           if (!validationResult.success) {
                                              setRescheduleError(validationResult.error.errors[0].message);
                                              return;
@@ -813,7 +828,10 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                  >
                                     {t("common.close")}
                                  </Button>
-                                 {editData?.status === TaskStatus.COMPLETED && editData?.isApproved === TaskApprovedStatus.PENDING && (editData?.task?.createdBy?._id === adminData?._id || editData?.task?.createdBy === adminData?._id) && (
+                                 {selectedAttempt?.attemptNumber === latestAttempt?.attemptNumber &&
+                                    selectedAttempt?.status === TaskStatus.COMPLETED &&
+                                    editData?.isApproved === TaskApprovedStatus.PENDING &&
+                                    (editData?.task?.createdBy?._id === adminData?._id || editData?.task?.createdBy === adminData?._id) && (
                                     <>
                                        <Button
                                           type="button"
@@ -929,59 +947,6 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                  />
                               </div>
                            </div>
-                           {/* notes history */}
-                           {(() => {
-                              const allNotes: { text: string; addedAt?: string; type: number }[] = [
-                                 ...(editData?.notes || []),
-                              ];
-                              return allNotes.length > 0 ? (
-                                 <div>
-                                    <label className="block text-sm font-medium mb-2">{t("task.notes")}</label>
-                                    <div className="mb-4 ml-2 mt-1">
-                                       <div className="relative border-l border-gray-200 dark:border-gray-700 space-y-6 pb-2">
-                                          {allNotes.map((n: any, idx: number) => {
-                                             let borderColor = "border-gray-400";
-                                             let title = t("task.pending");
-                                             if (n.type === TaskStatus.IN_PROGRESS) {
-                                                borderColor = "border-blue-500";
-                                                title = t("task.in_progress");
-                                             } else if (n.type === TaskStatus.COMPLETED) {
-                                                borderColor = "border-green-500";
-                                                title = t("task.completed");
-                                             } else if (n.type === TaskStatus.RESCHEDULED) {
-                                                borderColor = "border-red-500";
-                                                title = t("task.rescheduled", "Rescheduled");
-                                             }
-
-                                             return (
-                                                <div key={idx} className="relative pl-6">
-                                                   {/* Timeline dot */}
-                                                   <span className={`absolute -left-[5px] top-1.5 w-2.5 h-2.5 rounded-full border-2 bg-white dark:bg-gray-950 ${borderColor}`} />
-
-                                                   <div className="flex flex-col">
-                                                      <h4 className="text-sm font-semibold text-gray-900 dark:text-white">
-                                                         {title}
-                                                      </h4>
-
-                                                      {(n.text || n.addedAt) && (
-                                                         <div className="mt-1 flex flex-col gap-0.5">
-                                                            {n.text && <span className="text-sm text-gray-700 dark:text-gray-300">{n.text}</span>}
-                                                            {n.addedAt && (
-                                                               <span className="text-[11px] text-gray-400 dark:text-gray-500 font-medium">
-                                                                  {new Date(n.addedAt).toLocaleString()}
-                                                               </span>
-                                                            )}
-                                                         </div>
-                                                      )}
-                                                   </div>
-                                                </div>
-                                             );
-                                          })}
-                                       </div>
-                                    </div>
-                                 </div>
-                              ) : null;
-                           })()}
                            {/* Images */}
                            <div>
                               {((formik.values.scheduledTaskDocuments &&
@@ -1002,7 +967,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                  {(formik.values.scheduledTaskDocuments || []).map((file: any, idx: any) => (
                                     <div key={idx} className="group relative cursor-pointer">
                                        <div
-                                          className="relative w-32 h-32 bg-transparent rounded-xl border-2 border-border hover:border-indigo-500 transition-colors duration-300 shadow-sm hover:shadow-lg overflow-hidden flex items-center justify-center"
+                                          className="relative w-24 h-24 bg-transparent rounded-xl border-2 border-border hover:border-indigo-500 transition-colors duration-300 shadow-sm hover:shadow-lg overflow-hidden flex items-center justify-center"
                                           onClick={() => handleClickImage(file.path || "/placeholder.svg")}
                                        >
                                           <Image

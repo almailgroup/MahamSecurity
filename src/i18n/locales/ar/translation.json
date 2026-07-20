@@ -1487,6 +1487,8 @@
     "back": "رجوع",
     "reschedule": "إعادة جدولة",
     "reschedule_reason": "سبب إعادة الجدولة",
+    "attempt": "المحاولة",
+    "attempt_history": "سجل المحاولات",
     "reschedule_reason_required": "مطلوب سبب إعادة الجدولة.",
     "reschedule_reason_too_short": "يجب أن يتكون سبب إعادة الجدولة من 10 أحرف على الأقل.",
     "reschedule_reason_too_long": "لا يمكن أن يتجاوز سبب إعادة الجدولة 250 حرفًا.",

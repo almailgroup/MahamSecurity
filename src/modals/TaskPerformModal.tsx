@@ -12,8 +12,9 @@ import Swal from "sweetalert2";
 import Image from "next/image";
 import { Loader, X } from "lucide-react";
 import FileUploader from "@/components/ui/FileUploader";
-import { TaskStatus, GuardTaskUpdateType, TaskApprovedStatus } from "@/actions/clientCommon";
+import { TaskStatus, GuardTaskUpdateType } from "@/actions/clientCommon";
 import { performTaskSchema, performTaskOptionalNoteSchema } from "@/validation/validations";
+import { getAttemptDocuments, normalizeScheduledTaskAttempts } from "@/helpers/taskAttemptHelper";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
@@ -26,10 +27,15 @@ interface Props {
 }
 
 export default function TaskPerformModal({ open, close, editData, t, refetch }: Props) {
+   const attempts = normalizeScheduledTaskAttempts(editData);
+   const currentAttempt = attempts[attempts.length - 1];
+   const currentAttemptDocuments = getAttemptDocuments(currentAttempt);
    const [btnLoading, setBtnLoading] = useState(false);
-   const [status, setStatus] = useState<number>(editData?.status ?? TaskStatus.PENDING);
-   const isRescheduled = editData?.status === TaskStatus.RESCHEDULED || editData?.isApproved === TaskApprovedStatus.RESCHEDULED;
-   const initialNote = isRescheduled ? "" : editData?.notes?.find((n: any) => n.type === TaskStatus.IN_PROGRESS)?.text || "";
+   const [status, setStatus] = useState<number>(currentAttempt?.status ?? TaskStatus.PENDING);
+   const initialNote =
+      currentAttempt?.statusHistory
+         ?.filter((entry) => entry.status === TaskStatus.IN_PROGRESS && entry.note)
+         .at(-1)?.note || "";
    const [note, setNote] = useState<string>(initialNote);
    const [noteError, setNoteError] = useState<string | null>(null);
    const [imageError, setImageError] = useState<string | null>(null);
@@ -39,7 +45,7 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
 
    // Disable save if nothing has changed
    const hasChanges =
-      status !== editData?.status ||
+      status !== currentAttempt?.status ||
       note.trim() !== initialNote.trim() ||
       images.length > 0 ||
       removedDocuments.length > 0 ||
@@ -48,19 +54,29 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
    useHeadlessDialogEscapeClose(open, close);
 
    useEffect(() => {
-      if (status === TaskStatus.COMPLETED && editData?.status === TaskStatus.IN_PROGRESS) {
+      if (!open) return;
+      setStatus(currentAttempt?.status ?? TaskStatus.PENDING);
+      setNote(initialNote);
+      setImages([]);
+      setRemovedDocuments([]);
+      setRemovedImages([]);
+      setNoteError(null);
+      setImageError(null);
+   }, [open, editData?._id, currentAttempt?.attemptNumber]);
+
+   useEffect(() => {
+      if (status === TaskStatus.COMPLETED && currentAttempt?.status === TaskStatus.IN_PROGRESS) {
          setNote("");
          setImages([]);
          setRemovedDocuments([]);
          setRemovedImages([]);
-      } else if (status === TaskStatus.IN_PROGRESS && editData?.status === TaskStatus.IN_PROGRESS) {
-         const inProgressNote = editData?.notes?.find((n: any) => n.type === TaskStatus.IN_PROGRESS);
-         setNote(inProgressNote?.text || "");
+      } else if (status === TaskStatus.IN_PROGRESS && currentAttempt?.status === TaskStatus.IN_PROGRESS) {
+         setNote(initialNote);
          setImages([]);
          setRemovedDocuments([]);
          setRemovedImages([]);
       }
-   }, [status, editData]);
+   }, [status, currentAttempt?.status, initialNote]);
 
    const handleFileChange = (files: File[]) => {
       if (files.length === 0) return;
@@ -127,7 +143,7 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
       }
 
       if (status === TaskStatus.COMPLETED) {
-         if (images.length === 0) {
+         if (images.length === 0 && currentAttemptDocuments.length === 0) {
             setImageError(t("task.document_is_required"));
             hasError = true;
          }
@@ -137,44 +153,38 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
       setBtnLoading(true);
       try {
          let uploadedImages: any[] = [];
-         if (note.trim().length > 0 || images.length > 0) {
-            if (images.length > 0) {
-               const filesToUpload = images.map((img) => img.file);
-               const s3Res = await uploadS3File(filesToUpload, "document");
-               uploadedImages = s3Res.map((uploaded: any, index: number) => ({
-                  name: filesToUpload[index].name,
-                  size: filesToUpload[index].size,
-                  type: filesToUpload[index].type,
-                  path: uploaded.path,
-               }));
-            }
-
-            const remainingImages = (editData?.images || []).filter((img: string) => !removedImages.includes(img));
-
-            const noteRes = await updateGuardTaskApi({
-               taskId: editData?._id,
-               type: GuardTaskUpdateType.NOTE_UPDATE,
-               note,
-               status: isRescheduled ? TaskStatus.RESCHEDULED : status,
-               scheduleDocument: uploadedImages.length > 0 ? uploadedImages : undefined,
-               scheduleremoveDocument: removedDocuments.length > 0 ? removedDocuments : undefined,
-               images: remainingImages,
-            });
-
-            if (noteRes.status === 2) {
-               throw noteRes.error?.error || noteRes.message || "Failed to update task details";
-            }
+         if (images.length > 0) {
+            const filesToUpload = images.map((img) => img.file);
+            const s3Res = await uploadS3File(filesToUpload, "document");
+            uploadedImages = s3Res.map((uploaded: any, index: number) => ({
+               name: filesToUpload[index].name,
+               size: filesToUpload[index].size,
+               type: filesToUpload[index].type,
+               path: uploaded.path,
+            }));
          }
 
-         if (status !== editData?.status) {
-            const statusRes = await updateGuardTaskApi({
-               taskId: editData?._id,
-               type: GuardTaskUpdateType.STATUS_UPDATE,
-               status,
-            });
-            if (statusRes.status === 2) {
-               throw statusRes.error?.error || statusRes.message || "Failed to update status";
-            }
+         const remainingImages = currentAttemptDocuments.filter((img: string) => !removedImages.includes(img));
+         const hasDetailsUpdate =
+            note.trim().length > 0 ||
+            uploadedImages.length > 0 ||
+            removedDocuments.length > 0 ||
+            removedImages.length > 0;
+
+         const updateResponse = await updateGuardTaskApi({
+            taskId: editData?._id,
+            type: hasDetailsUpdate
+               ? GuardTaskUpdateType.STATUS_AND_NOTE_UPDATE
+               : GuardTaskUpdateType.STATUS_UPDATE,
+            status,
+            note: note.trim() || undefined,
+            scheduleDocument: uploadedImages.length > 0 ? uploadedImages : undefined,
+            scheduleremoveDocument: removedDocuments.length > 0 ? removedDocuments : undefined,
+            images: remainingImages,
+         });
+
+         if (updateResponse.status === 2) {
+            throw updateResponse.error?.error || updateResponse.message || "Failed to update task";
          }
 
          Swal.fire({
@@ -244,24 +254,13 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
                           </SelectTrigger>
                           <SelectContent>
                              <SelectGroup>
-                                {editData?.status === TaskStatus.RESCHEDULED || editData?.isApproved === TaskApprovedStatus.RESCHEDULED ? (
-                                   <>
-                                      {status === TaskStatus.RESCHEDULED && (
-                                         <SelectItem value={TaskStatus.RESCHEDULED.toString()}>{t("task.rescheduled")}</SelectItem>
-                                      )}
-                                      <SelectItem value={TaskStatus.COMPLETED.toString()}>{t("task.completed")}</SelectItem>
-                                   </>
-                                ) : (
-                                   <>
-                                      {status === TaskStatus.PENDING && (
-                                         <SelectItem value={TaskStatus.PENDING.toString()}>{t("task.pending")}</SelectItem>
-                                      )}
-                                      {editData?.status !== TaskStatus.COMPLETED && (
-                                         <SelectItem value={TaskStatus.IN_PROGRESS.toString()}>{t("task.in_progress")}</SelectItem>
-                                      )}
-                                      <SelectItem value={TaskStatus.COMPLETED.toString()}>{t("task.completed")}</SelectItem>
-                                   </>
+                                {status === TaskStatus.PENDING && (
+                                   <SelectItem value={TaskStatus.PENDING.toString()}>{t("task.pending")}</SelectItem>
                                 )}
+                                {currentAttempt?.status !== TaskStatus.COMPLETED && (
+                                   <SelectItem value={TaskStatus.IN_PROGRESS.toString()}>{t("task.in_progress")}</SelectItem>
+                                )}
+                                <SelectItem value={TaskStatus.COMPLETED.toString()}>{t("task.completed")}</SelectItem>
                              </SelectGroup>
                           </SelectContent>
                        </Select>
@@ -276,10 +275,14 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
 
                      {/* Previous notes history */}
                      {(() => {
-                        if (editData?.status === TaskStatus.RESCHEDULED || editData?.isApproved === TaskApprovedStatus.RESCHEDULED) return null;
-                        const allNotes: { text: string; addedAt?: string; type: number }[] = [
-                           ...(editData?.notes || []),
-                        ].filter(n => n.type !== TaskStatus.IN_PROGRESS);
+                        const allNotes = (currentAttempt?.statusHistory || [])
+                           .filter((entry) => entry.note)
+                           .map((entry) => ({
+                              text: entry.note || "",
+                              addedAt: entry.changedAt,
+                              type: entry.status,
+                           }))
+                           .filter((entry) => entry.type !== TaskStatus.IN_PROGRESS);
                         return allNotes.length > 0 ? (
                            <div className="space-y-2 mb-3">
                               {allNotes.map((n: any, idx: number) => (
@@ -335,14 +338,8 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
 
                      {/* Existing uploaded images (hidden when completing task) */}
                      {status !== TaskStatus.COMPLETED && (() => {
-                        if (editData?.status === TaskStatus.RESCHEDULED || editData?.isApproved === TaskApprovedStatus.RESCHEDULED) return null;
-                        const existingDocs = (editData?.scheduledTaskDocuments || [])
-                           .filter((doc: any) => !removedDocuments.includes(doc._id))
-                           .map((doc: any) => ({
-                              url: `${BASE_URL}/${doc.fileUrl}`,
-                              id: doc._id
-                           }));
-                        const existingImages = (editData?.images || [])
+                        const existingDocs: { url: string; id?: string }[] = [];
+                        const existingImages = currentAttemptDocuments
                            .filter((imgUrl: string) => !removedImages.includes(imgUrl) && !existingDocs.some((d: any) => d.url.endsWith(imgUrl)))
                            .map((imgUrl: string) => ({ url: `${BASE_URL}/${imgUrl}`, imgUrl }));
                         const allExisting = [...existingDocs, ...existingImages];
