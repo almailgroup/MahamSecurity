@@ -303,6 +303,13 @@ const ADMIN_API_URL = {
    getFeedbacks: path(BASE_URL, "/feedback/get-feedbacks"),
    addFeedback: path(BASE_URL, "/feedback/add-feedback"),
 
+   // penalty
+   createPenalty: path(BASE_URL, "/penalties"),
+   getPenalties: path(BASE_URL, "/penalties"),
+   exportPenalties: path(BASE_URL, "/penalties/export"),
+   getPenaltyById: path(BASE_URL, "/penalties"),
+   reviewPenalty: path(BASE_URL, "/penalties"),
+
    // Incident Report Module
    listIncidentReports: path(BASE_URL, "/incident-report/list-incident-reports"),
    exportIncidentReports: path(BASE_URL, "/incident-report/export-incident-reports"),

@@ -1,7 +1,9 @@
 "use server";
 
+import { ADMIN_API_URL } from "@/security/axios";
 import { createAxiosPrivate } from "@/security/useAxios";
 import type { DataResponse } from "@/actions/attendanceAction";
+import { ExportFormat, PenaltyStatus } from "@/actions/clientCommon";
 
 export interface PenaltyPayload {
   _id?: string;
@@ -11,8 +13,6 @@ export interface PenaltyPayload {
   inspectionId?: string | null;
   date?: string;
 }
-
-import { PenaltyStatus } from "@/actions/clientCommon";
 
 export interface ReviewPenaltyPayload {
   status: PenaltyStatus.APPROVED | PenaltyStatus.REJECTED;
@@ -32,7 +32,7 @@ export interface PenaltyListParams {
 
 export async function createPenaltyApi(payload: PenaltyPayload) {
   try {
-    const response = await createAxiosPrivate().post("/penalties", payload);
+    const response = await createAxiosPrivate().post(ADMIN_API_URL.createPenalty, payload);
     return response.data as DataResponse;
   } catch (error: any) {
     return JSON.parse(
@@ -47,7 +47,7 @@ export async function createPenaltyApi(payload: PenaltyPayload) {
 
 export async function getPenaltiesApi(params: PenaltyListParams) {
   try {
-    const response = await createAxiosPrivate().get("/penalties", { params });
+    const response = await createAxiosPrivate().get(ADMIN_API_URL.getPenalties, { params });
     return response.data as DataResponse;
   } catch (error: any) {
     return JSON.parse(
@@ -60,9 +60,28 @@ export async function getPenaltiesApi(params: PenaltyListParams) {
   }
 }
 
+export async function exportPenaltiesApi(
+  params: PenaltyListParams,
+  exportType: ExportFormat
+) {
+  try {
+    const response = await createAxiosPrivate().get(ADMIN_API_URL.exportPenalties, {
+      params: { ...params, exportType },
+      responseType: "arraybuffer",
+    });
+    return response.data;
+  } catch (error: any) {
+    return {
+      error: error?.response?.data,
+      status: 2,
+      errorCode: error?.response?.status,
+    };
+  }
+}
+
 export async function getPenaltyByIdApi(id: string) {
   try {
-    const response = await createAxiosPrivate().get(`/penalties/${id}`);
+    const response = await createAxiosPrivate().get(`${ADMIN_API_URL.getPenaltyById}/${id}`);
     return response.data as DataResponse;
   } catch (error: any) {
     return JSON.parse(
@@ -77,7 +96,10 @@ export async function getPenaltyByIdApi(id: string) {
 
 export async function reviewPenaltyApi(id: string, payload: ReviewPenaltyPayload) {
   try {
-    const response = await createAxiosPrivate().patch(`/penalties/${id}/review`, payload);
+    const response = await createAxiosPrivate().patch(
+      `${ADMIN_API_URL.reviewPenalty}/${id}/review`,
+      payload
+    );
     return response.data as DataResponse;
   } catch (error: any) {
     return JSON.parse(
