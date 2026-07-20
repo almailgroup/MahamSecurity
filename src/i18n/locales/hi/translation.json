@@ -926,7 +926,11 @@
     "Shift_already_deleted": "शिफ्ट पहले ही हटा दी गई है.",
     "Shift_deleted_successfully": "शिफ्ट सफलतापूर्वक हटा दी गई.",
     "Cannot_deactivate_shift_with_active_schedules": "सक्रिय कर्मचारी शेड्यूल के साथ शिफ्ट को निष्क्रिय नहीं किया जा सकता। पहले शेड्यूल रद्द करें.",
-    "Cannot_delete_shift_with_active_schedules": "सक्रिय कर्मचारी शेड्यूल के साथ शिफ्ट को हटाया नहीं जा सकता। पहले शेड्यूल रद्द करें."
+    "Cannot_delete_shift_with_active_schedules": "सक्रिय कर्मचारी शेड्यूल के साथ शिफ्ट को हटाया नहीं जा सकता। पहले शेड्यूल रद्द करें.",
+    "morning": "सुबह",
+    "afternoon": "दोपहर",
+    "evening": "शाम",
+    "night": "रात"
   },
   "scheduling": {
     "Scheduling_Not_found": "शेड्यूलिंग नहीं मिली.",
@@ -1383,6 +1387,14 @@
     "sos_list": "एसओएस इतिहास",
     "no_sos_found": "कोई एसओएस अलर्ट नहीं मिला",
     "view_more": "और देखें",
+    "sos_report": "एसओएस अलर्ट रिपोर्ट",
+    "sender_name": "प्रेषक का नाम",
+    "role": "भूमिका",
+    "message": "संदेश",
+    "address": "पता",
+    "coordinates": "निर्देशांक",
+    "triggered_at": "सक्रिय होने का समय",
+    "total_alerts": "कुल एसओएस अलर्ट",
     "group": {
       "today": "आज",
       "tomorrow": "कल",
@@ -1807,7 +1819,24 @@
     "upload_window_expired": "अपलोड विंडो समाप्त हो गई। समय सीमा के बाद सेल्फी अपलोड नहीं की जा सकती।",
     "already_uploaded": "इस अनुस्मारक के लिए सेल्फी पहले ही अपलोड हो चुकी है।",
     "not_ready_for_upload": "यह अनुस्मारक अपलोड के लिए तैयार नहीं है।",
-    "uploaded_successfully": "सेल्फी सफलतापूर्वक अपलोड की गई।"
+    "uploaded_successfully": "सेल्फी सफलतापूर्वक अपलोड की गई।",
+    "export": {
+      "report_title": "छूटी सेल्फी कार्रवाई रिपोर्ट",
+      "date_range_from_till": "{{from}} से {{to}} तक",
+      "all_time": "(सभी समय)",
+      "generated_on": "रिपोर्ट जनरेट की गई: {{datetime}}",
+      "total_records": "कुल रिकॉर्ड: {{count}}",
+      "id": "आईडी",
+      "employee": "कर्मचारी",
+      "site": "साइट",
+      "shift": "शिफ्ट",
+      "sent_at": "अनुस्मारक भेजा गया",
+      "deadline": "अंतिम समय",
+      "status": "स्थिति",
+      "status_pending": "लंबित",
+      "no_records": "कोई छूटी सेल्फी कार्रवाई नहीं मिली",
+      "invalid_export_type": "अमान्य निर्यात प्रकार"
+    }
   },
   "rate_limit": {
     "too_many_requests": "बहुत अधिक OTP अनुरोध. कृपया कुछ समय बाद पुनः प्रयास करें."
@@ -1895,7 +1924,29 @@
     "details_retrieved": "जुर्माना विवरण सफलतापूर्वक प्राप्त किया गया।",
     "cannot_review_released_salary": "जुर्माना स्वीकृत नहीं किया जा सकता, संबंधित महीने और वर्ष का वेतन पहले ही जारी किया जा चुका है।",
     "date_invalid": "अमान्य जुर्माना तिथि।",
-    "future_date_not_allowed": "भविष्य की तिथि की अनुमति नहीं है।"
+    "future_date_not_allowed": "भविष्य की तिथि की अनुमति नहीं है।",
+    "export": {
+      "report_title": "जुर्माना सूची रिपोर्ट",
+      "date_range_from_till": "{{from}} से {{to}} तक",
+      "all_time": "(सभी समय)",
+      "generated_on": "रिपोर्ट बनाई गई: {{datetime}}",
+      "total_records": "कुल रिकॉर्ड: {{count}}",
+      "id": "आईडी",
+      "employee": "कर्मचारी",
+      "site": "साइट",
+      "created_by": "निर्माता",
+      "comments": "टिप्पणियां",
+      "site_amount": "साइट जुर्माना राशि",
+      "company_amount": "कंपनी स्वीकृत राशि",
+      "status": "स्थिति",
+      "date": "तिथि",
+      "created_date": "निर्माण तिथि",
+      "pending": "लंबित",
+      "approved": "स्वीकृत",
+      "rejected": "अस्वीकृत",
+      "no_records": "कोई जुर्माना रिकॉर्ड नहीं मिला",
+      "invalid_export_type": "अमान्य निर्यात प्रकार"
+    }
   },
   "guard_module": {
     "no_leave_balances_found": "कोई अवकाश शेष नहीं मिला।"

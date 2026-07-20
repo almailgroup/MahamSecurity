@@ -6,6 +6,7 @@ import JwtAuth from "../../middlewares/jwtAuth";
 import { UserType } from "../../utils/enum";
 import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 import {
+  exportMissedSelfieReminders,
   listMissedSelfieReminders,
   sendManualSelfieReminder,
   uploadSelfieReminderImage,
@@ -36,6 +37,15 @@ const selfieReminderRoutesArray: RouteProps[] = [
     handler: uploadSelfieReminderImage,
     validation: validation("uploadSelfieReminderValidator"),
     middleware: [JwtAuth([UserType.GUARD])],
+  },
+  {
+    method: "get",
+    path: "/missed/export",
+    handler: exportMissedSelfieReminders,
+    middleware: [
+      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
+      supervisorAttendancePermissionMiddleware,
+    ],
   },
   {
     method: "get",

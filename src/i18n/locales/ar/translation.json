@@ -926,7 +926,11 @@
     "Shift_already_deleted": "الوردية محذوفة مسبقاً",
     "Shift_deleted_successfully": "تم حذف الوردية بنجاح",
     "Cannot_deactivate_shift_with_active_schedules": "ما تقدر توقف الوردية عندها جداول موظفين نشطة",
-    "Cannot_delete_shift_with_active_schedules": "ما تقدر تحذف الوردية عندها جداول موظفين نشطة"
+    "Cannot_delete_shift_with_active_schedules": "ما تقدر تحذف الوردية عندها جداول موظفين نشطة",
+    "morning": "صباح",
+    "afternoon": "ظهر",
+    "evening": "مساء",
+    "night": "ليل"
   },
   "scheduling": {
     "Scheduling_Not_found": "الجدولة غير موجودة",
@@ -1383,6 +1387,14 @@
     "sos_list": "سجل SOS",
     "no_sos_found": "لم يتم العثور على تنبيهات SOS",
     "view_more": "عرض المزيد",
+    "sos_report": "تقرير تنبيهات SOS",
+    "sender_name": "اسم المرسل",
+    "role": "الدور",
+    "message": "الرسالة",
+    "address": "العنوان",
+    "coordinates": "الإحداثيات",
+    "triggered_at": "تاريخ ووقت الإطلاق",
+    "total_alerts": "إجمالي تنبيهات SOS",
     "group": {
       "today": "اليوم",
       "tomorrow": "غداً",
@@ -1807,7 +1819,24 @@
     "upload_window_expired": "انتهت مهلة الرفع. لا يمكن رفع السيلفي بعد انتهاء المهلة.",
     "already_uploaded": "تم رفع السيلفي مسبقًا لهذا التذكير.",
     "not_ready_for_upload": "هذا التذكير غير جاهز للرفع.",
-    "uploaded_successfully": "تم رفع السيلفي بنجاح."
+    "uploaded_successfully": "تم رفع السيلفي بنجاح.",
+    "export": {
+      "report_title": "تقرير إجراءات السيلفي الفائتة",
+      "date_range_from_till": "من {{from}} إلى {{to}}",
+      "all_time": "(كل الوقت)",
+      "generated_on": "تم إنشاء التقرير في: {{datetime}}",
+      "total_records": "إجمالي السجلات: {{count}}",
+      "id": "المعرف",
+      "employee": "الموظف",
+      "site": "الموقع",
+      "shift": "الوردية",
+      "sent_at": "تم إرسال التذكير",
+      "deadline": "الموعد النهائي",
+      "status": "الحالة",
+      "status_pending": "قيد الانتظار",
+      "no_records": "لا توجد إجراءات سيلفي فائتة",
+      "invalid_export_type": "نوع التصدير غير صالح"
+    }
   },
   "rate_limit": {
     "too_many_requests": "طلبات رمز التحقق كثيرة، حاول بعدين"
@@ -1895,7 +1924,29 @@
     "details_retrieved": "تم استرداد تفاصيل الغرامة بنجاح.",
     "cannot_review_released_salary": "لا يمكن الموافقة على الغرامة، تم بالفعل إصدار الراتب للشهر والسنة المحددين.",
     "date_invalid": "تاريخ الغرامة غير صالح.",
-    "future_date_not_allowed": "تاريخ المستقبل غير مسموح به."
+    "future_date_not_allowed": "تاريخ المستقبل غير مسموح به.",
+    "export": {
+      "report_title": "تقرير قائمة الجزاءات",
+      "date_range_from_till": "من {{from}} إلى {{to}}",
+      "all_time": "(كل الوقت)",
+      "generated_on": "تم إنشاء التقرير في: {{datetime}}",
+      "total_records": "إجمالي السجلات: {{count}}",
+      "id": "المعرّف",
+      "employee": "الموظف",
+      "site": "الموقع",
+      "created_by": "أنشأه",
+      "comments": "التعليقات",
+      "site_amount": "مبلغ جزاء الموقع",
+      "company_amount": "المبلغ المعتمد من الشركة",
+      "status": "الحالة",
+      "date": "التاريخ",
+      "created_date": "تاريخ الإنشاء",
+      "pending": "قيد الانتظار",
+      "approved": "موافق عليه",
+      "rejected": "مرفوض",
+      "no_records": "لم يتم العثور على سجلات جزاءات",
+      "invalid_export_type": "نوع التصدير غير صالح"
+    }
   },
   "guard_module": {
     "no_leave_balances_found": "لم يتم العثور على أرصدة إجازات."

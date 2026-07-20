@@ -926,7 +926,11 @@
     "Shift_already_deleted": "Shift already deleted.",
     "Shift_deleted_successfully": "Shift deleted successfully.",
     "Cannot_deactivate_shift_with_active_schedules": "Cannot deactivate shift with active employee schedules. Cancel schedules first.",
-    "Cannot_delete_shift_with_active_schedules": "Cannot delete shift with active employee schedules. Cancel schedules first."
+    "Cannot_delete_shift_with_active_schedules": "Cannot delete shift with active employee schedules. Cancel schedules first.",
+    "morning": "Morning",
+    "afternoon": "Afternoon",
+    "evening": "Evening",
+    "night": "Night"
   },
   "scheduling": {
     "Scheduling_Not_found": "Scheduling not found.",
@@ -1383,6 +1387,14 @@
     "sos_list": "SOS History",
     "no_sos_found": "No SOS alerts found",
     "view_more": "View More",
+    "sos_report": "SOS Alerts Report",
+    "sender_name": "Sender Name",
+    "role": "Role",
+    "message": "Message",
+    "address": "Address",
+    "coordinates": "Coordinates",
+    "triggered_at": "Triggered At",
+    "total_alerts": "Total SOS Alerts",
     "group": {
       "today": "Today",
       "tomorrow": "Tomorrow",
@@ -1807,7 +1819,24 @@
     "upload_window_expired": "Upload window has expired. Selfie cannot be uploaded after the timeout.",
     "already_uploaded": "Selfie already uploaded for this reminder.",
     "not_ready_for_upload": "This reminder is not ready for upload.",
-    "uploaded_successfully": "Selfie uploaded successfully."
+    "uploaded_successfully": "Selfie uploaded successfully.",
+    "export": {
+      "report_title": "Missed Selfie Actions Report",
+      "date_range_from_till": "from {{from}} to {{to}}",
+      "all_time": "(All Time)",
+      "generated_on": "Report generated on: {{datetime}}",
+      "total_records": "Total records: {{count}}",
+      "id": "ID",
+      "employee": "Employee",
+      "site": "Site",
+      "shift": "Shift",
+      "sent_at": "Reminder Sent",
+      "deadline": "Deadline",
+      "status": "Status",
+      "status_pending": "Pending",
+      "no_records": "No missed selfie actions found",
+      "invalid_export_type": "Invalid export type"
+    }
   },
   "rate_limit": {
     "too_many_requests": "Too many OTP requests. Please try again after some time."
@@ -1895,7 +1924,29 @@
     "details_retrieved": "Penalty details retrieved successfully.",
     "cannot_review_released_salary": "Cannot approve penalty, the salary for the applicable month and year is already released.",
     "date_invalid": "Invalid penalty date.",
-    "future_date_not_allowed": "Future date is not allowed."
+    "future_date_not_allowed": "Future date is not allowed.",
+    "export": {
+      "report_title": "Penalty List Report",
+      "date_range_from_till": "from {{from}} to {{to}}",
+      "all_time": "(All Time)",
+      "generated_on": "Report generated on: {{datetime}}",
+      "total_records": "Total records: {{count}}",
+      "id": "ID",
+      "employee": "Employee",
+      "site": "Site",
+      "created_by": "Created by",
+      "comments": "Comments",
+      "site_amount": "Site penalty amount",
+      "company_amount": "Company approved amount",
+      "status": "Status",
+      "date": "Date",
+      "created_date": "Created date",
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "no_records": "No penalty records found",
+      "invalid_export_type": "Invalid export type"
+    }
   },
   "guard_module": {
     "no_leave_balances_found": "No leave balances found."
