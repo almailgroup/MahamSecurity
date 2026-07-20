@@ -2326,7 +2326,7 @@
     "profile_update_escalated_details": "Profile Update Escalated Details",
     "sos": "SOS Alert from {{sender}}: \"{{message}}\" — Please respond immediately at {{location}}.",
     "taskScheduled": "{{sender}} has assigned the task '{{title}}' to {{guard}} — {{description}} on {{date}}.",
-    "taskUpdated": "Task '{{title}}' updated to {{status}} by {{guard}}.",
+    "taskUpdated": "{{guard}} marked '{{title}}' as {{status}}.",
     "taskApproved": "Your task '{{title}}' has been approved by {{sender}}.",
     "taskRejected": "Your task '{{title}}' has been rejected by {{sender}}.",
     "leaveApplied": {

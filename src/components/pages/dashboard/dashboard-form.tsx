@@ -552,7 +552,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
               )}
 
               {/* Show Guard Table if permission */}
-              {permissions.includes("guard_list") && (
+              {permissions.includes("employee_list") && (
                 <GuardTable t={t} tableClass="md:max-h-[440px] theme-scrollbar md:overflow-y-auto" lng={lng} />
               )}
             </div>

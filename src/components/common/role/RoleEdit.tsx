@@ -137,33 +137,6 @@ const RoleEdit = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
                                 }
                             }
                         }
-                        
-                        // Remap "Guard" module to "Employee"
-                        if (moduleName === "Guard" || moduleName === "الحارس" || moduleName === "गार्ड" || moduleName === "گارڈ") {
-                            if (moduleName === "الحارس") {
-                                targetModuleName = "الموظف"; // Arabic: Employee
-                            } else if (moduleName === "गार्ड") {
-                                targetModuleName = "कर्मचारी"; // Hindi: Employee
-                            } else if (moduleName === "گارڈ") {
-                                targetModuleName = "ملازم"; // Urdu: Employee
-                            } else {
-                                targetModuleName = "Employee"; // English: Employee
-                            }
-                        }
-                        
-                        // Remap "Guard Type" module to "Employee Type"
-                        if (moduleName === "Guard Type" || moduleName === "نوع الحارس" || moduleName === "गार्ड प्रकार" || moduleName === "گارڈ قسم") {
-                            if (moduleName === "نوع الحارس") {
-                                targetModuleName = "نوع الموظف"; // Arabic: Employee Type
-                            } else if (moduleName === "गार्ड प्रकार") {
-                                targetModuleName = "कर्मचारी प्रकार"; // Hindi: Employee Type
-                            } else if (moduleName === "گارڈ قسم") {
-                                targetModuleName = "ملازم قسم"; // Urdu: Employee Type
-                            } else {
-                                targetModuleName = "Employee Type"; // English: Employee Type
-                            }
-                        }
-                        
                         // Add permission to the target module
                         if (!remappedData[targetModuleName]) {
                             remappedData[targetModuleName] = [];

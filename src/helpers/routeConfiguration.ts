@@ -37,14 +37,14 @@ export const routeArray = [
    },
    {
       routeName: "/guard/list",
-      permissionName: [{ admin: ["company_list", "company_guard_list"] }, { company: ["guard_list"] }],
+      permissionName: [{ admin: ["company_list", "company_guard_list"] }, { company: ["employee_list"] }],
       userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
    },
    {
       routeName: "/guard/view",
       permissionName: [
          { admin: ["company_list", "company_guard_view", "company_guard_list"] },
-         { company: ["guard_list", "guard_view"] },
+         { company: ["employee_list", "employee_view"] },
       ],
       userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
    },
@@ -162,17 +162,17 @@ export const routeArray = [
    },
    {
       routeName: "/guard-type",
-      permissionName: [{ company: ["guard_type_list"] }],
+      permissionName: [{ company: ["employee_type_list"] }],
       userType: [UserType.COMPANY, UserType.SUPERVISOR],
    },
    {
       routeName: "/guard/add",
-      permissionName: [{ company: ["guard_list", "guard_add"] }],
+      permissionName: [{ company: ["employee_list", "employee_add"] }],
       userType: [UserType.COMPANY, UserType.SUPERVISOR],
    },
    {
       routeName: "/guard/edit",
-      permissionName: [{ company: ["guard_list", "guard_update"] }],
+      permissionName: [{ company: ["employee_list", "employee_update"] }],
       userType: [UserType.COMPANY, UserType.SUPERVISOR],
    },
    {

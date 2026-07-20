@@ -94,10 +94,10 @@ export function useMenuList(pathname: string): Group[] {
 
   const cmpGuardTypeList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_type_list"));
+    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("employee_type_list"));
   const cmpGuardList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_list"));
+    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("employee_list"));
   const cmpNotesList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("employee_list_notes"));

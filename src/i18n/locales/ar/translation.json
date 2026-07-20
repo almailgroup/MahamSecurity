@@ -2326,7 +2326,7 @@
     "profile_update_auto_transferred_details": "تفاصيل نقل تحديث الملف الشخصي تلقائيًا",
     "sos": "تنبيه طوارئ من {{sender}}: \"{{message}}\" — يرجى الاستجابة فوراً في {{location}}",
     "taskScheduled": "{{sender}} كلف {{guard}} بالمهمة \"{{title}}\" — {{description}} بتاريخ {{date}}",
-    "taskUpdated": "تم تحديث المهمة \"{{title}}\" إلى {{status}} بواسطة {{guard}}",
+    "taskUpdated": "قام {{guard}} بتحديد المهمة \"{{title}}\" كـ {{status}}",
     "taskApproved": "تمت الموافقة على مهمتك \"{{title}}\" بواسطة {{sender}}.",
     "taskRejected": "تم رفض مهمتك \"{{title}}\" بواسطة {{sender}}.",
     "leaveApplied": {
