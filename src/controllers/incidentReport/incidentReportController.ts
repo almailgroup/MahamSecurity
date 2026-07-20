@@ -920,6 +920,7 @@ export const listIncidentReports = async (req: Request, res: Response) => {
         const guardIdParam = req.query.guardId as string;
         const fromDate = req.query.fromDate as string;
         const toDate = req.query.toDate as string;
+        const statusParam = req.query.status as string;
 
         const matchCondition: any = {
             isDeleted: 0,
@@ -946,6 +947,12 @@ export const listIncidentReports = async (req: Request, res: Response) => {
 
         if (guardIdParam && mongoose.Types.ObjectId.isValid(guardIdParam)) {
             matchCondition.guardId = new mongoose.Types.ObjectId(guardIdParam);
+        }
+
+        // Status filter — matches company-side status field
+        const validStatuses = Object.values(IncidentActionStatus) as string[];
+        if (statusParam && validStatuses.includes(statusParam)) {
+            matchCondition.status = statusParam;
         }
 
         if (fromDate && toDate) {
