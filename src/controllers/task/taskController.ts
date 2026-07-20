@@ -53,7 +53,6 @@ import {
   appendTaskAttemptStatus,
   createNextTaskAttempt,
   currentAttemptHasCompletionEvidence,
-  ensureTaskAttempts,
   getCurrentTaskAttempt,
 } from "../../utils/helper/taskAttemptHelper";
 
@@ -1557,6 +1556,7 @@ export const getTaskDetails = async (req: Request, res: Response) => {
           attempts: 1,
           status: 1,
           isApproved: 1,
+          approvedAt: 1,
           scheduleId: 1,
           userType: 1,
           guard: 1,
@@ -1680,6 +1680,7 @@ export const getScheduleTaskDetails = async (req: Request, res: Response) => {
           attempts: 1,
           status: 1,
           isApproved: 1,
+          approvedAt: 1,
           scheduleId: 1,
           userType: 1,
           task: 1,
@@ -1895,6 +1896,7 @@ export const getScheduledTask = async (req: Request, res: Response) => {
           attempts: 1,
           status: 1,
           isApproved: 1,
+          approvedAt: 1,
           scheduleId: 1,
           userType: 1,
           guard: 1,
@@ -1975,7 +1977,6 @@ export const updateTask = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "task.Task_Not_found", StatusCodes.NOT_FOUND);
     }
 
-    ensureTaskAttempts(task);
     const currentAttempt = getCurrentTaskAttempt(task);
     let eventDocuments: string[] = [];
 
@@ -2291,7 +2292,6 @@ export const approveScheduledTask = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "task.task_already_approved_rejected", StatusCodes.BAD_REQUEST);
     }
 
-    ensureTaskAttempts(scheduledTask);
     const currentAttempt = getCurrentTaskAttempt(scheduledTask);
 
     if (currentAttempt.status === TaskStatus.COMPLETED) {
@@ -2299,6 +2299,7 @@ export const approveScheduledTask = async (req: Request, res: Response) => {
         createNextTaskAttempt(scheduledTask, req.body.rescheduleReason.trim());
       } else {
         scheduledTask.isApproved = isApproved;
+        scheduledTask.approvedAt = new Date();
       }
     } else {
       return prepareErrorResponse(req, res, "task.not_completed_cannot_approve", StatusCodes.BAD_REQUEST);
