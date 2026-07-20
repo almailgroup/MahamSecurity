@@ -49,6 +49,13 @@ import { Scheduling } from "../../models/schedulingModel";
 import { UserPayload } from "../../utils/interface/user";
 import { createScheduledTask, isGuardUnavailableForTaskOnDate } from "../../cronjobs/taskScheduler";
 import { checkUserPermission, isPermission } from "../../middlewares/userPermission";
+import {
+  appendTaskAttemptStatus,
+  createNextTaskAttempt,
+  currentAttemptHasCompletionEvidence,
+  ensureTaskAttempts,
+  getCurrentTaskAttempt,
+} from "../../utils/helper/taskAttemptHelper";
 
 // Helper function to schedule immediate task if needed
 // const scheduleImmediateTaskIfNeeded = async (task: any, isUpdate = false) => {
@@ -194,7 +201,7 @@ const scheduleImmediateTaskIfNeeded = async (
 
         if (isUpdate) {
           // Only update if it's pending or in progress
-          filter.status = { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] };
+          filter.status = { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS, TaskStatus.RESCHEDULED] };
           const update = {
             $set: {
               startDate: startTime,
@@ -240,7 +247,7 @@ const scheduleImmediateTaskIfNeeded = async (
 
         if (isUpdate) {
           // Only update if it's pending or in progress
-          filter.status = { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] };
+          filter.status = { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS, TaskStatus.RESCHEDULED] };
           const update = {
             $set: {
               startDate: startTime,
@@ -269,7 +276,7 @@ const scheduleImmediateTaskIfNeeded = async (
       if (isTodayActive) {
         if (isUpdate) {
           // Issue 9: Handle ONE_TIME updates properly without unconditionally creating duplicates
-          const filter = { taskId: task._id, isDeleted: 0, status: { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] } };
+          const filter = { taskId: task._id, isDeleted: 0, status: { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS, TaskStatus.RESCHEDULED] } };
           const result = await ScheduledTask.updateMany(filter, { $set: { startDate: task.startDate, endDate: task.endDate, updatedAt: new Date() } });
           if (result.matchedCount === 0) {
             const anyExists = await ScheduledTask.exists({ taskId: task._id, isDeleted: 0 });
@@ -606,7 +613,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
         const activeScheduledTasks = await ScheduledTask.findOne({
           taskId: task._id,
           isDeleted: 0,
-          status: { $in: [TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED] }
+          status: { $in: [TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED, TaskStatus.RESCHEDULED] }
         });
         if (activeScheduledTasks) {
           return prepareErrorResponse(req, res, "task.cannot_modify_performed_task", StatusCodes.BAD_REQUEST);
@@ -691,7 +698,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
           const startedTask = await ScheduledTask.exists({ 
             taskId: task._id, 
             isDeleted: 0, 
-            status: { $in: [TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED] } 
+            status: { $in: [TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED, TaskStatus.RESCHEDULED] } 
           });
           if (startedTask) {
             return prepareErrorResponse(req, res, "task.cannot_change_start_date_after_started", StatusCodes.BAD_REQUEST);
@@ -1212,7 +1219,7 @@ export const getTask = async (req: Request, res: Response) => {
                 $expr: {
                   $and: [
                     { $eq: ["$taskId", "$$taskId"] },
-                    { $in: ["$status", [TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED]] },
+                    { $in: ["$status", [TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED, TaskStatus.RESCHEDULED]] },
                     { $eq: ["$isDeleted", 0] }
                   ]
                 }
@@ -1480,6 +1487,37 @@ export const getTaskDetails = async (req: Request, res: Response) => {
         },
       },
 
+      // Lookup documents uploaded when the task was created
+      {
+        $lookup: {
+          from: "documents",
+          let: { taskId: "$taskId" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ["$task", "$$taskId"] },
+                    { $eq: ["$type", UserDocumentType.TASK] },
+                    { $eq: ["$isDeleted", 0] },
+                  ],
+                },
+              },
+            },
+            {
+              $project: {
+                _id: 1,
+                name: 1,
+                fileUrl: 1,
+                fileType: 1,
+                fileSize: 1,
+              },
+            },
+          ],
+          as: "taskDocuments",
+        },
+      },
+
       // Lookup scheduled task documents
       {
         $lookup: {
@@ -1516,16 +1554,15 @@ export const getTaskDetails = async (req: Request, res: Response) => {
           startDate: 1,
           endDate: 1,
           type: 1,
-          notes: 1,
-          rescheduleNote: 1,
+          attempts: 1,
           status: 1,
           isApproved: 1,
           scheduleId: 1,
           userType: 1,
-          images: 1,
           guard: 1,
           task: 1,
           createdAt: 1,
+          taskDocuments: 1,
           scheduledTaskDocuments: 1,
         },
       },
@@ -1640,8 +1677,7 @@ export const getScheduleTaskDetails = async (req: Request, res: Response) => {
           startDate: 1,
           endDate: 1,
           type: 1,
-          notes: 1,
-          rescheduleNote: 1,
+          attempts: 1,
           status: 1,
           isApproved: 1,
           scheduleId: 1,
@@ -1856,13 +1892,11 @@ export const getScheduledTask = async (req: Request, res: Response) => {
           startDate: 1,
           endDate: 1,
           type: 1,
-          notes: 1,
-          rescheduleNote: 1,
+          attempts: 1,
           status: 1,
           isApproved: 1,
           scheduleId: 1,
           userType: 1,
-          images: 1,
           guard: 1,
           task: 1,
           createdAt: 1,
@@ -1941,14 +1975,17 @@ export const updateTask = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "task.Task_Not_found", StatusCodes.NOT_FOUND);
     }
 
+    ensureTaskAttempts(task);
+    const currentAttempt = getCurrentTaskAttempt(task);
+    let eventDocuments: string[] = [];
+
     if (type === 1 || type === 3) {
-      if (task.status === TaskStatus.IN_PROGRESS && status === TaskStatus.PENDING) {
+      if (currentAttempt.status === TaskStatus.IN_PROGRESS && status === TaskStatus.PENDING) {
         return prepareErrorResponse(req, res, "task.Cannot_revert_to_pending", StatusCodes.BAD_REQUEST);
       }
-      if (task.status === TaskStatus.COMPLETED && (status === TaskStatus.PENDING || status === TaskStatus.IN_PROGRESS)) {
+      if (currentAttempt.status === TaskStatus.COMPLETED && (status === TaskStatus.PENDING || status === TaskStatus.IN_PROGRESS)) {
         return prepareErrorResponse(req, res, "task.Cannot_revert_from_completed", StatusCodes.BAD_REQUEST);
       }
-      task.status = status;
       // const companyId = task?.guardId?.companyId?.toString() || task?.siteId?.companyId?.toString();
       // const taskTitle = task?.taskId?.title;
       // const taskMongoId = task?._id?.toString();
@@ -2020,35 +2057,21 @@ export const updateTask = async (req: Request, res: Response) => {
     }
 
     if (type === 2 || type === 3) {
-      if (note && note.trim().length > 0) {
-        if (!task.notes) task.notes = [];
-        // Use the status passed from frontend to correctly tag this note (e.g. 3 for completed, 2 for in-progress)
-        const noteStatus = req.body.status ?? type;
-
-        if (noteStatus === TaskStatus.IN_PROGRESS) {
-          const existingNoteIndex = task.notes.findIndex((n: any) => n.type === TaskStatus.IN_PROGRESS);
-          if (existingNoteIndex !== -1) {
-            task.notes[existingNoteIndex].text = note;
-            task.notes[existingNoteIndex].addedAt = new Date();
-            task.markModified('notes');
-          } else {
-            task.notes.push({ text: note, addedAt: new Date(), type: noteStatus });
-          }
-        } else {
-          task.notes.push({ text: note, addedAt: new Date(), type: noteStatus });
-        }
-      }
-
-      // Also support direct images array if sent (set this first so new uploads can be appended)
       if (req.body.images && Array.isArray(req.body.images)) {
-        task.images = req.body.images;
+        eventDocuments = req.body.images.filter(
+          (image: unknown): image is string => typeof image === "string" && image.length > 0
+        );
       }
 
       if (Array.isArray(scheduleremoveDocument) && scheduleremoveDocument.length > 0) {
-        // Fetch paths of removed documents to filter them out from images
         const removedDocs = await Document.find({ _id: { $in: scheduleremoveDocument } }).select("fileUrl");
-        const removedUrls = removedDocs.map(d => d.fileUrl);
-        task.images = (task.images || []).filter((img: string) => !removedUrls.includes(img));
+        const removedUrls = removedDocs.map((document) => document.fileUrl);
+        currentAttempt.statusHistory.forEach((historyEntry: any) => {
+          historyEntry.documents = (historyEntry.documents || []).filter(
+            (document: string) => !removedUrls.includes(document)
+          );
+        });
+        task.markModified("attempts");
 
         await uploadHelper.removeDocuments(
           scheduleremoveDocument,
@@ -2064,18 +2087,28 @@ export const updateTask = async (req: Request, res: Response) => {
           UserDocumentType.SCHEDULED_TASK,
           taskId
         );
-        // Append new images URLs
         const newUrls = scheduleDocument.map(doc => doc.path).filter(Boolean);
-        task.images = [...(task.images || []), ...newUrls];
+        eventDocuments = [...new Set([...eventDocuments, ...newUrls])] as string[];
       }
     }
 
-    if (task.status === 3) {
-      const hasNote = task.notes && task.notes.length > 0;
-      const taskDocs = await Document.find({ task: task._id, type: UserDocumentType.SCHEDULED_TASK, isDeleted: 0 }).lean();
-      const hasImages = (task.images && task.images.length > 0) || taskDocs.length > 0;
+    const eventStatus = (status ?? currentAttempt.status) as TaskStatus;
+    const shouldRecordAttemptEvent =
+      type === 1 ||
+      type === 3 ||
+      !!note?.trim() ||
+      eventDocuments.length > 0 ||
+      (Array.isArray(scheduleremoveDocument) && scheduleremoveDocument.length > 0);
 
-      if (!hasNote || !hasImages) {
+    if (shouldRecordAttemptEvent) {
+      appendTaskAttemptStatus(task, eventStatus, {
+        note: note?.trim() || undefined,
+        documents: eventDocuments,
+      });
+    }
+
+    if (eventStatus === TaskStatus.COMPLETED) {
+      if (!currentAttemptHasCompletionEvidence(task)) {
         return prepareErrorResponse(req, res, "task.note_and_document_required", StatusCodes.BAD_REQUEST);
       }
     }
@@ -2156,7 +2189,7 @@ export const deletetask = async (req: Request, res: Response) => {
     const activeScheduledTasks = await ScheduledTask.findOne({
       taskId: task._id,
       isDeleted: 0,
-      status: { $in: [TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED] }
+      status: { $in: [TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED, TaskStatus.RESCHEDULED] }
     });
 
     if (activeScheduledTasks) {
@@ -2203,7 +2236,11 @@ export const deleteScheduledTask = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "task.Scheduled_Task_Not_found", StatusCodes.NOT_FOUND);
     }
 
-    if (task.status === TaskStatus.IN_PROGRESS || task.status === TaskStatus.COMPLETED) {
+    if (
+      task.status === TaskStatus.IN_PROGRESS ||
+      task.status === TaskStatus.COMPLETED ||
+      task.status === TaskStatus.RESCHEDULED
+    ) {
       return prepareErrorResponse(req, res, "task.cannot_delete_performed_task", StatusCodes.BAD_REQUEST);
     }
 
@@ -2254,13 +2291,12 @@ export const approveScheduledTask = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "task.task_already_approved_rejected", StatusCodes.BAD_REQUEST);
     }
 
-    if (scheduledTask.status === TaskStatus.COMPLETED) {
+    ensureTaskAttempts(scheduledTask);
+    const currentAttempt = getCurrentTaskAttempt(scheduledTask);
+
+    if (currentAttempt.status === TaskStatus.COMPLETED) {
       if (isApproved === TaskApprovedStatus.RESCHEDULED) {
-        scheduledTask.status = TaskStatus.RESCHEDULED;
-        scheduledTask.isApproved = TaskApprovedStatus.PENDING;
-        if (req.body.rescheduleNote) {
-          scheduledTask.rescheduleNote.push(req.body.rescheduleNote);
-        }
+        createNextTaskAttempt(scheduledTask, req.body.rescheduleReason.trim());
       } else {
         scheduledTask.isApproved = isApproved;
       }
@@ -2321,7 +2357,11 @@ export const updateTaskActiveStatus = async (req: Request, res: Response) => {
     await task.save();
 
     await ScheduledTask.updateMany(
-      { taskId: task._id, isDeleted: 0, status: TaskStatus.PENDING },
+      {
+        taskId: task._id,
+        isDeleted: 0,
+        status: { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS, TaskStatus.RESCHEDULED] },
+      },
       { $set: { status: TaskStatus.CANCELED } }
     );
 
@@ -2568,13 +2608,13 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
             {
               $group: {
                 _id: null,
-                pending: { $sum: { $cond: [{ $eq: ["$status", TaskStatus.PENDING] }, 1, 0] } },
+                pending: { $sum: { $cond: [{ $in: ["$status", [TaskStatus.PENDING, TaskStatus.RESCHEDULED]] }, 1, 0] } },
                 inProgress: { $sum: { $cond: [{ $eq: ["$status", TaskStatus.IN_PROGRESS] }, 1, 0] } },
                 completed: { $sum: { $cond: [{ $eq: ["$status", TaskStatus.COMPLETED] }, 1, 0] } },
                 cancelled: { $sum: { $cond: [{ $eq: ["$status", TaskStatus.CANCELED] }, 1, 0] } },
                 approved: { $sum: { $cond: [{ $and: [{ $eq: ["$status", TaskStatus.COMPLETED] }, { $eq: ["$isApproved", TaskApprovedStatus.APPROVED] }] }, 1, 0] } },
                 pendingApproval: { $sum: { $cond: [{ $and: [{ $eq: ["$status", TaskStatus.COMPLETED] }, { $eq: ["$isApproved", TaskApprovedStatus.PENDING] }] }, 1, 0] } },
-                rescheduled: { $sum: { $cond: [{ $and: [{ $eq: ["$status", TaskStatus.COMPLETED] }, { $eq: ["$isApproved", TaskApprovedStatus.RESCHEDULED] }] }, 1, 0] } }
+                rescheduled: { $sum: { $cond: [{ $eq: ["$status", TaskStatus.RESCHEDULED] }, 1, 0] } }
               }
             }
           ],
@@ -2608,7 +2648,7 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
           cancelledCount: { $ifNull: ["$stats.cancelled", 0] },
           approvedCount: { $ifNull: ["$stats.approved", 0] },
           pendingApprovalCount: { $ifNull: ["$stats.pendingApproval", 0] },
-          rejectedCount: { $ifNull: ["$stats.rejected", 0] }
+          rescheduledCount: { $ifNull: ["$stats.rescheduled", 0] }
         }
       },
       { $sort: pendingApproval === String(TaskApprovedStatus.PENDING) ? { latestPendingDate: -1 } : { createdAt: sortOrder } }
@@ -2692,7 +2732,7 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
         labels.cancelledTasks,
         labels.approvedTasks,
         labels.pendingApprovalTasks,
-        labels.rejectedTasks,
+        labels.rescheduledTasks,
       ];
 
       const headerRow = sheet.addRow(headers);
@@ -2722,7 +2762,7 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
       sheet.getColumn(14).width = 10; // Cancelled
       sheet.getColumn(15).width = 10; // Approved
       sheet.getColumn(16).width = 10; // Pending Approval
-      sheet.getColumn(17).width = 10; // Rejected
+      sheet.getColumn(17).width = 12; // Rescheduled
 
       sheet.columns.forEach((column: any) => {
         column.alignment = { wrapText: true, vertical: 'top' };
@@ -2749,7 +2789,7 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
           localizeExportDigits(task.cancelledCount, lng),
           localizeExportDigits(task.approvedCount, lng),
           localizeExportDigits(task.pendingApprovalCount, lng),
-          localizeExportDigits(task.rejectedCount, lng),
+          localizeExportDigits(task.rescheduledCount, lng),
         ]);
       }
 
@@ -2778,7 +2818,7 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
           cancelledCount: localizeExportDigits(task.cancelledCount, lng),
           approvedCount: localizeExportDigits(task.approvedCount, lng),
           pendingApprovalCount: localizeExportDigits(task.pendingApprovalCount, lng),
-          rejectedCount: localizeExportDigits(task.rejectedCount, lng),
+          rescheduledCount: localizeExportDigits(task.rescheduledCount, lng),
         };
       });
 

@@ -184,7 +184,6 @@ export const updateTaskStatusValidator = (req: Request) =>
                             TaskStatus.IN_PROGRESS,
                             TaskStatus.COMPLETED,
                             TaskStatus.CANCELED,
-                            TaskStatus.RESCHEDULED,
                         ].includes(val),
                     { message: req.t("task.status_invalid") }
                 )
@@ -268,17 +267,27 @@ export const updateTaskStatusValidator = (req: Request) =>
 // );
 
 export const approveScheduledTaskValidator = (req: Request) =>
-    z.object({
-        scheduledTaskId: z
-            .string({ required_error: req.t("task.task_id_required") })
-            .min(1, req.t("task.task_id_required")),
-        isApproved: z
-            .nativeEnum(TaskApprovedStatus, {
-                required_error: req.t("task.status_required"),
-                invalid_type_error: req.t("task.status_invalid"),
-            }),
-        rescheduleNote: z.string().optional(),
-    });
+    z
+        .object({
+            scheduledTaskId: z
+                .string({ required_error: req.t("task.task_id_required") })
+                .min(1, req.t("task.task_id_required")),
+            isApproved: z
+                .nativeEnum(TaskApprovedStatus, {
+                    required_error: req.t("task.status_required"),
+                    invalid_type_error: req.t("task.status_invalid"),
+                }),
+            rescheduleReason: z.string().trim().optional(),
+        })
+        .superRefine((data, ctx) => {
+            if (data.isApproved === TaskApprovedStatus.RESCHEDULED && !data.rescheduleReason) {
+                ctx.addIssue({
+                    code: z.ZodIssueCode.custom,
+                    message: req.t("task.reschedule_reason_required"),
+                    path: ["rescheduleReason"],
+                });
+            }
+        });
 
 export const updateTaskActiveStatusValidator = (req: Request) =>
     z.object({

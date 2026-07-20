@@ -201,7 +201,9 @@ export const sendNotification = async (data: any) => {
             ? "In Progress"
             : taskStatus === TaskStatus.COMPLETED
               ? "Completed"
-              : "Canceled";
+              : taskStatus === TaskStatus.RESCHEDULED
+                ? "Rescheduled"
+                : "Canceled";
 
       title = "Task Status Updated";
       body = `Task ${findTaskStatus?.taskId?.title} updated to ${statusText} by ${senderData?.name}`;
