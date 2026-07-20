@@ -2690,7 +2690,9 @@
     "english": "إنجليزي",
     "arabic": "عربي",
     "hindi": "هندي",
-    "urdu": "أردو"
+    "urdu": "أردو",
+    "nepali": "نيبالي",
+    "tamil": "التاميلية"
   },
   "date_time_picker": {
     "clear": "مسح",

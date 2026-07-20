@@ -1,5 +1,5 @@
 export const fallbackLng = "en";
-export const languages: string[] = [fallbackLng, "ar", "hi", "ur"];
+export const languages: string[] = [fallbackLng, "ar", "hi", "ur", "ne", "ta"];
 
 /** Resolve URL/cookie language to a supported locale (unsupported codes → `en`). */
 export function normalizeAppLanguage(lng?: string | null): string {

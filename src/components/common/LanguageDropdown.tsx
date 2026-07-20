@@ -19,6 +19,8 @@ export const languages = [
     { code: "ar", title: "Arabic", flag: "/flags/ar.svg" },
     { code: "hi", title: "Hindi", flag: "/flags/in.svg" },
     { code: "ur", title: "Urdu", flag: "/flags/pk.svg" },
+    { code: "ne", title: "Nepali", flag: "/flags/in.svg" },
+    { code: "ta", title: "Tamil", flag: "/flags/in.svg" },
 ];
 
 interface LanguageDropdownProps {
