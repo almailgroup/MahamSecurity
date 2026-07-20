@@ -926,7 +926,11 @@
     "Shift_already_deleted": "شفٹ پہلے ہی حذف کر دی گئی ہے۔",
     "Shift_deleted_successfully": "شفٹ کامیابی سے حذف ہو گئی۔",
     "Cannot_deactivate_shift_with_active_schedules": "فعال ملازم کے نظام الاوقات کے ساتھ شفٹ کو غیر فعال نہیں کیا جا سکتا۔ پہلے شیڈول منسوخ کریں۔",
-    "Cannot_delete_shift_with_active_schedules": "فعال ملازم کے نظام الاوقات کے ساتھ شفٹ کو حذف نہیں کیا جا سکتا۔ پہلے شیڈول منسوخ کریں۔"
+    "Cannot_delete_shift_with_active_schedules": "فعال ملازم کے نظام الاوقات کے ساتھ شفٹ کو حذف نہیں کیا جا سکتا۔ پہلے شیڈول منسوخ کریں۔",
+    "morning": "صبح",
+    "afternoon": "دوپہر",
+    "evening": "شام",
+    "night": "رات"
   },
   "scheduling": {
     "Scheduling_Not_found": "شیڈولنگ نہیں ملی۔",
@@ -1816,7 +1820,24 @@
     "upload_window_expired": "اپ لوڈ کی مہلت ختم ہو گئی۔ وقت ختم ہونے کے بعد سیلفی اپ لوڈ نہیں کی جا سکتی۔",
     "already_uploaded": "اس یاد دہانی کے لیے سیلفی پہلے ہی اپ لوڈ ہو چکی ہے۔",
     "not_ready_for_upload": "یہ یاد دہانی اپ لوڈ کے لیے تیار نہیں ہے۔",
-    "uploaded_successfully": "سیلفی کامیابی سے اپ لوڈ ہو گئی。"
+    "uploaded_successfully": "سیلفی کامیابی سے اپ لوڈ ہو گئی۔",
+    "export": {
+      "report_title": "چھوٹی سیلفی کارروائیوں کی رپورٹ",
+      "date_range_from_till": "{{from}} سے {{to}} تک",
+      "all_time": "(تمام وقت)",
+      "generated_on": "رپورٹ تیار کی گئی: {{datetime}}",
+      "total_records": "کل ریکارڈز: {{count}}",
+      "id": "آئی ڈی",
+      "employee": "ملازم",
+      "site": "سائٹ",
+      "shift": "شفٹ",
+      "sent_at": "یاد دہانی بھیجی گئی",
+      "deadline": "آخری وقت",
+      "status": "حیثیت",
+      "status_pending": "زیر التوا",
+      "no_records": "کوئی چھوٹی سیلفی کارروائی نہیں ملی",
+      "invalid_export_type": "برآمد کی قسم درست نہیں ہے"
+    }
   },
   "rate_limit": {
     "too_many_requests": "بہت زیادہ OTP درخواستیں۔ براہ کرم کچھ دیر بعد دوبارہ کوشش کریں۔"

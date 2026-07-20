@@ -926,7 +926,11 @@
     "Shift_already_deleted": "शिफ्ट पहले ही हटा दी गई है.",
     "Shift_deleted_successfully": "शिफ्ट सफलतापूर्वक हटा दी गई.",
     "Cannot_deactivate_shift_with_active_schedules": "सक्रिय कर्मचारी शेड्यूल के साथ शिफ्ट को निष्क्रिय नहीं किया जा सकता। पहले शेड्यूल रद्द करें.",
-    "Cannot_delete_shift_with_active_schedules": "सक्रिय कर्मचारी शेड्यूल के साथ शिफ्ट को हटाया नहीं जा सकता। पहले शेड्यूल रद्द करें."
+    "Cannot_delete_shift_with_active_schedules": "सक्रिय कर्मचारी शेड्यूल के साथ शिफ्ट को हटाया नहीं जा सकता। पहले शेड्यूल रद्द करें.",
+    "morning": "सुबह",
+    "afternoon": "दोपहर",
+    "evening": "शाम",
+    "night": "रात"
   },
   "scheduling": {
     "Scheduling_Not_found": "शेड्यूलिंग नहीं मिली.",
@@ -1816,7 +1820,24 @@
     "upload_window_expired": "अपलोड विंडो समाप्त हो गई। समय सीमा के बाद सेल्फी अपलोड नहीं की जा सकती।",
     "already_uploaded": "इस अनुस्मारक के लिए सेल्फी पहले ही अपलोड हो चुकी है।",
     "not_ready_for_upload": "यह अनुस्मारक अपलोड के लिए तैयार नहीं है।",
-    "uploaded_successfully": "सेल्फी सफलतापूर्वक अपलोड की गई।"
+    "uploaded_successfully": "सेल्फी सफलतापूर्वक अपलोड की गई।",
+    "export": {
+      "report_title": "छूटी सेल्फी कार्रवाई रिपोर्ट",
+      "date_range_from_till": "{{from}} से {{to}} तक",
+      "all_time": "(सभी समय)",
+      "generated_on": "रिपोर्ट जनरेट की गई: {{datetime}}",
+      "total_records": "कुल रिकॉर्ड: {{count}}",
+      "id": "आईडी",
+      "employee": "कर्मचारी",
+      "site": "साइट",
+      "shift": "शिफ्ट",
+      "sent_at": "अनुस्मारक भेजा गया",
+      "deadline": "अंतिम समय",
+      "status": "स्थिति",
+      "status_pending": "लंबित",
+      "no_records": "कोई छूटी सेल्फी कार्रवाई नहीं मिली",
+      "invalid_export_type": "अमान्य निर्यात प्रकार"
+    }
   },
   "rate_limit": {
     "too_many_requests": "बहुत अधिक OTP अनुरोध. कृपया कुछ समय बाद पुनः प्रयास करें."
