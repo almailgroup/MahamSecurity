@@ -39,16 +39,15 @@ export const getTaskExportScheduleStatusLabel = (status: number, t: TaskExportTr
   if (status === TaskStatus.IN_PROGRESS) return t("task.export.in_progress");
   if (status === TaskStatus.COMPLETED) return t("task.export.completed");
   if (status === TaskStatus.CANCELED) return t("task.export.cancelled");
+  if (status === TaskStatus.RESCHEDULED) return t("task.export.rescheduled");
   return "-";
 };
-
 export const getTaskExportApprovalStatusLabel = (
   isApproved: number | null | undefined,
   t: TaskExportTranslate
 ): string => {
   if (isApproved === TaskApprovedStatus.PENDING) return t("task.export.pending");
   if (isApproved === TaskApprovedStatus.APPROVED) return t("task.export.approved");
-  if (isApproved === TaskApprovedStatus.RESCHEDULED) return t("task.export.rejected");
   return "-";
 };
 
@@ -87,14 +86,14 @@ export const buildTaskSummaryExportLabels = (t: TaskExportTranslate, lng: string
   cancelled: t("task.export.cancelled"),
   approved: t("task.export.approved"),
   pendingApproval: t("task.export.pending_approval"),
-  rejected: t("task.export.rejected"),
+  rescheduled: t("task.export.rescheduled"),
   pendingTasks: t("task.export.pending_tasks"),
   inProgressTasks: t("task.export.in_progress_tasks"),
   completedTasks: t("task.export.completed_tasks"),
   cancelledTasks: t("task.export.cancelled_tasks"),
   approvedTasks: t("task.export.approved_tasks"),
   pendingApprovalTasks: t("task.export.pending_approval_tasks"),
-  rejectedTasks: t("task.export.rejected_tasks"),
+  rescheduledTasks: t("task.export.rescheduled_tasks"),
   noTasks: t("task.export.no_tasks"),
   na: t("task.export.na"),
   statusActive: t("task.export.status_active"),

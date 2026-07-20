@@ -1228,6 +1228,7 @@ export const exportVisitors = async (req: Request, res: Response) => {
         require("path").join(__dirname, "../../views/visitorReport.ejs"),
         {
           visitors: transformedVisitors,
+          visitorsCount: localizeDigitString(String(visitors.length), req.language),
           companyName,
           dateFilter: formattedDateRange,
           generatedAt: generatedAtStr,

@@ -1,7 +1,10 @@
 import { Request, Response } from "express";
 import { Leave } from "../../models/leaveModel";
 import mongoose, { Types } from "mongoose";
-import { LeaveDurationType, LeaveStatus, LeaveType, SalaryStatus, UserType, LeaveApprovalStatus } from "../../utils/enum";
+import ExcelJS from "exceljs";
+import ejs from "ejs";
+import puppeteer from "puppeteer";
+import { ExportFormat, LeaveDurationType, LeaveStatus, LeaveType, SalaryStatus, UserType, LeaveApprovalStatus } from "../../utils/enum";
 import { UserPayload } from "../../utils/interface/user";
 import {
   prepareErrorResponse,
@@ -63,6 +66,10 @@ import {
   buildLeaveGuardMutationLockKey,
 } from "../../utils/helper/leaveRedisLockHelper";
 import { getEarliestLeaveDate } from "../../services/leavePolicyRulesService";
+import {
+  buildLeaveExportRow,
+  localizeExportDigits,
+} from "../../utils/helper/leaveExportHelper";
 
 const  applyLeave = async (req: Request, res: Response) => {
   let leaveGuardLock: Awaited<ReturnType<typeof acquireLock>> = null;
@@ -1527,8 +1534,11 @@ const cancelLeaveHandler = async (req: Request, res: Response) => {
 
 const getSiteLeaveList = async (req: Request, res: Response) => {
   try {
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 10;
+    const requestedPage = parseInt(req.query.page as string);
+    const requestedLimit = parseInt(req.query.limit as string);
+    const hasPagination = requestedPage > 0 && requestedLimit > 0;
+    const page = requestedPage || 1;
+    const limit = requestedLimit || 10;
     const skip = (page - 1) * limit;
     const search = (req.query.search as string)?.trim();
     const { status, startDate, endDate, leaveType, siteStatus, companyStatus } = req.query;
@@ -1821,7 +1831,7 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
       {
         $facet: {
           metadata: [{ $count: "total" }, { $addFields: { page: page, limit: limit } }],
-          data: [{ $skip: skip }, { $limit: limit }],
+          data: hasPagination ? [{ $skip: skip }, { $limit: limit }] : [{ $match: {} }],
         },
       },
       { $unwind: "$metadata" },
@@ -1853,6 +1863,262 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
       result?.meta || { total: 0, page: page, limit: limit }
     );
   } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+const fetchLeaveRowsForExport = async (req: Request): Promise<any[]> => {
+  let responseBody: any;
+  let responseStatus = StatusCodes.OK;
+  const captureRes: any = {
+    status(code: number) {
+      responseStatus = code;
+      return this;
+    },
+    json(payload: any) {
+      responseBody = payload;
+      return this;
+    },
+    send(payload: any) {
+      responseBody = payload;
+      return this;
+    },
+  };
+  const exportReq = Object.assign(
+    Object.create(Object.getPrototypeOf(req)),
+    req,
+    {
+      query: { ...req.query, page: undefined, limit: undefined },
+      headers: { ...req.headers, env: "test" },
+    }
+  ) as Request;
+
+  if ((req.user as UserPayload).userType === UserType.SITES) {
+    await getSiteLeaveList(exportReq, captureRes);
+  } else {
+    await getLeaveList(exportReq, captureRes);
+  }
+
+  if (responseStatus >= StatusCodes.BAD_REQUEST) {
+    throw Object.assign(new Error(responseBody?.error || "Unable to export leave list"), {
+      statusCode: responseStatus,
+    });
+  }
+  return Array.isArray(responseBody?.data) ? responseBody.data : [];
+};
+
+const exportLeaveList = async (req: Request, res: Response) => {
+  try {
+    const exportType = Number(req.query.exportType || ExportFormat.EXCEL);
+    if (![ExportFormat.EXCEL, ExportFormat.PDF].includes(exportType)) {
+      return prepareErrorResponse(
+        req,
+        res,
+        "leave.export.invalid_export_type",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    const user = req.user as UserPayload;
+    const companyId: any = await getCompanyId(req);
+    const timezone = resolveAttendanceZone(
+      await getCompanyAttendanceTimezone(String(companyId))
+    );
+    const leaves = await fetchLeaveRowsForExport(req);
+    const lng = (req.language || req.headers.lang || "en").toString();
+    const t = (key: string, options?: Record<string, unknown>): string =>
+      String(req.t(key, options as any));
+    const owner = await User.findById(
+      user.userType === UserType.SITES ? user._id : companyId
+    )
+      .select("name")
+      .lean();
+    const companyName = owner?.name || "Company System";
+    const rows = leaves.map((leave, index) =>
+      buildLeaveExportRow(
+        user.userType === UserType.SITES && !leave.siteName
+          ? { ...leave, siteName: companyName }
+          : leave,
+        index,
+        timezone,
+        t,
+        lng
+      )
+    );
+    const startDate = req.query.startDate as string;
+    const endDate = req.query.endDate as string;
+    const dateFilter =
+      startDate && endDate
+        ? t("leave.export.date_range_from_till", {
+          from: localizeExportDigits(
+            moment(startDate).locale(lng).format("DD-MM-YYYY"),
+            lng
+          ),
+          to: localizeExportDigits(
+            moment(endDate).locale(lng).format("DD-MM-YYYY"),
+            lng
+          ),
+        })
+        : t("leave.export.all_time");
+    const generatedAt = localizeExportDigits(
+      moment().tz(timezone).locale(lng).format("DD-MM-YYYY HH:mm"),
+      lng
+    );
+    const labels = {
+      reportTitle: t("leave.export.report_title"),
+      generatedOn: t("leave.export.generated_on", { datetime: generatedAt }),
+      totalRecords: t("leave.export.total_records", {
+        count: localizeExportDigits(rows.length, lng),
+      }),
+      id: t("leave.export.id"),
+      employee: t("leave.export.employee"),
+      site: t("leave.export.site"),
+      appliedBy: t("leave.export.applied_by"),
+      leaveType: t("leave.export.leave_type"),
+      duration: t("leave.export.duration"),
+      startDate: t("leave.export.start_date"),
+      endDate: t("leave.export.end_date"),
+      createdDate: t("leave.export.created_date"),
+      siteApproval: t("leave.export.site_approval"),
+      companyApproval: t("leave.export.company_approval"),
+      noRecords: t("leave.export.no_records"),
+    };
+    const headers = [
+      labels.id,
+      labels.employee,
+      labels.site,
+      labels.appliedBy,
+      labels.leaveType,
+      labels.duration,
+      labels.startDate,
+      labels.endDate,
+      labels.createdDate,
+      labels.siteApproval,
+      labels.companyApproval,
+    ];
+
+    if (exportType === ExportFormat.EXCEL) {
+      const workbook = new ExcelJS.Workbook();
+      const sheet = workbook.addWorksheet(labels.reportTitle);
+      [8, 22, 22, 22, 22, 22, 14, 14, 14, 16, 18].forEach((width, index) => {
+        sheet.getColumn(index + 1).width = width;
+      });
+      sheet.addRow([]);
+      const companyRow = sheet.addRow([companyName]);
+      sheet.mergeCells(companyRow.number, 1, companyRow.number, 11);
+      companyRow.getCell(1).font = { bold: true, size: 12 };
+      companyRow.getCell(1).alignment = { vertical: "middle", wrapText: false };
+      companyRow.height = 20;
+      const titleRow = sheet.addRow([`${labels.reportTitle} ${dateFilter}`]);
+      sheet.mergeCells(titleRow.number, 1, titleRow.number, 10);
+      titleRow.getCell(1).font = { bold: true, size: 10 };
+      titleRow.getCell(1).alignment = { vertical: "middle", wrapText: false };
+      titleRow.getCell(11).value = labels.totalRecords;
+      titleRow.getCell(11).font = { bold: true, size: 10 };
+      titleRow.getCell(11).alignment = {
+        horizontal: "right",
+        vertical: "middle",
+        wrapText: false,
+      };
+      titleRow.height = 20;
+      const generatedRow = sheet.addRow([labels.generatedOn]);
+      sheet.mergeCells(generatedRow.number, 1, generatedRow.number, 10);
+      generatedRow.getCell(1).font = { size: 9, color: { argb: "FF9CA3AF" } };
+      generatedRow.getCell(1).alignment = { vertical: "middle", wrapText: false };
+      generatedRow.height = 18;
+      sheet.addRow([]);
+
+      const headerRow = sheet.addRow(headers);
+      headerRow.font = { bold: true, size: 10 };
+      headerRow.alignment = {
+        wrapText: true,
+        vertical: "middle",
+        horizontal: "center",
+      };
+      headerRow.eachCell((cell) => {
+        cell.fill = {
+          type: "pattern",
+          pattern: "solid",
+          fgColor: { argb: "FFF3F4F6" },
+        };
+      });
+
+      if (!rows.length) {
+        const noRecordsRow = sheet.addRow([labels.noRecords]);
+        sheet.mergeCells(noRecordsRow.number, 1, noRecordsRow.number, 11);
+      } else {
+        rows.forEach((row) => {
+          sheet.addRow([
+            row.id,
+            row.employee,
+            row.site,
+            row.appliedBy,
+            row.leaveType,
+            row.duration,
+            row.startDate,
+            row.endDate,
+            row.createdDate,
+            row.siteApproval,
+            row.companyApproval,
+          ]);
+        });
+      }
+      sheet.eachRow((row) => {
+        if (row.number > headerRow.number) {
+          row.alignment = { vertical: "middle", wrapText: true };
+        }
+      });
+
+      const buffer = await workbook.xlsx.writeBuffer();
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="leave-list-report-${moment().format("YYYYMMDDHHmmss")}.xlsx"`
+      );
+      res.setHeader(
+        "Content-Type",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      );
+      return res.status(StatusCodes.OK).send(buffer);
+    }
+
+    const html = await ejs.renderFile(
+      path.join(__dirname, "../../views/leaveListReport.ejs"),
+      {
+        rows,
+        companyName,
+        dateFilter,
+        labels,
+        isRtl: ["ar", "ur"].includes(lng.split("-")[0].toLowerCase()),
+      }
+    );
+    const browser = await puppeteer.launch({
+      headless: true,
+      args: ["--no-sandbox", "--disable-setuid-sandbox"],
+    });
+    try {
+      const page = await browser.newPage();
+      await page.setContent(html, { waitUntil: "networkidle0" as any });
+      const pdfBuffer = await page.pdf({
+        format: "A4",
+        landscape: true,
+        printBackground: true,
+      });
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="leave-list-report-${moment().format("YYYYMMDDHHmmss")}.pdf"`
+      );
+      res.setHeader("Content-Type", "application/pdf");
+      return res.status(StatusCodes.OK).send(Buffer.from(pdfBuffer));
+    } finally {
+      await browser.close();
+    }
+  } catch (error: any) {
+    console.error("Export leave list error:", error);
     return prepareErrorResponse(
       req,
       res,
@@ -1899,4 +2165,5 @@ export default {
   bulkLeaveApproval,
   getLeaveDetails,
   getSiteLeaveList,
+  exportLeaveList,
 };

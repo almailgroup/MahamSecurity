@@ -17,11 +17,11 @@ export async function cancelAndDeactivateTasksForUser(
         { $set: { status: TaskActiveStatus.INACTIVE } }
     );
 
-    // 2. Mark ScheduledTask documents that are PENDING or IN_PROGRESS as CANCELED
+    // 2. Cancel all actionable ScheduledTask documents
     await ScheduledTask.updateMany(
         {
             ...query,
-            status: { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] }
+            status: { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS, TaskStatus.RESCHEDULED] }
         },
         { $set: { status: TaskStatus.CANCELED } }
     );

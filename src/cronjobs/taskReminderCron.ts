@@ -36,7 +36,8 @@ const checkShiftReminderEligibility = async (task: any, now: Date): Promise<bool
 
     // Rescheduled tasks can belong to a past execution day. Their reminder must be
     // checked against today's shift; other task statuses retain their original-day check.
-    const taskDayStart = task.status === TaskStatus.RESCHEDULED
+    const isRetryAttempt = task.status === TaskStatus.RESCHEDULED || (task.attempts?.length || 0) > 1;
+    const taskDayStart = isRetryAttempt
       ? moment.tz(now, timezone).startOf("day")
       : moment.tz(task.startDate, timezone);
 
@@ -103,13 +104,20 @@ const processTaskReminders = async () => {
     // status changes to completed, cancelled, or deleted.
     const rescheduledTasks = await ScheduledTask.find({
       type: { $in: [TaskType.DAILY, TaskType.WEEKLY, TaskType.ONE_TIME] },
-      status: TaskStatus.RESCHEDULED,
+      status: { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS, TaskStatus.RESCHEDULED] },
       isDeleted: 0,
+      $or: [
+        { "attempts.1": { $exists: true } },
+        { status: TaskStatus.RESCHEDULED },
+      ],
     })
       .populate({ path: "guardId", select: "companyId" })
       .populate({ path: "siteId", select: "companyId" });
 
-    const activeTasks = [...scheduledTasks, ...rescheduledTasks];
+    const activeTaskMap = new Map(
+      [...scheduledTasks, ...rescheduledTasks].map((task) => [task._id.toString(), task])
+    );
+    const activeTasks = [...activeTaskMap.values()];
     console.log(
       `[TaskReminder] Found ${scheduledTasks.length} scheduled and ${rescheduledTasks.length} rescheduled tasks requiring reminder check.`
     );

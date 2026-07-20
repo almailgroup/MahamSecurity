@@ -234,14 +234,26 @@ async function listOfTicket(req: Request, res: Response) {
         const status = req.query.status as string;
         const search = req.query.search as string;
         const skip = (page - 1) * limit;
-        const searchQuery = await buildTicketSearchQuery(req, userType, userId.toString());
+        let searchQuery = await buildTicketSearchQuery(req, userType, userId.toString());
         if (search) {
-            searchQuery.$or = [
+            const searchConditions = [
                 { subject: { $regex: search, $options: "i" } },
                 { message: { $regex: search, $options: "i" } },
                 { "userData.name": { $regex: search, $options: "i" } },
                 { ticketNo: { $regex: search, $options: "i" } },
             ];
+            if (searchQuery.$or) {
+                const { $or, ...restOfQuery } = searchQuery;
+                searchQuery = {
+                    ...restOfQuery,
+                    $and: [
+                        { $or },
+                        { $or: searchConditions }
+                    ]
+                };
+            } else {
+                searchQuery.$or = searchConditions;
+            }
         }
         if (filterUserType) {
             const userTypeArray = filterUserType?.split(",");
