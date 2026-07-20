@@ -1979,6 +1979,7 @@ export const updateTask = async (req: Request, res: Response) => {
 
     const currentAttempt = getCurrentTaskAttempt(task);
     let eventDocuments: string[] = [];
+    const eventStatus = (status ?? currentAttempt.status) as TaskStatus;
 
     if (type === 1 || type === 3) {
       if (currentAttempt.status === TaskStatus.IN_PROGRESS && status === TaskStatus.PENDING) {
@@ -2058,7 +2059,8 @@ export const updateTask = async (req: Request, res: Response) => {
     }
 
     if (type === 2 || type === 3) {
-      if (req.body.images && Array.isArray(req.body.images)) {
+      const imagesProvided = Array.isArray(req.body.images);
+      if (imagesProvided) {
         eventDocuments = req.body.images.filter(
           (image: unknown): image is string => typeof image === "string" && image.length > 0
         );
@@ -2091,20 +2093,63 @@ export const updateTask = async (req: Request, res: Response) => {
         const newUrls = scheduleDocument.map(doc => doc.path).filter(Boolean);
         eventDocuments = [...new Set([...eventDocuments, ...newUrls])] as string[];
       }
+
+      // Persist image removals only while updating In Progress (images is the remaining list).
+      if (imagesProvided && eventStatus === TaskStatus.IN_PROGRESS) {
+        const previousDocuments = [
+          ...new Set(
+            (currentAttempt.statusHistory || []).flatMap((entry: any) =>
+              Array.isArray(entry.documents) ? entry.documents : []
+            )
+          ),
+        ];
+        const keptDocuments = new Set(eventDocuments);
+        const removedByPath = previousDocuments.filter(
+          (document: string) => !keptDocuments.has(document)
+        );
+
+        if (removedByPath.length > 0) {
+          currentAttempt.statusHistory.forEach((historyEntry: any) => {
+            historyEntry.documents = (historyEntry.documents || []).filter(
+              (document: string) => !removedByPath.includes(document)
+            );
+          });
+          task.markModified("attempts");
+
+          const removedDocs = await Document.find({
+            fileUrl: { $in: removedByPath },
+            user: userId,
+            type: UserDocumentType.SCHEDULED_TASK,
+            isDeleted: 0,
+          }).select("_id");
+
+          if (removedDocs.length > 0) {
+            await uploadHelper.removeDocuments(
+              removedDocs.map((document) => document._id.toString()),
+              userId.toString(),
+              UserDocumentType.SCHEDULED_TASK
+            );
+          }
+        }
+      }
     }
 
-    const eventStatus = (status ?? currentAttempt.status) as TaskStatus;
     const shouldRecordAttemptEvent =
       type === 1 ||
       type === 3 ||
       !!note?.trim() ||
       eventDocuments.length > 0 ||
-      (Array.isArray(scheduleremoveDocument) && scheduleremoveDocument.length > 0);
+      (Array.isArray(scheduleremoveDocument) && scheduleremoveDocument.length > 0) ||
+      (Array.isArray(req.body.images) && (type === 2 || type === 3));
 
     if (shouldRecordAttemptEvent) {
       appendTaskAttemptStatus(task, eventStatus, {
         note: note?.trim() || undefined,
         documents: eventDocuments,
+        replaceDocuments:
+          eventStatus === TaskStatus.IN_PROGRESS &&
+          (type === 2 || type === 3) &&
+          Array.isArray(req.body.images),
       });
     }
 

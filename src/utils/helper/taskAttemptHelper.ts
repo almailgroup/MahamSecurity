@@ -89,13 +89,52 @@ export const getCurrentTaskAttempt = (task: any): TaskAttempt => {
 export const appendTaskAttemptStatus = (
   task: any,
   status: TaskStatus,
-  options: { note?: string; documents?: string[]; changedAt?: Date } = {}
+  options: {
+    note?: string;
+    documents?: string[];
+    changedAt?: Date;
+    replaceDocuments?: boolean;
+  } = {}
 ) => {
   const attempt = getCurrentTaskAttempt(task);
   const changedAt = options.changedAt || new Date();
   const documents = uniqueDocuments(options.documents || []);
 
   attempt.status = status;
+
+  // Keep a single In Progress history entry per attempt and update it in place.
+  if (status === TaskStatus.IN_PROGRESS) {
+    const inProgressIndexes = attempt.statusHistory
+      .map((entry, index) => (entry.status === TaskStatus.IN_PROGRESS ? index : -1))
+      .filter((index) => index >= 0);
+
+    if (inProgressIndexes.length > 0) {
+      const keepIndex = inProgressIndexes[0];
+      const existing = attempt.statusHistory[keepIndex];
+
+      if (options.note !== undefined) {
+        existing.note = options.note || undefined;
+      }
+
+      if (options.replaceDocuments) {
+        existing.documents = documents;
+      } else if (documents.length > 0) {
+        existing.documents = uniqueDocuments([...(existing.documents || []), ...documents]);
+      }
+
+      existing.changedAt = changedAt;
+
+      for (let i = inProgressIndexes.length - 1; i >= 1; i--) {
+        attempt.statusHistory.splice(inProgressIndexes[i], 1);
+      }
+
+      if (!attempt.startedAt) attempt.startedAt = changedAt;
+      task.status = status;
+      task.markModified?.("attempts");
+      return attempt;
+    }
+  }
+
   attempt.statusHistory.push({
     status,
     ...(options.note ? { note: options.note } : {}),
