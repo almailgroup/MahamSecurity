@@ -103,7 +103,7 @@ const authRoutesArray: RouteProps[] = [
           "subadmin_changes_password"
         ],
         [UserType.SUPERVISOR]: [
-          "supervisor_guard_changes_password",
+          "supervisor_employee_changes_password",
           "supervisor_site_changes_password",
           "supervisor_supervisor_changes_password"
         ]

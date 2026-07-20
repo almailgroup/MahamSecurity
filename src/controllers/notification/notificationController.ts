@@ -206,7 +206,7 @@ export const sendNotification = async (data: any) => {
                 : "Canceled";
 
       title = "Task Status Updated";
-      body = `Task ${findTaskStatus?.taskId?.title} updated to ${statusText} by ${senderData?.name}`;
+      body = `${senderData?.name} marked '${findTaskStatus?.taskId?.title}' as ${statusText}`;
 
       notification = await createNotification({
         userId: recipientId,
