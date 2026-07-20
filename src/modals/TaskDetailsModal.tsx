@@ -306,7 +306,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
 
    const handleApproveTask = async (isApproved: number, note?: string) => {
       const isApproving = isApproved === TaskApprovedStatus.APPROVED;
-      const isRescheduling = isApproved === TaskApprovedStatus.RESCHEDULED;
+      const isRescheduling = !!note?.trim();
 
       if (isApproving) {
          const confirmResult = await Swal.fire({
@@ -321,16 +321,14 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
          });
 
          if (!confirmResult.isConfirmed) return;
-      } else if (isRescheduling) {
-         // No swal needed, we are doing it directly after they filled the inline field
       }
 
       try {
          setBtnLoading(true);
          const response = await approveScheduledTaskApi({
             scheduledTaskId: editData?._id || "",
-            isApproved,
-            ...(isRescheduling && note ? { rescheduleReason: note } : {})
+            isApproved: isRescheduling ? TaskApprovedStatus.PENDING : isApproved,
+            ...(isRescheduling ? { rescheduleReason: note!.trim() } : {})
          });
 
          if (response.status === 2) {
@@ -346,7 +344,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
             }
             toast.error(errMsg);
          } else {
-            toast.success(isApproved === TaskApprovedStatus.APPROVED ? t("task.scheduled_task_approved") : t("task.scheduled_task_rescheduled"));
+            toast.success(isRescheduling ? t("task.scheduled_task_rescheduled") : t("task.scheduled_task_approved"));
             queryClient.invalidateQueries("taskdetails-list");
             close();
          }
@@ -480,15 +478,19 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                  <span className="text-base font-medium text-foreground break-all">
                                     {(() => {
                                        const isLatestAttempt = selectedAttempt?.attemptNumber === latestAttempt?.attemptNumber;
-                                       const a = isLatestAttempt
-                                          ? editData?.isApproved ?? TaskApprovedStatus.PENDING
-                                          : selectedAttempt?.rescheduleReason
-                                             ? TaskApprovedStatus.RESCHEDULED
-                                             : TaskApprovedStatus.PENDING;
+                                       const wasRescheduled = !!selectedAttempt?.rescheduleReason;
                                        let label = t("task.approval_pending") || "Pending";
                                        let variant = "lightWarning";
-                                       if (a === TaskApprovedStatus.APPROVED) { label = t("task.approval_approved") || "Approved"; variant = "lightSuccess"; }
-                                       else if (a === TaskApprovedStatus.RESCHEDULED) { label = t("task.approval_rescheduled") || "Rescheduled"; variant = "lightWarning"; }
+                                       if (isLatestAttempt) {
+                                          const a = editData?.isApproved ?? TaskApprovedStatus.PENDING;
+                                          if (a === TaskApprovedStatus.APPROVED) {
+                                             label = t("task.approval_approved") || "Approved";
+                                             variant = "lightSuccess";
+                                          }
+                                       } else if (wasRescheduled) {
+                                          label = t("task.rescheduled") || "Rescheduled";
+                                          variant = "lightSecondary";
+                                       }
                                        return <Badge variant={variant as any}>{label}</Badge>;
                                     })()}
                                  </span>
@@ -835,7 +837,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                              setRescheduleError(validationResult.error.errors[0].message);
                                              return;
                                           }
-                                          handleApproveTask(TaskApprovedStatus.RESCHEDULED, trimmedNote);
+                                          handleApproveTask(TaskApprovedStatus.PENDING, trimmedNote);
                                        }}
                                        className="flex-1 sm:flex-initial text-xs sm:text-sm sm:px-4"
                                     >

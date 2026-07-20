@@ -1632,7 +1632,6 @@
     "please_change_status_to_save": "Please change status to In Progress or Completed to save.",
     "in_progress_note_exists": "In Progress details are already added. Please change status to Completed to add further updates.",
     "upload_document": "Upload Document",
-    "approval_rescheduled": "Rescheduled",
     "reschedule_confirm_title": "Reschedule Task?",
     "reschedule_confirm_text": "Are you sure you want to reschedule this task?",
     "scheduled_task_rescheduled": "Task rescheduled successfully",
