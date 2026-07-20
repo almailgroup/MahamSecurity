@@ -218,7 +218,7 @@ const PayslipPage = ({ t }: { t: (key: string, args?: any) => string }) => {
       }
       const buffer = new Uint8Array(response as ArrayBuffer);
       // Reject non-PDF payloads (e.g. JSON error bodies saved as .pdf)
-      const header = String.fromCharCode(...buffer.slice(0, 4));
+      const header = String.fromCharCode(buffer[0], buffer[1], buffer[2], buffer[3]);
       if (header !== "%PDF") {
         toast.error("Failed to download payslip");
         return;
