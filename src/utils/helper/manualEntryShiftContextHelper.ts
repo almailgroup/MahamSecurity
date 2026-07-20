@@ -107,6 +107,9 @@ export function formatManualEntryRequestActionLabel(request: {
     case ManualEntryActionType.DELETE_ATTENDANCE:
       label = "Delete Attendance";
       break;
+    case ManualEntryActionType.EDIT_ATTENDANCE:
+      label = "Edit Attendance";
+      break;
     default:
       label = "Unknown";
   }
@@ -176,6 +179,9 @@ function formatManualEntryActionTypeOnly(request: {
       break;
     case ManualEntryActionType.DELETE_ATTENDANCE:
       label = "Delete Attendance";
+      break;
+    case ManualEntryActionType.EDIT_ATTENDANCE:
+      label = "Edit Attendance";
       break;
     default:
       label = "Unknown";
