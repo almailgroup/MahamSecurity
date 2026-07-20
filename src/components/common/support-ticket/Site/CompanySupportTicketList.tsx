@@ -1,6 +1,6 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { MessagesSquare, Plus } from "lucide-react";
+import { MessagesSquare, Plus, History } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import Loading from "../../loader";
@@ -19,6 +19,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import DatePickerRange from "@/components/ui/DatePicker";
 import { canShowSupportTicketChat } from "@/helpers/supportTicketHelper";
+import SupportTicketHistoryModal from "@/modals/SupportTicketHistoryModal";
 
 const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const useStore = useAuthStore();
@@ -32,6 +33,7 @@ const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
     const [filterOption, setFilterOption] = useState("");
     const [startDate, setStartDate] = useState<Date | null>(null);
     const [endDate, setEndDate] = useState<Date | null>(null);
+    const [historyTicket, setHistoryTicket] = useState<TicketDetailsPayload | null>(null);
     const router = useRouter();
 
     const {
@@ -97,7 +99,7 @@ const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
     };
 
     const handleMessageData = (data: TicketDetailsPayload) => {
-        router.push(`chat?id=${data?.ticketId}`);
+        router.push(`chat?id=${data?.ticketId}&type=company`);
     };
 
     // Handle modal close
@@ -158,6 +160,20 @@ const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
                 return (
                     <TooltipProvider>
                         <div className="flex items-center gap-2">
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button
+                                        size="icon-sm"
+                                        variant="lightPrimary"
+                                        onClick={() => setHistoryTicket(row.original)}
+                                    >
+                                        <History size={20} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("ticket.history_title")}</p>
+                                </TooltipContent>
+                            </Tooltip>
                             {canShowSupportTicketChat(row.original, adminData?.userType) && (
                             <Tooltip>
                                 <TooltipTrigger asChild>
@@ -183,6 +199,13 @@ const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
 
     return (
         <>
+            <SupportTicketHistoryModal
+                open={!!historyTicket}
+                close={() => setHistoryTicket(null)}
+                ticketId={historyTicket?.ticketId ?? ""}
+                ticketSubject={historyTicket?.subject ?? ""}
+                t={t}
+            />
             <DataTable
                 columns={columns}
                 data={listData || []}

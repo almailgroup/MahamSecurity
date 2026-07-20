@@ -128,7 +128,7 @@ const SiteSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string
         },
         {
             accessorKey: "userData.name",
-            header: t("ticket.user_name"),
+            header: t("site.site_name"),
             cell: ({ row }) => <TableTruncatedCell value={row.original.userData?.name} />,
         },
         {

@@ -49,7 +49,7 @@ const dotColor = (action: string): string => {
         case "ESCALATED":
             return "border-orange-600 bg-orange-100 dark:bg-orange-700/30";
         case "CLOSED":
-            return "border-slate-600 bg-slate-100 dark:bg-slate-700/30";
+            return "border-red-600 bg-red-100 dark:bg-red-700/30";
         default:
             return "border-secondary bg-secondary/10";
     }
@@ -177,7 +177,7 @@ const SupportTicketHistoryModal: FC<Props> = ({ open, close, ticketId, ticketSub
                                 return (
                                     <div key={index} className="relative flex gap-3 pb-5 last:pb-0">
                                         {!isLast && (
-                                            <span className="absolute start-[7px] top-4 bottom-0 w-px bg-border" aria-hidden />
+                                            <span className="absolute start-[7px] top-[20px] bottom-[-6px] w-px bg-border" aria-hidden />
                                         )}
                                         <div
                                             className={`relative z-[1] mt-1.5 size-3.5 shrink-0 rounded-full border-2 ${dotColor(
