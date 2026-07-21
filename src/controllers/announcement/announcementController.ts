@@ -28,6 +28,29 @@ async function resolveRoleIdsFromRoleCodes(
   const isAll = roleCodes.length === 1 && roleCodes[0].toLowerCase() === "all";
   if (isAll) return [];
 
+  // Frontend sends ObjectIds directly
+  const objectIds = roleCodes
+    .filter((code) => Types.ObjectId.isValid(code))
+    .map((code) => new Types.ObjectId(code));
+
+  if (objectIds.length > 0 && objectIds.length === roleCodes.length) {
+    if (createdByType === UserType.COMPANY && companyId) {
+      const roles = await Role.find({
+        _id: { $in: objectIds },
+        userId: new Types.ObjectId(companyId),
+        isDeleted: 0,
+      }).select("_id");
+      return roles.map((r) => r._id);
+    } else {
+      const roles = await RoleTemplate.find({
+        _id: { $in: objectIds },
+        isDeleted: 0,
+        status: 1,
+      }).select("_id");
+      return roles.map((r) => r._id);
+    }
+  }
+
   let roleFilter: any = {
     isDeleted: 0,
     $or: [
@@ -38,12 +61,13 @@ async function resolveRoleIdsFromRoleCodes(
 
   if (createdByType === UserType.COMPANY && companyId) {
     roleFilter.userId = new Types.ObjectId(companyId);
+    const roles = await Role.find(roleFilter).select("_id");
+    return roles.map((role) => new Types.ObjectId(role._id.toString()));
   } else {
     roleFilter.status = 1;
+    const roles = await RoleTemplate.find(roleFilter).select("_id");
+    return roles.map((role) => new Types.ObjectId(role._id.toString()));
   }
-
-  const roles = await RoleTemplate.find(roleFilter).select("_id");
-  return roles.map((role) => new Types.ObjectId(role._id.toString()));
 }
 
 // ─── Add / Edit Announcement ──────────────────────────────────────────────────
@@ -327,21 +351,22 @@ export const getAnnouncementList = async (req: Request, res: Response) => {
       });
     }
 
-    const loginUser = await User.findById(userId).select("companyId roleId").lean();
+    const loginUser: any = await User.findById(userId).select("companyId roleId").lean();
     if (!loginUser) {
       return prepareErrorResponse(req, res, "User not found", StatusCodes.NOT_FOUND);
     }
 
-    let announcementRoleId: any = null;
+    let announcementRoleIds: Types.ObjectId[] = [];
     let announcementRoleCode: string | null = null;
 
     if (loginUser.roleId) {
-      const role = await Role.findById(loginUser.roleId).select("roleCode roleName").lean();
+      const role = await Role.findById(loginUser.roleId).select("roleName roleCode").lean();
+      announcementRoleIds.push(loginUser.roleId as Types.ObjectId);
       const resolvedCode: string | null = role?.roleCode?.trim() || null;
       if (resolvedCode) {
         announcementRoleCode = resolvedCode;
         const roleTemplate = await RoleTemplate.findOne({ roleCode: resolvedCode }).select("_id").lean();
-        announcementRoleId = roleTemplate?._id || null;
+        if (roleTemplate?._id) announcementRoleIds.push(roleTemplate._id as Types.ObjectId);
       }
     }
 
@@ -349,12 +374,12 @@ export const getAnnouncementList = async (req: Request, res: Response) => {
       const userTypeKey = UserType[userType] as string | undefined;
       if (userTypeKey) {
         announcementRoleCode = userTypeKey;
-        if (!announcementRoleId) {
+        if (announcementRoleIds.length === 0) {
           const roleTemplate = await RoleTemplate.findOne({
             roleCode: { $regex: new RegExp(`^${userTypeKey}$`, "i") },
             isDeleted: 0,
           }).select("_id").lean();
-          announcementRoleId = roleTemplate?._id || null;
+          if (roleTemplate?._id) announcementRoleIds.push(roleTemplate._id as Types.ObjectId);
         }
       }
     }
@@ -408,10 +433,13 @@ export const getAnnouncementList = async (req: Request, res: Response) => {
           { createdByType: { $nin: [UserType.ADMIN, UserType.COMPANY] }, targetType: UserType.SITES, companyId: loginUser.companyId },
         ];
 
+      } else if (userType === UserType.ADMIN || userType === UserType.SUB_ADMIN) {
+        query._id = null; // Admins do not have assigned announcements
+
       } else {
         query.targetType = UserType.COMPANY;
         const roleMatchConditions: any[] = [{ roleCodes: "all" }];
-        if (announcementRoleId) roleMatchConditions.push({ roleIds: announcementRoleId });
+        if (announcementRoleIds.length > 0) roleMatchConditions.push({ roleIds: { $in: announcementRoleIds } });
         if (announcementRoleCode) roleMatchConditions.push({ roleCodes: { $elemMatch: { $regex: new RegExp(`^${announcementRoleCode}$`, "i") } } });
 
         query.$or = [

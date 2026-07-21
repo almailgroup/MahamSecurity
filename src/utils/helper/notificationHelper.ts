@@ -1162,13 +1162,26 @@ export async function sendAnnouncementNotifications({
                 if (isAll) {
                     // All company owners across all companies
                     const users = await User.find({
-                        userType: { $in: [UserType.COMPANY, UserType.SUPERVISOR] },
+                        userType: {
+                            $in: [
+                                UserType.COMPANY,
+                                UserType.SUPERVISOR,
+                                UserType.PATROLLING,
+                                UserType.MAINTENANCE,
+                            ],
+                        },
                         isDeleted: 0,
                     }).select("_id").lean();
                     recipientIds = users.map((u) => u._id as mongoose.Types.ObjectId);
                 } else if (roleIds.length > 0) {
-                    // RoleTemplate._id → Role (any company) → User
-                    recipientIds = await resolveUsersFromRoleTemplateIds(roleIds, null);
+                    const users = await User.find({
+                        $or: [
+                            { roleId: { $in: roleIds } },
+                            { _id: { $in: await resolveUsersFromRoleTemplateIds(roleIds, null) } }
+                        ],
+                        isDeleted: 0,
+                    }).select("_id").lean();
+                    recipientIds = users.map((u) => u._id as mongoose.Types.ObjectId);
                 } else {
                     return;
                 }
@@ -1198,23 +1211,19 @@ export async function sendAnnouncementNotifications({
 
             } else if (targetType === UserType.COMPANY) {
                 if (isAll) {
-                    // All users in this company — excluding GUARD and SITES
-                    // (those are targeted separately via their own targetType)
                     const users = await User.find({
                         companyId,
-                        userType: {
-                            $in: [
-                                UserType.SUPERVISOR,
-                                UserType.PATROLLING,
-                                UserType.MAINTENANCE,
-                            ],
-                        },
+                        userType: { $in: [UserType.SUPERVISOR, UserType.PATROLLING, UserType.MAINTENANCE] },
                         isDeleted: 0,
                     }).select("_id").lean();
                     recipientIds = users.map((u) => u._id as mongoose.Types.ObjectId);
                 } else if (roleIds.length > 0) {
-                    // RoleTemplate._id → Role (this company only) → User
-                    recipientIds = await resolveUsersFromRoleTemplateIds(roleIds, companyId);
+                    const users = await User.find({
+                        companyId,
+                        roleId: { $in: roleIds },
+                        isDeleted: 0
+                    }).select("_id").lean();
+                    recipientIds = users.map((u) => u._id as mongoose.Types.ObjectId);
                 } else {
                     return;
                 }
@@ -1232,20 +1241,7 @@ export async function sendAnnouncementNotifications({
 
         if (!recipientIdStrings.length) return;
 
-        // ── Push notification + in-app (only for "created") ───────────────────
-        if (action === "created") {
-            for (const recipientId of recipientIdStrings) {
-                await sendNotification({
-                    senderId,
-                    recipientId,
-                    notificationType: NotificationType.ANNOUNCEMENT_CREATED,
-                    message: titleText,
-                    announcementId,
-                });
-            }
-        }
-
-        // ── Real-time socket event for all actions ─────────────────────────────
+        // ── Real-time socket event for all actions (Instant) ─────────────────────
         const { emitAnnouncementUpdate } = await import("./socketHelper");
         await emitAnnouncementUpdate({
             action,
@@ -1255,6 +1251,21 @@ export async function sendAnnouncementNotifications({
                 title: announcement.title,
             },
         });
+
+        // ── Push notification + in-app (only for "created") ───────────────────
+        if (action === "created") {
+            Promise.all(
+                recipientIdStrings.map((recipientId) =>
+                    sendNotification({
+                        senderId,
+                        recipientId,
+                        notificationType: NotificationType.ANNOUNCEMENT_CREATED,
+                        message: titleText,
+                        announcementId,
+                    }).catch((err) => console.error("Error sending push notification item:", err))
+                )
+            );
+        }
     } catch (error) {
         console.error("Error sending announcement notifications:", error);
     }
