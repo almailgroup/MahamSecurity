@@ -12,6 +12,7 @@ import ApprovePenaltyModal from "@/modals/ApprovePenaltyModal";
 import { toast } from "react-toastify";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
+import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 import { Badge } from "@/components/ui/badge";
 import { useRouter, useParams } from "next/navigation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -306,17 +307,19 @@ const PenaltyList = ({ t, lng }: Props) => {
             {
                 accessorKey: "guardName",
                 header: t("penalty.guard_name") || "Guard Name",
-                cell: ({ row }) => <div className="font-semibold">{row.original.guardName || "-"}</div>,
+                cell: ({ row }) => (
+                    <TableTruncatedCell value={row.original.guardName} className="font-semibold" />
+                ),
             },
             {
                 accessorKey: "siteName",
                 header: t("penalty.site_name") || "Site Name",
-                cell: ({ row }) => <div>{row.original.siteName || "-"}</div>,
+                cell: ({ row }) => <TableTruncatedCell value={row.original.siteName} />,
             },
             {
                 accessorKey: "createdByName",
                 header: t("penalty.created_by") || "Created By",
-                cell: ({ row }) => <div>{row.original.createdByName || "-"}</div>,
+                cell: ({ row }) => <TableTruncatedCell value={row.original.createdByName} />,
             },
             {
                 accessorKey: "sitePenaltyAmount",
@@ -331,7 +334,7 @@ const PenaltyList = ({ t, lng }: Props) => {
                 accessorKey: "companyPenaltyAmount",
                 header: t("penalty.company_penalty_amount") || "Company Amount",
                 cell: ({ row }) => (
-                    <div className="font-medium text-primary">
+                    <div className="font-medium text-foreground">
                         {row.original.companyPenaltyAmount !== null && row.original.companyPenaltyAmount !== undefined
                             ? formatAmount(row.original.companyPenaltyAmount)
                             : "-"}
