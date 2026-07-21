@@ -1925,7 +1925,15 @@
     "Invalid_announcement_id": "अमान्य घोषणा आईडी।",
     "Announcement_activated": "घोषणा सफलतापूर्वक सक्रिय की गई।",
     "Announcement_deactivated": "घोषणा सफलतापूर्वक निष्क्रिय की गई।",
-    "Title_and_description_are_required": "शीर्षक और विवरण (अंग्रेजी) आवश्यक हैं।"
+    "Title_and_description_are_required": "शीर्षक और विवरण (अंग्रेजी) आवश्यक हैं।",
+    "Title_en_required": "शीर्षक (अंग्रेजी) आवश्यक है।",
+    "Title_hi_required": "शीर्षक (हिंदी) आवश्यक है।",
+    "Title_ar_required": "शीर्षक (अरबी) आवश्यक है।",
+    "Title_ur_required": "शीर्षक (उर्दू) आवश्यक है।",
+    "Description_en_required": "विवरण (अंग्रेजी) आवश्यक है।",
+    "Description_hi_required": "विवरण (हिंदी) आवश्यक है।",
+    "Description_ar_required": "विवरण (अरबी) आवश्यक है।",
+    "Description_ur_required": "विवरण (उर्दू) आवश्यक है।"
   },
   "penalty": {
     "guard_id_required": "कर्मचारी आईडी आवश्यक है।",

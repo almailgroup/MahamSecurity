@@ -61,16 +61,26 @@ export const addOrUpdateAnnouncement = async (req: Request, res: Response) => {
 
     const normalizedDocs = Array.isArray(announcementDocument)
       ? announcementDocument.map((doc: any) => ({
-          ...doc,
-          path: doc.path || doc.fileUrl || doc.url || "",
-        }))
+        ...doc,
+        path: doc.path || doc.fileUrl || doc.url || "",
+      }))
       : [];
 
-    if (!title?.en?.trim() || !description?.en?.trim()) {
-      return throwError(
-        "announcement.Title_and_description_are_required",
-        StatusCodes.BAD_REQUEST
-      );
+    // Validate title and description for each language separately
+    const langs = ['en', 'hi', 'ar', 'ur'] as const;
+    for (const lang of langs) {
+      if (!title?.[lang]?.trim()) {
+        return throwError(
+          `announcement.Title_${lang}_required`,
+          StatusCodes.BAD_REQUEST
+        );
+      }
+      if (!description?.[lang]?.trim()) {
+        return throwError(
+          `announcement.Description_${lang}_required`,
+          StatusCodes.BAD_REQUEST
+        );
+      }
     }
 
     const targetType = Number(req.body.targetType);
@@ -155,12 +165,12 @@ export const addOrUpdateAnnouncement = async (req: Request, res: Response) => {
       if (normalizedDocs.length > 0) {
         const existingDocs = await AnnouncementDocumentModel.find({
           announcement: new Types.ObjectId(_id),
-          type:         UserDocumentType.ANNOUNCEMENT,
-          isDeleted:    0,
+          type: UserDocumentType.ANNOUNCEMENT,
+          isDeleted: 0,
         });
 
         const incomingPaths = normalizedDocs.map((d: any) => d.path).filter(Boolean);
-        const docsToDelete  = existingDocs.filter((doc) => !incomingPaths.includes(doc.fileUrl));
+        const docsToDelete = existingDocs.filter((doc) => !incomingPaths.includes(doc.fileUrl));
         if (docsToDelete.length > 0) {
           await uploadHelper.removeDocuments(
             docsToDelete.map((d) => d._id.toString()),
@@ -173,10 +183,10 @@ export const addOrUpdateAnnouncement = async (req: Request, res: Response) => {
           const match = existingDocs.find((doc) => doc.fileUrl === newDoc.path);
           if (match) {
             await AnnouncementDocumentModel.findByIdAndUpdate(match._id, {
-              name:      newDoc.name,
-              fileUrl:   newDoc.path,
-              fileType:  newDoc.type,
-              fileSize:  newDoc.size,
+              name: newDoc.name,
+              fileUrl: newDoc.path,
+              fileType: newDoc.type,
+              fileSize: newDoc.size,
               thumbnail: newDoc.thumbnail ?? null,
             });
           } else {
@@ -196,8 +206,8 @@ export const addOrUpdateAnnouncement = async (req: Request, res: Response) => {
       } else if (normalizedDocs.length === 0 && Array.isArray(rawDoc)) {
         const existingDocs = await AnnouncementDocumentModel.find({
           announcement: new Types.ObjectId(_id),
-          type:         UserDocumentType.ANNOUNCEMENT,
-          isDeleted:    0,
+          type: UserDocumentType.ANNOUNCEMENT,
+          isDeleted: 0,
         });
         if (existingDocs.length > 0) {
           await uploadHelper.removeDocuments(
@@ -214,17 +224,17 @@ export const addOrUpdateAnnouncement = async (req: Request, res: Response) => {
       const effectiveRoleIds = (updateData.roleIds ?? existing.roleIds ?? []) as Types.ObjectId[];
       sendAnnouncementNotifications({
         announcement: {
-          _id:           updatedDoc._id,
-          targetType:    updateData.targetType ?? Number(existing.targetType),
-          roleCodes:     effectiveRoleCodes,
-          roleIds:       effectiveRoleIds,
+          _id: updatedDoc._id,
+          targetType: updateData.targetType ?? Number(existing.targetType),
+          roleCodes: effectiveRoleCodes,
+          roleIds: effectiveRoleIds,
           companyId,
           createdByType: userType,
-          title:         { en: (updateData.title?.en ?? existing.title?.en ?? "") },
+          title: { en: (updateData.title?.en ?? existing.title?.en ?? "") },
         },
-        senderId:        userId,
-        senderType:      userType,
-        action:          "updated",
+        senderId: userId,
+        senderType: userType,
+        action: "updated",
         announcementPayload: updatedDoc,
       }).catch((err) => console.error("Announcement update socket error:", err));
 
@@ -247,7 +257,7 @@ export const addOrUpdateAnnouncement = async (req: Request, res: Response) => {
       },
       targetType,
       roleCodes: resolvedRoleCodes,
-      roleIds:   resolvedRoleIds,
+      roleIds: resolvedRoleIds,
       createdBy: new Types.ObjectId(userId.toString()),
       createdByType: userType,
       companyId,
@@ -271,17 +281,17 @@ export const addOrUpdateAnnouncement = async (req: Request, res: Response) => {
     // Fire-and-forget — don't let notification errors block the response
     sendAnnouncementNotifications({
       announcement: {
-        _id:           created._id,
+        _id: created._id,
         targetType,
-        roleCodes:     resolvedRoleCodes,
-        roleIds:       resolvedRoleIds,
-        companyId:     companyId,
+        roleCodes: resolvedRoleCodes,
+        roleIds: resolvedRoleIds,
+        companyId: companyId,
         createdByType: userType,
-        title:         { en: title.en?.trim() ?? "" },
+        title: { en: title.en?.trim() ?? "" },
       },
-      senderId:        userId,
-      senderType:      userType,
-      action:          "created",
+      senderId: userId,
+      senderType: userType,
+      action: "created",
       announcementPayload: created,
     }).catch((err) => console.error("Announcement notification error:", err));
 
@@ -301,14 +311,14 @@ export const addOrUpdateAnnouncement = async (req: Request, res: Response) => {
 export const getAnnouncementList = async (req: Request, res: Response) => {
   try {
     const user = req.user as UserPayload;
-    const userId   = user._id;
+    const userId = user._id;
     const userType = user.userType;
 
-    const page   = Number(req.query.page)  || 1;
-    const limit  = Number(req.query.limit) || 10;
+    const page = Number(req.query.page) || 1;
+    const limit = Number(req.query.limit) || 10;
     const search = (req.query.search as string)?.trim() || "";
-    const type   = (req.query.type as string) || "created"; // created | assigned
-    const skip   = (page - 1) * limit;
+    const type = (req.query.type as string) || "created"; // created | assigned
+    const skip = (page - 1) * limit;
 
     if (type === "created") {
       await checkUserPermission(userId.toString(), userType, {
@@ -322,7 +332,7 @@ export const getAnnouncementList = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "User not found", StatusCodes.NOT_FOUND);
     }
 
-    let announcementRoleId: any   = null;
+    let announcementRoleId: any = null;
     let announcementRoleCode: string | null = null;
 
     if (loginUser.roleId) {
@@ -355,11 +365,11 @@ export const getAnnouncementList = async (req: Request, res: Response) => {
 
     const searchCondition = search
       ? {
-          $or: [
-            { "title.en":       { $regex: search, $options: "i" } },
-            { "description.en": { $regex: search, $options: "i" } },
-          ],
-        }
+        $or: [
+          { "title.en": { $regex: search, $options: "i" } },
+          { "description.en": { $regex: search, $options: "i" } },
+        ],
+      }
       : null;
 
     const visibleTo = req.query.visibleTo ? Number(req.query.visibleTo) : undefined;
@@ -367,8 +377,8 @@ export const getAnnouncementList = async (req: Request, res: Response) => {
     // ── CREATED LIST ────────────────────────────────────────────────────────
     if (type === "created") {
       if (userType === UserType.ADMIN || userType === UserType.SUB_ADMIN) {
-        query.companyId      = null;
-        query.createdByType  = { $in: [UserType.ADMIN, UserType.SUB_ADMIN] };
+        query.companyId = null;
+        query.createdByType = { $in: [UserType.ADMIN, UserType.SUB_ADMIN] };
       } else if (userType === UserType.COMPANY) {
         query.companyId = new Types.ObjectId(userId.toString());
       } else {
@@ -380,9 +390,9 @@ export const getAnnouncementList = async (req: Request, res: Response) => {
     else {
       if (userType === UserType.COMPANY) {
         query.createdByType = { $in: [UserType.ADMIN, UserType.SUB_ADMIN] };
-        query.targetType    = UserType.COMPANY;
-        query.companyId     = null;
-        query.$or           = [{ roleCodes: "all" }];
+        query.targetType = UserType.COMPANY;
+        query.companyId = null;
+        query.$or = [{ roleCodes: "all" }];
 
       } else if (userType === UserType.GUARD) {
         query.$or = [
@@ -401,7 +411,7 @@ export const getAnnouncementList = async (req: Request, res: Response) => {
       } else {
         query.targetType = UserType.COMPANY;
         const roleMatchConditions: any[] = [{ roleCodes: "all" }];
-        if (announcementRoleId)   roleMatchConditions.push({ roleIds: announcementRoleId });
+        if (announcementRoleId) roleMatchConditions.push({ roleIds: announcementRoleId });
         if (announcementRoleCode) roleMatchConditions.push({ roleCodes: { $elemMatch: { $regex: new RegExp(`^${announcementRoleCode}$`, "i") } } });
 
         query.$or = [
@@ -418,9 +428,9 @@ export const getAnnouncementList = async (req: Request, res: Response) => {
     const total = await Announcement.countDocuments(finalQuery);
 
     let announcementList = await Announcement.find(finalQuery)
-      .populate({ path: "createdBy",  select: "name email profileImage userType" })
-      .populate({ path: "companyId",  select: "companyName logo appName" })
-      .populate({ path: "roleIds",    select: "roleName roleCode" })
+      .populate({ path: "createdBy", select: "name email profileImage userType" })
+      .populate({ path: "companyId", select: "companyName logo appName" })
+      .populate({ path: "roleIds", select: "roleName roleCode" })
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit)
@@ -429,18 +439,18 @@ export const getAnnouncementList = async (req: Request, res: Response) => {
     // Remove role data for Guard/Site targets
     announcementList = announcementList.map((item: any) => ({
       ...item,
-      document:   [],
-      documents:  [],
+      document: [],
+      documents: [],
       roleCodes: (item.targetType === UserType.GUARD || item.targetType === UserType.SITES) ? [] : (item.roleCodes || []),
-      roleIds:   (item.targetType === UserType.GUARD || item.targetType === UserType.SITES) ? [] : (item.roleIds   || []),
+      roleIds: (item.targetType === UserType.GUARD || item.targetType === UserType.SITES) ? [] : (item.roleIds || []),
     }));
 
     // Fetch documents for all announcements in one query
     const announcementIds = announcementList.map((n: any) => n._id);
     const allDocs = await AnnouncementDocumentModel.find({
       announcement: { $in: announcementIds },
-      type:         UserDocumentType.ANNOUNCEMENT,
-      isDeleted:    0,
+      type: UserDocumentType.ANNOUNCEMENT,
+      isDeleted: 0,
     }).lean();
 
     const docsByAnnouncementId = allDocs.reduce((acc: any, doc: any) => {
@@ -452,7 +462,7 @@ export const getAnnouncementList = async (req: Request, res: Response) => {
 
     announcementList = announcementList.map((item: any) => ({
       ...item,
-      document:  docsByAnnouncementId[item._id.toString()] || [],
+      document: docsByAnnouncementId[item._id.toString()] || [],
       documents: docsByAnnouncementId[item._id.toString()] || [],
     }));
 
@@ -460,8 +470,8 @@ export const getAnnouncementList = async (req: Request, res: Response) => {
       total,
       page,
       limit,
-      totalPages:      Math.ceil(total / limit),
-      hasNextPage:     page < Math.ceil(total / limit),
+      totalPages: Math.ceil(total / limit),
+      hasNextPage: page < Math.ceil(total / limit),
       hasPreviousPage: page > 1,
     };
 
@@ -475,9 +485,9 @@ export const getAnnouncementList = async (req: Request, res: Response) => {
 
 export const deleteAnnouncement = async (req: Request, res: Response) => {
   try {
-    const user      = req.user as UserPayload;
-    const userId    = user._id;
-    const userType  = user.userType;
+    const user = req.user as UserPayload;
+    const userId = user._id;
+    const userType = user.userType;
     const announcementId = req.query.announcementId as string;
 
     if (!announcementId || !Types.ObjectId.isValid(announcementId)) {
@@ -502,8 +512,8 @@ export const deleteAnnouncement = async (req: Request, res: Response) => {
     // Soft-delete all linked documents
     const linkedDocs = await AnnouncementDocumentModel.find({
       announcement: announcementItem._id,
-      type:         UserDocumentType.ANNOUNCEMENT,
-      isDeleted:    0,
+      type: UserDocumentType.ANNOUNCEMENT,
+      isDeleted: 0,
     }).select("_id").lean();
 
     if (linkedDocs.length > 0) {
@@ -517,17 +527,17 @@ export const deleteAnnouncement = async (req: Request, res: Response) => {
     // ── SOCKET: notify recipients about deletion ───────────────────────────
     sendAnnouncementNotifications({
       announcement: {
-        _id:           announcementItem._id,
-        targetType:    Number(announcementItem.targetType),
-        roleCodes:     (announcementItem.roleCodes as string[]) ?? [],
-        roleIds:       (announcementItem.roleIds as Types.ObjectId[]) ?? [],
-        companyId:     announcementItem.companyId ? new Types.ObjectId(announcementItem.companyId.toString()) : null,
+        _id: announcementItem._id,
+        targetType: Number(announcementItem.targetType),
+        roleCodes: (announcementItem.roleCodes as string[]) ?? [],
+        roleIds: (announcementItem.roleIds as Types.ObjectId[]) ?? [],
+        companyId: announcementItem.companyId ? new Types.ObjectId(announcementItem.companyId.toString()) : null,
         createdByType: userType,
-        title:         { en: (announcementItem.title as any)?.en ?? "" },
+        title: { en: (announcementItem.title as any)?.en ?? "" },
       },
-      senderId:        userId,
-      senderType:      userType,
-      action:          "deleted",
+      senderId: userId,
+      senderType: userType,
+      action: "deleted",
       announcementPayload: { _id: announcementItem._id },
     }).catch((err) => console.error("Announcement delete socket error:", err));
 
@@ -546,9 +556,9 @@ export const deleteAnnouncement = async (req: Request, res: Response) => {
 
 export const toggleAnnouncementStatus = async (req: Request, res: Response) => {
   try {
-    const user      = req.user as UserPayload;
-    const userId    = user._id;
-    const userType  = user.userType;
+    const user = req.user as UserPayload;
+    const userId = user._id;
+    const userType = user.userType;
     const announcementId = req.query.announcementId as string;
 
     if (!announcementId || !Types.ObjectId.isValid(announcementId)) {
@@ -577,17 +587,17 @@ export const toggleAnnouncementStatus = async (req: Request, res: Response) => {
     // ── SOCKET: notify recipients about status change ──────────────────────
     sendAnnouncementNotifications({
       announcement: {
-        _id:           announcementItem._id,
-        targetType:    Number(announcementItem.targetType),
-        roleCodes:     (announcementItem.roleCodes as string[]) ?? [],
-        roleIds:       (announcementItem.roleIds as Types.ObjectId[]) ?? [],
-        companyId:     announcementItem.companyId ? new Types.ObjectId(announcementItem.companyId.toString()) : null,
+        _id: announcementItem._id,
+        targetType: Number(announcementItem.targetType),
+        roleCodes: (announcementItem.roleCodes as string[]) ?? [],
+        roleIds: (announcementItem.roleIds as Types.ObjectId[]) ?? [],
+        companyId: announcementItem.companyId ? new Types.ObjectId(announcementItem.companyId.toString()) : null,
         createdByType: userType,
-        title:         { en: (announcementItem.title as any)?.en ?? "" },
+        title: { en: (announcementItem.title as any)?.en ?? "" },
       },
-      senderId:        userId,
-      senderType:      userType,
-      action:          "statusChanged",
+      senderId: userId,
+      senderType: userType,
+      action: "statusChanged",
       announcementPayload: { _id: announcementItem._id, status: announcementItem.status },
     }).catch((err) => console.error("Announcement status socket error:", err));
 

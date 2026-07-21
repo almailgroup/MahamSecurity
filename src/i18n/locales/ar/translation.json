@@ -1925,7 +1925,15 @@
     "Invalid_announcement_id": "معرّف الإعلان غير صالح.",
     "Announcement_activated": "تم تفعيل الإعلان بنجاح.",
     "Announcement_deactivated": "تم تعطيل الإعلان بنجاح.",
-    "Title_and_description_are_required": "العنوان والوصف (بالإنجليزية) مطلوبان."
+    "Title_and_description_are_required": "العنوان والوصف (بالإنجليزية) مطلوبان.",
+    "Title_en_required": "العنوان (بالإنجليزية) مطلوب.",
+    "Title_hi_required": "العنوان (بالهندية) مطلوب.",
+    "Title_ar_required": "العنوان (بالعربية) مطلوب.",
+    "Title_ur_required": "العنوان (بالأردية) مطلوب.",
+    "Description_en_required": "الوصف (بالإنجليزية) مطلوب.",
+    "Description_hi_required": "الوصف (بالهندية) مطلوب.",
+    "Description_ar_required": "الوصف (بالعربية) مطلوب.",
+    "Description_ur_required": "الوصف (بالأردية) مطلوب."
   },
   "penalty": {
     "guard_id_required": "معرف الموظف مطلوب.",

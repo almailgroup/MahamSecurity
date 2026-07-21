@@ -19,7 +19,6 @@ const announcementRoutesArray: RouteProps[] = [
         UserType.SUB_ADMIN,
         UserType.COMPANY,
         UserType.SUPERVISOR,
-        UserType.SITES,
       ]),
       checkUserPermissionMiddleware(
         {
@@ -57,7 +56,6 @@ const announcementRoutesArray: RouteProps[] = [
         UserType.SUB_ADMIN,
         UserType.COMPANY,
         UserType.SUPERVISOR,
-        UserType.SITES,
       ]),
       checkUserPermissionMiddleware(
         {
@@ -79,7 +77,6 @@ const announcementRoutesArray: RouteProps[] = [
         UserType.SUB_ADMIN,
         UserType.COMPANY,
         UserType.SUPERVISOR,
-        UserType.SITES,
       ]),
       checkUserPermissionMiddleware(
         {

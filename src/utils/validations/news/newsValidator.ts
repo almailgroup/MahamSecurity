@@ -5,11 +5,11 @@ import { UserType } from "../../../utils/enum";
 const documentSchema = z.object({
   name:        z.string().optional().default(""),
   description: z.string().optional().default(""),
-  type:        z.string().optional().default(""),
+  type:        z.union([z.string(), z.number()]).optional().transform((val) => val !== undefined ? String(val) : "").default(""),
   path:        z.string().optional().default(""),
   fileUrl:     z.string().optional().default(""),
   url:         z.string().optional().default(""),
-  size:        z.string().optional().default(""),
+  size:        z.union([z.string(), z.number()]).optional().transform((val) => val !== undefined ? String(val) : "").default(""),
   thumbnail:   z.string().optional().default(""),
 });
 

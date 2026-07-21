@@ -1926,7 +1926,15 @@
     "Invalid_announcement_id": "Invalid announcement id.",
     "Announcement_activated": "Announcement activated successfully.",
     "Announcement_deactivated": "Announcement deactivated successfully.",
-    "Title_and_description_are_required": "Title and description (English) are required."
+    "Title_and_description_are_required": "Title and description (English) are required.",
+    "Title_en_required": "Title (English) is required.",
+    "Title_hi_required": "Title (Hindi) is required.",
+    "Title_ar_required": "Title (Arabic) is required.",
+    "Title_ur_required": "Title (Urdu) is required.",
+    "Description_en_required": "Description (English) is required.",
+    "Description_hi_required": "Description (Hindi) is required.",
+    "Description_ar_required": "Description (Arabic) is required.",
+    "Description_ur_required": "Description (Urdu) is required."
   },
   "penalty": {
     "guard_id_required": "Employee ID is required.",
