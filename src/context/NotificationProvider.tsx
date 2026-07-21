@@ -10,12 +10,32 @@ import { isEmpty } from "lodash";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { useParams } from "next/navigation";
 
+/** Only show foreground FCM toast when it belongs to this panel's logged-in user. */
+const isPayloadForCurrentUser = (payload: any, currentUserId?: string, currentUserType?: number) => {
+   if (!currentUserId) return false;
+
+   const recipientUserId = payload?.data?.userId;
+   if (recipientUserId) {
+      return String(recipientUserId) === String(currentUserId);
+   }
+
+   // Fallback when older payloads omit userId
+   const recipientUserType = Number(payload?.data?.userType);
+   if (!Number.isNaN(recipientUserType) && currentUserType != null) {
+      return recipientUserType === Number(currentUserType);
+   }
+
+   return false;
+};
+
 const NotificationProvider = ({ children }: { children: ReactNode }) => {
    const useStore = useAuthStore();
    const { isAuthenticated, adminData } = useStore();
    const hasFetchedToken = useRef(false);
    const params = useParams() as { lng: string; webUser: string };
-   const { lng, webUser } = params;
+   const { webUser } = params;
+   const currentUserId = adminData?._id ? String(adminData._id) : undefined;
+   const currentUserType = adminData?.userType != null ? Number(adminData.userType) : undefined;
 
    useEffect(() => {
       if (isEmpty(adminData)) {
@@ -133,15 +153,27 @@ const NotificationProvider = ({ children }: { children: ReactNode }) => {
          }
       };
       setupNotifications();
+   }, [isAuthenticated, webUser]);
+
+   // Foreground FCM: toast only on the panel whose logged-in user is the notification recipient.
+   useEffect(() => {
+      if (!isAuthenticated || !currentUserId) return;
+
       const messaging = getMessaging(app);
-      const showMessageing = onMessage(messaging, (payload: any) => {
+      const unsubscribe = onMessage(messaging, (payload: any) => {
+         console.log("payload", payload);
+         if (!isPayloadForCurrentUser(payload, currentUserId, currentUserType)) {
+            return;
+         }
+
          const notificationDes = payload?.notification?.body;
          if (notificationDes) {
             toast(notificationDes);
          }
       });
-      return () => showMessageing();
-   }, [isAuthenticated]);
+
+      return () => unsubscribe();
+   }, [isAuthenticated, currentUserId, currentUserType]);
 
    return <>{children}</>;
 };
