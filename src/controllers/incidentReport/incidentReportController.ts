@@ -916,6 +916,7 @@ export const listIncidentReports = async (req: Request, res: Response) => {
                 reportType = UserType.GUARD;
             }
         }
+        const companyIdParam = req.query.companyId as string;
         const siteIdParam = req.query.siteId as string;
         const guardIdParam = req.query.guardId as string;
         const fromDate = req.query.fromDate as string;
@@ -931,18 +932,25 @@ export const listIncidentReports = async (req: Request, res: Response) => {
         }
 
         if (userType === UserType.SITES) {
-            matchCondition.siteId = userId;
-        }
-
-        if (userType === UserType.COMPANY) {
-            matchCondition.companyId = userId;
+            matchCondition.siteId = new mongoose.Types.ObjectId(userId.toString());
+            const companyId = await getCompanyId(req);
+            if (companyId) {
+                matchCondition.companyId = new mongoose.Types.ObjectId(companyId.toString());
+            }
+        } else if (userType === UserType.GUARD) {
+            matchCondition.guardId = new mongoose.Types.ObjectId(userId.toString());
+            const companyId = await getCompanyId(req);
+            if (companyId) {
+                matchCondition.companyId = new mongoose.Types.ObjectId(companyId.toString());
+            }
+        } else {
+            const companyId = await getCompanyId(req);
+            if (companyId) {
+                matchCondition.companyId = new mongoose.Types.ObjectId(companyId.toString());
+            }
             if (siteIdParam && mongoose.Types.ObjectId.isValid(siteIdParam)) {
                 matchCondition.siteId = new mongoose.Types.ObjectId(siteIdParam);
             }
-        }
-
-        if (userType === UserType.GUARD) {
-            matchCondition.guardId = userId;
         }
 
         if (guardIdParam && mongoose.Types.ObjectId.isValid(guardIdParam)) {
