@@ -209,7 +209,7 @@ const GuardTypeList = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                 const data: any = row.original;
                 const canUpdateStatus =
                     [UserType.COMPANY].includes(adminData.userType) ||
-                    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_type_update"));
+                    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("employee_type_update"));
 
                 return canUpdateStatus ? (
                     <button onClick={() => handleChangeStatus(data)} className="btn btn-link">
@@ -228,7 +228,7 @@ const GuardTypeList = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     const isCompany = [UserType.COMPANY].includes(adminData.userType);
     const isSupervisorWithPermissions =
         [UserType.SUPERVISOR].includes(adminData.userType) &&
-        (permissions.includes("guard_type_update") || permissions.includes("guard_type_delete"));
+        (permissions.includes("employee_type_update") || permissions.includes("employee_type_delete"));
     {
         (isCompany || isSupervisorWithPermissions) &&
             columns.push({
@@ -240,7 +240,7 @@ const GuardTypeList = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                             <div className="flex items-center gap-2">
                                 {([UserType.COMPANY].includes(adminData.userType) ||
                                     ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                                        permissions.includes("guard_type_update"))) && (
+                                        permissions.includes("employee_type_update"))) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
                                                 <Button
@@ -264,7 +264,7 @@ const GuardTypeList = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                                     )}
                                 {([UserType.COMPANY].includes(adminData.userType) ||
                                     ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                                        permissions.includes("guard_type_delete"))) && (
+                                        permissions.includes("employee_type_delete"))) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
                                                 <Button
@@ -330,7 +330,7 @@ const GuardTypeList = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                 }
                 headerActions={
                     ([UserType.COMPANY].includes(adminData.userType) ||
-                        ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("guard_type_add"))) && (
+                        ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("employee_type_add"))) && (
                         <Button type="button" onClick={() => setGuardTypeModal(true)}>
                             <Plus className="mr-2 h-4 w-4" />
                             {t("guard_type_module.add_guard_type")}

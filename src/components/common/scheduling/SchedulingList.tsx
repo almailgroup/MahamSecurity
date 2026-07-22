@@ -82,7 +82,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
             return response?.data;
         },
         {
-            enabled: true && (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("guard_list")),
+            enabled: true && (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("employee_list")),
             refetchOnWindowFocus: false,
         }
     );
@@ -637,7 +637,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                     </Select>
                                 )}
 
-                                {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("guard_list")) && (
+                                {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("employee_list")) && (
                                     <Select
                                         value={guardId}
                                         onValueChange={(value: string) => {

@@ -262,7 +262,7 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
       return response?.data;
     },
     {
-      enabled: true && (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("guard_list")),
+      enabled: true && (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("employee_list")),
       refetchOnWindowFocus: false,
     }
   );
@@ -565,7 +565,7 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
             <div className="overflow-x-auto overflow-y-visible">
             <div className="flex w-full min-w-max items-center justify-between gap-4">
               <div className="flex items-center gap-2 shrink-0">
-              {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("guard_list")) && (
+              {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("employee_list")) && (
                 <Select
                   value={guardId || "all"}
                   onValueChange={(value) => {
