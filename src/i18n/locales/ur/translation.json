@@ -680,6 +680,7 @@
     "deleteSuccess": "یہ شیڈولنگ کامیابی کے ساتھ حذف کر دی گئی ہے۔",
     "scheduling_details": "شیڈولنگ کی تفصیلات",
     "site_locked_active_schedule": "جاری شیڈول کے لیے سائٹ تبدیل نہیں کی جا سکتی۔",
+    "from_date_locked_started_schedule": "شیڈول شروع ہونے کے بعد شروع کی تاریخ تبدیل نہیں کی جا سکتی۔",
     "Cannot_reactivate_cancelled_scheduling": "منسوخ ہونے کے بعد شیڈول کو دوبارہ فعال نہیں کیا جا سکتا",
     "delete_tasks_inactive": "اس شیڈول کے تمام تفویض شدہ کام غیر فعال ہو جائیں گے۔"
   },

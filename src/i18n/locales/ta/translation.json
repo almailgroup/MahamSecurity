@@ -680,6 +680,7 @@
     "deleteSuccess": "இந்த அட்டவணை வெற்றிகரமாக நீக்கப்பட்டது",
     "scheduling_details": "அட்டவணை விவரங்கள்",
     "site_locked_active_schedule": "செயலில் உள்ள அட்டவணைக்குத் தளத்தை மாற்ற முடியாது.",
+    "from_date_locked_started_schedule": "அட்டவணை தொடங்கிய பிறகு தொடக்க தேதியை மாற்ற முடியாது.",
     "Cannot_reactivate_cancelled_scheduling": "ரத்து செய்யப்பட்ட அட்டவணையை மீண்டும் தொடங்க முடியாது",
     "delete_tasks_inactive": "இந்த அட்டவணைக்கான அனைத்து பணிகளும் செயலிழக்கப்படும்."
   },

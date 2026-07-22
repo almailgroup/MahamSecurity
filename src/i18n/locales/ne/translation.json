@@ -680,6 +680,7 @@
     "deleteSuccess": "यो तालिका सफलतापूर्वक हटाइयो",
     "scheduling_details": "तालिका विवरण",
     "site_locked_active_schedule": "सक्रिय तालिकाको लागि साइट परिवर्तन गर्न सकिँदैन।",
+    "from_date_locked_started_schedule": "तालिका सुरु भएपछि सुरु मिति परिवर्तन गर्न सकिँदैन।",
     "Cannot_reactivate_cancelled_scheduling": "रद्द गरिएको तालिका पुन: सक्रिय गर्न सकिँदैन",
     "delete_tasks_inactive": "यस तालिकाका सबै कार्यहरू निष्क्रिय हुनेछन्।"
   },

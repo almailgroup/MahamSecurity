@@ -73,7 +73,8 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
    const shouldDisableEditStartFields = useMemo(() => {
       if (!editData?.fromDate) return false;
       const fromDate = formatDateInTimezone(editData.fromDate, companyTimezone, "YYYY-MM-DD");
-      return fromDate < todayYmd;
+      // Lock once the schedule has started (today or any previous day in company TZ).
+      return fromDate <= todayYmd;
    }, [editData?.fromDate, companyTimezone, todayYmd]);
 
    const isScheduleCurrentlyRunning = useMemo(() => {
@@ -508,6 +509,11 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                  today={todayInCompanyTz}
                               />
                               <ErrorMessage name="fromDate" component="p" className="text-red-600 text-sm mt-1" />
+                              {shouldDisableEditStartFields && (
+                                 <p className="text-xs text-muted-foreground mt-1">
+                                    {t("scheduling.from_date_locked_started_schedule")}
+                                 </p>
+                              )}
                            </div>
 
                            <div>

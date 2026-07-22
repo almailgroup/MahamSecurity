@@ -680,6 +680,7 @@
     "deleteSuccess": "This scheduling has been deleted successfully",
     "scheduling_details": "Scheduling Details",
     "site_locked_active_schedule": "Site cannot be changed for an ongoing schedule.",
+    "from_date_locked_started_schedule": "From date cannot be changed after the schedule has started.",
     "Cannot_reactivate_cancelled_scheduling": "Cannot reactivate schedule once it is cancelled",
     "delete_tasks_inactive": "All assigned tasks for this schedule will be deactivated."
   },
