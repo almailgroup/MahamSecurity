@@ -402,12 +402,19 @@ export const getActiveSchedulesForGuard = async (req: Request, res: Response) =>
       })
       .sort({ fromDate: 1 });
 
+    const lng = resolveExportLanguage(req);
     const formattedSchedules = activeSchedules
       .filter(schedule => schedule.siteId)
       .map(schedule => {
         const siteName = (schedule.siteId as any)?.name || "Unknown Site";
-        const fromDateFormatted = moment(schedule.fromDate).format("DD-MMM-YYYY");
-        const toDateFormatted = moment(schedule.toDate).format("DD-MMM-YYYY");
+        const fromDateFormatted = localizeExportDigits(
+          moment.tz(schedule.fromDate, companyAttendanceTz).locale(lng).format("DD-MMM-YYYY"),
+          lng
+        );
+        const toDateFormatted = localizeExportDigits(
+          moment.tz(schedule.toDate, companyAttendanceTz).locale(lng).format("DD-MMM-YYYY"),
+          lng
+        );
         return {
           scheduleId: schedule._id,
           label: `${siteName} | ${fromDateFormatted} → ${toDateFormatted}`,

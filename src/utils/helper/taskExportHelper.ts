@@ -7,6 +7,9 @@ export type TaskExportTranslate = (key: string, options?: Record<string, unknown
 require("moment/locale/ar");
 require("moment/locale/hi");
 require("moment/locale/ur");
+require("moment/locale/ne");
+require("moment/locale/ta");
+moment.locale("en");
 
 export const getTaskExportTypeLabel = (type: number, t: TaskExportTranslate): string => {
   if (type === TaskType.DAILY) return t("task.export.type_daily");

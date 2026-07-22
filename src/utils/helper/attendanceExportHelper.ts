@@ -1,11 +1,4 @@
 import moment from "moment-timezone";
-
-// Side-effect locale loads (no TS module declarations for these paths)
-require("moment/locale/ar");
-require("moment/locale/hi");
-require("moment/locale/ur");
-require("moment/locale/ne");
-require("moment/locale/ta");
 import {
   AttendanceApprovalStatus,
   AttendanceRejectionActionType,
@@ -14,6 +7,15 @@ import {
   ManualEntryActionType,
 } from "../enum";
 import { minutesLateFromShiftStart } from "./attendanceGraceHelper";
+
+// Side-effect locale loads (no TS module declarations for these paths)
+require("moment/locale/ar");
+require("moment/locale/hi");
+require("moment/locale/ur");
+require("moment/locale/ne");
+require("moment/locale/ta");
+// defineLocale() sets the last loaded locale as global — keep English as default.
+moment.locale("en");
 
 export type AttendanceExportTranslate = (
   key: string,
