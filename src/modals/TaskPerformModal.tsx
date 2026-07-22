@@ -15,6 +15,8 @@ import FileUploader from "@/components/ui/FileUploader";
 import { TaskStatus, GuardTaskUpdateType } from "@/actions/clientCommon";
 import { performTaskSchema, performTaskOptionalNoteSchema } from "@/validation/validations";
 import { getAttemptDocuments, normalizeScheduledTaskAttempts } from "@/helpers/taskAttemptHelper";
+import { useQueryClient } from "react-query";
+import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
@@ -27,6 +29,7 @@ interface Props {
 }
 
 export default function TaskPerformModal({ open, close, editData, t, refetch }: Props) {
+   const queryClient = useQueryClient();
    const attempts = normalizeScheduledTaskAttempts(editData);
    const currentAttempt = attempts[attempts.length - 1];
    const currentAttemptDocuments = getAttemptDocuments(currentAttempt);
@@ -217,6 +220,8 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
          });
 
          refetch();
+         queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+         queryClient.invalidateQueries(["todayAttendanceSummary"]);
          close();
       } catch (error: any) {
          let errorMsg = t("common.something_went_wrong");

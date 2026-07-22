@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useQuery } from "react-query";
+import { useQuery, useQueryClient } from "react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { EyeIcon, MessageSquareText, Plus, Edit, Trash2, User, CalendarDays, FileText, CheckCircle2, AlignLeft, Building2, MessageCircle, Paperclip, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -32,6 +32,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { IncidentReportFormModal } from "./IncidentReportForm";
 import IncidentReportResponse from "./IncidentReportResponse";
 import { Badge } from "@/components/ui/badge";
+import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 import {
     canDeleteSiteIncidentReport,
     canEditSiteIncidentReport,
@@ -482,10 +483,16 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
 
     const useStore = useAuthStore();
     const { adminData } = useStore();
+    const queryClient = useQueryClient();
     const { permissions } = permissionProvider();
     const companyTimezone = adminData?.attendanceTimezone ?? "";
     const { responseOwner, contextId, isSiteUser } = resolveIncidentReportListContext(adminData);
     const siteId = isSiteUser ? contextId : adminData?.siteId || adminData?.site?._id || "";
+
+    const invalidateIncidentSidebarCounts = () => {
+        queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+        queryClient.invalidateQueries(["todayAttendanceSummary"]);
+    };
 
     const { data: siteDetails, isFetching: isSiteDetailsFetching } = useQuery(
         useMemo(() => ["site-details-for-incident-reports", siteId], [siteId]),
@@ -712,6 +719,7 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
 
         if (confirmed.isConfirmed) {
             toast.success(t("incident_report.delete_success"));
+            invalidateIncidentSidebarCounts();
             refetch();
         }
     };
@@ -1034,7 +1042,10 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
                     report={selectedReport}
                     t={t}
                     responseOwner={responseOwner}
-                    onSuccess={() => refetch()}
+                    onSuccess={() => {
+                        invalidateIncidentSidebarCounts();
+                        refetch();
+                    }}
                 />
             )}
 
@@ -1069,6 +1080,7 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
                     t={t}
                     onSuccess={() => {
                         handleCloseReportModal();
+                        invalidateIncidentSidebarCounts();
                         refetch();
                     }}
                 />

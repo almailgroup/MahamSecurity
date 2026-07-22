@@ -32,6 +32,7 @@ import Image from "next/image";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone, getTimezoneCurrentDate } from "@/helpers/timezoneHelper";
 import { approveScheduledTaskApi } from "@/actions/taskAction";
+import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 import Swal from "sweetalert2";
 import { UserType, TaskType, TaskPriority, TaskStatus, TaskApprovedStatus } from "@/actions/clientCommon";
 import { toast } from "react-toastify";
@@ -347,6 +348,8 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
             toast.success(isRescheduling ? t("task.scheduled_task_rescheduled") : t("task.scheduled_task_approved"));
             queryClient.invalidateQueries("taskdetails-list");
             queryClient.invalidateQueries("taskdetail-list");
+            queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+            queryClient.invalidateQueries(["todayAttendanceSummary"]);
             close();
          }
       } catch (error: any) {

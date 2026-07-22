@@ -19,10 +19,12 @@ export const createAxiosPrivate = (): AxiosInstance => {
                : "security";
    let accessTokenData: string | undefined;
    let refreshTokenData: string | undefined;
-   // const preferredLanguage = cookies().get('preferred_language')?.value || 'en';
-   const preferredLanguage = pathUser
-      ? cookies().get(`${pathUser}-i18next`)?.value || "en"
-      : cookies().get(`i18next`)?.value || "en";
+   // Prefer URL language (x-lng) so schedule/date labels match the UI language toggle.
+   const preferredLanguage =
+      headers().get("x-lng") ||
+      (pathUser
+         ? cookies().get(`${pathUser}-i18next`)?.value || "en"
+         : cookies().get(`i18next`)?.value || "en");
    const isCookieExist: boolean = cookies().has(authCookieName);
    if (isCookieExist) {
       const cookiesData: RequestCookie | any = cookies().get(authCookieName);

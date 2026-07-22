@@ -17,6 +17,7 @@ import {
     fetchComplainRoles,
     reassignComplain,
 } from "@/actions/complainAction";
+import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 import type {
     ApproveComplainPayload,
     ComplainPayload,
@@ -242,6 +243,8 @@ const ApproveComplainModal: FC<Props> = ({
                 }
                 toast.success(data?.message || t("complain.approve_success"));
                 queryClient.invalidateQueries([listQueryKey]);
+                queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+                queryClient.invalidateQueries(["todayAttendanceSummary"]);
                 handleClose();
             },
         }
@@ -259,6 +262,8 @@ const ApproveComplainModal: FC<Props> = ({
                 }
                 toast.success(data?.message || t("complain.reassign_success"));
                 queryClient.invalidateQueries([listQueryKey]);
+                queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+                queryClient.invalidateQueries(["todayAttendanceSummary"]);
                 handleClose();
             },
         }

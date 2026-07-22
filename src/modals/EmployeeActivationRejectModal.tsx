@@ -14,6 +14,7 @@ import {
     EmployeeActivationRequestPayload,
 } from "@/actions/employeeActivationRequestAction";
 import { employeeActivationRejectValidationSchema } from "@/validation/validations";
+import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 
 interface Props {
     open: boolean;
@@ -39,6 +40,8 @@ const EmployeeActivationRejectModal: FC<Props> = ({ open, close, editData, t }) 
                     toast.success(data?.message || t("employee_activation_request.reject_success"));
                     handleClose();
                     queryClient.invalidateQueries(["employee-activation-request-list"]);
+                    queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+                    queryClient.invalidateQueries(["todayAttendanceSummary"]);
                 }
                 setBtnLoading(false);
             },

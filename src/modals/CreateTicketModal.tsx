@@ -14,6 +14,7 @@ import "react-time-picker/dist/TimePicker.css";
 import { Textarea } from "@/components/ui/textarea";
 import { CreateTicketValidationSchema } from "@/validation/validations";
 import { createSupportTicket, fetchSupportTicketRoles, type CreateTicketPayload } from "@/actions/supportTicketAction";
+import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useQuery } from "react-query";
 import Image from "next/image";
@@ -131,6 +132,8 @@ const CreateTicketModal: FC<Props> = ({ open, close, t, requireAssignTo = false 
                handleClose();
                queryClient.invalidateQueries(["admin-ticket-list"]);
                queryClient.invalidateQueries(["company-site-ticket-list"]);
+               queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+               queryClient.invalidateQueries(["todayAttendanceSummary"]);
             }
             setBtnLoading(false);
          },

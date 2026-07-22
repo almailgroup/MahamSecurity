@@ -59,9 +59,13 @@ export function useMenuList(pathname: string): Group[] {
   const searchParams = useSearchParams();
   const ticketType = searchParams?.get("type");
 
-  const canFetchPendingApprovals = [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(
-    Number(adminData?.userType)
-  );
+  const canFetchPendingApprovals = [
+    UserType.COMPANY,
+    UserType.SUPERVISOR,
+    UserType.SITES,
+    UserType.ADMIN,
+    UserType.SUB_ADMIN,
+  ].includes(Number(adminData?.userType));
 
   const { data: pendingSummary } = useQuery(
     useMemo(() => [SIDEBAR_PENDING_COUNTS_QUERY_KEY, adminData?._id], [adminData?._id]),
@@ -74,6 +78,17 @@ export function useMenuList(pathname: string): Group[] {
         pendingManualEntries?: number;
         pendingMissedSelfieActions?: number;
         pendingLeaveRequests?: number;
+        pendingProfileRequests?: number;
+        pendingAccountDeleteRequests?: number;
+        pendingSiteIncidentReports?: number;
+        pendingGuardIncidentReports?: number;
+        pendingSiteComplaints?: number;
+        pendingEmployeeComplaints?: number;
+        pendingSiteTasks?: number;
+        pendingEmployeeTasks?: number;
+        pendingAdminSupportTickets?: number;
+        pendingEmployeeSupportTickets?: number;
+        pendingSiteSupportTickets?: number;
       } | null;
     },
     {
@@ -87,7 +102,24 @@ export function useMenuList(pathname: string): Group[] {
   const pendingManualEntries = Number(pendingSummary?.pendingManualEntries ?? 0);
   const pendingMissedSelfieActions = Number(pendingSummary?.pendingMissedSelfieActions ?? 0);
   const pendingLeaveRequests = Number(pendingSummary?.pendingLeaveRequests ?? 0);
+  const pendingProfileRequests = Number(pendingSummary?.pendingProfileRequests ?? 0);
+  const pendingAccountDeleteRequests = Number(pendingSummary?.pendingAccountDeleteRequests ?? 0);
+  const pendingSiteIncidentReports = Number(pendingSummary?.pendingSiteIncidentReports ?? 0);
+  const pendingGuardIncidentReports = Number(pendingSummary?.pendingGuardIncidentReports ?? 0);
+  const pendingSiteComplaints = Number(pendingSummary?.pendingSiteComplaints ?? 0);
+  const pendingEmployeeComplaints = Number(pendingSummary?.pendingEmployeeComplaints ?? 0);
+  const pendingSiteTasks = Number(pendingSummary?.pendingSiteTasks ?? 0);
+  const pendingEmployeeTasks = Number(pendingSummary?.pendingEmployeeTasks ?? 0);
+  const pendingAdminSupportTickets = Number(pendingSummary?.pendingAdminSupportTickets ?? 0);
+  const pendingEmployeeSupportTickets = Number(pendingSummary?.pendingEmployeeSupportTickets ?? 0);
+  const pendingSiteSupportTickets = Number(pendingSummary?.pendingSiteSupportTickets ?? 0);
   const pendingAttendanceMenuCount = pendingAttendanceApprovals + pendingManualEntries;
+  const pendingEmployeeRequestsMenuCount = pendingProfileRequests + pendingAccountDeleteRequests;
+  const pendingIncidentReportsMenuCount = pendingSiteIncidentReports + pendingGuardIncidentReports;
+  const pendingComplaintsMenuCount = pendingSiteComplaints + pendingEmployeeComplaints;
+  const pendingTasksMenuCount = pendingSiteTasks + pendingEmployeeTasks;
+  const pendingSupportTicketsMenuCount =
+    pendingEmployeeSupportTickets + pendingSiteSupportTickets;
 
   // const searchParams = useSearchParams() as { get: (key: string) => string | null };
   // const ticketId: any = searchParams.get("id")
@@ -318,6 +350,7 @@ export function useMenuList(pathname: string): Group[] {
               label: t("general_module.support_ticket"),
               active: pathname.includes("support-ticket") || pathname.includes("support-ticket/chat"),
               icon: <SupportTicketIcon className="size-5" />,
+              badgeCount: pendingAdminSupportTickets,
               submenus: [],
             },
           ],
@@ -662,16 +695,19 @@ export function useMenuList(pathname: string): Group[] {
                 pathname.includes("incident-reports/site") ||
                 pathname.includes("incident-reports/guard"),
               icon: <FileWarning className="size-5" />,
+              badgeCount: pendingIncidentReportsMenuCount,
               submenus: [
                 {
                   href: `/${lng}/${webUser}/incident-reports/site`,
                   label: t("incident_report.site_incident_reports"),
                   active: pathname.includes("incident-reports/site"),
+                  badgeCount: pendingSiteIncidentReports,
                 },
                 {
                   href: `/${lng}/${webUser}/incident-reports/guard`,
                   label: t("incident_report.guard_incident_reports"),
                   active: pathname.includes("incident-reports/guard"),
+                  badgeCount: pendingGuardIncidentReports,
                 },
               ],
             },
@@ -769,6 +805,7 @@ export function useMenuList(pathname: string): Group[] {
               label: t("task.task"),
               active: pathname.includes("/task"),
               icon: <ListTodo className="size-5" />,
+              badgeCount: pendingTasksMenuCount,
               submenus: [],
             },
           ],
@@ -789,16 +826,19 @@ export function useMenuList(pathname: string): Group[] {
                 pathname.includes("complain/guard") ||
                 pathname.includes("complain/details"),
               icon: <SchedulingIcon className="size-5" />,
+              badgeCount: pendingComplaintsMenuCount,
               submenus: [
                 {
                   href: `/${lng}/${webUser}/complain/site`,
                   label: t("complain.site_complain"),
                   active: pathname.includes("complain/site"),
+                  badgeCount: pendingSiteComplaints,
                 },
                 {
                   href: `/${lng}/${webUser}/complain/guard`,
                   label: t("complain.guard_complain"),
                   active: pathname.includes("complain/guard"),
+                  badgeCount: pendingEmployeeComplaints,
                 },
               ],
             },
@@ -891,6 +931,10 @@ export function useMenuList(pathname: string): Group[] {
                 pathname.includes("profile-update-requests") ||
                 pathname.includes("employee-activation-requests"),
               icon: <GuardIcon className="size-5" />,
+              badgeCount:
+                cmpProfileRequestList || cmpEmployeeActivationRequestList
+                  ? pendingEmployeeRequestsMenuCount
+                  : undefined,
               submenus: [
                 ...(cmpProfileRequestList
                   ? [
@@ -898,6 +942,7 @@ export function useMenuList(pathname: string): Group[] {
                       href: `/${lng}/${webUser}/profile-update-requests`,
                       label: t("profile_request.profile_update_requests"),
                       active: pathname.includes("profile-update-requests"),
+                      badgeCount: pendingProfileRequests,
                     },
                   ]
                   : []),
@@ -907,6 +952,7 @@ export function useMenuList(pathname: string): Group[] {
                       href: `/${lng}/${webUser}/employee-activation-requests`,
                       label: t("employee_activation_request.employee_activation_requests"),
                       active: pathname.includes("employee-activation-requests"),
+                      badgeCount: pendingAccountDeleteRequests,
                     },
                   ]
                   : []),
@@ -977,6 +1023,7 @@ export function useMenuList(pathname: string): Group[] {
                 pathname.includes("support-ticket/chat") ||
                 pathname.includes("support-ticket/site"),
               icon: <SupportTicketIcon className="size-5" />,
+              badgeCount: pendingSupportTicketsMenuCount,
               submenus: [
                 {
                   href: `/${lng}/${webUser}/support-ticket/admin`,
@@ -989,12 +1036,14 @@ export function useMenuList(pathname: string): Group[] {
                   label: t("general_module.guard"),
                   active:
                     pathname.includes("support-ticket/guard") || (pathname.includes("support-ticket/chat") && ticketType === "guard"),
+                  badgeCount: pendingEmployeeSupportTickets,
                 },
                 {
                   href: `/${lng}/${webUser}/support-ticket/site`,
                   label: t("general_module.site"),
                   active:
                     pathname.includes("/support-ticket/site") || (pathname.includes("support-ticket/chat") && ticketType === "site"),
+                  badgeCount: pendingSiteSupportTickets,
                 },
               ],
             },
@@ -1222,16 +1271,19 @@ export function useMenuList(pathname: string): Group[] {
               label: t("task.task"),
               active: pathname.includes("/task-detail") || pathname.includes("/guard-task") || pathname.includes("/task"),
               icon: <TaskIcon className="size-5" />,
+              badgeCount: pendingTasksMenuCount,
               submenus: [
                 {
                   href: `/${lng}/${webUser}/guard-task`,
                   label: t("task.site_task") || "Site Task",
                   active: pathname.includes("/guard-task"),
+                  badgeCount: pendingSiteTasks,
                 },
                 {
                   href: `/${lng}/${webUser}/task?userType=5`,
                   label: t("task.employee_task") || "Employee Task",
                   active: (pathname.includes("/task") && searchParams?.get("userType") === "5") || pathname.includes("/task-details"),
+                  badgeCount: pendingEmployeeTasks,
                 },
               ],
             },
@@ -1262,6 +1314,7 @@ export function useMenuList(pathname: string): Group[] {
                   !pathname.includes("incident-reports/site") &&
                   !pathname.includes("incident-reports/guard")),
               icon: <FileWarning className="size-5" />,
+              badgeCount: pendingIncidentReportsMenuCount,
               submenus: [
                 {
                   href: `/${lng}/${webUser}/incident-reports/site`,
@@ -1271,11 +1324,13 @@ export function useMenuList(pathname: string): Group[] {
                     (pathname.includes("incident-reports") &&
                       !pathname.includes("incident-reports/site") &&
                       !pathname.includes("incident-reports/guard")),
+                  badgeCount: pendingSiteIncidentReports,
                 },
                 {
                   href: `/${lng}/${webUser}/incident-reports/guard`,
                   label: t("incident_report.guard_incident_reports"),
                   active: pathname.includes("incident-reports/guard"),
+                  badgeCount: pendingGuardIncidentReports,
                 },
               ],
             },
@@ -1291,16 +1346,19 @@ export function useMenuList(pathname: string): Group[] {
                 pathname.includes("/complain") &&
                 !pathname.includes("/complain/details"),
               icon: <SchedulingIcon className="size-5" />,
+              badgeCount: pendingComplaintsMenuCount,
               submenus: [
                 {
                   href: `/${lng}/${webUser}/complain/guard`,
                   label: t("complain.guard_complain"),
                   active: pathname.includes("complain/guard"),
+                  badgeCount: pendingEmployeeComplaints,
                 },
                 {
                   href: `/${lng}/${webUser}/complain/site`,
                   label: t("complain.site_complain"),
                   active: pathname.includes("complain/site"),
+                  badgeCount: pendingSiteComplaints,
                 },
               ],
             },
@@ -1351,16 +1409,19 @@ export function useMenuList(pathname: string): Group[] {
                 pathname.includes("profile-update-requests") ||
                 pathname.includes("employee-activation-requests"),
               icon: <GuardIcon className="size-5" />,
+              badgeCount: pendingEmployeeRequestsMenuCount,
               submenus: [
                 {
                   href: `/${lng}/${webUser}/profile-update-requests`,
                   label: t("profile_request.profile_update_requests"),
                   active: pathname.includes("profile-update-requests"),
+                  badgeCount: pendingProfileRequests,
                 },
                 {
                   href: `/${lng}/${webUser}/employee-activation-requests`,
                   label: t("employee_activation_request.employee_activation_requests"),
                   active: pathname.includes("employee-activation-requests"),
+                  badgeCount: pendingAccountDeleteRequests,
                 },
               ],
             },
@@ -1377,16 +1438,19 @@ export function useMenuList(pathname: string): Group[] {
                 pathname.includes("support-ticket/guards") ||
                 pathname.includes("support-ticket/chat"),
               icon: <SupportTicketIcon className="size-5" />,
+              badgeCount: pendingEmployeeSupportTickets + pendingSiteSupportTickets,
               submenus: [
                 {
                   href: `/${lng}/${webUser}/support-ticket/company`,
                   label: t("general_module.company"),
                   active: pathname.includes("company") || (pathname.includes("support-ticket/chat") && ticketType === "company"),
+                  badgeCount: pendingSiteSupportTickets,
                 },
                 {
                   href: `/${lng}/${webUser}/support-ticket/guards`,
                   label: t("general_module.guard"),
                   active: pathname.includes("guards") || (pathname.includes("support-ticket/chat") && ticketType === "guards"),
+                  badgeCount: pendingEmployeeSupportTickets,
                 },
               ],
             },

@@ -42,6 +42,51 @@ const LEAVE_NOTIFICATION_TYPES = new Set([
    NotificationType.LEAVE_PENDING_REMINDER,
 ]);
 
+const PROFILE_UPDATE_NOTIFICATION_TYPES = new Set([
+   NotificationType.PROFILE_UPDATE_REQUESTED,
+   NotificationType.PROFILE_UPDATE_APPROVED,
+   NotificationType.PROFILE_UPDATE_REJECTED,
+   NotificationType.PROFILE_UPDATE_ESCALATED,
+]);
+
+const ACCOUNT_DELETE_NOTIFICATION_TYPES = new Set([
+   NotificationType.ACCOUNT_DELETE_REQUEST,
+   NotificationType.ACCOUNT_DELETE_APPROVED,
+   NotificationType.ACCOUNT_DELETE_REJECTED,
+]);
+
+const INCIDENT_REPORT_NOTIFICATION_TYPES = new Set([
+   NotificationType.INCIDENT_REPORT_CREATED,
+   NotificationType.INCIDENT_REPORT_SITE_RESPONSE,
+   NotificationType.INCIDENT_REPORT_COMPANY_RESPONSE,
+]);
+
+const COMPLAIN_NOTIFICATION_TYPES = new Set([
+   NotificationType.COMPLAIN,
+   NotificationType.COMPLAIN_STATUS_UPDATE,
+   NotificationType.COMPLAIN_ESCALATED,
+   NotificationType.COMPLAIN_REPLY,
+   NotificationType.COMPLAIN_REPLY_AND_STATUS_UPDATE,
+   NotificationType.COMPLAIN_REMINDER,
+   NotificationType.COMPLAIN_ASSIGNED,
+]);
+
+const TASK_NOTIFICATION_TYPES = new Set([
+   NotificationType.TASK_SCHEDULED,
+   NotificationType.TASK_STATUS_UPDATE,
+   NotificationType.TASK_APPROVED,
+   NotificationType.TASK_RESCHEDULED,
+]);
+
+const SUPPORT_TICKET_NOTIFICATION_TYPES = new Set([
+   NotificationType.SUPPORT_TICKET_CREATED,
+   NotificationType.SUPPORT_TICKET_REPLY,
+   NotificationType.SUPPORT_TICKET_CLOSED,
+   NotificationType.SUPPORT_TICKET_ASSIGNED,
+   NotificationType.SUPPORT_TICKET_ESCALATED,
+   NotificationType.SUPPORT_TICKET_REMINDER,
+]);
+
 const getNotificationTypeFromPayload = (payload: any) =>
    resolveNotificationType(
       payload?.data?.notificationType ?? payload?.notificationType ?? payload?.data?.data?.notificationType
@@ -72,12 +117,48 @@ const shouldRefreshLeaveCounts = (payload: any) => {
    return notificationType != null && LEAVE_NOTIFICATION_TYPES.has(notificationType);
 };
 
+const shouldRefreshProfileUpdateCounts = (payload: any) => {
+   const notificationType = getNotificationTypeFromPayload(payload);
+   return notificationType != null && PROFILE_UPDATE_NOTIFICATION_TYPES.has(notificationType);
+};
+
+const shouldRefreshAccountDeleteCounts = (payload: any) => {
+   const notificationType = getNotificationTypeFromPayload(payload);
+   return notificationType != null && ACCOUNT_DELETE_NOTIFICATION_TYPES.has(notificationType);
+};
+
+const shouldRefreshIncidentReportCounts = (payload: any) => {
+   const notificationType = getNotificationTypeFromPayload(payload);
+   return notificationType != null && INCIDENT_REPORT_NOTIFICATION_TYPES.has(notificationType);
+};
+
+const shouldRefreshComplainCounts = (payload: any) => {
+   const notificationType = getNotificationTypeFromPayload(payload);
+   return notificationType != null && COMPLAIN_NOTIFICATION_TYPES.has(notificationType);
+};
+
+const shouldRefreshTaskCounts = (payload: any) => {
+   const notificationType = getNotificationTypeFromPayload(payload);
+   return notificationType != null && TASK_NOTIFICATION_TYPES.has(notificationType);
+};
+
+const shouldRefreshSupportTicketCounts = (payload: any) => {
+   const notificationType = getNotificationTypeFromPayload(payload);
+   return notificationType != null && SUPPORT_TICKET_NOTIFICATION_TYPES.has(notificationType);
+};
+
 const shouldRefreshPendingSidebarCounts = (payload: any) =>
    shouldRefreshAttendanceApprovalCounts(payload) ||
    shouldRefreshPenaltyCounts(payload) ||
    shouldRefreshManualEntryCounts(payload) ||
    shouldRefreshMissedSelfieCounts(payload) ||
-   shouldRefreshLeaveCounts(payload);
+   shouldRefreshLeaveCounts(payload) ||
+   shouldRefreshProfileUpdateCounts(payload) ||
+   shouldRefreshAccountDeleteCounts(payload) ||
+   shouldRefreshIncidentReportCounts(payload) ||
+   shouldRefreshComplainCounts(payload) ||
+   shouldRefreshTaskCounts(payload) ||
+   shouldRefreshSupportTicketCounts(payload);
 
 interface SocketContextProps {
    chatClient: any;
@@ -185,6 +266,31 @@ const SocketContextProvider = ({ children }: any) => {
                   queryClient.invalidateQueries(["leave-list"]);
                   queryClient.invalidateQueries(["site-leave-list"]);
                }
+               if (shouldRefreshProfileUpdateCounts(data)) {
+                  queryClient.invalidateQueries(["profile-update-requests"]);
+               }
+               if (shouldRefreshAccountDeleteCounts(data)) {
+                  queryClient.invalidateQueries(["employee-activation-request-list"]);
+               }
+               if (shouldRefreshIncidentReportCounts(data)) {
+                  queryClient.invalidateQueries(["incident-reports-list"]);
+               }
+               if (shouldRefreshComplainCounts(data)) {
+                  queryClient.invalidateQueries(["complain-list"]);
+               }
+               if (shouldRefreshTaskCounts(data)) {
+                  queryClient.invalidateQueries(["task-list"]);
+                  queryClient.invalidateQueries(["taskdetail-list"]);
+                  queryClient.invalidateQueries(["taskdetails-list"]);
+               }
+               if (shouldRefreshSupportTicketCounts(data)) {
+                  queryClient.invalidateQueries(["admin-ticket-list"]);
+                  queryClient.invalidateQueries(["company-ticket-list"]);
+                  queryClient.invalidateQueries(["guard-ticket-list"]);
+                  queryClient.invalidateQueries(["site-ticket-list"]);
+                  queryClient.invalidateQueries(["guard-site-ticket-list"]);
+                  queryClient.invalidateQueries(["company-site-ticket-list"]);
+               }
             }
          });
 
@@ -217,6 +323,10 @@ const SocketContextProvider = ({ children }: any) => {
             queryClient.invalidateQueries(["guard-ticket-list"]);
             queryClient.invalidateQueries(["site-ticket-list"]);
             queryClient.invalidateQueries(["guard-site-ticket-list"]);
+            queryClient.invalidateQueries(["admin-ticket-list"]);
+            queryClient.invalidateQueries(["company-site-ticket-list"]);
+            queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+            queryClient.invalidateQueries(["todayAttendanceSummary"]);
          });
       }
    }, [connected]);

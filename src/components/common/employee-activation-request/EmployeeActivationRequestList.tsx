@@ -2,7 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { Check, EyeIcon, X } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useQuery } from "react-query";
+import { useQuery, useQueryClient } from "react-query";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import Swal from "sweetalert2";
@@ -21,6 +21,7 @@ import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { UserType } from "@/actions/clientCommon";
 import moment from "moment";
+import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 
 const EmployeeActivationRequestList = ({
     t,
@@ -36,6 +37,12 @@ const EmployeeActivationRequestList = ({
 
     const useStore = useAuthStore();
     const { adminData } = useStore();
+    const queryClient = useQueryClient();
+
+    const invalidateAccountDeleteSidebarCounts = () => {
+        queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+        queryClient.invalidateQueries(["todayAttendanceSummary"]);
+    };
 
     const [openRejectModal, setOpenRejectModal] = useState(false);
     const [rejectData, setRejectData] = useState<EmployeeActivationRequestPayload | null>(null);
@@ -142,6 +149,7 @@ const EmployeeActivationRequestList = ({
 
         if (confirmed.isConfirmed) {
             Swal.fire(t("common.success"), t("employee_activation_request.approve_success"), "success");
+            invalidateAccountDeleteSidebarCounts();
             refetch();
         }
     };

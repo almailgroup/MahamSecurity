@@ -20,6 +20,7 @@ import moment from "moment";
 import Image from "next/image";
 import { profileUpdateRequestValidationSchema } from "@/validation/validations";
 import Swal from "sweetalert2";
+import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
@@ -78,6 +79,8 @@ const ProfileUpdateRequestModal: FC<Props> = ({ open, close, editData, t }) => {
           toast.success(data?.message || t(formik.values.action === 1 ? "profile_request.approve_success" : "profile_request.reject_success"));
           handleClose();
           queryClient.invalidateQueries(["profile-update-requests"]);
+          queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+          queryClient.invalidateQueries(["todayAttendanceSummary"]);
         }
         setBtnLoading(false);
       },

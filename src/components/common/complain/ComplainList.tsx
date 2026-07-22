@@ -2,7 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { Edit, EyeIcon, History, Plus, Reply, Trash2, CheckCircle2 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useQuery } from "react-query";
+import { useQuery, useQueryClient } from "react-query";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -41,6 +41,7 @@ import permissionProvider from "@/context/PermissionProvider";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import DatePickerRange from "@/components/ui/DatePicker";
+import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 
 type ComplainListProps = {
     t: TranslationFunction;
@@ -53,8 +54,12 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
     const companyTimezone = adminData?.attendanceTimezone;
+    const queryClient = useQueryClient();
 
-
+    const invalidateComplainPendingCounts = () => {
+        queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+        queryClient.invalidateQueries(["todayAttendanceSummary"]);
+    };
     const [searchText, setSearchText] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
@@ -287,6 +292,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
         const value = result?.value as { success?: boolean; unchanged?: boolean } | undefined;
         if (result.isConfirmed && value?.success) {
             Swal.fire(t("common.success"), t("complain.change_status_success"), "success");
+            invalidateComplainPendingCounts();
             refetch();
         }
     };
@@ -321,6 +327,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
         });
 
         if (confirmed.isConfirmed) {
+            invalidateComplainPendingCounts();
             refetch();
         }
     };

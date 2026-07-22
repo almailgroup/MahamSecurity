@@ -59,11 +59,11 @@ const MediaPreviewModal: React.FC<CommonModalTypeProps> = ({
       <DialogContent closeButton={false} className="p-0 overflow-hidden">
         {/* Close button at modal top-right corner, outside image */}
         <Button
-          variant={"danger"}
-          className="absolute top-3 end-3 z-[50] size-8 bg-red-500 text-white hover:bg-red-700 p-1.5 rounded-full"
+          variant="ghost"
+          className="absolute top-3 end-3 z-[50] size-8 rounded-full border-0 p-0 shadow-none outline-none ring-0 ring-offset-0 bg-secondary/20 text-secondary hover:bg-secondary hover:text-white focus-visible:ring-0 focus-visible:ring-offset-0 dark:bg-white/10 dark:text-white dark:hover:bg-white/20"
           onClick={handleClose}
         >
-          <X />
+          <X className="h-4 w-4" />
         </Button>
         <div className="size-full pt-10 pb-4">
           <Swiper

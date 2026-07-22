@@ -71,7 +71,7 @@ const DialogContent = React.forwardRef<
          {closeButton && (
             <DialogPrimitive.Close
                className={cn(
-                  "absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground",
+                  "absolute end-4 top-4 z-50 w-8 h-8 flex-shrink-0 rounded-full border-0 p-0 flex items-center justify-center bg-secondary/20 text-secondary shadow-none outline-none ring-0 ring-offset-0 hover:bg-secondary hover:text-white focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 dark:bg-white/10 dark:text-white dark:hover:bg-white/20 transition-colors disabled:pointer-events-none",
                   closeIconClassName
                )}
             >
@@ -90,7 +90,7 @@ const DialogHeader = ({ className, children, ...props }: React.HTMLAttributes<HT
       <div className="flex flex-col space-y-1.5 text-center sm:text-left">
          {children}
       </div>
-      <DialogPrimitive.Close className="w-8 h-8 flex-shrink-0 rounded-full p-0 flex items-center justify-center bg-secondary/20 text-secondary hover:bg-secondary hover:text-white dark:text-white dark:bg-white/10 dark:hover:bg-white/20 transition-colors focus:outline-none">
+      <DialogPrimitive.Close className="w-8 h-8 flex-shrink-0 rounded-full border-0 p-0 flex items-center justify-center bg-secondary/20 text-secondary shadow-none outline-none ring-0 ring-offset-0 hover:bg-secondary hover:text-white focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 dark:text-white dark:bg-white/10 dark:hover:bg-white/20 transition-colors">
          <X className="h-4 w-4" />
          <span className="sr-only">Close</span>
       </DialogPrimitive.Close>

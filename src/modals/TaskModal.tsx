@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { FC, useState, useMemo, useEffect, useRef } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQuery, useQueryClient } from "react-query";
+import { useParams } from "next/navigation";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { toast } from "react-toastify";
 import { Loader, X, Eye } from "lucide-react";
@@ -21,12 +22,13 @@ import {
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import "react-time-picker/dist/TimePicker.css";
 import { addTaskApi, editTaskApi, getActiveSchedulesForGuard } from "@/actions/taskAction";
+import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 import { taskAddValidationSchema } from "@/validation/validations";
 import "react-quill/dist/quill.snow.css";
 import { getGuardList } from "@/actions/authAction";
 import { sitesList } from "@/actions/siteAction";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
-import moment from "moment";
+import moment from "moment-timezone";
 import Image from "next/image";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
 import FileUploader from "@/components/ui/FileUploader";
@@ -36,6 +38,8 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone, getTimezoneCurrentDate, getTimezoneTodayLocalDate } from "@/helpers/timezoneHelper";
 import { UserType, TaskActiveStatus, TaskType, TaskPriority } from "@/actions/clientCommon";
 import { WEEK_OFF_DAYS } from "@/lib/weekOffDays";
+import { normalizeAppLanguage } from "@/i18n/settings";
+import { localizeFormattedDateDigits } from "@/utils/numeralUtils";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 const todayDate = new Date().toISOString().split("T")[0];
@@ -81,6 +85,37 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
    const useStore = useAuthStore();
    const { adminData } = useStore();
    const companyTimezone = adminData?.attendanceTimezone;
+   const params = useParams() as { lng: string };
+   const uiLng = normalizeAppLanguage(params?.lng);
+
+   /** Rebuild schedule option text in the current UI language (API label may use a stale locale). */
+   const getScheduleDisplayLabel = (schedule: {
+      label?: string;
+      name?: string;
+      scheduleId?: string;
+      fromDate?: string | Date;
+      toDate?: string | Date;
+   }) => {
+      if (!schedule?.fromDate || !schedule?.toDate) {
+         return schedule?.label || schedule?.name || schedule?.scheduleId || "";
+      }
+      const siteName =
+         (typeof schedule.label === "string" && schedule.label.includes("|")
+            ? schedule.label.split("|")[0].trim()
+            : null) ||
+         schedule.name ||
+         "Unknown Site";
+      const tz = companyTimezone && moment.tz.zone(companyTimezone) ? companyTimezone : moment.tz.guess();
+      const from = localizeFormattedDateDigits(
+         moment.tz(schedule.fromDate, tz).locale(uiLng).format("DD-MMM-YYYY"),
+         uiLng
+      );
+      const to = localizeFormattedDateDigits(
+         moment.tz(schedule.toDate, tz).locale(uiLng).format("DD-MMM-YYYY"),
+         uiLng
+      );
+      return `${siteName} | ${from} → ${to}`;
+   };
 
    /**
     * Parse a YYYY-MM-DD string directly into a Date object (in local browser time).
@@ -149,6 +184,8 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                toast.success(message);
                handleClose();
                queryClient.invalidateQueries(["task-list"]);
+               queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+               queryClient.invalidateQueries(["todayAttendanceSummary"]);
             }
             setBtnLoading(false);
          },
@@ -183,6 +220,8 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                toast.success(message);
                handleClose();
                queryClient.invalidateQueries(["task-list"]);
+               queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+               queryClient.invalidateQueries(["todayAttendanceSummary"]);
             }
             setBtnLoading(false);
          },
@@ -1133,7 +1172,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                              )}
                                              {(scheduleData || []).map((schedule: any) => (
                                                 <SelectItem key={schedule.scheduleId} value={schedule.scheduleId}>
-                                                   {schedule.label || schedule.name || schedule.scheduleId}
+                                                   {getScheduleDisplayLabel(schedule)}
                                                 </SelectItem>
                                              ))}
                                           </SelectGroup>
