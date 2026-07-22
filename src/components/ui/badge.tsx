@@ -11,7 +11,7 @@ const badgeVariants = cva(
             default: "border-primary bg-primary text-white",
             lightPrimary: "border-primary/20 bg-primary/20 text-primary dark:text-white/90 dark:bg-white/10 dark:border-white/20",
             secondary: "border-secondary bg-secondary text-white",
-            lightSecondary: "border-secondary/20 bg-secondary/20 text-secondary dark:text-white",
+            lightSecondary: "border-secondary/20 bg-secondary/20 text-secondary dark:text-slate-200 dark:bg-slate-500/30 dark:border-slate-400/40",
             success: "border-green-700 bg-green-700 text-white",
             lightSuccess: "border-green-700/20 bg-green-700/20 text-green-700",
             danger: "border-red-700 bg-red-700 text-white",

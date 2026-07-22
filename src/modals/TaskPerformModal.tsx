@@ -65,6 +65,9 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
          : status === TaskStatus.IN_PROGRESS || currentAttempt?.status === TaskStatus.IN_PROGRESS
             ? inProgressDocuments
             : currentAttemptDocuments;
+   const MAX_TASK_IMAGES = 5;
+   const existingImageCount = editableDocuments.filter((img) => !removedImages.includes(img)).length;
+   const remainingUploadSlots = Math.max(0, MAX_TASK_IMAGES - existingImageCount);
 
    // Disable save if nothing has changed
    const hasChanges =
@@ -104,8 +107,9 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
 
       const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
       const selectedFiles = images || [];
+      const currentExistingCount = editableDocuments.filter((img) => !removedImages.includes(img)).length;
 
-      if (files.length + selectedFiles.length > 5) {
+      if (files.length + selectedFiles.length + currentExistingCount > MAX_TASK_IMAGES) {
          Swal.fire({ icon: "error", title: t("common.error"), text: t("leave.max_file_limit") });
          return;
       }
@@ -288,6 +292,11 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
                              </SelectGroup>
                           </SelectContent>
                        </Select>
+                       {isNonActionableStatus && (
+                          <p className="mt-1.5 text-xs text-muted-foreground">
+                             {t("task.please_change_status_to_save")}
+                          </p>
+                       )}
                   </div>
 
                   {/* Notes */}
@@ -351,14 +360,18 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
                      <FileUploader
                         onChange={handleFileChange}
                         multiple
-                        maxFiles={5}
+                        maxFiles={remainingUploadSlots}
                         accept="image/*"
                         selectedFiles={images.map((img) => img.file)}
                         selectFileText={t("common.select_image")}
                         selectedFilesText={t("common.image_selected")}
                         fileTypeText={t("file.supported_png_jpg")}
+                        disabled={existingImageCount + images.length >= MAX_TASK_IMAGES}
                      />
                      {imageError && <p className="text-red-600 text-sm mt-1">{imageError}</p>}
+                     <p className="mt-1.5 text-xs text-muted-foreground">
+                        {existingImageCount + images.length}/{MAX_TASK_IMAGES}
+                     </p>
 
                      {/* Existing uploaded images (hidden when completing task) */}
                      {status !== TaskStatus.COMPLETED && (() => {
@@ -367,7 +380,7 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
                            .map((imgUrl: string) => ({ url: `${BASE_URL}/${imgUrl}`, imgUrl }));
                         return existingImages.length > 0 ? (
                            <div className="mt-3">
-                              <p className="text-xs text-muted-foreground mb-2">
+                              <p className="text-xs font-medium text-muted-foreground mb-2">
                                  {t("task.existing_images")}
                               </p>
                               <div className="flex flex-wrap gap-2">
@@ -393,32 +406,30 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
 
                      {/* New upload previews */}
                      {images.length > 0 && (
-                        <div className="flex flex-wrap mt-2 gap-2">
-                           {images.map((file: any, idx: number) => (
-                              <div
-                                 key={idx}
-                                 className="relative w-24 h-24 border rounded overflow-hidden"
-                              >
-                                 <Image src={file.preview} alt={`preview-${idx}`} className="object-cover" fill />
-                                 <button
-                                    type="button"
-                                    onClick={() => handleRemoveImage(idx)}
-                                    className="absolute top-1 right-1 bg-white dark:bg-gray-800 rounded-full p-0.5 shadow"
+                        <div className="mt-3">
+                           <p className="text-xs font-medium text-muted-foreground mb-2">
+                              {t("task.new_images")}
+                           </p>
+                           <div className="flex flex-wrap gap-2">
+                              {images.map((file: any, idx: number) => (
+                                 <div
+                                    key={idx}
+                                    className="relative w-24 h-24 border border-dashed border-primary/40 rounded overflow-hidden"
                                  >
-                                    <X className="w-3.5 h-3.5 text-red-600" />
-                                 </button>
-                              </div>
-                           ))}
+                                    <Image src={file.preview} alt={`preview-${idx}`} className="object-cover" fill />
+                                    <button
+                                       type="button"
+                                       onClick={() => handleRemoveImage(idx)}
+                                       className="absolute top-1 right-1 bg-white dark:bg-gray-800 rounded-full p-0.5 shadow"
+                                    >
+                                       <X className="w-3.5 h-3.5 text-red-600" />
+                                    </button>
+                                 </div>
+                              ))}
+                           </div>
                         </div>
                      )}
                   </div>
-
-                  {/* Hint messages */}
-                  {isNonActionableStatus && (
-                     <p className="text-yellow-600 text-sm font-medium">
-                        {t("task.please_change_status_to_save")}
-                     </p>
-                  )}
                </div>
 
                <div className="flex justify-end gap-2 px-6 py-4">
@@ -428,6 +439,7 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
                   <Button
                      type="submit"
                      disabled={btnLoading || !hasChanges || isNonActionableStatus}
+                     title={isNonActionableStatus ? t("task.please_change_status_to_save") : undefined}
                   >
                      {btnLoading ? (
                         <Loader className="w-4 h-4 animate-spin" />
