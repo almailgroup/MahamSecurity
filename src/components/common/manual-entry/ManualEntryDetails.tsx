@@ -15,6 +15,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { canCompanySideActOnAttendance } from "@/helpers/attendanceManualApprovalHelper";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
+import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 import {
     formatAttendanceCheckInOutDateTime,
     formatDateInTimezone,
@@ -98,6 +99,7 @@ export default function ManualEntryDetails({ t, lng = "" }: { t: (key: string) =
     const invalidateDetail = () => {
         queryClient.invalidateQueries(["manual-entry-detail", requestId]);
         queryClient.invalidateQueries(["manual-entry-list"]);
+        queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
     };
 
     const formatDateTime = (value?: string) =>

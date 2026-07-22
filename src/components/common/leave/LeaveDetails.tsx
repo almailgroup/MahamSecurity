@@ -1,7 +1,7 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { useEffect, useMemo, useState } from "react";
-import { useQuery } from "react-query";
+import { useQuery, useQueryClient } from "react-query";
 import { Badge } from "@/components/ui/badge";
 import { useRouter, useSearchParams } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
@@ -42,6 +42,7 @@ import {
 } from "@/helpers/leaveDurationHelper";
 import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 import LeaveEditHistoryTimeline from "@/components/common/leave/LeaveEditHistoryTimeline";
+import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 // Enums
@@ -68,6 +69,12 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const companyTimezone = adminData?.attendanceTimezone;
+    const queryClient = useQueryClient();
+
+    const invalidateLeaveSidebarCounts = () => {
+        queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+        queryClient.invalidateQueries(["todayAttendanceSummary"]);
+    };
 
     useEffect(() => {
         if (!leaveId) {
@@ -169,6 +176,7 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
             allowOutsideClick: () => !Swal.isLoading(),
         });
         if (confirmed.isConfirmed) {
+            invalidateLeaveSidebarCounts();
             refetch();
         }
     };
@@ -201,6 +209,7 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
             allowOutsideClick: () => !Swal.isLoading(),
         });
         if (confirmed.isConfirmed) {
+            invalidateLeaveSidebarCounts();
             refetch();
         }
     };

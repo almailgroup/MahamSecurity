@@ -19,10 +19,26 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import { isRtlLanguage } from "@/i18n/settings";
 import Cookies from "js-cookie";
 import { SocketContext } from "@/context/SocketProvider";
+import { formatSidebarBadgeCount } from "@/hooks/useSidebarPendingCounts";
 
 interface MenuProps {
   isOpen?: boolean;
 }
+
+const MenuBadge = ({ count, active }: { count?: number; active?: boolean }) => {
+  const label = formatSidebarBadgeCount(count);
+  if (!label) return null;
+  return (
+    <span
+      className={cn(
+        "ms-auto inline-flex min-w-[1.25rem] items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none",
+        active ? "bg-white/20 text-white" : "bg-red-500 text-white"
+      )}
+    >
+      {label}
+    </span>
+  );
+};
 
 export function Menu({ isOpen }: MenuProps) {
   const useStore = useAuthStore();
@@ -142,7 +158,7 @@ export function Menu({ isOpen }: MenuProps) {
               ) : (
                 <p className="pb-2"></p>
               )}
-              {menus.map(({ href, label, icon, active, submenus }, index) =>
+              {menus.map(({ href, label, icon, active, submenus, badgeCount }, index) =>
                 submenus.length === 0 ? (
                   <div className="w-full" key={index}>
                     <TooltipProvider disableHoverableContent>
@@ -157,8 +173,15 @@ export function Menu({ isOpen }: MenuProps) {
                             )}
                             asChild
                           >
-                            <Link href={`/${lng}/${href}`}>
-                              <span className={cn(sidebarToogleFlag === false ? "" : "")}>{icon}</span>
+                            <Link href={`/${lng}/${href}`} className="w-full flex items-center gap-3">
+                              <span className="relative">
+                                {icon}
+                                {sidebarToogleFlag === false && formatSidebarBadgeCount(badgeCount) && (
+                                  <span className="absolute -top-1.5 -end-1.5 inline-flex min-w-[1rem] items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-semibold leading-none text-white">
+                                    {formatSidebarBadgeCount(badgeCount)}
+                                  </span>
+                                )}
+                              </span>
                               <p
                                 className={cn(
                                   "max-w-[200px] truncate",
@@ -169,6 +192,9 @@ export function Menu({ isOpen }: MenuProps) {
                               >
                                 {label}
                               </p>
+                              {sidebarToogleFlag !== false && (
+                                <MenuBadge count={badgeCount} active={active} />
+                              )}
                             </Link>
                           </Button>
                         </TooltipTrigger>
@@ -188,6 +214,7 @@ export function Menu({ isOpen }: MenuProps) {
                       setActiveInnerCollaseValue={setActiveInnerCollaseValue}
                       label={label}
                       active={active}
+                      badgeCount={badgeCount}
                       submenus={submenus}
                       isOpen={sidebarToogleFlag}
                       lang={lng}

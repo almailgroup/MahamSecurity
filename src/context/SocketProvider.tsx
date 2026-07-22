@@ -7,9 +7,77 @@ import { useParams, useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 import Cookies from "js-cookie";
 import { assignPermissionList } from "@/actions/roleAction";
-import { cookieKeyName, forgetPawdCookieKeyName, UserType } from "@/actions/clientCommon";
+import { cookieKeyName, forgetPawdCookieKeyName, NotificationType, resolveNotificationType, UserType } from "@/actions/clientCommon";
 import permissionProvider from "./PermissionProvider";
 import { useAuthStore } from "@/hooks/useAuthStore";
+import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
+
+const ATTENDANCE_APPROVAL_NOTIFICATION_TYPES = new Set([
+   NotificationType.ATTENDANCE_APPROVAL_REQUEST,
+   NotificationType.ATTENDANCE_APPROVAL_GRANTED,
+   NotificationType.ATTENDANCE_APPROVAL_REJECTED,
+]);
+
+const PENALTY_NOTIFICATION_TYPES = new Set([
+   NotificationType.PENALTY_ISSUED,
+   NotificationType.PENALTY_APPROVED,
+   NotificationType.PENALTY_REJECTED,
+]);
+
+const MANUAL_ENTRY_NOTIFICATION_TYPES = new Set([
+   NotificationType.MANUAL_ENTRY_REQUEST,
+   NotificationType.MANUAL_ENTRY_APPROVED,
+   NotificationType.MANUAL_ENTRY_REJECTED,
+]);
+
+const MISSED_SELFIE_NOTIFICATION_TYPES = new Set([
+   NotificationType.SELFIE_REMINDER,
+]);
+
+const LEAVE_NOTIFICATION_TYPES = new Set([
+   NotificationType.LEAVE_APPLIED,
+   NotificationType.LEAVE_APPLIED_ON_BEHALF,
+   NotificationType.APPROVE_LEAVE,
+   NotificationType.REJECT_LEAVE,
+   NotificationType.LEAVE_PENDING_REMINDER,
+]);
+
+const getNotificationTypeFromPayload = (payload: any) =>
+   resolveNotificationType(
+      payload?.data?.notificationType ?? payload?.notificationType ?? payload?.data?.data?.notificationType
+   );
+
+const shouldRefreshAttendanceApprovalCounts = (payload: any) => {
+   const notificationType = getNotificationTypeFromPayload(payload);
+   return notificationType != null && ATTENDANCE_APPROVAL_NOTIFICATION_TYPES.has(notificationType);
+};
+
+const shouldRefreshPenaltyCounts = (payload: any) => {
+   const notificationType = getNotificationTypeFromPayload(payload);
+   return notificationType != null && PENALTY_NOTIFICATION_TYPES.has(notificationType);
+};
+
+const shouldRefreshManualEntryCounts = (payload: any) => {
+   const notificationType = getNotificationTypeFromPayload(payload);
+   return notificationType != null && MANUAL_ENTRY_NOTIFICATION_TYPES.has(notificationType);
+};
+
+const shouldRefreshMissedSelfieCounts = (payload: any) => {
+   const notificationType = getNotificationTypeFromPayload(payload);
+   return notificationType != null && MISSED_SELFIE_NOTIFICATION_TYPES.has(notificationType);
+};
+
+const shouldRefreshLeaveCounts = (payload: any) => {
+   const notificationType = getNotificationTypeFromPayload(payload);
+   return notificationType != null && LEAVE_NOTIFICATION_TYPES.has(notificationType);
+};
+
+const shouldRefreshPendingSidebarCounts = (payload: any) =>
+   shouldRefreshAttendanceApprovalCounts(payload) ||
+   shouldRefreshPenaltyCounts(payload) ||
+   shouldRefreshManualEntryCounts(payload) ||
+   shouldRefreshMissedSelfieCounts(payload) ||
+   shouldRefreshLeaveCounts(payload);
 
 interface SocketContextProps {
    chatClient: any;
@@ -98,7 +166,26 @@ const SocketContextProvider = ({ children }: any) => {
 
          chatClient.on("notification", function (data: any) {
             setNotificationData(data);
-            // queryClient.invalidateQueries(["notifications"]);
+            if (data?.type === "new" && shouldRefreshPendingSidebarCounts(data)) {
+               queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+               queryClient.invalidateQueries(["todayAttendanceSummary"]);
+               if (shouldRefreshAttendanceApprovalCounts(data)) {
+                  queryClient.invalidateQueries(["attendance-approval-list"]);
+               }
+               if (shouldRefreshPenaltyCounts(data)) {
+                  queryClient.invalidateQueries(["penaltiesList"]);
+               }
+               if (shouldRefreshManualEntryCounts(data)) {
+                  queryClient.invalidateQueries(["manual-entry-list"]);
+               }
+               if (shouldRefreshMissedSelfieCounts(data)) {
+                  queryClient.invalidateQueries(["missedSelfieReminders"]);
+               }
+               if (shouldRefreshLeaveCounts(data)) {
+                  queryClient.invalidateQueries(["leave-list"]);
+                  queryClient.invalidateQueries(["site-leave-list"]);
+               }
+            }
          });
 
          chatClient.on("roleUpdated", function () {

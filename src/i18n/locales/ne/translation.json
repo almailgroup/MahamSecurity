@@ -2017,6 +2017,8 @@
     "pending_site_complaints": "साइटका विचाराधीन गुनासाहरू",
     "pending_employee_support_tickets": "कर्मचारीका विचाराधीन सपोर्ट टिकटहरू",
     "pending_site_support_tickets": "साइटका विचाराधीन सपोर्ट टिकटहरू",
+    "pending_penalty_requests": "विचाराधीन जरिवाना अनुरोधहरू",
+    "pending_missed_selfie_actions": "विचाराधीन छुटेका सेल्फी कार्यहरू",
     "pending_company_support_tickets": "विचाराधीन सपोर्ट टिकटहरू",
     "no_attendance_records": "आजका लागि कुनै रेकर्डहरू भेटिएनन्।",
     "attendance_details_total": "आजका लागि {{count}} वटा रेकर्डहरू",

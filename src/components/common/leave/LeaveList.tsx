@@ -2,7 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { Check, CircleX, Download, Edit, EyeIcon, X } from "lucide-react";
 import { useMemo, useState, useEffect, useRef } from "react";
-import { useQuery } from "react-query";
+import { useQuery, useQueryClient } from "react-query";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -38,6 +38,7 @@ import LeaveActorStatusBadge from "@/components/common/leave/LeaveActorStatusBad
 import {
     getLeaveDurationSummary,
 } from "@/helpers/leaveDurationHelper";
+import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 import moment from "moment";
 import { toast } from "react-toastify";
 
@@ -88,6 +89,12 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
     const companyTimezone = adminData?.attendanceTimezone ?? "";
     const isCompanyView = [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData?.userType);
+    const queryClient = useQueryClient();
+
+    const invalidateLeaveSidebarCounts = () => {
+        queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+        queryClient.invalidateQueries(["todayAttendanceSummary"]);
+    };
 
     const { data: siteData } = useQuery(
         useMemo(() => ["leaveSiteList"], []),
@@ -478,6 +485,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
         });
 
         if (confirmed.isConfirmed) {
+            invalidateLeaveSidebarCounts();
             if (adminData?.userType === UserType.SITES) {
                 refetchSiteList();
             } else {
@@ -515,6 +523,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
         });
 
         if (confirmed.isConfirmed) {
+            invalidateLeaveSidebarCounts();
             if (adminData?.userType === UserType.SITES) {
                 refetchSiteList();
             } else {

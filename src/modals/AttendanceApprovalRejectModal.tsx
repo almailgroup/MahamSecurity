@@ -30,6 +30,7 @@ import { AttendanceApprovalStatus, AttendanceRejectionActionType } from "@/actio
 import { attendanceApprovalRejectValidationSchema } from "@/validation/validations";
 import { getAttendanceApprovalTypeLabel } from "@/helpers/attendanceApprovalTypeHelper";
 import { formatAttendanceCheckInOutDateTime } from "@/helpers/timezoneHelper";
+import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 
 function isValidRejectionActionType(actionType?: number | null): boolean {
     return (
@@ -167,6 +168,8 @@ const AttendanceApprovalRejectModal: FC<Props> = ({
                     queryClient.invalidateQueries(["attendance-approval-list"]);
                     queryClient.invalidateQueries(["attendance-approval-detail"]);
                     queryClient.invalidateQueries(["attendance-list"]);
+                    queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+                    queryClient.invalidateQueries(["todayAttendanceSummary"]);
                     onCompleted?.();
                     handleClose();
                 }

@@ -14,7 +14,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
 import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 import { Badge } from "@/components/ui/badge";
-import { useRouter, useParams } from "next/navigation";
+import { useRouter, useParams, useSearchParams } from "next/navigation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { useAuthStore } from "@/hooks/useAuthStore";
@@ -22,6 +22,7 @@ import { ExportFormat, UserType, PenaltyStatus } from "@/actions/clientCommon";
 import IssuePenaltyModal from "@/modals/IssuePenaltyModal";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import permissionProvider from "@/context/PermissionProvider";
+import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
@@ -50,6 +51,14 @@ const PenaltyList = ({ t, lng }: Props) => {
     const companyTimezone = adminData?.attendanceTimezone || "UTC";
     const { permissions } = permissionProvider();
     const { navigateTo } = useAppNavigation();
+    const searchParams = useSearchParams();
+    const statusFromQuery = String(searchParams?.get("status") || "").toUpperCase();
+    const initialStatusFilter =
+        statusFromQuery === "PENDING" ||
+        statusFromQuery === "APPROVED" ||
+        statusFromQuery === "REJECTED"
+            ? statusFromQuery
+            : "ALL";
 
     const canViewAttendance =
         userType === UserType.COMPANY ||
@@ -65,7 +74,7 @@ const PenaltyList = ({ t, lng }: Props) => {
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [searchText, setSearchText] = useState("");
-    const [statusFilter, setStatusFilter] = useState("ALL");
+    const [statusFilter, setStatusFilter] = useState(initialStatusFilter);
     const [startDate, setStartDate] = useState<Date | null>(null);
     const [endDate, setEndDate] = useState<Date | null>(null);
     const [isDownloadingExcel, setIsDownloadingExcel] = useState(false);
@@ -134,6 +143,7 @@ const PenaltyList = ({ t, lng }: Props) => {
                 }
                 toast.success(data?.message || t("penalty.reject_success") || "Penalty rejected");
                 queryClient.invalidateQueries(["penaltiesList"]);
+                queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
                 setRejectModalOpen(false);
                 setRejectPenaltyId(null);
             },
@@ -158,6 +168,7 @@ const PenaltyList = ({ t, lng }: Props) => {
                 }
                 toast.success(data?.message || t("penalty.approve_success") || "Penalty approved");
                 queryClient.invalidateQueries(["penaltiesList"]);
+                queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
                 setApproveModalOpen(false);
                 setApprovePenaltyId(null);
                 setApproveAmount(null);
@@ -548,7 +559,10 @@ const PenaltyList = ({ t, lng }: Props) => {
                 open={isIssueModalOpen}
                 close={() => setIsIssueModalOpen(false)}
                 t={t}
-                onSuccess={() => refetch()}
+                onSuccess={() => {
+                    refetch();
+                    queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+                }}
             />
             <ApprovePenaltyModal
                 open={approveModalOpen}

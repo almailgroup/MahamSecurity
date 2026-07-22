@@ -2017,6 +2017,8 @@
     "pending_site_complaints": "شكاوى المواقع المعلقة",
     "pending_employee_support_tickets": "تذاكر دعم الموظفين المعلقة",
     "pending_site_support_tickets": "تذاكر دعم المواقع المعلقة",
+    "pending_penalty_requests": "طلبات الغرامات المعلقة",
+    "pending_missed_selfie_actions": "إجراءات السيلفي الفائتة المعلقة",
     "pending_company_support_tickets": "تذاكر الدعم المعلقة",
     "no_attendance_records": "لم يتم العثور على سجلات لليوم.",
     "attendance_details_total": "{{count}} سجل/سجلات لليوم",

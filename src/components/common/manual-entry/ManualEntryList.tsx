@@ -28,6 +28,7 @@ import { toast } from "react-toastify";
 import Swal from "sweetalert2";
 import ManualEntryRejectModal from "@/modals/ManualEntryRejectModal";
 import ManualEntryApproveModal from "@/modals/ManualEntryApproveModal";
+import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { useSearchParams } from "next/navigation";
@@ -203,6 +204,7 @@ export default function ManualEntryList({
         toast.success(response?.message || t("attendance.manual_entry_request_cancelled"));
         queryClient.invalidateQueries(["manual-entry-list"]);
         queryClient.invalidateQueries(["attendance-list"]);
+        queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
     };
 
     const renderStatusFilterSelect = (

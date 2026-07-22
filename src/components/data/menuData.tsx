@@ -20,11 +20,16 @@ import SupportTicketIcon from "../icons/sidebar/SupportTicketIcon";
 import RolePermissionIcon from "../icons/sidebar/RolePermissionIcon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { NotebookTabs, ListTodo, FileWarning, MessageSquare, Camera, Banknote } from "lucide-react";
+import { useMemo } from "react";
+import { useQuery } from "react-query";
+import { todayAttendanceSummary } from "@/actions/authAction";
+import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 
 type Submenu = {
   href: string;
   label: string;
   active: boolean;
+  badgeCount?: number;
   nestedSubMenu?: Submenu[];
 };
 
@@ -33,6 +38,7 @@ type Menu = {
   label: string;
   active: boolean;
   icon: JSX.Element;
+  badgeCount?: number;
   submenus: Submenu[];
 };
 
@@ -52,6 +58,36 @@ export function useMenuList(pathname: string): Group[] {
   const { t } = useTranslation(lng);
   const searchParams = useSearchParams();
   const ticketType = searchParams?.get("type");
+
+  const canFetchPendingApprovals = [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(
+    Number(adminData?.userType)
+  );
+
+  const { data: pendingSummary } = useQuery(
+    useMemo(() => [SIDEBAR_PENDING_COUNTS_QUERY_KEY, adminData?._id], [adminData?._id]),
+    async () => {
+      const response = await todayAttendanceSummary();
+      if (response?.status === 2) return null;
+      return response?.data as {
+        pendingApprovals?: number;
+        pendingPenalties?: number;
+        pendingManualEntries?: number;
+        pendingMissedSelfieActions?: number;
+        pendingLeaveRequests?: number;
+      } | null;
+    },
+    {
+      enabled: canFetchPendingApprovals && Boolean(adminData?._id),
+      refetchOnWindowFocus: false,
+    }
+  );
+
+  const pendingAttendanceApprovals = Number(pendingSummary?.pendingApprovals ?? 0);
+  const pendingPenalties = Number(pendingSummary?.pendingPenalties ?? 0);
+  const pendingManualEntries = Number(pendingSummary?.pendingManualEntries ?? 0);
+  const pendingMissedSelfieActions = Number(pendingSummary?.pendingMissedSelfieActions ?? 0);
+  const pendingLeaveRequests = Number(pendingSummary?.pendingLeaveRequests ?? 0);
+  const pendingAttendanceMenuCount = pendingAttendanceApprovals + pendingManualEntries;
 
   // const searchParams = useSearchParams() as { get: (key: string) => string | null };
   // const ticketId: any = searchParams.get("id")
@@ -522,6 +558,7 @@ export function useMenuList(pathname: string): Group[] {
                 pathname.includes("/leave-policy") ||
                 (pathname.includes("/leave") && !pathname.includes("/leave-setting")),
               icon: <LeavePolicyIcon className="size-5" />,
+              badgeCount: cmpLeaveList ? pendingLeaveRequests : undefined,
               submenus: [
                 ...(cmpLeavePolicyList
                   ? [
@@ -546,6 +583,7 @@ export function useMenuList(pathname: string): Group[] {
                         !pathname.includes("/leave-policy/add") &&
                         !pathname.includes("/leave-policy/view") &&
                         !pathname.includes("/leave-setting"),
+                      badgeCount: pendingLeaveRequests,
                     },
                   ]
                   : []),
@@ -587,6 +625,7 @@ export function useMenuList(pathname: string): Group[] {
               label: t("penalty.penalties") || "Penalties",
               active: pathname.includes("penalties"),
               icon: <Banknote className="size-5" />,
+              badgeCount: pendingPenalties,
               submenus: [],
             },
           ],
@@ -671,6 +710,7 @@ export function useMenuList(pathname: string): Group[] {
                 pathname.includes("attendance-approval") ||
                 pathname.includes("manual-entry"),
               icon: <AttendanceIcon className="size-5" />,
+              badgeCount: pendingAttendanceMenuCount,
               submenus: [
                 {
                   href: `/${lng}/${webUser}/attendance`,
@@ -685,11 +725,13 @@ export function useMenuList(pathname: string): Group[] {
                   href: `/${lng}/${webUser}/attendance-approval`,
                   label: t("attendance.approval_list"),
                   active: pathname.includes("attendance-approval"),
+                  badgeCount: pendingAttendanceApprovals,
                 },
                 {
                   href: `/${lng}/${webUser}/manual-entry`,
                   label: t("attendance.manual_entry_list"),
                   active: pathname.includes("manual-entry"),
+                  badgeCount: pendingManualEntries,
                 },
               ],
             },
@@ -709,6 +751,7 @@ export function useMenuList(pathname: string): Group[] {
               label: t("selfie_reminder.missed_selfie_actions"),
               active: pathname.includes("selfie-reminders"),
               icon: <Camera className="size-5" />,
+              badgeCount: pendingMissedSelfieActions,
               submenus: [],
             },
           ],
@@ -1104,6 +1147,7 @@ export function useMenuList(pathname: string): Group[] {
                 !pathname.includes("/leave-policy/view") &&
                 !pathname.includes("/leave-setting"),
               icon: <LeaveIcon className="size-5" />,
+              badgeCount: pendingLeaveRequests,
               submenus: [],
             },
           ],
@@ -1119,6 +1163,7 @@ export function useMenuList(pathname: string): Group[] {
                 pathname.includes("attendance-approval") ||
                 pathname.includes("manual-entry"),
               icon: <AttendanceIcon className="size-5" />,
+              badgeCount: pendingAttendanceMenuCount,
               submenus: [
                 {
                   href: `/${lng}/${webUser}/attendance`,
@@ -1132,11 +1177,13 @@ export function useMenuList(pathname: string): Group[] {
                   href: `/${lng}/${webUser}/attendance-approval`,
                   label: t("attendance.approval_list"),
                   active: pathname.includes("attendance-approval"),
+                  badgeCount: pendingAttendanceApprovals,
                 },
                 {
                   href: `/${lng}/${webUser}/manual-entry`,
                   label: t("attendance.manual_entry_list"),
                   active: pathname.includes("manual-entry"),
+                  badgeCount: pendingManualEntries,
                 },
               ],
             },

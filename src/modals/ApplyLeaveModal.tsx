@@ -48,6 +48,7 @@ import {
    type GuardScheduleWindow,
 } from "@/helpers/leaveWeekOffHelper";
 import { sanitizeWeekOffDays } from "@/lib/weekOffDays";
+import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 const EMPTY_GUARD_SCHEDULES: GuardScheduleWindow[] = [];
 
@@ -498,6 +499,8 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                   queryClient.invalidateQueries(["leave-list"]);
                   queryClient.invalidateQueries(["site-leave-list"]);
                }
+               queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+               queryClient.invalidateQueries(["todayAttendanceSummary"]);
             }
             setBtnLoading(false);
          },

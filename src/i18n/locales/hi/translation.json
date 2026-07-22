@@ -2017,6 +2017,8 @@
     "pending_site_complaints": "लंबित साइट शिकायतें",
     "pending_employee_support_tickets": "लंबित कर्मचारी सहायता टिकट",
     "pending_site_support_tickets": "लंबित साइट सहायता टिकट",
+    "pending_penalty_requests": "लंबित जुर्माना अनुरोध",
+    "pending_missed_selfie_actions": "लंबित छूटे सेल्फी कार्य",
     "pending_company_support_tickets": "लंबित सहायता टिकट",
     "no_attendance_records": "आज के लिए कोई रिकॉर्ड नहीं मिला।",
     "attendance_details_total": "आज {{count}} रिकॉर्ड",

@@ -2017,6 +2017,8 @@
     "pending_site_complaints": "தளங்களின் நிலுவைப் புகார்கள்",
     "pending_employee_support_tickets": "பணியாளர்களின் நிலுவை ஆதரவு டிக்கெட்டுகள்",
     "pending_site_support_tickets": "தளங்களின் நிலுவை ஆதரவு டிக்கெட்டுகள்",
+    "pending_penalty_requests": "நிலுவை அபராதக் கோரிக்கைகள்",
+    "pending_missed_selfie_actions": "நிலுவை தவறிய செல்ஃபி நடவடிக்கைகள்",
     "pending_company_support_tickets": "நிலுவை ஆதரவு டிக்கெட்டுகள்",
     "no_attendance_records": "இன்றைய பதிவுகள் எதுவும் காணப்படவில்லை.",
     "attendance_details_total": "இன்றைக்கு {{count}} பதிவுகள்",

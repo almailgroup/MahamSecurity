@@ -2017,6 +2017,8 @@
     "pending_site_complaints": "Pending site complaints",
     "pending_employee_support_tickets": "Pending employee support tickets",
     "pending_site_support_tickets": "Pending site support tickets",
+    "pending_penalty_requests": "Pending penalty requests",
+    "pending_missed_selfie_actions": "Pending missed selfie actions",
     "pending_company_support_tickets": "Pending support tickets",
     "no_attendance_records": "No records found for today.",
     "attendance_details_total": "{{count}} record(s) for today",
