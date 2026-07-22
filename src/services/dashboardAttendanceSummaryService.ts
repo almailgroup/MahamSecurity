@@ -12,6 +12,8 @@ import { ProfileUpdateRequest } from "../models/profileUpdateRequestModel";
 import { complain as Complain } from "../models/complainModel";
 import { SupportTicket } from "../models/supportTicketModel";
 import { User } from "../models/userModel";
+import { Penalty } from "../models/penaltyModel";
+import { SelfieReminderRequest } from "../models/selfieReminderRequestModel";
 import {
   AttendanceApprovalStatus,
   ComplainReviewStatus,
@@ -21,7 +23,10 @@ import {
   LeaveApprovalStatus,
   LeaveStatus,
   ManualEntryRequestStatus,
+  PenaltyStatus,
   ProfileUpdateStatus,
+  SelfieReminderActionStatus,
+  SelfieReminderStatus,
   SupportTicketAssignType,
   SupportTicketReviewStatus,
   SupportTicketStatus,
@@ -52,6 +57,41 @@ export type DashboardAttendanceCounts = {
   pendingSiteComplaints: number;
   pendingEmployeeSupportTickets: number;
   pendingSiteSupportTickets: number;
+  pendingPenalties: number;
+  pendingMissedSelfieActions: number;
+};
+
+const countPendingMissedSelfieActions = async (
+  companyId: unknown,
+  userType: number,
+  userId: unknown
+): Promise<number> => {
+  const match: Record<string, unknown> = {
+    companyId: new mongoose.Types.ObjectId(String(companyId)),
+    isDeleted: 0,
+    status: SelfieReminderStatus.MISSED,
+    actionStatus: SelfieReminderActionStatus.PENDING,
+  };
+
+  if (userType === UserType.SITES) {
+    match.siteId = new mongoose.Types.ObjectId(String(userId));
+  }
+
+  return SelfieReminderRequest.countDocuments(match);
+};
+
+const countPendingPenalties = async (
+  companyId: unknown,
+  userType: number,
+  _userId: unknown
+): Promise<number> => {
+  // Sites issue penalties; only company/supervisor need a pending review count.
+  if (userType === UserType.SITES) return 0;
+
+  return Penalty.countDocuments({
+    status: PenaltyStatus.PENDING,
+    companyId: new mongoose.Types.ObjectId(String(companyId)),
+  });
 };
 
 const countPendingAttendanceApprovals = async (
@@ -387,6 +427,8 @@ export const buildDashboardAttendanceSummary = async (
     pendingProfileRequests,
     pendingComplaintCounts,
     pendingSupportTicketCounts,
+    pendingPenalties,
+    pendingMissedSelfieActions,
   ] = await Promise.all([
     countPendingAttendanceApprovals(companyId, userType, _id),
     countPendingLeaveRequests(companyId, userType, _id),
@@ -394,6 +436,8 @@ export const buildDashboardAttendanceSummary = async (
     countPendingProfileRequests(companyId, userType, _id),
     countPendingComplaints(companyId, userType, _id, roleId),
     countPendingSupportTickets(companyId, userType, _id, roleId),
+    countPendingPenalties(companyId, userType, _id),
+    countPendingMissedSelfieActions(companyId, userType, _id),
   ]);
 
   const empty: DashboardAttendanceCounts = {
@@ -410,6 +454,8 @@ export const buildDashboardAttendanceSummary = async (
     pendingSiteComplaints: pendingComplaintCounts.site,
     pendingEmployeeSupportTickets: pendingSupportTicketCounts.employee,
     pendingSiteSupportTickets: pendingSupportTicketCounts.site,
+    pendingPenalties,
+    pendingMissedSelfieActions,
   };
 
   const tz = await getCompanyAttendanceTimezone(String(companyId));
@@ -635,5 +681,7 @@ export const buildDashboardAttendanceSummary = async (
     pendingSiteComplaints: pendingComplaintCounts.site,
     pendingEmployeeSupportTickets: pendingSupportTicketCounts.employee,
     pendingSiteSupportTickets: pendingSupportTicketCounts.site,
+    pendingPenalties,
+    pendingMissedSelfieActions,
   };
 };

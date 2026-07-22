@@ -249,23 +249,28 @@ const  applyLeave = async (req: Request, res: Response) => {
     }
 
     // If salary for leave month is already released, leave apply/update is not allowed.
-    const leaveMonthYearKeys = [
-      ...new Set(
-        finalValidDates.map((entry) => moment.tz(entry.date, attendanceZone).format("YYYY-MM"))
-      ),
-    ];
+    const leaveMonthYearPairMap = new Map<string, { year: number; month: number }>();
+    for (const entry of finalValidDates) {
+      const day = moment.tz(entry.date, attendanceZone);
+      if (!day.isValid()) continue;
+      const year = day.year();
+      const month = day.month() + 1;
+      if (!Number.isFinite(year) || !Number.isFinite(month)) continue;
+      leaveMonthYearPairMap.set(`${year}-${month}`, { year, month });
+    }
+    const leaveMonthYearPairs = [...leaveMonthYearPairMap.values()];
 
-    const releasedSalaries = await Salary.find({
-      guard: new mongoose.Types.ObjectId(String(userId)),
-      company: new mongoose.Types.ObjectId(String(companyId)),
-      isDeleted: 0,
-      isSalaryGiven: true,
-      status: SalaryStatus.RELEASED,
-      $or: leaveMonthYearKeys.map((key) => {
-        const [y, m] = key.split("-").map(Number);
-        return { year: y, month: m };
-      }),
-    }).select("month year");
+    const releasedSalaries =
+      leaveMonthYearPairs.length > 0
+        ? await Salary.find({
+            guard: new mongoose.Types.ObjectId(String(userId)),
+            company: new mongoose.Types.ObjectId(String(companyId)),
+            isDeleted: 0,
+            isSalaryGiven: true,
+            status: SalaryStatus.RELEASED,
+            $or: leaveMonthYearPairs,
+          }).select("month year")
+        : [];
 
     if (releasedSalaries.length > 0) {
       return prepareErrorResponse(
