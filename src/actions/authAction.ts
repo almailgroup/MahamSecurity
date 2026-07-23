@@ -100,9 +100,12 @@ export async function changePasswordGuardSite(payload: ChangePasswordGuardSitePa
 }
 
 interface UpdateProfilePayload {
-    email: string;
-    mobile: number;
-    name: string;
+    email?: string;
+    mobile?: number | string;
+    name?: string;
+    language?: string;
+    address?: any;
+    profileImage?: string;
 }
 
 export async function updateProfile(payload: UpdateProfilePayload) {
@@ -119,6 +122,10 @@ export async function updateProfile(payload: UpdateProfilePayload) {
             })
         );
     }
+}
+
+export async function updateUserLanguage(language: string) {
+    return updateProfile({ language });
 }
 
 interface getProfilePayload {

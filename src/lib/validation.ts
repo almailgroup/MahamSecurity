@@ -1,18 +1,34 @@
 import { ZodSchema } from "zod";
 import { toast } from "react-toastify";
 
+/** Build nested Formik errors from Zod issue paths (e.g. contents.ne.title). */
+const setNestedError = (acc: Record<string, any>, path: (string | number)[], message: string) => {
+   if (!path?.length) return acc;
+
+   let cursor: Record<string, any> = acc;
+   for (let i = 0; i < path.length - 1; i++) {
+      const key = String(path[i]);
+      if (cursor[key] == null || typeof cursor[key] !== "object") {
+         cursor[key] = {};
+      }
+      cursor = cursor[key];
+   }
+
+   const last = String(path[path.length - 1]);
+   if (!cursor[last]) {
+      cursor[last] = message;
+   }
+   return acc;
+};
+
 export const createZodValidator = (schema: ZodSchema) => {
    return async (values: any) => {
       try {
          schema.parse(values);
          return {};
       } catch (error: any) {
-         return error.errors.reduce((acc: any, curr: any) => {
-            const field = curr.path[0];
-            if (!acc[field]) {
-               acc[field] = curr.message;
-            }
-            return acc;
+         return (error.errors || []).reduce((acc: any, curr: any) => {
+            return setNestedError(acc, curr.path || [], curr.message);
          }, {});
       }
    };

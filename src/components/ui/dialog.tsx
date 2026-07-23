@@ -39,6 +39,7 @@ const DialogContent = React.forwardRef<
       return Boolean(
          target.closest("[data-radix-select-content]") ||
             target.closest("[data-radix-popper-content-wrapper]") ||
+            target.closest("[data-multi-select-content]") ||
             target.closest("[role='listbox']")
       );
    };

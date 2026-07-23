@@ -111,6 +111,14 @@ export const routeArray = [
       userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
    },
    {
+      routeName: "/send-notification",
+      permissionName: [
+         { admin: ["admin_send_notification_list"] },
+         { company: ["company_send_notification_list"] },
+      ],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
       routeName: "/guard-type",
       permissionName: [{ company: ["employee_type_list"] }],
       userType: [UserType.COMPANY, UserType.SUPERVISOR],

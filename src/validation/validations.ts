@@ -3221,3 +3221,91 @@ export const rejectPenaltyValidationSchema = (t: any) =>
          .trim()
          .min(1, { message: t("penalty.reject_reason_required") }),
    });
+
+export const sendNotificationValidationSchema = (t: any) => {
+   const contentSchema = z.object({
+      title: z.string().trim().optional().default(""),
+      description: z.string().trim().optional().default(""),
+   });
+
+   const requiredLangs = [
+      "en",
+      "ar",
+      "hi",
+      "ur",
+      // "ne", // Nepali — temporarily disabled
+      // "ta", // Tamil — temporarily disabled
+   ];
+
+   return z
+      .object({
+         contents: z.record(z.string(), contentSchema),
+         targetType: z.enum(["company", "site"], {
+            required_error: t("send_notification.target_type_required"),
+            invalid_type_error: t("send_notification.target_type_required"),
+         }),
+         roleIds: z.array(z.string()).default([]),
+         siteIds: z.array(z.string()).default([]),
+      })
+      .superRefine((data, ctx) => {
+         requiredLangs.forEach((lang) => {
+            const title = (data.contents?.[lang]?.title || "").trim();
+            const description = (data.contents?.[lang]?.description || "").trim();
+
+            if (!title) {
+               ctx.addIssue({
+                  path: ["contents", lang, "title"],
+                  code: z.ZodIssueCode.custom,
+                  message: t("send_notification.title_required"),
+               });
+            } else if (title.length < 5) {
+               ctx.addIssue({
+                  path: ["contents", lang, "title"],
+                  code: z.ZodIssueCode.custom,
+                  message: t("send_notification.title_min"),
+               });
+            } else if (title.length > 100) {
+               ctx.addIssue({
+                  path: ["contents", lang, "title"],
+                  code: z.ZodIssueCode.custom,
+                  message: t("send_notification.title_max"),
+               });
+            }
+
+            if (!description) {
+               ctx.addIssue({
+                  path: ["contents", lang, "description"],
+                  code: z.ZodIssueCode.custom,
+                  message: t("send_notification.description_required"),
+               });
+            } else if (description.length < 10) {
+               ctx.addIssue({
+                  path: ["contents", lang, "description"],
+                  code: z.ZodIssueCode.custom,
+                  message: t("send_notification.description_min"),
+               });
+            } else if (description.length > 500) {
+               ctx.addIssue({
+                  path: ["contents", lang, "description"],
+                  code: z.ZodIssueCode.custom,
+                  message: t("send_notification.description_max"),
+               });
+            }
+         });
+
+         if (data.targetType === "company" && (!data.roleIds || data.roleIds.length === 0)) {
+            ctx.addIssue({
+               path: ["roleIds"],
+               code: z.ZodIssueCode.custom,
+               message: t("send_notification.role_ids_required"),
+            });
+         }
+         if (data.targetType === "site" && (!data.siteIds || data.siteIds.length === 0)) {
+            ctx.addIssue({
+               path: ["siteIds"],
+               code: z.ZodIssueCode.custom,
+               message: t("send_notification.site_ids_required"),
+            });
+         }
+      });
+};

@@ -15,6 +15,7 @@ import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/comp
 import { languages } from "@/components/common/LanguageDropdown";
 import { syncMomentLocale } from "@/i18n/client";
 import { isRtlLanguage } from "@/i18n/settings";
+import { updateUserLanguage } from "@/actions/authAction";
 
 export function SwitchLanguage({ t }: { t: TranslationFunction }) {
     const params = useParams() as { lng: string; webUser: string };
@@ -26,16 +27,14 @@ export function SwitchLanguage({ t }: { t: TranslationFunction }) {
         setCurrentLang(langCode);
         syncMomentLocale(langCode);
         changeLanguage(langCode).catch((e) => console.error(e));
-        // document.cookie = `preferred_language=${langCode}; path=/; max-age=31536000`; // 1 year
+        // Persist preferred language on the user record for notification delivery
+        updateUserLanguage(langCode).catch(() => undefined);
         document.cookie = `${webUser}-i18next=${langCode}; path=/; max-age=31536000`; // 1 year
         const query = new URLSearchParams(window.location.search);
         let newPath = pathname?.replace(`/${params?.lng}`, `/${langCode}`) || `/${langCode}`;
         if (query) {
-            // If there are query parameters, append them to the new path
             newPath += `?${query.toString()}`;
         }
-        console.log("New Path:", newPath);
-        console.log(query.toString(), "query string");
 
         router.push(newPath);
     };
