@@ -2,140 +2,116 @@
 
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
-import { getAnnouncementList } from "@/actions/announcementAction";
-import { AnnouncementViewModal } from "@/modals/AnnouncementViewModal";
+import { notificationList, readNotification } from "@/actions/notificationAction";
+import NotificationViewModal from "@/modals/notificationViewModal";
 import { SocketContext } from "@/context/SocketProvider";
 import { useAuthStore } from "@/hooks/useAuthStore";
-
-// ── localStorage seen-once helpers ───────────────────────────────────────────
-function getSeenKey(userId: string) {
-    return `seen_announcement_${userId}`;
-}
-function getSeenId(userId: string): string | null {
-    try { return localStorage.getItem(getSeenKey(userId)); } catch { return null; }
-}
-function markSeen(userId: string, id: string) {
-    try { localStorage.setItem(getSeenKey(userId), id); } catch { /* ignore */ }
-}
-
-// ── Localized title helper ────────────────────────────────────────────────────
-function getTitle(announcement: any, lng: string): string {
-    const raw = announcement?.title;
-    if (!raw) return "Announcement";
-    if (typeof raw === "string") return raw;
-    if (typeof raw === "object") {
-        return raw[lng] || raw.en || raw.hi || raw.ar || raw.ur || "Announcement";
-    }
-    return "Announcement";
-}
+import NotificationDescription from "@/components/common/NotificationDescription";
 
 interface AnnouncementNavbarBannerProps {
     t: (key: string) => string;
     lng: string;
 }
 
+/** Returns true if a notification is announcement-related (unread) */
+function isAnnouncementNotif(n: any): boolean {
+    if (!n || n.isRead) return false;
+    const msg = String(n.message ?? "").toLowerCase();
+    // Match backend message pattern for announcements
+    if (msg.includes("announcement") || msg.includes("posted a new")) return true;
+    // Also match by notificationType if known
+    const type = Number(n.notificationType ?? n.type ?? NaN);
+    if (!isNaN(type) && type === 47) return true;
+    return false;
+}
+
 const AnnouncementNavbarBanner = ({ t, lng }: AnnouncementNavbarBannerProps) => {
-    const [announcement, setAnnouncement] = useState<any | null>(null);
+    const [notification, setNotification] = useState<any | null>(null);
     const [visible, setVisible] = useState(false);
     const [openModal, setOpenModal] = useState(false);
-    const prevAnnouncementDataRef = useRef<any>(null);
+    const lastSeenIdRef = useRef<string | null>(null);
+    const socketReceivedRef = useRef(false);
 
-    // ── Auth — ALL hooks must be called before any conditional return ─────────
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const userId: string = adminData?._id || adminData?.id || "";
-    const { announcementData, connected } = useContext(SocketContext);
+    const { notificationData } = useContext(SocketContext);
 
-    // All users (including admin/company/supervisor) see their "assigned" list
-    // so that announcements assigned to them appear in the banner
-    const listType = "assigned";
-
-    // ── Initial fetch from API ────────────────────────────────────────────────
+    // ── Fallback: fetch latest notifications, pick first unread announcement ──
     const fetchLatest = useCallback(async () => {
         if (!userId) return;
         try {
-            const res = await getAnnouncementList({ page: 1, limit: 1, type: listType });
+            const res = await notificationList({ page: 1, limit: 20 });
             if (res?.status === 2 || !res?.data?.length) {
-                setAnnouncement(null);
+                setNotification(null);
                 setVisible(false);
                 return;
             }
-            const latest = res.data[0];
-            if (getSeenId(userId) !== latest._id) {
-                setAnnouncement(latest);
+            const unread = (res.data as any[]).find(isAnnouncementNotif);
+            if (unread) {
+                lastSeenIdRef.current = unread._id;
+                setNotification(unread);
                 setVisible(true);
             } else {
-                setAnnouncement(null);
+                setNotification(null);
                 setVisible(false);
             }
         } catch {
             setVisible(false);
         }
-    }, [userId, listType]);
+    }, [userId]);
 
-    // Run once on mount
+    // On mount: wait 3s for socket; if nothing came, fall back to API
     useEffect(() => {
-        if (userId) fetchLatest();
+        if (!userId) return;
+        const timer = setTimeout(() => {
+            if (!socketReceivedRef.current) {
+                fetchLatest();
+            }
+        }, 3000);
+        return () => clearTimeout(timer);
     }, [userId, fetchLatest]);
 
-    // ── React to socket announcementUpdate ────────────────────────────────────
-    // Backend fires: { action: "created"|"updated"|"deleted", data: { _id, title, ... } }
-    // Same pattern as NotificationList reacts to notificationData
+    // ── Socket: notification arrives → check if announcement → show ───────────
     useEffect(() => {
-        if (!connected || !announcementData) return;
-        if (announcementData === prevAnnouncementDataRef.current) return;
-        prevAnnouncementDataRef.current = announcementData;
+        if (!notificationData?._id) return;
+        if (lastSeenIdRef.current === notificationData._id) return;
 
-        const action = announcementData?.action as string | undefined;
-        const data = announcementData?.data ?? announcementData; // support both shapes
+        // Always mark socket as received so fallback timer does not fire
+        socketReceivedRef.current = true;
 
-        if (action === "deleted") {
-            setAnnouncement((prev: any) => {
-                if (prev && data?._id && prev._id === data._id) {
-                    setVisible(false);
-                    return null;
-                }
-                return prev;
-            });
-            return;
+        if (isAnnouncementNotif(notificationData)) {
+            lastSeenIdRef.current = notificationData._id;
+            setNotification(notificationData);
+            setVisible(true);
         }
+        // Non-announcement socket: banner stays as-is (don't hide existing)
+    }, [notificationData]);
 
-        // "created" or "updated" — set directly from socket payload, no API call
-        if (data?._id) {
-            if (getSeenId(userId) !== data._id) {
-                setAnnouncement(data);
-                setVisible(true);
-            }
-        } else {
-            // fallback: payload has no data, re-fetch
-            fetchLatest();
-        }
-    }, [announcementData, connected, userId, fetchLatest]);
-
-    // ── Handlers ─────────────────────────────────────────────────────────────
+    // ── Handlers ──────────────────────────────────────────────────────────────
     const handleClick = () => {
-        if (!announcement || !userId) return;
+        if (!notification) return;
+        readNotification(notification._id).catch(() => {});
         setOpenModal(true);
     };
 
     const handleModalClose = () => {
-        if (announcement && userId) markSeen(userId, announcement._id);
         setOpenModal(false);
         setVisible(false);
+        setNotification(null);
     };
 
     const handleDismiss = (e: React.MouseEvent) => {
         e.stopPropagation();
-        if (announcement && userId) markSeen(userId, announcement._id);
+        if (notification?._id) readNotification(notification._id).catch(() => {});
         setVisible(false);
+        setNotification(null);
     };
 
-    // ── Render — ALL hooks above, conditional render below ───────────────────
-    if (!visible || !announcement) return null;
+    if (!visible || !notification) return null;
 
     return (
         <>
-            {/* ── Banner pill ─────────────────────────────────────────────── */}
             <div className="flex items-center gap-1 bg-amber-50 dark:bg-amber-900/20 border border-amber-300 dark:border-amber-600/40 rounded-full px-3 h-8">
                 <button
                     type="button"
@@ -146,7 +122,10 @@ const AnnouncementNavbarBanner = ({ t, lng }: AnnouncementNavbarBannerProps) => 
                         📢 {t("announcement.announcement") || "Announcement"}:
                     </span>
                     <span className="text-sm text-amber-600 dark:text-amber-300/80 truncate leading-none">
-                        {getTitle(announcement, lng)}
+                        <NotificationDescription
+                            notification={notification}
+                            userType={adminData?.userType}
+                        />
                     </span>
                 </button>
 
@@ -160,10 +139,10 @@ const AnnouncementNavbarBanner = ({ t, lng }: AnnouncementNavbarBannerProps) => 
                 </button>
             </div>
 
-            <AnnouncementViewModal
+            <NotificationViewModal
                 open={openModal}
                 close={handleModalClose}
-                announcement={announcement}
+                notificationData={notification}
                 t={t}
             />
         </>

@@ -35,7 +35,7 @@ type AnnouncementItem = {
     title: any;
     description: any;
     targetType?: string | number;
-    roleCode?: string;
+    // roleCode?: string;
     roleCodes?: string[];
     isAll?: number;
     isActive?: number;
@@ -63,6 +63,7 @@ const getDisplayText = (val: any, fallback = "-", lang?: string): string => {
 const AnnouncementCreateList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const [searchText, setSearchText] = useState("");
     const [visibleToFilter, setVisibleToFilter] = useState("");
+    const [statusFilter, setStatusFilter] = useState("");
     const [announcementModal, setAnnouncementModal] = useState(false);
     const [viewModal, setViewModal] = useState(false);
     const [viewData, setViewData] = useState<AnnouncementItem | null>(null);
@@ -117,18 +118,21 @@ const AnnouncementCreateList = ({ t, lng }: { t: (key: string) => string; lng: s
 
     const { data: announcementData, isFetching } = useQuery(
         useMemo(
-            () => ["announcement-create-list", searchText, currentPage, limit, listType, visibleToFilter],
-            [searchText, currentPage, limit, listType, visibleToFilter]
+            () => ["announcement-create-list", searchText, currentPage, limit, listType, visibleToFilter, statusFilter],
+            [searchText, currentPage, limit, listType, visibleToFilter, statusFilter]
         ),
         async () => {
             const params: Record<string, string | number> = {
-                search: searchText,
+                search: searchText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
                 page: currentPage,
                 limit,
                 type: listType,
             };
             if (isManagementUser && visibleToFilter) {
                 params.visibleTo = visibleToFilter;
+            }
+            if (statusFilter !== "") {
+                params.status = statusFilter;
             }
             const response = await getAnnouncementList(params);
             if (response?.status == 2) handleApiError(response);
@@ -147,6 +151,12 @@ const AnnouncementCreateList = ({ t, lng }: { t: (key: string) => string; lng: s
     const handleSearch = (value: string) => { setSearchText(value); setCurrentPage(1); };
     const handleVisibleToFilterChange = (value: string) => {
         setVisibleToFilter(value === "all" ? "" : value);
+        setCurrentPage(1);
+    };
+    const handleStatusFilterChange = (value: string) => {
+        console.log("value", value);
+        
+        setStatusFilter(value === "all" ? "" : value);
         setCurrentPage(1);
     };
 
@@ -280,9 +290,12 @@ const AnnouncementCreateList = ({ t, lng }: { t: (key: string) => string; lng: s
                     header: t("announcement.role"),
                     cell: ({ row }: { row: { original: AnnouncementItem } }) => {
                         const item = row.original;
-                        if (item.isAll == 1) return <span>{t("announcement.all") || "All"}</span>;
-                        if (item.roleCodes?.length) return <span>{item.roleCodes.join(", ")}</span>;
-                        if (item.roleCode) return <span>{item.roleCode}</span>;
+                        // if (item.isAll == 1) return <span>{t("announcement.all") || "All"}</span>;
+                        if (item.roleCodes?.length) {
+                            return <span>{item.roleCodes.map(role => role.toUpperCase()).join(", ")}</span>;
+                        }
+
+                        // if (item.roleCode) return <span>{item.roleCode}</span>;
                         return <span>-</span>;
                     },
                 } as ColumnDef<AnnouncementItem>,
@@ -369,22 +382,39 @@ const AnnouncementCreateList = ({ t, lng }: { t: (key: string) => string; lng: s
                 loadingComponent={<Loading />}
                 headerFilters={
                     isManagementUser ? (
-                        <Select
-                            value={visibleToFilter || undefined}
-                            onValueChange={handleVisibleToFilterChange}
-                        >
-                            <SelectTrigger className="input-class text-muted w-[160px] h-10 text-sm">
-                                <SelectValue placeholder={t("announcement.select_source")} />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectGroup>
-                                    <SelectItem value="all">{t("announcement.all")}</SelectItem>
-                                    <SelectItem value={String(UserType.GUARD)}>{t("announcement.target_guard")}</SelectItem>
-                                    <SelectItem value={String(UserType.SITES)}>{t("announcement.target_site")}</SelectItem>
-                                    <SelectItem value={String(UserType.COMPANY)}>{t("announcement.target_company")}</SelectItem>
-                                </SelectGroup>
-                            </SelectContent>
-                        </Select>
+                        <>
+                            <Select
+                                value={visibleToFilter || undefined}
+                                onValueChange={handleVisibleToFilterChange}
+                            >
+                                <SelectTrigger className="input-class text-muted w-[160px] h-10 text-sm">
+                                    <SelectValue placeholder={t("announcement.select_source")} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        <SelectItem value="all">{t("announcement.all")}</SelectItem>
+                                        <SelectItem value={String(UserType.COMPANY)}>{t("announcement.target_company")}</SelectItem>
+                                        <SelectItem value={String(UserType.SITES)}>{t("announcement.target_site")}</SelectItem>
+                                        <SelectItem value={String(UserType.GUARD)}>{t("announcement.target_guard")}</SelectItem>
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                            <Select
+                                value={statusFilter || undefined}
+                                onValueChange={handleStatusFilterChange}
+                            >
+                                <SelectTrigger className="input-class text-muted w-[160px] h-10 text-sm">
+                                    <SelectValue placeholder={t("common.select_status")} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        <SelectItem value="all">{t("announcement.all")}</SelectItem>
+                                        <SelectItem value="1">{t("common.actived")}</SelectItem>
+                                        <SelectItem value="2">{t("common.inactived")}</SelectItem>
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                        </>
                     ) : undefined
                 }
                 headerActions={
@@ -410,6 +440,7 @@ const AnnouncementCreateList = ({ t, lng }: { t: (key: string) => string; lng: s
                     close={handleViewModalClose}
                     announcement={viewData}
                     t={t}
+                    showAllLanguages={true}
                 />
             )}
         </>

@@ -60,7 +60,6 @@ export interface AnnouncementAddUpdatePayload {
         size?: number;
         type?: string;
         fileUrl?: string;
-        url?: string;
     }[];
 }
 

@@ -8,6 +8,7 @@
  */
 
 import { Button } from "@/components/ui/button";
+import { SearchInput } from "@/components/ui/search-input";
 import { Edit, Trash2, EyeIcon, FileText, Calendar, Newspaper } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "react-query";
@@ -64,7 +65,7 @@ const NewsCard = ({
     const createdAt = news.createdAt || news.date || news.updatedAt || "";
 
     return (
-        <div className="bg-card border border-border rounded-xl p-4 space-y-3 hover:shadow-md transition-shadow">
+        <div className="bg-card border border-border rounded-xl p-4 space-y-3 hover:shadow-md transition-shadow h-full flex flex-col">
             <div className="flex items-start gap-2 min-w-0">
                 <span className="flex-shrink-0 w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center mt-0.5">
                     <Newspaper className="w-4 h-4 text-primary" />
@@ -75,7 +76,7 @@ const NewsCard = ({
                     </h3>
                 </div>
             </div>
-            <p className="text-sm text-muted-foreground leading-6 break-words whitespace-pre-wrap line-clamp-4">
+            <p className="text-sm text-muted-foreground leading-6 break-words whitespace-pre-wrap line-clamp-4 flex-1">
                 {getDisplayText(news.description, "-", lng)}
             </p>
             {news.documents && news.documents.length > 0 && (
@@ -84,7 +85,7 @@ const NewsCard = ({
                     <span>{news.documents.length} {t("incident_report.documents_attachments") || "Attachment(s)"}</span>
                 </div>
             )}
-            <div className="flex flex-wrap items-center justify-between border-t border-border pt-3 gap-2">
+            <div className="flex flex-wrap items-center justify-between border-t border-border pt-3 gap-2 mt-auto">
                 {createdAt ? (
                     <div className="flex items-center gap-1.5 text-xs text-muted-foreground min-w-0">
                         <Calendar className="w-3.5 h-3.5 shrink-0" />
@@ -158,6 +159,7 @@ const NewsCardGrid = ({
 // ─── Main ─────────────────────────────────────────────────────────────────────
 const NewsAssignList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const [searchText, setSearchText] = useState("");
+    const [committedSearch, setCommittedSearch] = useState("");
     const [newsModal, setNewsModal] = useState(false);
     const [viewModal, setViewModal] = useState(false);
     const [viewData, setViewData] = useState<NewsItem | null>(null);
@@ -176,13 +178,20 @@ const NewsAssignList = ({ t, lng }: { t: (key: string) => string; lng: string })
     const isCompany = userType === UserType.COMPANY;
     const isSupervisor = userType === UserType.SUPERVISOR;
 
+
+
     const { data: newsData, isFetching } = useQuery(
         useMemo(
-            () => ["news-assign-list", searchText, currentPage, limit],
-            [searchText, currentPage, limit]
+            () => ["news-assign-list", committedSearch, currentPage, limit],
+            [committedSearch, currentPage, limit]
         ),
         async () => {
-            const params: any = { search: searchText, page: currentPage, limit, type: "assigned" };
+            const params: any = {
+                search: committedSearch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+                page: currentPage,
+                limit,
+                type: "assigned",
+            };
             const response = await getNewsList(params);
             if (response?.status == 2) handleApiError(response);
             setTotal(response.meta?.total ?? 0);
@@ -196,7 +205,12 @@ const NewsAssignList = ({ t, lng }: { t: (key: string) => string; lng: string })
     const handleEditData = (data: NewsItem) => { setNewsModal(true); setEditData(data); };
     const handleViewData = (data: NewsItem) => { setViewModal(true); setViewData(data); };
     const handlePageChange = (page: number) => setCurrentPage(page);
-    const handleSearch = (value: string) => { setSearchText(value); setCurrentPage(1); };
+    // onChange: only update the visible input value — no API call yet
+    const handleInputChange = (value: string) => { setSearchText(value); };
+    // onSearch (Enter / button click): commit the value → triggers API
+    const handleCommitSearch = (value: string) => { setCommittedSearch(value); setCurrentPage(1); };
+    // onClear: reset both states → triggers API with empty string
+    const handleClearSearch = () => { setSearchText(""); setCommittedSearch(""); setCurrentPage(1); };
 
     const handleDelete = async (data: NewsItem) => {
         await Swal.fire({
@@ -236,12 +250,13 @@ const NewsAssignList = ({ t, lng }: { t: (key: string) => string; lng: string })
         <>
             <div className="bg-background rounded-xl border border-border overflow-hidden">
                 <div className="flex items-center gap-3 px-4 py-3 border-b border-border">
-                    <input
-                        type="text"
+                    <SearchInput
                         placeholder={t("common.search")}
                         value={searchText}
-                        onChange={(e) => handleSearch(e.target.value)}
-                        className="flex-1 max-w-xs px-3 py-1.5 text-sm rounded-md border border-input bg-background focus:outline-none focus:ring-1 focus:ring-primary"
+                        onChange={handleInputChange}
+                        onSearch={handleCommitSearch}
+                        onClear={handleClearSearch}
+                        className="w-full max-w-xs"
                     />
                 </div>
                 <NewsCardGrid

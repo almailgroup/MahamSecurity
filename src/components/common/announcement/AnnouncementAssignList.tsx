@@ -8,6 +8,7 @@
  */
 
 import { Button } from "@/components/ui/button";
+import { SearchInput } from "@/components/ui/search-input";
 import { EyeIcon, FileText, Calendar, Megaphone } from "lucide-react";
 import { useContext, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "react-query";
@@ -58,7 +59,7 @@ const AnnouncementCard = ({
     const createdAt = announcement.createdAt || announcement.date || announcement.updatedAt || "";
 
     return (
-        <div className="bg-card border border-border rounded-xl p-4 space-y-3 hover:shadow-md transition-shadow">
+        <div className="bg-card border border-border rounded-xl p-4 space-y-3 hover:shadow-md transition-shadow h-full flex flex-col">
             <div className="flex items-start gap-2 min-w-0">
                 <span className="flex-shrink-0 w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center mt-0.5">
                     <Megaphone className="w-4 h-4 text-primary" />
@@ -69,7 +70,7 @@ const AnnouncementCard = ({
                     </h3>
                 </div>
             </div>
-            <p className="text-sm text-muted-foreground leading-6 break-words whitespace-pre-wrap line-clamp-4">
+            <p className="text-sm text-muted-foreground leading-6 break-words whitespace-pre-wrap line-clamp-4 flex-1">
                 {getDisplayText(announcement.description, "-", lng)}
             </p>
             {announcement.documents && announcement.documents.length > 0 && (
@@ -78,7 +79,7 @@ const AnnouncementCard = ({
                     <span>{announcement.documents.length} {t("incident_report.documents_attachments") || "Attachment(s)"}</span>
                 </div>
             )}
-            <div className="flex flex-wrap items-center justify-between border-t border-border pt-3 gap-2">
+            <div className="flex flex-wrap items-center justify-between border-t border-border pt-3 gap-2 mt-auto">
                 {createdAt ? (
                     <div className="flex items-center gap-1.5 text-xs text-muted-foreground min-w-0">
                         <Calendar className="w-3.5 h-3.5 shrink-0" />
@@ -130,6 +131,7 @@ const AnnouncementCardGrid = ({
 // ─── Main ─────────────────────────────────────────────────────────────────────
 const AnnouncementAssignList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const [searchText, setSearchText] = useState("");
+    const [committedSearch, setCommittedSearch] = useState("");
     const [viewModal, setViewModal] = useState(false);
     const [viewData, setViewData] = useState<AnnouncementItem | null>(null);
     const [currentPage, setCurrentPage] = useState(1);
@@ -162,11 +164,16 @@ const AnnouncementAssignList = ({ t, lng }: { t: (key: string) => string; lng: s
 
     const { data: announcementData, isFetching } = useQuery(
         useMemo(
-            () => ["announcement-assign-list", searchText, currentPage, limit],
-            [searchText, currentPage, limit]
+            () => ["announcement-assign-list", committedSearch, currentPage, limit],
+            [committedSearch, currentPage, limit]
         ),
         async () => {
-            const params: any = { search: searchText, page: currentPage, limit, type: "assigned" };
+            const params: any = {
+                search: committedSearch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+                page: currentPage,
+                limit,
+                type: "assigned",
+            };
             const response = await getAnnouncementList(params);
             if (response?.status == 2) handleApiError(response);
             setTotal(response.meta?.total ?? 0);
@@ -178,18 +185,24 @@ const AnnouncementAssignList = ({ t, lng }: { t: (key: string) => string; lng: s
     const handleViewModalClose = () => { setViewModal(false); setViewData(null); };
     const handleViewData = (data: AnnouncementItem) => { setViewModal(true); setViewData(data); };
     const handlePageChange = (page: number) => setCurrentPage(page);
-    const handleSearch = (value: string) => { setSearchText(value); setCurrentPage(1); };
+    // onChange: only update the visible input value — no API call yet
+    const handleInputChange = (value: string) => { setSearchText(value); };
+    // onSearch (Enter / button click): commit the value → triggers API
+    const handleCommitSearch = (value: string) => { setCommittedSearch(value); setCurrentPage(1); };
+    // onClear: reset both states → triggers API with empty string
+    const handleClearSearch = () => { setSearchText(""); setCommittedSearch(""); setCurrentPage(1); };
 
     return (
         <>
             <div className="bg-background rounded-xl border border-border overflow-hidden">
                 <div className="flex items-center gap-3 px-4 py-3 border-b border-border">
-                    <input
-                        type="text"
+                    <SearchInput
                         placeholder={t("common.search")}
                         value={searchText}
-                        onChange={(e) => handleSearch(e.target.value)}
-                        className="flex-1 max-w-xs px-3 py-1.5 text-sm rounded-md border border-input bg-background focus:outline-none focus:ring-1 focus:ring-primary"
+                        onChange={handleInputChange}
+                        onSearch={handleCommitSearch}
+                        onClear={handleClearSearch}
+                        className="w-full max-w-xs"
                     />
                 </div>
                 <AnnouncementCardGrid

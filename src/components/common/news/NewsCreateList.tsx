@@ -62,6 +62,7 @@ const getDisplayText = (val: any, fallback = "-", lang?: string): string => {
 const NewsCreateList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const [searchText, setSearchText] = useState("");
     const [visibleToFilter, setVisibleToFilter] = useState("");
+    const [statusFilter, setStatusFilter] = useState("");
     const [newsModal, setNewsModal] = useState(false);
     const [viewModal, setViewModal] = useState(false);
     const [viewData, setViewData] = useState<NewsItem | null>(null);
@@ -103,18 +104,21 @@ const NewsCreateList = ({ t, lng }: { t: (key: string) => string; lng: string })
 
     const { data: newsData, isFetching } = useQuery(
         useMemo(
-            () => ["news-create-list", searchText, currentPage, limit, listType, visibleToFilter],
-            [searchText, currentPage, limit, listType, visibleToFilter]
+            () => ["news-create-list", searchText, currentPage, limit, listType, visibleToFilter, statusFilter],
+            [searchText, currentPage, limit, listType, visibleToFilter, statusFilter]
         ),
         async () => {
             const params: Record<string, string | number> = {
-                search: searchText,
+                search: searchText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
                 page: currentPage,
                 limit,
                 type: listType,
             };
             if (isManagementUser && visibleToFilter) {
                 params.visibleTo = visibleToFilter;
+            }
+            if (statusFilter !== "") {
+                params.status = statusFilter;
             }
             const response = await getNewsList(params);
             if (response?.status == 2) handleApiError(response);
@@ -133,6 +137,10 @@ const NewsCreateList = ({ t, lng }: { t: (key: string) => string; lng: string })
     const handleSearch = (value: string) => { setSearchText(value); setCurrentPage(1); };
     const handleVisibleToFilterChange = (value: string) => {
         setVisibleToFilter(value === "all" ? "" : value);
+        setCurrentPage(1);
+    };
+    const handleStatusFilterChange = (value: string) => {
+        setStatusFilter(value === "all" ? "" : value);
         setCurrentPage(1);
     };
 
@@ -266,9 +274,10 @@ const NewsCreateList = ({ t, lng }: { t: (key: string) => string; lng: string })
                     header: t("news.role"),
                     cell: ({ row }: { row: { original: NewsItem } }) => {
                         const item = row.original;
-                        if (item.isAll == 1) return <span>{t("news.all") || "All"}</span>;
-                        if (item.roleCodes?.length) return <span>{item.roleCodes.join(", ")}</span>;
-                        if (item.roleCode) return <span>{item.roleCode}</span>;
+                        // if (item.isAll == 1) return <span>{t("news.all") || "All"}</span>;
+                         if (item.roleCodes?.length) {
+                            return <span>{item.roleCodes.map(role => role.toUpperCase()).join(", ")}</span>;
+                        }
                         return <span>-</span>;
                     },
                 } as ColumnDef<NewsItem>,
@@ -355,22 +364,39 @@ const NewsCreateList = ({ t, lng }: { t: (key: string) => string; lng: string })
                 loadingComponent={<Loading />}
                 headerFilters={
                     isManagementUser ? (
-                        <Select
-                            value={visibleToFilter || undefined}
-                            onValueChange={handleVisibleToFilterChange}
-                        >
-                            <SelectTrigger className="input-class text-muted w-[160px] h-10 text-sm">
-                                <SelectValue placeholder={t("news.select_source")} />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectGroup>
-                                    <SelectItem value="all">{t("news.all")}</SelectItem>
-                                    <SelectItem value={String(UserType.GUARD)}>{t("news.target_guard")}</SelectItem>
-                                    <SelectItem value={String(UserType.SITES)}>{t("news.target_site")}</SelectItem>
-                                    <SelectItem value={String(UserType.COMPANY)}>{t("news.target_company")}</SelectItem>
-                                </SelectGroup>
-                            </SelectContent>
-                        </Select>
+                        <>
+                            <Select
+                                value={visibleToFilter || undefined}
+                                onValueChange={handleVisibleToFilterChange}
+                            >
+                                <SelectTrigger className="input-class text-muted w-[160px] h-10 text-sm">
+                                    <SelectValue placeholder={t("news.select_source")} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        <SelectItem value="all">{t("news.all")}</SelectItem>
+                                        <SelectItem value={String(UserType.COMPANY)}>{t("news.target_company")}</SelectItem>
+                                        <SelectItem value={String(UserType.SITES)}>{t("news.target_site")}</SelectItem>
+                                        <SelectItem value={String(UserType.GUARD)}>{t("news.target_guard")}</SelectItem>
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                            <Select
+                                value={statusFilter || undefined}
+                                onValueChange={handleStatusFilterChange}
+                            >
+                                <SelectTrigger className="input-class text-muted w-[160px] h-10 text-sm">
+                                    <SelectValue placeholder={t("common.select_status")} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        <SelectItem value="all">{t("news.all")}</SelectItem>
+                                        <SelectItem value="1">{t("common.actived")}</SelectItem>
+                                        <SelectItem value="2">{t("common.inactived")}</SelectItem>
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                        </>
                     ) : undefined
                 }
                 headerActions={
@@ -383,7 +409,7 @@ const NewsCreateList = ({ t, lng }: { t: (key: string) => string; lng: string })
                 }
             />
             {newsModal && <NewsModal open={newsModal} close={handleModalClose} editData={editData} t={t} />}
-            {viewModal && <NewsViewModal open={viewModal} close={handleViewModalClose} news={viewData} t={t} />}
+            {viewModal && <NewsViewModal open={viewModal} close={handleViewModalClose} news={viewData} t={t} showAllLanguages={true} />}
         </>
     );
 };

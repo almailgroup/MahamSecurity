@@ -49,14 +49,18 @@ export async function subscribeToken(payload: PushNotification) {
 export interface NotificationListPayload {
   page?: number;
   limit?: number;
+  notificationType?: number;
 }
 
 export async function notificationList(payload: NotificationListPayload) {
   try {
-    const params = {
+    const params: Record<string, any> = {
       page: payload.page,
       limit: payload.limit,
     };
+    if (payload.notificationType !== undefined) {
+      params.notificationType = payload.notificationType;
+    }
     const response = await createAxiosPrivate().get(ADMIN_API_URL.notificationList, { params });
     const responseDataObject: DataResponse = response.data;
     return responseDataObject;
