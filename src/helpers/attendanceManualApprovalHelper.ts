@@ -28,6 +28,46 @@ export function canCompanySideActOnAttendance(
   return false;
 }
 
+/** Attendance Approvals — list access */
+export function canListAttendanceApprovals(
+  userType?: number,
+  permissions: string[] = []
+): boolean {
+  if (userType === UserType.COMPANY || userType === UserType.SITES) return true;
+  if (userType === UserType.SUPERVISOR) return permissions.includes("attendance_approval_list");
+  return false;
+}
+
+/** Attendance Approvals — approve/reject */
+export function canAddAttendanceApprovals(
+  userType?: number,
+  permissions: string[] = []
+): boolean {
+  if (userType === UserType.COMPANY || userType === UserType.SITES) return true;
+  if (userType === UserType.SUPERVISOR) return permissions.includes("attendance_approval_add");
+  return false;
+}
+
+/** Manual Entry — list access */
+export function canListManualEntries(
+  userType?: number,
+  permissions: string[] = []
+): boolean {
+  if (userType === UserType.COMPANY || userType === UserType.SITES) return true;
+  if (userType === UserType.SUPERVISOR) return permissions.includes("manual_entry_list");
+  return false;
+}
+
+/** Manual Entry — create/approve/reject */
+export function canAddManualEntries(
+  userType?: number,
+  permissions: string[] = []
+): boolean {
+  if (userType === UserType.COMPANY || userType === UserType.SITES) return true;
+  if (userType === UserType.SUPERVISOR) return permissions.includes("manual_entry_add");
+  return false;
+}
+
 type AttendanceSession = AttendanceData["attendances"][number];
 
 export function isCompanyCreatedManualEntrySession(attendance: AttendanceSession): boolean {

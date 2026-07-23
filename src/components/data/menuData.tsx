@@ -209,16 +209,28 @@ export function useMenuList(pathname: string): Group[] {
   const cmpSettingList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) &&
-      (permissions.includes("availability_setting_view") ||
+      (
+        // permissions.includes("availability_setting_view") || // temporarily disabled
         permissions.includes("holiday_setting_view") ||
-        // permissions.includes("leave_setting_view") ||
-        permissions.includes("common_setting_view")));
+        // permissions.includes("leave_setting_view") || // temporarily disabled
+        permissions.includes("common_setting_view") ||
+        permissions.includes("selfie_reminder_setting_view")
+      ));
   const cmpVisitorList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("visitor_list"));
   const cmpAttendanceList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("attendance_list"));
+  const cmpAttendanceApprovalList =
+    [UserType.COMPANY].includes(adminData.userType) ||
+    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+      permissions.includes("attendance_approval_list"));
+  const cmpManualEntryList =
+    [UserType.COMPANY].includes(adminData.userType) ||
+    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("manual_entry_list"));
+  const cmpAttendanceMenu =
+    cmpAttendanceList || cmpAttendanceApprovalList || cmpManualEntryList;
   const cmpComplainList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("complaint_list"));
@@ -247,7 +259,7 @@ export function useMenuList(pathname: string): Group[] {
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("penalty_list"));
   const cmpMissedSelfieList =
     [UserType.COMPANY /*, UserType.SITES */].includes(adminData.userType) || // TODO: Uncomment SITES when site side is enabled
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("attendance_list"));
+    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("missed_selfie_list"));
 
   return [
     {
@@ -758,7 +770,7 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
-    ...(cmpAttendanceList
+    ...(cmpAttendanceMenu
       ? [
         {
           groupLabel: "",
@@ -773,27 +785,39 @@ export function useMenuList(pathname: string): Group[] {
               icon: <AttendanceIcon className="size-5" />,
               badgeCount: pendingAttendanceMenuCount,
               submenus: [
-                {
-                  href: `/${lng}/${webUser}/attendance`,
-                  label: t("attendance.attendance"),
-                  active:
-                    pathname.includes("attendance") &&
-                    !pathname.includes("attendance-days-setting") &&
-                    !pathname.includes("attendance-approval") &&
-                    !pathname.includes("manual-entry"),
-                },
-                {
-                  href: `/${lng}/${webUser}/attendance-approval`,
-                  label: t("attendance.approval_list"),
-                  active: pathname.includes("attendance-approval"),
-                  badgeCount: pendingAttendanceApprovals,
-                },
-                {
-                  href: `/${lng}/${webUser}/manual-entry`,
-                  label: t("attendance.manual_entry_list"),
-                  active: pathname.includes("manual-entry"),
-                  badgeCount: pendingManualEntries,
-                },
+                ...(cmpAttendanceList
+                  ? [
+                    {
+                      href: `/${lng}/${webUser}/attendance`,
+                      label: t("attendance.attendance"),
+                      active:
+                        pathname.includes("attendance") &&
+                        !pathname.includes("attendance-days-setting") &&
+                        !pathname.includes("attendance-approval") &&
+                        !pathname.includes("manual-entry"),
+                    },
+                  ]
+                  : []),
+                ...(cmpAttendanceApprovalList
+                  ? [
+                    {
+                      href: `/${lng}/${webUser}/attendance-approval`,
+                      label: t("attendance.approval_list"),
+                      active: pathname.includes("attendance-approval"),
+                      badgeCount: pendingAttendanceApprovals,
+                    },
+                  ]
+                  : []),
+                ...(cmpManualEntryList
+                  ? [
+                    {
+                      href: `/${lng}/${webUser}/manual-entry`,
+                      label: t("attendance.manual_entry_list"),
+                      active: pathname.includes("manual-entry"),
+                      badgeCount: pendingManualEntries,
+                    },
+                  ]
+                  : []),
               ],
             },
           ],
@@ -1120,7 +1144,7 @@ export function useMenuList(pathname: string): Group[] {
               label: t("general_module.settings"),
               active:
                 pathname.includes("settings/holiday-setting") ||
-                pathname.includes("settings/availability-setting") ||
+                // pathname.includes("settings/availability-setting") || // temporarily disabled
                 pathname.includes("settings/attendance-days-setting") ||
                 pathname.includes("settings/selfie-reminder-setting"),
               icon: <SettingsIcon className="size-5" />,
@@ -1149,7 +1173,7 @@ export function useMenuList(pathname: string): Group[] {
                   : []),
                 ...([UserType.COMPANY].includes(adminData.userType) ||
                   ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                    permissions.includes("common_setting_view"))
+                    permissions.includes("selfie_reminder_setting_view"))
                   ? [
                     {
                       href: `/${lng}/${webUser}/settings/selfie-reminder-setting`,

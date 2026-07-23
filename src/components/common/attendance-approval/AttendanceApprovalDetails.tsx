@@ -19,7 +19,7 @@ import { AttendanceApprovalStatus } from "@/actions/clientCommon";
 import { getAttendanceApprovalTypeLabel } from "@/helpers/attendanceApprovalTypeHelper";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
-import { canCompanySideActOnAttendance } from "@/helpers/attendanceManualApprovalHelper";
+import { canAddAttendanceApprovals } from "@/helpers/attendanceManualApprovalHelper";
 import { UserType } from "@/actions/clientCommon";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { formatAttendanceCheckInOutDateTime, formatDateInTimezone } from "@/helpers/timezoneHelper";
@@ -84,7 +84,7 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
         !!approvalData &&
         canUserActOnApproval(approvalData, adminData?.userType) &&
         (adminData?.userType === UserType.SITES ||
-            canCompanySideActOnAttendance(adminData?.userType, permissions));
+            canAddAttendanceApprovals(adminData?.userType, permissions));
 
     const checkGuardStatus = () => {
         const guard = approvalData?.guard;

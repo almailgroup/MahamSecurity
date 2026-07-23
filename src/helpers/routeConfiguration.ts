@@ -228,21 +228,21 @@ export const routeArray = [
       permissionName: [{ company: ["task_main_list", "task_scheduled_list"] }],
       userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
    },
-   {
-      routeName: "/settings/availability-setting",
-      permissionName: [{ company: ["availability_setting_view"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR],
-   },
+   // {
+   //    routeName: "/settings/availability-setting",
+   //    permissionName: [{ company: ["availability_setting_view"] }],
+   //    userType: [UserType.COMPANY, UserType.SUPERVISOR],
+   // },
    {
       routeName: "/settings/holiday-setting",
       permissionName: [{ company: ["holiday_setting_view"] }],
       userType: [UserType.COMPANY, UserType.SUPERVISOR],
    },
-   {
-      routeName: "/settings/leave-setting",
-      permissionName: [{ company: ["leave_setting_view"] }],
-      userType: [UserType.COMPANY, UserType.SUPERVISOR],
-   },
+   // {
+   //    routeName: "/settings/leave-setting",
+   //    permissionName: [{ company: ["leave_setting_view"] }],
+   //    userType: [UserType.COMPANY, UserType.SUPERVISOR],
+   // },
    {
       routeName: "/visitor",
       permissionName: [{ company: ["visitor_list"] }],
@@ -255,22 +255,22 @@ export const routeArray = [
    },
    {
       routeName: "/attendance-approval",
-      permissionName: [{ company: ["attendance_list"] }],
+      permissionName: [{ company: ["attendance_approval_list"] }],
       userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
    },
    {
       routeName: "/attendance-approval/details",
-      permissionName: [{ company: ["attendance_list"] }],
+      permissionName: [{ company: ["attendance_approval_list"] }],
       userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
    },
    {
       routeName: "/manual-entry",
-      permissionName: [{ company: ["attendance_list"] }],
+      permissionName: [{ company: ["manual_entry_list"] }],
       userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
    },
    {
       routeName: "/manual-entry/details",
-      permissionName: [{ company: ["attendance_list"] }],
+      permissionName: [{ company: ["manual_entry_list"] }],
       userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
    },
    {
@@ -340,7 +340,7 @@ export const routeArray = [
    },
    {
       routeName: "/settings/selfie-reminder-setting",
-      permissionName: [{ company: ["common_setting_view"] }],
+      permissionName: [{ company: ["selfie_reminder_setting_view"] }],
       userType: [UserType.COMPANY, UserType.SUPERVISOR],
    },
    {
@@ -445,7 +445,7 @@ export const routeArray = [
    },
    {
       routeName: "/selfie-reminders/missed",
-      permissionName: [],
+      permissionName: [{ company: ["missed_selfie_list"] }],
       userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
    },
    {
