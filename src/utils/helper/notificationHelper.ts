@@ -1097,8 +1097,106 @@ async function resolveUsersFromRoleTemplateIds(
     return users.map((u) => u._id as mongoose.Types.ObjectId);
 }
 
+async function getAnnouncementRecipientIds({
+    targetType,
+    roleCodes,
+    roleIds,
+    companyId,
+    createdByType,
+}: {
+    targetType: number;
+    roleCodes: string[];
+    roleIds: mongoose.Types.ObjectId[];
+    companyId: mongoose.Types.ObjectId | null;
+    createdByType: number;
+}): Promise<mongoose.Types.ObjectId[]> {
+    let recipientIds: mongoose.Types.ObjectId[] = [];
+    const isAll = roleCodes.length === 1 && roleCodes[0]?.toLowerCase() === "all";
+    const isAdmin =
+        createdByType === UserType.ADMIN || createdByType === UserType.SUB_ADMIN;
+
+    // ── ADMIN / SUB_ADMIN creating ─────────────────────────────────────────
+    if (isAdmin) {
+        if (targetType === UserType.GUARD) {
+            const users = await User.find({ userType: UserType.GUARD, isDeleted: 0 })
+                .select("_id").lean();
+            recipientIds = users.map((u) => u._id as mongoose.Types.ObjectId);
+
+        } else if (targetType === UserType.SITES) {
+            const users = await User.find({ userType: UserType.SITES, isDeleted: 0 })
+                .select("_id").lean();
+            recipientIds = users.map((u) => u._id as mongoose.Types.ObjectId);
+
+        } else if (targetType === UserType.COMPANY) {
+            if (isAll) {
+                // All company owners across all companies
+                const users = await User.find({
+                    userType: {
+                        $in: [
+                            UserType.COMPANY,
+                            UserType.SUPERVISOR,
+                            UserType.PATROLLING,
+                            UserType.MAINTENANCE,
+                        ],
+                    },
+                    isDeleted: 0,
+                }).select("_id").lean();
+                recipientIds = users.map((u) => u._id as mongoose.Types.ObjectId);
+            } else if (roleIds.length > 0) {
+                const users = await User.find({
+                    $or: [
+                        { roleId: { $in: roleIds } },
+                        { _id: { $in: await resolveUsersFromRoleTemplateIds(roleIds, null) } }
+                    ],
+                    isDeleted: 0,
+                }).select("_id").lean();
+                recipientIds = users.map((u) => u._id as mongoose.Types.ObjectId);
+            }
+        }
+    }
+    // ── COMPANY / SUPERVISOR / others creating ─────────────────────────────
+    else {
+        if (!companyId) return [];
+
+        if (targetType === UserType.GUARD) {
+            const users = await User.find({
+                userType: UserType.GUARD,
+                companyId,
+                isDeleted: 0,
+            }).select("_id").lean();
+            recipientIds = users.map((u) => u._id as mongoose.Types.ObjectId);
+
+        } else if (targetType === UserType.SITES) {
+            const users = await User.find({
+                userType: UserType.SITES,
+                companyId,
+                isDeleted: 0,
+            }).select("_id").lean();
+            recipientIds = users.map((u) => u._id as mongoose.Types.ObjectId);
+
+        } else if (targetType === UserType.COMPANY) {
+            if (isAll) {
+                const users = await User.find({
+                    companyId,
+                    userType: { $in: [UserType.SUPERVISOR, UserType.PATROLLING, UserType.MAINTENANCE] },
+                    isDeleted: 0,
+                }).select("_id").lean();
+                recipientIds = users.map((u) => u._id as mongoose.Types.ObjectId);
+            } else if (roleIds.length > 0) {
+                const users = await User.find({
+                    companyId,
+                    roleId: { $in: roleIds },
+                    isDeleted: 0
+                }).select("_id").lean();
+                recipientIds = users.map((u) => u._id as mongoose.Types.ObjectId);
+            }
+        }
+    }
+    return recipientIds;
+}
+
 /**
- * Send push/in-app notifications when an announcement is created.
+ * Send push/in-app notifications when an announcement is created or updated.
  *
  * Admin side:
  *   targetType = COMPANY + roleCodes ["all"]   → every company owner (userType COMPANY)
@@ -1118,6 +1216,7 @@ export async function sendAnnouncementNotifications({
     senderType,
     action = "created",
     announcementPayload,
+    previousAnnouncement,
 }: {
     announcement: {
         _id: mongoose.Types.ObjectId | string;
@@ -1134,104 +1233,20 @@ export async function sendAnnouncementNotifications({
     action?: "created" | "updated" | "deleted" | "statusChanged";
     /** Full announcement object to send via socket (optional, falls back to minimal data) */
     announcementPayload?: any;
+    /** Target configuration before update (used to send push notifications only to newly added roles/targets on edit) */
+    previousAnnouncement?: {
+        targetType: number;
+        roleCodes: string[];
+        roleIds: mongoose.Types.ObjectId[];
+        companyId: mongoose.Types.ObjectId | null;
+        createdByType: number;
+    };
 }) {
     try {
         const announcementId = announcement._id;
-        const { targetType, roleCodes, roleIds, companyId, createdByType } = announcement;
-        const isAll = roleCodes.length === 1 && roleCodes[0]?.toLowerCase() === "all";
         const titleText = announcement.title?.en || "New Announcement";
 
-        let recipientIds: mongoose.Types.ObjectId[] = [];
-
-        const isAdmin =
-            createdByType === UserType.ADMIN || createdByType === UserType.SUB_ADMIN;
-
-        // ── ADMIN / SUB_ADMIN creating ─────────────────────────────────────────
-        if (isAdmin) {
-            if (targetType === UserType.GUARD) {
-                const users = await User.find({ userType: UserType.GUARD, isDeleted: 0 })
-                    .select("_id").lean();
-                recipientIds = users.map((u) => u._id as mongoose.Types.ObjectId);
-
-            } else if (targetType === UserType.SITES) {
-                const users = await User.find({ userType: UserType.SITES, isDeleted: 0 })
-                    .select("_id").lean();
-                recipientIds = users.map((u) => u._id as mongoose.Types.ObjectId);
-
-            } else if (targetType === UserType.COMPANY) {
-                if (isAll) {
-                    // All company owners across all companies
-                    const users = await User.find({
-                        userType: {
-                            $in: [
-                                UserType.COMPANY,
-                                UserType.SUPERVISOR,
-                                UserType.PATROLLING,
-                                UserType.MAINTENANCE,
-                            ],
-                        },
-                        isDeleted: 0,
-                    }).select("_id").lean();
-                    recipientIds = users.map((u) => u._id as mongoose.Types.ObjectId);
-                } else if (roleIds.length > 0) {
-                    const users = await User.find({
-                        $or: [
-                            { roleId: { $in: roleIds } },
-                            { _id: { $in: await resolveUsersFromRoleTemplateIds(roleIds, null) } }
-                        ],
-                        isDeleted: 0,
-                    }).select("_id").lean();
-                    recipientIds = users.map((u) => u._id as mongoose.Types.ObjectId);
-                } else {
-                    return;
-                }
-            } else {
-                return;
-            }
-        }
-        // ── COMPANY / SUPERVISOR / others creating ─────────────────────────────
-        else {
-            if (!companyId) return;
-
-            if (targetType === UserType.GUARD) {
-                const users = await User.find({
-                    userType: UserType.GUARD,
-                    companyId,
-                    isDeleted: 0,
-                }).select("_id").lean();
-                recipientIds = users.map((u) => u._id as mongoose.Types.ObjectId);
-
-            } else if (targetType === UserType.SITES) {
-                const users = await User.find({
-                    userType: UserType.SITES,
-                    companyId,
-                    isDeleted: 0,
-                }).select("_id").lean();
-                recipientIds = users.map((u) => u._id as mongoose.Types.ObjectId);
-
-            } else if (targetType === UserType.COMPANY) {
-                if (isAll) {
-                    const users = await User.find({
-                        companyId,
-                        userType: { $in: [UserType.SUPERVISOR, UserType.PATROLLING, UserType.MAINTENANCE] },
-                        isDeleted: 0,
-                    }).select("_id").lean();
-                    recipientIds = users.map((u) => u._id as mongoose.Types.ObjectId);
-                } else if (roleIds.length > 0) {
-                    const users = await User.find({
-                        companyId,
-                        roleId: { $in: roleIds },
-                        isDeleted: 0
-                    }).select("_id").lean();
-                    recipientIds = users.map((u) => u._id as mongoose.Types.ObjectId);
-                } else {
-                    return;
-                }
-            } else {
-                return;
-            }
-        }
-
+        const recipientIds = await getAnnouncementRecipientIds(announcement);
         if (!recipientIds.length) return;
 
         const senderIdStr = senderId.toString();
@@ -1252,10 +1267,22 @@ export async function sendAnnouncementNotifications({
             },
         });
 
-        // ── Push notification + in-app (only for "created") ───────────────────
+        // ── Push notification + in-app ──────────────────────────────────────────
+        let pushRecipientIds: string[] = [];
+
         if (action === "created") {
+            pushRecipientIds = recipientIdStrings;
+        } else if (action === "updated" && previousAnnouncement) {
+            const prevRecipientIds = await getAnnouncementRecipientIds(previousAnnouncement);
+            const prevRecipientIdSet = new Set(prevRecipientIds.map((id) => id.toString()));
+
+            // Only notify users who were NOT recipients in the previous target configuration (i.e. newly added roles)
+            pushRecipientIds = recipientIdStrings.filter((id) => !prevRecipientIdSet.has(id));
+        }
+
+        if (pushRecipientIds.length > 0) {
             Promise.all(
-                recipientIdStrings.map((recipientId) =>
+                pushRecipientIds.map((recipientId) =>
                     sendNotification({
                         senderId,
                         recipientId,

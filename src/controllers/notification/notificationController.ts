@@ -1030,13 +1030,19 @@ async function notificationList(req: Request, res: Response) {
     const { _id: userId } = req.user as UserPayload;
     const page = parseInt(req.query.page as string);
     const limit = parseInt(req.query.limit as string);
+    const notificationType = req.query.notificationType as string;
     const skip = (page - 1) * limit;
 
+    const match: any = {
+      userId: userId,
+    };
+
+    if (notificationType) {
+      match.notificationType = Number(notificationType);
+    }
     const notifications = await Notification.aggregate([
       {
-        $match: {
-          userId: userId,
-        },
+        $match: match,
       },
       {
         $sort: { createdAt: -1 },
@@ -1472,6 +1478,7 @@ async function notificationList(req: Request, res: Response) {
     ]);
 
     const data = notifications[0]?.data;
+    console.log("data", data);
     const totalDocuments = notifications[0]?.total[0]?.count || 0;
 
     return preparePaginationResponse(StatusCodes.OK, req, res, data, {

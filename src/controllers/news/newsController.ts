@@ -76,12 +76,12 @@ export const addOrUpdateNews = async (req: Request, res: Response) => {
     // Normalize: frontend may send fileUrl instead of path
     const normalizedDocs = Array.isArray(newsDocument)
       ? newsDocument.map((doc: any) => ({
-          ...doc,
-          path: doc.path || doc.fileUrl || "",
-        }))
+        ...doc,
+        path: doc.path || doc.fileUrl || "",
+      }))
       : [];
-      console.log("normalizedDocs", normalizedDocs);
-      
+    console.log("normalizedDocs", normalizedDocs);
+
 
     if (!title?.en?.trim() || !description?.en?.trim()) {
       return throwError(
@@ -188,14 +188,14 @@ export const addOrUpdateNews = async (req: Request, res: Response) => {
       // ── Document flow (same as note) ──────────────────────────────────────
       if (normalizedDocs.length > 0) {
         const existingDocs = await NewsDocumentModel.find({
-          news:      new Types.ObjectId(_id),
-          type:      UserDocumentType.NEWS,
+          news: new Types.ObjectId(_id),
+          type: UserDocumentType.NEWS,
           isDeleted: 0,
         });
 
         // Soft-delete docs not in new list
         const incomingPaths = normalizedDocs.map((d: any) => d.path).filter(Boolean);
-        const docsToDelete  = existingDocs.filter((doc) => !incomingPaths.includes(doc.fileUrl));
+        const docsToDelete = existingDocs.filter((doc) => !incomingPaths.includes(doc.fileUrl));
         if (docsToDelete.length > 0) {
           await uploadHelper.removeDocuments(
             docsToDelete.map((d) => d._id.toString()),
@@ -208,10 +208,10 @@ export const addOrUpdateNews = async (req: Request, res: Response) => {
           const match = existingDocs.find((doc) => doc.fileUrl === newDoc.path);
           if (match) {
             await NewsDocumentModel.findByIdAndUpdate(match._id, {
-              name:      newDoc.name,
-              fileUrl:   newDoc.path,
-              fileType:  newDoc.type,
-              fileSize:  newDoc.size,
+              name: newDoc.name,
+              fileUrl: newDoc.path,
+              fileType: newDoc.type,
+              fileSize: newDoc.size,
               thumbnail: newDoc.thumbnail ?? null,
             });
           } else {
@@ -229,8 +229,8 @@ export const addOrUpdateNews = async (req: Request, res: Response) => {
       } else if (normalizedDocs.length === 0 && Array.isArray(rawDoc)) {
         // Empty array sent → remove all existing docs
         const existingDocs = await NewsDocumentModel.find({
-          news:      new Types.ObjectId(_id),
-          type:      UserDocumentType.NEWS,
+          news: new Types.ObjectId(_id),
+          type: UserDocumentType.NEWS,
           isDeleted: 0,
         });
         if (existingDocs.length > 0) {
@@ -317,9 +317,9 @@ export const getNewsList = async (req: Request, res: Response) => {
     const limit = Number(req.query.limit) || 10;
     const search = (req.query.search as string)?.trim() || "";
     const type = (req.query.type as string) || "created"; // created | assigned
-
+    const status = (req.query.status as string)?.trim() || "all";
     const skip = (page - 1) * limit;
-
+    const statusFilter = status === "all" ? null : status;
     // Permission check only for "created" list — assigned list is open to all
     if (type === "created") {
       await checkUserPermission(userId.toString(), userType, {
@@ -631,6 +631,9 @@ export const getNewsList = async (req: Request, res: Response) => {
     if (visibleTo) {
       finalQuery.targetType = visibleTo;
     }
+    if (statusFilter) {
+      finalQuery.status = statusFilter;
+    }
 
     const total = await News.countDocuments(finalQuery);
 
@@ -692,7 +695,7 @@ export const getNewsList = async (req: Request, res: Response) => {
      *********************************************************************/
     newsList = newsList.map((item: any) => ({
       ...item,
-      document:  [],   // placeholder — filled below after doc fetch
+      document: [],   // placeholder — filled below after doc fetch
       documents: [],   // frontend uses "documents" key
       roleCodes: (item.targetType === UserType.GUARD || item.targetType === UserType.SITES)
         ? [] : (item.roleCodes || []),
@@ -703,8 +706,8 @@ export const getNewsList = async (req: Request, res: Response) => {
     // Fetch documents for all news in one query
     const newsIds = newsList.map((n: any) => n._id);
     const allDocs = await NewsDocumentModel.find({
-      news:      { $in: newsIds },
-      type:      UserDocumentType.NEWS,
+      news: { $in: newsIds },
+      type: UserDocumentType.NEWS,
       isDeleted: 0,
     }).lean();
 
@@ -717,7 +720,7 @@ export const getNewsList = async (req: Request, res: Response) => {
 
     newsList = newsList.map((item: any) => ({
       ...item,
-      document:  docsByNewsId[item._id.toString()] || [],
+      document: docsByNewsId[item._id.toString()] || [],
       documents: docsByNewsId[item._id.toString()] || [],
     }));
 
@@ -794,8 +797,8 @@ export const deleteNews = async (req: Request, res: Response) => {
 
     // Soft-delete all linked documents
     const linkedDocs = await NewsDocumentModel.find({
-      news:      newsItem._id,
-      type:      UserDocumentType.NEWS,
+      news: newsItem._id,
+      type: UserDocumentType.NEWS,
       isDeleted: 0,
     }).select("_id").lean();
 
