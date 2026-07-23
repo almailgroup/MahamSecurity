@@ -38,6 +38,7 @@ import penaltyValidator from "./penalty/penaltyValidator";
 import selfieReminderValidator from "./selfieReminder/selfieReminderValidator";
 import adminSettingValidator from "./adminSetting/adminSettingValidator";
 import selfieReminderSettingValidator from "./setting/selfieReminderSettingValidator";
+import sendNotificationValidator from "./sendNotification/sendNotificationValidator";
 
 export default {
   // User auth validator
@@ -214,6 +215,7 @@ export default {
   // selfie reminder validator
   sendSelfieReminderValidator: selfieReminderValidator.sendSelfieReminderValidator,
   uploadSelfieReminderValidator: selfieReminderValidator.uploadSelfieReminderValidator,
+  sendNotificationCreateValidator: sendNotificationValidator.sendNotificationCreateValidator,
 
   // selfie reminder setting validator
   selfieReminderSettingValidator: selfieReminderSettingValidator.selfieReminderSettingValidator,

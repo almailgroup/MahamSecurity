@@ -187,7 +187,7 @@ export async function createAndSubscribeNotification(userId: any, pushToken: str
     await subscribeNotificationTopic([pushToken], userId);
 }
 
-const getNotification = async (notificationId: any) => {
+export const getNotification = async (notificationId: any) => {
     const [notifications] = await Notification.aggregate([
         {
             $match: {
@@ -536,7 +536,18 @@ export async function createNotification(data: any) {
 }
 
 export async function getUnreadNotificationCount(userId: string) {
-    return await Notification.countDocuments({ userId, isRead: false });
+    const userObjectId = new mongoose.Types.ObjectId(String(userId));
+    return await Notification.countDocuments({
+        $or: [
+            { userId, isRead: false },
+            {
+                notificationType: NotificationType.SEND_NOTIFICATION,
+                recipientIds: userObjectId,
+                deletedBy: { $nin: [userObjectId] },
+                readBy: { $nin: [userObjectId] },
+            },
+        ],
+    });
 }
 
 export type CompanySupervisorNotifyModule = "leave" | "attendance" | "penalty";
