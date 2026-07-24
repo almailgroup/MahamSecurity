@@ -419,8 +419,167 @@ const sendEmailPwdUsers = async (data: SendEmailPwdUserData) => {
   }
 };
 
+export interface SendCustomEmailAttachment {
+  filename: string;
+  path?: string;
+  content?: Buffer;
+  contentType?: string;
+}
+
+export interface SendCustomEmail {
+  to: string;
+  from?: string;
+  fromName?: string;
+  name?: string;
+  subject: string;
+  description: string;
+  attachments?: SendCustomEmailAttachment[];
+}
+
+const sendCustomEmail = async (data: SendCustomEmail) => {
+  const location_file = path.join(__dirname, "/sendCustomMail.ejs");
+  const webOrgName = data.fromName || webName;
+  const fromAddress = data.from || smtpFromEmail;
+  const subject = data.subject;
+  const recipientName = String(data.name || "").trim();
+  const templateData = {
+    subject,
+    description: data.description,
+    webOrgName,
+    name: recipientName,
+  };
+  const mailAttachments = (data.attachments || []).map((att) => ({
+    filename: att.filename,
+    path: att.path,
+    content: att.content,
+    contentType: att.contentType || "application/octet-stream",
+  }));
+
+  switch (mailClient.toLowerCase()) {
+    case "client":
+      try {
+        const htmlBody = await ejs.renderFile(location_file, templateData);
+        await client.sendMail({
+          from: {
+            address: fromAddress,
+            name: webOrgName,
+          },
+          to: [
+            {
+              email_address: {
+                address: data.to,
+              },
+            },
+          ],
+          subject,
+          htmlbody: htmlBody,
+        });
+      } catch (error: any) {
+        console.log("Client custom email error:", error?.error?.details || error);
+        throw error;
+      }
+      break;
+
+    case "twilio":
+      try {
+        const htmlBody = await ejs.renderFile(location_file, templateData);
+
+        // Twilio/SendGrid needs local path or we write buffer to temp — prefer path when present
+        const twilioAttachments = await Promise.all(
+          mailAttachments.map(async (att) => {
+            if (att.path && fs.existsSync(att.path)) {
+              return {
+                filename: att.filename,
+                path: att.path,
+                contentType: att.contentType,
+              };
+            }
+            if (att.content) {
+              const tmpPath = path.join(
+                process.cwd(),
+                "uploads",
+                `tmp-mail-${Date.now()}-${att.filename}`
+              );
+              fs.mkdirSync(path.dirname(tmpPath), { recursive: true });
+              fs.writeFileSync(tmpPath, att.content);
+              return {
+                filename: att.filename,
+                path: tmpPath,
+                contentType: att.contentType,
+                _tmpPath: tmpPath,
+              };
+            }
+            return null;
+          })
+        );
+
+        const usable = twilioAttachments.filter(Boolean) as Array<{
+          filename: string;
+          path: string;
+          contentType?: string;
+          _tmpPath?: string;
+        }>;
+
+        try {
+          await twilioEmailController.sendEmail({
+            to: data.to,
+            fromName: webOrgName,
+            replyTo: twilioReplyTo,
+            subject,
+            html: htmlBody,
+            attachments: usable.map((a) => ({
+              filename: a.filename,
+              path: a.path,
+              contentType: a.contentType,
+            })),
+          });
+        } finally {
+          usable.forEach((a) => {
+            if (a._tmpPath) {
+              fs.unlink(a._tmpPath, () => undefined);
+            }
+          });
+        }
+      } catch (error) {
+        console.log("Twilio custom email error:", error);
+        throw error;
+      }
+      break;
+
+    case "smtp":
+    default:
+      try {
+        const htmlBody = await ejs.renderFile(location_file, templateData);
+        await transporter.sendMail({
+          from: fromAddress,
+          to: data.to,
+          subject,
+          html: htmlBody,
+          attachments: mailAttachments.map((att) => {
+            if (att.content) {
+              return {
+                filename: att.filename,
+                content: att.content,
+                contentType: att.contentType,
+              };
+            }
+            return {
+              filename: att.filename,
+              path: att.path,
+              contentType: att.contentType,
+            };
+          }),
+        });
+      } catch (error) {
+        console.log("SMTP custom email error:", error);
+        throw error;
+      }
+  }
+};
+
 export default {
   sendEmailOtp,
   sendPayslip,
   sendEmailPwdUsers,
+  sendCustomEmail,
 };

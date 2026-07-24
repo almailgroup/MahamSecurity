@@ -832,6 +832,15 @@
     "Sites_fetched": "تم جلب المواقع بنجاح.",
     "List_fetched": "تم جلب الإشعارات المرسلة بنجاح."
   },
+  "send_email": {
+    "Email_sent": "Email sent successfully.",
+    "No_recipients": "No recipients found for the selected target.",
+    "No_content": "Email subject and description are missing.",
+    "Invalid_attachment": "Invalid attachment path.",
+    "Roles_fetched": "Roles fetched successfully.",
+    "Sites_fetched": "Sites fetched successfully.",
+    "List_fetched": "Sent emails fetched successfully."
+  },
   "site": {
     "Site_created": "تم إنشاء الموقع بنجاح",
     "Location_required": "خط العرض وخط الطول مطلوبان.",

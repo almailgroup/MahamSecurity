@@ -41,8 +41,18 @@ const sendNotificationRoutesArray: RouteProps[] = [
       JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]),
       checkUserPermissionMiddleware(
         {
-          [UserType.SUB_ADMIN]: ["admin_send_notification_list", "admin_send_notification_add"],
-          [UserType.SUPERVISOR]: ["company_send_notification_list", "company_send_notification_add"],
+          [UserType.SUB_ADMIN]: [
+            "admin_send_notification_list",
+            "admin_send_notification_add",
+            "admin_send_email_list",
+            "admin_send_email_add",
+          ],
+          [UserType.SUPERVISOR]: [
+            "company_send_notification_list",
+            "company_send_notification_add",
+            "company_send_email_list",
+            "company_send_email_add",
+          ],
         },
         true
       ),
@@ -56,8 +66,18 @@ const sendNotificationRoutesArray: RouteProps[] = [
       JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]),
       checkUserPermissionMiddleware(
         {
-          [UserType.SUB_ADMIN]: ["admin_send_notification_list", "admin_send_notification_add"],
-          [UserType.SUPERVISOR]: ["company_send_notification_list", "company_send_notification_add"],
+          [UserType.SUB_ADMIN]: [
+            "admin_send_notification_list",
+            "admin_send_notification_add",
+            "admin_send_email_list",
+            "admin_send_email_add",
+          ],
+          [UserType.SUPERVISOR]: [
+            "company_send_notification_list",
+            "company_send_notification_add",
+            "company_send_email_list",
+            "company_send_email_add",
+          ],
         },
         true
       ),

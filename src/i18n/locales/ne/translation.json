@@ -832,6 +832,15 @@
     "Sites_fetched": "साइटहरू सफलतापूर्वक प्राप्त गरियो।",
     "List_fetched": "पठाइएका सूचनाहरू सफलतापूर्वक प्राप्त गरियो।"
   },
+  "send_email": {
+    "Email_sent": "Email sent successfully.",
+    "No_recipients": "No recipients found for the selected target.",
+    "No_content": "Email subject and description are missing.",
+    "Invalid_attachment": "Invalid attachment path.",
+    "Roles_fetched": "Roles fetched successfully.",
+    "Sites_fetched": "Sites fetched successfully.",
+    "List_fetched": "Sent emails fetched successfully."
+  },
   "site": {
     "Site_created": "साइट सफलतापूर्वक सिर्जना गरियो।",
     "Location_required": "अक्षांश र देशान्तर आवश्यक छन्।",
