@@ -20,6 +20,7 @@ import { ScheduledTask } from "../models/scheduledTaskModel";
 import {
   AccountDeleteRequestStatus,
   AttendanceApprovalStatus,
+  AttendanceRejectionActionType,
   ComplainReviewStatus,
   ComplainStatus,
   ComplainType,
@@ -27,6 +28,7 @@ import {
   IncidentActionStatus,
   LeaveApprovalStatus,
   LeaveStatus,
+  ManualEntryActionType,
   ManualEntryRequestStatus,
   PenaltyStatus,
   ProfileUpdateStatus,
@@ -59,6 +61,10 @@ export type DashboardAttendanceCounts = {
   pendingApprovals: number;
   pendingLeaveRequests: number;
   pendingManualEntries: number;
+  /** Pending attendance approvals linked to penalty deduction (Penalties page tab). */
+  pendingPenaltyAttendanceApprovals: number;
+  /** Pending manual entries with penalty action (Penalties page tab). */
+  pendingPenaltyManualEntries: number;
   pendingProfileRequests: number;
   pendingEmployeeComplaints: number;
   pendingSiteComplaints: number;
@@ -184,12 +190,16 @@ const countPendingPenalties = async (
 const countPendingAttendanceApprovals = async (
   companyId: unknown,
   userType: number,
-  userId: unknown
+  userId: unknown,
+  options?: { penaltyLinkedOnly?: boolean }
 ): Promise<number> => {
   const match: Record<string, unknown> = {
     companyId: new mongoose.Types.ObjectId(String(companyId)),
     isDeleted: 0,
   };
+  if (options?.penaltyLinkedOnly) {
+    match.rejectionActionType = AttendanceRejectionActionType.PENALTY_DEDUCTION;
+  }
   if (userType === UserType.SITES) {
     match.siteId = new mongoose.Types.ObjectId(String(userId));
   }
@@ -297,13 +307,17 @@ const countPendingLeaveRequests = async (
 const countPendingManualEntries = async (
   companyId: unknown,
   userType: number,
-  userId: unknown
+  userId: unknown,
+  options?: { penaltyLinkedOnly?: boolean }
 ): Promise<number> => {
   const match: Record<string, unknown> = {
     companyId: new mongoose.Types.ObjectId(String(companyId)),
     isDeleted: 0,
     status: ManualEntryRequestStatus.PENDING,
   };
+  if (options?.penaltyLinkedOnly) {
+    match.actionType = ManualEntryActionType.PENALTY_DEDUCTION;
+  }
   if (userType === UserType.SITES) {
     match.siteId = new mongoose.Types.ObjectId(String(userId));
   }
@@ -625,6 +639,8 @@ export const buildDashboardAttendanceSummary = async (
     pendingApprovals,
     pendingLeaveRequests,
     pendingManualEntries,
+    pendingPenaltyAttendanceApprovals,
+    pendingPenaltyManualEntries,
     pendingProfileRequests,
     pendingComplaintCounts,
     pendingSupportTicketCounts,
@@ -637,6 +653,12 @@ export const buildDashboardAttendanceSummary = async (
     countPendingAttendanceApprovals(companyId, userType, _id),
     countPendingLeaveRequests(companyId, userType, _id),
     countPendingManualEntries(companyId, userType, _id),
+    countPendingAttendanceApprovals(companyId, userType, _id, {
+      penaltyLinkedOnly: true,
+    }),
+    countPendingManualEntries(companyId, userType, _id, {
+      penaltyLinkedOnly: true,
+    }),
     countPendingProfileRequests(companyId, userType, _id),
     countPendingComplaints(companyId, userType, _id, roleId),
     countPendingSupportTickets(companyId, userType, _id, roleId),
@@ -656,6 +678,8 @@ export const buildDashboardAttendanceSummary = async (
     pendingApprovals,
     pendingLeaveRequests,
     pendingManualEntries,
+    pendingPenaltyAttendanceApprovals,
+    pendingPenaltyManualEntries,
     pendingProfileRequests,
     pendingEmployeeComplaints: pendingComplaintCounts.employee,
     pendingSiteComplaints: pendingComplaintCounts.site,
@@ -894,6 +918,8 @@ export const buildDashboardAttendanceSummary = async (
     pendingApprovals,
     pendingLeaveRequests,
     pendingManualEntries,
+    pendingPenaltyAttendanceApprovals,
+    pendingPenaltyManualEntries,
     pendingProfileRequests,
     pendingEmployeeComplaints: pendingComplaintCounts.employee,
     pendingSiteComplaints: pendingComplaintCounts.site,
