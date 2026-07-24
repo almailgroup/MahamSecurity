@@ -20,6 +20,12 @@ import EmployeeActivationViewModal from "@/modals/EmployeeActivationViewModal";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { UserType } from "@/actions/clientCommon";
+import {
+    EntityDetailLink,
+    resolveCompanyIdForDetailLink,
+    resolveEntityId,
+} from "@/components/common/EntityDetailLink";
+import { useParams } from "next/navigation";
 import moment from "moment";
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 
@@ -38,6 +44,9 @@ const EmployeeActivationRequestList = ({
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const queryClient = useQueryClient();
+    const params = useParams() as { webUser?: string };
+    const webUser = params?.webUser || "";
+    const companyId = resolveCompanyIdForDetailLink(adminData);
 
     const invalidateAccountDeleteSidebarCounts = () => {
         queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
@@ -197,12 +206,30 @@ const EmployeeActivationRequestList = ({
         {
             accessorKey: "name",
             header: t("employee_activation_request.employee_name"),
-            cell: ({ getValue }) => <span>{(getValue() as string) || "-"}</span>,
+            cell: ({ row }) => (
+                <EntityDetailLink
+                    kind="guard"
+                    name={row.original.name}
+                    entityId={resolveEntityId(row.original.userId)}
+                    lng={lng}
+                    webUser={webUser}
+                    companyId={companyId}
+                />
+            ),
         },
         {
             accessorKey: "siteName",
             header: t("general_module.site"),
-            cell: ({ getValue }) => <span>{(getValue() as string) || "-"}</span>,
+            cell: ({ row }) => (
+                <EntityDetailLink
+                    kind="site"
+                    name={row.original.siteName}
+                    entityId={resolveEntityId(row.original.siteId)}
+                    lng={lng}
+                    webUser={webUser}
+                    companyId={companyId}
+                />
+            ),
         },
         {
             accessorKey: "createdAt",

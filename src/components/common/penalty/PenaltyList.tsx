@@ -54,6 +54,17 @@ const TabPendingBadge = ({ count }: { count?: number }) => {
     );
 };
 
+const DETAIL_LINK_CLASS =
+    "block w-full min-w-0 truncate text-sm text-foreground no-underline hover:underline hover:text-foreground visited:text-foreground visited:no-underline active:text-foreground active:no-underline focus:text-foreground focus:no-underline focus-visible:outline-none font-semibold";
+
+const resolveEntityId = (value: unknown): string => {
+    if (!value) return "";
+    if (typeof value === "object" && value !== null && "_id" in value) {
+        return String((value as { _id?: string })._id || "");
+    }
+    return String(value);
+};
+
 const PenaltyList = ({ t, lng }: Props) => {
     const router = useRouter();
     const params = useParams() as { webUser: string };
@@ -63,6 +74,9 @@ const PenaltyList = ({ t, lng }: Props) => {
     const { adminData } = useStore();
     const userType = adminData?.userType;
     const companyTimezone = adminData?.attendanceTimezone || "UTC";
+    const companyId =
+        (adminData as { companyId?: string } | null)?.companyId ||
+        (userType === UserType.COMPANY ? adminData?._id : undefined);
     const { permissions } = permissionProvider();
     const { navigateTo } = useAppNavigation();
     const searchParams = useSearchParams();
@@ -369,14 +383,62 @@ const PenaltyList = ({ t, lng }: Props) => {
             {
                 accessorKey: "guardName",
                 header: t("penalty.guard_name") || "Guard Name",
-                cell: ({ row }) => (
-                    <TableTruncatedCell value={row.original.guardName} className="font-semibold" />
-                ),
+                cell: ({ row }) => {
+                    const name = row.original.guardName;
+                    const employeeId = resolveEntityId(row.original.guardId);
+                    const href =
+                        employeeId && webUser
+                            ? `/${lng}/${webUser}/guard/view?id=${employeeId}${
+                                  companyId ? `&companyId=${companyId}` : ""
+                              }`
+                            : null;
+                    if (!href || !name) {
+                        return (
+                            <TableTruncatedCell value={name} className="font-semibold" />
+                        );
+                    }
+                    return (
+                        <a
+                            href={href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            data-table-truncate="true"
+                            className={DETAIL_LINK_CLASS}
+                            title={name}
+                        >
+                            {name}
+                        </a>
+                    );
+                },
             },
             {
                 accessorKey: "siteName",
                 header: t("penalty.site_name") || "Site Name",
-                cell: ({ row }) => <TableTruncatedCell value={row.original.siteName} />,
+                cell: ({ row }) => {
+                    const siteName = row.original.siteName;
+                    const siteDetailId = resolveEntityId(row.original.siteId);
+                    const href =
+                        siteDetailId && siteName
+                            ? `/${lng}/${webUser}/site/view?id=${siteDetailId}${
+                                  companyId ? `&companyId=${companyId}` : ""
+                              }`
+                            : null;
+                    if (!href) {
+                        return <TableTruncatedCell value={siteName} />;
+                    }
+                    return (
+                        <a
+                            href={href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            data-table-truncate="true"
+                            className="block w-full min-w-0 truncate text-sm text-foreground no-underline hover:underline hover:text-foreground visited:text-foreground visited:no-underline active:text-foreground active:no-underline focus:text-foreground focus:no-underline focus-visible:outline-none"
+                            title={siteName}
+                        >
+                            {siteName}
+                        </a>
+                    );
+                },
             },
             {
                 accessorKey: "createdByName",
@@ -495,7 +557,7 @@ const PenaltyList = ({ t, lng }: Props) => {
             return cols.filter((col: any) => col.accessorKey !== "siteName");
         }
         return cols;
-    }, [limit, currentPage, lng, userType, permissions, companyTimezone, t, navigateTo]);
+    }, [limit, currentPage, lng, webUser, companyId, userType, permissions, companyTimezone, t, navigateTo]);
 
 
     return (

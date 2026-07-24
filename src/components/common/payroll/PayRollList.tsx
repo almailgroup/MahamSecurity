@@ -14,7 +14,7 @@ import {
     DATA_TABLE_TRUNCATABLE_CLASS,
     TableTruncatedCell,
 } from "@/components/common/tables/TableTruncatedCell";
-import { useRouter } from "next/navigation";
+import { useRouter, useParams } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
 import PaySlipIcon from "@/components/icons/PaySlipIcon";
 import { useAuthStore } from "@/hooks/useAuthStore";
@@ -22,6 +22,9 @@ import permissionProvider from "@/context/PermissionProvider";
 import { UserType } from "@/actions/clientCommon";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { formatAppCurrency } from "@/constants/currency";
+
+const DETAIL_LINK_CLASS =
+    "block w-full min-w-0 truncate text-sm text-foreground no-underline hover:underline hover:text-foreground visited:text-foreground visited:no-underline active:text-foreground active:no-underline focus:text-foreground focus:no-underline focus-visible:outline-none";
 
 type Guard = {
     _id: string;
@@ -34,6 +37,7 @@ type Guard = {
     guard: string;
     isReleasedAllMonthSalary: boolean;
     guardDetails: {
+        _id?: string;
         name: string;
         email: string;
         isDeleted: number;
@@ -42,6 +46,8 @@ type Guard = {
 };
 
 const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
+    const params = useParams() as { webUser?: string };
+    const webUser = params?.webUser || "";
     const [searchText, setSearchText] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
@@ -49,6 +55,9 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
+    const companyId =
+        (adminData as { companyId?: string } | null)?.companyId ||
+        (adminData?.userType === UserType.COMPANY ? adminData?._id : undefined);
     const [companyModal, setCompanyModal] = useState(false);
     const [editDeviceData, setEditDeviceData] = useState<Guard | null>(null);
     const [imagePreviewModal, setImagePreviewModal] = useState(false);
@@ -229,7 +238,32 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
         {
             accessorKey: "guardDetails.name",
             header: t("payroll.name"),
-            cell: ({ row }) => <TableTruncatedCell value={row.original.guardDetails?.name} />,
+            cell: ({ row }) => {
+                const name = row.original.guardDetails?.name;
+                const employeeId =
+                    row.original.guardDetails?._id || row.original.guard || row.original._id;
+                const href =
+                    employeeId && webUser
+                        ? `/${lng}/${webUser}/guard/view?id=${employeeId}${
+                              companyId ? `&companyId=${companyId}` : ""
+                          }`
+                        : null;
+                if (!href || !name) {
+                    return <TableTruncatedCell value={name} />;
+                }
+                return (
+                    <a
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        data-table-truncate="true"
+                        className={DETAIL_LINK_CLASS}
+                        title={name}
+                    >
+                        {name}
+                    </a>
+                );
+            },
         },
         {
             accessorKey: "guardDetails.email",

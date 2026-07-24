@@ -13,10 +13,15 @@ import {
     TableTruncatedCell,
 } from "@/components/common/tables/TableTruncatedCell";
 import { Badge } from "@/components/ui/badge";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supportTicketList, TicketDetailsPayload } from "@/actions/supportTicketAction";
+import {
+    EntityDetailLink,
+    resolveCompanyIdForDetailLink,
+    resolveEntityId,
+} from "@/components/common/EntityDetailLink";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { UserType } from "@/actions/clientCommon";
@@ -40,6 +45,9 @@ const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
     const { adminData } = useStore();
     const companyTimezone = adminData?.attendanceTimezone;
     const isCompanyUser = adminData?.userType === UserType.COMPANY;
+    const params = useParams() as { webUser?: string };
+    const webUser = params?.webUser || "";
+    const companyId = resolveCompanyIdForDetailLink(adminData);
     const [reviewStatusFilter, setReviewStatusFilter] = useState("");
     const [startDate, setStartDate] = useState<Date | null>(null);
     const [endDate, setEndDate] = useState<Date | null>(null);
@@ -129,7 +137,16 @@ const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
         {
             accessorKey: "userData.name",
             header: t("ticket.user_name"),
-            cell: ({ row }) => <TableTruncatedCell value={row.original.userData?.name} />,
+            cell: ({ row }) => (
+                <EntityDetailLink
+                    kind="guard"
+                    name={row.original.userData?.name}
+                    entityId={resolveEntityId(row.original.userId) || resolveEntityId(row.original.userData)}
+                    lng={lng}
+                    webUser={webUser}
+                    companyId={companyId}
+                />
+            ),
         },
         {
             accessorKey: "subject",

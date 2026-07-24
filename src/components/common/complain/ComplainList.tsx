@@ -16,6 +16,11 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { useParams, useRouter } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
+import {
+    EntityDetailLink,
+    resolveCompanyIdForDetailLink,
+    resolveEntityId,
+} from "@/components/common/EntityDetailLink";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { sitesList } from "@/actions/siteAction";
 import { UserType } from "@/actions/clientCommon";
@@ -54,6 +59,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
     const companyTimezone = adminData?.attendanceTimezone;
+    const companyId = resolveCompanyIdForDetailLink(adminData);
     const queryClient = useQueryClient();
 
     const invalidateComplainPendingCounts = () => {
@@ -350,7 +356,14 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                             ? t("guard_module.guard_name")
                             : t("site.site_name"),
                     cell: ({ row }: { row: { original: ComplainPayload } }) => (
-                        <TableTruncatedCell value={row.original.user?.name} />
+                        <EntityDetailLink
+                            kind={row.original.user?.userType === UserType.SITES ? "site" : "guard"}
+                            name={row.original.user?.name}
+                            entityId={resolveEntityId(row.original.user)}
+                            lng={lng}
+                            webUser={webUser}
+                            companyId={companyId}
+                        />
                     ),
                 },
             ]

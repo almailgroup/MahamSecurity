@@ -8,7 +8,11 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import moment from "moment-timezone";
 import { formatAttendanceCheckInOutDateTime, formatDateInTimezone } from "@/helpers/timezoneHelper";
-import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
+import {
+  EntityDetailLink,
+  resolveCompanyIdForDetailLink,
+  resolveEntityId,
+} from "@/components/common/EntityDetailLink";
 import { isCompanyDateToday } from "@/lib/schedulingDateHelper";
 import { formatMinutesAsHoursAndMinutes, localizeFormattedDateDigits } from "@/utils/numeralUtils";
 import MapViewModal from "@/modals/LeaveMapViewModal";
@@ -972,6 +976,7 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
   const pathname = usePathname();
   const webUserMatch = pathname?.match(/^\/([a-z]{2})\/([^/]+)(\/|$)/);
   const webUser = webUserMatch?.[2] ?? "";
+  const companyId = resolveCompanyIdForDetailLink(adminData);
 
   const openManualEntryListForPending = () => {
     const href = buildManualEntryListHref(params.lng, webUser, {
@@ -1018,8 +1023,24 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
       <div className="bg-gray-100 dark:bg-card p-2 rounded-t-lg space-y-2">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <TableTruncatedCell value={attendanceData?.site?.name} className="text-sm font-semibold" />
-            <TableTruncatedCell value={attendanceData?.guard?.name} className="text-sm" />
+            <EntityDetailLink
+              kind="site"
+              name={attendanceData?.site?.name}
+              entityId={resolveEntityId(attendanceData?.site)}
+              lng={params.lng}
+              webUser={webUser}
+              companyId={companyId}
+              className="text-sm font-semibold"
+            />
+            <EntityDetailLink
+              kind="guard"
+              name={attendanceData?.guard?.name}
+              entityId={resolveEntityId(attendanceData?.guard)}
+              lng={params.lng}
+              webUser={webUser}
+              companyId={companyId}
+              className="text-sm"
+            />
           </div>
           {canAddManualEntry && attendanceData?.schedule && (
             <Button
@@ -1276,6 +1297,11 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
   const useStore = useAuthStore();
   const { adminData } = useStore();
   const { permissions } = permissionProvider();
+  const params = useParams() as { lng: string };
+  const pathname = usePathname();
+  const webUserMatch = pathname?.match(/^\/([a-z]{2})\/([^/]+)(\/|$)/);
+  const webUser = webUserMatch?.[2] ?? "";
+  const companyId = resolveCompanyIdForDetailLink(adminData);
 
   // Get status label and color
   const getStatusInfo = (status: number) => {
@@ -1588,12 +1614,28 @@ const AttendanceListItem: React.FC<AttendanceListItemProps> = ({ attendanceData,
 
         {/* Guard Name */}
         <div className="min-w-0 px-3.5 py-3 flex items-center overflow-hidden">
-          <TableTruncatedCell value={attendanceData?.guard?.name} className="text-[13px] font-medium" />
+          <EntityDetailLink
+            kind="guard"
+            name={attendanceData?.guard?.name}
+            entityId={resolveEntityId(attendanceData?.guard)}
+            lng={params.lng}
+            webUser={webUser}
+            companyId={companyId}
+            className="text-[13px] font-medium"
+          />
         </div>
 
         {/* Site Name */}
         <div className="min-w-0 px-3.5 py-3 flex items-center overflow-hidden">
-          <TableTruncatedCell value={attendanceData?.site?.name} className="text-[13px] font-medium" />
+          <EntityDetailLink
+            kind="site"
+            name={attendanceData?.site?.name}
+            entityId={resolveEntityId(attendanceData?.site)}
+            lng={params.lng}
+            webUser={webUser}
+            companyId={companyId}
+            className="text-[13px] font-medium"
+          />
         </div>
 
         {attendanceData?.autoAttendanceStatus === 5 ? (

@@ -14,6 +14,7 @@ import {
 } from "@/lib/guardAvailabilityPresentation";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import GuardAvailabilitySectionTable from "@/components/common/dashboard/GuardAvailabilitySectionTable";
+import { UserType } from "@/actions/clientCommon";
 
 const SECTION_ROW_LIMIT = 10;
 const FREE_GUARDS_ROW_LIMIT = 10;
@@ -30,6 +31,9 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const companyTimezone = adminData?.attendanceTimezone;
+    const companyId =
+        adminData?.companyId ||
+        (adminData?.userType === UserType.COMPANY ? adminData?._id : undefined);
 
     const {
         rawRows: willBeFreeRawRows,
@@ -75,12 +79,14 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
             buildGuardAvailabilityColumns({
                 t,
                 lng,
+                webUser,
+                companyId,
                 companyTimezone,
                 idOffset: 0,
                 scheduleFromHeader: t("leave.from"),
                 scheduleToHeader: t("leave.to"),
             }),
-        [t, lng, companyTimezone]
+        [t, lng, webUser, companyId, companyTimezone]
     );
 
     const freeColumns: ColumnDef<LabeledGuardAvailabilityRow>[] = useMemo(
@@ -88,13 +94,15 @@ const GuardAvailabilityTable = ({ t, lng, tableClass }: GuardAvailabilityTablePr
             buildGuardAvailabilityColumns({
                 t,
                 lng,
+                webUser,
+                companyId,
                 companyTimezone,
                 idOffset: 0,
                 scheduleFromHeader: t("leave.from"),
                 scheduleToHeader: t("leave.to"),
                 timeLeftHeader: t("general_module.status"),
             }),
-        [t, lng, companyTimezone]
+        [t, lng, webUser, companyId, companyTimezone]
     );
 
     const emptyMessage = isError

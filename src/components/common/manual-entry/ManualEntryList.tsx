@@ -9,6 +9,11 @@ import {
     DATA_TABLE_TRUNCATABLE_CLASS,
     TableTruncatedCell,
 } from "@/components/common/tables/TableTruncatedCell";
+import {
+    EntityDetailLink,
+    resolveCompanyIdForDetailLink,
+    resolveEntityId,
+} from "@/components/common/EntityDetailLink";
 import Loading from "@/components/common/loader";
 import DatePickerRange from "@/components/ui/DatePicker";
 import { handleApiError } from "@/lib/validation";
@@ -31,7 +36,7 @@ import ManualEntryApproveModal from "@/modals/ManualEntryApproveModal";
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
-import { useSearchParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import {
     formatManualEntryShiftTime,
     formatManualEntrySessionTime,
@@ -62,6 +67,8 @@ export default function ManualEntryList({
     hasPenalty?: string;
 }) {
     const searchParams = useSearchParams();
+    const params = useParams() as { webUser?: string };
+    const webUser = params?.webUser || "";
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [total, setTotal] = useState(0);
@@ -86,6 +93,7 @@ export default function ManualEntryList({
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
     const companyTimezone = adminData?.attendanceTimezone ?? "";
+    const companyId = resolveCompanyIdForDetailLink(adminData);
     const canApprove = canAddManualEntries(adminData?.userType, permissions);
     const canCancel = adminData?.userType === UserType.SITES;
     const queryClient = useQueryClient();
@@ -251,12 +259,30 @@ export default function ManualEntryList({
         {
             accessorKey: "guard.name",
             header: t("attendance.guard_name"),
-            cell: ({ row }) => <TableTruncatedCell value={row.original.guard?.name} />,
+            cell: ({ row }) => (
+                <EntityDetailLink
+                    kind="guard"
+                    name={row.original.guard?.name}
+                    entityId={resolveEntityId(row.original.guardId) || resolveEntityId(row.original.guard)}
+                    lng={lng}
+                    webUser={webUser}
+                    companyId={companyId}
+                />
+            ),
         },
         {
             accessorKey: "site.name",
             header: t("site.site_name"),
-            cell: ({ row }) => <TableTruncatedCell value={row.original.site?.name} />,
+            cell: ({ row }) => (
+                <EntityDetailLink
+                    kind="site"
+                    name={row.original.site?.name}
+                    entityId={resolveEntityId(row.original.siteId) || resolveEntityId(row.original.site)}
+                    lng={lng}
+                    webUser={webUser}
+                    companyId={companyId}
+                />
+            ),
         },
         {
             accessorKey: "date",

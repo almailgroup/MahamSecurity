@@ -22,6 +22,7 @@ import permissionProvider from "@/context/PermissionProvider";
 import InstructionViewModel from "../../../modals/InstructionViewModel";
 import { Badge } from "@/components/ui/badge";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
+import { useParams } from "next/navigation";
 
 type guardType = {
     _id: string;
@@ -30,6 +31,8 @@ type guardType = {
 };
 
 const InstructionList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
+    const params = useParams() as { webUser?: string };
+    const webUser = params?.webUser || "";
     const [searchText, setSearchText] = useState("");
     const [instructionModal, setInstructionModal] = useState(false);
     const [editData, setEditData] = useState(null);
@@ -206,14 +209,38 @@ const InstructionList = ({ t, lng }: { t: (key: string) => string; lng: string }
             header: t("instruction.site"),
             cell: ({ row }) => {
                 const data: any = row.original;
-                const siteStatus = data.site?.isActive; // Get site status from nested site object
+                const siteStatus = data.site?.isActive;
+                const siteName = data.site?.name || data.name;
+                const siteDetailId = data.site?._id || data.siteId;
+                const companyId =
+                    data.companyId ||
+                    adminData?.companyId ||
+                    (adminData?.userType === UserType.COMPANY ? adminData?._id : undefined);
+                const siteDetailHref = siteDetailId
+                    ? `/${lng}/${webUser}/site/view?id=${siteDetailId}${
+                          companyId ? `&companyId=${companyId}` : ""
+                      }`
+                    : null;
 
                 return (
                     <div className="flex min-w-0 flex-col items-start gap-1">
-                        <TableTruncatedCell
-                            value={data.site?.name || data.name}
-                            className="text-sm"
-                        />
+                        {siteDetailHref && siteName ? (
+                            <a
+                                href={siteDetailHref}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                data-table-truncate="true"
+                                className="block w-full min-w-0 truncate text-sm text-foreground no-underline hover:underline hover:text-foreground visited:text-foreground visited:no-underline active:text-foreground active:no-underline focus:text-foreground focus:no-underline focus-visible:outline-none"
+                                title={siteName}
+                            >
+                                {siteName}
+                            </a>
+                        ) : (
+                            <TableTruncatedCell
+                                value={siteName}
+                                className="text-sm"
+                            />
+                        )}
                         {siteStatus !== 1 && siteStatus !== undefined && (
                             <Badge variant="lightDanger" className="text-xs px-1.5 py-0.5">
                                 {t("common.inactived")}

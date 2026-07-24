@@ -14,11 +14,16 @@ import { ExportFormat, UserType } from "@/actions/clientCommon";
 import { handleApiError } from "@/lib/validation";
 import Loading from "@/components/common/loader";
 import { DataTable } from "@/components/common/tables/DataTable";
-import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import DatePickerRange from "@/components/ui/DatePicker";
+import { useParams } from "next/navigation";
+import {
+  EntityDetailLink,
+  resolveCompanyIdForDetailLink,
+  resolveEntityId,
+} from "@/components/common/EntityDetailLink";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { SearchInput } from "@/components/ui/search-input";
@@ -52,6 +57,9 @@ const MissedSelfieList = ({
   const useStore = useAuthStore();
   const { adminData } = useStore();
   const userType = Number(adminData?.userType);
+  const params = useParams() as { webUser?: string };
+  const webUser = params?.webUser || "";
+  const companyId = resolveCompanyIdForDetailLink(adminData);
   const [currentPage, setCurrentPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [total, setTotal] = useState(0);
@@ -197,12 +205,30 @@ const MissedSelfieList = ({
       {
         accessorKey: "guard.name",
         header: t("attendance.guard_name"),
-        cell: ({ row }) => <TableTruncatedCell value={row.original.guard?.name} />,
+        cell: ({ row }) => (
+          <EntityDetailLink
+            kind="guard"
+            name={row.original.guard?.name}
+            entityId={resolveEntityId(row.original.guard)}
+            lng={lng}
+            webUser={webUser}
+            companyId={companyId}
+          />
+        ),
       },
       {
         accessorKey: "site.name",
         header: t("attendance.site_name"),
-        cell: ({ row }) => <TableTruncatedCell value={row.original.site?.name} />,
+        cell: ({ row }) => (
+          <EntityDetailLink
+            kind="site"
+            name={row.original.site?.name}
+            entityId={resolveEntityId(row.original.site)}
+            lng={lng}
+            webUser={webUser}
+            companyId={companyId}
+          />
+        ),
       },
       {
         id: "shift",
@@ -239,7 +265,7 @@ const MissedSelfieList = ({
         ),
       },
     ],
-    [t, lng, limit, currentPage, tz]
+    [t, lng, limit, currentPage, tz, webUser, companyId]
   );
 
   if (isLoading && !data.length) return <Loading />;

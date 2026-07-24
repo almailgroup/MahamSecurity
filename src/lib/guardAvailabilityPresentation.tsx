@@ -5,11 +5,26 @@ import { formatLocalizedNumber } from "@/utils/numeralUtils";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
+
 export type LabeledGuardAvailabilityRow = GuardAvailabilityRow & {
     timeLeftLabel: string;
 };
 
 type TranslationFn = (key: string, options?: Record<string, string | number>) => string;
+
+const DETAIL_LINK_CLASS =
+    "block w-full min-w-0 truncate text-sm text-foreground no-underline hover:underline hover:text-foreground visited:text-foreground visited:no-underline active:text-foreground active:no-underline focus:text-foreground focus:no-underline focus-visible:outline-none";
+
+const buildDetailHref = (
+    path: "guard/view" | "site/view",
+    id: string | undefined | null,
+    lng: string,
+    webUser: string,
+    companyId?: string
+) => {
+    if (!id || !webUser) return null;
+    return `/${lng}/${webUser}/${path}?id=${id}${companyId ? `&companyId=${companyId}` : ""}`;
+};
 
 export const formatGuardAvailabilityScheduleDate = (
     value: string | Date | null | undefined,
@@ -44,6 +59,8 @@ export const labelGuardAvailabilityRows = (
 export const buildGuardAvailabilityColumns = ({
     t,
     lng,
+    webUser = "",
+    companyId,
     companyTimezone,
     idOffset = 0,
     scheduleFromHeader,
@@ -52,6 +69,8 @@ export const buildGuardAvailabilityColumns = ({
 }: {
     t: TranslationFn;
     lng: string;
+    webUser?: string;
+    companyId?: string;
     companyTimezone?: string;
     idOffset?: number;
     scheduleFromHeader?: string;
@@ -68,12 +87,51 @@ export const buildGuardAvailabilityColumns = ({
     {
         accessorKey: "guardName",
         header: t("guard_module.guard_name"),
-        cell: ({ row }) => <TableTruncatedCell value={row.original.guardName} />,
+        cell: ({ row }) => {
+            const { guardName, guardId } = row.original;
+            const href = buildDetailHref("guard/view", guardId, lng, webUser, companyId);
+            if (!href || !guardName) {
+                return <TableTruncatedCell value={guardName} />;
+            }
+            return (
+                <a
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-table-truncate="true"
+                    className={DETAIL_LINK_CLASS}
+                    title={guardName}
+                >
+                    {guardName}
+                </a>
+            );
+        },
     },
     {
         accessorKey: "siteName",
         header: t("site.site_name"),
-        cell: ({ row }) => <TableTruncatedCell value={row.original.siteName} />,
+        cell: ({ row }) => {
+            const { siteName, siteId } = row.original;
+            const hasSite = Boolean(siteId) && siteName && siteName !== "—";
+            const href = hasSite
+                ? buildDetailHref("site/view", siteId, lng, webUser, companyId)
+                : null;
+            if (!href) {
+                return <TableTruncatedCell value={siteName} />;
+            }
+            return (
+                <a
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-table-truncate="true"
+                    className={DETAIL_LINK_CLASS}
+                    title={siteName}
+                >
+                    {siteName}
+                </a>
+            );
+        },
     },
     {
         accessorKey: "scheduleFrom",
@@ -144,5 +202,6 @@ export const buildGuardAvailabilityColumns = ({
                     ) : null}
                 </div>
             );
-        },    },
+        },
+    },
 ];

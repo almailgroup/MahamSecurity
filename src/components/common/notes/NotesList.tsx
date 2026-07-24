@@ -17,6 +17,12 @@ import Loading from "@/components/common/loader";
 import { getNotesApi, deleteNoteApi } from "@/actions/authAction";
 import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
+import {
+    EntityDetailLink,
+    resolveCompanyIdForDetailLink,
+    resolveEntityId,
+} from "@/components/common/EntityDetailLink";
+import { useParams } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
 import { toast } from "react-toastify";
 import Swal from "sweetalert2";
@@ -279,6 +285,13 @@ export default function NotesList({
     const { adminData } = useStore();
     const isAuthReady = !!adminData;
     const companyTimezone = adminData?.attendanceTimezone ?? "";
+    const params = useParams() as { webUser?: string };
+    const webUser = params?.webUser || "";
+    const detailLinkCompanyId = resolveCompanyIdForDetailLink(adminData);
+    const isGuardNoteType = [UserType.GUARD, UserType.PATROLLING, UserType.MAINTENANCE].includes(
+        noteApiUserType
+    );
+    const isSiteNoteType = noteApiUserType === UserType.SITES;
 
     const [searchText, setSearchText] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
@@ -377,7 +390,23 @@ export default function NotesList({
         {
             accessorKey: "userId.name",
             header: resolveNoteNameLabel(noteApiUserType, t),
-            cell: ({ row }: any) => <div>{resolveNoteNameByType(row.original, noteApiUserType)}</div>,
+            cell: ({ row }: any) => {
+                const note = row.original as NoteItem;
+                const label = resolveNoteNameByType(note, noteApiUserType);
+                if (!isGuardNoteType && !isSiteNoteType) {
+                    return <div>{label}</div>;
+                }
+                return (
+                    <EntityDetailLink
+                        kind={isSiteNoteType ? "site" : "guard"}
+                        name={label}
+                        entityId={resolveEntityId(note.guardId) || resolveEntityId(note.userId)}
+                        lng={lng}
+                        webUser={webUser}
+                        companyId={detailLinkCompanyId}
+                    />
+                );
+            },
         },
         {
             accessorKey: "title",

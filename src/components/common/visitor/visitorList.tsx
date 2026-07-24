@@ -23,6 +23,12 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { deleteVisitor, listvisitor, visitor, exportVisitorApi } from "@/actions/visitorAction";
 import VisitorModel from "@/modals/visitorModel";
 import { UserType, ExportFormat } from "@/actions/clientCommon";
+import {
+  EntityDetailLink,
+  resolveCompanyIdForDetailLink,
+  resolveEntityId,
+} from "@/components/common/EntityDetailLink";
+import { useParams } from "next/navigation";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { convertToEnglishNumerals, formatTableRowIndex } from "@/utils/numeralUtils";
@@ -44,6 +50,9 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
   const { adminData } = useStore();
   const { permissions } = permissionProvider();
   const companyTimezone = adminData?.attendanceTimezone ?? "";
+  const params = useParams() as { webUser?: string };
+  const webUser = params?.webUser || "";
+  const companyId = resolveCompanyIdForDetailLink(adminData);
 
   const handleSetStartDate = (date: Date | null) => setStartDate(date);
   const handleSetEndDate = (date: Date | null) => setEndDate(date);
@@ -261,12 +270,30 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
     {
       accessorKey: "guard.name",
       header: t("guard_module.guard_name"),
-      cell: ({ row }) => <TableTruncatedCell value={row.original.guard?.name} />,
+      cell: ({ row }) => (
+        <EntityDetailLink
+          kind="guard"
+          name={row.original.guard?.name}
+          entityId={resolveEntityId(row.original.guard)}
+          lng={lng}
+          webUser={webUser}
+          companyId={companyId}
+        />
+      ),
     },
     {
       accessorKey: "site.name",
       header: t("site.site_name"),
-      cell: ({ row }) => <TableTruncatedCell value={row.original.site?.name} />,
+      cell: ({ row }) => (
+        <EntityDetailLink
+          kind="site"
+          name={row.original.site?.name}
+          entityId={resolveEntityId(row.original.site)}
+          lng={lng}
+          webUser={webUser}
+          companyId={companyId}
+        />
+      ),
     },
     {
       accessorKey: "name",
