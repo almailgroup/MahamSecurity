@@ -18,11 +18,13 @@ import { useRouter, useParams, useSearchParams } from "next/navigation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { ExportFormat, UserType, PenaltyStatus } from "@/actions/clientCommon";
+import { ExportFormat, UserType, PenaltyStatus, AttendanceApprovalStatus, ManualEntryRequestStatus } from "@/actions/clientCommon";
 import IssuePenaltyModal from "@/modals/IssuePenaltyModal";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import permissionProvider from "@/context/PermissionProvider";
-import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
+import { SIDEBAR_PENDING_COUNTS_QUERY_KEY, formatSidebarBadgeCount } from "@/hooks/useSidebarPendingCounts";
+import { attendanceApprovalList } from "@/actions/attendanceApprovalAction";
+import { manualEntryList } from "@/actions/manualEntryAction";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
@@ -38,6 +40,17 @@ interface Props {
 const formatAmount = (amount: number | null | undefined): string => {
     if (amount === null || amount === undefined) return "-";
     return amount % 1 === 0 ? amount.toFixed(0) : amount.toFixed(2);
+};
+
+/** Badge only when pending count > 0 */
+const TabPendingBadge = ({ count }: { count?: number }) => {
+    const label = formatSidebarBadgeCount(count);
+    if (!label) return null;
+    return (
+        <span className="ms-1.5 inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
+            {label}
+        </span>
+    );
 };
 
 const PenaltyList = ({ t, lng }: Props) => {
@@ -67,6 +80,56 @@ const PenaltyList = ({ t, lng }: Props) => {
 
     const [activeTab, setActiveTab] = useState("standard");
     const queryClient = useQueryClient();
+
+    // Pending-only counts for each tab (attendance/manual scoped to penalty-linked rows)
+    const { data: tabPendingCounts } = useQuery(
+        useMemo(
+            () => ["penalty-tabs-pending-counts", adminData?._id, canViewAttendance],
+            [adminData?._id, canViewAttendance]
+        ),
+        async () => {
+            const [penaltiesRes, attendanceRes, manualRes] = await Promise.all([
+                getPenaltiesApi({ page: 1, limit: 1, status: "PENDING" }),
+                canViewAttendance
+                    ? attendanceApprovalList({
+                          page: 1,
+                          limit: 1,
+                          status: String(AttendanceApprovalStatus.PENDING),
+                          hasPenalty: "true",
+                      })
+                    : Promise.resolve(null),
+                canViewAttendance
+                    ? manualEntryList({
+                          page: 1,
+                          limit: 1,
+                          status: ManualEntryRequestStatus.PENDING,
+                          hasPenalty: "true",
+                      })
+                    : Promise.resolve(null),
+            ]);
+
+            return {
+                penalties:
+                    penaltiesRes?.status === 2 ? 0 : Number(penaltiesRes?.meta?.total ?? 0),
+                attendance:
+                    !attendanceRes || attendanceRes?.status === 2
+                        ? 0
+                        : Number(attendanceRes?.meta?.total ?? 0),
+                manual:
+                    !manualRes || manualRes?.status === 2
+                        ? 0
+                        : Number(manualRes?.meta?.total ?? 0),
+            };
+        },
+        {
+            enabled: Boolean(adminData?._id),
+            refetchOnWindowFocus: false,
+        }
+    );
+
+    const pendingPenalties = Number(tabPendingCounts?.penalties ?? 0);
+    const pendingAttendanceApprovals = Number(tabPendingCounts?.attendance ?? 0);
+    const pendingManualEntries = Number(tabPendingCounts?.manual ?? 0);
 
     // ==========================================
     // Tab 1: Standard Penalties State
@@ -144,6 +207,7 @@ const PenaltyList = ({ t, lng }: Props) => {
                 toast.success(data?.message || t("penalty.reject_success") || "Penalty rejected");
                 queryClient.invalidateQueries(["penaltiesList"]);
                 queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+                queryClient.invalidateQueries(["penalty-tabs-pending-counts"]);
                 setRejectModalOpen(false);
                 setRejectPenaltyId(null);
             },
@@ -169,6 +233,7 @@ const PenaltyList = ({ t, lng }: Props) => {
                 toast.success(data?.message || t("penalty.approve_success") || "Penalty approved");
                 queryClient.invalidateQueries(["penaltiesList"]);
                 queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+                queryClient.invalidateQueries(["penalty-tabs-pending-counts"]);
                 setApproveModalOpen(false);
                 setApprovePenaltyId(null);
                 setApproveAmount(null);
@@ -451,10 +516,19 @@ const PenaltyList = ({ t, lng }: Props) => {
         <div className="space-y-6">
             <Tabs value={activeTab} onValueChange={(val) => { setActiveTab(val); }} className="space-y-6">
                 {canViewAttendance && (
-                    <TabsList className="grid w-full grid-cols-3 max-w-[500px]">
-                        <TabsTrigger value="standard">{t("penalty.penalties") || "Penalties"}</TabsTrigger>
-                        <TabsTrigger value="attendance">{t("attendance.approval_list") || "Attendance Approval"}</TabsTrigger>
-                        <TabsTrigger value="manual">{t("attendance.manual_entry_list") || "Manual Entry"}</TabsTrigger>
+                    <TabsList className="grid w-full grid-cols-3 max-w-[640px]">
+                        <TabsTrigger value="standard" className="gap-0">
+                            {t("penalty.penalties") || "Penalties"}
+                            <TabPendingBadge count={pendingPenalties} />
+                        </TabsTrigger>
+                        <TabsTrigger value="attendance" className="gap-0">
+                            {t("attendance.approval_list") || "Attendance Approval"}
+                            <TabPendingBadge count={pendingAttendanceApprovals} />
+                        </TabsTrigger>
+                        <TabsTrigger value="manual" className="gap-0">
+                            {t("attendance.manual_entry_list") || "Manual Entry"}
+                            <TabPendingBadge count={pendingManualEntries} />
+                        </TabsTrigger>
                     </TabsList>
                 )}
 
@@ -562,6 +636,7 @@ const PenaltyList = ({ t, lng }: Props) => {
                 onSuccess={() => {
                     refetch();
                     queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+                    queryClient.invalidateQueries(["penalty-tabs-pending-counts"]);
                 }}
             />
             <ApprovePenaltyModal

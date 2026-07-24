@@ -75,6 +75,8 @@ export function useMenuList(pathname: string): Group[] {
       return response?.data as {
         pendingApprovals?: number;
         pendingPenalties?: number;
+        pendingPenaltyAttendanceApprovals?: number;
+        pendingPenaltyManualEntries?: number;
         pendingManualEntries?: number;
         pendingMissedSelfieActions?: number;
         pendingLeaveRequests?: number;
@@ -99,6 +101,12 @@ export function useMenuList(pathname: string): Group[] {
 
   const pendingAttendanceApprovals = Number(pendingSummary?.pendingApprovals ?? 0);
   const pendingPenalties = Number(pendingSummary?.pendingPenalties ?? 0);
+  const pendingPenaltyAttendanceApprovals = Number(
+    pendingSummary?.pendingPenaltyAttendanceApprovals ?? 0
+  );
+  const pendingPenaltyManualEntries = Number(
+    pendingSummary?.pendingPenaltyManualEntries ?? 0
+  );
   const pendingManualEntries = Number(pendingSummary?.pendingManualEntries ?? 0);
   const pendingMissedSelfieActions = Number(pendingSummary?.pendingMissedSelfieActions ?? 0);
   const pendingLeaveRequests = Number(pendingSummary?.pendingLeaveRequests ?? 0);
@@ -114,6 +122,9 @@ export function useMenuList(pathname: string): Group[] {
   const pendingEmployeeSupportTickets = Number(pendingSummary?.pendingEmployeeSupportTickets ?? 0);
   const pendingSiteSupportTickets = Number(pendingSummary?.pendingSiteSupportTickets ?? 0);
   const pendingAttendanceMenuCount = pendingAttendanceApprovals + pendingManualEntries;
+  /** Sidebar Penalties = sum of all 3 Penalties-page tab pending counts */
+  const pendingPenaltiesMenuCount =
+    pendingPenalties + pendingPenaltyAttendanceApprovals + pendingPenaltyManualEntries;
   const pendingEmployeeRequestsMenuCount = pendingProfileRequests + pendingAccountDeleteRequests;
   const pendingIncidentReportsMenuCount = pendingSiteIncidentReports + pendingGuardIncidentReports;
   const pendingComplaintsMenuCount = pendingSiteComplaints + pendingEmployeeComplaints;
@@ -720,7 +731,7 @@ export function useMenuList(pathname: string): Group[] {
               label: t("penalty.penalties") || "Penalties",
               active: pathname.includes("penalties"),
               icon: <Banknote className="size-5" />,
-              badgeCount: pendingPenalties,
+              badgeCount: pendingPenaltiesMenuCount,
               submenus: [],
             },
           ],
@@ -1367,6 +1378,7 @@ export function useMenuList(pathname: string): Group[] {
               label: t("penalty.penalties") || "Penalties",
               active: pathname.includes("penalties"),
               icon: <Banknote className="size-5" />,
+              badgeCount: pendingPenaltiesMenuCount,
               submenus: [],
             },
           ],
