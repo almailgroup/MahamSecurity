@@ -13,6 +13,7 @@ import { toast } from "react-toastify";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
 import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
+import { TapFriendlyTooltip } from "@/components/common/TapFriendlyTooltip";
 import { Badge } from "@/components/ui/badge";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -350,22 +351,7 @@ const PenaltyList = ({ t, lng }: Props) => {
                 break;
         }
 
-        if (tooltipText) {
-            return (
-                <TooltipProvider>
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <span className="inline-flex cursor-pointer">{badge}</span>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                            <p>{tooltipText}</p>
-                        </TooltipContent>
-                    </Tooltip>
-                </TooltipProvider>
-            );
-        }
-
-        return badge;
+        return <TapFriendlyTooltip content={tooltipText || undefined}>{badge}</TapFriendlyTooltip>;
     };
 
     // ==========================================

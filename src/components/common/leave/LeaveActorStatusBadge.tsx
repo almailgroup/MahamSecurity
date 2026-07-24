@@ -2,7 +2,7 @@
 
 import { LeavePayload } from "@/actions/leaveAction";
 import { Badge } from "@/components/ui/badge";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { TapFriendlyTooltip } from "@/components/common/TapFriendlyTooltip";
 import {
     getActorStatusLabel,
     getActorStatusVariant,
@@ -30,20 +30,7 @@ export default function LeaveActorStatusBadge({ row, column, t }: LeaveActorStat
             </Badge>
         );
 
-        if (!tooltip) {
-            return badge;
-        }
-
-        return (
-            <Tooltip>
-                <TooltipTrigger asChild>
-                    <span className="inline-flex cursor-pointer">{badge}</span>
-                </TooltipTrigger>
-                <TooltipContent>
-                    <p>{tooltip}</p>
-                </TooltipContent>
-            </Tooltip>
-        );
+        return <TapFriendlyTooltip content={tooltip}>{badge}</TapFriendlyTooltip>;
     }
 
     const { siteStatus, companyStatus } = getLeaveApprovalActorStatus(row);
@@ -59,18 +46,5 @@ export default function LeaveActorStatusBadge({ row, column, t }: LeaveActorStat
         </Badge>
     );
 
-    if (!tooltip) {
-        return badge;
-    }
-
-    return (
-        <Tooltip>
-            <TooltipTrigger asChild>
-                <span className="inline-flex cursor-pointer">{badge}</span>
-            </TooltipTrigger>
-            <TooltipContent>
-                <p>{tooltip}</p>
-            </TooltipContent>
-        </Tooltip>
-    );
+    return <TapFriendlyTooltip content={tooltip}>{badge}</TapFriendlyTooltip>;
 }
