@@ -193,13 +193,18 @@ const SendNotificationModal: FC<Props> = ({ open, close, t, onSuccess }) => {
       {
         contents: contentTouched,
         targetType: true,
-        roleIds: true,
-        siteIds: true,
+        roleIds: formik.values.targetType === "company",
+        siteIds: formik.values.targetType === "site",
       },
       false
     );
 
-    const errors = await formik.validateForm();
+    const errors = { ...((await formik.validateForm()) as Record<string, any>) };
+    if (formik.values.targetType === "company") {
+      delete errors.siteIds;
+    } else {
+      delete errors.roleIds;
+    }
     formik.setErrors(errors);
 
     const firstInvalidLang = languages.find((lang) => langHasFieldError(errors, lang));
@@ -343,6 +348,8 @@ const SendNotificationModal: FC<Props> = ({ open, close, t, onSuccess }) => {
                       formik.setFieldValue("targetType", value);
                       formik.setFieldValue("roleIds", []);
                       formik.setFieldValue("siteIds", []);
+                      formik.setFieldError("roleIds", undefined as any);
+                      formik.setFieldError("siteIds", undefined as any);
                     }}
                   >
                     <SelectTrigger className="input-class h-10 text-md">
@@ -361,7 +368,7 @@ const SendNotificationModal: FC<Props> = ({ open, close, t, onSuccess }) => {
                 </div>
 
                 {formik.values.targetType === "company" ? (
-                  <div>
+                  <div key="send-notification-company-targets">
                     <label className="block text-sm font-medium mb-1">
                       {t("send_notification.roles")}
                       <span className="text-red-600">*</span>
@@ -369,7 +376,10 @@ const SendNotificationModal: FC<Props> = ({ open, close, t, onSuccess }) => {
                     <ModalMultiSelect
                       options={roleOptions}
                       value={formik.values.roleIds}
-                      onChange={(value) => formik.setFieldValue("roleIds", value, true)}
+                      onChange={(value) => {
+                        formik.setFieldValue("roleIds", value, true);
+                        formik.setFieldError("siteIds", undefined as any);
+                      }}
                       placeholder={
                         rolesLoading
                           ? t("common.loading") || "Loading..."
@@ -393,14 +403,13 @@ const SendNotificationModal: FC<Props> = ({ open, close, t, onSuccess }) => {
                         {t("send_notification.no_roles_found") || "No roles found."}
                       </p>
                     )}
-                    <ErrorMessage
-                      name="roleIds"
-                      component="p"
-                      className="text-red-600 text-sm mt-1"
-                    />
+                    {typeof formik.errors.roleIds === "string" &&
+                    (hasAttemptedSubmit || formik.touched.roleIds) ? (
+                      <p className="text-red-600 text-sm mt-1">{formik.errors.roleIds}</p>
+                    ) : null}
                   </div>
                 ) : (
-                  <div>
+                  <div key="send-notification-site-targets">
                     <label className="block text-sm font-medium mb-1">
                       {t("send_notification.sites")}
                       <span className="text-red-600">*</span>
@@ -408,7 +417,10 @@ const SendNotificationModal: FC<Props> = ({ open, close, t, onSuccess }) => {
                     <ModalMultiSelect
                       options={siteOptions}
                       value={formik.values.siteIds}
-                      onChange={(value) => formik.setFieldValue("siteIds", value, true)}
+                      onChange={(value) => {
+                        formik.setFieldValue("siteIds", value, true);
+                        formik.setFieldError("roleIds", undefined as any);
+                      }}
                       placeholder={
                         sitesLoading
                           ? t("common.loading") || "Loading..."
@@ -432,11 +444,10 @@ const SendNotificationModal: FC<Props> = ({ open, close, t, onSuccess }) => {
                         {t("send_notification.no_sites_found") || "No sites found."}
                       </p>
                     )}
-                    <ErrorMessage
-                      name="siteIds"
-                      component="p"
-                      className="text-red-600 text-sm mt-1"
-                    />
+                    {typeof formik.errors.siteIds === "string" &&
+                    (hasAttemptedSubmit || formik.touched.siteIds) ? (
+                      <p className="text-red-600 text-sm mt-1">{formik.errors.siteIds}</p>
+                    ) : null}
                   </div>
                 )}
 

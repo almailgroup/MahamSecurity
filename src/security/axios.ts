@@ -329,6 +329,8 @@ const ADMIN_API_URL = {
    sendNotificationSend: path(BASE_URL, "/send-notification/send"),
    sendNotificationRoles: path(BASE_URL, "/send-notification/roles"),
    sendNotificationSites: path(BASE_URL, "/send-notification/sites"),
+   sendEmailList: path(BASE_URL, "/send-email/list"),
+   sendEmailSend: path(BASE_URL, "/send-email/send"),
 };
 
 export { ADMIN_API_URL, AUTH_API_URL };

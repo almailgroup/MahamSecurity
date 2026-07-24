@@ -3309,3 +3309,104 @@ export const sendNotificationValidationSchema = (t: any) => {
          }
       });
 };
+
+export const sendEmailValidationSchema = (t: any) => {
+   const contentSchema = z.object({
+      subject: z.string().trim().optional().default(""),
+      description: z.string().trim().optional().default(""),
+   });
+
+   const requiredLangs = [
+      "en",
+      "ar",
+      "hi",
+      "ur",
+      // "ne", // Nepali — temporarily disabled
+      // "ta", // Tamil — temporarily disabled
+   ];
+
+   return z
+      .object({
+         contents: z.record(z.string(), contentSchema),
+         targetType: z.enum(["company", "site"], {
+            required_error: t("send_email.target_type_required"),
+            invalid_type_error: t("send_email.target_type_required"),
+         }),
+         roleIds: z.array(z.string()).default([]),
+         siteIds: z.array(z.string()).default([]),
+         attachments: z
+            .array(
+               z.object({
+                  path: z.string().optional(),
+                  fileName: z.string().optional(),
+                  mimeType: z.string().optional(),
+                  size: z.number().optional(),
+                  file: z.any().optional(),
+               })
+            )
+            .default([]),
+      })
+      .superRefine((data, ctx) => {
+         requiredLangs.forEach((lang) => {
+            const subject = (data.contents?.[lang]?.subject || "").trim();
+            const descriptionHtml = data.contents?.[lang]?.description || "";
+            const description = DOMPurify.sanitize(descriptionHtml, { ALLOWED_TAGS: [] })
+               .replace(/\u00a0/g, " ")
+               .trim();
+
+            if (!subject) {
+               ctx.addIssue({
+                  path: ["contents", lang, "subject"],
+                  code: z.ZodIssueCode.custom,
+                  message: t("send_email.subject_required"),
+               });
+            } else if (subject.length < 5) {
+               ctx.addIssue({
+                  path: ["contents", lang, "subject"],
+                  code: z.ZodIssueCode.custom,
+                  message: t("send_email.subject_min"),
+               });
+            } else if (subject.length > 200) {
+               ctx.addIssue({
+                  path: ["contents", lang, "subject"],
+                  code: z.ZodIssueCode.custom,
+                  message: t("send_email.subject_max"),
+               });
+            }
+
+            if (!description) {
+               ctx.addIssue({
+                  path: ["contents", lang, "description"],
+                  code: z.ZodIssueCode.custom,
+                  message: t("send_email.description_required"),
+               });
+            } else if (description.length < 10) {
+               ctx.addIssue({
+                  path: ["contents", lang, "description"],
+                  code: z.ZodIssueCode.custom,
+                  message: t("send_email.description_min"),
+               });
+            } else if (description.length > 5000) {
+               ctx.addIssue({
+                  path: ["contents", lang, "description"],
+                  code: z.ZodIssueCode.custom,
+                  message: t("send_email.description_max"),
+               });
+            }
+         });
+
+         if (data.targetType === "company" && (!data.roleIds || data.roleIds.length === 0)) {
+            ctx.addIssue({
+               path: ["roleIds"],
+               code: z.ZodIssueCode.custom,
+               message: t("send_email.role_ids_required"),
+            });
+         } else if (data.targetType === "site" && (!data.siteIds || data.siteIds.length === 0)) {
+            ctx.addIssue({
+               path: ["siteIds"],
+               code: z.ZodIssueCode.custom,
+               message: t("send_email.site_ids_required"),
+            });
+         }
+      });
+};
