@@ -479,7 +479,6 @@ export const getAnnouncementList = async (req: Request, res: Response) => {
     announcementList = announcementList.map((item: any) => ({
       ...item,
       document: [],
-      documents: [],
       roleCodes: (item.targetType === UserType.GUARD || item.targetType === UserType.SITES) ? [] : (item.roleCodes || []),
       roleIds: (item.targetType === UserType.GUARD || item.targetType === UserType.SITES) ? [] : (item.roleIds || []),
     }));
@@ -502,7 +501,6 @@ export const getAnnouncementList = async (req: Request, res: Response) => {
     announcementList = announcementList.map((item: any) => ({
       ...item,
       document: docsByAnnouncementId[item._id.toString()] || [],
-      documents: docsByAnnouncementId[item._id.toString()] || [],
     }));
 
     const meta = {

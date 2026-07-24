@@ -696,7 +696,6 @@ export const getNewsList = async (req: Request, res: Response) => {
     newsList = newsList.map((item: any) => ({
       ...item,
       document: [],   // placeholder — filled below after doc fetch
-      documents: [],   // frontend uses "documents" key
       roleCodes: (item.targetType === UserType.GUARD || item.targetType === UserType.SITES)
         ? [] : (item.roleCodes || []),
       roleIds: (item.targetType === UserType.GUARD || item.targetType === UserType.SITES)
@@ -721,7 +720,6 @@ export const getNewsList = async (req: Request, res: Response) => {
     newsList = newsList.map((item: any) => ({
       ...item,
       document: docsByNewsId[item._id.toString()] || [],
-      documents: docsByNewsId[item._id.toString()] || [],
     }));
 
     /**********************************************************************
