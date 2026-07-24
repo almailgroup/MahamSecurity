@@ -19,8 +19,6 @@ const sendSMS = async (to: string, text: string) => {
         const userPwd = ENV.CONCEPT_SMS_PASSWORD;
         const senderId = ENV.CONCEPT_SMS_SENDER_ID;
         const countryId = ENV.CONCEPT_SMS_COUNTRY_ID || "1";
-        console.log({ apiUrl, apiKey, clientId, userName, userPwd, senderId, countryId });
-        console.log({ to, text });
 
         if (!apiUrl || !apiKey || !clientId || !userName || !userPwd || !senderId) {
             console.error("Concept SMS: Missing configuration");
