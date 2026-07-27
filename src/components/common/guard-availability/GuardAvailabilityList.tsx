@@ -13,6 +13,8 @@ import {
     type LabeledGuardAvailabilityRow,
 } from "@/lib/guardAvailabilityPresentation";
 import { useAuthStore } from "@/hooks/useAuthStore";
+import { useParams } from "next/navigation";
+import { UserType } from "@/actions/clientCommon";
 
 type GuardAvailabilityListProps = {
     t: (key: string, options?: Record<string, string | number>) => string;
@@ -20,9 +22,14 @@ type GuardAvailabilityListProps = {
 };
 
 const GuardAvailabilityList = ({ t, lng }: GuardAvailabilityListProps) => {
+    const params = useParams() as { webUser?: string };
+    const webUser = params?.webUser || "";
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const companyTimezone = adminData?.attendanceTimezone;
+    const companyId =
+        adminData?.companyId ||
+        (adminData?.userType === UserType.COMPANY ? adminData?._id : undefined);
     const [searchName, setSearchName] = useState("");
     const [searchInputValue, setSearchInputValue] = useState("");
     const [daysFilter, setDaysFilter] = useState("");
@@ -71,10 +78,12 @@ const GuardAvailabilityList = ({ t, lng }: GuardAvailabilityListProps) => {
             buildGuardAvailabilityColumns({
                 t,
                 lng,
+                webUser,
+                companyId,
                 companyTimezone,
                 idOffset: limit * (currentPage - 1),
             }),
-        [t, lng, companyTimezone, limit, currentPage]
+        [t, lng, webUser, companyId, companyTimezone, limit, currentPage]
     );
 
     return (

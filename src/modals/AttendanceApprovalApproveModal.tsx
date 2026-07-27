@@ -18,6 +18,7 @@ import { toast } from "react-toastify";
 import SelfiePreviewModal from "@/components/common/attendance/SelfiePreviewModal";
 import { getAttendanceApprovalTypeLabel } from "@/helpers/attendanceApprovalTypeHelper";
 import { formatAttendanceCheckInOutDateTime } from "@/helpers/timezoneHelper";
+import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 
 interface Props {
     open: boolean;
@@ -85,6 +86,8 @@ const AttendanceApprovalApproveModal: FC<Props> = ({
             queryClient.invalidateQueries(["attendance-approval-list"]);
             queryClient.invalidateQueries(["attendance-approval-detail"]);
             queryClient.invalidateQueries(["attendance-list"]);
+            queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+            queryClient.invalidateQueries(["todayAttendanceSummary"]);
             onCompleted?.();
             handleClose();
         } finally {

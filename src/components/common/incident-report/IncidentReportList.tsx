@@ -1,16 +1,19 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useQuery } from "react-query";
+import { useQuery, useQueryClient } from "react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { EyeIcon, MessageSquareText, Plus, Edit, Trash2, User, CalendarDays, FileText, CheckCircle2, AlignLeft, Building2, MessageCircle, Paperclip, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { DataTable } from "../tables/DataTable";
+import { DATA_TABLE_TRUNCATABLE_CLASS } from "@/components/common/tables/TableTruncatedCell";
 import {
-    DATA_TABLE_TRUNCATABLE_CLASS,
-    TableTruncatedCell,
-} from "@/components/common/tables/TableTruncatedCell";
+    EntityDetailLink,
+    resolveCompanyIdForDetailLink,
+    resolveEntityId,
+} from "@/components/common/EntityDetailLink";
+import { useParams } from "next/navigation";
 import Loading from "../loader";
 import { GuardSearchSelect } from "@/components/common/guard/GuardSearchSelect";
 import DatePickerRange from "@/components/ui/DatePicker";
@@ -32,6 +35,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { IncidentReportFormModal } from "./IncidentReportForm";
 import IncidentReportResponse from "./IncidentReportResponse";
 import { Badge } from "@/components/ui/badge";
+import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 import {
     canDeleteSiteIncidentReport,
     canEditSiteIncidentReport,
@@ -69,12 +73,18 @@ const IncidentReportViewDetails = ({
     companyTimezone,
     showSiteName = true,
     reportType,
+    lng,
+    webUser,
+    companyId,
 }: {
     report: IncidentReportPayload;
     t: (key: string) => string;
     companyTimezone: string;
     showSiteName?: boolean;
     reportType?: IncidentReportType;
+    lng: string;
+    webUser: string;
+    companyId?: string;
 }) => {
     const companyLastResponse = resolveIncidentReportResponse(report, "company");
     const statusInfo = companyLastResponse?.action
@@ -83,6 +93,10 @@ const IncidentReportViewDetails = ({
     const title = report.title || report.subject || "-";
     const [showFullDescription, setShowFullDescription] = useState(false);
     const employeeName = report.guard?.name || (typeof report.guardId === "object" ? report.guardId?.name : undefined) || report.user?.name || "-";
+    const employeeId =
+        resolveEntityId(report.guardId) || resolveEntityId(report.guard) || resolveEntityId(report.user);
+    const siteName = report.site?.name || report.siteId?.name;
+    const siteEntityId = resolveEntityId(report.siteId) || resolveEntityId(report.site);
 
     const renderResponseSections = (
         responses: IncidentReportResponse[] | IncidentReportResponse | undefined,
@@ -234,7 +248,15 @@ const IncidentReportViewDetails = ({
                             </span>
                             <div className="min-w-0 flex-1">
                                 <p className="text-xs text-muted-foreground">{t("notes.employee_name")}</p>
-                                <TableTruncatedCell value={employeeName === "-" ? undefined : employeeName} className="text-sm font-semibold" />
+                                <EntityDetailLink
+                                    kind="guard"
+                                    name={employeeName === "-" ? undefined : employeeName}
+                                    entityId={employeeId}
+                                    lng={lng}
+                                    webUser={webUser}
+                                    companyId={companyId}
+                                    className="text-sm font-semibold"
+                                />
                             </div>
                         </div>
                     )}
@@ -315,8 +337,13 @@ const IncidentReportViewDetails = ({
                             </span>
                             <div className="min-w-0 flex-1">
                                 <p className="text-xs text-muted-foreground">{t("site.site_name")}</p>
-                                <TableTruncatedCell
-                                    value={report.site?.name || (report.siteId as { name?: string })?.name}
+                                <EntityDetailLink
+                                    kind="site"
+                                    name={siteName}
+                                    entityId={siteEntityId}
+                                    lng={lng}
+                                    webUser={webUser}
+                                    companyId={companyId}
                                     className="text-sm font-semibold"
                                 />
                             </div>
@@ -350,6 +377,9 @@ const IncidentReportViewModal = ({
     companyTimezone,
     showSiteName = true,
     reportType,
+    lng,
+    webUser,
+    companyId,
 }: {
     open: boolean;
     close: () => void;
@@ -358,6 +388,9 @@ const IncidentReportViewModal = ({
     companyTimezone: string;
     showSiteName?: boolean;
     reportType?: IncidentReportType;
+    lng: string;
+    webUser: string;
+    companyId?: string;
 }) => {
     if (!open || !report) return null;
 
@@ -375,6 +408,9 @@ const IncidentReportViewModal = ({
                         companyTimezone={companyTimezone}
                         showSiteName={showSiteName}
                         reportType={reportType}
+                        lng={lng}
+                        webUser={webUser}
+                        companyId={companyId}
                     />
                 </div>
             </DialogContent>
@@ -392,6 +428,8 @@ const handleIncidentReportListApiError = (response: any, t: (key: string) => str
 };
 
 const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: IncidentReportListProps) => {
+    const params = useParams() as { webUser?: string };
+    const webUser = params?.webUser || "";
     const [searchText, setSearchText] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
@@ -482,10 +520,16 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
 
     const useStore = useAuthStore();
     const { adminData } = useStore();
+    const queryClient = useQueryClient();
     const { permissions } = permissionProvider();
     const companyTimezone = adminData?.attendanceTimezone ?? "";
     const { responseOwner, contextId, isSiteUser } = resolveIncidentReportListContext(adminData);
     const siteId = isSiteUser ? contextId : adminData?.siteId || adminData?.site?._id || "";
+
+    const invalidateIncidentSidebarCounts = () => {
+        queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+        queryClient.invalidateQueries(["todayAttendanceSummary"]);
+    };
 
     const { data: siteDetails, isFetching: isSiteDetailsFetching } = useQuery(
         useMemo(() => ["site-details-for-incident-reports", siteId], [siteId]),
@@ -712,6 +756,7 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
 
         if (confirmed.isConfirmed) {
             toast.success(t("incident_report.delete_success"));
+            invalidateIncidentSidebarCounts();
             refetch();
         }
     };
@@ -735,8 +780,13 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
                     accessorKey: "site.name",
                     header: t("site.site_name"),
                     cell: ({ row }: { row: { original: IncidentReportPayload } }) => (
-                        <TableTruncatedCell
-                            value={row.original.site?.name || row.original.siteId?.name}
+                        <EntityDetailLink
+                            kind="site"
+                            name={row.original.site?.name || row.original.siteId?.name}
+                            entityId={resolveEntityId(row.original.siteId) || resolveEntityId(row.original.site)}
+                            lng={lng}
+                            webUser={webUser}
+                            companyId={companyId}
                         />
                     ),
                 } as ColumnDef<IncidentReportPayload>,
@@ -748,14 +798,23 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
                     accessorKey: "guard.name",
                     header: t("notes.employee_name"),
                     cell: ({ row }: { row: { original: IncidentReportPayload } }) => (
-                        <TableTruncatedCell
-                            value={
+                        <EntityDetailLink
+                            kind="guard"
+                            name={
                                 row.original.guard?.name ||
                                 (typeof row.original.guardId === "object"
                                     ? (row.original.guardId as { name?: string })?.name
                                     : undefined) ||
                                 row.original.user?.name
                             }
+                            entityId={
+                                resolveEntityId(row.original.guardId) ||
+                                resolveEntityId(row.original.guard) ||
+                                resolveEntityId(row.original.user)
+                            }
+                            lng={lng}
+                            webUser={webUser}
+                            companyId={companyId}
                         />
                     ),
                 } as ColumnDef<IncidentReportPayload>,
@@ -1034,7 +1093,10 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
                     report={selectedReport}
                     t={t}
                     responseOwner={responseOwner}
-                    onSuccess={() => refetch()}
+                    onSuccess={() => {
+                        invalidateIncidentSidebarCounts();
+                        refetch();
+                    }}
                 />
             )}
 
@@ -1046,6 +1108,9 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
                 companyTimezone={companyTimezone}
                 showSiteName={!isSiteUser}
                 reportType={reportType}
+                lng={lng}
+                webUser={webUser}
+                companyId={companyId}
             />
 
             {(isSiteUser && isSiteReportList || editReport) && openReportModal && (
@@ -1069,6 +1134,7 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
                     t={t}
                     onSuccess={() => {
                         handleCloseReportModal();
+                        invalidateIncidentSidebarCounts();
                         refetch();
                     }}
                 />

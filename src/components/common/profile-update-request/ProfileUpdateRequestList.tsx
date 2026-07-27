@@ -9,16 +9,19 @@ import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/comp
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
+import { DATA_TABLE_TRUNCATABLE_CLASS } from "@/components/common/tables/TableTruncatedCell";
 import {
-    DATA_TABLE_TRUNCATABLE_CLASS,
-    TableTruncatedCell,
-} from "@/components/common/tables/TableTruncatedCell";
+    EntityDetailLink,
+    resolveCompanyIdForDetailLink,
+    resolveEntityId,
+} from "@/components/common/EntityDetailLink";
 import Loading from "../loader";
 import { handleApiError } from "@/lib/validation";
 import { getProfileUpdateRequestsApi, ProfileUpdateRequestPayload } from "@/actions/profileUpdateRequestAction";
 import { sitesList } from "@/actions/siteAction";
 import ProfileUpdateRequestModal from "@/modals/ProfileUpdateRequestModal";
 import moment from "moment";
+import { useParams } from "next/navigation";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { UserType } from "@/actions/clientCommon";
 import DatePickerRange from "@/components/ui/DatePicker";
@@ -55,6 +58,8 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
   const { adminData } = useStore();
   const userType = adminData?.userType;
   const companyId = adminData?.companyId;
+  const params = useParams() as { webUser?: string };
+  const webUser = params?.webUser || "";
 
   const showSiteFilter = userType === UserType.COMPANY || userType === UserType.SUPERVISOR;
   const hasActiveFilters = filterSiteStatus !== "" || filterCompanyStatus !== "" || filterSiteId !== "" || searchText !== "";
@@ -142,8 +147,13 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
         accessorKey: "guardId.name",
         header: t("profile_request.name"),
         cell: ({ row }) => (
-          <TableTruncatedCell
-            value={row.original.guardId?.name}
+          <EntityDetailLink
+            kind="guard"
+            name={row.original.guardId?.name}
+            entityId={resolveEntityId(row.original.guardId)}
+            lng={lng}
+            webUser={webUser}
+            companyId={resolveCompanyIdForDetailLink(adminData, row.original.companyId)}
             fallback={t("general_module.na")}
             className="font-semibold text-foreground"
           />
@@ -152,10 +162,17 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
       ...(showSiteFilter ? [{
         accessorKey: "siteId.name",
         header: t("general_module.site"),
-        cell: ({ row }: any) =>  <TableTruncatedCell
-            value={row.original.siteId?.name}
+        cell: ({ row }: any) => (
+          <EntityDetailLink
+            kind="site"
+            name={row.original.siteId?.name}
+            entityId={resolveEntityId(row.original.siteId)}
+            lng={lng}
+            webUser={webUser}
+            companyId={resolveCompanyIdForDetailLink(adminData, row.original.companyId)}
             fallback={t("general_module.na")}
-          />,
+          />
+        ),
       }] : []),
       {
         accessorKey: "siteStatus",
@@ -230,7 +247,7 @@ const ProfileUpdateRequestList: FC<Props> = ({ t, lng }) => {
       },
     ];
     return cols;
-  }, [t]);
+  }, [t, lng, webUser, adminData, showSiteFilter]);
 
   const tableData = listData?.data || [];
 

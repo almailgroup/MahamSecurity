@@ -1,10 +1,11 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { PenaltyAmountInput } from "@/components/common/penalty/PenaltyAmountInput";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useEffect, useState } from "react";
 import { Loader } from "lucide-react";
+import { APP_CURRENCY_SYMBOL } from "@/constants/currency";
 import { PENALTY_AMOUNT_MAX } from "@/helpers/penaltyAmountInputHelper";
 
 interface Props {
@@ -83,6 +84,7 @@ const ApprovePenaltyModal = ({
                     <div className="rounded-xl border border-border bg-muted/10 p-4 space-y-3">
                         <p className="text-sm text-muted-foreground">{t("penalty.site_penalty_amount") || "Site Penalty Amount"}</p>
                         <p className="text-lg font-semibold">
+                            {APP_CURRENCY_SYMBOL}{" "}
                             {sitePenaltyAmount % 1 === 0 ? sitePenaltyAmount.toFixed(0) : sitePenaltyAmount.toFixed(2)}
                         </p>
                     </div>
@@ -96,11 +98,8 @@ const ApprovePenaltyModal = ({
                         <label htmlFor="companyPenaltyAmount" className="block text-sm font-medium text-foreground">
                             {t("penalty.company_penalty_amount")}
                         </label>
-                        <Input
+                        <PenaltyAmountInput
                             id="companyPenaltyAmount"
-                            type="number"
-                            min="0"
-                            step="0.01"
                             value={companyPenaltyAmount}
                             onChange={(e) => {
                                 const val = e.target.value;

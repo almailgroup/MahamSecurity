@@ -11,6 +11,7 @@ import { createZodValidator, handleApiError } from "@/lib/validation";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { approveRejectLeave, approveRejectLeavePayload, LeavePayload } from "@/actions/leaveAction";
 import { leaveRejectValidationSchema } from "@/validation/validations";
+import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 
 interface Props {
    open: boolean;
@@ -41,6 +42,8 @@ const LeaveRejectedModal: FC<Props> = ({ open, close, editData, t }) => {
                queryClient.invalidateQueries(["site-leave-list"]);
                queryClient.invalidateQueries(["get-leave-details"]);
                queryClient.invalidateQueries(["bulk-leave-list"]);
+               queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+               queryClient.invalidateQueries(["todayAttendanceSummary"]);
             }
             setBtnLoading(false);
          },

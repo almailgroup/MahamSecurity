@@ -12,6 +12,11 @@ import {
 } from "@/components/common/tables/TableTruncatedCell";
 import { handleApiError } from "@/lib/validation";
 import { useAuthStore } from "@/hooks/useAuthStore";
+import {
+  EntityDetailLink,
+  resolveCompanyIdForDetailLink,
+  resolveEntityId,
+} from "@/components/common/EntityDetailLink";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { EyeIcon } from "lucide-react";
@@ -48,6 +53,7 @@ export default function GuardNotesList({ t, lng, webUser }: { t: (key: string) =
   const useStore = useAuthStore();
   const { adminData } = useStore();
   const isAuthReady = !!adminData;
+  const companyId = resolveCompanyIdForDetailLink(adminData);
 
   // Fetch guard options for filtering
   const { data: guardOptions = [] } = useQuery(
@@ -135,7 +141,16 @@ export default function GuardNotesList({ t, lng, webUser }: { t: (key: string) =
     {
       accessorKey: "userId.name",
       header: t("notes.employee_name") || "Employee Name",
-      cell: ({ row }) => <TableTruncatedCell value={row.original.userId?.name} />,
+      cell: ({ row }) => (
+        <EntityDetailLink
+          kind="guard"
+          name={row.original.userId?.name}
+          entityId={resolveEntityId(row.original.userId)}
+          lng={lng}
+          webUser={webUser}
+          companyId={companyId}
+        />
+      ),
     },
     {
       accessorKey: "title",
@@ -175,7 +190,7 @@ export default function GuardNotesList({ t, lng, webUser }: { t: (key: string) =
         </Button>
       )
     }
-  ], [lng, currentPage, limit, adminData?.attendanceTimezone, t]);
+  ], [lng, currentPage, limit, adminData?.attendanceTimezone, t, webUser, companyId]);
 
   return (
     <>

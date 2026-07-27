@@ -16,13 +16,15 @@ import Swal from "sweetalert2";
 import ImagePreviewModal from "../ImagePreviewModal";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
+import { DATA_TABLE_TRUNCATABLE_CLASS } from "@/components/common/tables/TableTruncatedCell";
 import {
-    DATA_TABLE_TRUNCATABLE_CLASS,
-    TableTruncatedCell,
-} from "@/components/common/tables/TableTruncatedCell";
+    EntityDetailLink,
+    resolveCompanyIdForDetailLink,
+    resolveEntityId,
+} from "@/components/common/EntityDetailLink";
 import { ToggleableTitle } from "@/components/common/ToggleableTitle";
 import moment from "moment";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { UserType, TaskPriority, TaskType, TaskActiveStatus, TaskApprovedStatus } from "@/actions/clientCommon";
@@ -79,6 +81,9 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
     const companyTimezone = adminData?.attendanceTimezone ?? "";
+    const params = useParams() as { webUser?: string };
+    const webUser = params?.webUser || "";
+    const companyId = resolveCompanyIdForDetailLink(adminData);
     const [isDownloadingExcel, setIsDownloadingExcel] = useState(false);
     const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
 
@@ -357,11 +362,21 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
             cell: ({ row }) => {
                 const data: any = row.original;
                 const guardStatus = data.guard?.isActive; // Get site status from nested site object
+                const isSiteAssignee = Number(data.userType) === UserType.SITES;
 
                 return (
                     <div className="flex min-w-0 flex-col items-start gap-1">
-                        <TableTruncatedCell
-                            value={data.guard?.name || data.name}
+                        <EntityDetailLink
+                            kind={isSiteAssignee ? "site" : "guard"}
+                            name={data.guard?.name || data.name}
+                            entityId={
+                                resolveEntityId(data.guardId) ||
+                                resolveEntityId(data.siteId) ||
+                                resolveEntityId(data.guard)
+                            }
+                            lng={lng}
+                            webUser={webUser}
+                            companyId={companyId}
                             className="text-sm"
                         />
 

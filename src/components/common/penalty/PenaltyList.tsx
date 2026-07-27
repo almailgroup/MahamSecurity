@@ -12,15 +12,20 @@ import ApprovePenaltyModal from "@/modals/ApprovePenaltyModal";
 import { toast } from "react-toastify";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
+import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
+import { TapFriendlyTooltip } from "@/components/common/TapFriendlyTooltip";
 import { Badge } from "@/components/ui/badge";
-import { useRouter, useParams } from "next/navigation";
+import { useRouter, useParams, useSearchParams } from "next/navigation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { ExportFormat, UserType, PenaltyStatus } from "@/actions/clientCommon";
+import { ExportFormat, UserType, PenaltyStatus, AttendanceApprovalStatus, ManualEntryRequestStatus } from "@/actions/clientCommon";
 import IssuePenaltyModal from "@/modals/IssuePenaltyModal";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import permissionProvider from "@/context/PermissionProvider";
+import { SIDEBAR_PENDING_COUNTS_QUERY_KEY, formatSidebarBadgeCount } from "@/hooks/useSidebarPendingCounts";
+import { attendanceApprovalList } from "@/actions/attendanceApprovalAction";
+import { manualEntryList } from "@/actions/manualEntryAction";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
@@ -38,6 +43,28 @@ const formatAmount = (amount: number | null | undefined): string => {
     return amount % 1 === 0 ? amount.toFixed(0) : amount.toFixed(2);
 };
 
+/** Badge only when pending count > 0 */
+const TabPendingBadge = ({ count }: { count?: number }) => {
+    const label = formatSidebarBadgeCount(count);
+    if (!label) return null;
+    return (
+        <span className="ms-1.5 inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
+            {label}
+        </span>
+    );
+};
+
+const DETAIL_LINK_CLASS =
+    "block w-full min-w-0 truncate text-sm text-foreground no-underline hover:underline hover:text-foreground visited:text-foreground visited:no-underline active:text-foreground active:no-underline focus:text-foreground focus:no-underline focus-visible:outline-none font-semibold";
+
+const resolveEntityId = (value: unknown): string => {
+    if (!value) return "";
+    if (typeof value === "object" && value !== null && "_id" in value) {
+        return String((value as { _id?: string })._id || "");
+    }
+    return String(value);
+};
+
 const PenaltyList = ({ t, lng }: Props) => {
     const router = useRouter();
     const params = useParams() as { webUser: string };
@@ -47,8 +74,19 @@ const PenaltyList = ({ t, lng }: Props) => {
     const { adminData } = useStore();
     const userType = adminData?.userType;
     const companyTimezone = adminData?.attendanceTimezone || "UTC";
+    const companyId =
+        (adminData as { companyId?: string } | null)?.companyId ||
+        (userType === UserType.COMPANY ? adminData?._id : undefined);
     const { permissions } = permissionProvider();
     const { navigateTo } = useAppNavigation();
+    const searchParams = useSearchParams();
+    const statusFromQuery = String(searchParams?.get("status") || "").toUpperCase();
+    const initialStatusFilter =
+        statusFromQuery === "PENDING" ||
+        statusFromQuery === "APPROVED" ||
+        statusFromQuery === "REJECTED"
+            ? statusFromQuery
+            : "ALL";
 
     const canViewAttendance =
         userType === UserType.COMPANY ||
@@ -58,13 +96,63 @@ const PenaltyList = ({ t, lng }: Props) => {
     const [activeTab, setActiveTab] = useState("standard");
     const queryClient = useQueryClient();
 
+    // Pending-only counts for each tab (attendance/manual scoped to penalty-linked rows)
+    const { data: tabPendingCounts } = useQuery(
+        useMemo(
+            () => ["penalty-tabs-pending-counts", adminData?._id, canViewAttendance],
+            [adminData?._id, canViewAttendance]
+        ),
+        async () => {
+            const [penaltiesRes, attendanceRes, manualRes] = await Promise.all([
+                getPenaltiesApi({ page: 1, limit: 1, status: "PENDING" }),
+                canViewAttendance
+                    ? attendanceApprovalList({
+                          page: 1,
+                          limit: 1,
+                          status: String(AttendanceApprovalStatus.PENDING),
+                          hasPenalty: "true",
+                      })
+                    : Promise.resolve(null),
+                canViewAttendance
+                    ? manualEntryList({
+                          page: 1,
+                          limit: 1,
+                          status: ManualEntryRequestStatus.PENDING,
+                          hasPenalty: "true",
+                      })
+                    : Promise.resolve(null),
+            ]);
+
+            return {
+                penalties:
+                    penaltiesRes?.status === 2 ? 0 : Number(penaltiesRes?.meta?.total ?? 0),
+                attendance:
+                    !attendanceRes || attendanceRes?.status === 2
+                        ? 0
+                        : Number(attendanceRes?.meta?.total ?? 0),
+                manual:
+                    !manualRes || manualRes?.status === 2
+                        ? 0
+                        : Number(manualRes?.meta?.total ?? 0),
+            };
+        },
+        {
+            enabled: Boolean(adminData?._id),
+            refetchOnWindowFocus: false,
+        }
+    );
+
+    const pendingPenalties = Number(tabPendingCounts?.penalties ?? 0);
+    const pendingAttendanceApprovals = Number(tabPendingCounts?.attendance ?? 0);
+    const pendingManualEntries = Number(tabPendingCounts?.manual ?? 0);
+
     // ==========================================
     // Tab 1: Standard Penalties State
     // ==========================================
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [searchText, setSearchText] = useState("");
-    const [statusFilter, setStatusFilter] = useState("ALL");
+    const [statusFilter, setStatusFilter] = useState(initialStatusFilter);
     const [startDate, setStartDate] = useState<Date | null>(null);
     const [endDate, setEndDate] = useState<Date | null>(null);
     const [isDownloadingExcel, setIsDownloadingExcel] = useState(false);
@@ -133,6 +221,8 @@ const PenaltyList = ({ t, lng }: Props) => {
                 }
                 toast.success(data?.message || t("penalty.reject_success") || "Penalty rejected");
                 queryClient.invalidateQueries(["penaltiesList"]);
+                queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+                queryClient.invalidateQueries(["penalty-tabs-pending-counts"]);
                 setRejectModalOpen(false);
                 setRejectPenaltyId(null);
             },
@@ -157,6 +247,8 @@ const PenaltyList = ({ t, lng }: Props) => {
                 }
                 toast.success(data?.message || t("penalty.approve_success") || "Penalty approved");
                 queryClient.invalidateQueries(["penaltiesList"]);
+                queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+                queryClient.invalidateQueries(["penalty-tabs-pending-counts"]);
                 setApproveModalOpen(false);
                 setApprovePenaltyId(null);
                 setApproveAmount(null);
@@ -273,22 +365,7 @@ const PenaltyList = ({ t, lng }: Props) => {
                 break;
         }
 
-        if (tooltipText) {
-            return (
-                <TooltipProvider>
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <span className="inline-flex cursor-pointer">{badge}</span>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                            <p>{tooltipText}</p>
-                        </TooltipContent>
-                    </Tooltip>
-                </TooltipProvider>
-            );
-        }
-
-        return badge;
+        return <TapFriendlyTooltip content={tooltipText || undefined}>{badge}</TapFriendlyTooltip>;
     };
 
     // ==========================================
@@ -306,17 +383,67 @@ const PenaltyList = ({ t, lng }: Props) => {
             {
                 accessorKey: "guardName",
                 header: t("penalty.guard_name") || "Guard Name",
-                cell: ({ row }) => <div className="font-semibold">{row.original.guardName || "-"}</div>,
+                cell: ({ row }) => {
+                    const name = row.original.guardName;
+                    const employeeId = resolveEntityId(row.original.guardId);
+                    const href =
+                        employeeId && webUser
+                            ? `/${lng}/${webUser}/guard/view?id=${employeeId}${
+                                  companyId ? `&companyId=${companyId}` : ""
+                              }`
+                            : null;
+                    if (!href || !name) {
+                        return (
+                            <TableTruncatedCell value={name} className="font-semibold" />
+                        );
+                    }
+                    return (
+                        <a
+                            href={href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            data-table-truncate="true"
+                            className={DETAIL_LINK_CLASS}
+                            title={name}
+                        >
+                            {name}
+                        </a>
+                    );
+                },
             },
             {
                 accessorKey: "siteName",
                 header: t("penalty.site_name") || "Site Name",
-                cell: ({ row }) => <div>{row.original.siteName || "-"}</div>,
+                cell: ({ row }) => {
+                    const siteName = row.original.siteName;
+                    const siteDetailId = resolveEntityId(row.original.siteId);
+                    const href =
+                        siteDetailId && siteName
+                            ? `/${lng}/${webUser}/site/view?id=${siteDetailId}${
+                                  companyId ? `&companyId=${companyId}` : ""
+                              }`
+                            : null;
+                    if (!href) {
+                        return <TableTruncatedCell value={siteName} />;
+                    }
+                    return (
+                        <a
+                            href={href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            data-table-truncate="true"
+                            className="block w-full min-w-0 truncate text-sm text-foreground no-underline hover:underline hover:text-foreground visited:text-foreground visited:no-underline active:text-foreground active:no-underline focus:text-foreground focus:no-underline focus-visible:outline-none"
+                            title={siteName}
+                        >
+                            {siteName}
+                        </a>
+                    );
+                },
             },
             {
                 accessorKey: "createdByName",
                 header: t("penalty.created_by") || "Created By",
-                cell: ({ row }) => <div>{row.original.createdByName || "-"}</div>,
+                cell: ({ row }) => <TableTruncatedCell value={row.original.createdByName} />,
             },
             {
                 accessorKey: "sitePenaltyAmount",
@@ -331,7 +458,7 @@ const PenaltyList = ({ t, lng }: Props) => {
                 accessorKey: "companyPenaltyAmount",
                 header: t("penalty.company_penalty_amount") || "Company Amount",
                 cell: ({ row }) => (
-                    <div className="font-medium text-primary">
+                    <div className="font-medium text-foreground">
                         {row.original.companyPenaltyAmount !== null && row.original.companyPenaltyAmount !== undefined
                             ? formatAmount(row.original.companyPenaltyAmount)
                             : "-"}
@@ -430,17 +557,26 @@ const PenaltyList = ({ t, lng }: Props) => {
             return cols.filter((col: any) => col.accessorKey !== "siteName");
         }
         return cols;
-    }, [limit, currentPage, lng, userType, permissions, companyTimezone, t, navigateTo]);
+    }, [limit, currentPage, lng, webUser, companyId, userType, permissions, companyTimezone, t, navigateTo]);
 
 
     return (
         <div className="space-y-6">
             <Tabs value={activeTab} onValueChange={(val) => { setActiveTab(val); }} className="space-y-6">
                 {canViewAttendance && (
-                    <TabsList className="grid w-full grid-cols-3 max-w-[500px]">
-                        <TabsTrigger value="standard">{t("penalty.penalties") || "Penalties"}</TabsTrigger>
-                        <TabsTrigger value="attendance">{t("attendance.approval_list") || "Attendance Approval"}</TabsTrigger>
-                        <TabsTrigger value="manual">{t("attendance.manual_entry_list") || "Manual Entry"}</TabsTrigger>
+                    <TabsList className="grid w-full grid-cols-3 max-w-[640px]">
+                        <TabsTrigger value="standard" className="gap-0">
+                            {t("penalty.penalties") || "Penalties"}
+                            <TabPendingBadge count={pendingPenalties} />
+                        </TabsTrigger>
+                        <TabsTrigger value="attendance" className="gap-0">
+                            {t("attendance.approval_list") || "Attendance Approval"}
+                            <TabPendingBadge count={pendingAttendanceApprovals} />
+                        </TabsTrigger>
+                        <TabsTrigger value="manual" className="gap-0">
+                            {t("attendance.manual_entry_list") || "Manual Entry"}
+                            <TabPendingBadge count={pendingManualEntries} />
+                        </TabsTrigger>
                     </TabsList>
                 )}
 
@@ -545,7 +681,11 @@ const PenaltyList = ({ t, lng }: Props) => {
                 open={isIssueModalOpen}
                 close={() => setIsIssueModalOpen(false)}
                 t={t}
-                onSuccess={() => refetch()}
+                onSuccess={() => {
+                    refetch();
+                    queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+                    queryClient.invalidateQueries(["penalty-tabs-pending-counts"]);
+                }}
             />
             <ApprovePenaltyModal
                 open={approveModalOpen}

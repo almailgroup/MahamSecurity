@@ -671,6 +671,36 @@ export function resolveNotificationDescription(
             );
         }
 
+        case NotificationType.SEND_NOTIFICATION: {
+            const uiLang = normalizeAppLanguage(lng);
+            const contentsRaw = notification?.contents as
+                | Record<string, { title?: string; description?: string }>
+                | Map<string, { title?: string; description?: string }>
+                | undefined;
+
+            const contents =
+                contentsRaw instanceof Map
+                    ? Object.fromEntries(contentsRaw.entries())
+                    : contentsRaw && typeof contentsRaw === "object"
+                      ? contentsRaw
+                      : undefined;
+
+            const localized =
+                contents?.[uiLang] ||
+                contents?.en ||
+                (contents
+                    ? Object.values(contents).find((c) => c?.title || c?.description)
+                    : undefined);
+
+            const storedTitle = String(localized?.title ?? "").trim();
+            const storedMessage = String(
+                localized?.description ?? notification?.message ?? message ?? ""
+            ).trim();
+
+            if (storedTitle && storedMessage) return `${storedTitle}: ${storedMessage}`;
+            return storedMessage || storedTitle || message;
+        }
+
         default: {
             const report = getIncidentReportData(notification) as { title?: string; subject?: string } | null;
             if (report) {

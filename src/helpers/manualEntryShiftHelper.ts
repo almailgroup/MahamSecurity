@@ -4,6 +4,7 @@ import {
     formatAttendanceCheckInOutDateTime,
     formatDateInTimezone,
 } from "@/helpers/timezoneHelper";
+import { formatAppCurrency } from "@/constants/currency";
 import moment from "moment-timezone";
 
 const SESSION_TIME_FORMAT = "HH:mm";
@@ -49,10 +50,12 @@ export function formatManualEntryActionSummary(
         label = t("attendance.manual_entry_absent");
     } else if (actionType === ManualEntryActionType.DELETE_ATTENDANCE) {
         label = t("attendance.manual_entry_delete_attendance");
+    } else if (actionType === ManualEntryActionType.EDIT_ATTENDANCE) {
+        label = t("attendance.manual_entry_edit_attendance");
     }
 
     if (actionType === ManualEntryActionType.PENALTY_DEDUCTION && options?.penaltyAmount) {
-        label += ` (₹${options.penaltyAmount})`;
+        label += ` (${formatAppCurrency(options.penaltyAmount)})`;
     }
 
     const time = formatManualEntryRequestTime(
@@ -89,7 +92,7 @@ export function formatManualEntryActionTypeLabel(
 
     if (normalizedActionType === ManualEntryActionType.PENALTY_DEDUCTION) {
         const base = t("attendance.approval_reject_penalty_deduction");
-        return options?.penaltyAmount ? `${base} (₹${options.penaltyAmount})` : base;
+        return options?.penaltyAmount ? `${base} (${formatAppCurrency(options.penaltyAmount)})` : base;
     }
     if (normalizedActionType === ManualEntryActionType.HALF_DAY) {
         return t("attendance.manual_entry_half_day");
@@ -99,6 +102,9 @@ export function formatManualEntryActionTypeLabel(
     }
     if (normalizedActionType === ManualEntryActionType.DELETE_ATTENDANCE) {
         return t("attendance.manual_entry_delete_attendance");
+    }
+    if (normalizedActionType === ManualEntryActionType.EDIT_ATTENDANCE) {
+        return t("attendance.manual_entry_edit_attendance");
     }
 
     return "-";

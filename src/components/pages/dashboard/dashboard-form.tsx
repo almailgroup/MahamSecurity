@@ -1,7 +1,7 @@
 "use client";
 import ProjectInfoCard from "@/components/common/dashboard/ProjectInfoCard";
 import { ContentLayout } from "@/components/layout/contentLayout";
-import { Building2, Users, MapPin, ClipboardList, UserRound, Clock, UserX, Timer, CalendarOff, ClipboardCheck, CalendarClock, PenLine, AlertTriangle, UserPen, MessageSquareWarning, Headset, UserCheck } from "lucide-react";
+import { Building2, Users, MapPin, ClipboardList, UserRound, Clock, UserX, Timer, CalendarOff, ClipboardCheck, CalendarClock, PenLine, AlertTriangle, UserPen, MessageSquareWarning, Headset, UserCheck, Banknote, Camera } from "lucide-react";
 import { useQuery } from "react-query";
 import { useMemo, useState } from "react";
 import { dashboardCards, packageRevenue, todayAttendanceSummary } from "@/actions/authAction";
@@ -41,6 +41,8 @@ type TodayAttendanceCardsProps = {
     pendingSiteComplaints?: number;
     pendingEmployeeSupportTickets?: number;
     pendingSiteSupportTickets?: number;
+    pendingPenalties?: number;
+    pendingMissedSelfieActions?: number;
   };
 };
 
@@ -235,6 +237,36 @@ const TodayAttendanceCards = ({
             onClick={redirectIfCount(
               attendanceCountData?.pendingSiteSupportTickets,
               `/support-ticket/site?reviewStatus=${ComplainReviewStatus.PENDING_REVIEW}`
+            )}
+          />
+        ) : null}
+        {variant === "company" ? (
+          <ProjectInfoCard
+            className={"!border-s-yellow-500"}
+            countClassName={"text-yellow-600"}
+            iconClassName={"bg-yellow-100 text-yellow-600"}
+            icon={<Banknote size={28} />}
+            title={t("dashboard.pending_penalty_requests")}
+            count={formatLocalizedNumber(attendanceCountData?.pendingPenalties ?? 0, lng)}
+            badgeVariant={"lightPrimary"}
+            onClick={redirectIfCount(
+              attendanceCountData?.pendingPenalties,
+              `/penalties/list?status=PENDING`
+            )}
+          />
+        ) : null}
+        {variant === "company" ? (
+          <ProjectInfoCard
+            className={"!border-s-fuchsia-500"}
+            countClassName={"text-fuchsia-600"}
+            iconClassName={"bg-fuchsia-100 text-fuchsia-600"}
+            icon={<Camera size={28} />}
+            title={t("dashboard.pending_missed_selfie_actions")}
+            count={formatLocalizedNumber(attendanceCountData?.pendingMissedSelfieActions ?? 0, lng)}
+            badgeVariant={"lightPrimary"}
+            onClick={redirectIfCount(
+              attendanceCountData?.pendingMissedSelfieActions,
+              "/selfie-reminders/missed"
             )}
           />
         ) : null}

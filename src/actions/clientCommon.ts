@@ -55,6 +55,8 @@ export enum NotificationType {
     PENALTY_REJECTED = 44,
     TASK_APPROVED = 45,
     TASK_RESCHEDULED = 46,
+    /** Keep in sync with backend; 47 is legacy occupied in DB. */
+    SEND_NOTIFICATION = 48,
     ACCOUNT_DELETE_REQUEST = 37,
     ACCOUNT_DELETE_APPROVED = 38,
     ACCOUNT_DELETE_REJECTED = 39,
@@ -98,6 +100,7 @@ export enum ManualEntryActionType {
     HALF_DAY = 2,
     ABSENT = 3,
     DELETE_ATTENDANCE = 4,
+    EDIT_ATTENDANCE = 5,
 }
 
 export enum ManualEntryRequestStatus {

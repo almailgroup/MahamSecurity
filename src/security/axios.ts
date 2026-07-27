@@ -323,6 +323,14 @@ const ADMIN_API_URL = {
    addCompanyIncidentReportResponse: path(BASE_URL, "/incident-report/add-company-incident-response"),
    updateSiteIncidentReportResponse: path(BASE_URL, "/incident-report/update-site-incident-response"),
    updateCompanyIncidentReportResponse: path(BASE_URL, "/incident-report/update-company-incident-response"),
+
+   // Send Notification
+   sendNotificationList: path(BASE_URL, "/send-notification/list"),
+   sendNotificationSend: path(BASE_URL, "/send-notification/send"),
+   sendNotificationRoles: path(BASE_URL, "/send-notification/roles"),
+   sendNotificationSites: path(BASE_URL, "/send-notification/sites"),
+   sendEmailList: path(BASE_URL, "/send-email/list"),
+   sendEmailSend: path(BASE_URL, "/send-email/send"),
 };
 
 export { ADMIN_API_URL, AUTH_API_URL };

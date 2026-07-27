@@ -115,6 +115,8 @@ export function middleware(request: NextRequest) {
    }
    const response = NextResponse.next();
    response.headers.set("x-slug", pathUser || "");
+   // Prefer URL language over i18n cookie for API `lang` (avoids EN UI + Tamil dates).
+   response.headers.set("x-lng", pathLanguage || defaultLanguage);
    return response;
 }
 

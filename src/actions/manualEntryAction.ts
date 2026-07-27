@@ -121,6 +121,7 @@ export interface CreateManualEntryPayload {
     checkOutTime?: string;
     penaltyAmount?: number;
     reason?: string;
+    attendanceId?: string;
 }
 
 export interface CreateManualAttendanceTimesPayload {

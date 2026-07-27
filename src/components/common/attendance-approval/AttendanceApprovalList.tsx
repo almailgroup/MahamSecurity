@@ -9,12 +9,14 @@ import Swal from "sweetalert2";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../tables/DataTable";
+import { DATA_TABLE_TRUNCATABLE_CLASS } from "../tables/TableTruncatedCell";
 import {
-    DATA_TABLE_TRUNCATABLE_CLASS,
-    TableTruncatedCell,
-} from "../tables/TableTruncatedCell";
+    EntityDetailLink,
+    resolveCompanyIdForDetailLink,
+    resolveEntityId,
+} from "@/components/common/EntityDetailLink";
 import { Badge } from "@/components/ui/badge";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { attendanceApprovalList, AttendanceApprovalPayload } from "@/actions/attendanceApprovalAction";
@@ -28,7 +30,7 @@ import {
 import { getAttendanceApprovalTypeLabel } from "@/helpers/attendanceApprovalTypeHelper";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
-import { canCompanySideActOnAttendance } from "@/helpers/attendanceManualApprovalHelper";
+import { canAddAttendanceApprovals } from "@/helpers/attendanceManualApprovalHelper";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { ATTENDANCE_CHECK_IN_OUT_DATETIME_FORMAT, formatAttendanceCheckInOutDateTime, formatDateInTimezone } from "@/helpers/timezoneHelper";
 import {
@@ -51,6 +53,8 @@ const AttendanceApprovalList = ({
     hasPenalty?: string;
 }) => {
     const searchParams = useSearchParams();
+    const params = useParams() as { webUser?: string };
+    const webUser = params?.webUser || "";
     const [searchText, setSearchText] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
@@ -74,6 +78,7 @@ const AttendanceApprovalList = ({
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
     const companyTimezone = adminData?.attendanceTimezone ?? "";
+    const companyId = resolveCompanyIdForDetailLink(adminData);
     const isCompanyView = [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData?.userType);
 
     const resolveSiteStatusFilter = () => {
@@ -220,7 +225,7 @@ const AttendanceApprovalList = ({
     const canApprove = (row: AttendanceApprovalPayload) => {
         if (!canUserActOnApproval(row, adminData?.userType)) return false;
         if (adminData?.userType === UserType.SITES) return true;
-        return canCompanySideActOnAttendance(adminData?.userType, permissions);
+        return canAddAttendanceApprovals(adminData?.userType, permissions);
     };
 
     const handleApprove = (data: AttendanceApprovalPayload) => {
@@ -246,7 +251,7 @@ const AttendanceApprovalList = ({
         }
         if (row.rejectionActionType === AttendanceRejectionActionType.PENALTY_DEDUCTION) {
             return row.penaltyAmount
-                ? `${t("attendance.approval_reject_penalty_deduction")} (₹${row.penaltyAmount})`
+                ? `${t("attendance.approval_reject_penalty_deduction")} (KWD ${row.penaltyAmount})`
                 : t("attendance.approval_reject_penalty_deduction");
         }
         return null;
@@ -291,7 +296,16 @@ const AttendanceApprovalList = ({
         {
             accessorKey: "guard.name",
             header: t("attendance.guard_name"),
-            cell: ({ row }) => <TableTruncatedCell value={row.original.guard?.name} />,
+            cell: ({ row }) => (
+                <EntityDetailLink
+                    kind="guard"
+                    name={row.original.guard?.name}
+                    entityId={resolveEntityId(row.original.guardId) || resolveEntityId(row.original.guard)}
+                    lng={lng}
+                    webUser={webUser}
+                    companyId={companyId}
+                />
+            ),
         },
         {
             accessorKey: "type",

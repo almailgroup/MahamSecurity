@@ -28,6 +28,46 @@ export function canCompanySideActOnAttendance(
   return false;
 }
 
+/** Attendance Approvals — list access */
+export function canListAttendanceApprovals(
+  userType?: number,
+  permissions: string[] = []
+): boolean {
+  if (userType === UserType.COMPANY || userType === UserType.SITES) return true;
+  if (userType === UserType.SUPERVISOR) return permissions.includes("attendance_approval_list");
+  return false;
+}
+
+/** Attendance Approvals — approve/reject */
+export function canAddAttendanceApprovals(
+  userType?: number,
+  permissions: string[] = []
+): boolean {
+  if (userType === UserType.COMPANY || userType === UserType.SITES) return true;
+  if (userType === UserType.SUPERVISOR) return permissions.includes("attendance_approval_add");
+  return false;
+}
+
+/** Manual Entry — list access */
+export function canListManualEntries(
+  userType?: number,
+  permissions: string[] = []
+): boolean {
+  if (userType === UserType.COMPANY || userType === UserType.SITES) return true;
+  if (userType === UserType.SUPERVISOR) return permissions.includes("manual_entry_list");
+  return false;
+}
+
+/** Manual Entry — create/approve/reject */
+export function canAddManualEntries(
+  userType?: number,
+  permissions: string[] = []
+): boolean {
+  if (userType === UserType.COMPANY || userType === UserType.SITES) return true;
+  if (userType === UserType.SUPERVISOR) return permissions.includes("manual_entry_add");
+  return false;
+}
+
 type AttendanceSession = AttendanceData["attendances"][number];
 
 export function isCompanyCreatedManualEntrySession(attendance: AttendanceSession): boolean {
@@ -109,8 +149,15 @@ export function attendanceDayHasBlockingPendingManualEntry(
     "pendingManualEntryRequest" | "pendingManualEntryRequests"
   > | null
 ): boolean {
-  return getPendingManualEntryRequests(attendanceData).some(
-    (request) => request.actionType !== ManualEntryActionType.DELETE_ATTENDANCE
+  const blockingActionTypes = new Set([
+    ManualEntryActionType.PENALTY_DEDUCTION,
+    ManualEntryActionType.HALF_DAY,
+    ManualEntryActionType.ABSENT,
+    ManualEntryActionType.EDIT_ATTENDANCE,
+  ]);
+
+  return getPendingManualEntryRequests(attendanceData).some((request) =>
+    blockingActionTypes.has(Number(request.actionType) as ManualEntryActionType)
   );
 }
 
@@ -140,6 +187,46 @@ export function canDeleteAttendanceSession(
   if (!hasDeleteRole) return false;
   if (isToday) return false;
   if (userType === UserType.SITES && isCompanyCreatedManualEntrySession(attendance)) return false;
+  if (
+    hasBlockingPendingManualEntry ??
+    (hasPendingManualEntry === true)
+  ) {
+    return false;
+  }
+  if (attendanceSessionHasPendingApproval(attendance)) return false;
+
+  return true;
+}
+
+export function canEditAttendanceSession(
+  attendance: AttendanceSession,
+  options: {
+    userType?: number;
+    permissions: string[];
+    isToday: boolean;
+    hasPendingManualEntry?: boolean;
+    hasBlockingPendingManualEntry?: boolean;
+  }
+): boolean {
+  const {
+    userType,
+    permissions,
+    isToday,
+    hasPendingManualEntry,
+    hasBlockingPendingManualEntry,
+  } = options;
+
+  const hasEditRole =
+    userType === UserType.COMPANY ||
+    userType === UserType.SITES ||
+    (userType === UserType.SUPERVISOR && supervisorHasAttendancePermission(permissions));
+
+  if (!hasEditRole) return false;
+  if (isToday) return false;
+  // Company-created manual sessions are not editable by site.
+  if (userType === UserType.SITES && isCompanyCreatedManualEntrySession(attendance)) {
+    return false;
+  }
   if (
     hasBlockingPendingManualEntry ??
     (hasPendingManualEntry === true)

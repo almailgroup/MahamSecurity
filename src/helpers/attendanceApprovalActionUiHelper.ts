@@ -10,6 +10,7 @@ import {
     AttendanceRejectionActionType,
 } from "@/actions/clientCommon";
 import { isCheckOutApprovalType } from "@/helpers/attendanceApprovalTypeHelper";
+import { APP_CURRENCY_SYMBOL } from "@/constants/currency";
 
 type TranslationFn = (key: string, options?: Record<string, unknown>) => string;
 
@@ -112,7 +113,9 @@ export function formatDisplayApprovalActionLabel(t: TranslationFn, input: Approv
 
 function translateLegacyApprovalActionLabel(t: TranslationFn, actionLabel?: string): string {
     if (!actionLabel) return "-";
-    const penaltyMatch = actionLabel.match(/^Rejected \+ Penalty ₹(.+)$/);
+    const penaltyMatch = actionLabel.match(
+        new RegExp(`^Rejected \\+ Penalty (?:₹|${APP_CURRENCY_SYMBOL}\\s*)(.+)$`)
+    );
     if (penaltyMatch) {
         return t("attendance.approval_action_rejected_penalty_amount", { amount: penaltyMatch[1] });
     }

@@ -1,7 +1,7 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { TapFriendlyTooltip } from "@/components/common/TapFriendlyTooltip";
 import { getActorStatusLabel, getActorStatusVariant } from "@/helpers/attendanceApprovalStatusHelper";
 
 type ApprovalActorStatusBadgeProps = {
@@ -23,18 +23,5 @@ export default function ApprovalActorStatusBadge({
         </Badge>
     );
 
-    if (!tooltip) {
-        return badge;
-    }
-
-    return (
-        <Tooltip>
-            <TooltipTrigger asChild>
-                <span className="inline-flex cursor-pointer">{badge}</span>
-            </TooltipTrigger>
-            <TooltipContent>
-                <p>{tooltip}</p>
-            </TooltipContent>
-        </Tooltip>
-    );
+    return <TapFriendlyTooltip content={tooltip}>{badge}</TapFriendlyTooltip>;
 }

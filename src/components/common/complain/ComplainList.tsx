@@ -2,7 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { Edit, EyeIcon, History, Plus, Reply, Trash2, CheckCircle2 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useQuery } from "react-query";
+import { useQuery, useQueryClient } from "react-query";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -16,6 +16,11 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { useParams, useRouter } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
+import {
+    EntityDetailLink,
+    resolveCompanyIdForDetailLink,
+    resolveEntityId,
+} from "@/components/common/EntityDetailLink";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { sitesList } from "@/actions/siteAction";
 import { UserType } from "@/actions/clientCommon";
@@ -41,6 +46,7 @@ import permissionProvider from "@/context/PermissionProvider";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import DatePickerRange from "@/components/ui/DatePicker";
+import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 
 type ComplainListProps = {
     t: TranslationFunction;
@@ -53,8 +59,13 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
     const companyTimezone = adminData?.attendanceTimezone;
+    const companyId = resolveCompanyIdForDetailLink(adminData);
+    const queryClient = useQueryClient();
 
-
+    const invalidateComplainPendingCounts = () => {
+        queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+        queryClient.invalidateQueries(["todayAttendanceSummary"]);
+    };
     const [searchText, setSearchText] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
@@ -287,6 +298,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
         const value = result?.value as { success?: boolean; unchanged?: boolean } | undefined;
         if (result.isConfirmed && value?.success) {
             Swal.fire(t("common.success"), t("complain.change_status_success"), "success");
+            invalidateComplainPendingCounts();
             refetch();
         }
     };
@@ -321,6 +333,7 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
         });
 
         if (confirmed.isConfirmed) {
+            invalidateComplainPendingCounts();
             refetch();
         }
     };
@@ -343,7 +356,14 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                             ? t("guard_module.guard_name")
                             : t("site.site_name"),
                     cell: ({ row }: { row: { original: ComplainPayload } }) => (
-                        <TableTruncatedCell value={row.original.user?.name} />
+                        <EntityDetailLink
+                            kind={row.original.user?.userType === UserType.SITES ? "site" : "guard"}
+                            name={row.original.user?.name}
+                            entityId={resolveEntityId(row.original.user)}
+                            lng={lng}
+                            webUser={webUser}
+                            companyId={companyId}
+                        />
                     ),
                 },
             ]

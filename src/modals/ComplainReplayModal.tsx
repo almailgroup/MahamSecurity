@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ComplainReplyValidationSchema } from "@/validation/validations";
 import { replyComplainStatus } from "@/actions/complainAction";
 import { ComplainPayload, ReplyComplainPayload, ComplainStatus } from "@/actions/complainTypes";
+import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
 import Image from "next/image";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -87,6 +88,8 @@ const ComplainReplayModal: FC<Props> = ({ open, close, editData, t }) => {
                toast.success(message);
                handleClose();
 
+               queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+               queryClient.invalidateQueries(["todayAttendanceSummary"]);
                if (pathname?.includes("/complain/details")) {
                   router.push(`/${lng}/${webUser}/complain`);
                } else {

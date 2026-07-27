@@ -15,6 +15,7 @@ import RejectPenaltyModal from "@/modals/RejectPenaltyModal";
 import ApprovePenaltyModal from "@/modals/ApprovePenaltyModal";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import permissionProvider from "@/context/PermissionProvider";
+import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 
 interface Props {
     t: (key: string) => string;
@@ -81,6 +82,7 @@ const PenaltyDetails = ({ t, lng }: Props) => {
                     toast.success(data?.message || t("penalty.success_reviewed"));
                     queryClient.invalidateQueries(["penaltiesList"]);
                     queryClient.invalidateQueries(["penaltyDetails", penaltyId]);
+                    queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
                     setIsRejectModalOpen(false);
                     router.push(`/${lng}/${webUser}/penalties/list`);
                 }

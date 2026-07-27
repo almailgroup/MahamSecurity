@@ -15,6 +15,7 @@ import { ComplainValidationSchema } from "@/validation/validations";
 import { addComplain, editComplain, fetchComplainTargetRoles } from "@/actions/complainAction";
 import type { AddComplainPayload, ComplainPayload, ComplainRoleOption, EditComplainPayload } from "@/actions/complainTypes";
 import { ComplainStatus } from "@/actions/complainTypes";
+import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
 import Image from "next/image";
 import FileUploader from "@/components/ui/FileUploader";
@@ -110,6 +111,8 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
                toast.success(message);
                handleClose();
                queryClient.invalidateQueries(["complain-list"]);
+               queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+               queryClient.invalidateQueries(["todayAttendanceSummary"]);
             }
             setBtnLoading(false);
          },
@@ -133,6 +136,8 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
                toast.success(message);
                handleClose();
                queryClient.invalidateQueries(["complain-list"]);
+               queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+               queryClient.invalidateQueries(["todayAttendanceSummary"]);
             }
             setBtnLoading(false);
          },

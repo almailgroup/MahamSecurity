@@ -21,6 +21,7 @@ import {
     type TicketDetailsPayload,
     type TicketRoleUserOption,
 } from "@/actions/supportTicketAction";
+import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { UserType } from "@/actions/clientCommon";
 import { handleApiError } from "@/lib/validation";
@@ -221,6 +222,8 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
                 toast.success(data?.message || t("ticket.approve_success"));
                 queryClient.invalidateQueries([listQueryKey]);
                 queryClient.invalidateQueries(["ticketDetails", ticket?.ticketId || ticket?._id]);
+                queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+                queryClient.invalidateQueries(["todayAttendanceSummary"]);
                 handleClose();
             },
             onError: () => {
@@ -242,6 +245,8 @@ const ApproveTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKey })
                 toast.success(data?.message || t("ticket.approve_success"));
                 queryClient.invalidateQueries([listQueryKey]);
                 queryClient.invalidateQueries(["ticketDetails", ticket?.ticketId || ticket?._id]);
+                queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+                queryClient.invalidateQueries(["todayAttendanceSummary"]);
                 handleClose();
             },
             onError: () => {

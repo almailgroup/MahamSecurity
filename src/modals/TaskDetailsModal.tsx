@@ -32,6 +32,7 @@ import Image from "next/image";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone, getTimezoneCurrentDate } from "@/helpers/timezoneHelper";
 import { approveScheduledTaskApi } from "@/actions/taskAction";
+import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 import Swal from "sweetalert2";
 import { UserType, TaskType, TaskPriority, TaskStatus, TaskApprovedStatus } from "@/actions/clientCommon";
 import { toast } from "react-toastify";
@@ -367,11 +368,32 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
 
       try {
          setBtnLoading(true);
-         await runApproveApi();
-         toast.success(t("task.scheduled_task_rescheduled"));
-         queryClient.invalidateQueries("taskdetails-list");
-         queryClient.invalidateQueries("taskdetail-list");
-         close();
+         const response = await approveScheduledTaskApi({
+            scheduledTaskId: editData?._id || "",
+            isApproved: isRescheduling ? TaskApprovedStatus.PENDING : isApproved,
+            ...(isRescheduling ? { rescheduleReason: note!.trim() } : {})
+         });
+
+         if (response.status === 2) {
+            let errMsg = "Failed to process task";
+            if (response.error?.error) {
+               if (typeof response.error.error === 'string') {
+                  errMsg = response.error.error;
+               } else if (typeof response.error.error === 'object') {
+                  errMsg = Object.values(response.error.error)[0] as string;
+               }
+            } else if (response.error?.message) {
+               errMsg = response.error.message;
+            }
+            toast.error(errMsg);
+         } else {
+            toast.success(isRescheduling ? t("task.scheduled_task_rescheduled") : t("task.scheduled_task_approved"));
+            queryClient.invalidateQueries("taskdetails-list");
+            queryClient.invalidateQueries("taskdetail-list");
+            queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+            queryClient.invalidateQueries(["todayAttendanceSummary"]);
+            close();
+         }
       } catch (error: any) {
          toast.error(error.message || "Failed to process task");
       } finally {

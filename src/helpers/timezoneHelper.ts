@@ -5,9 +5,16 @@ import "moment/locale/ar";
 import "moment/locale/hi";
 // @ts-ignore
 import "moment/locale/ur";
+// @ts-ignore
+import "moment/locale/ne";
+// @ts-ignore
+import "moment/locale/ta";
 
 import { normalizeAppLanguage } from "@/i18n/settings";
 import { localizeFormattedDateDigits } from "@/utils/numeralUtils";
+
+// defineLocale() sets the last loaded locale as global — keep English until UI syncs.
+moment.locale("en");
 
 export interface TimezoneOption {
   name: string;

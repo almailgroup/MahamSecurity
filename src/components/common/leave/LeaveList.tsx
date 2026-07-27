@@ -2,7 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { Check, CircleX, Download, Edit, EyeIcon, X } from "lucide-react";
 import { useMemo, useState, useEffect, useRef } from "react";
-import { useQuery } from "react-query";
+import { useQuery, useQueryClient } from "react-query";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -13,7 +13,7 @@ import {
     DATA_TABLE_TRUNCATABLE_CLASS,
     TableTruncatedCell,
 } from "@/components/common/tables/TableTruncatedCell";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams, useParams } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import LeaveRejectModal from "@/modals/LeaveRejectModal";
@@ -38,10 +38,14 @@ import LeaveActorStatusBadge from "@/components/common/leave/LeaveActorStatusBad
 import {
     getLeaveDurationSummary,
 } from "@/helpers/leaveDurationHelper";
+import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 import moment from "moment";
 import { toast } from "react-toastify";
 
 const SITE_FILTER_FETCH_LIMIT = 5000;
+
+const DETAIL_LINK_CLASS =
+    "block w-full min-w-0 truncate text-sm text-foreground no-underline hover:underline hover:text-foreground visited:text-foreground visited:no-underline active:text-foreground active:no-underline focus:text-foreground focus:no-underline focus-visible:outline-none";
 
 const resolveLeaveRowSiteId = (row: LeavePayload): string => {
     const raw = row.siteId;
@@ -60,6 +64,8 @@ const paginateLeaveRows = (rows: LeavePayload[], page: number, pageLimit: number
 
 const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const searchParams = useSearchParams();
+    const params = useParams() as { webUser?: string };
+    const webUser = params?.webUser || "";
     const [searchText, setSearchText] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
@@ -81,6 +87,9 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
+    const companyId =
+        (adminData as { companyId?: string } | null)?.companyId ||
+        (adminData?.userType === UserType.COMPANY ? adminData?._id : undefined);
     const [filterLeave, setFilterLeave] = useState("");
     const [filterLeaveSite, setFilterLeaveSite] = useState("");
     const [siteFilterId, setSiteFilterId] = useState<string>("");
@@ -88,6 +97,12 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
     const companyTimezone = adminData?.attendanceTimezone ?? "";
     const isCompanyView = [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData?.userType);
+    const queryClient = useQueryClient();
+
+    const invalidateLeaveSidebarCounts = () => {
+        queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+        queryClient.invalidateQueries(["todayAttendanceSummary"]);
+    };
 
     const { data: siteData } = useQuery(
         useMemo(() => ["leaveSiteList"], []),
@@ -478,6 +493,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
         });
 
         if (confirmed.isConfirmed) {
+            invalidateLeaveSidebarCounts();
             if (adminData?.userType === UserType.SITES) {
                 refetchSiteList();
             } else {
@@ -515,6 +531,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
         });
 
         if (confirmed.isConfirmed) {
+            invalidateLeaveSidebarCounts();
             if (adminData?.userType === UserType.SITES) {
                 refetchSiteList();
             } else {
@@ -531,14 +548,61 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             ? {
                 accessorKey: "userId.name",
                 header: t("leave.user_name"),
-                cell: ({ row }) => <TableTruncatedCell value={row.original.userId?.name} />,
+                cell: ({ row }) => {
+                    const name = row.original.userId?.name;
+                    const employeeId = row.original.userId?._id;
+                    const href =
+                        employeeId && webUser
+                            ? `/${lng}/${webUser}/guard/view?id=${employeeId}${
+                                  companyId ? `&companyId=${companyId}` : ""
+                              }`
+                            : null;
+                    if (!href || !name) {
+                        return <TableTruncatedCell value={name} />;
+                    }
+                    return (
+                        <a
+                            href={href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            data-table-truncate="true"
+                            className={DETAIL_LINK_CLASS}
+                            title={name}
+                        >
+                            {name}
+                        </a>
+                    );
+                },
             }
             : {
                 accessorKey: "user.name",
                 header: t("leave.user_name"),
-                cell: ({ row }) => (
-                    <TableTruncatedCell value={(row.original as LeavePayload & { user?: { name?: string } }).user?.name} />
-                ),
+                cell: ({ row }) => {
+                    const user = (row.original as LeavePayload & { user?: { _id?: string; name?: string } }).user;
+                    const name = user?.name;
+                    const employeeId = user?._id;
+                    const href =
+                        employeeId && webUser
+                            ? `/${lng}/${webUser}/guard/view?id=${employeeId}${
+                                  companyId ? `&companyId=${companyId}` : ""
+                              }`
+                            : null;
+                    if (!href || !name) {
+                        return <TableTruncatedCell value={name} />;
+                    }
+                    return (
+                        <a
+                            href={href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            data-table-truncate="true"
+                            className={DETAIL_LINK_CLASS}
+                            title={name}
+                        >
+                            {name}
+                        </a>
+                    );
+                },
             };
 
     const columns: ColumnDef<LeavePayload>[] = [
@@ -617,8 +681,29 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
             accessorKey: "siteName",
             header: t("site.site_name"),
             cell: ({ row }) => {
-                const data: any = row.original;
-                return <TableTruncatedCell value={data.siteName || "-"} className="text-sm" />;
+                const siteName = row.original.siteName || "-";
+                const siteDetailId = resolveLeaveRowSiteId(row.original);
+                const href =
+                    siteDetailId && siteName && siteName !== "-"
+                        ? `/${lng}/${webUser}/site/view?id=${siteDetailId}${
+                              companyId ? `&companyId=${companyId}` : ""
+                          }`
+                        : null;
+                if (!href) {
+                    return <TableTruncatedCell value={siteName} className="text-sm" />;
+                }
+                return (
+                    <a
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        data-table-truncate="true"
+                        className={DETAIL_LINK_CLASS}
+                        title={siteName}
+                    >
+                        {siteName}
+                    </a>
+                );
             },
         });
     }

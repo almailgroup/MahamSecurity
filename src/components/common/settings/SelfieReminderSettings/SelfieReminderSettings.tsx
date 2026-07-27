@@ -185,7 +185,7 @@ const SelfieReminderSettings = ({ t }: { t: (key: string) => string }) => {
     const canUpdate =
         [UserType.COMPANY].includes(adminData.userType) ||
         ([UserType.SUPERVISOR].includes(adminData.userType) &&
-            permissions.includes("common_setting_update"));
+            permissions.includes("selfie_reminder_setting_update"));
 
     return (
         <div className="flex justify-start">
