@@ -40,7 +40,7 @@ export const createAndUpdateNote = async (req: Request, res: Response) => {
 
         // ── Resolve IDs based on userType ────────────────────────────────────
         let guardId = null;
-        let siteId  = null;
+        let siteId = null;
         let companyId: any = null;
         let adminId = null;
 
@@ -51,24 +51,40 @@ export const createAndUpdateNote = async (req: Request, res: Response) => {
             if (!guardData) {
                 return await prepareErrorResponse(req, res, "guard.guard_not_found", StatusCodes.NOT_FOUND);
             }
-            guardId   = guardData.user;
-            siteId    = guardData.siteId;
+            guardId = guardData.user;
+            siteId = guardData.siteId;
             companyId = guardData.companyId;
         } else if (userType === UserType.SITES) {
             const siteUser: any = await User.findById(loginUserId).select("_id companyId");
             if (!siteUser) {
                 return await prepareErrorResponse(req, res, "user.User_not_found", StatusCodes.NOT_FOUND);
             }
-            siteId    = loginUserId;
+            siteId = loginUserId;
             companyId = siteUser.companyId;
-        } else if (userType === UserType.COMPANY) {
-            const companyData = await User.findOne({
-                _id: new mongoose.Types.ObjectId(loginUserId),
-            }).select("_id");
-            if (!companyData) {
-                return await prepareErrorResponse(req, res, "user.User_not_found", StatusCodes.NOT_FOUND);
+        } else if (
+            userType === UserType.COMPANY ||
+            userType === UserType.SUPERVISOR
+        ) {
+            const companyUser: any = await User.findById(loginUserId)
+                .select("_id companyId");
+
+            if (!companyUser) {
+                return await prepareErrorResponse(
+                    req,
+                    res,
+                    "user.User_not_found",
+                    StatusCodes.NOT_FOUND
+                );
             }
-            companyId = companyData._id;
+
+            // Company Owner
+            if (userType === UserType.COMPANY) {
+                companyId = companyUser._id;
+            } else {
+                // Company Employee (HR / Supervisor / etc.)
+                companyId = companyUser.companyId;
+            }
+
         } else if (userType === UserType.ADMIN || userType === UserType.SUB_ADMIN) {
             const adminData = await User.findOne({
                 _id: new mongoose.Types.ObjectId(loginUserId),
@@ -98,7 +114,7 @@ export const createAndUpdateNote = async (req: Request, res: Response) => {
                 return await prepareErrorResponse(req, res, "note.note_not_found", StatusCodes.NOT_FOUND);
             }
 
-            existingNote.title       = title       ?? existingNote.title;
+            existingNote.title = title ?? existingNote.title;
             existingNote.description = description ?? existingNote.description;
             if (date) existingNote.date = normalizedDate;
 
@@ -110,8 +126,8 @@ export const createAndUpdateNote = async (req: Request, res: Response) => {
             // not in new list → soft-delete (isDeleted: 1)
             if (normalizedDocs.length > 0) {
                 const existingDocs = await NoteDocumentModel.find({
-                    note:      existingNote._id,
-                    type:      UserDocumentType.NOTE,
+                    note: existingNote._id,
+                    type: UserDocumentType.NOTE,
                     isDeleted: 0,
                 });
 
@@ -134,10 +150,10 @@ export const createAndUpdateNote = async (req: Request, res: Response) => {
                     if (match) {
                         // Update existing document metadata
                         await NoteDocumentModel.findByIdAndUpdate(match._id, {
-                            name:      newDoc.name,
-                            fileUrl:   newDoc.path,
-                            fileType:  newDoc.type,
-                            fileSize:  newDoc.size,
+                            name: newDoc.name,
+                            fileUrl: newDoc.path,
+                            fileType: newDoc.type,
+                            fileSize: newDoc.size,
                             thumbnail: newDoc.thumbnail ?? null,
                         });
                     } else {
@@ -155,8 +171,8 @@ export const createAndUpdateNote = async (req: Request, res: Response) => {
             } else if (normalizedDocs.length === 0 && Array.isArray(req.body.document)) {
                 // Frontend sent empty array → remove all existing documents
                 const existingDocs = await NoteDocumentModel.find({
-                    note:      existingNote._id,
-                    type:      UserDocumentType.NOTE,
+                    note: existingNote._id,
+                    type: UserDocumentType.NOTE,
                     isDeleted: 0,
                 });
                 if (existingDocs.length > 0) {
@@ -216,22 +232,26 @@ export const getNotes = async (req: Request, res: Response) => {
     try {
         const { _id: userId, userType: loginUserType } = req.user as UserPayload;
         const companyId = await getCompanyId(req);
-        const page  = parseInt(req.query.page  as string);
+        const page = parseInt(req.query.page as string);
         const limit = parseInt(req.query.limit as string);
-        const skip  = page && limit ? (page - 1) * limit : 0;
-        const search         = (req.query.search   as string)?.trim();
-        const userTypeFilter = req.query.userType   as string;
-        const siteIdParam    = req.query.siteId     as string;
+        const skip = page && limit ? (page - 1) * limit : 0;
+        const search = (req.query.search as string)?.trim();
+        const userTypeFilter = req.query.userType as string;
+        const siteIdParam = req.query.siteId as string;
 
         // ── Scope filter ──────────────────────────────────────────────────────
         const scopeFilter: any = { isDeleted: 0 };
+        console.log("compnyid", companyId);
+
 
         if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(loginUserType)) {
             // sees everything
         } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(loginUserType)) {
-            scopeFilter.$or = [
-                { companyId: new mongoose.Types.ObjectId(companyId.toString()) },
-            ];
+            scopeFilter.createdByType = {
+                $in: [UserType.COMPANY, UserType.SUPERVISOR],
+            };
+            scopeFilter.companyId = new mongoose.Types.ObjectId(companyId.toString());
+            console.log("scopeFilte3 com", scopeFilter.companyId, scopeFilter.createdByType, loginUserType);
         } else if (loginUserType === UserType.SITES) {
             scopeFilter.$or = [
                 { siteId: new mongoose.Types.ObjectId(userId.toString()) },
@@ -241,12 +261,23 @@ export const getNotes = async (req: Request, res: Response) => {
         }
 
         if (userTypeFilter) {
-            const typeCondition = { createdByType: Number(userTypeFilter) };
-            if (scopeFilter.$or) {
-                scopeFilter.$and = [{ $or: scopeFilter.$or }, typeCondition];
-                delete scopeFilter.$or;
-            } else {
-                scopeFilter.createdByType = Number(userTypeFilter);
+            const type = Number(userTypeFilter);
+
+            // Company page → Company + Supervisor બંને બતાવો
+            if (type === UserType.COMPANY) {
+                scopeFilter.createdByType = {
+                    $in: [UserType.COMPANY, UserType.SUPERVISOR],
+                };
+            }
+            // Supervisor page → Company + Supervisor બંને બતાવો
+            else if (type === UserType.SUPERVISOR) {
+                scopeFilter.createdByType = {
+                    $in: [UserType.COMPANY, UserType.SUPERVISOR],
+                };
+            }
+            // બીજા બધા માટે normal filter
+            else {
+                scopeFilter.createdByType = type;
             }
         }
 
@@ -256,7 +287,7 @@ export const getNotes = async (req: Request, res: Response) => {
 
         if (search) {
             scopeFilter.$or = [
-                { title:       { $regex: search, $options: "i" } },
+                { title: { $regex: search, $options: "i" } },
                 { description: { $regex: search, $options: "i" } },
             ];
         }
@@ -264,10 +295,10 @@ export const getNotes = async (req: Request, res: Response) => {
         // ── Query ─────────────────────────────────────────────────────────────
         const [notes, total] = await Promise.all([
             Note.find(scopeFilter)
-                .populate({ path: "siteId",    select: "name companyName" })
+                .populate({ path: "siteId", select: "name companyName" })
                 .populate({ path: "companyId", select: "name companyName" })
-                .populate({ path: "guardId",   select: "name" })
-                .populate({ path: "adminId",   select: "name" })
+                .populate({ path: "guardId", select: "name" })
+                .populate({ path: "adminId", select: "name" })
                 .skip(skip)
                 .limit(limit)
                 .sort({ createdAt: -1 })
@@ -279,12 +310,12 @@ export const getNotes = async (req: Request, res: Response) => {
         // Fetch all documents for these notes in one query
         const noteIds = notes.map((n: any) => n._id);
         const allDocs = await NoteDocumentModel.find({
-            note:      { $in: noteIds },
-            type:      UserDocumentType.NOTE,
+            note: { $in: noteIds },
+            type: UserDocumentType.NOTE,
             isDeleted: 0,
         }).lean();
-        console.log("allDocs",allDocs);
-        
+        console.log("allDocs", allDocs);
+
 
         // Group by noteId
         const docsByNoteId = allDocs.reduce((acc: any, doc: any) => {
@@ -296,16 +327,16 @@ export const getNotes = async (req: Request, res: Response) => {
 
         const formattedNotes = notes.map((note: any) => ({
             ...note,
-            document:    docsByNoteId[note._id.toString()] || [],
-            siteName:    (note.siteId    as any)?.name || (note.siteId    as any)?.companyName || null,
+            document: docsByNoteId[note._id.toString()] || [],
+            siteName: (note.siteId as any)?.name || (note.siteId as any)?.companyName || null,
             companyName: (note.companyId as any)?.name || (note.companyId as any)?.companyName || null,
-            guardName:   (note.guardId   as any)?.name || null,
-            adminName:   (note.adminId   as any)?.name || null,
+            guardName: (note.guardId as any)?.name || null,
+            adminName: (note.adminId as any)?.name || null,
         }));
 
         const meta = {
             total,
-            page:  page  || 1,
+            page: page || 1,
             limit: limit || total,
         };
 
@@ -333,10 +364,10 @@ export const deleteNote = async (req: Request, res: Response) => {
         }
 
         const existingNote = await Note.findOne({
-            _id:           noteId,
-            createdBy:     loginUserId,
+            _id: noteId,
+            createdBy: loginUserId,
             createdByType: userType,
-            isDeleted:     0,
+            isDeleted: 0,
         });
         if (!existingNote) {
             return await prepareErrorResponse(req, res, "note.note_not_found", StatusCodes.NOT_FOUND);
@@ -344,8 +375,8 @@ export const deleteNote = async (req: Request, res: Response) => {
 
         // Soft-delete all linked documents first
         const linkedDocs = await NoteDocumentModel.find({
-            note:      existingNote._id,
-            type:      UserDocumentType.NOTE,
+            note: existingNote._id,
+            type: UserDocumentType.NOTE,
             isDeleted: 0,
         }).select("_id").lean();
 
@@ -371,16 +402,16 @@ export const deleteNote = async (req: Request, res: Response) => {
 // ─── COMPANY GET NOTES (all guards) ──────────────────────────────────────────
 export const companyGetNotes = async (req: Request, res: Response) => {
     try {
-        const page  = parseInt(req.query.page  as string);
+        const page = parseInt(req.query.page as string);
         const limit = parseInt(req.query.limit as string);
-        const skip  = page && limit ? (page - 1) * limit : 0;
-        const search       = req.query.search   as string;
-        const guardIdParam = req.query.guardId  as string;
+        const skip = page && limit ? (page - 1) * limit : 0;
+        const search = req.query.search as string;
+        const guardIdParam = req.query.guardId as string;
 
         const companyId = await getCompanyId(req);
 
         const guards = await User.find({
-            userType:  UserType.GUARD,
+            userType: UserType.GUARD,
             companyId,
             isDeleted: 0,
         }).select("_id");
@@ -389,7 +420,7 @@ export const companyGetNotes = async (req: Request, res: Response) => {
 
         const query: any = {
             isDeleted: 0,
-            guardId:   { $in: guardIds },
+            guardId: { $in: guardIds },
         };
 
         if (guardIdParam && mongoose.Types.ObjectId.isValid(guardIdParam)) {
@@ -413,8 +444,8 @@ export const companyGetNotes = async (req: Request, res: Response) => {
         // Attach documents
         const noteIds = notes.map((n: any) => n._id);
         const allDocs = await NoteDocumentModel.find({
-            note:      { $in: noteIds },
-            type:      UserDocumentType.NOTE,
+            note: { $in: noteIds },
+            type: UserDocumentType.NOTE,
             isDeleted: 0,
         }).lean();
 
@@ -432,7 +463,7 @@ export const companyGetNotes = async (req: Request, res: Response) => {
 
         const meta = {
             total,
-            page:  page  || 1,
+            page: page || 1,
             limit: limit || total,
         };
 

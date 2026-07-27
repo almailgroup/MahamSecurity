@@ -1478,7 +1478,6 @@ async function notificationList(req: Request, res: Response) {
     ]);
 
     const data = notifications[0]?.data;
-    console.log("data", data);
     const totalDocuments = notifications[0]?.total[0]?.count || 0;
 
     return preparePaginationResponse(StatusCodes.OK, req, res, data, {
