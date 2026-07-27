@@ -219,7 +219,18 @@ const scheduleImmediateTaskIfNeeded = async (
           const result = await ScheduledTask.updateOne(filter, update);
 
           if (result.matchedCount === 0) {
-            await createScheduledTask(task, startTime, endTime);
+            // Do not recreate if any execution already exists for this day
+            // (e.g. COMPLETED / CANCELED) — otherwise editing the main task
+            // creates a duplicate pending entry for the same date.
+            const anyExistsForDay = await ScheduledTask.exists({
+              taskId: task._id,
+              startDate: { $gte: startTime, $lte: endTime },
+              endDate: { $gte: startTime, $lte: endTime },
+              isDeleted: 0,
+            });
+            if (!anyExistsForDay) {
+              await createScheduledTask(task, startTime, endTime);
+            }
           }
         } else {
           await createScheduledTask(task, startTime, endTime);
@@ -265,7 +276,18 @@ const scheduleImmediateTaskIfNeeded = async (
           const result = await ScheduledTask.updateOne(filter, update);
 
           if (result.matchedCount === 0) {
-            await createScheduledTask(task, startTime, endTime);
+            // Do not recreate if any execution already exists for this day
+            // (e.g. COMPLETED / CANCELED) — otherwise editing the main task
+            // creates a duplicate pending entry for the same date.
+            const anyExistsForDay = await ScheduledTask.exists({
+              taskId: task._id,
+              startDate: { $gte: startTime, $lte: endTime },
+              endDate: { $gte: startTime, $lte: endTime },
+              isDeleted: 0,
+            });
+            if (!anyExistsForDay) {
+              await createScheduledTask(task, startTime, endTime);
+            }
           }
         } else {
           await createScheduledTask(task, startTime, endTime);

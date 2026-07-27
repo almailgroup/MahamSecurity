@@ -64,6 +64,16 @@ export async function createScheduledTask(task: any, startDate: Date, endDate: D
   const assigneeId = isSiteTask ? task.siteId : task.guardId;
   const createdAt = new Date();
 
+  // Skip if an execution already exists for this task/day (any status).
+  // Prevents duplicates when main task is edited after a day was completed.
+  const alreadyExists = await scheduledTaskExists(task._id, task.type, startDate, endDate);
+  if (alreadyExists) {
+    console.log(
+      `ScheduledTask already exists for task ${task._id} between ${startDate} and ${endDate}. Skipping create.`
+    );
+    return null;
+  }
+
   // Get assignee's details and company ID, checking they are active and not deleted
   const guard = await User.findOne({ _id: assigneeId, isActive: 1, isDeleted: 0 }).select("companyId name");
   if (!guard) {
