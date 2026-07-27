@@ -27,6 +27,7 @@ import { sendEmailAndPwdUser } from "../../email";
 import { Company } from "../../models/companyModel";
 import QRCodeService from "../../services/qrCodeService";
 import { cancelAndDeactivateTasksForUser } from "../../utils/helper/taskHelper";
+import { isPermission } from "../../middlewares/userPermission";
 function parseGeoPoint(latitude: unknown, longitude: unknown): { type: "Point"; coordinates: [number, number] } | null {
     if (latitude === undefined || longitude === undefined || latitude === null || longitude === null) {
         return null;
@@ -230,7 +231,7 @@ async function getAllSites(req: Request, res: Response) {
 // Get site by ID
 async function getSiteById(req: Request, res: Response) {
     try {
-        const { userType } = req.user as UserPayload;
+        const { _id: userId, userType } = req.user as UserPayload;
         const companyIdFromUser = await getCompanyId(req);
         const siteId = req.query.siteId as string;
 
@@ -248,6 +249,13 @@ async function getSiteById(req: Request, res: Response) {
             matchStage.companyId = companyIdFromUser;
         }
 
+        // Supervisors need site_qr to receive the QR secret; others keep existing access.
+        const canAccessQR =
+            userType !== UserType.SUPERVISOR ||
+            (await isPermission(userId.toString(), userType, {
+                [UserType.SUPERVISOR]: ["site_qr"],
+            }));
+
         const site = await User.findOne(matchStage).select({
             name: 1,
             email: 1,
@@ -264,9 +272,9 @@ async function getSiteById(req: Request, res: Response) {
             allowedRadius: 1,
             selfieReminderCount: 1,
             selfieActionTimeoutMinutes: 1,
-            qrKey: 1,
-            qrGeneratedAt: 1,
-            qrGeneratedBy: 1,
+            ...(canAccessQR
+                ? { qrKey: 1, qrGeneratedAt: 1, qrGeneratedBy: 1 }
+                : {}),
         });
 
         if (!site) {
