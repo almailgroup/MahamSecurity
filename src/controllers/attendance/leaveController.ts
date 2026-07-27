@@ -1048,7 +1048,7 @@ const handleLeaveApproval = async (req: Request, res: Response) => {
           action === LeaveApprovalStatus.APPROVED
             ? "leave.Leave_already_approved"
             : "leave.Leave_already_rejected";
-        return prepareSuccessResponse(StatusCodes.OK, req, res, msg);
+        return prepareErrorResponse(req, res, msg, StatusCodes.CONFLICT);
       }
 
       const msg =
