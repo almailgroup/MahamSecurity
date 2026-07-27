@@ -469,6 +469,73 @@ export const updateDailyAttendanceForSchedule = async (
     }
 };
 
+/**
+ * Recalculate today's gross minutes from the current shift when the shift has not started yet
+ * and the employee has not checked in. Used after schedule/shift updates so attendance
+ * hours reflect the new shift timing immediately.
+ */
+export const recalculateGrossMinutesIfShiftNotStarted = async (params: {
+    companyId: string | mongoose.Types.ObjectId;
+    timezone: string;
+    shiftId?: string | mongoose.Types.ObjectId;
+    schedulingId?: string | mongoose.Types.ObjectId;
+}): Promise<number> => {
+    const { companyId, timezone, shiftId, schedulingId } = params;
+    const now = moment.tz(timezone);
+    const todayStart = now.clone().startOf("day");
+    const todayStartUtc = todayStart.clone().utc().toDate();
+    const todayEndUtc = now.clone().endOf("day").utc().toDate();
+
+    const scheduleQuery: any = {
+        companyId: new mongoose.Types.ObjectId(String(companyId)),
+        isDeleted: 0,
+        isCancel: 1,
+        fromDate: { $lte: todayEndUtc },
+        toDate: { $gte: todayStartUtc },
+    };
+    if (shiftId) scheduleQuery.shiftId = new mongoose.Types.ObjectId(String(shiftId));
+    if (schedulingId) scheduleQuery._id = new mongoose.Types.ObjectId(String(schedulingId));
+
+    const schedules = await Scheduling.find(scheduleQuery).populate("shiftId");
+    let updatedCount = 0;
+
+    for (const schedule of schedules) {
+        const shift: any = schedule.shiftId;
+        if (!shift?.startTime) continue;
+
+        const shiftStart = moment.tz(
+            `${todayStart.format("YYYY-MM-DD")} ${shift.startTime}`,
+            "YYYY-MM-DD HH:mm",
+            timezone
+        );
+
+        // Only update gross hours when today's shift has not started yet
+        if (now.isSameOrAfter(shiftStart)) continue;
+
+        const hasCheckIn = await Attendance.exists({
+            schedulingId: schedule._id,
+            checkIn: { $gte: todayStartUtc, $lte: todayEndUtc },
+            isDeleted: 0,
+        });
+        if (hasCheckIn) continue;
+
+        const dailyDocs = await DailyAttendance.find({
+            scheduleId: schedule._id,
+            date: { $gte: todayStartUtc, $lte: todayEndUtc },
+            isDeleted: 0,
+            status: { $ne: DailyAttendanceStatus.PRESENT },
+        });
+
+        for (const doc of dailyDocs) {
+            await doc.calculateAndUpdateHours();
+            await doc.save();
+            updatedCount += 1;
+        }
+    }
+
+    return updatedCount;
+};
+
 export const updateDailyAttendanceForGuardStatus = async (guardId: string, isActive: boolean) => {
     const today = moment().startOf("day").utc().toDate();
 

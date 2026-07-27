@@ -945,6 +945,7 @@
     "Shift_activated": "शिफ्ट सफलतापूर्वक सक्रिय गरियो।",
     "Shift_deactivated": "शिफ्ट सफलतापूर्वक निष्क्रिय गरियो।",
     "Shifting_updated": "शिफ्ट अद्यावधिक गरियो।",
+    "Shifting_updated_future_only": "शिफ्ट सफलतापूर्वक अद्यावधिक भयो। नयाँ शिफ्ट समय केवल भविष्यका तालिकाहरू र तालिका सुरु नभएका दिनहरूमा मात्र लागू हुन्छ।",
     "Already_activated": "शिफ्ट पहिले नै सक्रिय छ।",
     "Already_deactivated": "शिफ्ट पहिले नै निष्क्रिय छ।",
     "Shift_activated_successfully": "शिफ्ट सफलतापूर्वक सक्रिय गरियो।",
@@ -964,6 +965,7 @@
     "Conflict_guard_shift": "एउटै कर्मचारीलाई एउटै दिनमा दुई फरक तालिकाहरूमा तोक्नु हुँदैन।",
     "Shift_not_found": "शिफ्ट भेटिएन।",
     "Scheduling_updated": "तालिका अद्यावधिक गरियो।",
+    "Scheduling_updated_shift_future_only": "तालिका सफलतापूर्वक अद्यावधिक भयो। नयाँ शिफ्ट केवल तालिका सुरु नभएका भविष्यका दिनहरूमा मात्र लागू हुन्छ।",
     "FromDate_must_be_less_than_ToDate": "देखि मिति सम्म मिति भन्दा अघिको हुनुपर्छ।",
     "Cannot_cancel_past_scheduling": "पहिले नै सम्पन्न भइसकेको तालिका रद्द गर्न सकिँदैन।",
     "Cannot_active_past_scheduling": "पहिले नै सम्पन्न भइसकेको तालिका सक्रिय गर्न सकिँदैन।",
@@ -1754,7 +1756,8 @@
     "no_special_characters": "भूमिकाको नाममा विशेष वर्णहरू हुनु हुँदैन।",
     "name_only_letters": "नाममा केवल वर्णमालाका अक्षरहरू मात्र हुनुपर्छ।",
     "role_already_in_use_status": "यो भूमिका हाल प्रयोगमा रहेकाले निष्क्रिय गर्न सकिँदैन।",
-    "role_inactive": "तपाईंको भूमिका निष्क्रिय छ।"
+    "role_inactive": "तपाईंको भूमिका निष्क्रिय छ।",
+    "Role_templates_retrieved": "भूमिका टेम्प्लेटहरू सफलतापूर्वक प्राप्त गरियो।"
   },
   "dashboard": {
     "Data_fetched_successfully": "प्रशासक ड्यासबोर्ड डाटा प्राप्त भयो",
@@ -1965,6 +1968,35 @@
       "status_close": "बन्द",
       "status_unknown": "अज्ञात"
     }
+  },
+  "news": {
+    "News_created": "समाचार सफलतापूर्वक सिर्जना गरियो।",
+    "News_updated": "समाचार सफलतापूर्वक अद्यावधिक गरियो।",
+    "News_deleted": "समाचार सफलतापूर्वक हटाइयो।",
+    "News_retrieved": "समाचार सफलतापूर्वक प्राप्त गरियो।",
+    "News_not_found": "समाचार भेटिएन।",
+    "Invalid_news_id": "अमान्य समाचार आईडी।",
+    "News_activated": "समाचार सफलतापूर्वक सक्रिय गरियो।",
+    "News_deactivated": "समाचार सफलतापूर्वक निष्क्रिय गरियो।",
+    "Title_and_description_are_required": "शीर्षक र विवरण (अंग्रेजी) आवश्यक छन्।"
+  },
+  "announcement": {
+    "Announcement_created": "घोषणा सफलतापूर्वक सिर्जना गरियो।",
+    "Announcement_updated": "घोषणा सफलतापूर्वक अद्यावधिक गरियो।",
+    "Announcement_deleted": "घोषणा सफलतापूर्वक हटाइयो।",
+    "Announcement_not_found": "घोषणा भेटिएन।",
+    "Invalid_announcement_id": "अमान्य घोषणा आईडी।",
+    "Announcement_activated": "घोषणा सफलतापूर्वक सक्रिय गरियो।",
+    "Announcement_deactivated": "घोषणा सफलतापूर्वक निष्क्रिय गरियो।",
+    "Title_and_description_are_required": "शीर्षक र विवरण (अंग्रेजी) आवश्यक छन्।",
+    "Title_en_required": "शीर्षक (अंग्रेजी) आवश्यक छ।",
+    "Title_hi_required": "शीर्षक (हिन्दी) आवश्यक छ।",
+    "Title_ar_required": "शीर्षक (अरबी) आवश्यक छ।",
+    "Title_ur_required": "शीर्षक (उर्दू) आवश्यक छ।",
+    "Description_en_required": "विवरण (अंग्रेजी) आवश्यक छ।",
+    "Description_hi_required": "विवरण (हिन्दी) आवश्यक छ।",
+    "Description_ar_required": "विवरण (अरबी) आवश्यक छ।",
+    "Description_ur_required": "विवरण (उर्दू) आवश्यक छ।"
   },
   "penalty": {
     "guard_id_required": "कर्मचारी आईडी आवश्यक छ।",

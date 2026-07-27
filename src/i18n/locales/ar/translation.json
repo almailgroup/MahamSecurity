@@ -945,6 +945,7 @@
     "Shift_activated": "تم تفعيل الوردية بنجاح",
     "Shift_deactivated": "تم إيقاف الوردية بنجاح",
     "Shifting_updated": "تم تحديث التبديل بنجاح",
+    "Shifting_updated_future_only": "تم تحديث الوردية بنجاح. التوقيت الجديد ينطبق فقط على الجداول المستقبلية والأيام التي لم يبدأ فيها الجدول بعد.",
     "Already_activated": "الوردية مفعّلة مسبقاً",
     "Already_deactivated": "الوردية موقوفة مسبقاً",
     "Shift_activated_successfully": "تم تفعيل الوردية بنجاح",
@@ -964,6 +965,7 @@
     "Conflict_guard_shift": "الموظف مكلّف بوردية ثانية بهالوقت",
     "Shift_not_found": "الوردية غير موجودة",
     "Scheduling_updated": "تم تحديث الجدولة بنجاح",
+    "Scheduling_updated_shift_future_only": "تم تحديث الجدولة بنجاح. الوردية الجديدة تنطبق فقط على الأيام المستقبلية التي لم يبدأ فيها الجدول بعد.",
     "FromDate_must_be_less_than_ToDate": "تاريخ البداية لازم يكون أقل من تاريخ النهاية",
     "Cannot_cancel_past_scheduling": "ما تقدر تلغي جدولة مكتملة",
     "Cannot_active_past_scheduling": "ما تقدر تفعّل جدولة مكتملة",
@@ -1754,7 +1756,8 @@
     "no_special_characters": "اسم الدور ما يسمح برموز خاصة",
     "name_only_letters": "الاسم لازم يكون حروف فقط",
     "role_already_in_use_status": "هالدور مستخدم حالياً وما تقدر توقفه",
-    "role_inactive": "دورك موقوف"
+    "role_inactive": "دورك موقوف",
+    "Role_templates_retrieved": "تم جلب قوالب الأدوار بنجاح."
   },
   "dashboard": {
     "Data_fetched_successfully": "تم جلب بيانات لوحة تحكم الأدمن بنجاح",
