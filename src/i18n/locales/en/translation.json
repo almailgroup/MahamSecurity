@@ -362,6 +362,7 @@
     "vehicle_no_required": "Vehicle no is required.",
     "vehicle_no_min": "Vehicle no must be at least 2 characters long.",
     "vehicle_no_max": "Vehicle no cannot exceed 50 characters.",
+    "vehicle_no_duplicate": "Same vehicle number is not allowed.",
     "is_active_required": "Active status is required.",
     "is_active_number": "Active status must be a number.",
     "invalid_status_value": "Invalid status value.",

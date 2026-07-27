@@ -362,6 +362,7 @@
     "vehicle_no_required": "گاڑی نمبر درکار ہے۔",
     "vehicle_no_min": "گاڑی کا نمبر کم از کم 2 حروف کا ہونا چاہیے۔",
     "vehicle_no_max": "گاڑی کا نمبر 50 حروف سے زیادہ نہیں ہو سکتا۔",
+    "vehicle_no_duplicate": "ایک ہی گاڑی نمبر کی اجازت نہیں ہے۔",
     "is_active_required": "فعال حیثیت درکار ہے۔",
     "is_active_number": "فعال حیثیت ایک نمبر ہونی چاہیے۔",
     "invalid_status_value": "غلط اسٹیٹس ویلیو۔",

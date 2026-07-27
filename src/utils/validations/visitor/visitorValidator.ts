@@ -134,6 +134,8 @@ const validateVehiclesWhenRequired = (
     return;
   }
 
+  const seenVehicleNos = new Map<string, number>();
+
   data.vehicles.forEach((vehicle, index) => {
     if (!vehicle?.vehicleNo?.trim()) {
       ctx.addIssue({
@@ -141,6 +143,18 @@ const validateVehiclesWhenRequired = (
         message: req.t("validation.vehicle_no_required"),
         path: ["vehicles", index, "vehicleNo"],
       });
+    } else {
+      const normalizedNo = vehicle.vehicleNo.trim().toUpperCase().replace(/\s+/g, " ");
+      const firstIndex = seenVehicleNos.get(normalizedNo);
+      if (firstIndex !== undefined) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: req.t("validation.vehicle_no_duplicate"),
+          path: ["vehicles", index, "vehicleNo"],
+        });
+      } else {
+        seenVehicleNos.set(normalizedNo, index);
+      }
     }
     if (!hasValidVehicleImage(vehicle?.vehicleImage)) {
       ctx.addIssue({
@@ -169,6 +183,7 @@ export const visitorValidator = (req: Request) =>
           .trim()
           .min(2, req.t("validation.name_min"))
           .max(255, req.t("validation.name_max"))
+          .regex(/^[A-Za-z\s]+$/, req.t("validation.name_no_special_characters"))
       ),
       mobile: z.preprocess(
         preprocessEmptyToUndefined,
@@ -182,9 +197,7 @@ export const visitorValidator = (req: Request) =>
         z
           .string()
           .trim()
-          .min(8, req.t("validation.civil_id_min", { count: 8 }))
-          .max(20, req.t("validation.civil_id_max", { count: 20 }))
-          .regex(/^[A-Za-z0-9]+$/, req.t("validation.civil_id_format"))
+          .regex(/^\d{12}$/, req.t("validation.civil_id_digits_max"))
           .optional()
       ),
       civilIdImages: z.preprocess(
@@ -306,6 +319,7 @@ export const visitorUpdateValidator = (req: Request) =>
           .trim()
           .min(2, req.t("validation.name_min"))
           .max(255, req.t("validation.name_max"))
+          .regex(/^[A-Za-z\s]+$/, req.t("validation.name_no_special_characters"))
           .optional()
       ),
       mobile: z.preprocess(
@@ -317,9 +331,7 @@ export const visitorUpdateValidator = (req: Request) =>
         z
           .string()
           .trim()
-          .min(8, req.t("validation.civil_id_min", { count: 8 }))
-          .max(20, req.t("validation.civil_id_max", { count: 20 }))
-          .regex(/^[A-Za-z0-9]+$/, req.t("validation.civil_id_format"))
+          .regex(/^\d{12}$/, req.t("validation.civil_id_digits_max"))
           .optional()
       ),
       civilIdImages: z.preprocess(

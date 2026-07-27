@@ -362,6 +362,7 @@
     "vehicle_no_required": "رقم المركبة مطلوب",
     "vehicle_no_min": "رقم المركبة لازم يكون حرفين على الأقل",
     "vehicle_no_max": "رقم المركبة ما يتجاوز 50 حرف",
+    "vehicle_no_duplicate": "ما تقدر تستخدم نفس رقم المركبة أكثر من مرة",
     "is_active_required": "حالة التفعيل مطلوبة",
     "is_active_number": "حالة التفعيل لازم تكون رقم",
     "invalid_status_value": "قيمة الحالة غير صالحة",
