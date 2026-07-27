@@ -19,7 +19,7 @@ import TaskIcon from "../icons/sidebar/TaskIcon";
 import SupportTicketIcon from "../icons/sidebar/SupportTicketIcon";
 import RolePermissionIcon from "../icons/sidebar/RolePermissionIcon";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { NotebookTabs, ListTodo, FileWarning, MessageSquare, Camera, Banknote, BellRing, Mail,CircleDollarSign, Newspaper, Megaphone } from "lucide-react";
+import { NotebookTabs, ListTodo, FileWarning, MessageSquare, Camera, Banknote, BellRing, Mail, CircleDollarSign, Newspaper, Megaphone } from "lucide-react";
 import { useMemo } from "react";
 import { useQuery } from "react-query";
 import { todayAttendanceSummary } from "@/actions/authAction";
@@ -337,6 +337,38 @@ export function useMenuList(pathname: string): Group[] {
                 pathname.includes("guard/view") ||
                 pathname.includes("site/view"),
               icon: <InstructionIcon className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
+    ...(adminSendNotificationList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/send-notification`,
+              label: t("send_notification.send_notification"),
+              active: pathname.includes("/send-notification"),
+              icon: <BellRing className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
+    ...(cmpSendEmailList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/send-email`,
+              label: t("send_email.send_email"),
+              active: pathname.includes("/send-email"),
+              icon: <Mail className="size-5" />,
               submenus: [],
             },
           ],
