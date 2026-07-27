@@ -401,6 +401,7 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
 
    // approve leave
    const handleLeaveApprovedData = async (data: LeavePayload) => {
+      let approvalAttempted = false;
       const confirmed = await fireSwal({
          title: t("leave.approveConfirmTitle"),
          text: t("leave.approveConfirmText"),
@@ -412,18 +413,22 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
          cancelButtonText: t("common.cancel"),
          showLoaderOnConfirm: true,
          preConfirm: async () => {
+            approvalAttempted = true;
             try {
                const response = await approveRejectLeave({ leaveId: data?._id, status: 2 });
                if (response.status == 2) {
                   await fireSwal({
                      icon: "error",
                      title: t("common.error"),
-                     text: response.error?.error || t("leave.failedToApprove"),
+                     text:
+                        response.error?.error ||
+                        response.error?.message ||
+                        t("leave.failedToApprove"),
                   });
                   return false;
                }
 
-               toast.success(t("leave.approveSuccess"));
+               toast.success(response.message || t("leave.approveSuccess"));
                return true;
             } catch (error: any) {
                await fireSwal({
@@ -437,7 +442,7 @@ const LeaveApproveRejectModal: React.FC<BonusModalProps> = ({ isOpen, onClose, s
          allowOutsideClick: () => !Swal.isLoading(),
       });
 
-      if (confirmed.isConfirmed) {
+      if (confirmed.isConfirmed || approvalAttempted) {
          refetch();
       }
    };
