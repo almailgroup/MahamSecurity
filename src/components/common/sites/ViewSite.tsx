@@ -28,10 +28,14 @@ const ViewSite = ({ t, webUser }: { t: (key: string) => string; webUser: string 
     const { adminData }: AuthStoreProps = useStore();
     const { permissions } = permissionProvider();
     const companyTimezone = adminData?.attendanceTimezone ?? "";
-    // Company can always manage QR; Supervisor needs site_qr permission
+    // Company always manages QR; Supervisor needs site_qr; Admin panel can view/download only
     const canManageQR =
         adminData?.userType === UserType.COMPANY ||
         (adminData?.userType === UserType.SUPERVISOR && permissions.includes("site_qr"));
+    const canViewQR =
+        canManageQR ||
+        adminData?.userType === UserType.ADMIN ||
+        adminData?.userType === UserType.SUB_ADMIN;
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const siteId: any = searchParams.get("id");
     const companyId = searchParams.get("companyId");
@@ -297,7 +301,8 @@ const ViewSite = ({ t, webUser }: { t: (key: string) => string; webUser: string 
                                         </div>
                                     </div>
 
-                                    {/* QR Code Section */}
+                                    {/* QR Code Section — requires site_qr for supervisors */}
+                                    {canViewQR && (
                                     <div className="bg-card rounded-2xl shadow-lg border border-border overflow-hidden">
                                         <SiteQRSection
                                             siteId={siteId}
@@ -308,6 +313,7 @@ const ViewSite = ({ t, webUser }: { t: (key: string) => string; webUser: string 
                                             canManageQR={canManageQR}
                                         />
                                     </div>
+                                    )}
                                 </div>
                             </div>
                         </div>
