@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { NotificationSkeleton } from "./NotificationDropdownSkeleton";
-import { useQuery, useQueryClient } from "react-query";
+import { useQuery } from "react-query";
 import { notificationList, readNotification } from "@/actions/notificationAction";
 import { handleApiError } from "@/lib/validation";
 import moment from "moment";
@@ -35,14 +35,13 @@ const NotificationDropdown = ({ t, lng, webUser }: { t: TranslationFunction; web
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [openViewModal, setOpenViewModal] = useState(false);
   const [selectedNotification, setSelectedNotification] = useState<any | null>({});
-  const [currentPage, setCurrentPage] = useState(1);
-  const [limit, setLimit] = useState(10);
-  const [total, setTotal] = useState(0);
+  const [currentPage] = useState(1);
+  const [limit] = useState(10);
+
   const useStore = useAuthStore();
   const { adminData } = useStore();
 
   const { notificationCount, connected } = useContext(SocketContext);
-  const queryClient = useQueryClient();
   const router = useRouter();
 
   const {
@@ -56,7 +55,6 @@ const NotificationDropdown = ({ t, lng, webUser }: { t: TranslationFunction; web
       if (response?.status === 2) {
         handleApiError(response);
       }
-      setTotal(response.meta.total);
       return response.data || [];
     },
     {
@@ -68,7 +66,6 @@ const NotificationDropdown = ({ t, lng, webUser }: { t: TranslationFunction; web
   const markNotificationAsRead = async (notificationId: string) => {
     try {
       await readNotification(notificationId);
-      // queryClient.invalidateQueries(["notifications"])
     } catch (error) {
       toast.error(t("notification.mark_read_failed"));
     }
@@ -149,14 +146,19 @@ const NotificationDropdown = ({ t, lng, webUser }: { t: TranslationFunction; web
                           className="cursor-pointer"
                         >
                           <div
-                            className={`flex items-start gap-2 rtl:flex-row-reverse ${!notification.isRead ? "bg-black/5 dark:bg-white/5" : ""
-                              } p-2 rounded-lg border overflow-hidden hover:bg-muted/50 dark:hover:bg-muted/20 transition-colors`}
+                            className={`flex items-start gap-2 rtl:flex-row-reverse ${
+                              !notification.isRead ? "bg-black/5 dark:bg-white/5" : ""
+                            } p-2 rounded-lg border overflow-hidden hover:bg-muted/50 dark:hover:bg-muted/20 transition-colors`}
                           >
                             <Avatar className="w-8 h-8">
                               <AvatarImage
-                                src={notification.sender
-                                  ? (notification.sender.profileImage ? `${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${notification.sender.profileImage}` : undefined)
-                                  : '/assets/images/maham-logo.png'}
+                                src={
+                                  notification.sender
+                                    ? notification.sender.profileImage
+                                      ? `${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${notification.sender.profileImage}`
+                                      : undefined
+                                    : "/assets/images/maham-logo.png"
+                                }
                                 alt={`${notification.sender?.name || "MAHAM"}`}
                               />
                               <AvatarFallback className="bg-card border border-primary/20">

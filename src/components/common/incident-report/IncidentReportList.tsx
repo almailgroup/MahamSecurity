@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "react-query";
+import { useSearchParams } from "next/navigation";
 import type { ColumnDef } from "@tanstack/react-table";
 import { EyeIcon, MessageSquareText, Plus, Edit, Trash2, User, CalendarDays, FileText, CheckCircle2, AlignLeft, Building2, MessageCircle, Paperclip, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,7 @@ import { useParams } from "next/navigation";
 import Loading from "../loader";
 import { GuardSearchSelect } from "@/components/common/guard/GuardSearchSelect";
 import DatePickerRange from "@/components/ui/DatePicker";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { listIncidentReportsApi, deleteIncidentReportApi, exportIncidentReportsApi } from "@/actions/incidentReportAction";
 import type { IncidentReportPayload } from "@/actions/incidentReportTypes";
 import { IncidentReportType, IncidentReportStatus } from "@/actions/incidentReportTypes";
@@ -47,6 +49,8 @@ import {
     isSiteResponseClosed,
     isCompanyResponseClosed,
     matchesIncidentReportType,
+    canViewIncidentReportList,
+    canAddEditIncidentReportResponse,
 } from "./incidentReportStatus";
 import { resolveSiteCompanyId, resolveSiteCompanyName } from "./incidentReportAddress";
 import { resolveIncidentReportMutationErrorMessage } from "./incidentReportMutationErrors";
@@ -440,6 +444,12 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
     const [isDownloadingExcel, setIsDownloadingExcel] = useState(false);
     const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
 
+    // Read ?status= from URL query params and use as initial filter
+    const searchParams = useSearchParams();
+    const [statusFilter, setStatusFilter] = useState<string>(
+        searchParams?.get("status") || ""
+    );
+
     const handleSetStartDate = (date: Date | null) => setStartDate(date);
     const handleSetEndDate = (date: Date | null) => setEndDate(date);
 
@@ -619,8 +629,9 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
                 searchText,
                 guardId,
                 reportType,
+                status: statusFilter || undefined,
             }),
-        [responseOwner, contextId, currentPage, limit, searchText, guardId, reportType]
+        [responseOwner, contextId, currentPage, limit, searchText, guardId, reportType, statusFilter]
     );
 
     const {
@@ -641,8 +652,9 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
                 reportType,
                 startDate,
                 endDate,
+                statusFilter,
             ],
-            [responseOwner, contextId, currentPage, limit, searchText, guardId, reportType, startDate, endDate]
+            [responseOwner, contextId, currentPage, limit, searchText, guardId, reportType, startDate, endDate, statusFilter]
         ),
         async () => {
             const response = await listIncidentReportsApi({
@@ -765,6 +777,16 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
         userType: adminData?.userType,
         permissions,
     };
+
+    const canViewList = canViewIncidentReportList({
+        userType: adminData?.userType,
+        permissions,
+    });
+
+    const canAddEditResponse = canAddEditIncidentReportResponse({
+        userType: adminData?.userType,
+        permissions,
+    });
 
     const columns: ColumnDef<IncidentReportPayload>[] = [
         {
@@ -920,26 +942,23 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
                                     <p>{t("general_module.view")}</p>
                                 </TooltipContent>
                             </Tooltip>
-                            {canManageResponse && showResponseActions && (
+                            {canManageResponse && showResponseActions && canAddEditResponse && (
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <Button
-                                            size="sm"
+                                            size="icon-sm"
                                             variant="lightPrimary"
                                             onClick={() => handleOpenResponse(row.original)}
                                         >
                                             <MessageSquareText className="w-4 h-4" />
-                                            <span className="ml-1 hidden sm:inline">
-                                                {hasResponse
-                                                    ? t("incident_report.edit_report")
-                                                    : t("incident_report.add_response")}
-                                            </span>
                                         </Button>
                                     </TooltipTrigger>
                                     <TooltipContent>
-                                        {hasResponse
-                                            ? t("incident_report.edit_report")
-                                            : t("incident_report.add_response")}
+                                        <p>
+                                            {hasResponse
+                                                ? t("incident_report.edit_report")
+                                                : t("incident_report.add_response")}
+                                        </p>
                                     </TooltipContent>
                                 </Tooltip>
                             )}
@@ -1038,6 +1057,26 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
                                     triggerClassName="input-class text-muted w-[160px] h-10 text-sm"
                                 />
                             )}
+                            {/* ── Status Filter ─── */}
+                            <Select
+                                value={statusFilter || undefined}
+                                onValueChange={(value) => {
+                                    setStatusFilter(value === "all" ? "" : value);
+                                    setCurrentPage(1);
+                                }}
+                            >
+                                <SelectTrigger className="h-10 w-[160px] rounded-md border border-input bg-background px-3 text-sm text-muted-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring">
+                                    <SelectValue placeholder="Status" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        <SelectItem value="all">{t("common.all") || "All"}</SelectItem>
+                                        <SelectItem value={IncidentReportStatus.PENDING}>{t("incident_report.status_pending") || "Pending"}</SelectItem>
+                                        <SelectItem value={IncidentReportStatus.UNDER_INVESTIGATION}>{t("incident_report.status_under_investigation") || "Under Investigation"}</SelectItem>
+                                        <SelectItem value={IncidentReportStatus.CLOSE}>{t("incident_report.status_close") || "Closed"}</SelectItem>
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
                             <div>
                                 <DatePickerRange
                                     noMaxDate={true}

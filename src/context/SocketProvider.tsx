@@ -166,6 +166,7 @@ interface SocketContextProps {
    notificationCount: number;
    setNotificationCount: (data: any) => void;
    notificationData: any;
+   announcementData: any;   // latest announcementUpdate payload from socket
 }
 export const SocketContext = createContext<SocketContextProps>({
    chatClient: null,
@@ -173,6 +174,7 @@ export const SocketContext = createContext<SocketContextProps>({
    notificationCount: 0,
    setNotificationCount: () => {},
    notificationData: {},
+   announcementData: null,
 });
 
 const SocketContextProvider = ({ children }: any) => {
@@ -185,6 +187,7 @@ const SocketContextProvider = ({ children }: any) => {
    const [chatClient, setChatClient] = useState<any>(null);
    const [notificationCount, setNotificationCount] = useState(0);
    const [notificationData, setNotificationData] = useState({});
+   const [announcementData, setAnnouncementData] = useState<any>(null);
    const hasEffectRun = useRef(false);
    const queryClient = useQueryClient();
    const cookieName = cookieKeyName(webUser);
@@ -294,6 +297,10 @@ const SocketContextProvider = ({ children }: any) => {
             }
          });
 
+         chatClient.on("announcementUpdate", function (data: any) {
+            setAnnouncementData(data);
+         });
+
          chatClient.on("roleUpdated", function () {
             if (isAuthenticated && [UserType.SUB_ADMIN, UserType.SUPERVISOR].includes(adminData.userType)) {
                (async () => {
@@ -339,6 +346,7 @@ const SocketContextProvider = ({ children }: any) => {
             notificationCount,
             setNotificationCount,
             notificationData,
+            announcementData,
          }}
       >
          {children}

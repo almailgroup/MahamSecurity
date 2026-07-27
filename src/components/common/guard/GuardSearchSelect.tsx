@@ -45,10 +45,11 @@ export const GuardSearchSelect = ({
 
     const allOptions = useMemo(() => {
         const map = new Map<string, GuardOption>();
-        guards.forEach((g) => map.set(g._id, g));
-        if (extraOption && !map.has(extraOption._id)) {
+        // extraOption (e.g. "All") ne sabse pehle add karo
+        if (extraOption) {
             map.set(extraOption._id, extraOption);
         }
+        guards.forEach((g) => map.set(g._id, g));
         return Array.from(map.values());
     }, [guards, extraOption]);
 

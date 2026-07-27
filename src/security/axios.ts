@@ -224,6 +224,7 @@ const ADMIN_API_URL = {
    updateRoleStatus: path(BASE_URL, "/role/update-status"),
    permissionList: path(BASE_URL, "/permission/list"),
    assignPermissionList: path(BASE_URL, "/role/permission-list"),
+   roleTemplates: path(BASE_URL, "/role/role-templates"),
 
    // Subadmin
    subadminList: path(BASE_URL, "/role/get-sub-admin"),
@@ -305,6 +306,17 @@ const ADMIN_API_URL = {
    getFeedbacks: path(BASE_URL, "/feedback/get-feedbacks"),
    addFeedback: path(BASE_URL, "/feedback/add-feedback"),
 
+   // News Module
+   newsList: path(BASE_URL, "/news/get-news"),
+   addOrUpdateNews: path(BASE_URL, "/news/add-update-news"),
+   deleteNews: path(BASE_URL, "/news/delete-news"),
+   updateNewsStatus: path(BASE_URL, "/news/news-status"),
+
+   // Announcement Module
+   announcementList: path(BASE_URL, "/announcements/get-announcements"),
+   addOrUpdateAnnouncement: path(BASE_URL, "/announcements/add-update-announcement"),
+   deleteAnnouncement: path(BASE_URL, "/announcements/delete-announcement"),
+   updateAnnouncementStatus: path(BASE_URL, "/announcements/announcement-status"),
    // penalty
    createPenalty: path(BASE_URL, "/penalties"),
    getPenalties: path(BASE_URL, "/penalties"),

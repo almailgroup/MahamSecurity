@@ -19,7 +19,7 @@ import TaskIcon from "../icons/sidebar/TaskIcon";
 import SupportTicketIcon from "../icons/sidebar/SupportTicketIcon";
 import RolePermissionIcon from "../icons/sidebar/RolePermissionIcon";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { NotebookTabs, ListTodo, FileWarning, MessageSquare, Camera, Banknote, BellRing, Mail } from "lucide-react";
+import { NotebookTabs, ListTodo, FileWarning, MessageSquare, Camera, Banknote, BellRing, Mail,CircleDollarSign, Newspaper, Megaphone } from "lucide-react";
 import { useMemo } from "react";
 import { useQuery } from "react-query";
 import { todayAttendanceSummary } from "@/actions/authAction";
@@ -170,6 +170,10 @@ export function useMenuList(pathname: string): Group[] {
     [UserType.ADMIN].includes(adminData.userType) ||
     ([UserType.SUB_ADMIN].includes(adminData.userType) &&
       permissions.includes("admin_send_email_list"));
+  const adminNewsList =
+    [UserType.ADMIN].includes(adminData.userType) ||
+    ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_news_create_list"));
+  // const adminSettingList = [UserType.ADMIN].includes(adminData.userType) || ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_setting_view"));
   const adminSettingList =
     [UserType.ADMIN].includes(adminData.userType) ||
     ([UserType.SUB_ADMIN].includes(adminData.userType) &&
@@ -185,7 +189,11 @@ export function useMenuList(pathname: string): Group[] {
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("employee_list_notes"));
   const adminNotesList =
-    [UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData.userType);
+    [UserType.ADMIN].includes(adminData.userType) ||
+    ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_employee_list_notes"));
+  const adminFeedbackList =
+    [UserType.ADMIN].includes(adminData.userType) ||
+    ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("feedback_list"));
   const cmpEmployeeAvailabilityList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("employee_availability_list"));
@@ -215,6 +223,25 @@ export function useMenuList(pathname: string): Group[] {
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) &&
       permissions.includes("company_send_email_list"));
+  // News Assign is always visible for Company and all Supervisor roles
+  const cmpNewsList =
+    [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType);
+  // News Create List is only visible when news_create_list permission is granted
+  // Company owner always has Create News; Supervisor only if news_create_list is granted
+  const cmpNewsManagementList =
+    [UserType.COMPANY].includes(adminData.userType) ||
+    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("news_create_list"));
+
+  // Announcement: Assign is always visible for Company and all Supervisor roles
+  const cmpAnnouncementList =
+    [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType);
+  // Announcement Create List is only visible when announcement_create_list permission is granted
+  const cmpAnnouncementManagementList =
+    [UserType.COMPANY].includes(adminData.userType) ||
+    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("announcement_create_list"));
+  const adminAnnouncementList =
+    [UserType.ADMIN].includes(adminData.userType) ||
+    ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_announcement_create_list"));
 
   const cmpLeaveList =
     [UserType.COMPANY].includes(adminData.userType) ||
@@ -269,7 +296,7 @@ export function useMenuList(pathname: string): Group[] {
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("view_request_profile_list"));
   const cmpEmployeeActivationRequestList =
     [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("employee_activation_request_list"));
+    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("account_delete_req_list"));
   const cmpIncidentReportList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("incident_report_list"));
@@ -414,16 +441,16 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
-    ...(adminSendNotificationList
+    ...(adminNewsList
       ? [
         {
           groupLabel: "",
           menus: [
             {
-              href: `${webUser}/send-notification`,
-              label: t("send_notification.send_notification"),
-              active: pathname.includes("/send-notification"),
-              icon: <BellRing className="size-5" />,
+              href: `${webUser}/news`,
+              label: t("news.news"),
+              active: pathname.includes("/news"),
+              icon: <Newspaper className="size-5" />,
               submenus: [],
             },
           ],
@@ -431,16 +458,16 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
-    ...(adminSendEmailList
+    ...(adminAnnouncementList
       ? [
         {
           groupLabel: "",
           menus: [
             {
-              href: `${webUser}/send-email`,
-              label: t("send_email.send_email"),
-              active: pathname.includes("/send-email"),
-              icon: <Mail className="size-5" />,
+              href: `${webUser}/announcement`,
+              label: t("announcement.announcement"),
+              active: pathname.includes("/announcement"),
+              icon: <Megaphone className="size-5" />,
               submenus: [],
             },
           ],
@@ -486,7 +513,7 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
-    ...(adminNotesList
+    ...(adminFeedbackList
       ? [
         {
           groupLabel: "",
@@ -862,7 +889,7 @@ export function useMenuList(pathname: string): Group[] {
       : []),
 
     ...(cmpMissedSelfieList &&
-    [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType)
+      [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType)
       ? [
         {
           groupLabel: "",
@@ -1153,34 +1180,60 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
-    ...(cmpSendNotificationList
+    ...(cmpNewsList
       ? [
         {
           groupLabel: "",
           menus: [
             {
-              href: `${webUser}/send-notification`,
-              label: t("send_notification.send_notification"),
-              active: pathname.includes("/send-notification"),
-              icon: <BellRing className="size-5" />,
-              submenus: [],
+              href: cmpNewsManagementList ? "" : `${webUser}/news/assign`,
+              label: t("news.news"),
+              active: pathname.includes("/news"),
+              icon: <Newspaper className="size-5" />,
+              submenus: cmpNewsManagementList
+                ? [
+                  {
+                    href: `/${lng}/${webUser}/news/create`,
+                    label: t("news.create_news") || "Create News",
+                    active: pathname.includes("/news/create"),
+                  },
+                  {
+                    href: `/${lng}/${webUser}/news/assign`,
+                    label: t("news.assign_news") || "Assign News",
+                    active: pathname.includes("/news/assign"),
+                  },
+                ]
+                : [],
             },
           ],
         },
       ]
       : []),
 
-    ...(cmpSendEmailList
+    ...(cmpAnnouncementList
       ? [
         {
           groupLabel: "",
           menus: [
             {
-              href: `${webUser}/send-email`,
-              label: t("send_email.send_email"),
-              active: pathname.includes("/send-email"),
-              icon: <Mail className="size-5" />,
-              submenus: [],
+              href: cmpAnnouncementManagementList ? "" : `${webUser}/announcement/assign`,
+              label: t("announcement.announcement"),
+              active: pathname.includes("/announcement"),
+              icon: <Megaphone className="size-5" />,
+              submenus: cmpAnnouncementManagementList
+                ? [
+                  {
+                    href: `/${lng}/${webUser}/announcement/create`,
+                    label: t("announcement.create_announcement") || "Create Announcement",
+                    active: pathname.includes("/announcement/create"),
+                  },
+                  {
+                    href: `/${lng}/${webUser}/announcement/assign`,
+                    label: t("announcement.assign_announcement") || "Assign Announcement",
+                    active: pathname.includes("/announcement/assign"),
+                  },
+                ]
+                : [],
             },
           ],
         },
@@ -1573,6 +1626,30 @@ export function useMenuList(pathname: string): Group[] {
                   badgeCount: pendingEmployeeSupportTickets,
                 },
               ],
+            },
+          ],
+        },
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/news`,
+              label: t("news.news"),
+              active: pathname.includes("/news"),
+              icon: <Newspaper className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/announcement`,
+              label: t("announcement.announcement"),
+              active: pathname.includes("/announcement"),
+              icon: <Megaphone className="size-5" />,
+              submenus: [],
             },
           ],
         },

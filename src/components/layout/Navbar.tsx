@@ -8,6 +8,7 @@ import { useTranslation } from "@/i18n/client";
 import { useParams } from "next/navigation";
 import NotificationDropdown from "../common/NotificationDropdown";
 import { useAuthStore } from "@/hooks/useAuthStore";
+import AnnouncementNavbarBanner from "../common/announcement/AnnouncementNavbarBanner";
 
 interface NavbarProps {
   title: string;
@@ -28,6 +29,7 @@ export function Navbar({ title }: NavbarProps) {
           <h1 className="font-bold">{title}</h1>
         </div>
         <div className="flex flex-1 items-center justify-end gap-3">
+          <AnnouncementNavbarBanner t={t} lng={lng} />
           <NotificationDropdown t={t} webUser={webUser} lng={lng} />
           <SwitchLanguage t={t} />
           <ModeSwitch t={t} />

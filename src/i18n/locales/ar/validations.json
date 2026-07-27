@@ -229,6 +229,16 @@
   "cms": {
     "description_required": "الوصف مطلوب."
   },
+  "news": {
+    "title_required": "العنوان مطلوب",
+    "title_min": "العنوان لازم يكون على الأقل 5 أحرف",
+    "title_max": "يجب ألا يتجاوز العنوان 100 حرف",
+    "description_required": "الوصف مطلوب",
+    "description_min": "الوصف لازم يكون على الأقل 15 حرف",
+    "description_max": "يجب ألا يتجاوز الوصف 1000 حرف",
+    "source_type_required": "مرئي لـ مطلوب",
+    "role_required": "الدور مطلوب للشركة"
+  },
   "guard_module": {
     "email_or_mobile_required": "البريد الإلكتروني أو رقم الجوال مطلوب",
     "civil_id_or_passport_required": "الهوية المدنية أو رقم جواز السفر مطلوب",

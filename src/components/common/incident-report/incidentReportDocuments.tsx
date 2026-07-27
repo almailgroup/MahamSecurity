@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import Image from "next/image";
-import { Download, Loader2, X } from "lucide-react";
+import { Download, EyeIcon, Loader2, X } from "lucide-react";
 import IconPdf from "@/components/icons/IconPdf";
 import SwiperSupportImagePreviewModal from "@/components/common/SwiperImagePreviewModal";
 import type { IncidentReportDocument } from "@/actions/incidentReportTypes";
@@ -286,34 +286,44 @@ export const IncidentReportViewAttachments = ({
                     return (
                         <div
                             key={`${attachment.fileUrl}-${idx}`}
-                            className={`border border-border p-2 rounded-lg bg-background flex flex-col items-center justify-center gap-2 ${inline ? "flex-shrink-0 w-24 min-h-[96px]" : "min-h-[160px] p-4"}`}
+                            className={`group relative border border-border p-2 rounded-lg bg-background flex flex-col items-center justify-center gap-2 ${inline ? "flex-shrink-0 w-24 min-h-[96px]" : "min-h-[160px] p-4"}`}
                         >
-                            {isImageFile ? (
-                                <Image
-                                    onClick={() => handleMediaClick(attachment.fileUrl)}
-                                    src={`${BASE_URL}/${attachment.fileUrl}`}
-                                    alt={attachment.name}
-                                    height={inline ? 72 : 140}
-                                    width={inline ? 72 : 140}
-                                    className={`object-cover cursor-pointer rounded-md ${inline ? "max-h-[72px]" : "max-h-[140px]"}`}
-                                />
-                            ) : isVideoFile ? (
-                                <video
-                                    onClick={() => handleMediaClick(attachment.fileUrl)}
-                                    className={`object-cover w-full rounded-md cursor-pointer ${inline ? "max-h-[72px]" : "max-h-[140px]"}`}
-                                    controls
-                                >
-                                    <source src={`${BASE_URL}/${attachment.fileUrl}`} />
-                                </video>
-                            ) : (
-                                <button
-                                    type="button"
-                                    className={`w-full flex flex-col items-center justify-center cursor-pointer ${inline ? "h-[72px]" : "h-[120px]"}`}
-                                    onClick={() => handleDownload(attachment.fileUrl, attachment.name)}
-                                >
-                                    <IconPdf className={inline ? "w-8 h-8" : "w-[40%]"} />
-                                </button>
-                            )}
+                            <div
+                                className={`relative cursor-pointer overflow-hidden flex items-center justify-center rounded-md w-full ${inline ? "h-[72px]" : "h-[140px]"}`}
+                                onClick={() => {
+                                    if (isImageFile || isVideoFile) {
+                                        handleMediaClick(attachment.fileUrl);
+                                    } else {
+                                        handleDownload(attachment.fileUrl, attachment.name);
+                                    }
+                                }}
+                            >
+                                {isImageFile ? (
+                                    <img
+                                        src={attachment.fileUrl.startsWith("http") ? attachment.fileUrl : `${BASE_URL}/${attachment.fileUrl}`}
+                                        alt={attachment.name}
+                                        className="w-full h-full object-cover rounded-md transition-transform duration-300 group-hover:scale-105"
+                                    />
+                                ) : isVideoFile ? (
+                                    <video
+                                        className="w-full h-full object-cover rounded-md"
+                                    >
+                                        <source src={attachment.fileUrl.startsWith("http") ? attachment.fileUrl : `${BASE_URL}/${attachment.fileUrl}`} />
+                                    </video>
+                                ) : (
+                                    <div className="w-full h-full flex flex-col items-center justify-center">
+                                        <IconPdf className={inline ? "w-8 h-8" : "w-[40%]"} />
+                                    </div>
+                                )}
+
+                                <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition duration-300 flex items-center justify-center rounded-md pointer-events-none z-10">
+                                    <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                        <div className="bg-white rounded-full p-2 shadow-lg">
+                                            <EyeIcon className="h-5 w-5 text-gray-600" />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                             <button
                                 type="button"
                                 onClick={() => handleDownload(attachment.fileUrl, attachment.name)}

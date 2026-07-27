@@ -309,6 +309,31 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
       const isApproving = isApproved === TaskApprovedStatus.APPROVED;
       const isRescheduling = !!note?.trim();
 
+      const getErrorMessage = (response: any, fallback: string) => {
+         if (response?.error?.error) {
+            if (typeof response.error.error === "string") return response.error.error;
+            if (typeof response.error.error === "object") {
+               return Object.values(response.error.error)[0] as string;
+            }
+         }
+         if (response?.error?.message) return response.error.message;
+         return fallback;
+      };
+
+      const runApproveApi = async () => {
+         const response = await approveScheduledTaskApi({
+            scheduledTaskId: editData?._id || "",
+            isApproved: isRescheduling ? TaskApprovedStatus.PENDING : isApproved,
+            ...(isRescheduling ? { rescheduleReason: note!.trim() } : {}),
+         });
+
+         if (response.status === 2) {
+            throw new Error(getErrorMessage(response, "Failed to process task"));
+         }
+
+         return response;
+      };
+
       if (isApproving) {
          const confirmResult = await Swal.fire({
             title: t("task.approve_confirm_title", "Approve Task?"),
@@ -319,9 +344,26 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
             cancelButtonColor: "#6b7280",
             confirmButtonText: t("common.approve", "Approve"),
             cancelButtonText: t("common.cancel", "Cancel"),
+            showLoaderOnConfirm: true,
+            allowOutsideClick: () => !Swal.isLoading(),
+            preConfirm: async () => {
+               try {
+                  await runApproveApi();
+                  return true;
+               } catch (error: any) {
+                  Swal.showValidationMessage(error?.message || "Failed to process task");
+                  return false;
+               }
+            },
          });
 
          if (!confirmResult.isConfirmed) return;
+
+         toast.success(t("task.scheduled_task_approved"));
+         queryClient.invalidateQueries("taskdetails-list");
+         queryClient.invalidateQueries("taskdetail-list");
+         close();
+         return;
       }
 
       try {

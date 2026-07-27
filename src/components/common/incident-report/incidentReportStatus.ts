@@ -253,3 +253,45 @@ export const canDeleteSiteIncidentReport = ({
 
     return false;
 };
+
+/**
+ * Can the current user see the incident report list?
+ * - COMPANY and SITES: always yes
+ * - SUPERVISOR: only if they have "incident_report_list" permission
+ */
+export const canViewIncidentReportList = ({
+    userType,
+    permissions,
+}: {
+    userType?: number;
+    permissions: string[];
+}): boolean => {
+    if (userType === UserType.COMPANY || userType === UserType.SITES) {
+        return true;
+    }
+    if (userType === UserType.SUPERVISOR) {
+        return permissions.includes("incident_report_list");
+    }
+    return false;
+};
+
+/**
+ * Can the current user add or edit an incident report response?
+ * - COMPANY and SITES: always yes
+ * - SUPERVISOR: only if they have "incident_report_add_edit_responce" permission
+ */
+export const canAddEditIncidentReportResponse = ({
+    userType,
+    permissions,
+}: {
+    userType?: number;
+    permissions: string[];
+}): boolean => {
+    if (userType === UserType.COMPANY || userType === UserType.SITES) {
+        return true;
+    }
+    if (userType === UserType.SUPERVISOR) {
+        return permissions.includes("incident_report_add_edit_responce");
+    }
+    return false;
+};

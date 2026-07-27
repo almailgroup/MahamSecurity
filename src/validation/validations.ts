@@ -3168,6 +3168,35 @@ export const EmployeeNoteValidationSchema = (t: any) =>
          .max(2000, { message: t("notes.description_max") })
          .refine((val) => val !== "", { message: t("notes.description_required") })
          .refine((val) => val === "" || val.length >= 5, { message: t("notes.description_min") }),
+      targetType: z.enum(["company", "site", "guard"], {
+         required_error: t("notes.source_type_required") || "Source is required",
+      }),
+      siteId: z.string().optional(),
+      guardId: z.string().optional(),
+      roleId: z.string().optional(),
+   }).superRefine((data, ctx) => {
+      if (data.targetType === "company" && !data.roleId) {
+         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["roleId"], message: t("notes.role_required") || "Role is required for Company" });
+      }
+   });
+
+// Simplified schema for NoteFormModal (Add/Edit Admin Note, Site Note, Company Note)
+// Only validates title and description — no targetType required
+export const NoteFormModalValidationSchema = (t: any) =>
+   z.object({
+      title: z
+         .string()
+         .trim()
+         .max(200, { message: t("notes.title_max") })
+         .refine((val) => val !== "", { message: t("notes.title_required") })
+         .refine((val) => val === "" || val.length >= 2, { message: t("notes.title_min") }),
+      description: z
+         .string()
+         .trim()
+         .max(2000, { message: t("notes.description_max") })
+         .refine((val) => val !== "", { message: t("notes.description_required") })
+         .refine((val) => val === "" || val.length >= 5, { message: t("notes.description_min") }),
+      document: z.array(z.any()).optional(),
    });
 
 export const employeeActivationRejectValidationSchema = (t: any) =>
@@ -3179,6 +3208,109 @@ export const employeeActivationRejectValidationSchema = (t: any) =>
          .min(3, { message: t("employee_activation_request.reject_reason_min") })
          .max(500, { message: t("employee_activation_request.reject_reason_max") }),
    });
+export const newsValidationSchema = (t: any) => {
+   // Strip HTML tags to get plain text length for ReactQuill content
+   const stripHtml = (html: string) => html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
+
+   const requiredLangSchema = (
+      minLength: number,
+      maxLength: number,
+      requiredMessage: string,
+      minMessage: string,
+      maxMessage: string,
+   ) =>
+      z.string()
+         .refine((val) => stripHtml(val).length > 0, { message: requiredMessage })
+         .refine((val) => stripHtml(val).length === 0 || stripHtml(val).length >= minLength, { message: minMessage })
+         .refine((val) => stripHtml(val).length <= maxLength, { message: maxMessage });
+
+   const optionalLangSchema = (
+      minLength: number,
+      maxLength: number,
+      minMessage: string,
+      maxMessage: string,
+   ) =>
+      z.string()
+         .refine((val) => stripHtml(val).length === 0 || stripHtml(val).length >= minLength, { message: minMessage })
+         .refine((val) => stripHtml(val).length <= maxLength, { message: maxMessage });
+
+   return z.object({
+      title: z.object({
+         en: requiredLangSchema(5, 100, t("news.title_required") || "Title is required", t("news.title_min") || "Title must be at least 5 characters", t("news.title_max") || "Title must be at most 100 characters long"),
+         hi: optionalLangSchema(5, 100, t("news.title_min") || "Title must be at least 5 characters", t("news.title_max") || "Title must be at most 100 characters long"),
+         ar: optionalLangSchema(5, 100, t("news.title_min") || "Title must be at least 5 characters", t("news.title_max") || "Title must be at most 100 characters long"),
+         ur: optionalLangSchema(5, 100, t("news.title_min") || "Title must be at least 5 characters", t("news.title_max") || "Title must be at most 100 characters long"),
+      }),
+      description: z.object({
+         en: requiredLangSchema(15, 1000, t("news.description_required") || "Description is required", t("news.description_min") || "Description must be at least 15 characters", t("news.description_max") || "Description must be at most 1000 characters long"),
+         hi: optionalLangSchema(15, 1000, t("news.description_min") || "Description must be at least 15 characters", t("news.description_max") || "Description must be at most 1000 characters long"),
+         ar: optionalLangSchema(15, 1000, t("news.description_min") || "Description must be at least 15 characters", t("news.description_max") || "Description must be at most 1000 characters long"),
+         ur: optionalLangSchema(15, 1000, t("news.description_min") || "Description must be at least 15 characters", t("news.description_max") || "Description must be at most 1000 characters long"),
+      }),
+      targetType: z.string().refine((val) => ["company", "site", "guard"].includes(val), {
+         message: t("news.source_type_required") || "Visible To is required",
+      }),
+      siteId: z.string().optional(),
+      guardId: z.string().optional(),
+      roleIds: z.array(z.string()).optional(),
+   }).superRefine((data, ctx) => {
+      if (data.targetType === "company" && (!data.roleIds || data.roleIds.length === 0)) {
+         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["roleIds"], message: t("news.role_required") || "Role is required for Company" });
+      }
+   });
+};
+
+export const announcementValidationSchema = (t: any) => {
+   // Strip HTML tags to get plain text length for ReactQuill content
+   const stripHtml = (html: string) => html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
+
+   const requiredLangSchema = (
+      minLength: number,
+      maxLength: number,
+      requiredMessage: string,
+      minMessage: string,
+      maxMessage: string,
+   ) =>
+      z.string()
+         .refine((val) => stripHtml(val).length > 0, { message: requiredMessage })
+         .refine((val) => stripHtml(val).length === 0 || stripHtml(val).length >= minLength, { message: minMessage })
+         .refine((val) => stripHtml(val).length <= maxLength, { message: maxMessage });
+
+   const optionalLangSchema = (
+      minLength: number,
+      maxLength: number,
+      minMessage: string,
+      maxMessage: string,
+   ) =>
+      z.string()
+         .refine((val) => stripHtml(val).length === 0 || stripHtml(val).length >= minLength, { message: minMessage })
+         .refine((val) => stripHtml(val).length <= maxLength, { message: maxMessage });
+
+   return z.object({
+      title: z.object({
+         en: requiredLangSchema(5, 100, t("announcement.title_required_en") || "Title (English) is required", t("announcement.title_min_en") || "Title (English) must be at least 5 characters", t("announcement.title_max_en") || "Title (English) must be at most 100 characters long"),
+         hi: requiredLangSchema(5, 100, t("announcement.title_required_hi") || "Title (Hindi) is required", t("announcement.title_min_hi") || "Title (Hindi) must be at least 5 characters", t("announcement.title_max_hi") || "Title (Hindi) must be at most 100 characters long"),
+         ar: requiredLangSchema(5, 100, t("announcement.title_required_ar") || "Title (Arabic) is required", t("announcement.title_min_ar") || "Title (Arabic) must be at least 5 characters", t("announcement.title_max_ar") || "Title (Arabic) must be at most 100 characters long"),
+         ur: requiredLangSchema(5, 100, t("announcement.title_required_ur") || "Title (Urdu) is required", t("announcement.title_min_ur") || "Title (Urdu) must be at least 5 characters", t("announcement.title_max_ur") || "Title (Urdu) must be at most 100 characters long"),
+      }),
+      description: z.object({
+         en: requiredLangSchema(15, 1000, t("announcement.description_required_en") || "Description (English) is required", t("announcement.description_min_en") || "Description (English) must be at least 15 characters", t("announcement.description_max_en") || "Description (English) must be at most 1000 characters long"),
+         hi: requiredLangSchema(15, 1000, t("announcement.description_required_hi") || "Description (Hindi) is required", t("announcement.description_min_hi") || "Description (Hindi) must be at least 15 characters", t("announcement.description_max_hi") || "Description (Hindi) must be at most 1000 characters long"),
+         ar: requiredLangSchema(15, 1000, t("announcement.description_required_ar") || "Description (Arabic) is required", t("announcement.description_min_ar") || "Description (Arabic) must be at least 15 characters", t("announcement.description_max_ar") || "Description (Arabic) must be at most 1000 characters long"),
+         ur: requiredLangSchema(15, 1000, t("announcement.description_required_ur") || "Description (Urdu) is required", t("announcement.description_min_ur") || "Description (Urdu) must be at least 15 characters", t("announcement.description_max_ur") || "Description (Urdu) must be at most 1000 characters long"),
+      }),
+      targetType: z.string().refine((val) => ["company", "site", "guard"].includes(val), {
+         message: t("announcement.source_type_required") || "Visible To is required",
+      }),
+      siteId: z.string().optional(),
+      guardId: z.string().optional(),
+      roleIds: z.array(z.string()).optional(),
+   }).superRefine((data, ctx) => {
+      if (data.targetType === "company" && (!data.roleIds || data.roleIds.length === 0)) {
+         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["roleIds"], message: t("announcement.role_required") || "Role is required for Company" });
+      }
+   });
+};
 
 export const createPenaltyValidationSchema = (t: any, companyTimezone?: string) =>
    z.object({
