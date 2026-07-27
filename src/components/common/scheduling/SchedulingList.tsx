@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { handleApiError } from "@/lib/validation";
 import SchedulingModal from "@/modals/SchedulingModal";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { EmployeeSelectOption } from "@/components/common/EmployeeSelectOption";
 import {
     cancelScheduling,
     deleteScheduling,
@@ -701,7 +702,7 @@ const SchedulingList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                                                 <SelectItem value="all">{t("attendance.all_guards") || "All"}</SelectItem>
                                                 {guardData?.map((guard: any) => (
                                                     <SelectItem key={guard._id} value={guard._id} className="text-sm">
-                                                        {guard.name}
+                                                        <EmployeeSelectOption name={guard.name} email={guard.email} />
                                                     </SelectItem>
                                                 ))}
                                             </SelectGroup>

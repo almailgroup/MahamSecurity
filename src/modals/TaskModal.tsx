@@ -19,6 +19,7 @@ import {
    SelectTrigger,
    SelectValue,
 } from "@/components/ui/select";
+import { EmployeeSelectOption } from "@/components/common/EmployeeSelectOption";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import "react-time-picker/dist/TimePicker.css";
 import { addTaskApi, editTaskApi, getActiveSchedulesForGuard } from "@/actions/taskAction";
@@ -1132,7 +1133,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                                 <SelectGroup>
                                                    {(guardData || []).map((guard: any) => (
                                                       <SelectItem key={guard._id} value={guard._id}>
-                                                         {guard.name}
+                                                         <EmployeeSelectOption name={guard.name} email={guard.email} />
                                                       </SelectItem>
                                                    ))}
                                                 </SelectGroup>

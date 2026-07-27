@@ -17,6 +17,7 @@ import { createZodValidator, handleApiError } from "@/lib/validation";
 import { toast } from "react-toastify";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { EmployeeSelectOption } from "@/components/common/EmployeeSelectOption";
 // Legacy annual leave settings (Paid/Unpaid/Comp/Floater) — use guard leave policy snapshot instead.
 // import { getLeaveSetting } from "@/actions/profileAction";
 import { Textarea } from "@/components/ui/textarea";
@@ -1186,7 +1187,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                   <SelectGroup>
                                      {(Array.isArray(guardData) ? guardData : []).map((guard: any) => (
                                         <SelectItem key={guard._id} value={guard._id}>
-                                           {guard.name}
+                                           <EmployeeSelectOption name={guard.name} email={guard.email} />
                                         </SelectItem>
                                      ))}
                                   </SelectGroup>

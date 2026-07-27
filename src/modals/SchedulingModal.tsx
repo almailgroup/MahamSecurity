@@ -8,6 +8,7 @@ import { toast } from "react-toastify";
 import { Loader, X } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { EmployeeSelectOption } from "@/components/common/EmployeeSelectOption";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { sitesList } from "@/actions/siteAction";
 import { shiftingList } from "@/actions/shiftingAction";
@@ -389,12 +390,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                                     <SelectGroup>
                                        {(guardData || []).map((guard: any) => (
                                           <SelectItem key={guard._id} value={guard._id}>
-                                             <div className="flex items-center justify-between w-full gap-4">
-                                                <span>{guard.name}</span>
-                                                {guard.email && (
-                                                   <span className="text-xs text-muted-foreground truncate max-w-[160px]">({guard.email})</span>
-                                                )}
-                                             </div>
+                                             <EmployeeSelectOption name={guard.name} email={guard.email} />
                                           </SelectItem>
                                        ))}
                                     </SelectGroup>

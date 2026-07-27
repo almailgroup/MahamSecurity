@@ -8,6 +8,7 @@ import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCel
 export type GuardOption = {
     _id: string;
     name: string;
+    email?: string;
 };
 
 type GuardSearchSelectProps = {
@@ -55,9 +56,14 @@ export const GuardSearchSelect = ({
 
     const selected = allOptions.find((g) => g._id === value);
 
-    const filteredOptions = allOptions.filter((guard) =>
-        guard.name.toLowerCase().includes(searchTerm.trim().toLowerCase())
-    );
+    const filteredOptions = allOptions.filter((guard) => {
+        const term = searchTerm.trim().toLowerCase();
+        if (!term) return true;
+        return (
+            guard.name.toLowerCase().includes(term) ||
+            (guard.email?.toLowerCase().includes(term) ?? false)
+        );
+    });
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -115,27 +121,33 @@ export const GuardSearchSelect = ({
                         placeholder={selected ? selected.name : isLoading ? "..." : searchPlaceholder}
                         className="flex-1 min-w-0 bg-transparent border-none outline-none text-sm placeholder:text-muted-foreground"
                         disabled={disabled || isLoading}
+                        aria-label={placeholder}
                     />
                 )}
                 <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", isOpen && "rotate-180")} />
             </div>
 
             {isOpen && !disabled && !isLoading && (
-                <div className="absolute z-50 left-0 top-full mt-1 w-full min-w-0 max-w-full overflow-hidden rounded-md border border-border bg-card shadow-lg">
+                <div className="absolute z-50 left-0 top-full mt-1 w-max min-w-full max-w-[min(90vw,22rem)] overflow-hidden rounded-md border border-border bg-card shadow-lg">
                     <div className="max-h-60 overflow-y-auto overflow-x-hidden p-1 min-w-0">
                         {filteredOptions.length > 0 ? (
                             filteredOptions.map((guard) => (
                                 <button
                                     key={guard._id}
                                     type="button"
-                                    title={guard.name}
+                                    title={guard.email ? `${guard.name} (${guard.email})` : guard.name}
                                     className={cn(
-                                        "flex w-full max-w-full min-w-0 items-center overflow-hidden rounded-sm px-3 py-2 text-left text-sm hover:bg-primary/20",
+                                        "flex w-full max-w-full min-w-0 items-center justify-between gap-3 overflow-hidden rounded-sm px-3 py-2 text-left text-sm hover:bg-primary/20",
                                         value === guard._id && "bg-primary/10 font-medium"
                                     )}
                                     onClick={() => handleSelect(guard._id)}
                                 >
-                                    <TableTruncatedCell value={guard.name} className="text-sm" />
+                                    <TableTruncatedCell value={guard.name} className="text-sm min-w-0 flex-1" />
+                                    {guard.email ? (
+                                        <span className="shrink-0 text-xs text-muted-foreground truncate max-w-[10rem]">
+                                            ({guard.email})
+                                        </span>
+                                    ) : null}
                                 </button>
                             ))
                         ) : (
