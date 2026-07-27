@@ -236,12 +236,12 @@ export const AnnouncementViewModal = ({
                         />
 
                         {/* Attachments */}
-                        {announcement.documents && announcement.documents.length > 0 && (
+                        {announcement.document && announcement.document.length > 0 && (
                             <div className="space-y-2">
                                 <p className="text-sm font-bold text-foreground">
                                     {t("incident_report.documents_attachments") || "Documents/Attachments"}
                                 </p>
-                                <IncidentReportViewAttachments documents={announcement.documents} t={t} inline />
+                                <IncidentReportViewAttachments documents={announcement.document} t={t} inline />
                             </div>
                         )}
 

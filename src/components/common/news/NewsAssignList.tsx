@@ -32,7 +32,7 @@ type NewsItem = {
     roleCode?: string;
     roleCodes?: string[];
     isAll?: number;
-    documents?: any[];
+    document?: any[];
     createdAt?: string;
     date?: string;
     updatedAt?: string;
@@ -79,10 +79,10 @@ const NewsCard = ({
             <p className="text-sm text-muted-foreground leading-6 break-words whitespace-pre-wrap line-clamp-4 flex-1">
                 {getDisplayText(news.description, "-", lng)}
             </p>
-            {news.documents && news.documents.length > 0 && (
+            {news.document && news.document.length > 0 && (
                 <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <FileText className="w-3.5 h-3.5 shrink-0" />
-                    <span>{news.documents.length} {t("incident_report.documents_attachments") || "Attachment(s)"}</span>
+                    <span>{news.document.length} {t("incident_report.documents_attachments") || "Attachment(s)"}</span>
                 </div>
             )}
             <div className="flex flex-wrap items-center justify-between border-t border-border pt-3 gap-2 mt-auto">

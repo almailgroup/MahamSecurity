@@ -4,6 +4,7 @@ import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { notificationList, readNotification } from "@/actions/notificationAction";
 import NotificationViewModal from "@/modals/notificationViewModal";
+import { AnnouncementViewModal } from "@/modals/AnnouncementViewModal";
 import { SocketContext } from "@/context/SocketProvider";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import NotificationDescription from "@/components/common/NotificationDescription";
@@ -27,15 +28,17 @@ function isAnnouncementNotif(n: any): boolean {
 
 const AnnouncementNavbarBanner = ({ t, lng }: AnnouncementNavbarBannerProps) => {
     const [notification, setNotification] = useState<any | null>(null);
+    const [announcementObj, setAnnouncementObj] = useState<any | null>(null);
     const [visible, setVisible] = useState(false);
     const [openModal, setOpenModal] = useState(false);
+    const [openAnnouncementModal, setOpenAnnouncementModal] = useState(false);
     const lastSeenIdRef = useRef<string | null>(null);
     const socketReceivedRef = useRef(false);
 
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const userId: string = adminData?._id || adminData?.id || "";
-    const { notificationData } = useContext(SocketContext);
+    const { notificationData, announcementData } = useContext(SocketContext);
 
     // ── Fallback: fetch latest notifications, pick first unread announcement ──
     const fetchLatest = useCallback(async () => {
@@ -51,6 +54,7 @@ const AnnouncementNavbarBanner = ({ t, lng }: AnnouncementNavbarBannerProps) => 
             if (unread) {
                 lastSeenIdRef.current = unread._id;
                 setNotification(unread);
+                setAnnouncementObj(null);
                 setVisible(true);
             } else {
                 setNotification(null);
@@ -83,16 +87,37 @@ const AnnouncementNavbarBanner = ({ t, lng }: AnnouncementNavbarBannerProps) => 
         if (isAnnouncementNotif(notificationData)) {
             lastSeenIdRef.current = notificationData._id;
             setNotification(notificationData);
+            setAnnouncementObj(null);
             setVisible(true);
         }
         // Non-announcement socket: banner stays as-is (don't hide existing)
     }, [notificationData]);
 
+    // ── Socket: announcementUpdate arrives ──────────────────────────────────
+    useEffect(() => {
+        if (!announcementData) return;
+        socketReceivedRef.current = true;
+        const { action, data } = announcementData;
+
+        if (action === "created" || action === "updated") {
+            setAnnouncementObj(data);
+            setNotification(null);
+            setVisible(true);
+        } else if (action === "deleted" || action === "statusChanged") {
+            setVisible(false);
+            setAnnouncementObj(null);
+            setNotification(null);
+        }
+    }, [announcementData]);
+
     // ── Handlers ──────────────────────────────────────────────────────────────
     const handleClick = () => {
-        if (!notification) return;
-        readNotification(notification._id).catch(() => {});
-        setOpenModal(true);
+        if (announcementObj) {
+            setOpenAnnouncementModal(true);
+        } else if (notification) {
+            readNotification(notification._id).catch(() => {});
+            setOpenModal(true);
+        }
     };
 
     const handleModalClose = () => {
@@ -101,14 +126,25 @@ const AnnouncementNavbarBanner = ({ t, lng }: AnnouncementNavbarBannerProps) => 
         setNotification(null);
     };
 
+    const handleAnnouncementModalClose = () => {
+        setOpenAnnouncementModal(false);
+        setVisible(false);
+        setAnnouncementObj(null);
+    };
+
     const handleDismiss = (e: React.MouseEvent) => {
         e.stopPropagation();
         if (notification?._id) readNotification(notification._id).catch(() => {});
         setVisible(false);
         setNotification(null);
+        setAnnouncementObj(null);
     };
 
-    if (!visible || !notification) return null;
+    if (!visible || (!notification && !announcementObj)) return null;
+
+    const displayTitle = announcementObj 
+        ? (announcementObj.title?.[lng] || announcementObj.title?.en || announcementObj.title || "")
+        : "";
 
     return (
         <>
@@ -122,10 +158,14 @@ const AnnouncementNavbarBanner = ({ t, lng }: AnnouncementNavbarBannerProps) => 
                         📢 {t("announcement.announcement") || "Announcement"}:
                     </span>
                     <span className="text-sm text-amber-600 dark:text-amber-300/80 truncate leading-none">
-                        <NotificationDescription
-                            notification={notification}
-                            userType={adminData?.userType}
-                        />
+                        {announcementObj ? (
+                            displayTitle
+                        ) : (
+                            <NotificationDescription
+                                notification={notification}
+                                userType={adminData?.userType}
+                            />
+                        )}
                     </span>
                 </button>
 
@@ -145,6 +185,15 @@ const AnnouncementNavbarBanner = ({ t, lng }: AnnouncementNavbarBannerProps) => 
                 notificationData={notification}
                 t={t}
             />
+
+            {announcementObj && (
+                <AnnouncementViewModal
+                    open={openAnnouncementModal}
+                    close={handleAnnouncementModalClose}
+                    announcement={announcementObj}
+                    t={t}
+                />
+            )}
         </>
     );
 };

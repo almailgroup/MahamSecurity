@@ -40,7 +40,7 @@ type AnnouncementItem = {
     isAll?: number;
     isActive?: number;
     status?: number;
-    documents?: any[];
+    document?: any[];
     createdAt?: string;
     date?: string;
     updatedAt?: string;

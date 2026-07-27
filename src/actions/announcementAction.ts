@@ -54,7 +54,7 @@ export interface AnnouncementAddUpdatePayload {
     roleCode?: string;
     roleCodes?: string[];
     isAll?: number;
-    documents?: {
+    document?: {
         _id?: string;
         name: string;
         size?: number;
