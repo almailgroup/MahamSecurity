@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { addNoteApi, type AddNotePayload } from "@/actions/authAction";
 import { UserType } from "@/actions/clientCommon";
 import { createZodValidator, handleApiError } from "@/lib/validation";
-import { EmployeeNoteValidationSchema } from "@/validation/validations";
+import { NoteFormModalValidationSchema } from "@/validation/validations";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
 import { deleteImageS3Bucket } from "@/aws/fileUpload";
 import { IncidentReportFormDocuments } from "@/components/common/incident-report/incidentReportDocuments";
@@ -90,7 +90,7 @@ export const NoteFormModal = ({
 }: NoteFormModalProps) => {
     const [btnLoading, setBtnLoading] = useState(false);
     const isEditMode = Boolean(editNote?._id);
-    const validationSchema = useMemo(() => EmployeeNoteValidationSchema(t), [t]);
+    const validationSchema = useMemo(() => NoteFormModalValidationSchema(t), [t]);
     const pendingDeletionsRef = useRef<string[]>([]);
     const newlyUploadedFilesRef = useRef<string[]>([]);
 

@@ -23,6 +23,7 @@ import {
     resolveEntityId,
 } from "@/components/common/EntityDetailLink";
 import { useParams } from "next/navigation";
+import permissionProvider from "@/context/PermissionProvider";
 import { handleApiError } from "@/lib/validation";
 import { toast } from "react-toastify";
 import Swal from "sweetalert2";
@@ -259,15 +260,65 @@ const getAddButtonLabelKey = (noteApiUserType: number): string => {
     return "notes.add_note";
 };
 
-const canAddNoteForList = (userType: number | undefined, noteApiUserType: number): boolean => {
+const canAddNoteForList = (
+    userType: number | undefined,
+    noteApiUserType: number,
+    permissions: string[]
+): boolean => {
     if (noteApiUserType === UserType.ADMIN) {
-        return userType === UserType.ADMIN || userType === UserType.SUB_ADMIN;
+        if (userType === UserType.ADMIN) return true;
+        if (userType === UserType.SUB_ADMIN) return permissions.includes("admin_add_notes");
+        return false;
     }
     if (noteApiUserType === UserType.SITES) {
         return userType === UserType.SITES;
     }
     if (noteApiUserType === UserType.COMPANY) {
-        return userType === UserType.COMPANY || userType === UserType.SUPERVISOR;
+        if (userType === UserType.COMPANY) return true;
+        if (userType === UserType.SUPERVISOR) return permissions.includes("add_notes");
+        return false;
+    }
+    return false;
+};
+
+const canEditNoteForList = (
+    userType: number | undefined,
+    noteApiUserType: number,
+    permissions: string[]
+): boolean => {
+    if (noteApiUserType === UserType.ADMIN) {
+        if (userType === UserType.ADMIN) return true;
+        if (userType === UserType.SUB_ADMIN) return permissions.includes("admin_edit_notes");
+        return false;
+    }
+    if (noteApiUserType === UserType.SITES) {
+        return userType === UserType.SITES;
+    }
+    if (noteApiUserType === UserType.COMPANY) {
+        if (userType === UserType.COMPANY) return true;
+        if (userType === UserType.SUPERVISOR) return permissions.includes("edit_notes");
+        return false;
+    }
+    return false;
+};
+
+const canDeleteNoteForList = (
+    userType: number | undefined,
+    noteApiUserType: number,
+    permissions: string[]
+): boolean => {
+    if (noteApiUserType === UserType.ADMIN) {
+        if (userType === UserType.ADMIN) return true;
+        if (userType === UserType.SUB_ADMIN) return permissions.includes("admin_delete_notes");
+        return false;
+    }
+    if (noteApiUserType === UserType.SITES) {
+        return userType === UserType.SITES;
+    }
+    if (noteApiUserType === UserType.COMPANY) {
+        if (userType === UserType.COMPANY) return true;
+        if (userType === UserType.SUPERVISOR) return permissions.includes("delete_notes");
+        return false;
     }
     return false;
 };
@@ -292,6 +343,7 @@ export default function NotesList({
         noteApiUserType
     );
     const isSiteNoteType = noteApiUserType === UserType.SITES;
+    const { permissions } = permissionProvider();
 
     const [searchText, setSearchText] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
@@ -304,7 +356,9 @@ export default function NotesList({
     const [editNote, setEditNote] = useState<NoteItem | null>(null);
 
     const userId = adminData?._id || adminData?.id || "";
-    const canAddNote = canAddNoteForList(adminData?.userType, noteApiUserType);
+    const canAddNote = canAddNoteForList(adminData?.userType, noteApiUserType, permissions);
+    const canEditNote = canEditNoteForList(adminData?.userType, noteApiUserType, permissions);
+    const canDeleteNote = canDeleteNoteForList(adminData?.userType, noteApiUserType, permissions);
     const siteId =
         noteApiUserType === UserType.SITES && adminData?.userType === UserType.SITES
             ? userId
@@ -458,41 +512,41 @@ export default function NotesList({
                             </TooltipContent>
                         </Tooltip>
 
-                        {canAddNote && (
-                            <>
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <Button
-                                            size="icon-sm"
-                                            variant="lightSecondary"
-                                            onClick={() => {
-                                                setEditNote(row.original);
-                                                setOpenNoteModal(true);
-                                            }}
-                                        >
-                                            <Pencil size={16} />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>{t("general_module.edit")}</p>
-                                    </TooltipContent>
-                                </Tooltip>
+                        {canEditNote && (
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button
+                                        size="icon-sm"
+                                        variant="lightSecondary"
+                                        onClick={() => {
+                                            setEditNote(row.original);
+                                            setOpenNoteModal(true);
+                                        }}
+                                    >
+                                        <Pencil size={16} />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("general_module.edit")}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        )}
 
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <Button
-                                            size="icon-sm"
-                                            variant="lightSecondary"
-                                            onClick={() => void handleDeleteNote(row.original)}
-                                        >
-                                            <Trash2 size={16} className="text-red-500" />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>{t("general_module.delete")}</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                            </>
+                        {canDeleteNote && (
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button
+                                        size="icon-sm"
+                                        variant="lightSecondary"
+                                        onClick={() => void handleDeleteNote(row.original)}
+                                    >
+                                        <Trash2 size={16} className="text-red-500" />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t("general_module.delete")}</p>
+                                </TooltipContent>
+                            </Tooltip>
                         )}
                     </div>
                 </TooltipProvider>
@@ -546,7 +600,7 @@ export default function NotesList({
                 />
             )}
 
-            {canAddNote && openNoteModal && (
+            {(canAddNote || canEditNote) && openNoteModal && (
                 <NoteFormModal
                     open={openNoteModal}
                     close={() => {

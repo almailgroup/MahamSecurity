@@ -26,6 +26,7 @@ import {
     resolveEntityId,
 } from "@/components/common/EntityDetailLink";
 import { useParams } from "next/navigation";
+import permissionProvider from "@/context/PermissionProvider";
 import moment from "moment";
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 
@@ -52,6 +53,7 @@ const EmployeeActivationRequestList = ({
         queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
         queryClient.invalidateQueries(["todayAttendanceSummary"]);
     };
+    const { permissions } = permissionProvider();
 
     const [openRejectModal, setOpenRejectModal] = useState(false);
     const [rejectData, setRejectData] = useState<EmployeeActivationRequestPayload | null>(null);
@@ -177,6 +179,12 @@ const EmployeeActivationRequestList = ({
 
     const isSite = adminData?.userType === UserType.SITES;
 
+    // COMPANY → always can approve/reject; SUPERVISOR → needs account_delete_req_approve_reject permission
+    const canApproveReject =
+        adminData?.userType === UserType.COMPANY ||
+        adminData?.userType === UserType.SITES ||
+        (adminData?.userType === UserType.SUPERVISOR && permissions.includes("account_delete_req_approve_reject"));
+
     const getAccountDeleteReason = (record: EmployeeActivationRequestPayload) => {
         const value = record.accountDeleteReason  || "";
         return value.trim() ? value : null;
@@ -296,7 +304,7 @@ const EmployeeActivationRequestList = ({
                                 </TooltipContent>
                             </Tooltip>
 
-                            {isPending && (
+                            {isPending && canApproveReject && (
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <Button
@@ -313,7 +321,7 @@ const EmployeeActivationRequestList = ({
                                 </Tooltip>
                             )}
 
-                            {isPending && (
+                            {isPending && canApproveReject && (
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <Button

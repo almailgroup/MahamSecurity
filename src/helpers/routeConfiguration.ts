@@ -19,7 +19,7 @@ export const routeArray = [
    {
       routeName: "/notification",
       permissionName: [],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN,UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
    },
    {
       routeName: "/settings",
@@ -124,6 +124,56 @@ export const routeArray = [
          { admin: ["admin_send_email_list"] },
          { company: ["company_send_email_list"] },
       ],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/news",
+      permissionName: [],
+      userType: [
+         UserType.ADMIN,
+         UserType.SUB_ADMIN,
+         UserType.COMPANY,
+         UserType.SUPERVISOR,
+         UserType.SITES,
+         UserType.GUARD,
+         UserType.PATROLLING,
+         UserType.MAINTENANCE,
+      ],
+   },
+   {
+      routeName: "/news/create",
+      permissionName: [{ admin: ["admin_news_create_list"] }, { company: ["news_create_list"] }],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+      differentMatch: true,
+   },
+   {
+      routeName: "/news/assign",
+      permissionName: [],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
+      routeName: "/announcement",
+      permissionName: [],
+      userType: [
+         UserType.ADMIN,
+         UserType.SUB_ADMIN,
+         UserType.COMPANY,
+         UserType.SUPERVISOR,
+         UserType.SITES,
+         UserType.GUARD,
+         UserType.PATROLLING,
+         UserType.MAINTENANCE,
+      ],
+   },
+   {
+      routeName: "/announcement/create",
+      permissionName: [{ admin: ["admin_announcement_create_list"] }, { company: ["announcement_create_list"] }],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+      differentMatch: true,
+   },
+   {
+      routeName: "/announcement/assign",
+      permissionName: [],
       userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
    },
    {
@@ -358,27 +408,27 @@ export const routeArray = [
    },
    {
       routeName: "/guard-notes",
-      permissionName: [{ company: ["employee_list_notes"] }],
+      permissionName: [{ admin: ["admin_employee_list_notes"] }, { company: ["employee_list_notes"] }],
       userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
    },
    {
       routeName: "/guard-notes/guard",
-      permissionName: [{ company: ["employee_list_notes"] }],
+      permissionName: [{ admin: ["admin_employee_list_notes"] }, { company: ["employee_list_notes"] }],
       userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
    },
    {
       routeName: "/guard-notes/site",
-      permissionName: [{ company: ["employee_list_notes"] }],
+      permissionName: [{ admin: ["admin_employee_list_notes"] }, { company: ["employee_list_notes"] }],
       userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
    },
    {
       routeName: "/guard-notes/company",
-      permissionName: [{ company: ["employee_list_notes"] }],
+      permissionName: [{ admin: ["admin_employee_list_notes"] }, { company: ["employee_list_notes"] }],
       userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
    },
    {
       routeName: "/guard-notes/admin",
-      permissionName: [],
+      permissionName: [{ admin: ["admin_employee_list_notes"] }],
       userType: [UserType.ADMIN, UserType.SUB_ADMIN],
    },
    {
@@ -388,7 +438,7 @@ export const routeArray = [
    },
    {
       routeName: "/employee-activation-requests",
-      permissionName: [],
+      permissionName: [{ company: ["account_delete_req_list"] }],
       userType: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
    },
    {
@@ -423,27 +473,27 @@ export const routeArray = [
    },
    {
       routeName: "/feedbacks",
-      permissionName: [],
+      permissionName: [{ admin: ["feedback_list"] }],
       userType: [UserType.ADMIN, UserType.SUB_ADMIN],
    },
    {
       routeName: "/feedbacks/guard",
-      permissionName: [],
+      permissionName: [{ admin: ["feedback_list"] }],
       userType: [UserType.ADMIN, UserType.SUB_ADMIN],
    },
    {
       routeName: "/feedbacks/site",
-      permissionName: [],
+      permissionName: [{ admin: ["feedback_list"] }],
       userType: [UserType.ADMIN, UserType.SUB_ADMIN],
    },
    {
       routeName: "/feedbacks/company",
-      permissionName: [],
+      permissionName: [{ admin: ["feedback_list"] }],
       userType: [UserType.ADMIN, UserType.SUB_ADMIN],
    },
    {
       routeName: "/feedbacks/admin",
-      permissionName: [],
+      permissionName: [{ admin: ["feedback_list"] }],
       userType: [UserType.ADMIN, UserType.SUB_ADMIN],
    },
    {

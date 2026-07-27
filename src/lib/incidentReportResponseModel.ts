@@ -125,6 +125,7 @@ export const buildIncidentReportListRequestParams = ({
     searchText,
     guardId,
     reportType,
+    status,
 }: {
     responseOwner: IncidentReportResponseOwner;
     contextId: string;
@@ -133,6 +134,7 @@ export const buildIncidentReportListRequestParams = ({
     searchText: string;
     guardId: string;
     reportType?: IncidentReportType;
+    status?: string;
 }): IncidentReportListPayload => {
     const params: IncidentReportListPayload = {
         page: currentPage,
@@ -146,6 +148,10 @@ export const buildIncidentReportListRequestParams = ({
 
     if (reportType) {
         params.reportType = resolveIncidentReportCreatedByType(reportType);
+    }
+
+    if (status) {
+        params.status = status;
     }
 
     if (isSiteResponseOwner(responseOwner)) {

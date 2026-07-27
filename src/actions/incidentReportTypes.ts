@@ -113,6 +113,7 @@ export interface IncidentReportListPayload {
     reportType?: number;
     fromDate?: string;
     toDate?: string;
+    status?: string;
 }
 
 export enum IncidentReportType {
