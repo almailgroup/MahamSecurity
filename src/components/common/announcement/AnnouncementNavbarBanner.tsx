@@ -52,6 +52,16 @@ const AnnouncementNavbarBanner = ({ t, lng }: AnnouncementNavbarBannerProps) => 
             }
             const unread = (res.data as any[]).find(isAnnouncementNotif);
             if (unread) {
+                // Check if this announcement was already shown/processed via socket in a previous session
+                const notifAnnId = unread.announcementId || unread.announcement?._id;
+                if (notifAnnId) {
+                    const sessionProcessed = sessionStorage.getItem(`processed_ann_${notifAnnId}`);
+                    if (sessionProcessed) {
+                        setVisible(false);
+                        return;
+                    }
+                }
+
                 lastSeenIdRef.current = unread._id;
                 setNotification(unread);
                 setAnnouncementObj(null);
@@ -85,13 +95,29 @@ const AnnouncementNavbarBanner = ({ t, lng }: AnnouncementNavbarBannerProps) => 
         socketReceivedRef.current = true;
 
         if (isAnnouncementNotif(notificationData)) {
+            // Check if this announcement was already marked as processed
+            const notifAnnId = notificationData.announcementId || notificationData.announcement?._id;
+            if (notifAnnId) {
+                const sessionProcessed = sessionStorage.getItem(`processed_ann_${notifAnnId}`);
+                if (sessionProcessed) {
+                    return;
+                }
+            }
+
+            // If we are currently showing a real-time socket announcement, ignore duplicate notifications for announcements
+            if (announcementObj) {
+                if (notifAnnId && String(notifAnnId) === String(announcementObj._id)) {
+                    return;
+                }
+            }
+
             lastSeenIdRef.current = notificationData._id;
             setNotification(notificationData);
             setAnnouncementObj(null);
             setVisible(true);
         }
         // Non-announcement socket: banner stays as-is (don't hide existing)
-    }, [notificationData]);
+    }, [notificationData, announcementObj]);
 
     // ── Socket: announcementUpdate arrives ──────────────────────────────────
     useEffect(() => {
@@ -100,6 +126,10 @@ const AnnouncementNavbarBanner = ({ t, lng }: AnnouncementNavbarBannerProps) => 
         const { action, data } = announcementData;
 
         if (action === "created" || action === "updated") {
+            // Check if already processed in this tab session
+            if (data?._id && sessionStorage.getItem(`processed_ann_${data._id}`)) {
+                return;
+            }
             setAnnouncementObj(data);
             setNotification(null);
             setVisible(true);
@@ -107,14 +137,24 @@ const AnnouncementNavbarBanner = ({ t, lng }: AnnouncementNavbarBannerProps) => 
             setVisible(false);
             setAnnouncementObj(null);
             setNotification(null);
+            if (data?._id) {
+                sessionStorage.removeItem(`processed_ann_${data._id}`);
+            }
         }
     }, [announcementData]);
 
     // ── Handlers ──────────────────────────────────────────────────────────────
     const handleClick = () => {
         if (announcementObj) {
+            if (announcementObj._id) {
+                sessionStorage.setItem(`processed_ann_${announcementObj._id}`, "true");
+            }
             setOpenAnnouncementModal(true);
         } else if (notification) {
+            const notifAnnId = notification.announcementId || notification.announcement?._id;
+            if (notifAnnId) {
+                sessionStorage.setItem(`processed_ann_${notifAnnId}`, "true");
+            }
             readNotification(notification._id).catch(() => {});
             setOpenModal(true);
         }
@@ -134,7 +174,18 @@ const AnnouncementNavbarBanner = ({ t, lng }: AnnouncementNavbarBannerProps) => 
 
     const handleDismiss = (e: React.MouseEvent) => {
         e.stopPropagation();
-        if (notification?._id) readNotification(notification._id).catch(() => {});
+        if (announcementObj && announcementObj._id) {
+            sessionStorage.setItem(`processed_ann_${announcementObj._id}`, "true");
+        }
+        if (notification) {
+            const notifAnnId = notification.announcementId || notification.announcement?._id;
+            if (notifAnnId) {
+                sessionStorage.setItem(`processed_ann_${notifAnnId}`, "true");
+            }
+            if (notification._id) {
+                readNotification(notification._id).catch(() => {});
+            }
+        }
         setVisible(false);
         setNotification(null);
         setAnnouncementObj(null);
