@@ -16,13 +16,28 @@ const supervisorAttendancePermissionMiddleware = checkUserPermissionMiddleware(
   true
 );
 
-const manualEntryMiddleware = [
+const manualEntryListMiddleware = [
   JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
-  supervisorAttendancePermissionMiddleware,
+  checkUserPermissionMiddleware(
+    {
+      [UserType.SUPERVISOR]: ["manual_entry_list"],
+    },
+    true
+  ),
 ];
 
-const manualEntryCompanyActionMiddleware = [
+const manualEntryActionMiddleware = [
   JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+  checkUserPermissionMiddleware(
+    {
+      [UserType.SUPERVISOR]: ["manual_entry_add"],
+    },
+    true
+  ),
+];
+
+const manualEntryMiddleware = [
+  JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
   supervisorAttendancePermissionMiddleware,
 ];
 
@@ -73,33 +88,33 @@ const attendanceRoutesArray: RouteProps[] = [
     method: "get",
     path: "/manual/list",
     handler: manualEntryController.listManualEntryRequests,
-    middleware: [JwtAuth([UserType.COMPANY, UserType.SITES, UserType.SUPERVISOR])],
+    middleware: manualEntryListMiddleware,
   },
   {
     method: "get",
     path: "/manual/detail",
     handler: manualEntryController.getManualEntryRequestDetail,
-    middleware: [JwtAuth([UserType.COMPANY, UserType.SITES, UserType.SUPERVISOR])],
+    middleware: manualEntryListMiddleware,
   },
   {
     method: "get",
     path: "/manual/shift-context",
     handler: manualEntryController.getManualEntryShiftContext,
-    middleware: [JwtAuth([UserType.COMPANY, UserType.SITES, UserType.SUPERVISOR])],
+    middleware: manualEntryListMiddleware,
   },
   {
     method: "post",
     path: "/manual/approve",
     handler: manualEntryController.approveManualEntryRequest,
     validation: validation("approveManualEntryRequestValidator"),
-    middleware: manualEntryCompanyActionMiddleware,
+    middleware: manualEntryActionMiddleware,
   },
   {
     method: "post",
     path: "/manual/reject",
     handler: manualEntryController.rejectManualEntryRequest,
     validation: validation("rejectManualEntryRequestValidator"),
-    middleware: manualEntryCompanyActionMiddleware,
+    middleware: manualEntryActionMiddleware,
   },
   {
     method: "post",

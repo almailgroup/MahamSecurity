@@ -1,5 +1,10 @@
 import { EventEmitter } from "events";
-import mailController, { SendEmailOtp, SendEmailPwdUserData, SendPayslip } from "../email/mailController";
+import mailController, {
+  SendCustomEmail,
+  SendEmailOtp,
+  SendEmailPwdUserData,
+  SendPayslip,
+} from "../email/mailController";
 
 const eventEmitter = new EventEmitter();
 
@@ -64,6 +69,18 @@ eventEmitter.on("send_email_pwd_user", async (data: SendEmailPwdUserData) => {
     }
   } catch (err) {
     console.error(`Error sending OTP email for ${data?.email}:`, err);
+  }
+});
+
+eventEmitter.on("send_custom_email", async (data: SendCustomEmail) => {
+  try {
+    if (data?.to && data?.subject && data?.description) {
+      await mailController.sendCustomEmail(data);
+    } else {
+      console.warn("Missing to, subject, or description in send_custom_email event");
+    }
+  } catch (err) {
+    console.error(`Error sending custom email for ${data?.to}:`, err);
   }
 });
 

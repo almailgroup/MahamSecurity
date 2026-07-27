@@ -65,6 +65,7 @@ const modelConstants = {
   AnnouncementModel: "Announcement",
   PenaltyModel: "Penalty",
   SelfieReminderRequestModel: "SelfieReminderRequest",
+  SendEmailModel: "SendEmail",
 };
 
 export default { modelConstants };

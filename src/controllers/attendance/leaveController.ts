@@ -70,6 +70,12 @@ import {
   buildLeaveExportRow,
   localizeExportDigits,
 } from "../../utils/helper/leaveExportHelper";
+import {
+  getExportT,
+  isRtlLanguage,
+  resolveExportLanguage,
+  exportFileTimestamp,
+} from "../../utils/helper/exportLanguageHelper";
 
 const  applyLeave = async (req: Request, res: Response) => {
   let leaveGuardLock: Awaited<ReturnType<typeof acquireLock>> = null;
@@ -243,23 +249,28 @@ const  applyLeave = async (req: Request, res: Response) => {
     }
 
     // If salary for leave month is already released, leave apply/update is not allowed.
-    const leaveMonthYearKeys = [
-      ...new Set(
-        finalValidDates.map((entry) => moment.tz(entry.date, attendanceZone).format("YYYY-MM"))
-      ),
-    ];
+    const leaveMonthYearPairMap = new Map<string, { year: number; month: number }>();
+    for (const entry of finalValidDates) {
+      const day = moment.tz(entry.date, attendanceZone);
+      if (!day.isValid()) continue;
+      const year = day.year();
+      const month = day.month() + 1;
+      if (!Number.isFinite(year) || !Number.isFinite(month)) continue;
+      leaveMonthYearPairMap.set(`${year}-${month}`, { year, month });
+    }
+    const leaveMonthYearPairs = [...leaveMonthYearPairMap.values()];
 
-    const releasedSalaries = await Salary.find({
-      guard: new mongoose.Types.ObjectId(String(userId)),
-      company: new mongoose.Types.ObjectId(String(companyId)),
-      isDeleted: 0,
-      isSalaryGiven: true,
-      status: SalaryStatus.RELEASED,
-      $or: leaveMonthYearKeys.map((key) => {
-        const [y, m] = key.split("-").map(Number);
-        return { year: y, month: m };
-      }),
-    }).select("month year");
+    const releasedSalaries =
+      leaveMonthYearPairs.length > 0
+        ? await Salary.find({
+            guard: new mongoose.Types.ObjectId(String(userId)),
+            company: new mongoose.Types.ObjectId(String(companyId)),
+            isDeleted: 0,
+            isSalaryGiven: true,
+            status: SalaryStatus.RELEASED,
+            $or: leaveMonthYearPairs,
+          }).select("month year")
+        : [];
 
     if (releasedSalaries.length > 0) {
       return prepareErrorResponse(
@@ -1930,9 +1941,10 @@ const exportLeaveList = async (req: Request, res: Response) => {
       await getCompanyAttendanceTimezone(String(companyId))
     );
     const leaves = await fetchLeaveRowsForExport(req);
-    const lng = (req.language || req.headers.lang || "en").toString();
+    const lng = resolveExportLanguage(req);
+    const fixedT = getExportT(req, lng);
     const t = (key: string, options?: Record<string, unknown>): string =>
-      String(req.t(key, options as any));
+      String(fixedT(key, options as any));
     const owner = await User.findById(
       user.userType === UserType.SITES ? user._id : companyId
     )
@@ -2077,7 +2089,7 @@ const exportLeaveList = async (req: Request, res: Response) => {
       const buffer = await workbook.xlsx.writeBuffer();
       res.setHeader(
         "Content-Disposition",
-        `attachment; filename="leave-list-report-${moment().format("YYYYMMDDHHmmss")}.xlsx"`
+        `attachment; filename="leave-list-report-${exportFileTimestamp()}.xlsx"`
       );
       res.setHeader(
         "Content-Type",
@@ -2093,7 +2105,7 @@ const exportLeaveList = async (req: Request, res: Response) => {
         companyName,
         dateFilter,
         labels,
-        isRtl: ["ar", "ur"].includes(lng.split("-")[0].toLowerCase()),
+        isRtl: isRtlLanguage(lng),
       }
     );
     const browser = await puppeteer.launch({
@@ -2102,7 +2114,7 @@ const exportLeaveList = async (req: Request, res: Response) => {
     });
     try {
       const page = await browser.newPage();
-      await page.setContent(html, { waitUntil: "networkidle0" as any });
+      await page.setContent(html, { waitUntil: "domcontentloaded" });
       const pdfBuffer = await page.pdf({
         format: "A4",
         landscape: true,
@@ -2110,7 +2122,7 @@ const exportLeaveList = async (req: Request, res: Response) => {
       });
       res.setHeader(
         "Content-Disposition",
-        `attachment; filename="leave-list-report-${moment().format("YYYYMMDDHHmmss")}.pdf"`
+        `attachment; filename="leave-list-report-${exportFileTimestamp()}.pdf"`
       );
       res.setHeader("Content-Type", "application/pdf");
       return res.status(StatusCodes.OK).send(Buffer.from(pdfBuffer));

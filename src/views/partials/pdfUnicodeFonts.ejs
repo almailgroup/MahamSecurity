@@ -1,0 +1,19 @@
+<!--
+  Shared Unicode fonts for PDF exports (Arabic, Devanagari/Nepali, Tamil).
+  Include this partial outside other <style> blocks (not inside CSS).
+  PDF generation uses waitUntil: "domcontentloaded" (avoid networkidle0 with Google Fonts).
+-->
+<style>
+@import url("https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;700&family=Noto+Sans+Arabic:wght@400;700&family=Noto+Sans+Devanagari:wght@400;700&family=Noto+Sans+Tamil:wght@400;700&display=swap");
+
+/* Chromium prints blank odd pages for RTL when content overflows horizontally */
+html, body {
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow-x: hidden !important;
+  box-sizing: border-box;
+}
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+</style>

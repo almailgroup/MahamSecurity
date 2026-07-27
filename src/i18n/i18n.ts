@@ -4,7 +4,14 @@ import middleware from "i18next-http-middleware";
 import path from "path";
 
 export const fallbackLng = "en";
-export const languages = ["en", "ar", "hi", "ur"];
+export const languages = [
+  "en",
+  "ar",
+  "hi",
+  "ur",
+  // "ne", // Nepali — temporarily disabled
+  // "ta", // Tamil — temporarily disabled
+];
 export const cookieName = "i18next";
 export const defaultNS = "translation";
 
@@ -23,9 +30,11 @@ export const initI18n = async () => {
             defaultNS,
             fallbackNS: defaultNS,
             detection: {
+                // Portal sends custom `lang` header (en|ar|hi|ur) — ne|ta temporarily disabled
+                // was: en|ar|hi|ur|ne|ta
                 order: ["header"],
                 lookupCookie: "i18next",
-                lookupHeader: "accept-language",
+                lookupHeader: "lang",
                 caches: ["cookie"],
             },
             interpolation: {

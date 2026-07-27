@@ -20,6 +20,13 @@ const supervisorAttendancePermissionMiddleware = checkUserPermissionMiddleware(
   true
 );
 
+const supervisorMissedSelfiePermissionMiddleware = checkUserPermissionMiddleware(
+  {
+    [UserType.SUPERVISOR]: ["missed_selfie_list"],
+  },
+  true
+);
+
 const selfieReminderRoutesArray: RouteProps[] = [
   {
     method: "post",
@@ -44,7 +51,7 @@ const selfieReminderRoutesArray: RouteProps[] = [
     handler: exportMissedSelfieReminders,
     middleware: [
       JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
-      supervisorAttendancePermissionMiddleware,
+      supervisorMissedSelfiePermissionMiddleware,
     ],
   },
   {
@@ -53,7 +60,7 @@ const selfieReminderRoutesArray: RouteProps[] = [
     handler: listMissedSelfieReminders,
     middleware: [
       JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
-      supervisorAttendancePermissionMiddleware,
+      supervisorMissedSelfiePermissionMiddleware,
     ],
   },
 ];

@@ -543,10 +543,12 @@ async function validateRunningSchedulingUpdate(
   },
   timezone: string
 ): Promise<{ isRunning: boolean; allowedUpdates: Partial<typeof updateData> }> {
-  const today = moment.tz(timezone).startOf("day").utc();
+  const todayLocal = moment.tz(timezone).startOf("day");
+  const fromLocal = moment(scheduling.fromDate).tz(timezone).startOf("day");
+  const toLocal = moment(scheduling.toDate).tz(timezone).startOf("day");
 
   const originalIsRunning =
-    moment(scheduling.fromDate).isSameOrBefore(today) && moment(scheduling.toDate).isAfter(today);
+    fromLocal.isSameOrBefore(todayLocal, "day") && toLocal.isSameOrAfter(todayLocal, "day");
 
   if (!originalIsRunning) {
     return { isRunning: false, allowedUpdates: updateData }; // allow full update
@@ -554,21 +556,18 @@ async function validateRunningSchedulingUpdate(
 
   const allowedUpdates: any = {};
 
-  // Allow updating fromDate only if it's strictly in future
-  if (
-    updateData.fromDate &&
-    moment(scheduling.fromDate).isSame(today, "day") &&
-    moment(updateData.fromDate).isAfter(today)
-  ) {
-    allowedUpdates.fromDate = updateData.fromDate;
-  }
+  // From date is locked once the schedule has started (today or earlier).
 
   // Allow toDate only if it is in future
-  if (updateData.toDate && moment(updateData.toDate).isAfter(today)) {
+  if (updateData.toDate && moment(updateData.toDate).tz(timezone).startOf("day").isAfter(todayLocal, "day")) {
     allowedUpdates.toDate = updateData.toDate;
   }
 
-  if (updateData.fromDate && moment(updateData.fromDate).isSame(today, "day")) {
+  // Same calendar from-date submitted again → allow other field updates when no attendance.
+  if (
+    updateData.fromDate &&
+    moment(updateData.fromDate).tz(timezone).startOf("day").isSame(fromLocal, "day")
+  ) {
     allowedUpdates.isValidDate = true;
   }
 

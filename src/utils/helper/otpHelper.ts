@@ -16,7 +16,7 @@ export function generateRandomOTP(length: number = 4) {
 }
 
 export function sendOtp(mobile: string): string {
-    if (!["production1"].includes(env)) {
+    if (!["production"].includes(env)) {
         return "1111";
     }
     let digits = "0123456789";
@@ -42,7 +42,7 @@ export async function generateOtpToken(
     } else {
         query.email = data;
     }
-    if (type == 1 && ["production1"].includes(env)) {
+    if (type == 1 && ["production"].includes(env)) {
         await smsController.sendSMS(data, otp);
     }
     if (type == 2) {

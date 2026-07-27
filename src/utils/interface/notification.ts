@@ -5,6 +5,9 @@ export interface CreateNotificationParams {
     userId: string | mongoose.ObjectId;
     senderId: string | mongoose.ObjectId;
     message: string;
+    /** Multilingual payload: { en: { title, description }, ar: {...}, ... } */
+    contents?: Record<string, { title?: string; description?: string }>;
+    recipientIds?: (string | mongoose.ObjectId)[];
     taskId?: string | mongoose.ObjectId;
     notificationType: NotificationType;
     userType: UserType;

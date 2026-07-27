@@ -7,6 +7,7 @@ import { User } from "../../models/userModel";
 import { ManualEntryActionType, ManualEntryRequestStatus, ManualEntrySource } from "../enum";
 import { resolveAttendanceZone } from "./attendanceDateHelper";
 import { getCompanyAttendanceTimezone } from "./userHelper";
+import { formatAppCurrency } from "../constants/currencyConstants";
 
 type ManualEntryRequestRecord = ManualEntryRequestDoc & {
   _id: mongoose.Types.ObjectId;
@@ -107,6 +108,9 @@ export function formatManualEntryRequestActionLabel(request: {
     case ManualEntryActionType.DELETE_ATTENDANCE:
       label = "Delete Attendance";
       break;
+    case ManualEntryActionType.EDIT_ATTENDANCE:
+      label = "Edit Attendance";
+      break;
     default:
       label = "Unknown";
   }
@@ -117,7 +121,7 @@ export function formatManualEntryRequestActionLabel(request: {
       : request.penaltyAmount;
 
   if (actionType === ManualEntryActionType.PENALTY_DEDUCTION && penaltyAmount) {
-    label += ` ₹${penaltyAmount}`;
+    label += ` ${formatAppCurrency(penaltyAmount)}`;
   }
 
   const checkIn = request.checkInTime?.trim() || "";
@@ -177,6 +181,9 @@ function formatManualEntryActionTypeOnly(request: {
     case ManualEntryActionType.DELETE_ATTENDANCE:
       label = "Delete Attendance";
       break;
+    case ManualEntryActionType.EDIT_ATTENDANCE:
+      label = "Edit Attendance";
+      break;
     default:
       label = "Unknown";
   }
@@ -186,7 +193,7 @@ function formatManualEntryActionTypeOnly(request: {
     : request.penaltyAmount;
 
   if (actionType === ManualEntryActionType.PENALTY_DEDUCTION && penaltyAmount) {
-    label += ` ₹${penaltyAmount}`;
+    label += ` ${formatAppCurrency(penaltyAmount)}`;
   }
 
   const checkIn = (request.useAppliedFields
