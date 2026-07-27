@@ -359,7 +359,7 @@ export function useMenuList(pathname: string): Group[] {
         },
       ]
       : []),
-    ...(cmpSendEmailList
+    ...(adminSendEmailList
       ? [
         {
           groupLabel: "",
@@ -1205,6 +1205,40 @@ export function useMenuList(pathname: string): Group[] {
               label: t("cms.cms"),
               active: pathname.includes("/cms"),
               icon: <LeavePolicyIcon className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
+
+    ...(cmpSendNotificationList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/send-notification`,
+              label: t("send_notification.send_notification"),
+              active: pathname.includes("/send-notification"),
+              icon: <BellRing className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
+
+    ...(cmpSendEmailList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/send-email`,
+              label: t("send_email.send_email"),
+              active: pathname.includes("/send-email"),
+              icon: <Mail className="size-5" />,
               submenus: [],
             },
           ],
