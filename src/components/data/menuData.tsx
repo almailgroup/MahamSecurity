@@ -343,38 +343,6 @@ export function useMenuList(pathname: string): Group[] {
         },
       ]
       : []),
-    ...(adminSendNotificationList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: `${webUser}/send-notification`,
-              label: t("send_notification.send_notification"),
-              active: pathname.includes("/send-notification"),
-              icon: <BellRing className="size-5" />,
-              submenus: [],
-            },
-          ],
-        },
-      ]
-      : []),
-    ...(adminSendEmailList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: `${webUser}/send-email`,
-              label: t("send_email.send_email"),
-              active: pathname.includes("/send-email"),
-              icon: <Mail className="size-5" />,
-              submenus: [],
-            },
-          ],
-        },
-      ]
-      : []),
 
     ...(adminPackageList
       ? [
@@ -483,6 +451,39 @@ export function useMenuList(pathname: string): Group[] {
               label: t("news.news"),
               active: pathname.includes("/news"),
               icon: <Newspaper className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
+
+    ...(adminSendNotificationList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/send-notification`,
+              label: t("send_notification.send_notification"),
+              active: pathname.includes("/send-notification"),
+              icon: <BellRing className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
+    ...(adminSendEmailList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/send-email`,
+              label: t("send_email.send_email"),
+              active: pathname.includes("/send-email"),
+              icon: <Mail className="size-5" />,
               submenus: [],
             },
           ],
@@ -1212,6 +1213,36 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
+    ...(cmpNewsList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: cmpNewsManagementList ? "" : `${webUser}/news/assign`,
+              label: t("news.news"),
+              active: pathname.includes("/news"),
+              icon: <Newspaper className="size-5" />,
+              submenus: cmpNewsManagementList
+                ? [
+                  {
+                    href: `/${lng}/${webUser}/news/create`,
+                    label: t("news.create_news") || "Create News",
+                    active: pathname.includes("/news/create"),
+                  },
+                  {
+                    href: `/${lng}/${webUser}/news/assign`,
+                    label: t("news.assign_news") || "Assign News",
+                    active: pathname.includes("/news/assign"),
+                  },
+                ]
+                : [],
+            },
+          ],
+        },
+      ]
+      : []),
+
     ...(cmpSendNotificationList
       ? [
         {
@@ -1240,36 +1271,6 @@ export function useMenuList(pathname: string): Group[] {
               active: pathname.includes("/send-email"),
               icon: <Mail className="size-5" />,
               submenus: [],
-            },
-          ],
-        },
-      ]
-      : []),
-
-    ...(cmpNewsList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: cmpNewsManagementList ? "" : `${webUser}/news/assign`,
-              label: t("news.news"),
-              active: pathname.includes("/news"),
-              icon: <Newspaper className="size-5" />,
-              submenus: cmpNewsManagementList
-                ? [
-                  {
-                    href: `/${lng}/${webUser}/news/create`,
-                    label: t("news.create_news") || "Create News",
-                    active: pathname.includes("/news/create"),
-                  },
-                  {
-                    href: `/${lng}/${webUser}/news/assign`,
-                    label: t("news.assign_news") || "Assign News",
-                    active: pathname.includes("/news/assign"),
-                  },
-                ]
-                : [],
             },
           ],
         },
