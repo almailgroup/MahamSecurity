@@ -104,14 +104,34 @@ export const createAndUpdateNote = async (req: Request, res: Response) => {
 
         // ── UPDATE ────────────────────────────────────────────────────────────
         if (noteId) {
-            const existingNote = await Note.findOne({
+            const filter: any = {
                 _id: noteId,
-                createdBy: loginUserId,
-                createdByType: userType,
                 isDeleted: 0,
-            });
+            };
+
+            if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+                filter.companyId = new mongoose.Types.ObjectId(companyId.toString());
+                filter.createdByType = {
+                    $in: [UserType.COMPANY, UserType.SUPERVISOR],
+                };
+            } else if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
+                filter.createdByType = {
+                    $in: [UserType.ADMIN, UserType.SUB_ADMIN],
+                };
+            } else {
+                filter.createdBy = new mongoose.Types.ObjectId(loginUserId.toString());
+                filter.createdByType = userType;
+            }
+
+            const existingNote = await Note.findOne(filter);
+
             if (!existingNote) {
-                return await prepareErrorResponse(req, res, "note.note_not_found", StatusCodes.NOT_FOUND);
+                return await prepareErrorResponse(
+                    req,
+                    res,
+                    "note.note_not_found",
+                    StatusCodes.NOT_FOUND
+                );
             }
 
             existingNote.title = title ?? existingNote.title;
@@ -251,7 +271,6 @@ export const getNotes = async (req: Request, res: Response) => {
                 $in: [UserType.COMPANY, UserType.SUPERVISOR],
             };
             scopeFilter.companyId = new mongoose.Types.ObjectId(companyId.toString());
-            console.log("scopeFilte3 com", scopeFilter.companyId, scopeFilter.createdByType, loginUserType);
         } else if (loginUserType === UserType.SITES) {
             scopeFilter.$or = [
                 { siteId: new mongoose.Types.ObjectId(userId.toString()) },
@@ -262,20 +281,16 @@ export const getNotes = async (req: Request, res: Response) => {
 
         if (userTypeFilter) {
             const type = Number(userTypeFilter);
-
-            // Company page → Company + Supervisor બંને બતાવો
             if (type === UserType.COMPANY) {
                 scopeFilter.createdByType = {
                     $in: [UserType.COMPANY, UserType.SUPERVISOR],
                 };
             }
-            // Supervisor page → Company + Supervisor બંને બતાવો
             else if (type === UserType.SUPERVISOR) {
                 scopeFilter.createdByType = {
                     $in: [UserType.COMPANY, UserType.SUPERVISOR],
                 };
             }
-            // બીજા બધા માટે normal filter
             else {
                 scopeFilter.createdByType = type;
             }
@@ -356,6 +371,7 @@ export const deleteNote = async (req: Request, res: Response) => {
     try {
         const { userType, _id: loginUserId } = req.user as UserPayload;
         const { noteId } = req.query;
+        const companyId = await getCompanyId(req);
 
         if (!isEmpty(noteId) && !mongoose.Types.ObjectId.isValid(noteId as string)) {
             return await prepareErrorResponse(
@@ -363,14 +379,34 @@ export const deleteNote = async (req: Request, res: Response) => {
             );
         }
 
-        const existingNote = await Note.findOne({
+        const filter: any = {
             _id: noteId,
-            createdBy: loginUserId,
-            createdByType: userType,
             isDeleted: 0,
-        });
+        };
+
+        if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+            filter.companyId = new mongoose.Types.ObjectId(companyId.toString());
+            filter.createdByType = {
+                $in: [UserType.COMPANY, UserType.SUPERVISOR],
+            };
+        } else if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
+            filter.createdByType = {
+                $in: [UserType.ADMIN, UserType.SUB_ADMIN],
+            };
+        } else {
+            filter.createdBy = new mongoose.Types.ObjectId(loginUserId.toString());
+            filter.createdByType = userType;
+        }
+
+        const existingNote = await Note.findOne(filter);
+
         if (!existingNote) {
-            return await prepareErrorResponse(req, res, "note.note_not_found", StatusCodes.NOT_FOUND);
+            return await prepareErrorResponse(
+                req,
+                res,
+                "note.note_not_found",
+                StatusCodes.NOT_FOUND
+            );
         }
 
         // Soft-delete all linked documents first
