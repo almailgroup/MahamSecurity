@@ -52,6 +52,8 @@ export interface userModelDoc {
   qrKey: string | null;
   qrGeneratedAt: Date | null;
   qrGeneratedBy: mongoose.ObjectId | null;
+  /** Preferred notification / UI language (en|ar|hi|ur). ne|ta temporarily disabled. */
+  language?: string;
 }
 
 const userModelSchema = new Schema<userModelDoc>(
@@ -164,6 +166,18 @@ const userModelSchema = new Schema<userModelDoc>(
       type: mongoose.Schema.Types.ObjectId,
       ref: AppStatic.modelConstants.UserModel,
       default: null,
+    },
+    language: {
+      type: String,
+      default: "en",
+      enum: [
+        "en",
+        "ar",
+        "hi",
+        "ur",
+        // "ne", // Nepali — temporarily disabled
+        // "ta", // Tamil — temporarily disabled
+      ],
     },
   },
   { timestamps: true }

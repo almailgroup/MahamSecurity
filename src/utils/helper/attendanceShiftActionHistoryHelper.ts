@@ -13,6 +13,7 @@ import {
 } from "../enum";
 import { isCheckOutApprovalType } from "./attendanceApprovalTypeHelper";
 import { hydrateApprovalActorStatuses } from "./attendanceApprovalStatusHelper";
+import { formatAppCurrency } from "../constants/currencyConstants";
 
 export type ShiftActionConflict = {
   approvalRequestId: string;
@@ -53,7 +54,7 @@ export function formatRejectionActionLabel(
     case AttendanceRejectionActionType.HALF_DAY_LEAVE:
       return "Half Day";
     case AttendanceRejectionActionType.PENALTY_DEDUCTION:
-      return penaltyAmount ? `Rejected + Penalty ₹${penaltyAmount}` : "Rejected + Penalty";
+      return penaltyAmount ? `Rejected + Penalty ${formatAppCurrency(penaltyAmount)}` : "Rejected + Penalty";
     case 4:
       return "Rejected";
     default:

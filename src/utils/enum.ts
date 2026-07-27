@@ -142,6 +142,7 @@ export enum NotificationType {
   TASK_APPROVED = 45,
   TASK_RESCHEDULED = 46,
   ANNOUNCEMENT_CREATED = 47,
+  SEND_NOTIFICATION = 48,
 }
 
 export enum AttendanceApprovalType {
@@ -168,6 +169,7 @@ export enum ManualEntryActionType {
   HALF_DAY = 2,
   ABSENT = 3,
   DELETE_ATTENDANCE = 4,
+  EDIT_ATTENDANCE = 5,
 }
 
 export enum ManualEntryRequestStatus {

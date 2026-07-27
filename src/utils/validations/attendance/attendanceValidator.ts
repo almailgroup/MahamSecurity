@@ -181,6 +181,7 @@ export const manualAttendanceCreateValidator = (req: Request) =>
         ),
       penaltyAmount: z.coerce.number().optional().nullable(),
       reason: z.string().max(500).optional().nullable(),
+      attendanceId: objectIdValidator(req, "attendanceId", true).nullable(),
     })
     .superRefine((data, ctx) => {
       const actionType = data.actionType;

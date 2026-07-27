@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import { exportFileTimestamp } from "../../utils/helper/exportLanguageHelper";
 import mongoose from "mongoose";
 import ExcelJS from "exceljs";
 import ejs from "ejs";
@@ -519,7 +520,7 @@ export const exportPenalties = async (req: Request, res: Response) => {
       const buffer = await workbook.xlsx.writeBuffer();
       res.setHeader(
         "Content-Disposition",
-        `attachment; filename="penalty-list-report-${moment().format("YYYYMMDDHHmmss")}.xlsx"`
+        `attachment; filename="penalty-list-report-${exportFileTimestamp()}.xlsx"`
       );
       res.setHeader(
         "Content-Type",
@@ -552,7 +553,7 @@ export const exportPenalties = async (req: Request, res: Response) => {
       });
       res.setHeader(
         "Content-Disposition",
-        `attachment; filename="penalty-list-report-${moment().format("YYYYMMDDHHmmss")}.pdf"`
+        `attachment; filename="penalty-list-report-${exportFileTimestamp()}.pdf"`
       );
       res.setHeader("Content-Type", "application/pdf");
       return res.status(StatusCodes.OK).send(Buffer.from(pdfBuffer));

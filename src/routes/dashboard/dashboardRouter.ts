@@ -25,12 +25,18 @@ const dashboardRoutesArray: RouteProps[] = [
     ],
   },
   {
-    // Updated today attendance summary for dashboard cards
+    // Updated today attendance summary for dashboard cards + sidebar pending badges
     method: "get",
     path: "/today-attendance-summary",
     handler: dashboardController.getTodayAttendanceSummary,
     middleware: [
-      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
+      JwtAuth([
+        UserType.ADMIN,
+        UserType.SUB_ADMIN,
+        UserType.COMPANY,
+        UserType.SUPERVISOR,
+        UserType.SITES,
+      ]),
     ],
   },
 ];

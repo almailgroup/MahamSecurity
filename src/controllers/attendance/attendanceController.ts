@@ -743,6 +743,12 @@ const manualAttendance = async (req: Request, res: Response) => {
     return prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
   }
 
+  const userType = (req.user as { userType: UserType }).userType;
+  if (userType === UserType.SITES) {
+    await releaseLock(lock);
+    return manualEntryController.submitManualEntryEdit(req, res);
+  }
+
   try {
     const {
       type, // 1 for check-in, 2 for check-out

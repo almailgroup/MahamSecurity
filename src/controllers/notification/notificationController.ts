@@ -1028,14 +1028,22 @@ export const sendNotification = async (data: any) => {
 async function notificationList(req: Request, res: Response) {
   try {
     const { _id: userId } = req.user as UserPayload;
+    const userObjectId = new mongoose.Types.ObjectId(String(userId));
     const page = parseInt(req.query.page as string);
     const limit = parseInt(req.query.limit as string);
     const notificationType = req.query.notificationType as string;
     const skip = (page - 1) * limit;
 
     const match: any = {
-      userId: userId,
-    };
+      $or: [
+            { userId: userId },
+            {
+              notificationType: NotificationType.SEND_NOTIFICATION,
+              recipientIds: userObjectId,
+              deletedBy: { $nin: [userObjectId] },
+            },
+          ],
+        };
 
     if (notificationType) {
       match.notificationType = Number(notificationType);
@@ -1043,6 +1051,17 @@ async function notificationList(req: Request, res: Response) {
     const notifications = await Notification.aggregate([
       {
         $match: match,
+      },
+       {
+        $addFields: {
+          isRead: {
+            $cond: [
+              { $eq: ["$notificationType", NotificationType.SEND_NOTIFICATION] },
+              { $in: [userObjectId, { $ifNull: ["$readBy", []] }] },
+              "$isRead",
+            ],
+          },
+        },
       },
       {
         $sort: { createdAt: -1 },
@@ -1500,19 +1519,33 @@ async function notificationList(req: Request, res: Response) {
 async function readNotification(req: Request, res: Response) {
   try {
     const { _id: userId } = req.user as UserPayload;
+    const userObjectId = new mongoose.Types.ObjectId(String(userId));
     const notificationId = req.query.notificationId;
     if (!notificationId || !mongoose.Types.ObjectId.isValid(notificationId as string)) {
       throwError("notification.Invalid_notification_id", StatusCodes.BAD_REQUEST);
     }
     const notification = await Notification.findOne({
       _id: notificationId,
-      userId: userId,
+      $or: [
+        { userId: userId },
+        {
+          notificationType: NotificationType.SEND_NOTIFICATION,
+          recipientIds: userObjectId,
+        },
+      ],
     });
     if (!notification)
       return throwError("notification.notification_not_found", StatusCodes.NOT_FOUND);
 
-    notification.isRead = true;
-    await notification.save();
+    if (notification.notificationType === NotificationType.SEND_NOTIFICATION) {
+      await Notification.updateOne(
+        { _id: notificationId },
+        { $addToSet: { readBy: userObjectId } }
+      );
+    } else {
+      notification.isRead = true;
+      await notification.save();
+    }
     await emitNotificationToUser({
       userId: userId.toString(),
       type: "read",
@@ -1539,8 +1572,17 @@ async function readNotification(req: Request, res: Response) {
 async function readAllNotification(req: Request, res: Response) {
   try {
     const { _id: userId } = req.user as UserPayload;
+    const userObjectId = new mongoose.Types.ObjectId(String(userId));
 
     await Notification.updateMany({ userId }, { $set: { isRead: true } });
+    await Notification.updateMany(
+      {
+        notificationType: NotificationType.SEND_NOTIFICATION,
+        recipientIds: userObjectId,
+        deletedBy: { $nin: [userObjectId] },
+      },
+      { $addToSet: { readBy: userObjectId } }
+    );
     await emitNotificationToUser({
       userId: userId.toString(),
       type: "readAll",
@@ -1565,17 +1607,33 @@ async function readAllNotification(req: Request, res: Response) {
 async function deleteNotification(req: Request, res: Response) {
   try {
     const { _id: userId } = req.user as UserPayload;
+    const userObjectId = new mongoose.Types.ObjectId(String(userId));
     const notificationId = req.query.notificationId;
     if (!notificationId || !mongoose.Types.ObjectId.isValid(notificationId as string)) {
       throwError("notification.Invalid_notification_id", StatusCodes.BAD_REQUEST);
     }
     const notification = await Notification.findOne({
       _id: notificationId,
-      userId: userId,
+      $or: [
+        { userId: userId },
+        {
+          notificationType: NotificationType.SEND_NOTIFICATION,
+          recipientIds: userObjectId,
+        },
+      ],
     });
     if (!notification)
       return throwError("notification.notification_not_found", StatusCodes.NOT_FOUND);
-    await Notification.findOneAndDelete({ _id: notificationId, userId });
+
+    if (notification.notificationType === NotificationType.SEND_NOTIFICATION) {
+      // Soft-dismiss for this recipient only — keep the shared send history document.
+      await Notification.updateOne(
+        { _id: notificationId },
+        { $addToSet: { deletedBy: userObjectId } }
+      );
+    } else {
+      await Notification.findOneAndDelete({ _id: notificationId, userId });
+    }
     await emitNotificationToUser({
       userId: userId.toString(),
       type: "delete",
@@ -1602,8 +1660,16 @@ async function deleteNotification(req: Request, res: Response) {
 async function deleteAllNotification(req: Request, res: Response) {
   try {
     const { _id: userId } = req.user as UserPayload;
+    const userObjectId = new mongoose.Types.ObjectId(String(userId));
 
     await Notification.deleteMany({ userId });
+    await Notification.updateMany(
+      {
+        notificationType: NotificationType.SEND_NOTIFICATION,
+        recipientIds: userObjectId,
+      },
+      { $addToSet: { deletedBy: userObjectId } }
+    );
     await emitNotificationToUser({
       userId: userId.toString(),
       type: "deleteAll",

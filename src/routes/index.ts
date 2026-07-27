@@ -41,6 +41,8 @@ import newsRouter from "./news/newsRouter";
 import announcementRouter from "./announcement/announcementRouter";
 import penaltyRoutes from "./penalty/penaltyRoutes";
 import selfieReminderRoutes from "./selfieReminder/selfieReminderRoutes";
+import sendNotificationRoutes from "./sendNotification/sendNotificationRoutes";
+import sendEmailRoutes from "./sendEmail/sendEmailRoutes";
 import adminSettingRouter from "./adminSetting/adminSettingRouter";
 import JwtAuth from "../middlewares/jwtAuth";
 import { UserType } from "../utils/enum";
@@ -91,5 +93,7 @@ router.use("/news", newsRouter);
 router.use("/announcements", announcementRouter);
 router.use("/penalties", penaltyRoutes);
 router.use("/selfie-reminders", selfieReminderRoutes);
+router.use("/send-notification", sendNotificationRoutes);
+router.use("/send-email", sendEmailRoutes);
 
 export default router;

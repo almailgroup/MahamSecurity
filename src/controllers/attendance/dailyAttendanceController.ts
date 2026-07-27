@@ -31,6 +31,12 @@ import {
   groupAttendanceExportRowsByEmployee,
   localizeExportDigits,
 } from "../../utils/helper/attendanceExportHelper";
+import {
+  getExportT,
+  isRtlLanguage,
+  resolveExportLanguage,
+  exportFileTimestamp,
+} from "../../utils/helper/exportLanguageHelper";
 import moment from "moment-timezone";
 import { DailyAttendanceStatus } from "../../utils/enum";
 import { User } from "../../models/userModel";
@@ -360,9 +366,10 @@ const exportDailyAttendanceList = async (req: Request, res: Response) => {
     const { attendances, companyId, tz, fromDate, toDate, siteId } =
       await fetchDailyAttendanceListRows(req, { forExport: true });
 
-    const lng = (req.language || req.headers.lang || "en").toString();
+    const lng = resolveExportLanguage(req);
+    const fixedT = getExportT(req, lng);
     const t = (key: string, options?: Record<string, unknown>): string =>
-      String(req.t(key, options as any));
+      String(fixedT(key, options as any));
 
     const formattedDateRange: string =
       fromDate && toDate
@@ -552,7 +559,7 @@ const exportDailyAttendanceList = async (req: Request, res: Response) => {
       const buffer = await workbook.xlsx.writeBuffer();
       res.setHeader(
         "Content-Disposition",
-        `attachment; filename="attendance-list-report-${moment().format("YYYYMMDDHHmmss")}.xlsx"`
+        `attachment; filename="attendance-list-report-${exportFileTimestamp()}.xlsx"`
       );
       res.setHeader(
         "Content-Type",
@@ -576,14 +583,14 @@ const exportDailyAttendanceList = async (req: Request, res: Response) => {
       generatedAt: generatedAtStr,
       totalRecords: exportRows.length,
       labels,
-      isRtl: lng === "ar",
+      isRtl: isRtlLanguage(lng),
     });
     const browser = await puppeteer.launch({
       headless: true,
       args: ["--no-sandbox", "--disable-setuid-sandbox"],
     });
     const pdfPage = await browser.newPage();
-    await pdfPage.setContent(html);
+    await pdfPage.setContent(html, { waitUntil: "domcontentloaded" });
     const pdfBuffer = await pdfPage.pdf({
       format: "A4",
       landscape: true,
@@ -592,7 +599,7 @@ const exportDailyAttendanceList = async (req: Request, res: Response) => {
     await browser.close();
     res.setHeader(
       "Content-Disposition",
-      `attachment; filename="attendance-list-report-${moment().format("YYYYMMDDHHmmss")}.pdf"`
+      `attachment; filename="attendance-list-report-${exportFileTimestamp()}.pdf"`
     );
     res.setHeader("Content-Type", "application/pdf");
     return res.status(StatusCodes.OK).send(Buffer.from(pdfBuffer));

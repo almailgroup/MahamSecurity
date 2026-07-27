@@ -43,7 +43,7 @@ const settingRoutesArray: RouteProps[] = [
         handler: selfieReminderSettingController.getSelfieReminderSettings,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["common_setting_view"] }),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["selfie_reminder_setting_view"] }),
         ],
     },
     {
@@ -53,7 +53,9 @@ const settingRoutesArray: RouteProps[] = [
         validation: validation("selfieReminderSettingValidator"),
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
-            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["common_setting_view", "common_setting_update"] }),
+            checkUserPermissionMiddleware({
+                [UserType.SUPERVISOR]: ["selfie_reminder_setting_view", "selfie_reminder_setting_update"],
+            }),
         ],
     },
 ];

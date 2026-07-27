@@ -125,7 +125,7 @@ async function getProfile(req: Request, res: Response) {
 async function updatePersonalDetails(req: Request, res: Response) {
     try {
         const user = req.user;
-        const { emailToken, mobileToken, name, address, coordinates, email, mobile, profileImage } =
+        const { emailToken, mobileToken, name, address, coordinates, email, mobile, profileImage, language } =
             req.body;
         let tokensToDelete: string[] = [];
 
@@ -135,8 +135,24 @@ async function updatePersonalDetails(req: Request, res: Response) {
                 name,
                 address,
                 profileImage,
+                language,
             }).filter(([_, value]) => value !== undefined && value !== null && value !== "")
         );
+
+        if (language !== undefined && language !== null && language !== "") {
+            const allowed = [
+                "en",
+                "ar",
+                "hi",
+                "ur",
+                // "ne", // Nepali — temporarily disabled
+                // "ta", // Tamil — temporarily disabled
+            ];
+            if (!allowed.includes(String(language))) {
+                throwError("validation.lang_invalid", StatusCodes.BAD_REQUEST);
+            }
+            updateData.language = String(language);
+        }
 
         // ONLY validate the profile image using face recognition if the user is a Guard and image has changed
         if (profileImage && user.userType === UserType.GUARD) {

@@ -17,6 +17,12 @@ import { UserPayload } from "../../utils/interface/user";
 import { emitSosUpdate } from "../../utils/helper/socketHelper";
 import { getCompanyAttendanceTimezone, getCompanyId } from "../../utils/helper/userHelper";
 import { normalizeJoinDateToStoredInstant, normalizeCompanyLocalDayEndToStoredInstant } from "../../utils/helper/attendanceDateHelper";
+import { localizeExportDigits } from "../../utils/helper/attendanceExportHelper";
+import {
+  getExportT,
+  resolveExportLanguage,
+  exportFileTimestamp,
+} from "../../utils/helper/exportLanguageHelper";
 
 
 export const sosAlertNotification = async (req: Request, res: Response) => {
@@ -736,31 +742,14 @@ const formatLocalizedDateTime = (
       formatted = formatted.replace(/\bAM\b/g, "ص").replace(/\bPM\b/g, "م");
     }
 
-    if (lng === "hi") {
-      formatted = formatted.replace(/\d/g, (d) => String.fromCharCode(0x0966 + Number(d)));
-    } else if (lng === "ar" || lng === "ur") {
-      const arabicNumbers = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
-      formatted = formatted.replace(/\d/g, (d) => arabicNumbers[Number(d)]);
-    }
-
-    return formatted;
+    return localizeExportDigits(formatted, lng);
   } catch (err) {
     console.error("formatLocalizedDateTime error:", err);
     return "-";
   }
 };
 
-const localizeDigitString = (str: string, lng: string): string => {
-  if (!str || !lng || lng === "en") return str;
-  if (lng === "hi") {
-    return str.replace(/\d/g, (d) => String.fromCharCode(0x0966 + Number(d)));
-  }
-  if (lng === "ar" || lng === "ur") {
-    const arabicNums = ["\u0660", "\u0661", "\u0662", "\u0663", "\u0664", "\u0665", "\u0666", "\u0667", "\u0668", "\u0669"];
-    return str.replace(/\d/g, (d) => arabicNums[Number(d)]);
-  }
-  return str;
-};
+const localizeDigitString = (str: string, lng: string): string => localizeExportDigits(str, lng);
 
 export const exportSosHistory = async (req: Request, res: Response) => {
   try {
@@ -880,17 +869,20 @@ export const exportSosHistory = async (req: Request, res: Response) => {
     const company = await User.findById(companyIdToUse).lean();
     const companyName = company?.name || "Company System";
 
-    const allTimeStr = req.t("visitor.all_time") || "All Time";
-    const fromStr = req.t("visitor.date_from") || "from";
-    const tillStr = req.t("visitor.date_till") || "till";
+    const lng = resolveExportLanguage(req);
+    const t = getExportT(req, lng);
+
+    const allTimeStr = t("visitor.all_time") || "All Time";
+    const fromStr = t("visitor.date_from") || "from";
+    const tillStr = t("visitor.date_till") || "till";
     const formattedDateRange =
       startDate && endDate
         ? `${fromStr} ${startDate} ${tillStr} ${endDate}`
         : allTimeStr;
 
     const generatedAtStr = localizeDigitString(
-      moment().tz(companyTimezone).format("YYYY-MM-DD HH:mm"),
-      req.language
+      moment().tz(companyTimezone).locale(lng).format("YYYY-MM-DD HH:mm"),
+      lng
     );
 
     const getRoleText = (sender: any) => {
@@ -899,21 +891,21 @@ export const exportSosHistory = async (req: Request, res: Response) => {
       if (sender.guardTypeTitle) return sender.guardTypeTitle;
       
       switch (sender.userType) {
-        case UserType.ADMIN: return req.t("roles.admin") || "Admin";
-        case UserType.SUB_ADMIN: return req.t("roles.sub_admin") || "Sub Admin";
-        case UserType.COMPANY: return req.t("roles.company") || "Company";
-        case UserType.SUPERVISOR: return req.t("roles.supervisor") || "Supervisor";
-        case UserType.GUARD: return req.t("roles.guard") || "Guard";
-        case UserType.PATROLLING: return req.t("roles.patrolling") || "Patrolling";
-        case UserType.MAINTENANCE: return req.t("roles.maintenance") || "Maintenance";
-        case UserType.SITES: return req.t("roles.site") || "Site";
+        case UserType.ADMIN: return t("roles.admin") || "Admin";
+        case UserType.SUB_ADMIN: return t("roles.sub_admin") || "Sub Admin";
+        case UserType.COMPANY: return t("roles.company") || "Company";
+        case UserType.SUPERVISOR: return t("roles.supervisor") || "Supervisor";
+        case UserType.GUARD: return t("roles.guard") || "Guard";
+        case UserType.PATROLLING: return t("roles.patrolling") || "Patrolling";
+        case UserType.MAINTENANCE: return t("roles.maintenance") || "Maintenance";
+        case UserType.SITES: return t("roles.site") || "Site";
         default: return "-";
       }
     };
 
     if (exportTypeNum === ExportFormat.EXCEL) {
       const workbook = new ExcelJS.Workbook();
-      const sheet = workbook.addWorksheet(req.t("sos.sos_report") || "SOS Report");
+      const sheet = workbook.addWorksheet(t("sos.sos_report") || "SOS Report");
 
       sheet.addRow([]);
 
@@ -923,13 +915,13 @@ export const exportSosHistory = async (req: Request, res: Response) => {
       companyRow.getCell(2).alignment = { wrapText: false };
 
       const subtitleRow = sheet.addRow([]);
-      const sosReportStr = req.t("sos.sos_report") === "sos.sos_report" ? "SOS Alerts Report" : req.t("sos.sos_report");
-      const reportGeneratedOnStr = req.t("visitor.report_generated_on") || "Report Generated on";
+      const sosReportStr = t("sos.sos_report") === "sos.sos_report" ? "SOS Alerts Report" : t("sos.sos_report");
+      const reportGeneratedOnStr = t("visitor.report_generated_on") || "Report Generated on";
       subtitleRow.getCell(2).value = `${sosReportStr} ${formattedDateRange} - ${reportGeneratedOnStr} ${generatedAtStr}`;
       subtitleRow.getCell(2).font = { size: 10 };
       subtitleRow.getCell(2).alignment = { wrapText: false };
 
-      const totalAlertsStr = req.t("sos.total_alerts") === "sos.total_alerts" ? "Total SOS Alerts" : req.t("sos.total_alerts");
+      const totalAlertsStr = t("sos.total_alerts") === "sos.total_alerts" ? "Total SOS Alerts" : t("sos.total_alerts");
       subtitleRow.getCell(6).value = `${totalAlertsStr}: ${alerts.length}`;
       subtitleRow.getCell(6).font = { bold: true, size: 10 };
       subtitleRow.getCell(6).alignment = { horizontal: "right" };
@@ -939,11 +931,11 @@ export const exportSosHistory = async (req: Request, res: Response) => {
 
       const headers = [
         "#",
-        req.t("sos.sender_name") === "sos.sender_name" ? "Sender Name" : req.t("sos.sender_name"),
-        req.t("sos.role") === "sos.role" ? "Role" : req.t("sos.role"),
-        req.t("sos.message") === "sos.message" ? "Message" : req.t("sos.message"),
-        req.t("sos.address") === "sos.address" ? "Address" : req.t("sos.address"),
-        req.t("sos.triggered_at") === "sos.triggered_at" ? "Triggered At" : req.t("sos.triggered_at"),
+        t("sos.sender_name") === "sos.sender_name" ? "Sender Name" : t("sos.sender_name"),
+        t("sos.role") === "sos.role" ? "Role" : t("sos.role"),
+        t("sos.message") === "sos.message" ? "Message" : t("sos.message"),
+        t("sos.address") === "sos.address" ? "Address" : t("sos.address"),
+        t("sos.triggered_at") === "sos.triggered_at" ? "Triggered At" : t("sos.triggered_at"),
       ];
 
       const headerRow = sheet.addRow(headers);
@@ -972,7 +964,7 @@ export const exportSosHistory = async (req: Request, res: Response) => {
 
       let idx = 1;
       for (const a of alerts) {
-        const triggeredAt = formatLocalizedDateTime(a.createdAt, companyTimezone, req.language);
+        const triggeredAt = formatLocalizedDateTime(a.createdAt, companyTimezone, lng);
         const senderName = a.sender?.name || "-";
         const role = getRoleText(a.sender);
         const message = a.message || "-";
@@ -991,7 +983,7 @@ export const exportSosHistory = async (req: Request, res: Response) => {
       const buffer = await workbook.xlsx.writeBuffer();
       res.setHeader(
         "Content-Disposition",
-        `attachment; filename="sos-report-${moment().format("YYYYMMDDHHmmss")}.xlsx"`
+        `attachment; filename="sos-report-${exportFileTimestamp()}.xlsx"`
       );
       res.setHeader(
         "Content-Type",
@@ -1001,14 +993,14 @@ export const exportSosHistory = async (req: Request, res: Response) => {
     } else {
       // PDF Export
       const transformedAlerts = alerts.map((a: any, idx: number) => {
-        const triggeredAt = formatLocalizedDateTime(a.createdAt, companyTimezone, req.language);
+        const triggeredAt = formatLocalizedDateTime(a.createdAt, companyTimezone, lng);
         const senderName = a.sender?.name || "-";
         const role = getRoleText(a.sender);
         const message = a.message || "-";
         const address = a.address?.fullAddress || "-";
 
         return {
-          rowNumber: localizeDigitString(String(idx + 1), req.language),
+          rowNumber: localizeDigitString(String(idx + 1), lng),
           senderName,
           role,
           message,
@@ -1021,21 +1013,21 @@ export const exportSosHistory = async (req: Request, res: Response) => {
         require("path").join(__dirname, "../../views/sosReport.ejs"),
         {
           alerts: transformedAlerts,
-          alertsCount: localizeDigitString(String(alerts.length), req.language),
+          alertsCount: localizeDigitString(String(alerts.length), lng),
           companyName,
           dateFilter: formattedDateRange,
           generatedAt: generatedAtStr,
-          titleText: req.t("sos.sos_report") === "sos.sos_report" ? "SOS Alerts Report" : req.t("sos.sos_report"),
-          reportText: req.t("sos.sos_report") === "sos.sos_report" ? "SOS Alerts Report" : req.t("sos.sos_report"),
-          generatedOnText: req.t("visitor.report_generated_on") || "Generated on",
-          totalText: req.t("sos.total_alerts") === "sos.total_alerts" ? "Total SOS Alerts" : req.t("sos.total_alerts"),
-          noRecordsText: req.t("sos.no_sos_found") || "No SOS alerts found",
+          titleText: t("sos.sos_report") === "sos.sos_report" ? "SOS Alerts Report" : t("sos.sos_report"),
+          reportText: t("sos.sos_report") === "sos.sos_report" ? "SOS Alerts Report" : t("sos.sos_report"),
+          generatedOnText: t("visitor.report_generated_on") || "Generated on",
+          totalText: t("sos.total_alerts") === "sos.total_alerts" ? "Total SOS Alerts" : t("sos.total_alerts"),
+          noRecordsText: t("sos.no_sos_found") || "No SOS alerts found",
           headers: {
-            senderName: req.t("sos.sender_name") === "sos.sender_name" ? "Sender Name" : req.t("sos.sender_name"),
-            role: req.t("sos.role") === "sos.role" ? "Role" : req.t("sos.role"),
-            message: req.t("sos.message") === "sos.message" ? "Message" : req.t("sos.message"),
-            address: req.t("sos.address") === "sos.address" ? "Address" : req.t("sos.address"),
-            triggeredAt: req.t("sos.triggered_at") === "sos.triggered_at" ? "Triggered At" : req.t("sos.triggered_at"),
+            senderName: t("sos.sender_name") === "sos.sender_name" ? "Sender Name" : t("sos.sender_name"),
+            role: t("sos.role") === "sos.role" ? "Role" : t("sos.role"),
+            message: t("sos.message") === "sos.message" ? "Message" : t("sos.message"),
+            address: t("sos.address") === "sos.address" ? "Address" : t("sos.address"),
+            triggeredAt: t("sos.triggered_at") === "sos.triggered_at" ? "Triggered At" : t("sos.triggered_at"),
           }
         }
       );
@@ -1045,7 +1037,7 @@ export const exportSosHistory = async (req: Request, res: Response) => {
         args: ["--no-sandbox", "--disable-setuid-sandbox"],
       });
       const pdfPage = await browser.newPage();
-      await pdfPage.setContent(html);
+      await pdfPage.setContent(html, { waitUntil: "domcontentloaded" });
       const pdfBuffer = await pdfPage.pdf({
         format: "A4",
         landscape: false,
@@ -1055,7 +1047,7 @@ export const exportSosHistory = async (req: Request, res: Response) => {
 
       res.setHeader(
         "Content-Disposition",
-        `attachment; filename="sos-report-${moment().format("YYYYMMDDHHmmss")}.pdf"`
+        `attachment; filename="sos-report-${exportFileTimestamp()}.pdf"`
       );
       res.setHeader("Content-Type", "application/pdf");
       return res.status(StatusCodes.OK).send(Buffer.from(pdfBuffer));

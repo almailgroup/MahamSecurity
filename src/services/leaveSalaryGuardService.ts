@@ -30,18 +30,18 @@ export const getLeaveMonthYearPairs = (
     leave: leaveModelDoc,
     zone: string
 ): Array<{ month: number; year: number }> => {
-    const monthYearKeys = [
-        ...new Set(
-            (leave.leaveDate ?? []).map((entry) =>
-                moment.tz(entry.date, zone).format("YYYY-MM")
-            )
-        ),
-    ];
+    const pairMap = new Map<string, { month: number; year: number }>();
 
-    return monthYearKeys.map((key) => {
-        const [y, m] = key.split("-").map(Number);
-        return { year: y, month: m };
-    });
+    for (const entry of leave.leaveDate ?? []) {
+        const day = moment.tz(entry.date, zone);
+        if (!day.isValid()) continue;
+        const year = day.year();
+        const month = day.month() + 1;
+        if (!Number.isFinite(year) || !Number.isFinite(month)) continue;
+        pairMap.set(`${year}-${month}`, { year, month });
+    }
+
+    return [...pairMap.values()];
 };
 
 export const isSalaryReleasedForLeaveDates = async (
@@ -149,9 +149,15 @@ export async function attachSalaryReleasedFlagsToLeaves<
     const leaveMonthKeys = leaves.map((leave) => {
         const guardId = resolveLeaveGuardIdFromRow(leave);
         const keys = new Set<string>();
+        if (!guardId || !Types.ObjectId.isValid(guardId)) return keys;
+
         for (const entry of leave.leaveDate ?? []) {
-            const [yearStr, monthStr] = moment.tz(entry.date, zone).format("YYYY-MM").split("-");
-            keys.add(buildGuardMonthYearKey(guardId, Number(yearStr), Number(monthStr)));
+            const day = moment.tz(entry.date, zone);
+            if (!day.isValid()) continue;
+            const year = day.year();
+            const month = day.month() + 1;
+            if (!Number.isFinite(year) || !Number.isFinite(month)) continue;
+            keys.add(buildGuardMonthYearKey(guardId, year, month));
         }
         return keys;
     });
@@ -160,12 +166,16 @@ export async function attachSalaryReleasedFlagsToLeaves<
     leaveMonthKeys.forEach((keys) => {
         keys.forEach((key) => {
             if (uniquePairMap.has(key)) return;
-            const [guardId, yearStr, monthStr] = key.split(":");
-            uniquePairMap.set(key, {
-                guardId,
-                year: Number(yearStr),
-                month: Number(monthStr),
-            });
+            const lastColon = key.lastIndexOf(":");
+            const secondLastColon = key.lastIndexOf(":", lastColon - 1);
+            if (secondLastColon < 0) return;
+            const guardId = key.slice(0, secondLastColon);
+            const year = Number(key.slice(secondLastColon + 1, lastColon));
+            const month = Number(key.slice(lastColon + 1));
+            if (!Types.ObjectId.isValid(guardId) || !Number.isFinite(year) || !Number.isFinite(month)) {
+                return;
+            }
+            uniquePairMap.set(key, { guardId, year, month });
         });
     });
 

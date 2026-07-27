@@ -44,6 +44,12 @@ import {
   getTaskExportTypeLabel,
   localizeExportDigits,
 } from "../../utils/helper/taskExportHelper";
+import {
+  getExportT,
+  isRtlLanguage,
+  resolveExportLanguage,
+  exportFileTimestamp,
+} from "../../utils/helper/exportLanguageHelper";
 import { ScheduledTask } from "../../models/scheduledTaskModel";
 import { Scheduling } from "../../models/schedulingModel";
 import { UserPayload } from "../../utils/interface/user";
@@ -396,12 +402,19 @@ export const getActiveSchedulesForGuard = async (req: Request, res: Response) =>
       })
       .sort({ fromDate: 1 });
 
+    const lng = resolveExportLanguage(req);
     const formattedSchedules = activeSchedules
       .filter(schedule => schedule.siteId)
       .map(schedule => {
         const siteName = (schedule.siteId as any)?.name || "Unknown Site";
-        const fromDateFormatted = moment(schedule.fromDate).format("DD-MMM-YYYY");
-        const toDateFormatted = moment(schedule.toDate).format("DD-MMM-YYYY");
+        const fromDateFormatted = localizeExportDigits(
+          moment.tz(schedule.fromDate, companyAttendanceTz).locale(lng).format("DD-MMM-YYYY"),
+          lng
+        );
+        const toDateFormatted = localizeExportDigits(
+          moment.tz(schedule.toDate, companyAttendanceTz).locale(lng).format("DD-MMM-YYYY"),
+          lng
+        );
         return {
           scheduleId: schedule._id,
           label: `${siteName} | ${fromDateFormatted} → ${toDateFormatted}`,
@@ -2707,9 +2720,10 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
       return throwError("task.no_tasks_found_to_export", StatusCodes.BAD_REQUEST);
     }
 
-    const lng = (req.language || req.headers.lang || "en").toString();
+    const lng = resolveExportLanguage(req);
+    const fixedT = getExportT(req, lng);
     const t = (key: string, options?: Record<string, unknown>): string =>
-      String(req.t(key, options as any));
+      String(fixedT(key, options as any));
 
     const formattedDateRange =
       startDate && endDate
@@ -2842,7 +2856,7 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
       }
 
       const buffer = await workbook.xlsx.writeBuffer();
-      res.setHeader("Content-Disposition", `attachment; filename="task-summary-report-${moment().format("YYYYMMDDHHmmss")}.xlsx"`);
+      res.setHeader("Content-Disposition", `attachment; filename="task-summary-report-${exportFileTimestamp()}.xlsx"`);
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       return res.status(StatusCodes.OK).send(buffer);
     } else {
@@ -2876,14 +2890,14 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
         dateFilter: formattedDateRange,
         generatedAt: generatedAtStr,
         labels,
-        isRtl: lng === "ar",
+        isRtl: isRtlLanguage(lng),
       });
       const browser = await puppeteer.launch({ headless: true, args: ["--no-sandbox", "--disable-setuid-sandbox"] });
       const pdfPage = await browser.newPage();
-      await pdfPage.setContent(html);
+      await pdfPage.setContent(html, { waitUntil: "domcontentloaded" });
       const pdfBuffer = await pdfPage.pdf({ format: "A4", landscape: true, printBackground: true });
       await browser.close();
-      res.setHeader("Content-Disposition", `attachment; filename="task-summary-report-${moment().format("YYYYMMDDHHmmss")}.pdf"`);
+      res.setHeader("Content-Disposition", `attachment; filename="task-summary-report-${exportFileTimestamp()}.pdf"`);
       res.setHeader("Content-Type", "application/pdf");
       return res.status(200).send(Buffer.from(pdfBuffer));
     }
@@ -2990,9 +3004,10 @@ export const exportScheduledTaskDetail = async (req: Request, res: Response) => 
       { $sort: { createdAt: -1, startDate: -1 } }
     ]);
 
-    const lng = (req.language || req.headers.lang || "en").toString();
+    const lng = resolveExportLanguage(req);
+    const fixedT = getExportT(req, lng);
     const t = (key: string, options?: Record<string, unknown>): string =>
-      String(req.t(key, options as any));
+      String(fixedT(key, options as any));
 
     const formattedDateRange =
       startDate && endDate
@@ -3122,7 +3137,7 @@ export const exportScheduledTaskDetail = async (req: Request, res: Response) => 
       }
 
       const buffer = await workbook.xlsx.writeBuffer();
-      res.setHeader("Content-Disposition", `attachment; filename="task-detail-report-${moment().format("YYYYMMDDHHmmss")}.xlsx"`);
+      res.setHeader("Content-Disposition", `attachment; filename="task-detail-report-${exportFileTimestamp()}.xlsx"`);
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       return res.status(StatusCodes.OK).send(buffer);
     } else {
@@ -3161,14 +3176,14 @@ export const exportScheduledTaskDetail = async (req: Request, res: Response) => 
         dateFilter: formattedDateRange,
         generatedAt: generatedAtStr,
         labels,
-        isRtl: lng === "ar",
+        isRtl: isRtlLanguage(lng),
       });
       const browser = await puppeteer.launch({ headless: true, args: ["--no-sandbox", "--disable-setuid-sandbox"] });
       const pdfPage = await browser.newPage();
-      await pdfPage.setContent(html);
+      await pdfPage.setContent(html, { waitUntil: "domcontentloaded" });
       const pdfBuffer = await pdfPage.pdf({ format: "A4", landscape: true, printBackground: true });
       await browser.close();
-      res.setHeader("Content-Disposition", `attachment; filename="task-detail-report-${moment().format("YYYYMMDDHHmmss")}.pdf"`);
+      res.setHeader("Content-Disposition", `attachment; filename="task-detail-report-${exportFileTimestamp()}.pdf"`);
       res.setHeader("Content-Type", "application/pdf");
       return res.status(200).send(Buffer.from(pdfBuffer));
     }

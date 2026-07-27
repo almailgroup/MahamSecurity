@@ -4,9 +4,6 @@ import ExcelJS from "exceljs";
 import ejs from "ejs";
 import puppeteer from "puppeteer";
 import moment from "moment-timezone";
-import "moment/locale/ar";
-import "moment/locale/hi";
-import "moment/locale/ur";
 import { IncidentReport } from "../../models/incidentReportModel";
 import { Document as IncidentDocumentModel, UserDocumentType } from "../../models/documentModel";
 import { UserPayload } from "../../utils/interface/user";
@@ -20,18 +17,15 @@ import { Guard } from "../../models/guardModel";
 import { User } from "../../models/userModel";
 import mongoose, { Types } from "mongoose";
 import uploadHelper from "../../utils/helper/uploadHelper";
+import { localizeExportDigits } from "../../utils/helper/attendanceExportHelper";
+import {
+  getExportT,
+  isRtlLanguage,
+  resolveExportLanguage,
+  exportFileTimestamp,
+} from "../../utils/helper/exportLanguageHelper";
 
-const localizeDigitString = (str: string, lng: string): string => {
-    if (!str || !lng || lng === "en") return str;
-    if (lng === "hi") {
-        return str.replace(/\d/g, (d) => String.fromCharCode(0x0966 + Number(d)));
-    }
-    if (lng === "ar" || lng === "ur") {
-        const arabicNums = ["\u0660", "\u0661", "\u0662", "\u0663", "\u0664", "\u0665", "\u0666", "\u0667", "\u0668", "\u0669"];
-        return str.replace(/\d/g, (d) => arabicNums[Number(d)]);
-    }
-    return str;
-};
+const localizeDigitString = (str: string, lng: string): string => localizeExportDigits(str, lng);
 
 const formatLocalizedDateTime = (
     dateInput: any,
@@ -49,14 +43,7 @@ const formatLocalizedDateTime = (
             formatted = formatted.replace(/\bAM\b/g, "ص").replace(/\bPM\b/g, "م");
         }
 
-        if (lng === "hi") {
-            formatted = formatted.replace(/\d/g, (d) => String.fromCharCode(0x0966 + Number(d)));
-        } else if (lng === "ar" || lng === "ur") {
-            const arabicNumbers = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
-            formatted = formatted.replace(/\d/g, (d) => arabicNumbers[Number(d)]);
-        }
-
-        return formatted;
+        return localizeExportDigits(formatted, lng);
     } catch (err) {
         console.error("formatLocalizedDateTime error:", err);
         return "-";
@@ -1155,9 +1142,10 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
             return throwError("incident.no_reports_found_to_export", StatusCodes.BAD_REQUEST);
         }
 
-        const lng = (req.headers.lang || req.language || "en").toString();
+        const lng = resolveExportLanguage(req);
+        const fixedT = getExportT(req, lng);
         const t = (key: string, options?: Record<string, unknown>): string =>
-            String(req.t(key, { lng, ...options } as any));
+            String(fixedT(key, options as any));
 
         const getStatusLabel = (status: string) => {
             if (status === "pending") return t("incident.export.status_pending");
@@ -1331,7 +1319,7 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
             const buffer = await workbook.xlsx.writeBuffer();
             res.setHeader(
                 "Content-Disposition",
-                `attachment; filename="incident-report-${moment().format("YYYYMMDDHHmmss")}.xlsx"`
+                `attachment; filename="incident-report-${exportFileTimestamp()}.xlsx"`
             );
             res.setHeader(
                 "Content-Type",
@@ -1366,7 +1354,7 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
                     generatedAt: generatedAtStr,
                     labels,
                     totalText,
-                    isRtl: lng === "ar",
+                    isRtl: isRtlLanguage(lng),
                     showGuardNameCol,
                     showSiteNameCol,
                     showSiteStatusCol,
@@ -1378,7 +1366,7 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
                 args: ["--no-sandbox", "--disable-setuid-sandbox"],
             });
             const pdfPage = await browser.newPage();
-            await pdfPage.setContent(html);
+            await pdfPage.setContent(html, { waitUntil: "domcontentloaded" });
             const pdfBuffer = await pdfPage.pdf({
                 format: "A4",
                 landscape: true,
@@ -1388,7 +1376,7 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
 
             res.setHeader(
                 "Content-Disposition",
-                `attachment; filename="incident-report-${moment().format("YYYYMMDDHHmmss")}.pdf"`
+                `attachment; filename="incident-report-${exportFileTimestamp()}.pdf"`
             );
             res.setHeader("Content-Type", "application/pdf");
             return res.status(StatusCodes.OK).send(Buffer.from(pdfBuffer));

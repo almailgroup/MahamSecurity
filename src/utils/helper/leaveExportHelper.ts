@@ -9,6 +9,10 @@ import { localizeExportDigits } from "./attendanceExportHelper";
 require("moment/locale/ar");
 require("moment/locale/hi");
 require("moment/locale/ur");
+require("moment/locale/ne");
+require("moment/locale/ta");
+// defineLocale() sets the last loaded locale as global — keep English as default.
+moment.locale("en");
 
 export type LeaveExportTranslate = (
   key: string,
