@@ -12,6 +12,14 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import { NotificationType, TaskStatus, UserType } from "@/actions/clientCommon";
 import { useParams } from "next/navigation";
 import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
+import { cn } from "@/lib/utils";
+
+const DETAIL_LABEL_CLASS = "text-sm font-medium w-1/2 shrink-0 pe-2 text-muted";
+const DETAIL_VALUE_CLASS = "w-1/2 min-w-0 break-words [overflow-wrap:anywhere]";
+const DETAIL_VALUE_SCROLL_CLASS = cn(
+   DETAIL_VALUE_CLASS,
+   "max-h-40 overflow-y-auto custom-scrollbar whitespace-pre-wrap"
+);
 
 const taskStatusMap: Record<number, string> = {
    [TaskStatus.PENDING]: "Pending",
@@ -99,9 +107,9 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
       if (!text?.trim()) return null;
 
       return (
-         <div className="flex">
-            <div className="text-sm font-medium w-1/2 text-muted">{t("notification.message")}</div>
-            <div className="w-1/2">{text}</div>
+         <div className="flex min-w-0 gap-2">
+            <div className={DETAIL_LABEL_CLASS}>{t("notification.message")}</div>
+            <div className={DETAIL_VALUE_SCROLL_CLASS}>{text}</div>
          </div>
       );
    };
@@ -145,13 +153,15 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
       <>
          {renderSenderRow()}
          {renderNotificationMessageRow()}
-         <div className="flex">
-            <div className="text-sm font-medium w-1/2 text-muted">{t("notification.task_title")}</div>
-            <div className="w-1/2">{notificationData?.scheduledTask?.task?.title ?? "-"}</div>
+         <div className="flex min-w-0 gap-2">
+            <div className={DETAIL_LABEL_CLASS}>{t("notification.task_title")}</div>
+            <div className={DETAIL_VALUE_SCROLL_CLASS}>{notificationData?.scheduledTask?.task?.title ?? "-"}</div>
          </div>
-         <div className="flex">
-            <div className="text-sm font-medium w-1/2 text-muted">{t("notification.task_description")}</div>
-            <div className="w-1/2">{notificationData?.scheduledTask?.task?.description ?? "-"}</div>
+         <div className="flex min-w-0 gap-2">
+            <div className={DETAIL_LABEL_CLASS}>{t("notification.task_description")}</div>
+            <div className={DETAIL_VALUE_SCROLL_CLASS}>
+               {notificationData?.scheduledTask?.task?.description ?? "-"}
+            </div>
          </div>
          <div className="flex">
             <div className="text-sm font-medium w-1/2 text-muted">{t("notification.start_date")}</div>
@@ -191,13 +201,15 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
       <>
          {renderSenderRow()}
          {renderNotificationMessageRow()}
-         <div className="flex">
-            <div className="text-sm font-medium w-1/2 text-muted">{t("notification.task_title")}</div>
-            <div className="w-1/2">{notificationData?.scheduledTask?.task?.title ?? "-"}</div>
+         <div className="flex min-w-0 gap-2">
+            <div className={DETAIL_LABEL_CLASS}>{t("notification.task_title")}</div>
+            <div className={DETAIL_VALUE_SCROLL_CLASS}>{notificationData?.scheduledTask?.task?.title ?? "-"}</div>
          </div>
-         <div className="flex">
-            <div className="text-sm font-medium w-1/2 text-muted">{t("notification.task_description")}</div>
-            <div className="w-1/2">{notificationData?.scheduledTask?.task?.description ?? "-"}</div>
+         <div className="flex min-w-0 gap-2">
+            <div className={DETAIL_LABEL_CLASS}>{t("notification.task_description")}</div>
+            <div className={DETAIL_VALUE_SCROLL_CLASS}>
+               {notificationData?.scheduledTask?.task?.description ?? "-"}
+            </div>
          </div>
          <div className="flex">
             <div className="text-sm font-medium w-1/2 text-muted">{t("notification.task_status")}</div>
@@ -238,10 +250,10 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
             <div className="text-sm font-medium w-1/2 text-muted">{t("notification.total_days")}</div>
             <div className="w-1/2">{resolveLeaveTotalDays(notificationData) || "-"}</div>
          </div>
-         <div className="flex">
-            <div className="text-sm font-medium w-1/2 text-muted">{t("notification.reason")}</div>
-            <div className="w-1/2">{notificationData?.leaves?.reason ?? "-"}</div>
-         </div>
+            <div className="flex min-w-0 gap-2">
+               <div className={DETAIL_LABEL_CLASS}>{t("notification.reason")}</div>
+               <div className={DETAIL_VALUE_SCROLL_CLASS}>{notificationData?.leaves?.reason ?? "-"}</div>
+            </div>
          <div className="flex">
             <div className="text-sm font-medium w-1/2 text-muted">{t("notification.createdAt")}</div>
             <div className="w-1/2">
@@ -288,19 +300,19 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
             <div className="text-sm font-medium w-1/2 text-muted">{t("notification.total_days")}</div>
             <div className="w-1/2">{resolveLeaveTotalDays(notificationData) || "-"}</div>
          </div>
-         <div className="flex">
-            <div className="text-sm font-medium w-1/2 text-muted">{t("notification.reason")}</div>
-            <div className="w-1/2">{notificationData?.leaves?.reason ?? "-"}</div>
-         </div>
+            <div className="flex min-w-0 gap-2">
+               <div className={DETAIL_LABEL_CLASS}>{t("notification.reason")}</div>
+               <div className={DETAIL_VALUE_SCROLL_CLASS}>{notificationData?.leaves?.reason ?? "-"}</div>
+            </div>
          <div className="flex">
             <div className="text-sm font-medium w-1/2 text-muted">{t("notification.status")}</div>
             <div className="w-1/2">{LeaveStatusMap[notificationData?.leaves?.status] || "-"}</div>
          </div>
          {notificationData?.leaves?.rejectionReason && (
-            <div className="flex">
-               <div className="text-sm font-medium w-1/2 text-muted">{t("notification.rejection_reason")}</div>
-               <div className="w-1/2">{notificationData.leaves.rejectionReason}</div>
-            </div>
+               <div className="flex min-w-0 gap-2">
+                  <div className={DETAIL_LABEL_CLASS}>{t("notification.rejection_reason")}</div>
+                  <div className={DETAIL_VALUE_SCROLL_CLASS}>{notificationData.leaves.rejectionReason}</div>
+               </div>
          )}
          <div className="flex">
             <div className="text-sm font-medium w-1/2 text-muted">{t("notification.createdAt")}</div>
@@ -350,10 +362,10 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
             <div className="text-sm font-medium w-1/2 text-muted">{t("notification.complaint_subject")}</div>
             <div className="w-1/2">{notificationData?.complains?.subject ?? "-"}</div>
          </div>
-         <div className="flex">
-            <div className="text-sm font-medium w-1/2 text-muted">{t("notification.complaint_description")}</div>
-            <div className="w-1/2">{notificationData?.complains?.description ?? "-"}</div>
-         </div>
+            <div className="flex min-w-0 gap-2">
+               <div className={DETAIL_LABEL_CLASS}>{t("notification.complaint_description")}</div>
+               <div className={DETAIL_VALUE_SCROLL_CLASS}>{notificationData?.complains?.description ?? "-"}</div>
+            </div>
          <div className="flex">
             <div className="text-sm font-medium w-1/2 text-muted">{t("notification.createdAt")}</div>
             <div className="w-1/2">
@@ -381,10 +393,10 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
                <div className="w-1/2">{statusText}</div>
             </div>
             {notificationData?.complains?.reply && (
-               <div className="flex">
-                  <div className="text-sm font-medium w-1/2 text-muted">{t("notification.reply")}</div>
-                  <div className="w-1/2">{notificationData?.complains?.reply}</div>
-               </div>
+                  <div className="flex min-w-0 gap-2">
+                     <div className={DETAIL_LABEL_CLASS}>{t("notification.reply")}</div>
+                     <div className={DETAIL_VALUE_SCROLL_CLASS}>{notificationData?.complains?.reply}</div>
+                  </div>
             )}
             <div className="flex">
                <div className="text-sm font-medium w-1/2 text-muted">{t("notification.createdAt")}</div>
@@ -410,10 +422,10 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
                <div className="text-sm font-medium w-1/2 text-muted">{t("notification.subject")}</div>
                <div className="w-1/2">{notificationData?.supportTicketDetails?.subject ?? "-"}</div>
             </div>
-            <div className="flex">
-               <div className="text-sm font-medium w-1/2 text-muted">{t("notification.message")}</div>
-               <div className="w-1/2">{notificationData?.supportTicketDetails?.message ?? "-"}</div>
-            </div>
+               <div className="flex min-w-0 gap-2">
+                  <div className={DETAIL_LABEL_CLASS}>{t("notification.message")}</div>
+                  <div className={DETAIL_VALUE_SCROLL_CLASS}>{notificationData?.supportTicketDetails?.message ?? "-"}</div>
+               </div>
             <div className="flex">
                <div className="text-sm font-medium w-1/2 text-muted">{t("notification.status")}</div>
                <div className="w-1/2">
@@ -444,10 +456,10 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
                <div className="text-sm font-medium w-1/2 text-muted">{t("notification.subject")}</div>
                <div className="w-1/2">{notificationData?.supportTicketDetails?.subject ?? "-"}</div>
             </div>
-            <div className="flex">
-               <div className="text-sm font-medium w-1/2 text-muted">{t("notification.message")}</div>
-               <div className="w-1/2">{notificationData?.supportTicketDetails?.message ?? "-"}</div>
-            </div>
+               <div className="flex min-w-0 gap-2">
+                  <div className={DETAIL_LABEL_CLASS}>{t("notification.message")}</div>
+                  <div className={DETAIL_VALUE_SCROLL_CLASS}>{notificationData?.supportTicketDetails?.message ?? "-"}</div>
+               </div>
             <div className="flex">
                <div className="text-sm font-medium w-1/2 text-muted">{t("notification.status")}</div>
                <div className="w-1/2">
@@ -531,14 +543,14 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
                   <TableTruncatedCell value={report.guard?.name || report.user?.name} />
                </div>
             </div>
-            <div className="flex">
-               <div className="text-sm font-medium w-1/2 text-muted">{t("incident_report.title")}</div>
-               <div className="w-1/2">{title}</div>
-            </div>
-            <div className="flex">
-               <div className="text-sm font-medium w-1/2 text-muted">{t("shifting.description")}</div>
-               <div className="w-1/2">{report.description || "-"}</div>
-            </div>
+               <div className="flex min-w-0 gap-2">
+                  <div className={DETAIL_LABEL_CLASS}>{t("incident_report.title")}</div>
+                  <div className={DETAIL_VALUE_SCROLL_CLASS}>{title}</div>
+               </div>
+               <div className="flex min-w-0 gap-2">
+                  <div className={DETAIL_LABEL_CLASS}>{t("shifting.description")}</div>
+                  <div className={DETAIL_VALUE_SCROLL_CLASS}>{report.description || "-"}</div>
+               </div>
             {(report.status || report.action) && (
                <div className="flex">
                   <div className="text-sm font-medium w-1/2 text-muted">{t("general_module.status")}</div>
@@ -546,9 +558,9 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
                </div>
             )}
             {report.response && (
-               <div className="flex">
-                  <div className="text-sm font-medium w-1/2 text-muted">{t("incident_report.response")}</div>
-                  <div className="w-1/2">{report.response}</div>
+               <div className="flex min-w-0 gap-2">
+                  <div className={DETAIL_LABEL_CLASS}>{t("incident_report.response")}</div>
+                  <div className={DETAIL_VALUE_SCROLL_CLASS}>{report.response}</div>
                </div>
             )}
             {renderNotificationMessageRow()}
@@ -723,12 +735,21 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
                close();
             }
          }}>
-         <DialogContent>
-            <DialogHeader><DialogTitle>
-                  {getModalTitle()}
-               </DialogTitle></DialogHeader>
-            <div className="dialog-body">
-               <div className="space-y-4 px-6 py-4 min-w-0 overflow-hidden">{renderContent()}</div>
+         <DialogContent className="max-h-[90vh] flex flex-col overflow-hidden p-0">
+            <DialogHeader>
+               <DialogTitle>{getModalTitle()}</DialogTitle>
+            </DialogHeader>
+            <div className="dialog-body min-h-0 flex-1 overflow-y-auto custom-scrollbar">
+               <div
+                  className={cn(
+                     "space-y-4 px-6 py-4 min-w-0",
+                     "[&>div.flex]:min-w-0 [&>div.flex]:gap-2",
+                     "[&>div.flex>div:last-child]:min-w-0",
+                     "[&>div.flex>div:last-child]:break-words",
+                     "[&>div.flex>div:last-child]:[overflow-wrap:anywhere]"
+                  )}>
+                  {renderContent()}
+               </div>
             </div>
          </DialogContent>
       </Dialog>

@@ -11,6 +11,7 @@ import { handleApiError } from "@/lib/validation";
 import { attendanceListApi, exportAttendanceListApi } from "@/actions/attendanceAction";
 import Loading2 from "../loader2";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { EmployeeSelectOption } from "@/components/common/EmployeeSelectOption";
 import { sitesList } from "@/actions/siteAction";
 import { getGuardList, getProfile } from "@/actions/authAction";
 import { DailyAttendanceStatus, ExportFormat, UserType } from "@/actions/clientCommon";
@@ -584,7 +585,7 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                       <SelectItem value="all">{t("attendance.all_guards") || "All"}</SelectItem>
                       {(guardData || []).map((guard: any) => (
                         <SelectItem key={guard._id} value={guard._id}>
-                          {guard.name}
+                          <EmployeeSelectOption name={guard.name} email={guard.email} />
                         </SelectItem>
                       ))}
                     </SelectGroup>

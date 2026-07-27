@@ -23,6 +23,7 @@ import { EyeIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { EmployeeSelectOption } from "@/components/common/EmployeeSelectOption";
 
 type GuardInfo = {
   _id: string;
@@ -227,7 +228,7 @@ export default function GuardNotesList({ t, lng, webUser }: { t: (key: string) =
                 <SelectItem value="all">{t("attendance.all_guards") || "All"}</SelectItem>
                 {(guardOptions || []).map((guard: any) => (
                   <SelectItem key={guard._id} value={guard._id}>
-                    {guard.name}
+                    <EmployeeSelectOption name={guard.name} email={guard.email} />
                   </SelectItem>
                 ))}
               </SelectGroup>

@@ -257,7 +257,7 @@ const PublicVisitorPassPage = () => {
                             {v.vehicleNo}
                           </div>
                         </div>
-                        <span className="text-xs font-bold font-mono text-primary bg-primary/10 border border-primary/20 rounded-lg px-2.5 py-1 shrink-0">
+                        <span className="text-xs font-bold font-mono text-foreground bg-muted border border-border rounded-lg px-2.5 py-1 shrink-0">
                           {v.vehicleNo}
                         </span>
                       </div>

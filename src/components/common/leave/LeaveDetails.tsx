@@ -148,6 +148,7 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
 
     const handleLeaveApprovedData = async (data: LeavePayload) => {
         if (!checkGuardStatus(data)) return;
+        let approvalAttempted = false;
         const confirmed = await Swal.fire({
             title: t("leave.approveConfirmTitle"),
             text: t("leave.approveConfirmText"),
@@ -159,13 +160,22 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
             cancelButtonText: t("common.cancel"),
             showLoaderOnConfirm: true,
             preConfirm: async () => {
+                approvalAttempted = true;
                 try {
                     const response = await approveRejectLeave({ leaveId: data?._id, status: 2 });
                     if (response.status == 2) {
-                        Swal.fire(t("common.error"), response.error?.error || t("leave.failedToApprove"), "error");
+                        Swal.fire(
+                            t("common.error"),
+                            response.error?.error || response.error?.message || t("leave.failedToApprove"),
+                            "error"
+                        );
                         return false;
                     } else {
-                        Swal.fire(t("common.success"), t("leave.approveSuccess"), "success");
+                        Swal.fire(
+                            t("common.success"),
+                            response.message || t("leave.approveSuccess"),
+                            "success"
+                        );
                         return true;
                     }
                 } catch (error: any) {
@@ -175,7 +185,7 @@ const LeaveDetails = ({ t }: { t: TranslationFunction }) => {
             },
             allowOutsideClick: () => !Swal.isLoading(),
         });
-        if (confirmed.isConfirmed) {
+        if (confirmed.isConfirmed || approvalAttempted) {
             invalidateLeaveSidebarCounts();
             refetch();
         }

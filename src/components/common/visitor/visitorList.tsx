@@ -20,6 +20,7 @@ import { sitesList } from "@/actions/siteAction";
 import { getGuardList } from "@/actions/authAction";
 import DatePickerRange from "@/components/ui/DatePicker";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { EmployeeSelectOption } from "@/components/common/EmployeeSelectOption";
 import { deleteVisitor, listvisitor, visitor, exportVisitorApi } from "@/actions/visitorAction";
 import VisitorModel from "@/modals/visitorModel";
 import { UserType, ExportFormat } from "@/actions/clientCommon";
@@ -430,7 +431,7 @@ const VisitorList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
                     <SelectItem value="all">{t("attendance.all_guards") || "All"}</SelectItem>
                     {(guardData || []).map((guard: any) => (
                       <SelectItem key={guard._id} value={guard._id}>
-                        {guard.name}
+                        <EmployeeSelectOption name={guard.name} email={guard.email} />
                       </SelectItem>
                     ))}
                   </SelectGroup>

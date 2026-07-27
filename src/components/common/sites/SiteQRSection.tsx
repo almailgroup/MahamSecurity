@@ -125,10 +125,6 @@ const SiteQRSection = ({
     const displayKey = localQrKey ?? qrKey;
     const displayAt = localQrGeneratedAt ?? qrGeneratedAt;
 
-    console.log("SiteQRSection render", {timezone, siteId, qrKey, qrGeneratedAt, displayKey, displayAt });
-
-
-
     return (
         <>
             {/* Header */}
@@ -150,34 +146,36 @@ const SiteQRSection = ({
                             {t("site.download_qr") || "Download QR Code"}
                         </Button>
                     )}
-                    {canManageQR && (displayKey ? (
-                        <Button
-                            size="sm"
-                            variant="outline"
-                            type="button"
-                            onClick={handleQRAction}
-                            disabled={isLoading}
-                            className="flex items-center gap-2"
-                        >
-                            <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
-                            {isLoading
-                                ? (t("site.regenerating") || "Regenerating...")
-                                : (t("site.regenerate_qr") || "Regenerate QR")}
-                        </Button>
-                    ) : (
-                        <Button
-                            size="sm"
-                            type="button"
-                            onClick={handleQRAction}
-                            disabled={isLoading}
-                            className="flex items-center gap-2"
-                        >
-                            <QrCode className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
-                            {isLoading
-                                ? (t("site.generating") || "Generating...")
-                                : (t("site.generate_qr") || "Generate QR Code")}
-                        </Button>
-                    ))}
+                    {canManageQR && (
+                        displayKey ? (
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                type="button"
+                                onClick={handleQRAction}
+                                disabled={isLoading}
+                                className="flex items-center gap-2"
+                            >
+                                <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
+                                {isLoading
+                                    ? (t("site.regenerating") || "Regenerating...")
+                                    : (t("site.regenerate_qr") || "Regenerate QR")}
+                            </Button>
+                        ) : (
+                            <Button
+                                size="sm"
+                                type="button"
+                                onClick={handleQRAction}
+                                disabled={isLoading}
+                                className="flex items-center gap-2"
+                            >
+                                <QrCode className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
+                                {isLoading
+                                    ? (t("site.generating") || "Generating...")
+                                    : (t("site.generate_qr") || "Generate QR Code")}
+                            </Button>
+                        )
+                    )}
                 </div>
             </div>
 
@@ -210,12 +208,14 @@ const SiteQRSection = ({
                                 </div>
                             </div>
                         )}
+                        {canManageQR && (
                         <div className="p-4 rounded-xl bg-destructive/10 border border-destructive/20 flex gap-3">
                             <span className="text-destructive flex-shrink-0">⚠️</span>
                             <p className="text-sm text-destructive font-medium">
                                 {t("site.qr_regenerate_warning") || "Regenerating the QR code will immediately invalidate the current code. Guards will need to scan the new code."}
                             </p>
                         </div>
+                        )}
                     </div>
                 </div>
             ) : (
@@ -229,7 +229,9 @@ const SiteQRSection = ({
                             {t("site.no_qr_yet") || "No QR Code Generated"}
                         </p>
                         <p className="text-sm text-muted-foreground mt-1 max-w-sm mx-auto">
-                            {t("site.no_qr_description") || "This site was created before the QR attendance feature. Click the button above to generate a QR code."}
+                            {canManageQR
+                                ? (t("site.no_qr_description") || "This site was created before the QR attendance feature. Click the button above to generate a QR code.")
+                                : (t("site.no_qr_permission") || "No QR code has been generated for this site yet.")}
                         </p>
                     </div>
                 </div>

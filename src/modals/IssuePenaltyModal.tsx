@@ -16,6 +16,7 @@ import { createPenaltyApi } from "@/actions/penaltyAction";
 import { createPenaltyValidationSchema } from "@/validation/validations";
 import { getGuardList } from "@/actions/authAction";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup } from "@/components/ui/select";
+import { EmployeeSelectOption } from "@/components/common/EmployeeSelectOption";
 import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import {
@@ -187,16 +188,7 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess }) 
                                                 <SelectGroup>
                                                     {guardsList.map((guard: any) => (
                                                          <SelectItem key={guard._id} value={guard._id}>
-                                                             <div className="flex items-center justify-between w-full gap-4">
-                                                                 <span>
-                                                                     {guard.name}
-                                                                 </span>
-                                                                 {guard.email && (
-                                                                     <span className="text-xs text-muted-foreground truncate max-w-[160px]">
-                                                                         ({guard.email})
-                                                                     </span>
-                                                                 )}
-                                                             </div>
+                                                             <EmployeeSelectOption name={guard.name} email={guard.email} />
                                                          </SelectItem>
                                                     ))}
                                                 </SelectGroup>

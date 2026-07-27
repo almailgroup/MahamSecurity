@@ -343,38 +343,6 @@ export function useMenuList(pathname: string): Group[] {
         },
       ]
       : []),
-    ...(adminSendNotificationList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: `${webUser}/send-notification`,
-              label: t("send_notification.send_notification"),
-              active: pathname.includes("/send-notification"),
-              icon: <BellRing className="size-5" />,
-              submenus: [],
-            },
-          ],
-        },
-      ]
-      : []),
-    ...(cmpSendEmailList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: `${webUser}/send-email`,
-              label: t("send_email.send_email"),
-              active: pathname.includes("/send-email"),
-              icon: <Mail className="size-5" />,
-              submenus: [],
-            },
-          ],
-        },
-      ]
-      : []),
 
     ...(adminPackageList
       ? [
@@ -483,6 +451,39 @@ export function useMenuList(pathname: string): Group[] {
               label: t("news.news"),
               active: pathname.includes("/news"),
               icon: <Newspaper className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
+
+    ...(adminSendNotificationList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/send-notification`,
+              label: t("send_notification.send_notification"),
+              active: pathname.includes("/send-notification"),
+              icon: <BellRing className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
+    ...(adminSendEmailList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/send-email`,
+              label: t("send_email.send_email"),
+              active: pathname.includes("/send-email"),
+              icon: <Mail className="size-5" />,
               submenus: [],
             },
           ],
@@ -1236,6 +1237,40 @@ export function useMenuList(pathname: string): Group[] {
                   },
                 ]
                 : [],
+            },
+          ],
+        },
+      ]
+      : []),
+
+    ...(cmpSendNotificationList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/send-notification`,
+              label: t("send_notification.send_notification"),
+              active: pathname.includes("/send-notification"),
+              icon: <BellRing className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
+
+    ...(cmpSendEmailList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/send-email`,
+              label: t("send_email.send_email"),
+              active: pathname.includes("/send-email"),
+              icon: <Mail className="size-5" />,
+              submenus: [],
             },
           ],
         },

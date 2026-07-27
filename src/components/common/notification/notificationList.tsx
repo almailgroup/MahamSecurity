@@ -279,13 +279,13 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
                                         <Card
                                             key={index}
                                             className={`${!notification.isRead ? "bg-primary/10" : ""
-                                                } dark:border-white/10 p-3 cursor-pointer`}
+                                                } dark:border-white/10 p-3 cursor-pointer min-w-0 overflow-hidden`}
                                             onClick={() => handleNotificationClick(notification)}
                                         >
-                                            <CardContent className="p-0 xl:p-0">
-                                                <div className="flex items-start justify-between gap-4">
-                                                    <div className="flex items-start gap-4">
-                                                        <Avatar className="w-8 h-8">
+                                            <CardContent className="p-0 xl:p-0 min-w-0 overflow-hidden">
+                                                <div className="flex min-w-0 items-start justify-between gap-4">
+                                                    <div className="flex min-w-0 flex-1 items-start gap-4 overflow-hidden">
+                                                        <Avatar className="w-8 h-8 shrink-0">
                                                             <AvatarImage
                                                                 src={notification?.sender 
                                                                     ? (notification.sender.profileImage ? `${process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL}/${notification.sender.profileImage}` : undefined)
@@ -297,27 +297,27 @@ const NotificationList = ({ t }: { t: (key: string) => string }) => {
                                                                 {(notification?.sender?.name || 'A').charAt(1).toUpperCase()}
                                                             </AvatarFallback>
                                                         </Avatar>
-                                                        <div className="flex min-w-0 flex-col gap-1.5">
+                                                        <div className="flex min-w-0 flex-1 flex-col gap-1.5 overflow-hidden">
                                                             <TableTruncatedCell
                                                                 value={notification?.sender?.name || "MAHAM"}
                                                                 className="font-medium text-base"
                                                             />
-                                                            <p className="line-clamp-1 text-secondary/80 dark:text-white/70">
+                                                            <p className="min-w-0 truncate text-secondary/80 dark:text-white/70 [overflow-wrap:anywhere]">
                                                                 <NotificationDescription
                                                                     notification={notification}
                                                                     userType={adminData?.userType}
                                                                 />
                                                             </p>
-                                                            <p className="text-sm flex items-center gap-2">
-                                                                <Clock size={17} className="text-secondary/50 dark:text-primary/50" />
+                                                            <p className="text-sm flex items-center gap-2 min-w-0">
+                                                                <Clock size={17} className="shrink-0 text-secondary/50 dark:text-primary/50" />
                                                                 {formatTime(notification.createdAt)}{" "}
-                                                                <span className="text-secondary/50 dark:text-primary/50">
+                                                                <span className="text-secondary/50 dark:text-primary/50 truncate">
                                                                     {moment(notification.createdAt).format("MMMM D, YYYY")}
                                                                 </span>
                                                             </p>
                                                         </div>
                                                     </div>
-                                                    <div>
+                                                    <div className="shrink-0">
                                                         <Button
                                                             className="p-0 size-8 hover:bg-red-600/90 hover:text-white"
                                                             variant="lightDanger"

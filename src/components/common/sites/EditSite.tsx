@@ -57,6 +57,10 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
     const canManageQR =
         adminData?.userType === UserType.COMPANY ||
         (adminData?.userType === UserType.SUPERVISOR && permissions.includes("site_qr"));
+    const canViewQR =
+        canManageQR ||
+        adminData?.userType === UserType.ADMIN ||
+        adminData?.userType === UserType.SUB_ADMIN;
     const [btnLoading, setBtnLoading] = useState(false);
     const router = useRouter();
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
@@ -864,8 +868,8 @@ const EditSite = ({ t }: { t: (key: string) => string }) => {
                         {/* <GoogleMapModal ... /> */}
                     </CardContent>
 
-                    {/* QR Code Section */}
-                    {!siteFetching && (
+                    {/* QR Code Section — requires site_qr for supervisors */}
+                    {!siteFetching && canViewQR && (
                         <CardContent className="px-4 xl:px-6 pb-6 pt-0 border-t border-slate-100 dark:border-slate-700">
                             <SiteQRSection
                                         siteId={siteId}

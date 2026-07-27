@@ -427,9 +427,9 @@ const VisitorModel: FC<Props> = ({ open, close, editData, t }) => {
                            {t("visitor.download_qr")}
                         </Button>
 
-                        <div className="font-mono text-sm font-bold text-primary bg-background border px-3.5 py-1.5 rounded-full shadow-sm">
+                        <Badge variant="lightPrimary" className="font-mono text-xs px-2.5 py-1 font-bold text-primary">
                            {visitorData?.visitorPassId || "-"}
-                        </div>
+                        </Badge>
 
                         <p className="text-xs text-muted-foreground px-2">
                            {t("visitor.qr_code_scan_hint")}

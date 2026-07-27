@@ -17,6 +17,7 @@ import { createZodValidator, handleApiError } from "@/lib/validation";
 import { toast } from "react-toastify";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { EmployeeSelectOption } from "@/components/common/EmployeeSelectOption";
 // Legacy annual leave settings (Paid/Unpaid/Comp/Floater) — use guard leave policy snapshot instead.
 // import { getLeaveSetting } from "@/actions/profileAction";
 import { Textarea } from "@/components/ui/textarea";
@@ -1186,7 +1187,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                   <SelectGroup>
                                      {(Array.isArray(guardData) ? guardData : []).map((guard: any) => (
                                         <SelectItem key={guard._id} value={guard._id}>
-                                           {guard.name}
+                                           <EmployeeSelectOption name={guard.name} email={guard.email} />
                                         </SelectItem>
                                      ))}
                                   </SelectGroup>
@@ -1268,6 +1269,13 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                               {t("leave.leave_type_title")}
                               <span className="text-red-600">*</span>
                            </label>
+                           {!!selectedGuardId &&
+                           (balancesFetching || leaveBalancesResponse === undefined) ? (
+                              <div className="flex h-10 w-full items-center gap-2 rounded-md border border-input bg-muted/30 px-3 text-sm text-muted-foreground">
+                                 <Loader className="h-4 w-4 shrink-0 animate-spin" />
+                                 <span>{t("common.loading")}</span>
+                              </div>
+                           ) : (
                            <Select
                               key={`leave-type-${values.companyLeaveTypeId || "empty"}-${allLeaveTypeOptions.length}`}
                               value={values.companyLeaveTypeId || undefined}
@@ -1344,6 +1352,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
                                  })}
                               </SelectContent>
                            </Select>
+                           )}
 
                            {!hasZeroLeaveBalance &&
                               !insufficientLeaveBalanceInfo &&
