@@ -190,6 +190,7 @@ const ShiftingModal: FC<Props> = ({ open, close, editData, t }) => {
                toast.success(message);
                handleClose();
                queryClient.invalidateQueries(["scheduling-list"]);
+               queryClient.invalidateQueries(["attendance-list"]);
             }
             setBtnLoading(false);
          },
