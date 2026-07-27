@@ -405,7 +405,7 @@ export const updateVisitor = async (req: Request, res: Response) => {
     const companyId = await getCompanyId(req);
     const companyTimezone = await getCompanyAttendanceTimezone(String(companyId));
 
-    const visitor = await Visitor.findOne({ _id: visitorId, guard: userId }).session(session);
+    const visitor = await Visitor.findOne({ _id: visitorId }).session(session);
     if (!visitor) {
       return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
     }
