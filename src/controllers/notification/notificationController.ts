@@ -87,6 +87,7 @@ export const sendNotification = async (data: any) => {
     penaltyId,
     selfieReminderId,
     announcementId,
+    policyId,
   } = data;
   let title = "";
   let body = "";
@@ -1008,6 +1009,22 @@ export const sendNotification = async (data: any) => {
         message: body,
         notificationType: NotificationType.ANNOUNCEMENT_CREATED,
         announcementId,
+      });
+      break;
+    }
+
+    case NotificationType.POLICY_CREATED: {
+      title = "New Policy";
+      body = `${senderData?.name} has posted a new policy: "${message}".`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.POLICY_CREATED,
+        policyId,
       });
       break;
     }

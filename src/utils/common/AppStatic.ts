@@ -57,6 +57,7 @@ const modelConstants = {
   CompnaySetting: "CompnaySetting",
   ProfileUpdateRequestModel: "ProfileUpdateRequest",
   RoleTemplateModel: "RoleTemplate",
+  PolicyTemplateModel: "PolicyTemplate",
   IncidentReportModel: "IncidentReport",
   ManualEntryRequestModel: "ManualEntryRequest",
   PayrollHistoryModel: "PayrollHistory",
@@ -64,6 +65,7 @@ const modelConstants = {
   NewsModel: "News",
   AnnouncementModel: "Announcement",
   PenaltyModel: "Penalty",
+  PolicyModel: "Policy",
   SelfieReminderRequestModel: "SelfieReminderRequest",
   SendEmailModel: "SendEmail",
 };

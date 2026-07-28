@@ -42,8 +42,14 @@ import adminSettingValidator from "./adminSetting/adminSettingValidator";
 import selfieReminderSettingValidator from "./setting/selfieReminderSettingValidator";
 import sendNotificationValidator from "./sendNotification/sendNotificationValidator";
 import sendEmailValidator from "./sendEmail/sendEmailValidator";
+import policyTemplateValidator from "./policyTemplate/policyTemplateValidator";
+import policyValidator from "./policy/policyValidator";
 
 export default {
+  // Policy template validator
+  policyTemplateValidator: policyTemplateValidator.policyTemplateValidator,
+  // Policy validator
+  policyValidator: policyValidator.policyValidator,
   // User auth validator
   loginValidator: authValidator.loginValidator,
   google2faCheckValidator: authValidator.google2faCheckValidator,

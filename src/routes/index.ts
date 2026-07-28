@@ -44,6 +44,8 @@ import selfieReminderRoutes from "./selfieReminder/selfieReminderRoutes";
 import sendNotificationRoutes from "./sendNotification/sendNotificationRoutes";
 import sendEmailRoutes from "./sendEmail/sendEmailRoutes";
 import adminSettingRouter from "./adminSetting/adminSettingRouter";
+import policyTemplateRouter from "./policyTemplate/policyTemplateRouter";
+import policyRouter from "./policy/policyRouter";
 import JwtAuth from "../middlewares/jwtAuth";
 import { UserType } from "../utils/enum";
 import decryptedData from "../middlewares/secure/decryptData";
@@ -53,6 +55,7 @@ const router = Router();
 // router.delete('/remove-file', use(uploadHelper.removeFile))
 
 router.use("/upload", uploadRouter);
+router.use("/policy-templates", policyTemplateRouter);
 router.use("/user", userRoutes);
 router.use("/gaurd", guardRoutes);
 router.use("/company", companyRouter);
@@ -95,5 +98,6 @@ router.use("/penalties", penaltyRoutes);
 router.use("/selfie-reminders", selfieReminderRoutes);
 router.use("/send-notification", sendNotificationRoutes);
 router.use("/send-email", sendEmailRoutes);
+router.use("/policies", policyRouter);
 
 export default router;

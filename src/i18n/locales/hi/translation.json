@@ -181,6 +181,11 @@
     "full_address_required": "पूरा पता आवश्यक है",
     "zip_required": "ज़िप कोड आवश्यक है",
     "creds_not_verified": "सबसे पहले अपने पुराने क्रेडेंशियल सत्यापित करें",
+    "title_en_required": "अंग्रेजी शीर्षक आवश्यक है।",
+    "title_hi_required": "हिंदी शीर्षक आवश्यक है।",
+    "title_ar_required": "अरबी शीर्षक आवश्यक है।",
+    "title_ur_required": "उर्दू शीर्षक आवश्यक है।",
+    "policy_code_required": "पॉलिसी कोड आवश्यक है।",
     "title_required": "शीर्षक आवश्यक है.",
     "title_string": "शीर्षक एक स्ट्रिंग होना चाहिए.",
     "title_min": "शीर्षक कम से कम 5 अक्षर लंबा होना चाहिए",
@@ -2039,5 +2044,13 @@
   },
   "guard_module": {
     "no_leave_balances_found": "कोई अवकाश शेष नहीं मिला।"
+  },
+  "policy": {
+    "Policy_created": "पॉलिसी टेम्पलेट सफलतापूर्वक बनाया गया।",
+    "Policy_updated": "पॉलिसी टेम्पलेट सफलतापूर्वक अपडेट किया गया।",
+    "Policy_deleted": "पॉलिसी टेम्पलेट सफलतापूर्वक हटाया गया।",
+    "Policy_not_found": "पॉलिसी टेम्पलेट नहीं मिला।",
+    "Policy_code_already_exists": "पॉलिसी कोड पहले से मौजूद है।",
+    "Policy_id_required": "पॉलिसी टेम्पलेट आईडी आवश्यक है।"
   }
 }

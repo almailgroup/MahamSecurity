@@ -181,6 +181,11 @@
     "full_address_required": "مکمل پتہ درکار ہے۔",
     "zip_required": "زپ کوڈ درکار ہے۔",
     "creds_not_verified": "پہلے اپنی پرانی اسناد کی تصدیق کریں۔",
+    "title_en_required": "انگریزی عنوان درکار ہے۔",
+    "title_hi_required": "ہندی عنوان درکار ہے۔",
+    "title_ar_required": "عربی عنوان درکار ہے۔",
+    "title_ur_required": "اردو عنوان درکار ہے۔",
+    "policy_code_required": "پالیسی کوڈ درکار ہے۔",
     "title_required": "عنوان درکار ہے۔",
     "title_string": "عنوان ایک تار ہونا چاہیے۔",
     "title_min": "عنوان کم از کم 5 حروف کا ہونا چاہیے۔",
@@ -2039,5 +2044,13 @@
   },
   "guard_module": {
     "no_leave_balances_found": "چھٹیوں کا کوئی بیلنس نہیں ملا۔"
+  },
+  "policy": {
+    "Policy_created": "پالیسی ٹیمپلیٹ کامیابی کے ساتھ بن گیا۔",
+    "Policy_updated": "پالیسی ٹیمپلیٹ کامیابی کے ساتھ اپ ڈیٹ ہو گیا۔",
+    "Policy_deleted": "پالیسی ٹیمپلیٹ کامیابی کے ساتھ حذف ہو گیا۔",
+    "Policy_not_found": "پالیسی ٹیمپلیٹ نہیں ملا۔",
+    "Policy_code_already_exists": "پالیسی کوڈ پہلے سے موجود ہے۔",
+    "Policy_id_required": "پالیسی ٹیمپلیٹ کی شناخت درکار ہے۔"
   }
 }

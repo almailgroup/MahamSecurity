@@ -19,7 +19,6 @@ const newsRoutesArray: RouteProps[] = [
         UserType.SUB_ADMIN,
         UserType.COMPANY,
         UserType.SUPERVISOR,
-        UserType.SITES,
       ]),
       checkUserPermissionMiddleware(
         {
@@ -48,6 +47,7 @@ const newsRoutesArray: RouteProps[] = [
         UserType.COMPANY,
         UserType.SUPERVISOR,
         UserType.SITES,
+        UserType.GUARD
       ]),
     ],
   },
@@ -67,7 +67,6 @@ const newsRoutesArray: RouteProps[] = [
         UserType.SUB_ADMIN,
         UserType.COMPANY,
         UserType.SUPERVISOR,
-        UserType.SITES,
       ]),
       checkUserPermissionMiddleware(
         {
@@ -94,7 +93,6 @@ const newsRoutesArray: RouteProps[] = [
         UserType.SUB_ADMIN,
         UserType.COMPANY,
         UserType.SUPERVISOR,
-        UserType.SITES,
       ]),
       checkUserPermissionMiddleware(
         {

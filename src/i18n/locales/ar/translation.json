@@ -181,6 +181,11 @@
     "full_address_required": "العنوان الكامل مطلوب",
     "zip_required": "الرمز البريدي مطلوب",
     "creds_not_verified": "يرجى التحقق أولاً من بياناتك القديمة",
+    "title_en_required": "العنوان بالإنجليزية مطلوب.",
+    "title_hi_required": "العنوان بالهندية مطلوب.",
+    "title_ar_required": "العنوان بالعربية مطلوب.",
+    "title_ur_required": "العنوان بالأردية مطلوب.",
+    "policy_code_required": "رمز السياسة مطلوب.",
     "title_required": "العنوان مطلوب.",
     "title_string": "العنوان يجب أن يكون نصاً.",
     "title_min": "العنوان يجب ألا يقل عن حرفين",
@@ -2039,5 +2044,13 @@
   },
   "guard_module": {
     "no_leave_balances_found": "لم يتم العثور على أرصدة إجازات."
+  },
+  "policy": {
+    "Policy_created": "تم إنشاء قالب السياسة بنجاح.",
+    "Policy_updated": "تم تحديث قالب السياسة بنجاح.",
+    "Policy_deleted": "تم حذف قالب السياسة بنجاح.",
+    "Policy_not_found": "قالب السياسة غير موجود.",
+    "Policy_code_already_exists": "رمز السياسة موجود بالفعل.",
+    "Policy_id_required": "معرّف قالب السياسة مطلوب."
   }
 }
