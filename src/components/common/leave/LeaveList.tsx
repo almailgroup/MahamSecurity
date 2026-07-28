@@ -670,7 +670,7 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
         },
         {
             accessorKey: "createdAt",
-            header: t("leave.created_at"),
+            header: t("leave.applied_on"),
             cell: ({ row }) => formatDateInTimezone(row.original.createdAt, companyTimezone),
         },
         {

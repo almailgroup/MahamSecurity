@@ -3,8 +3,9 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import type { ColumnDef } from "@tanstack/react-table";
-import { EyeIcon, Plus } from "lucide-react";
+import { EyeIcon, Plus, RotateCcw } from "lucide-react";
 import moment from "moment";
+import Swal from "sweetalert2";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/common/tables/DataTable";
 import {
@@ -21,7 +22,10 @@ import Loading from "@/components/common/loader";
 import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
-import { getSendNotificationList } from "@/actions/sendNotificationAction";
+import {
+  getSendNotificationList,
+  resendSendNotificationApi,
+} from "@/actions/sendNotificationAction";
 import SendNotificationModal from "@/modals/SendNotificationModal";
 import SendNotificationViewModal, {
   type SendNotificationViewData,
@@ -43,6 +47,7 @@ const SendNotificationList = ({ t, lng }: { t: (key: string) => string; lng: str
   const [modalOpen, setModalOpen] = useState(false);
   const [viewOpen, setViewOpen] = useState(false);
   const [viewData, setViewData] = useState<SendNotificationViewData | null>(null);
+  const [resendingId, setResendingId] = useState<string | null>(null);
   const useStore = useAuthStore();
   const { adminData } = useStore();
   const { permissions } = permissionProvider();
@@ -85,6 +90,60 @@ const SendNotificationList = ({ t, lng }: { t: (key: string) => string; lng: str
       keepPreviousData: true,
     }
   );
+
+  const handleResend = async (notificationId: string) => {
+    const confirmed = await Swal.fire({
+      title: t("send_notification.resend_confirm_title"),
+      text: t("send_notification.resend_confirm_text"),
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#3085d6",
+      cancelButtonColor: "#d33",
+      confirmButtonText: t("common.yes"),
+      cancelButtonText: t("common.cancel"),
+      showLoaderOnConfirm: true,
+      preConfirm: async () => {
+        setResendingId(notificationId);
+        try {
+          const response = await resendSendNotificationApi(notificationId);
+          if ((response as any)?.status === 2) {
+            const apiError = (response as any)?.error;
+            const raw =
+              (typeof apiError === "string" && apiError) ||
+              apiError?.error ||
+              apiError?.message ||
+              "";
+            const errorText =
+              typeof raw === "string" && raw.includes("<!DOCTYPE html>")
+                ? t("send_notification.something_went_wrong")
+                : raw || t("send_notification.something_went_wrong");
+            Swal.fire(t("common.error"), errorText, "error");
+            return false;
+          }
+          Swal.fire(
+            t("common.success"),
+            response?.message || t("send_notification.resent_successfully"),
+            "success"
+          );
+          return true;
+        } catch (error: any) {
+          Swal.fire(
+            t("common.error"),
+            error?.message || t("send_notification.something_went_wrong"),
+            "error"
+          );
+          return false;
+        } finally {
+          setResendingId(null);
+        }
+      },
+      allowOutsideClick: () => !Swal.isLoading(),
+    });
+
+    if (confirmed.isConfirmed) {
+      refetch();
+    }
+  };
 
   const columns = useMemo<ColumnDef<any>[]>(
     () => [
@@ -158,29 +217,53 @@ const SendNotificationList = ({ t, lng }: { t: (key: string) => string; lng: str
         id: "actions",
         header: t("general_module.action") || t("common.action") || "Action",
         cell: ({ row }) => (
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  size="icon-sm"
-                  variant="lightSecondary"
-                  onClick={() => {
-                    setViewData(row.original);
-                    setViewOpen(true);
-                  }}
-                >
-                  <EyeIcon size={20} />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>{t("general_module.view") || t("send_notification.view_notification")}</p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+          <div className="flex items-center gap-1.5">
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    size="icon-sm"
+                    variant="lightSecondary"
+                    onClick={() => {
+                      setViewData(row.original);
+                      setViewOpen(true);
+                    }}
+                  >
+                    <EyeIcon size={20} />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>{t("general_module.view") || t("send_notification.view_notification")}</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+            {canAdd && (
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      size="icon-sm"
+                      variant="lightSecondary"
+                      disabled={resendingId === row.original._id}
+                      onClick={() => handleResend(String(row.original._id))}
+                    >
+                      <RotateCcw
+                        size={18}
+                        className={resendingId === row.original._id ? "animate-spin" : undefined}
+                      />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>{t("send_notification.resend")}</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            )}
+          </div>
         ),
       },
     ],
-    [t, lng, currentPage, limit]
+    [t, lng, currentPage, limit, canAdd, resendingId]
   );
 
   return (

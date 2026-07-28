@@ -2748,7 +2748,11 @@
     "no_roles_found": "کوئی کردار نہیں ملا۔",
     "no_sites_found": "کوئی سائٹ نہیں ملی۔",
     "view_notification": "اطلاع دیکھیں",
-    "close": "بند کریں"
+    "close": "بند کریں",
+    "resend": "دوبارہ بھیجیں",
+    "resend_confirm_title": "کیا اس اطلاع کو دوبارہ بھیجیں؟",
+    "resend_confirm_text": "منتخب وصول کنندگان کو وہی پیغام دوبارہ بھیجا جائے گا۔",
+    "resent_successfully": "اطلاع کامیابی سے دوبارہ بھیج دی گئی۔"
   },
   "send_email": {
     "send_email": "Send Email",
@@ -3430,5 +3434,8 @@
     "status_update_error": "پالیسی کی حیثیت اپ ڈیٹ کرنے میں ناکامی",
     "policy_template": "پالیسی ٹیمپلیٹ",
     "select_policy_template": "پالیسی ٹیمپلیٹ منتخب کریں"
+  },
+  "communications": {
+    "communications": "مواصلات"
   }
 }
