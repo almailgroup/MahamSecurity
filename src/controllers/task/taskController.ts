@@ -1,7 +1,8 @@
 import { Request, Response } from "express";
 import ExcelJS from "exceljs";
 import ejs from "ejs";
-import puppeteer from "puppeteer";
+import { launchPuppeteerBrowser } from "../../utils/helper/puppeteerHelper";
+
 import { sendNotification } from "../notification/notificationController";
 import mongoose from "mongoose";
 import { Task } from "../../models/taskModel";
@@ -219,7 +220,18 @@ const scheduleImmediateTaskIfNeeded = async (
           const result = await ScheduledTask.updateOne(filter, update);
 
           if (result.matchedCount === 0) {
-            await createScheduledTask(task, startTime, endTime);
+            // Do not recreate if any execution already exists for this day
+            // (e.g. COMPLETED / CANCELED) — otherwise editing the main task
+            // creates a duplicate pending entry for the same date.
+            const anyExistsForDay = await ScheduledTask.exists({
+              taskId: task._id,
+              startDate: { $gte: startTime, $lte: endTime },
+              endDate: { $gte: startTime, $lte: endTime },
+              isDeleted: 0,
+            });
+            if (!anyExistsForDay) {
+              await createScheduledTask(task, startTime, endTime);
+            }
           }
         } else {
           await createScheduledTask(task, startTime, endTime);
@@ -265,7 +277,18 @@ const scheduleImmediateTaskIfNeeded = async (
           const result = await ScheduledTask.updateOne(filter, update);
 
           if (result.matchedCount === 0) {
-            await createScheduledTask(task, startTime, endTime);
+            // Do not recreate if any execution already exists for this day
+            // (e.g. COMPLETED / CANCELED) — otherwise editing the main task
+            // creates a duplicate pending entry for the same date.
+            const anyExistsForDay = await ScheduledTask.exists({
+              taskId: task._id,
+              startDate: { $gte: startTime, $lte: endTime },
+              endDate: { $gte: startTime, $lte: endTime },
+              isDeleted: 0,
+            });
+            if (!anyExistsForDay) {
+              await createScheduledTask(task, startTime, endTime);
+            }
           }
         } else {
           await createScheduledTask(task, startTime, endTime);
@@ -2892,7 +2915,7 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
         labels,
         isRtl: isRtlLanguage(lng),
       });
-      const browser = await puppeteer.launch({ headless: true, args: ["--no-sandbox", "--disable-setuid-sandbox"] });
+      const browser = await launchPuppeteerBrowser();
       const pdfPage = await browser.newPage();
       await pdfPage.setContent(html, { waitUntil: "domcontentloaded" });
       const pdfBuffer = await pdfPage.pdf({ format: "A4", landscape: true, printBackground: true });
@@ -3178,7 +3201,7 @@ export const exportScheduledTaskDetail = async (req: Request, res: Response) => 
         labels,
         isRtl: isRtlLanguage(lng),
       });
-      const browser = await puppeteer.launch({ headless: true, args: ["--no-sandbox", "--disable-setuid-sandbox"] });
+      const browser = await launchPuppeteerBrowser();
       const pdfPage = await browser.newPage();
       await pdfPage.setContent(html, { waitUntil: "domcontentloaded" });
       const pdfBuffer = await pdfPage.pdf({ format: "A4", landscape: true, printBackground: true });

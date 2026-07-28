@@ -135,9 +135,97 @@ async function resolveSiteRecipients(req: Request, siteIds: string[]): Promise<R
   return (await User.find(query).select("_id language").lean()) as RecipientUser[];
 }
 
+function normalizeContentsMap(contents: unknown): ContentsMap {
+  if (!contents) return {};
+  if (contents instanceof Map) {
+    return Object.fromEntries(contents.entries()) as ContentsMap;
+  }
+  if (typeof contents === "object") {
+    return contents as ContentsMap;
+  }
+  return {};
+}
+
+async function dispatchSendNotification(
+  req: Request,
+  params: {
+    contents: ContentsMap;
+    targetType: "company" | "site";
+    roleIds?: string[];
+    siteIds?: string[];
+  }
+) {
+  const sender = req.user as UserPayload;
+  const { contents, targetType, roleIds = [], siteIds = [] } = params;
+
+  const recipients =
+    targetType === "company"
+      ? await resolveRoleRecipients(req, roleIds)
+      : await resolveSiteRecipients(req, siteIds);
+
+  if (!recipients.length) {
+    throwError("send_notification.No_recipients", StatusCodes.BAD_REQUEST);
+  }
+
+  const fallback = resolveContentForLanguage(contents, FALLBACK_LANG);
+  const recipientIds = recipients.map((r) => r._id);
+
+  let selectedTargets: { id: string; name: string }[] = [];
+  if (targetType === "company") {
+    selectedTargets = roleIds.map((id) => {
+      const tpl = DEFAULT_ROLE_TEMPLATES.find((t) => t.roleCode === id);
+      return { id, name: tpl?.defaultName || id };
+    });
+  } else {
+    const sites = await User.find({
+      _id: { $in: siteIds.map((id) => new mongoose.Types.ObjectId(id)) },
+    })
+      .select("_id name")
+      .lean();
+    selectedTargets = sites.map((s: any) => ({
+      id: String(s._id),
+      name: String(s.name || ""),
+    }));
+  }
+
+  const created = await Notification.create({
+    senderId: sender._id,
+    senderType: sender.userType,
+    recipientIds,
+    targetType,
+    selectedTargets,
+    contents,
+    message: fallback.description,
+    notificationType: NotificationType.SEND_NOTIFICATION,
+    readBy: [],
+    deletedBy: [],
+    isRead: false,
+  });
+
+  const payload = await getNotification(created._id);
+
+  for (const recipient of recipients) {
+    const localized = resolveContentForLanguage(contents, recipient.language);
+    await firebaseNotification(
+      localized.title,
+      localized.description,
+      created,
+      String(recipient._id),
+      undefined,
+      undefined
+    );
+    await emitNotificationToUser({
+      userId: String(recipient._id),
+      type: "new",
+      payload,
+    });
+  }
+
+  return { sentCount: recipients.length, notificationId: created._id };
+}
+
 async function createSendNotification(req: Request, res: Response) {
   try {
-    const sender = req.user as UserPayload;
     const { contents, targetType, roleIds = [], siteIds = [] } = req.body as {
       contents: ContentsMap;
       targetType: "company" | "site";
@@ -145,76 +233,88 @@ async function createSendNotification(req: Request, res: Response) {
       siteIds?: string[];
     };
 
-    const recipients =
-      targetType === "company"
-        ? await resolveRoleRecipients(req, roleIds)
-        : await resolveSiteRecipients(req, siteIds);
-
-    if (!recipients.length) {
-      return throwError("send_notification.No_recipients", StatusCodes.BAD_REQUEST);
-    }
-
-    const fallback = resolveContentForLanguage(contents, FALLBACK_LANG);
-    const recipientIds = recipients.map((r) => r._id);
-
-    let selectedTargets: { id: string; name: string }[] = [];
-    if (targetType === "company") {
-      selectedTargets = roleIds.map((id) => {
-        const tpl = DEFAULT_ROLE_TEMPLATES.find((t) => t.roleCode === id);
-        return { id, name: tpl?.defaultName || id };
-      });
-    } else {
-      const sites = await User.find({
-        _id: { $in: siteIds.map((id) => new mongoose.Types.ObjectId(id)) },
-      })
-        .select("_id name")
-        .lean();
-      selectedTargets = sites.map((s: any) => ({
-        id: String(s._id),
-        name: String(s.name || ""),
-      }));
-    }
-
-    // One DB document for this send; FCM/socket still fan out per recipient.
-    const created = await Notification.create({
-      senderId: sender._id,
-      senderType: sender.userType,
-      recipientIds,
-      targetType,
-      selectedTargets,
+    const result = await dispatchSendNotification(req, {
       contents,
-      message: fallback.description,
-      notificationType: NotificationType.SEND_NOTIFICATION,
-      readBy: [],
-      deletedBy: [],
-      isRead: false,
+      targetType,
+      roleIds,
+      siteIds,
     });
-
-    const payload = await getNotification(created._id);
-
-    for (const recipient of recipients) {
-      const localized = resolveContentForLanguage(contents, recipient.language);
-      await firebaseNotification(
-        localized.title,
-        localized.description,
-        created,
-        String(recipient._id),
-        undefined,
-        undefined
-      );
-      await emitNotificationToUser({
-        userId: String(recipient._id),
-        type: "new",
-        payload,
-      });
-    }
 
     return await prepareSuccessResponse(
       StatusCodes.OK,
       req,
       res,
       "send_notification.Notification_sent",
-      { sentCount: recipients.length, notificationId: created._id }
+      result
+    );
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+}
+
+async function resendSendNotification(req: Request, res: Response) {
+  try {
+    const sender = req.user as UserPayload;
+    const notificationId = String(req.body?.notificationId || "").trim();
+
+    if (!notificationId || !mongoose.Types.ObjectId.isValid(notificationId)) {
+      return throwError("send_notification.Notification_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    const existing = await Notification.findOne({
+      _id: new mongoose.Types.ObjectId(notificationId),
+      senderId: new mongoose.Types.ObjectId(String(sender._id)),
+      notificationType: NotificationType.SEND_NOTIFICATION,
+    }).lean();
+
+    if (!existing) {
+      return throwError("send_notification.Notification_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    const contents = normalizeContentsMap(existing.contents);
+    const targetType = existing.targetType as "company" | "site" | undefined;
+    const selectedTargets = Array.isArray(existing.selectedTargets)
+      ? existing.selectedTargets.map((item: any) => ({
+          id: String(item?.id ?? "").trim(),
+          name: String(item?.name ?? "").trim(),
+        }))
+      : [];
+
+    if (!targetType || !["company", "site"].includes(targetType) || !selectedTargets.length) {
+      return throwError("send_notification.Cannot_resend", StatusCodes.BAD_REQUEST);
+    }
+
+    const targetIds = selectedTargets.map((item) => item.id).filter(Boolean);
+
+    if (!targetIds.length) {
+      return throwError("send_notification.Cannot_resend", StatusCodes.BAD_REQUEST);
+    }
+
+    if (targetType === "site") {
+      const invalidSiteId = targetIds.find((id) => !mongoose.Types.ObjectId.isValid(id));
+      if (invalidSiteId) {
+        return throwError("send_notification.Cannot_resend", StatusCodes.BAD_REQUEST);
+      }
+    }
+
+    const result = await dispatchSendNotification(req, {
+      contents,
+      targetType,
+      roleIds: targetType === "company" ? targetIds : [],
+      siteIds: targetType === "site" ? targetIds : [],
+    });
+
+    return await prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "send_notification.Notification_resent",
+      result
     );
   } catch (error: any) {
     return await prepareErrorResponse(
@@ -405,6 +505,7 @@ async function listSendNotificationSites(req: Request, res: Response) {
 
 export default {
   createSendNotification,
+  resendSendNotification,
   listSentNotifications,
   listSendNotificationRoles,
   listSendNotificationSites,
