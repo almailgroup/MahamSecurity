@@ -951,11 +951,16 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ open, close, editData
    );
 
    const selectedAdvanceNoticeRule = useMemo(() => {
-      if (!selectedLeaveBalance?.advanceNoticeRequired || daysDifference <= 0) {
+      if (!selectedLeaveBalance?.advanceNoticeRequired) {
          return null;
       }
-      return resolveAdvanceNoticeRule(selectedLeaveBalance.advanceNoticeDays, daysDifference);
-   }, [selectedLeaveBalance, daysDifference]);
+      const requestedDays =
+         leaveData.length > 0 ? calculateLeaveDaysFromEntries(leaveData) : daysDifference;
+      if (requestedDays <= 0) {
+         return null;
+      }
+      return resolveAdvanceNoticeRule(selectedLeaveBalance.advanceNoticeDays, requestedDays);
+   }, [selectedLeaveBalance, daysDifference, leaveData]);
 
    leavePolicyContextRef.current = {
       guardJoinDate,

@@ -10,6 +10,11 @@ export type LeavePolicyBalanceRules = {
     advanceNoticeDays?: AdvanceNoticeRule[];
 };
 
+/** Pick the advance-notice tier for the requested leave duration.
+ * Uses the highest configured leaveDays that is still <= requested days.
+ * Example (rules 0.5→3, 1→5): 0.5d→0.5 rule, 1d→1 rule, 2d→1 rule (not the 0.5 min).
+ * If requested days are below every tier, uses the smallest configured tier.
+ */
 export const resolveAdvanceNoticeRule = (
     advanceNoticeDays: AdvanceNoticeRule[] | undefined,
     totalDays: number
@@ -18,8 +23,31 @@ export const resolveAdvanceNoticeRule = (
         return null;
     }
 
-    const sorted = [...advanceNoticeDays].sort((a, b) => b.leaveDays - a.leaveDays);
-    return sorted.find((rule) => rule.leaveDays <= totalDays) ?? sorted[sorted.length - 1];
+    const requestedDays = Number(totalDays);
+    if (!Number.isFinite(requestedDays) || requestedDays <= 0) {
+        return null;
+    }
+
+    const normalized = advanceNoticeDays
+        .map((rule) => ({
+            leaveDays: Number(rule.leaveDays),
+            applyBeforeDays: Number(rule.applyBeforeDays),
+        }))
+        .filter(
+            (rule) =>
+                Number.isFinite(rule.leaveDays) &&
+                rule.leaveDays > 0 &&
+                Number.isFinite(rule.applyBeforeDays) &&
+                rule.applyBeforeDays > 0
+        )
+        .sort((a, b) => b.leaveDays - a.leaveDays);
+
+    if (!normalized.length) {
+        return null;
+    }
+
+    const matched = normalized.find((rule) => rule.leaveDays <= requestedDays);
+    return matched ?? normalized[normalized.length - 1];
 };
 
 export const isLeaveTypeEligibleByJoinDate = (
