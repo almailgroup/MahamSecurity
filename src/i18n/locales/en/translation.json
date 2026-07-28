@@ -831,7 +831,10 @@
     "No_content": "Notification title and description are missing.",
     "Roles_fetched": "Roles fetched successfully.",
     "Sites_fetched": "Sites fetched successfully.",
-    "List_fetched": "Sent notifications fetched successfully."
+    "List_fetched": "Sent notifications fetched successfully.",
+    "Notification_resent": "Notification resent successfully.",
+    "Notification_not_found": "Sent notification not found.",
+    "Cannot_resend": "This notification cannot be resent because target details are missing."
   },
   "send_email": {
     "Email_sent": "Email sent successfully.",
@@ -1161,7 +1164,7 @@
       "duration": "Duration",
       "start_date": "Start date",
       "end_date": "End date",
-      "created_date": "Created date",
+      "created_date": "Applied on",
       "site_approval": "Site approval",
       "company_approval": "Company approval",
       "pending": "Pending",
@@ -1174,7 +1177,8 @@
       "mixed": "Mixed",
       "days_with_duration": "{{count}} day(s) ({{duration}})",
       "no_records": "No leave records found",
-      "invalid_export_type": "Invalid export type"
+      "invalid_export_type": "Invalid export type",
+      "applied_on": "Applied on"
     }
   },
   "attendance": {

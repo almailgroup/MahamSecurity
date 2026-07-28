@@ -1,7 +1,8 @@
 import { Request, Response } from "express";
 import ExcelJS from "exceljs";
 import ejs from "ejs";
-import puppeteer from "puppeteer";
+import { launchPuppeteerBrowser } from "../../utils/helper/puppeteerHelper";
+
 import { sendNotification } from "../notification/notificationController";
 import mongoose from "mongoose";
 import { Task } from "../../models/taskModel";
@@ -2914,7 +2915,7 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
         labels,
         isRtl: isRtlLanguage(lng),
       });
-      const browser = await puppeteer.launch({ headless: true, args: ["--no-sandbox", "--disable-setuid-sandbox"] });
+      const browser = await launchPuppeteerBrowser();
       const pdfPage = await browser.newPage();
       await pdfPage.setContent(html, { waitUntil: "domcontentloaded" });
       const pdfBuffer = await pdfPage.pdf({ format: "A4", landscape: true, printBackground: true });
@@ -3200,7 +3201,7 @@ export const exportScheduledTaskDetail = async (req: Request, res: Response) => 
         labels,
         isRtl: isRtlLanguage(lng),
       });
-      const browser = await puppeteer.launch({ headless: true, args: ["--no-sandbox", "--disable-setuid-sandbox"] });
+      const browser = await launchPuppeteerBrowser();
       const pdfPage = await browser.newPage();
       await pdfPage.setContent(html, { waitUntil: "domcontentloaded" });
       const pdfBuffer = await pdfPage.pdf({ format: "A4", landscape: true, printBackground: true });

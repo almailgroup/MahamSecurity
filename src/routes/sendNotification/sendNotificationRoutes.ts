@@ -22,6 +22,18 @@ const sendNotificationRoutesArray: RouteProps[] = [
     ],
   },
   {
+    method: "post",
+    path: "/resend",
+    handler: sendNotificationController.resendSendNotification,
+    middleware: [
+      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]),
+      checkUserPermissionMiddleware({
+        [UserType.SUB_ADMIN]: ["admin_send_notification_add"],
+        [UserType.SUPERVISOR]: ["company_send_notification_add"],
+      }),
+    ],
+  },
+  {
     method: "get",
     path: "/list",
     handler: sendNotificationController.listSentNotifications,

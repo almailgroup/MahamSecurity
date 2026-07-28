@@ -3,7 +3,8 @@ import { exportFileTimestamp } from "../../utils/helper/exportLanguageHelper";
 import mongoose from "mongoose";
 import ExcelJS from "exceljs";
 import ejs from "ejs";
-import puppeteer from "puppeteer";
+import { launchPuppeteerBrowser } from "../../utils/helper/puppeteerHelper";
+
 import path from "path";
 import { StatusCodes } from "http-status-codes";
 import moment from "moment-timezone";
@@ -622,10 +623,7 @@ export const exportMissedSelfieReminders = async (req: Request, res: Response) =
         isRtl: ["ar", "ur"].includes(lng.split("-")[0].toLowerCase()),
       }
     );
-    const browser = await puppeteer.launch({
-      headless: true,
-      args: ["--no-sandbox", "--disable-setuid-sandbox"],
-    });
+    const browser = await launchPuppeteerBrowser();
     try {
       const page = await browser.newPage();
       await page.setContent(html, { waitUntil: "domcontentloaded" });

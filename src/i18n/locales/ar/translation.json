@@ -831,7 +831,10 @@
     "No_content": "Notification title and description are missing.",
     "Roles_fetched": "تم جلب الأدوار بنجاح.",
     "Sites_fetched": "تم جلب المواقع بنجاح.",
-    "List_fetched": "تم جلب الإشعارات المرسلة بنجاح."
+    "List_fetched": "تم جلب الإشعارات المرسلة بنجاح.",
+    "Notification_resent": "تم إعادة إرسال الإشعار بنجاح.",
+    "Notification_not_found": "الإشعار المرسل غير موجود.",
+    "Cannot_resend": "لا يمكن إعادة إرسال هذا الإشعار لأن تفاصيل المستلم غير متوفرة."
   },
   "send_email": {
     "Email_sent": "Email sent successfully.",
@@ -1161,7 +1164,7 @@
       "duration": "المدة",
       "start_date": "تاريخ البدء",
       "end_date": "تاريخ الانتهاء",
-      "created_date": "تاريخ الإنشاء",
+      "created_date": "تاريخ التقديم",
       "site_approval": "موافقة الموقع",
       "company_approval": "موافقة الشركة",
       "pending": "قيد الانتظار",
@@ -1174,7 +1177,8 @@
       "mixed": "مختلط",
       "days_with_duration": "{{count}} يوم ({{duration}})",
       "no_records": "لم يتم العثور على سجلات إجازة",
-      "invalid_export_type": "نوع التصدير غير صالح"
+      "invalid_export_type": "نوع التصدير غير صالح",
+      "applied_on": "تاريخ التقديم"
     }
   },
   "attendance": {

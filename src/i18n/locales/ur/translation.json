@@ -831,7 +831,10 @@
     "No_content": "Notification title and description are missing.",
     "Roles_fetched": "کردار کامیابی سے حاصل ہو گئے۔",
     "Sites_fetched": "سائٹس کامیابی سے حاصل ہو گئیں۔",
-    "List_fetched": "بھیجی گئی اطلاعات کامیابی سے حاصل ہو گئیں۔"
+    "List_fetched": "بھیجی گئی اطلاعات کامیابی سے حاصل ہو گئیں۔",
+    "Notification_resent": "اطلاع کامیابی سے دوبارہ بھیج دی گئی۔",
+    "Notification_not_found": "بھیجی گئی اطلاع نہیں ملی۔",
+    "Cannot_resend": "ہدف کی تفصیلات دستیاب نہ ہونے کی وجہ سے اس اطلاع کو دوبارہ نہیں بھیجا جا سکتا۔"
   },
   "send_email": {
     "Email_sent": "Email sent successfully.",
@@ -1161,7 +1164,7 @@
       "duration": "مدت",
       "start_date": "شروع ہونے کی تاریخ",
       "end_date": "اختتامی تاریخ",
-      "created_date": "تخلیق کی تاریخ",
+      "created_date": "درخواست کی تاریخ",
       "site_approval": "سائٹ کی منظوری",
       "company_approval": "کمپنی کی منظوری",
       "pending": "زیر التوا",
@@ -1174,7 +1177,8 @@
       "mixed": "مخلوط",
       "days_with_duration": "{{count}} دن ({{duration}})",
       "no_records": "چھٹی کا کوئی ریکارڈ نہیں ملا",
-      "invalid_export_type": "برآمد کی قسم درست نہیں ہے"
+      "invalid_export_type": "برآمد کی قسم درست نہیں ہے",
+      "applied_on": "درخواست کی تاریخ"
     }
   },
   "attendance": {

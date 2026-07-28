@@ -831,7 +831,10 @@
     "No_content": "Notification title and description are missing.",
     "Roles_fetched": "भूमिकाएँ सफलतापूर्वक प्राप्त की गईं.",
     "Sites_fetched": "साइटें सफलतापूर्वक प्राप्त की गईं.",
-    "List_fetched": "भेजी गई सूचनाएँ सफलतापूर्वक प्राप्त की गईं."
+    "List_fetched": "भेजी गई सूचनाएँ सफलतापूर्वक प्राप्त की गईं.",
+    "Notification_resent": "सूचना सफलतापूर्वक पुनः भेजी गई.",
+    "Notification_not_found": "भेजी गई सूचना नहीं मिली.",
+    "Cannot_resend": "लक्ष्य विवरण उपलब्ध नहीं होने के कारण इस सूचना को पुनः नहीं भेजा जा सकता."
   },
   "send_email": {
     "Email_sent": "Email sent successfully.",
@@ -1161,7 +1164,7 @@
       "duration": "अवधि",
       "start_date": "प्रारंभ तिथि",
       "end_date": "समाप्ति तिथि",
-      "created_date": "निर्माण तिथि",
+      "created_date": "आवेदन तिथि",
       "site_approval": "साइट अनुमोदन",
       "company_approval": "कंपनी अनुमोदन",
       "pending": "लंबित",
@@ -1174,7 +1177,8 @@
       "mixed": "मिश्रित",
       "days_with_duration": "{{count}} दिन ({{duration}})",
       "no_records": "कोई अवकाश रिकॉर्ड नहीं मिला",
-      "invalid_export_type": "अमान्य निर्यात प्रकार"
+      "invalid_export_type": "अमान्य निर्यात प्रकार",
+      "applied_on": "आवेदन तिथि"
     }
   },
   "attendance": {

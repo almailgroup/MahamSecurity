@@ -19,7 +19,8 @@ import { DailyAttendance } from "../../models/dailyAttendanceModel";
 import moment from "moment";
 import { calculateTax } from "../../utils/helper/commonHelper";
 import { UserPayload } from "../../utils/interface/user";
-import puppeteer from "puppeteer";
+import { launchPuppeteerBrowser } from "../../utils/helper/puppeteerHelper";
+
 import ejs from "ejs";
 import path from "path";
 import fs from "fs";
@@ -1380,11 +1381,7 @@ const sendPayslipEmail = async (req: Request, res: Response) => {
       const filePath = path.join(__dirname, "../../views/salary.ejs");
       const template = fs.readFileSync(filePath, "utf-8");
       const html = ejs.render(template, result, { filename: filePath });
-      const browser = await puppeteer.launch({
-        headless: true,
-        ignoreDefaultArgs: ["--disable-extensions"],
-        args: ["--no-sandbox", "--disable-setuid-sandbox"],
-      });
+      const browser = await launchPuppeteerBrowser({ ignoreDefaultArgs: ["--disable-extensions"] });
       const page = await browser.newPage();
       await page.setContent(html, { waitUntil: "domcontentloaded" });
       const pdfBuffer = await page.pdf({
@@ -1650,12 +1647,7 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
     const filePath = path.join(__dirname, "../../views/salary.ejs");
     const template = fs.readFileSync(filePath, "utf-8");
     const html = ejs.render(template, result, { filename: filePath });
-    const browser = await puppeteer.launch({
-      headless: true,
-      ignoreDefaultArgs: ["--disable-extensions"],
-      args: ["--no-sandbox", "--disable-setuid-sandbox"],
-      // executablePath: '/usr/bin/chromium-browser',
-    });
+    const browser = await launchPuppeteerBrowser({ ignoreDefaultArgs: ["--disable-extensions"] });
     const page = await browser.newPage();
     await page.setContent(html, { waitUntil: "domcontentloaded" });
     const pdfBuffer = await page.pdf({

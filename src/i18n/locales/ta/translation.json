@@ -831,7 +831,10 @@
     "No_content": "Notification title and description are missing.",
     "Roles_fetched": "பாத்திரங்கள் வெற்றிகரமாக பெறப்பட்டன.",
     "Sites_fetched": "தளங்கள் வெற்றிகரமாக பெறப்பட்டன.",
-    "List_fetched": "அனுப்பிய அறிவிப்புகள் வெற்றிகரமாக பெறப்பட்டன."
+    "List_fetched": "அனுப்பிய அறிவிப்புகள் வெற்றிகரமாக பெறப்பட்டன.",
+    "Notification_resent": "அறிவிப்பு வெற்றிகரமாக மீண்டும் அனுப்பப்பட்டது.",
+    "Notification_not_found": "அனுப்பப்பட்ட அறிவிப்பு கிடைக்கவில்லை.",
+    "Cannot_resend": "இலக்கு விவரங்கள் இல்லாததால் இந்த அறிவிப்பை மீண்டும் அனுப்ப முடியாது."
   },
   "send_email": {
     "Email_sent": "Email sent successfully.",
@@ -1161,7 +1164,7 @@
       "duration": "கால அளவு",
       "start_date": "தொடக்க தேதி",
       "end_date": "முடிவு தேதி",
-      "created_date": "உருவாக்கப்பட்ட தேதி",
+      "created_date": "விண்ணப்பித்த தேதி",
       "site_approval": "தள அங்கீகாரம்",
       "company_approval": "நிறுவன அங்கீகாரம்",
       "pending": "நிலுவையில்",
@@ -1174,7 +1177,8 @@
       "mixed": "கலப்பு",
       "days_with_duration": "{{count}} நாள்(கள்) ({{duration}})",
       "no_records": "விடுப்புப் பதிவுகள் எதுவும் காணப்படவில்லை",
-      "invalid_export_type": "தவறான ஏற்றுமதி வகை"
+      "invalid_export_type": "தவறான ஏற்றுமதி வகை",
+      "applied_on": "விண்ணப்பித்த தேதி"
     }
   },
   "attendance": {
