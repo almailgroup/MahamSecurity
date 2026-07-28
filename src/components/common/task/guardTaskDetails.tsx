@@ -27,7 +27,7 @@ import { ArrowLeft } from "lucide-react";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { UserType, TaskType, TaskPriority, TaskActiveStatus, TaskStatus, TaskApprovedStatus } from "@/actions/clientCommon";
-import { formatTableRowIndex } from "@/utils/numeralUtils";
+import { formatTableRowIndex, formatLocalizedNumber } from "@/utils/numeralUtils";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import moment from "moment-timezone";
@@ -413,6 +413,10 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
                                     <div className="shrink-0">
                                         {getPriorityBadge(taskInfo?.priority)}
                                     </div>
+                                    <span className="text-sm text-muted-foreground">
+                                        {t("task.sub_tasks") || "Sub Tasks"}:{" "}
+                                        {formatLocalizedNumber(displayTotal, lng)}
+                                    </span>
                                 </div>
                                 {taskInfo.description && (
                                     <div className="flex items-start w-full text-sm text-gray-600 dark:text-gray-300">

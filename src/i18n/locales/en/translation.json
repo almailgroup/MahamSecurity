@@ -1686,6 +1686,7 @@
     "select_type": "Select Type",
     "select_approval_status": "Approval Status",
     "pending_approvals_only": "Pending Approvals",
+    "sub_tasks": "Sub Tasks",
     "pending": "Pending",
     "approved": "Approved",
     "rejected": "Rejected",

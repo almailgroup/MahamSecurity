@@ -1680,6 +1680,7 @@
     "select_type": "اختر النوع",
     "select_approval_status": "حالة الموافقة",
     "pending_approvals_only": "الموافقات المعلقة",
+    "sub_tasks": "المهام الفرعية",
     "pending": "قيد الانتظار",
     "approved": "تمت الموافقة",
     "rejected": "مرفوض",

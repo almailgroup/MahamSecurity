@@ -33,7 +33,8 @@ import { Badge } from "@/components/ui/badge";
 import { convertToArabicNumerals, convertToEnglishNumerals } from "@/utils/numeralUtils";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import DatePickerRange from "@/components/ui/DatePicker";
-import { formatTableRowIndex } from "@/utils/numeralUtils";
+import { formatTableRowIndex, formatLocalizedNumber } from "@/utils/numeralUtils";
+import { formatSidebarBadgeCount } from "@/hooks/useSidebarPendingCounts";
 
 type task = {
     _id: string;
@@ -53,6 +54,8 @@ type task = {
     };
     userType?: number;
     hasStartedScheduledTasks?: boolean;
+    scheduledTaskCount?: number;
+    pendingApprovalCount?: number;
 };
 
 const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: string }) => {
@@ -494,11 +497,19 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
             },
         },
         {
+            accessorKey: "scheduledTaskCount",
+            header: t("task.sub_tasks") || "Sub Tasks",
+            cell: ({ row }) => (
+                <div>{formatLocalizedNumber(Number(row.original.scheduledTaskCount ?? 0), lng)}</div>
+            ),
+        },
+        {
             id: "actions",
             header: t("task.actions"),
             cell: ({ row }) => {
                 const data: any = row.original;
                 const guardStatus = data.guard?.isActive;
+                const pendingLabel = formatSidebarBadgeCount(Number(data.pendingApprovalCount ?? 0));
 
                 return (
                     <TooltipProvider>
@@ -569,9 +580,15 @@ const TaskList = ({ t, lng }: { t: (key: string, options?: any) => string; lng: 
                                             <Button
                                                 size="icon-sm"
                                                 variant="lightSecondary"
+                                                className="relative"
                                                 onClick={() => handleTaskDetailsData(row.original)}
                                             >
                                                 <FileText size={20} />
+                                                {pendingLabel ? (
+                                                    <span className="absolute -top-1.5 -end-1.5 inline-flex min-w-[1.1rem] items-center justify-center rounded-full bg-red-500 px-1 py-0.5 text-[9px] font-semibold leading-none text-white">
+                                                        {pendingLabel}
+                                                    </span>
+                                                ) : null}
                                             </Button>
                                         </TooltipTrigger>
                                         <TooltipContent>

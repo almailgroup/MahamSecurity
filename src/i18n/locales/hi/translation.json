@@ -1680,6 +1680,7 @@
     "select_type": "प्रकार चुनें",
     "select_approval_status": "अनुमोदन स्थिति",
     "pending_approvals_only": "लंबित अनुमोदन",
+    "sub_tasks": "उप कार्य",
     "pending": "लंबित",
     "approved": "स्वीकृत",
     "rejected": "अस्वीकृत",

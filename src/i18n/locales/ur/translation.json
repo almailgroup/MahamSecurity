@@ -1680,6 +1680,7 @@
     "select_type": "قسم منتخب کریں۔",
     "select_approval_status": "منظوری کی حیثیت",
     "pending_approvals_only": "زیر التوا منظوری",
+    "sub_tasks": "ذیلی ٹاسکس",
     "pending": "زیر التواء",
     "approved": "منظور شدہ",
     "rejected": "مسترد کر دیا",

@@ -1560,6 +1560,7 @@
     "select_type": "प्रकार छान्नुहोस्",
     "select_approval_status": "स्वीकृति स्थिति",
     "pending_approvals_only": "विचाराधीन स्वीकृतिहरू",
+    "sub_tasks": "उप कार्यहरू",
     "pending": "विचाराधीन",
     "approved": "स्वीकृत",
     "rejected": "अस्वीकृत",

@@ -1560,6 +1560,7 @@
     "select_type": "வகையைத் தேர்ந்தெடு",
     "select_approval_status": "அங்கீகார நிலை",
     "pending_approvals_only": "நிலுவை அங்கீகாரங்கள்",
+    "sub_tasks": "துணை பணிகள்",
     "pending": "நிலுவையில்",
     "approved": "அங்கீகரிக்கப்பட்டது",
     "rejected": "நிராகரிக்கப்பட்டது",
