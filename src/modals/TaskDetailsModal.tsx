@@ -91,6 +91,17 @@ const getPriorityBadge = (priority: number | undefined, t: (key: string, ...args
    return <Badge variant="lightWarning">{t("task.medium")}</Badge>;
 };
 
+const getTypeBadge = (type: string | number | undefined, t: (key: string, ...args: any[]) => string) => {
+   const value = String(type ?? "");
+   if (value === String(TaskType.DAILY)) {
+      return <Badge variant="lightSuccess">{t("task.daily")}</Badge>;
+   }
+   if (value === String(TaskType.WEEKLY)) {
+      return <Badge variant="lightWarning">{t("task.weekly")}</Badge>;
+   }
+   return <Badge variant="lightPrimary">{t("task.one_time")}</Badge>;
+};
+
 const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) => {
    const queryClient = useQueryClient();
    const [btnLoading, setBtnLoading] = useState(false);
@@ -345,25 +356,34 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
             cancelButtonColor: "#6b7280",
             confirmButtonText: t("common.approve", "Approve"),
             cancelButtonText: t("common.cancel", "Cancel"),
-            showLoaderOnConfirm: true,
-            allowOutsideClick: () => !Swal.isLoading(),
-            preConfirm: async () => {
-               try {
-                  await runApproveApi();
-                  return true;
-               } catch (error: any) {
-                  Swal.showValidationMessage(error?.message || "Failed to process task");
-                  return false;
-               }
-            },
          });
 
          if (!confirmResult.isConfirmed) return;
 
-         toast.success(t("task.scheduled_task_approved"));
-         queryClient.invalidateQueries("taskdetails-list");
-         queryClient.invalidateQueries("taskdetail-list");
-         close();
+         try {
+            setBtnLoading(true);
+            await runApproveApi();
+            toast.success(t("task.scheduled_task_approved"));
+            queryClient.invalidateQueries("taskdetails-list");
+            queryClient.invalidateQueries("taskdetail-list");
+            queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+            queryClient.invalidateQueries(["todayAttendanceSummary"]);
+            close();
+         } catch (error: any) {
+            const message = error?.message || t("task.failed_to_process") || "Failed to process task";
+            queryClient.invalidateQueries("taskdetails-list");
+            queryClient.invalidateQueries("taskdetail-list");
+            queryClient.invalidateQueries([SIDEBAR_PENDING_COUNTS_QUERY_KEY]);
+            await Swal.fire({
+               icon: "error",
+               title: t("common.error") || "Error",
+               text: message,
+               confirmButtonText: t("common.ok") || "OK",
+               confirmButtonColor: "#6b7280",
+            });
+         } finally {
+            setBtnLoading(false);
+         }
          return;
       }
 
@@ -485,9 +505,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
                                     {t("task.type")}
                                  </span>
-                                 <Badge variant="outlineSecondary" className="mt-1 font-medium text-sm">
-                                    {values.type?.toString() === String(TaskType.DAILY) ? t("task.daily") : values.type?.toString() === String(TaskType.WEEKLY) ? t("task.weekly") : t("task.one_time")}
-                                 </Badge>
+                                 <div className="mt-1">{getTypeBadge(values.type, t)}</div>
                               </div>
                               <div>
                                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
@@ -674,42 +692,50 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                               );
                            })()}
 
-                           {/* Attempt selector */}
-                           <div className="space-y-3">
-                              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
-                                 {t("task.attempt_history", "Attempt History")}
-                              </span>
-                              <div className="rounded-lg border border-border bg-muted/30 p-1">
-                                 <div className="flex flex-wrap gap-1">
+                           {/* Attempt selector — only when multiple attempts exist */}
+                           {attempts.length > 1 && (
+                              <div className="space-y-3">
+                                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
+                                    {t("task.attempt_history", "Attempt History")}
+                                 </span>
+                                 <div
+                                    className="flex w-full gap-1 rounded-lg border border-border bg-muted/60 p-1"
+                                    role="tablist"
+                                    aria-label={t("task.attempt_history", "Attempt History")}
+                                 >
                                     {attempts.map((attempt) => {
                                        const isSelected = attempt.attemptNumber === selectedAttempt?.attemptNumber;
                                        return (
                                           <button
                                              key={attempt.attemptNumber}
                                              type="button"
+                                             role="tab"
+                                             aria-selected={isSelected}
                                              onClick={() => setSelectedAttemptNumber(attempt.attemptNumber)}
-                                             className={`inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors ${
+                                             className={`flex min-w-0 flex-1 items-center justify-center gap-2 rounded-md px-3 py-2.5 text-sm whitespace-nowrap transition-all ${
                                                 isSelected
-                                                   ? "bg-background text-foreground shadow-sm font-medium"
-                                                   : "text-muted-foreground hover:text-foreground hover:bg-background/60"
+                                                   ? "border border-border bg-white text-slate-900 shadow-sm font-semibold dark:bg-zinc-900 dark:text-zinc-50"
+                                                   : "border border-transparent text-slate-600 hover:bg-white/70 hover:text-slate-900 dark:text-zinc-300 dark:hover:bg-zinc-900/70 dark:hover:text-zinc-50"
                                              }`}
                                           >
                                              <span
-                                                className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-semibold ${
+                                                className={`inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1 text-[11px] font-semibold ${
                                                    isSelected
-                                                      ? "bg-primary text-primary-foreground"
-                                                      : "bg-muted-foreground/15 text-muted-foreground"
+                                                      ? "bg-slate-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
+                                                      : "bg-slate-200 text-slate-700 dark:bg-zinc-700 dark:text-zinc-100"
                                                 }`}
                                              >
                                                 {attempt.attemptNumber}
                                              </span>
-                                             <span>{t("task.attempt", "Attempt")}</span>
+                                             <span className="shrink-0">
+                                                {t("task.attempt", "Attempt")}
+                                             </span>
                                           </button>
                                        );
                                     })}
                                  </div>
                               </div>
-                           </div>
+                           )}
 
                            {selectedAttempt?.rescheduleReason && (
                               <div className="rounded-lg border border-amber-500/25 bg-amber-500/10 px-4 py-3">
@@ -742,16 +768,24 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                     <div className="mb-4 ml-2 mt-1">
                                        <div className="relative space-y-6 pb-2">
                                           {history.map((entry, idx) => {
-                                             let borderColor = "border-gray-400";
+                                             let borderColor = "border-slate-400";
+                                             let dotColor = "bg-slate-400";
+                                             let titleColor = "text-slate-700 dark:text-slate-200";
                                              let title = t("task.pending");
                                              if (entry.status === TaskStatus.IN_PROGRESS) {
                                                 borderColor = "border-blue-500";
+                                                dotColor = "bg-blue-500";
+                                                titleColor = "text-blue-600 dark:text-blue-400";
                                                 title = t("task.in_progress");
                                              } else if (entry.status === TaskStatus.COMPLETED) {
-                                                borderColor = "border-green-500";
+                                                borderColor = "border-green-600";
+                                                dotColor = "bg-green-600";
+                                                titleColor = "text-green-700 dark:text-green-400";
                                                 title = t("task.completed");
                                              } else if (entry.status === TaskStatus.RESCHEDULED) {
                                                 borderColor = "border-amber-500";
+                                                dotColor = "bg-amber-500";
+                                                titleColor = "text-amber-700 dark:text-amber-400";
                                                 title = t("task.rescheduled", "Rescheduled");
                                              }
 
@@ -766,30 +800,29 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                              return (
                                                 <div key={`${entry.status}-${entry.changedAt}-${idx}`} className="relative pl-6">
                                                    {idx !== history.length - 1 && (
-                                                      <span className="absolute left-[4.5px] top-4 bottom-[-24px] w-px bg-gray-200 dark:bg-gray-700" />
+                                                      <span className="absolute left-[4.5px] top-4 bottom-[-24px] w-px bg-slate-300 dark:bg-gray-700" />
                                                    )}
-                                                   <span className={`absolute left-0 top-1.5 w-2.5 h-2.5 rounded-full border-2 bg-white dark:bg-gray-950 z-10 ${borderColor}`} />
+                                                   <span
+                                                      className={`absolute left-0 top-1.5 w-2.5 h-2.5 rounded-full border-2 border-white dark:border-gray-950 z-10 ring-1 ring-black/5 dark:ring-white/10 ${borderColor} ${dotColor}`}
+                                                   />
 
                                                    <div className="flex flex-col">
-                                                      <h4 className="text-sm font-semibold text-gray-900 dark:text-white">
+                                                      <h4 className={`text-sm font-semibold ${titleColor}`}>
                                                          {title}
                                                       </h4>
                                                       {entry.note && (
-                                                         <span className="mt-1 text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap break-words">
+                                                         <span className="mt-1 text-sm text-slate-600 dark:text-gray-300 whitespace-pre-wrap break-words">
                                                             {entry.note}
                                                          </span>
                                                       )}
                                                       {entry.changedAt && (
-                                                         <span className="text-[11px] text-gray-400 dark:text-gray-500 font-medium">
+                                                         <span className="text-[11px] text-slate-500 dark:text-gray-500 font-medium">
                                                             {formatDateInTimezone(entry.changedAt, companyTimezone, "DD MMM YYYY, hh:mm A")}
                                                          </span>
                                                       )}
 
                                                       {statusDocuments.length > 0 && (
                                                          <div className="mt-3">
-                                                            <span className="block text-xs font-medium text-muted-foreground mb-2">
-                                                               {title} {t("task.images")}
-                                                            </span>
                                                             <div className="flex flex-wrap gap-3">
                                                                {statusDocuments.map((document, documentIndex) => {
                                                                   const filePath =

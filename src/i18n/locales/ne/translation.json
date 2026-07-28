@@ -2620,7 +2620,11 @@
     "no_roles_found": "कुनै भूमिका भेटिएन।",
     "no_sites_found": "कुनै साइट भेटिएन।",
     "view_notification": "सूचना हेर्नुहोस्",
-    "close": "बन्द गर्नुहोस्"
+    "close": "बन्द गर्नुहोस्",
+    "resend": "पुन: पठाउनुहोस्",
+    "resend_confirm_title": "यो सूचना पुन: पठाउने?",
+    "resend_confirm_text": "चयन गरिएका प्राप्तकर्ताहरूलाई उही सन्देश फेरि पठाइनेछ।",
+    "resent_successfully": "सूचना सफलतापूर्वक पुन: पठाइयो।"
   },
   "send_email": {
     "send_email": "Send Email",
@@ -3269,5 +3273,8 @@
     "select_guard_placeholder": "कर्मचारी छान्नुहोस्...",
     "guard_required": "कृपया एउटा कर्मचारी छान्नुहोस्।",
     "amount_greater_than_zero": "जरिवाना रकम ० भन्दा बढी हुनुपर्छ।"
+  },
+  "communications": {
+    "communications": "सञ्चार"
   }
 }

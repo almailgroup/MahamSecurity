@@ -50,6 +50,23 @@ export async function sendNotificationApi(payload: {
   }
 }
 
+export async function resendSendNotificationApi(notificationId: string) {
+  try {
+    const response = await createAxiosPrivate().post(ADMIN_API_URL.sendNotificationResend, {
+      notificationId,
+    });
+    return response.data as DataResponse;
+  } catch (error: any) {
+    return JSON.parse(
+      JSON.stringify({
+        error: error.response?.data,
+        status: 2,
+        errorCode: error.response?.status,
+      })
+    );
+  }
+}
+
 export async function getSendNotificationRoles() {
   try {
     const response = await createAxiosPrivate().get(ADMIN_API_URL.sendNotificationRoles);

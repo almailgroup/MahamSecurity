@@ -2620,7 +2620,11 @@
     "no_roles_found": "பங்குகள் எதுவும் காணப்படவில்லை.",
     "no_sites_found": "தளங்கள் எதுவும் காணப்படவில்லை.",
     "view_notification": "அறிவிப்பைப் பார்",
-    "close": "மூடு"
+    "close": "மூடு",
+    "resend": "மீண்டும் அனுப்பு",
+    "resend_confirm_title": "இந்த அறிவிப்பை மீண்டும் அனுப்பவா?",
+    "resend_confirm_text": "தேர்ந்தெடுக்கப்பட்ட பெறுநர்களுக்கு அதே செய்தி மீண்டும் அனுப்பப்படும்.",
+    "resent_successfully": "அறிவிப்பு வெற்றிகரமாக மீண்டும் அனுப்பப்பட்டது."
   },
   "send_email": {
     "send_email": "Send Email",
@@ -3269,5 +3273,8 @@
     "select_guard_placeholder": "பணியாளரைத் தேர்ந்தெடுக்கவும்...",
     "guard_required": "ஒரு பணியாளரைத் தேர்ந்தெடுக்கவும்.",
     "amount_greater_than_zero": "அபராதத் தொகை 0 வை விட அதிகமாக இருக்க வேண்டும்."
+  },
+  "communications": {
+    "communications": "தகவல் தொடர்பு"
   }
 }

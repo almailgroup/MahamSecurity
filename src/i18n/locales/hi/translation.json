@@ -2748,7 +2748,11 @@
     "no_roles_found": "कोई भूमिका नहीं मिली.",
     "no_sites_found": "कोई साइट नहीं मिली.",
     "view_notification": "सूचना देखें",
-    "close": "बंद करें"
+    "close": "बंद करें",
+    "resend": "पुनः भेजें",
+    "resend_confirm_title": "क्या इस सूचना को पुनः भेजें?",
+    "resend_confirm_text": "चयनित प्राप्तकर्ताओं को वही संदेश फिर से भेजा जाएगा।",
+    "resent_successfully": "सूचना सफलतापूर्वक पुनः भेजी गई."
   },
   "send_email": {
     "send_email": "Send Email",
@@ -3397,5 +3401,8 @@
     "select_guard_placeholder": "कर्मचारी चुनें...",
     "guard_required": "कृपया एक कर्मचारी चुनें।",
     "amount_greater_than_zero": "जुर्माने की राशि 0 से अधिक होनी चाहिए।"
+  },
+  "communications": {
+    "communications": "संचार"
   }
 }

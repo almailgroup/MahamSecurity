@@ -2748,7 +2748,11 @@
     "no_roles_found": "No roles found.",
     "no_sites_found": "No sites found.",
     "view_notification": "View Notification",
-    "close": "Close"
+    "close": "Close",
+    "resend": "Resend",
+    "resend_confirm_title": "Resend this notification?",
+    "resend_confirm_text": "The same message will be sent again to the selected recipients.",
+    "resent_successfully": "Notification resent successfully."
   },
   "send_email": {
     "send_email": "Send Email",
@@ -3397,5 +3401,8 @@
     "select_guard_placeholder": "Select an employee...",
     "guard_required": "Please select an employee.",
     "amount_greater_than_zero": "Penalty amount must be greater than 0."
+  },
+  "communications": {
+    "communications": "Communications"
   }
 }

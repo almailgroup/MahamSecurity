@@ -2748,7 +2748,11 @@
     "no_roles_found": "کوئی کردار نہیں ملا۔",
     "no_sites_found": "کوئی سائٹ نہیں ملی۔",
     "view_notification": "اطلاع دیکھیں",
-    "close": "بند کریں"
+    "close": "بند کریں",
+    "resend": "دوبارہ بھیجیں",
+    "resend_confirm_title": "کیا اس اطلاع کو دوبارہ بھیجیں؟",
+    "resend_confirm_text": "منتخب وصول کنندگان کو وہی پیغام دوبارہ بھیجا جائے گا۔",
+    "resent_successfully": "اطلاع کامیابی سے دوبارہ بھیج دی گئی۔"
   },
   "send_email": {
     "send_email": "Send Email",
@@ -3397,5 +3401,8 @@
     "select_guard_placeholder": "ملازم منتخب کریں...",
     "guard_required": "براہ کرم ایک ملازم منتخب کریں۔",
     "amount_greater_than_zero": "جرمانے کی رقم 0 سے زیادہ ہونی چاہیے۔"
+  },
+  "communications": {
+    "communications": "مواصلات"
   }
 }

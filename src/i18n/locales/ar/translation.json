@@ -2748,7 +2748,11 @@
     "no_roles_found": "لم يتم العثور على أدوار.",
     "no_sites_found": "لم يتم العثور على مواقع.",
     "view_notification": "عرض الإشعار",
-    "close": "إغلاق"
+    "close": "إغلاق",
+    "resend": "إعادة الإرسال",
+    "resend_confirm_title": "هل تريد إعادة إرسال هذا الإشعار؟",
+    "resend_confirm_text": "سيتم إرسال نفس الرسالة مرة أخرى إلى المستلمين المحددين.",
+    "resent_successfully": "تم إعادة إرسال الإشعار بنجاح."
   },
   "send_email": {
     "send_email": "Send Email",
@@ -3397,5 +3401,8 @@
     "select_guard_placeholder": "اختر الموظف...",
     "guard_required": "يرجى اختيار موظف،.",
     "amount_greater_than_zero": "يجب أن يكون مبلغ الغرامة أكبر من 0."
+  },
+  "communications": {
+    "communications": "الاتصالات"
   }
 }
