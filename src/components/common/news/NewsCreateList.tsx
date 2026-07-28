@@ -13,7 +13,6 @@ import { Edit, Plus, Trash2, EyeIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "react-query";
 import { getNewsList, deleteNewsApi, updateNewsStatusApi } from "@/actions/newsAction";
-import { roleTemplateList } from "@/actions/roleAction";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -129,16 +128,6 @@ const NewsCreateList = ({ t, lng }: { t: (key: string) => string; lng: string })
         { enabled: true, refetchOnWindowFocus: false, keepPreviousData: true }
     );
 
-    const { data: rolesResponse } = useQuery(
-        ["role-templates"],
-        async () => {
-            const response = await roleTemplateList();
-            if (response?.status === 2) return [];
-            return response?.data || [];
-        },
-        { enabled: true, refetchOnWindowFocus: false }
-    );
-    const roles = rolesResponse || [];
 
     const handleModalClose = () => { setNewsModal(false); setEditData(null); };
     const handleViewModalClose = () => { setViewModal(false); setViewData(null); };
@@ -258,11 +247,7 @@ const NewsCreateList = ({ t, lng }: { t: (key: string) => string; lng: string })
 
     const getRoleNames = (roleCodes: string[] | undefined): string => {
         if (!roleCodes?.length) return "-";
-        const names = roleCodes.map((code: string) => {
-            const role = roles.find((r: any) => r.roleCode === code);
-            return role?.roleCodesWithDefaultName || role?.defaultName || code.toUpperCase();
-        });
-        return names.join(", ");
+        return roleCodes.join(", ");
     };
 
     const columns: ColumnDef<NewsItem>[] = [
