@@ -52,7 +52,7 @@ interface AnnouncementData {
     siteId?: string | { _id: string };
     guardId?: string | { _id: string };
     roleId?: string | { _id: string };
-    documents?: any[];
+    document?: any[];
     roleCode?: string;
     roleCodes?: string[];
     isAll?: number | boolean;
@@ -238,7 +238,7 @@ const AnnouncementModal: FC<Props> = ({ open, close, editData, t }) => {
                 if (editData.roleId) return [(editData.roleId as any)?._id ?? editData.roleId];
                 return [] as string[];
             })(),
-            document: editData?.documents ? editData.documents.map(normalizeExistingDoc) : [] as any[],
+            document: editData?.document ? editData.document.map(normalizeExistingDoc) : [] as any[],
         },
         validateOnBlur: false,
         validateOnChange: false,
@@ -312,7 +312,7 @@ const AnnouncementModal: FC<Props> = ({ open, close, editData, t }) => {
                         ? (isAllSelected ? ["all"] : selectedRoleCodes)
                         : undefined,
                     isAll: values.targetType === "company" && isAllSelected ? 1 : undefined,
-                    documents: allDocuments,
+                    document: allDocuments,
                 };
 
                 if (editData) {

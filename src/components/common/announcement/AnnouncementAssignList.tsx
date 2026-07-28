@@ -29,7 +29,7 @@ type AnnouncementItem = {
     roleCode?: string;
     roleCodes?: string[];
     isAll?: number;
-    documents?: any[];
+    document?: any[];
     createdAt?: string;
     date?: string;
     updatedAt?: string;
@@ -73,10 +73,10 @@ const AnnouncementCard = ({
             <p className="text-sm text-muted-foreground leading-6 break-words whitespace-pre-wrap line-clamp-4 flex-1">
                 {getDisplayText(announcement.description, "-", lng)}
             </p>
-            {announcement.documents && announcement.documents.length > 0 && (
+            {announcement.document && announcement.document.length > 0 && (
                 <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <FileText className="w-3.5 h-3.5 shrink-0" />
-                    <span>{announcement.documents.length} {t("incident_report.documents_attachments") || "Attachment(s)"}</span>
+                    <span>{announcement.document.length} {t("incident_report.documents_attachments") || "Attachment(s)"}</span>
                 </div>
             )}
             <div className="flex flex-wrap items-center justify-between border-t border-border pt-3 gap-2 mt-auto">

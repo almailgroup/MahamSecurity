@@ -4,6 +4,7 @@ import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { notificationList, readNotification } from "@/actions/notificationAction";
 import NotificationViewModal from "@/modals/notificationViewModal";
+import { AnnouncementViewModal } from "@/modals/AnnouncementViewModal";
 import { SocketContext } from "@/context/SocketProvider";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import NotificationDescription from "@/components/common/NotificationDescription";
@@ -27,15 +28,17 @@ function isAnnouncementNotif(n: any): boolean {
 
 const AnnouncementNavbarBanner = ({ t, lng }: AnnouncementNavbarBannerProps) => {
     const [notification, setNotification] = useState<any | null>(null);
+    const [announcementObj, setAnnouncementObj] = useState<any | null>(null);
     const [visible, setVisible] = useState(false);
     const [openModal, setOpenModal] = useState(false);
+    const [openAnnouncementModal, setOpenAnnouncementModal] = useState(false);
     const lastSeenIdRef = useRef<string | null>(null);
     const socketReceivedRef = useRef(false);
 
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const userId: string = adminData?._id || adminData?.id || "";
-    const { notificationData } = useContext(SocketContext);
+    const { notificationData, announcementData } = useContext(SocketContext);
 
     // ── Fallback: fetch latest notifications, pick first unread announcement ──
     const fetchLatest = useCallback(async () => {
@@ -49,8 +52,19 @@ const AnnouncementNavbarBanner = ({ t, lng }: AnnouncementNavbarBannerProps) => 
             }
             const unread = (res.data as any[]).find(isAnnouncementNotif);
             if (unread) {
+                // Check if this announcement was already shown/processed via socket in a previous session
+                const notifAnnId = unread.announcementId || unread.announcement?._id;
+                if (notifAnnId) {
+                    const sessionProcessed = sessionStorage.getItem(`processed_ann_${notifAnnId}`);
+                    if (sessionProcessed) {
+                        setVisible(false);
+                        return;
+                    }
+                }
+
                 lastSeenIdRef.current = unread._id;
                 setNotification(unread);
+                setAnnouncementObj(null);
                 setVisible(true);
             } else {
                 setNotification(null);
@@ -81,18 +95,69 @@ const AnnouncementNavbarBanner = ({ t, lng }: AnnouncementNavbarBannerProps) => 
         socketReceivedRef.current = true;
 
         if (isAnnouncementNotif(notificationData)) {
+            // Check if this announcement was already marked as processed
+            const notifAnnId = notificationData.announcementId || notificationData.announcement?._id;
+            if (notifAnnId) {
+                const sessionProcessed = sessionStorage.getItem(`processed_ann_${notifAnnId}`);
+                if (sessionProcessed) {
+                    return;
+                }
+            }
+
+            // If we are currently showing a real-time socket announcement, ignore duplicate notifications for announcements
+            if (announcementObj) {
+                if (notifAnnId && String(notifAnnId) === String(announcementObj._id)) {
+                    return;
+                }
+            }
+
             lastSeenIdRef.current = notificationData._id;
             setNotification(notificationData);
+            setAnnouncementObj(null);
             setVisible(true);
         }
         // Non-announcement socket: banner stays as-is (don't hide existing)
-    }, [notificationData]);
+    }, [notificationData, announcementObj]);
+
+    // ── Socket: announcementUpdate arrives ──────────────────────────────────
+    useEffect(() => {
+        if (!announcementData) return;
+        socketReceivedRef.current = true;
+        const { action, data } = announcementData;
+
+        if (action === "created" || action === "updated") {
+            // Check if already processed in this tab session
+            if (data?._id && sessionStorage.getItem(`processed_ann_${data._id}`)) {
+                return;
+            }
+            setAnnouncementObj(data);
+            setNotification(null);
+            setVisible(true);
+        } else if (action === "deleted" || action === "statusChanged") {
+            setVisible(false);
+            setAnnouncementObj(null);
+            setNotification(null);
+            if (data?._id) {
+                sessionStorage.removeItem(`processed_ann_${data._id}`);
+            }
+        }
+    }, [announcementData]);
 
     // ── Handlers ──────────────────────────────────────────────────────────────
     const handleClick = () => {
-        if (!notification) return;
-        readNotification(notification._id).catch(() => {});
-        setOpenModal(true);
+        if (announcementObj) {
+            if (announcementObj._id) {
+                sessionStorage.setItem(`processed_ann_${announcementObj._id}`, "true");
+            }
+            setOpenAnnouncementModal(true);
+        } else if (notification) {
+            const notifAnnId = notification.announcementId || notification.announcement?._id;
+            if (notifAnnId) {
+                sessionStorage.setItem(`processed_ann_${notifAnnId}`, "true");
+            }
+            readNotification(notification._id).catch(() => {});
+            setOpenModal(true);
+        }
     };
 
     const handleModalClose = () => {
@@ -101,14 +166,36 @@ const AnnouncementNavbarBanner = ({ t, lng }: AnnouncementNavbarBannerProps) => 
         setNotification(null);
     };
 
-    const handleDismiss = (e: React.MouseEvent) => {
-        e.stopPropagation();
-        if (notification?._id) readNotification(notification._id).catch(() => {});
+    const handleAnnouncementModalClose = () => {
+        setOpenAnnouncementModal(false);
         setVisible(false);
-        setNotification(null);
+        setAnnouncementObj(null);
     };
 
-    if (!visible || !notification) return null;
+    const handleDismiss = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (announcementObj && announcementObj._id) {
+            sessionStorage.setItem(`processed_ann_${announcementObj._id}`, "true");
+        }
+        if (notification) {
+            const notifAnnId = notification.announcementId || notification.announcement?._id;
+            if (notifAnnId) {
+                sessionStorage.setItem(`processed_ann_${notifAnnId}`, "true");
+            }
+            if (notification._id) {
+                readNotification(notification._id).catch(() => {});
+            }
+        }
+        setVisible(false);
+        setNotification(null);
+        setAnnouncementObj(null);
+    };
+
+    if (!visible || (!notification && !announcementObj)) return null;
+
+    const displayTitle = announcementObj 
+        ? (announcementObj.title?.[lng] || announcementObj.title?.en || announcementObj.title || "")
+        : "";
 
     return (
         <>
@@ -122,10 +209,14 @@ const AnnouncementNavbarBanner = ({ t, lng }: AnnouncementNavbarBannerProps) => 
                         📢 {t("announcement.announcement") || "Announcement"}:
                     </span>
                     <span className="text-sm text-amber-600 dark:text-amber-300/80 truncate leading-none">
-                        <NotificationDescription
-                            notification={notification}
-                            userType={adminData?.userType}
-                        />
+                        {announcementObj ? (
+                            displayTitle
+                        ) : (
+                            <NotificationDescription
+                                notification={notification}
+                                userType={adminData?.userType}
+                            />
+                        )}
                     </span>
                 </button>
 
@@ -145,6 +236,15 @@ const AnnouncementNavbarBanner = ({ t, lng }: AnnouncementNavbarBannerProps) => 
                 notificationData={notification}
                 t={t}
             />
+
+            {announcementObj && (
+                <AnnouncementViewModal
+                    open={openAnnouncementModal}
+                    close={handleAnnouncementModalClose}
+                    announcement={announcementObj}
+                    t={t}
+                />
+            )}
         </>
     );
 };

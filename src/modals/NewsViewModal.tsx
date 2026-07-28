@@ -215,12 +215,12 @@ export const NewsViewModal = ({
                         />
 
                         {/* Attachments */}
-                        {news.documents && news.documents.length > 0 && (
+                        {news.document && news.document.length > 0 && (
                             <div className="space-y-2">
                                 <p className="text-sm font-bold text-foreground">
                                     {t("incident_report.documents_attachments") || "Documents/Attachments"}
                                 </p>
-                                <IncidentReportViewAttachments documents={news.documents} t={t} inline />
+                                <IncidentReportViewAttachments documents={news.document} t={t} inline />
                             </div>
                         )}
 
