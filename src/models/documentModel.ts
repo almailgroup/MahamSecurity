@@ -17,6 +17,7 @@ export interface IDocument extends MongooseDocument {
     news: mongoose.Types.ObjectId;
     incidentReport: mongoose.Types.ObjectId;
     announcement: mongoose.Types.ObjectId;
+    policy: mongoose.Types.ObjectId;
     isDeleted: number;
 }
 
@@ -33,6 +34,7 @@ export enum UserDocumentType {
     NEWS = 10,
     INCIDENT_REPORT = 11,
     ANNOUNCEMENT = 12,
+    POLICY = 13,
 }
 
 const documentSchema = new Schema<IDocument>(
@@ -104,6 +106,11 @@ const documentSchema = new Schema<IDocument>(
         announcement: {
             type: Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.AnnouncementModel,
+            required: false,
+        },
+        policy: {
+            type: Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.PolicyModel,
             required: false,
         },
         isDeleted: {

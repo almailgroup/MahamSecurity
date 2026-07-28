@@ -271,7 +271,8 @@ async function createDocuments(
     noteId?: Types.ObjectId,
     newsId?: Types.ObjectId,
     incidentReportId?: Types.ObjectId,
-    announcementId?: Types.ObjectId
+    announcementId?: Types.ObjectId,
+    policyId?: Types.ObjectId
 ) {
     console.log(docs,userId,type,noteId);
     const documentPromises = docs.map((doc) =>
@@ -289,6 +290,7 @@ async function createDocuments(
             news: newsId ?? undefined,
             incidentReport: incidentReportId ?? undefined,
             announcement: announcementId ?? undefined,
+            policy: policyId ?? undefined,
         })
     );
     const createdDocuments = await Promise.all(documentPromises);

@@ -1308,3 +1308,80 @@ export async function sendAnnouncementNotifications({
         console.error("Error sending announcement notifications:", error);
     }
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Policy Notifications  (same logic as announcements, separate event channel)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export async function sendPolicyNotifications({
+    policy,
+    senderId,
+    senderType,
+    action = "created",
+    policyPayload,
+    previousPolicy,
+}: {
+    policy: {
+        _id: mongoose.Types.ObjectId | string;
+        targetType: number;
+        roleCodes: string[];
+        roleIds: mongoose.Types.ObjectId[];
+        companyId: mongoose.Types.ObjectId | null;
+        createdByType: number;
+        title: { en: string };
+    };
+    senderId: mongoose.Types.ObjectId | string;
+    senderType: number;
+    action?: "created" | "updated" | "deleted" | "statusChanged";
+    policyPayload?: any;
+    previousPolicy?: {
+        targetType: number;
+        roleCodes: string[];
+        roleIds: mongoose.Types.ObjectId[];
+        companyId: mongoose.Types.ObjectId | null;
+        createdByType: number;
+    };
+}) {
+    try {
+        const policyId = policy._id;
+        const titleText = policy.title?.en || "New Policy";
+
+        // Reuse the same recipient resolution logic as announcements
+        const recipientIds = await getAnnouncementRecipientIds(policy);
+        if (!recipientIds.length) return;
+
+        const senderIdStr = senderId.toString();
+        const recipientIdStrings = recipientIds
+            .filter((id) => id.toString() !== senderIdStr)
+            .map((id) => id.toString());
+
+        if (!recipientIdStrings.length) return;
+
+        // ── Push notification + in-app ─────────────────────────────────────────
+        let pushRecipientIds: string[] = [];
+
+        if (action === "created") {
+            pushRecipientIds = recipientIdStrings;
+        } else if (action === "updated" && previousPolicy) {
+            const prevRecipientIds = await getAnnouncementRecipientIds(previousPolicy);
+            const prevRecipientIdSet = new Set(prevRecipientIds.map((id) => id.toString()));
+            pushRecipientIds = recipientIdStrings.filter((id) => !prevRecipientIdSet.has(id));
+        }
+
+        if (pushRecipientIds.length > 0) {
+            Promise.all(
+                pushRecipientIds.map((recipientId) =>
+                    sendNotification({
+                        senderId,
+                        recipientId,
+                        notificationType: NotificationType.POLICY_CREATED,
+                        message: titleText,
+                        policyId,
+                    }).catch((err) => console.error("Error sending policy push notification:", err))
+                )
+            );
+        }
+    } catch (error) {
+        console.error("Error sending policy notifications:", error);
+    }
+}
