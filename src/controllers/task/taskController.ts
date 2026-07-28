@@ -1265,9 +1265,55 @@ export const getTask = async (req: Request, res: Response) => {
           as: "startedScheduledTasks"
         }
       },
+      // Sub-task totals (scheduled tasks) + pending approval count
+      {
+        $lookup: {
+          from: "scheduledtasks",
+          let: { taskId: "$_id" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ["$taskId", "$$taskId"] },
+                    { $eq: ["$isDeleted", 0] },
+                  ],
+                },
+              },
+            },
+            {
+              $group: {
+                _id: null,
+                total: { $sum: 1 },
+                pendingApproval: {
+                  $sum: {
+                    $cond: [
+                      {
+                        $and: [
+                          { $eq: ["$status", TaskStatus.COMPLETED] },
+                          { $eq: ["$isApproved", TaskApprovedStatus.PENDING] },
+                        ],
+                      },
+                      1,
+                      0,
+                    ],
+                  },
+                },
+              },
+            },
+          ],
+          as: "scheduledTaskStats",
+        },
+      },
       {
         $addFields: {
-          hasStartedScheduledTasks: { $gt: [{ $size: "$startedScheduledTasks" }, 0] }
+          hasStartedScheduledTasks: { $gt: [{ $size: "$startedScheduledTasks" }, 0] },
+          scheduledTaskCount: {
+            $ifNull: [{ $arrayElemAt: ["$scheduledTaskStats.total", 0] }, 0],
+          },
+          pendingApprovalCount: {
+            $ifNull: [{ $arrayElemAt: ["$scheduledTaskStats.pendingApproval", 0] }, 0],
+          },
         }
       },
       // Group by task to ensure uniqueness
@@ -1288,6 +1334,8 @@ export const getTask = async (req: Request, res: Response) => {
           daysOfWeek: { $first: "$daysOfWeek" },
           createdAt: { $first: "$createdAt" },
           hasStartedScheduledTasks: { $first: "$hasStartedScheduledTasks" },
+          scheduledTaskCount: { $first: "$scheduledTaskCount" },
+          pendingApprovalCount: { $first: "$pendingApprovalCount" },
           guard: {
             $first: {
               _id: "$guardInfo._id",
@@ -1331,6 +1379,8 @@ export const getTask = async (req: Request, res: Response) => {
                 daysOfWeek: 1,
                 createdAt: 1,
                 hasStartedScheduledTasks: 1,
+                scheduledTaskCount: 1,
+                pendingApprovalCount: 1,
                 guard: 1,
                 createdBy: 1,
                 scheduleObj: 1,
