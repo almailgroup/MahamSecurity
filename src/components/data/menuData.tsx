@@ -242,6 +242,23 @@ export function useMenuList(pathname: string): Group[] {
   const adminAnnouncementList =
     [UserType.ADMIN].includes(adminData.userType) ||
     ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_announcement_create_list"));
+  const adminPolicyList =
+    [UserType.ADMIN].includes(adminData.userType) ||
+    ([UserType.SUB_ADMIN].includes(adminData.userType) &&
+      (permissions.includes("admin_policy_create_list") ||
+       permissions.includes("admin_policy_list") ||
+       permissions.includes("admin_policy_List")));
+
+  // Policy: Assign is always visible for Company and all Supervisor roles
+  const cmpPolicyList =
+    [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType);
+  // Policy Create List is only visible when policy_create_list permission is granted
+  const cmpPolicyManagementList =
+    [UserType.COMPANY].includes(adminData.userType) ||
+    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+      (permissions.includes("policy_create_list") ||
+       permissions.includes("policy_list") ||
+       permissions.includes("policy_List")));
 
   const cmpLeaveList =
     [UserType.COMPANY].includes(adminData.userType) ||
@@ -501,6 +518,23 @@ export function useMenuList(pathname: string): Group[] {
               label: t("announcement.announcement"),
               active: pathname.includes("/announcement"),
               icon: <Megaphone className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
+
+    ...(adminPolicyList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/policy`,
+              label: t("policy.policy") || "Policy",
+              active: pathname.includes("/policy"),
+              icon: <LeavePolicyIcon className="size-5" />,
               submenus: [],
             },
           ],
@@ -1307,6 +1341,36 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
+    ...(cmpPolicyList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: cmpPolicyManagementList ? "" : `${webUser}/policy/assign`,
+              label: t("policy.policy") || "Policy",
+              active: pathname.includes("/policy"),
+              icon: <LeavePolicyIcon className="size-5" />,
+              submenus: cmpPolicyManagementList
+                ? [
+                  {
+                    href: `/${lng}/${webUser}/policy/create`,
+                    label: t("policy.create_policy") || "Create Policy",
+                    active: pathname.includes("/policy/create"),
+                  },
+                  {
+                    href: `/${lng}/${webUser}/policy/assign`,
+                    label: t("policy.assign_policy") || "Assign Policy",
+                    active: pathname.includes("/policy/assign"),
+                  },
+                ]
+                : [],
+            },
+          ],
+        },
+      ]
+      : []),
+
     ...(cmpSettingList
       ? [
         {
@@ -1716,6 +1780,18 @@ export function useMenuList(pathname: string): Group[] {
               label: t("announcement.announcement"),
               active: pathname.includes("/announcement"),
               icon: <Megaphone className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/policy`,
+              label: t("policy.policy") || "Policy",
+              active: pathname.includes("/policy"),
+              icon: <LeavePolicyIcon className="size-5" />,
               submenus: [],
             },
           ],

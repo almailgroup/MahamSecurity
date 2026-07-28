@@ -17,12 +17,11 @@ interface AnnouncementNavbarBannerProps {
 /** Returns true if a notification is announcement-related (unread) */
 function isAnnouncementNotif(n: any): boolean {
     if (!n || n.isRead) return false;
-    const msg = String(n.message ?? "").toLowerCase();
-    // Match backend message pattern for announcements
-    if (msg.includes("announcement") || msg.includes("posted a new")) return true;
-    // Also match by notificationType if known
     const type = Number(n.notificationType ?? n.type ?? NaN);
     if (!isNaN(type) && type === 47) return true;
+    // Match backend message pattern – only announcements, not policies
+    const msg = String(n.message ?? "").toLowerCase();
+    if (msg.includes("announcement") || (msg.includes("posted a new") && !msg.includes("policy"))) return true;
     return false;
 }
 

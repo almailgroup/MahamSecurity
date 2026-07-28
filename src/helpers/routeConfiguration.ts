@@ -177,6 +177,34 @@ export const routeArray = [
       userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
    },
    {
+      routeName: "/policy",
+      permissionName: [],
+      userType: [
+         UserType.ADMIN,
+         UserType.SUB_ADMIN,
+         UserType.COMPANY,
+         UserType.SUPERVISOR,
+         UserType.SITES,
+         UserType.GUARD,
+         UserType.PATROLLING,
+         UserType.MAINTENANCE,
+      ],
+   },
+    {
+       routeName: "/policy/create",
+       permissionName: [
+          { admin: ["admin_policy_create_list", "admin_policy_list", "admin_policy_List"] },
+          { company: ["policy_create_list", "policy_list", "policy_List"] }
+       ],
+       userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+       differentMatch: true,
+    },
+   {
+      routeName: "/policy/assign",
+      permissionName: [],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
+   },
+   {
       routeName: "/guard-type",
       permissionName: [{ company: ["employee_type_list"] }],
       userType: [UserType.COMPANY, UserType.SUPERVISOR],

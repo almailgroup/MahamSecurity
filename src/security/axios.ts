@@ -317,6 +317,14 @@ const ADMIN_API_URL = {
    addOrUpdateAnnouncement: path(BASE_URL, "/announcements/add-update-announcement"),
    deleteAnnouncement: path(BASE_URL, "/announcements/delete-announcement"),
    updateAnnouncementStatus: path(BASE_URL, "/announcements/announcement-status"),
+
+   // Policy Module
+   policyList: path(BASE_URL, "/policies/get-policies"),
+   addOrUpdatePolicy: path(BASE_URL, "/policies/add-update-policy"),
+   deletePolicy: path(BASE_URL, "/policies/delete-policy"),
+   updatePolicyStatus: path(BASE_URL, "/policies/policy-status"),
+   getPolicyTemplates: path(BASE_URL, "/policy-templates/get-policies"),
+
    // penalty
    createPenalty: path(BASE_URL, "/penalties"),
    getPenalties: path(BASE_URL, "/penalties"),
