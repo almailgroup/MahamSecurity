@@ -90,7 +90,7 @@ export const addOrUpdatePolicy = async (req: Request, res: Response) => {
           isDeleted: 0,
         }).select("_id");
         if (policyTemplateData) {
-          policyTemplateId = policyTemplateData._id;
+          policyTemplateId = new Types.ObjectId(policyTemplateData._id.toString());
         }
       }
     }
