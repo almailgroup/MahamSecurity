@@ -922,7 +922,7 @@ export const getPublicVisitorPass = async (req: Request, res: Response) => {
         path: "vehicles.vehicleImage",
         select: "fileUrl fileType fileSize",
       })
-      .select("name email mobile checkIn checkOut visitorPassId purpose hasVehicle vehicles site");
+      .select("name email mobile checkIn checkOut visitorPassId purpose hasVehicle vehicles site notes");
 
     if (!visitor) {
       return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
