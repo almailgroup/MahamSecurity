@@ -86,7 +86,7 @@ export const addOrUpdateAnnouncement = async (req: Request, res: Response) => {
     const normalizedDocs = Array.isArray(announcementDocument)
       ? announcementDocument.map((doc: any) => ({
         ...doc,
-        path:  doc.fileUrl || "",
+        path: doc.fileUrl || "",
       }))
       : [];
 
@@ -475,12 +475,37 @@ export const getAnnouncementList = async (req: Request, res: Response) => {
       .limit(limit)
       .lean();
 
-    // Remove role data for Guard/Site targets
+    // Get all unique role codes
+    const allRoleCodes = [
+      ...new Set(
+        announcementList.flatMap((item: any) => item.roleCodes || [])
+      ),
+    ];
+
+    // Fetch matching role templates
+    const roleTemplates = await RoleTemplate.find({
+      roleCode: { $in: allRoleCodes },
+      isDeleted: 0,
+    })
+      .select("roleCode defaultName")
+      .lean();
+
+    // Create mapping: roleCode -> defaultName
+    const roleCodeMap = roleTemplates.reduce((acc: any, role: any) => {
+      acc[role.roleCode] = role.defaultName;
+      return acc;
+    }, {});
+
     announcementList = announcementList.map((item: any) => ({
       ...item,
       document: [],
-      roleCodes: (item.targetType === UserType.GUARD || item.targetType === UserType.SITES) ? [] : (item.roleCodes || []),
-      roleIds: (item.targetType === UserType.GUARD || item.targetType === UserType.SITES) ? [] : (item.roleIds || []),
+      roleCodes:
+        item.targetType === UserType.GUARD ||
+          item.targetType === UserType.SITES
+          ? []
+          : (item.roleCodes || []).map(
+            (code: string) => roleCodeMap[code] || code
+          ),
     }));
 
     // Fetch documents for all announcements in one query

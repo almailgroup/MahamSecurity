@@ -693,13 +693,38 @@ export const getNewsList = async (req: Request, res: Response) => {
      * Guard & Site target doesn't need roles
      *
      *********************************************************************/
+
+    // Get all unique role codes
+    const allRoleCodes = [
+      ...new Set(
+        newsList.flatMap((item: any) => item.roleCodes || [])
+      ),
+    ];
+
+    // Fetch matching role templates
+    const roleTemplates = await RoleTemplate.find({
+      roleCode: { $in: allRoleCodes },
+      isDeleted: 0,
+    })
+      .select("roleCode defaultName")
+      .lean();
+
+    // Create mapping: roleCode -> defaultName
+    const roleCodeMap = roleTemplates.reduce((acc: any, role: any) => {
+      acc[role.roleCode] = role.defaultName;
+      return acc;
+    }, {});
+
     newsList = newsList.map((item: any) => ({
       ...item,
-      document: [],   // placeholder — filled below after doc fetch
-      roleCodes: (item.targetType === UserType.GUARD || item.targetType === UserType.SITES)
-        ? [] : (item.roleCodes || []),
-      roleIds: (item.targetType === UserType.GUARD || item.targetType === UserType.SITES)
-        ? [] : (item.roleIds || []),
+      document: [],
+      roleCodes:
+        item.targetType === UserType.GUARD ||
+          item.targetType === UserType.SITES
+          ? []
+          : (item.roleCodes || []).map(
+            (code: string) => roleCodeMap[code] || code
+          ),
     }));
 
     // Fetch documents for all news in one query
