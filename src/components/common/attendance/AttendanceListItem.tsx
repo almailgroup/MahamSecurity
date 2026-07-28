@@ -1203,12 +1203,21 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
                       <ArrowUpRight className="h-4 w-4 shrink-0 text-red-400" />
                       {attendance.autoCheckedOut ? (
                         <span className="min-w-0 flex-1 text-xs leading-snug break-words text-muted-foreground sm:text-sm">
-                          {attendance.checkOut
-                            ? `${formatAttendanceCheckInOutDateTime(
-                                attendance.checkOut,
-                                attendanceTimezone
-                              )} (${t("attendance.missing")})`
-                            : t("attendance.missing")}
+                          {attendance.checkOut ? (
+                            <>
+                              <span className="block text-foreground">
+                                {formatAttendanceCheckInOutDateTime(
+                                  attendance.checkOut,
+                                  attendanceTimezone
+                                )}
+                              </span>
+                              <span className="block text-[11px] font-medium uppercase tracking-wide">
+                                {t("attendance.auto_checkout")}
+                              </span>
+                            </>
+                          ) : (
+                            t("attendance.auto_checkout")
+                          )}
                         </span>
                       ) : (
                         <span className="min-w-0 flex-1 text-xs leading-snug break-words sm:text-sm">
@@ -1217,7 +1226,7 @@ const AttendancePopoverContent: React.FC<AttendancePopoverContentProps> = ({
                                 attendance.checkOut,
                                 attendanceTimezone
                               )
-                            : "--"}
+                            : t("attendance.missing")}
                         </span>
                       )}
                       {canEditCheckOut && (

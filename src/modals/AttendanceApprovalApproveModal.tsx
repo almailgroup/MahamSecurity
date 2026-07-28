@@ -16,7 +16,7 @@ import { FC, useState } from "react";
 import { useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
 import SelfiePreviewModal from "@/components/common/attendance/SelfiePreviewModal";
-import { getAttendanceApprovalTypeLabel } from "@/helpers/attendanceApprovalTypeHelper";
+import { getAttendanceApprovalTypeLabel, getAttendanceApprovalActualTimeLabel } from "@/helpers/attendanceApprovalTypeHelper";
 import { formatAttendanceCheckInOutDateTime } from "@/helpers/timezoneHelper";
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 
@@ -174,7 +174,9 @@ const AttendanceApprovalApproveModal: FC<Props> = ({
                                             </p>
                                         </div>
                                         <div className="rounded-lg bg-muted/20 px-3 py-2 space-y-1">
-                                            <p className="text-xs font-medium text-muted-foreground">{t("attendance.approval_actual_time")}</p>
+                                            <p className="text-xs font-medium text-muted-foreground">
+                                                {getAttendanceApprovalActualTimeLabel(t, resolvedEditData.type)}
+                                            </p>
                                             <div className="flex items-center justify-between gap-2">
                                                 <p className="font-semibold text-foreground">
                                                     {resolvedEditData.actualTime ? formatAttendanceCheckInOutDateTime(resolvedEditData.actualTime, companyTimezone) : "-"}

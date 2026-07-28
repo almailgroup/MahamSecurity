@@ -36,7 +36,7 @@ export async function getSelfieReminderSetting() {
         return JSON.parse(
             JSON.stringify({
                 error: error.response?.data,
-                status: 2,
+                status: 2,  
                 errorCode: error.response?.status,
             })
         );

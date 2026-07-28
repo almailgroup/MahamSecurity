@@ -1125,6 +1125,7 @@
     "delete_success": "यो हाजिरी सफलतापूर्वक हटाइयो",
     "full_day_off": "पूरा दिन बिदा",
     "missing": "छुटेको",
+    "auto_checkout": "स्वतः प्रस्थान",
     "no_attendance_records": "कुनै हाजिरी रेकर्डहरू छैनन्",
     "schedule_not_found": "तालिका भेटिएन",
     "total_working_days": "कुल काम गर्ने दिनहरू",

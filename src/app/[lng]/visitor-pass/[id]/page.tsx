@@ -11,7 +11,6 @@ import {
   Shield,
   Phone,
   MapPin,
-  Clock,
   Car,
   Download,
   EyeIcon,
@@ -19,6 +18,8 @@ import {
   XCircle,
   CalendarDays,
   Fingerprint,
+  Mail,
+  StickyNote,
 } from "lucide-react";
 import moment from "moment";
 import QRCode from "react-qr-code";
@@ -183,6 +184,12 @@ const PublicVisitorPassPage = () => {
                 </span>
               </div>
               <h1 className="text-2xl font-black text-foreground tracking-tight">{passData.name}</h1>
+              {passData.email ? (
+                <div className="flex items-center justify-center gap-1.5 text-sm text-muted-foreground">
+                  <Mail className="h-3.5 w-3.5 shrink-0" />
+                  <span className="break-all">{passData.email}</span>
+                </div>
+              ) : null}
               <span className="text-xs font-semibold text-primary bg-primary/10 border border-primary/20 rounded-full px-3 py-0.5 uppercase tracking-wide">
                 {purposeText}
               </span>
@@ -215,6 +222,18 @@ const PublicVisitorPassPage = () => {
                   label={t("visitor.contact_mobile")}
                   value={passData.mobile || "-"}
                 />
+                {/* Guard notes */}
+                {passData.notes ? (
+                  <InfoRow
+                    icon={<StickyNote className="h-4 w-4 text-primary" />}
+                    label={t("visitor.notes") || "Notes"}
+                    value={
+                      <div className="text-sm font-medium text-foreground whitespace-pre-wrap break-words">
+                        {passData.notes}
+                      </div>
+                    }
+                  />
+                ) : null}
               </div>
 
               {/* ── Vehicles ── */}

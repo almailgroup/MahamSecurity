@@ -28,7 +28,7 @@ import {
 import { loadApprovalShiftContext } from "@/helpers/attendanceApprovalActionUiHelper";
 import { AttendanceApprovalStatus, AttendanceRejectionActionType } from "@/actions/clientCommon";
 import { attendanceApprovalRejectValidationSchema } from "@/validation/validations";
-import { getAttendanceApprovalTypeLabel } from "@/helpers/attendanceApprovalTypeHelper";
+import { getAttendanceApprovalTypeLabel, getAttendanceApprovalActualTimeLabel } from "@/helpers/attendanceApprovalTypeHelper";
 import { formatAttendanceCheckInOutDateTime } from "@/helpers/timezoneHelper";
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 
@@ -278,7 +278,9 @@ const AttendanceApprovalRejectModal: FC<Props> = ({
                                                 </p>
                                             </div>
                                             <div className="rounded-lg bg-muted/20 px-3 py-2 space-y-1">
-                                                <p className="text-xs font-medium text-muted-foreground">{t("attendance.approval_actual_time")}</p>
+                                                <p className="text-xs font-medium text-muted-foreground">
+                                                    {getAttendanceApprovalActualTimeLabel(t, resolvedEditData.type)}
+                                                </p>
                                                 <div className="flex items-center justify-between gap-2">
                                                     <p className="font-semibold text-foreground">
                                                         {resolvedEditData.actualTime ? formatAttendanceCheckInOutDateTime(resolvedEditData.actualTime, companyTimezone) : "-"}

@@ -1251,6 +1251,7 @@
     "delete_success": "تم حذف سجل الحضور بنجاح",
     "full_day_off": "إجازة يوم كامل",
     "missing": "مفقود",
+    "auto_checkout": "تسجيل انصراف تلقائي",
     "no_attendance_records": "ما فيه سجلات حضور",
     "schedule_not_found": "الجدول غير موجود",
     "total_working_days": "إجمالي أيام العمل",

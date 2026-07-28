@@ -20,6 +20,7 @@ import AttendanceApprovalApproveModal from "@/modals/AttendanceApprovalApproveMo
 import AttendanceApprovalRejectModal from "@/modals/AttendanceApprovalRejectModal";
 import { FC, useMemo, useState } from "react";
 import { formatAttendanceCheckInOutDateTime } from "@/helpers/timezoneHelper";
+import { getAttendanceApprovalActualTimeLabel } from "@/helpers/attendanceApprovalTypeHelper";
 
 export interface ManualAttendanceApprovalRequestSummary {
     _id: string;
@@ -187,7 +188,9 @@ const ManualAttendanceApprovalPromptModal: FC<Props> = ({
                                                     )}
                                                     {request.actualTime && (
                                                         <div>
-                                                            <span className="font-semibold text-foreground">{t("attendance.approval_actual_time")}:</span>{" "}
+                                                            <span className="font-semibold text-foreground">
+                                                                {getAttendanceApprovalActualTimeLabel(t, request.type)}:
+                                                            </span>{" "}
                                                             {formatAttendanceCheckInOutDateTime(request.actualTime, companyTimezone)}
                                                         </div>
                                                     )}

@@ -1125,6 +1125,7 @@
     "delete_success": "இந்த வருகைப் பதிவு வெற்றிகரமாக நீக்கப்பட்டது",
     "full_day_off": "முழு நாள் விடுமுறை",
     "missing": "தவறியது",
+    "auto_checkout": "தானியங்கி வெளியேற்றம்",
     "no_attendance_records": "வருகைப் பதிவு பதிவுகள் இல்லை",
     "schedule_not_found": "அட்டவணை காணப்படவில்லை",
     "total_working_days": "மொத்த வேலை நாட்கள்",

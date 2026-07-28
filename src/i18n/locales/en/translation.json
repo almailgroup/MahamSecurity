@@ -1251,6 +1251,7 @@
     "delete_success": "This attendance has been deleted successfully",
     "full_day_off": "Full Day Off",
     "missing": "MISSING",
+    "auto_checkout": "AUTO CHECK-OUT",
     "no_attendance_records": "No attendance records",
     "schedule_not_found": "Schedule not found",
     "total_working_days": "Total Working Days",

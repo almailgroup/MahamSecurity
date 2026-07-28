@@ -17,3 +17,14 @@ export function getAttendanceApprovalTypeLabel(
   }
   return t("attendance.approval_type_late_checkin");
 }
+
+/** Label for the request's actual punch time (check-in vs check-out). */
+export function getAttendanceApprovalActualTimeLabel(
+  t: (key: string) => string,
+  type?: number | null
+): string {
+  if (isCheckOutApprovalType(type)) {
+    return t("attendance.check_out_time");
+  }
+  return t("attendance.check_in_time");
+}

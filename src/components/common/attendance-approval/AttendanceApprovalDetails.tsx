@@ -16,7 +16,7 @@ import AttendanceApprovalApproveModal from "@/modals/AttendanceApprovalApproveMo
 import AttendanceApprovalRejectModal from "@/modals/AttendanceApprovalRejectModal";
 import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
 import { AttendanceApprovalStatus } from "@/actions/clientCommon";
-import { getAttendanceApprovalTypeLabel } from "@/helpers/attendanceApprovalTypeHelper";
+import { getAttendanceApprovalTypeLabel, getAttendanceApprovalActualTimeLabel } from "@/helpers/attendanceApprovalTypeHelper";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 import { canAddAttendanceApprovals } from "@/helpers/attendanceManualApprovalHelper";
@@ -266,7 +266,9 @@ const AttendanceApprovalDetails = ({ t }: { t: TranslationFunction }) => {
                                     <p className="font-medium">{formatDateTime(approvalData.scheduledTime)}</p>
                                 </div>
                                 <div className={detailFieldClass}>
-                                    <p className="text-xs text-muted-foreground">{t("attendance.approval_actual_time")}</p>
+                                    <p className="text-xs text-muted-foreground">
+                                        {getAttendanceApprovalActualTimeLabel(t, approvalData.type)}
+                                    </p>
                                     <p className="font-medium">{formatDateTime(approvalData.actualTime)}</p>
                                 </div>
                                 <div className={detailFieldClass}>
