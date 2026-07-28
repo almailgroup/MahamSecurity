@@ -13,6 +13,7 @@ import { Edit, Plus, Trash2, EyeIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "react-query";
 import { getPolicyList, deletePolicyApi, updatePolicyStatusApi } from "@/actions/policyAction";
+import { roleTemplateList } from "@/actions/roleAction";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -133,6 +134,17 @@ const PolicyCreateList = ({ t, lng }: { t: (key: string) => string; lng: string 
         { enabled: true, refetchOnWindowFocus: false, keepPreviousData: true }
     );
 
+    const { data: rolesResponse } = useQuery(
+        ["role-templates"],
+        async () => {
+            const response = await roleTemplateList();
+            if (response?.status === 2) return [];
+            return response?.data || [];
+        },
+        { enabled: true, refetchOnWindowFocus: false }
+    );
+    const roles = rolesResponse || [];
+
     const handleModalClose = () => { setPolicyModal(false); setEditData(null); };
     const handleViewModalClose = () => { setViewModal(false); setViewData(null); };
     const handleEditData = (data: PolicyItem) => { setPolicyModal(true); setEditData(data); };
@@ -244,9 +256,15 @@ const PolicyCreateList = ({ t, lng }: { t: (key: string) => string; lng: string 
         [UserType.COMPANY]: t("policy.target_company"),
         [UserType.SITES]: t("policy.target_site"),
         [UserType.GUARD]: t("policy.target_guard"),
-        company: t("policy.target_company"),
-        site: t("policy.target_site"),
-        guard: t("policy.target_guard"),
+    };
+
+    const getRoleNames = (roleCodes: string[] | undefined): string => {
+        if (!roleCodes?.length) return "-";
+        const names = roleCodes.map(code => {
+            const role = roles.find((r: any) => r.roleCode === code);
+            return role?.roleCodesWithDefaultName || role?.defaultName || code.toUpperCase();
+        });
+        return names.join(", ");
     };
 
     const columns: ColumnDef<PolicyItem>[] = [
@@ -279,10 +297,7 @@ const PolicyCreateList = ({ t, lng }: { t: (key: string) => string; lng: string 
                     header: t("policy.role"),
                     cell: ({ row }: { row: { original: PolicyItem } }) => {
                         const item = row.original;
-                        if (item.roleCodes?.length) {
-                            return <span>{item.roleCodes.map(role => role.toUpperCase()).join(", ")}</span>
-                        }
-                        return <span>-</span>;
+                        return <span>{getRoleNames(item.roleCodes)}</span>;
                     },
                 } as ColumnDef<PolicyItem>,
             ]

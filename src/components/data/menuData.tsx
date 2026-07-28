@@ -1265,7 +1265,7 @@ export function useMenuList(pathname: string): Group[] {
                   },
                   {
                     href: `/${lng}/${webUser}/news/assign`,
-                    label: t("news.assign_news") || "Assign News",
+                    label: t("news.assign_news") || "My News",
                     active: pathname.includes("/news/assign"),
                   },
                 ]
@@ -1295,7 +1295,7 @@ export function useMenuList(pathname: string): Group[] {
                   },
                   {
                     href: `/${lng}/${webUser}/announcement/assign`,
-                    label: t("announcement.assign_announcement") || "Assign Announcement",
+                    label: t("announcement.assign_announcement") || "My Announcement",
                     active: pathname.includes("/announcement/assign"),
                   },
                 ]
@@ -1325,7 +1325,7 @@ export function useMenuList(pathname: string): Group[] {
                   },
                   {
                     href: `/${lng}/${webUser}/policy/assign`,
-                    label: t("policy.assign_policy") || "Assign Policy",
+                    label: t("policy.assign_policy") || "My Policy",
                     active: pathname.includes("/policy/assign"),
                   },
                 ]

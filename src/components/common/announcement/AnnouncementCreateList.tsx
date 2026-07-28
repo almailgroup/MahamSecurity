@@ -13,6 +13,7 @@ import { Edit, Plus, Trash2, EyeIcon } from "lucide-react";
 import { useContext, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "react-query";
 import { getAnnouncementList, deleteAnnouncementApi, updateAnnouncementStatusApi } from "@/actions/announcementAction";
+import { roleTemplateList } from "@/actions/roleAction";
 import Loading from "../loader";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -142,6 +143,17 @@ const AnnouncementCreateList = ({ t, lng }: { t: (key: string) => string; lng: s
         { enabled: true, refetchOnWindowFocus: false, keepPreviousData: true }
     );
 
+    const { data: rolesResponse } = useQuery(
+        ["role-templates"],
+        async () => {
+            const response = await roleTemplateList();
+            if (response?.status === 2) return [];
+            return response?.data || [];
+        },
+        { enabled: true, refetchOnWindowFocus: false }
+    );
+    const roles = rolesResponse || [];
+
     const handleModalClose = () => { setAnnouncementModal(false); setEditData(null); };
     const handleViewModalClose = () => { setViewModal(false); setViewData(null); };
     const handleEditData = (data: AnnouncementItem) => { setAnnouncementModal(true); setEditData(data); };
@@ -260,6 +272,15 @@ const AnnouncementCreateList = ({ t, lng }: { t: (key: string) => string; lng: s
         guard: t("announcement.target_guard"),
     };
 
+    const getRoleNames = (roleCodes: string[] | undefined): string => {
+        if (!roleCodes?.length) return "-";
+        const names = roleCodes.map((code: string) => {
+            const role = roles.find((r: any) => r.roleCode === code);
+            return role?.roleCodesWithDefaultName || role?.defaultName || code.toUpperCase();
+        });
+        return names.join(", ");
+    };
+
     const columns: ColumnDef<AnnouncementItem>[] = [
         {
             accessorKey: "id",
@@ -290,13 +311,7 @@ const AnnouncementCreateList = ({ t, lng }: { t: (key: string) => string; lng: s
                     header: t("announcement.role"),
                     cell: ({ row }: { row: { original: AnnouncementItem } }) => {
                         const item = row.original;
-                        // if (item.isAll == 1) return <span>{t("announcement.all") || "All"}</span>;
-                        if (item.roleCodes?.length) {
-                            return <span>{item.roleCodes.map(role => role.toUpperCase()).join(", ")}</span>;
-                        }
-
-                        // if (item.roleCode) return <span>{item.roleCode}</span>;
-                        return <span>-</span>;
+                        return <span>{getRoleNames(item.roleCodes)}</span>;
                     },
                 } as ColumnDef<AnnouncementItem>,
             ]

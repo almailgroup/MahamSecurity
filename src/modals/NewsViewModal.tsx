@@ -6,6 +6,8 @@ import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { IncidentReportViewAttachments } from "@/components/common/incident-report/incidentReportDocuments";
 import { useParams } from "next/navigation";
+import { useQuery } from "react-query";
+import { roleTemplateList } from "@/actions/roleAction";
 
 interface NewsViewModalProps {
     open: boolean;
@@ -138,6 +140,17 @@ export const NewsViewModal = ({
     const companyTimezone = adminData?.attendanceTimezone || "";
     const activeLng = params?.lng && ["en", "hi", "ar", "ur"].includes(params.lng) ? params.lng : "en";
 
+    const { data: rolesResponse } = useQuery(
+        ["role-templates"],
+        async () => {
+            const response = await roleTemplateList();
+            if (response?.status === 2) return [];
+            return response?.data || [];
+        },
+        { enabled: open, refetchOnWindowFocus: false }
+    );
+    const roles = rolesResponse || [];
+
     if (!open || !news) return null;
 
     const sourceMap: Record<number | string, string> = {
@@ -153,8 +166,17 @@ export const NewsViewModal = ({
 
     const resolvedRole = (() => {
         if (news.isAll == 1) return t("news.all") || "All";
-        if (news.roleCodes && news.roleCodes.length > 0) return news.roleCodes.join(", ");
-        if (news.roleCode) return news.roleCode;
+        if (news.roleCodes && news.roleCodes.length > 0) {
+            const names = news.roleCodes.map((code: string) => {
+                const role = roles.find((r: any) => r.roleCode === code);
+                return role?.roleCodesWithDefaultName || role?.defaultName || code.toUpperCase();
+            });
+            return names.join(", ");
+        }
+        if (news.roleCode) {
+            const role = roles.find((r: any) => r.roleCode === news.roleCode);
+            return role?.roleCodesWithDefaultName || role?.defaultName || news.roleCode.toUpperCase();
+        }
         return "-";
     })();
 

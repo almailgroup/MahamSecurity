@@ -7,6 +7,8 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import { IncidentReportViewAttachments } from "@/components/common/incident-report/incidentReportDocuments";
 import { useParams } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
+import { useQuery } from "react-query";
+import { roleTemplateList } from "@/actions/roleAction";
 
 interface AnnouncementViewModalProps {
     open: boolean;
@@ -139,6 +141,17 @@ export const AnnouncementViewModal = ({
     const companyTimezone = adminData?.attendanceTimezone || "";
     const activeLng = params?.lng && ["en", "hi", "ar", "ur"].includes(params.lng) ? params.lng : "en";
 
+    const { data: rolesResponse } = useQuery(
+        ["role-templates"],
+        async () => {
+            const response = await roleTemplateList();
+            if (response?.status === 2) return [];
+            return response?.data || [];
+        },
+        { enabled: open, refetchOnWindowFocus: false }
+    );
+    const roles = rolesResponse || [];
+
     if (!open || !announcement) return null;
 
     const sourceMap: Record<number | string, string> = {
@@ -154,8 +167,17 @@ export const AnnouncementViewModal = ({
 
     const resolvedRole = (() => {
         if (announcement.isAll == 1) return t("announcement.all") || "All";
-        if (announcement.roleCodes && announcement.roleCodes.length > 0) return announcement.roleCodes.join(", ");
-        if (announcement.roleCode) return announcement.roleCode;
+        if (announcement.roleCodes && announcement.roleCodes.length > 0) {
+            const names = announcement.roleCodes.map((code: string) => {
+                const role = roles.find((r: any) => r.roleCode === code);
+                return role?.roleCodesWithDefaultName || role?.defaultName || code.toUpperCase();
+            });
+            return names.join(", ");
+        }
+        if (announcement.roleCode) {
+            const role = roles.find((r: any) => r.roleCode === announcement.roleCode);
+            return role?.roleCodesWithDefaultName || role?.defaultName || announcement.roleCode.toUpperCase();
+        }
         return "-";
     })();
     const isActive = announcement.status === 1;
