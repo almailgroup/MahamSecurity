@@ -16,13 +16,6 @@ export const settingValidator = (req: Request) =>
         type: z.preprocess(toNumber, z.number({
             required_error: req.t("validation.type_required")
         })),
-        days: z.preprocess(toNumber, z.number({
-            required_error: req.t("validation.days_required")
-        }).refine(val => val >= 0, {
-            message: req.t("setting.days_min")
-        }).refine(val => val <= 27, {
-            message: req.t("setting.days_max")
-        })),
         lateCheckInTime: z.preprocess(toOptionalNumber, z.number().min(5, { message: req.t("setting.time_min") }).max(120, { message: req.t("setting.time_max") }).optional()),
         earlyCheckInTime: z.preprocess(toOptionalNumber, z.number().min(5, { message: req.t("setting.time_min") }).max(120, { message: req.t("setting.time_max") }).optional()),
         earlyCheckOutTime: z.preprocess(toOptionalNumber, z.number().min(5, { message: req.t("setting.time_min") }).max(120, { message: req.t("setting.time_max") }).optional()),

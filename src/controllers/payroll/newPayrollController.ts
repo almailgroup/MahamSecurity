@@ -32,7 +32,6 @@ import { Leave } from "../../models/leaveModel";
 import { ManualEntryRequest } from "../../models/manualEntryRequestModel";
 import { AttendanceApproval } from "../../models/attendanceApprovalModel";
 import { Penalty } from "../../models/penaltyModel";
-import { CompnaySetting } from "../../models/SettingModel";
 import { Salary } from "../../models/salaryModel";
 import {
   formatSalaryResponse,
@@ -179,7 +178,6 @@ const getPayrollDashboardSummary = async (req: Request, res: Response) => {
                 {
                   $and: [
                     { $eq: ["$isDeleted", 1] },
-                    { $gte: ["$workedDays", "$salarySetting.days"] },
                   ],
                 },
               ],
@@ -936,7 +934,6 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
               {
                 $and: [
                   { $eq: ["$guard.isDeleted", 1] },
-                  { $gte: ["$totalAttendanceDays", "$salarySetting.days"] },
                 ],
               },
             ],
@@ -1726,7 +1723,6 @@ const getPayrollMonthlyStatus = async (req: Request, res: Response) => {
           _id: 1,
           joinDate: "$guardDetails.joinDate",
           deletedAt: 1,
-          days: "$salarySetting.days",
         },
       },
     ]);
@@ -1761,13 +1757,7 @@ const getPayrollMonthlyStatus = async (req: Request, res: Response) => {
         const deletedAt = g.deletedAt ? new Date(g.deletedAt) : null;
         if (!joinDate || joinDate > monthEnd) return false;
         if (deletedAt && deletedAt < joinDate) return false;
-
-        const effectiveStart = joinDate > monthStart ? joinDate : monthStart;
-        const effectiveEnd = deletedAt && deletedAt < monthEnd ? deletedAt : monthEnd;
-        const workedDays = Math.ceil(
-          (effectiveEnd.getTime() - effectiveStart.getTime()) / (1000 * 60 * 60 * 24)
-        );
-        return !deletedAt || workedDays >= (g.days || 0);
+        return true;
       });
 
       const eligibleGuardIds = eligibleGuards.map((g) => g._id);
