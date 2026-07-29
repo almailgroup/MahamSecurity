@@ -612,6 +612,7 @@ interface guardListPayload {
     siteId?: string;
     isPermission?: boolean;
     activeScheduleOnly?: string;
+    isExpire?: boolean;
 }
 export async function getGuardList(params: guardListPayload) {
     try {
@@ -799,6 +800,21 @@ export async function deleteGuardApi(guardId: string) {
 export async function updateGuardStatusApi(guardId: string) {
     try {
         const response = await createAxiosPrivate().patch(`${ADMIN_API_URL.updateGuardStatus}?guardId=${guardId}`);
+        return response.data;
+    } catch (error: any) {
+        return {
+            error: error.response?.data || "Unknown error",
+            status: 2,
+            errorCode: error.response?.status,
+        };
+    }
+}
+
+export async function sendManualNotificationApi(guardId: string) {
+    try {
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.sendManualNotification, {
+            guardId,
+        });
         return response.data;
     } catch (error: any) {
         return {

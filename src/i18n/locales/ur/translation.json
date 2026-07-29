@@ -257,6 +257,10 @@
     "send_selfie_reminder": "سیلفی یاد دہانی بھیجیں",
     "send_selfie_reminder_confirm_title": "سیلفی یاد دہانی بھیجیں؟",
     "send_selfie_reminder_confirm_text": "کیا آپ واقعی {{name}} کو سیلفی یاد دہانی بھیجنا چاہتے ہیں؟",
+    "manual_notification": "دستی اطلاع",
+    "manual_notification_confirm_title": "اطلاع بھیجیں",
+    "manual_notification_confirm_text": "کیا آپ واقعی اسے دستی اطلاع بھیجنا چاہتے ہیں",
+    "manual_notification_sent": "اطلاع کامیابی سے بھیج دی گئی",
     "guard": "ملازم",
     "guard_list": "ملازم لسٹ",
     "add_guard": "ملازم شامل کریں۔",
@@ -3277,6 +3281,7 @@
     "reject_failed": "ایکٹیویشن درخواست مسترد کرنے میں ناکامی۔",
     "site_status": "سائٹ اسٹیٹس",
     "company_status": "کمپنی اسٹیٹس",
+    "is_expired": "ختم شدہ کے طور پر نشان زد کریں",
     "site_reject_reason": "سائٹ مسترد کرنے کی وجہ",
     "company_reject_reason": "کمپنی مسترد کرنے کی وجہ"
   },

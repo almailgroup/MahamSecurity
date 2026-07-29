@@ -18,7 +18,7 @@ import { deleteImageS3Bucket } from "@/aws/fileUpload";
 import FileUploader from "@/components/ui/FileUploader";
 import { IncidentReportFormDocuments } from "@/components/common/incident-report/incidentReportDocuments";
 import dynamic from "next/dynamic";
-import "react-quill/dist/quill.snow.css";
+// import "react-quill/dist/quill.snow.css";
 import { cn } from "@/lib/utils";
 import { roleTemplateList } from "@/actions/roleAction";
 import { MultiSelect } from "@/components/ui/multi-select";
@@ -241,6 +241,7 @@ const NewsModal: FC<Props> = ({ open, close, editData, t }) => {
             document: editData?.document ? editData.document.map(normalizeExistingDoc) : [] as any[],
         },
         validateOnBlur: false,
+        validateOnChange: false,
         validate: createZodValidator(schema),
         onSubmit: async (values) => {
             setBtnLoading(true);
@@ -497,8 +498,14 @@ const NewsModal: FC<Props> = ({ open, close, editData, t }) => {
                                                 placeholder={`${t("news.enter_title")} (${fullLabel})`}
                                                 value={values.title[key] ?? ""}
                                                 onChange={(e) => {
-                                                    setFieldValue(`title.${key}`, e.target.value, false);
-                                                    formik.setFieldError(`title.${key}`, undefined);
+                                                    const val = e.target.value;
+                                                    setFieldValue(`title.${key}`, val, false);
+                                                    const trimmed = val.trim();
+                                                    if (trimmed.length > 0 && trimmed.length < 5) {
+                                                        formik.setFieldError(`title.${key}`, t(`news.title_min_${key}`) || "Title must be at least 5 characters");
+                                                    } else {
+                                                        formik.setFieldError(`title.${key}`, undefined);
+                                                    }
                                                 }}
                                                 dir={key === "ar" || key === "ur" ? "rtl" : "ltr"}
                                             />
@@ -531,7 +538,12 @@ const NewsModal: FC<Props> = ({ open, close, editData, t }) => {
                                                 value={values.description[key] ?? ""}
                                                 onChange={(val) => {
                                                     setFieldValue(`description.${key}`, val, false);
-                                                    formik.setFieldError(`description.${key}`, undefined);
+                                                    const plainText = val.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
+                                                    if (plainText.length > 0 && plainText.length < 15) {
+                                                        formik.setFieldError(`description.${key}`, t(`news.description_min_${key}`) || "Description must be at least 15 characters");
+                                                    } else {
+                                                        formik.setFieldError(`description.${key}`, undefined);
+                                                    }
                                                 }}
                                                 placeholder={`${t("news.enter_description")} (${fullLabel})`}
                                                 className={`[&_.ql-editor]:min-h-[120px] ${key === "ar" || key === "ur" ? "[&_.ql-editor]:text-right" : ""}`}
@@ -571,7 +583,40 @@ const NewsModal: FC<Props> = ({ open, close, editData, t }) => {
                                 </div>
                             </div>
                             <div className="shrink-0 border-t bg-white dark:bg-background px-6 py-4">
-                                <Button type="submit" disabled={btnLoading} className="w-full">
+                                <Button
+                                    type="button"
+                                    disabled={btnLoading}
+                                    className="w-full"
+                                    onClick={async () => {
+                                        const errors = await formik.validateForm();
+                                        formik.setTouched({
+                                            title: { en: true, hi: true, ar: true, ur: true },
+                                            description: { en: true, hi: true, ar: true, ur: true },
+                                            targetType: true,
+                                            siteId: true,
+                                            guardId: true,
+                                            roleIds: true,
+                                        } as any);
+
+                                        if (Object.keys(errors).length > 0) {
+                                            // Auto-switch to first language tab with title error
+                                            const titleErrors = (errors as any).title;
+                                            if (titleErrors) {
+                                                const firstTitleLang = LANG_TABS.find(({ key }) => titleErrors[key]);
+                                                if (firstTitleLang) setActiveTitleLang(firstTitleLang.key);
+                                            }
+                                            // Auto-switch to first language tab with description error
+                                            const descErrors = (errors as any).description;
+                                            if (descErrors) {
+                                                const firstDescLang = LANG_TABS.find(({ key }) => descErrors[key]);
+                                                if (firstDescLang) setActiveDescLang(firstDescLang.key);
+                                            }
+                                            return;
+                                        }
+
+                                        formik.handleSubmit();
+                                    }}
+                                >
                                     {btnLoading ? (
                                         <><Loader className="w-4 h-4 animate-spin mr-2" />{editData ? t("common.update") : t("common.save")}</>
                                     ) : editData ? t("common.update") : t("common.save")}

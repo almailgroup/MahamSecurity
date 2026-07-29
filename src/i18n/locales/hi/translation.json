@@ -257,6 +257,10 @@
     "send_selfie_reminder": "सेल्फी अनुस्मारक भेजें",
     "send_selfie_reminder_confirm_title": "सेल्फी अनुस्मारक भेजें?",
     "send_selfie_reminder_confirm_text": "क्या आप वाकई {{name}} को सेल्फी अनुस्मारक भेजना चाहते हैं?",
+    "manual_notification": "मैन्युअल सूचना",
+    "manual_notification_confirm_title": "सूचना भेजें",
+    "manual_notification_confirm_text": "क्या आप वाकई इसे मैन्युअल सूचना भेजना चाहते हैं",
+    "manual_notification_sent": "सूचना सफलतापूर्वक भेजी गई",
     "guard": "रक्षक",
     "guard_list": "कर्मचारी सूची",
     "add_guard": "कर्मचारी जोड़ें",
@@ -3341,6 +3345,7 @@
     "reject_failed": "सक्रियण अनुरोध अस्वीकृत करने में विफल।",
     "site_status": "साइट स्थिति",
     "company_status": "कंपनी स्थिति",
+    "is_expired": "समाप्त के रूप में चिह्नित करें",
     "site_reject_reason": "साइट अस्वीकार कारण",
     "company_reject_reason": "कंपनी अस्वीकार कारण"
   },

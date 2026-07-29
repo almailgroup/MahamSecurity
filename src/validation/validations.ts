@@ -3236,16 +3236,16 @@ export const newsValidationSchema = (t: any) => {
 
    return z.object({
       title: z.object({
-         en: requiredLangSchema(5, 100, t("news.title_required") || "Title is required", t("news.title_min") || "Title must be at least 5 characters", t("news.title_max") || "Title must be at most 100 characters long"),
-         hi: optionalLangSchema(5, 100, t("news.title_min") || "Title must be at least 5 characters", t("news.title_max") || "Title must be at most 100 characters long"),
-         ar: optionalLangSchema(5, 100, t("news.title_min") || "Title must be at least 5 characters", t("news.title_max") || "Title must be at most 100 characters long"),
-         ur: optionalLangSchema(5, 100, t("news.title_min") || "Title must be at least 5 characters", t("news.title_max") || "Title must be at most 100 characters long"),
+         en: requiredLangSchema(5, 100, t("news.title_required_en") || "Title (English) is required", t("news.title_min_en") || "Title (English) must be at least 5 characters", t("news.title_max_en") || "Title (English) must be at most 100 characters long"),
+         hi: requiredLangSchema(5, 100, t("news.title_required_hi") || "Title (Hindi) is required", t("news.title_min_hi") || "Title (Hindi) must be at least 5 characters", t("news.title_max_hi") || "Title (Hindi) must be at most 100 characters long"),
+         ar: requiredLangSchema(5, 100, t("news.title_required_ar") || "Title (Arabic) is required", t("news.title_min_ar") || "Title (Arabic) must be at least 5 characters", t("news.title_max_ar") || "Title (Arabic) must be at most 100 characters long"),
+         ur: requiredLangSchema(5, 100, t("news.title_required_ur") || "Title (Urdu) is required", t("news.title_min_ur") || "Title (Urdu) must be at least 5 characters", t("news.title_max_ur") || "Title (Urdu) must be at most 100 characters long"),
       }),
       description: z.object({
-         en: requiredLangSchema(15, 1000, t("news.description_required") || "Description is required", t("news.description_min") || "Description must be at least 15 characters", t("news.description_max") || "Description must be at most 1000 characters long"),
-         hi: optionalLangSchema(15, 1000, t("news.description_min") || "Description must be at least 15 characters", t("news.description_max") || "Description must be at most 1000 characters long"),
-         ar: optionalLangSchema(15, 1000, t("news.description_min") || "Description must be at least 15 characters", t("news.description_max") || "Description must be at most 1000 characters long"),
-         ur: optionalLangSchema(15, 1000, t("news.description_min") || "Description must be at least 15 characters", t("news.description_max") || "Description must be at most 1000 characters long"),
+         en: requiredLangSchema(15, 1000, t("news.description_required_en") || "Description (English) is required", t("news.description_min_en") || "Description (English) must be at least 15 characters", t("news.description_max_en") || "Description (English) must be at most 1000 characters long"),
+         hi: requiredLangSchema(15, 1000, t("news.description_required_hi") || "Description (Hindi) is required", t("news.description_min_hi") || "Description (Hindi) must be at least 15 characters", t("news.description_max_hi") || "Description (Hindi) must be at most 1000 characters long"),
+         ar: requiredLangSchema(15, 1000, t("news.description_required_ar") || "Description (Arabic) is required", t("news.description_min_ar") || "Description (Arabic) must be at least 15 characters", t("news.description_max_ar") || "Description (Arabic) must be at most 1000 characters long"),
+         ur: requiredLangSchema(15, 1000, t("news.description_required_ur") || "Description (Urdu) is required", t("news.description_min_ur") || "Description (Urdu) must be at least 15 characters", t("news.description_max_ur") || "Description (Urdu) must be at most 1000 characters long"),
       }),
       targetType: z.string().refine((val) => ["company", "site", "guard"].includes(val), {
          message: t("news.source_type_required") || "Visible To is required",

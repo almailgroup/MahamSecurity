@@ -62,6 +62,7 @@ const ADMIN_API_URL = {
    updateGuardStatus: path(BASE_URL, "/gaurd/guard-status"),
    guardByIdApi: path(BASE_URL, "/gaurd/get-guard"),
    getGuardsByCompany: path(BASE_URL, "/gaurd/guard-list"),
+   sendManualNotification: path(BASE_URL, "/gaurd/send-manual-notification"),
 
    // Sites Module
    sitesList: path(BASE_URL, "/site/site-list"),

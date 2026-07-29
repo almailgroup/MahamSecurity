@@ -257,6 +257,10 @@
     "send_selfie_reminder": "Send selfie reminder",
     "send_selfie_reminder_confirm_title": "Send selfie reminder?",
     "send_selfie_reminder_confirm_text": "Are you sure you want to send a selfie reminder to {{name}}?",
+    "manual_notification": "Manual Notification",
+    "manual_notification_confirm_title": "Send Notification",
+    "manual_notification_confirm_text": "Are you sure you want to send a manual notification to",
+    "manual_notification_sent": "Notification sent successfully",
     "guard": "Employee",
     "guard_list": "Employee List",
     "add_guard": "Add Employee",
@@ -3341,6 +3345,7 @@
     "reject_failed": "Failed to reject activation request.",
     "site_status": "Site Status",
     "company_status": "Company Status",
+    "is_expired": "Mark as Expired",
     "site_reject_reason": "Site Reject Reason",
     "company_reject_reason": "Company Reject Reason"
   },
