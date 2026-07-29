@@ -426,7 +426,7 @@ const SitesList = ({ t, lng }: { t: TranslationFunction; lng: string }) => {
                             setCurrentPage(1);
                         }}
                     >
-                        <SelectTrigger className="input-class text-muted w-[150px]">
+                        <SelectTrigger className="input-class text-muted w-[150px] border border-border bg-white dark:bg-card">
                             <SelectValue placeholder={t("common.select_status")} />
                         </SelectTrigger>
                         <SelectContent>

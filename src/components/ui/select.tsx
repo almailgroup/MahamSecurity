@@ -51,7 +51,7 @@ const SelectTrigger = React.forwardRef<
    <SelectPrimitive.Trigger
       ref={ref}
       className={cn(
-         "flex h-10 w-full items-center justify-between rounded-md bg-transparent border border-input outline-none px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-input disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
+         "flex h-10 w-full items-center justify-between gap-2 rounded-md bg-transparent border border-input outline-none px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-input disabled:cursor-not-allowed disabled:opacity-50 [&>span]:min-w-0 [&>span]:flex-1 [&>span]:overflow-hidden [&>span]:text-ellipsis [&>span]:whitespace-nowrap",
          className,
          "rtl:flex-row-reverse"
       )}
@@ -59,7 +59,7 @@ const SelectTrigger = React.forwardRef<
    >
       {children}
       <SelectPrimitive.Icon asChild>
-         <ChevronDown className="h-4 w-4 opacity-50" />
+         <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
       </SelectPrimitive.Icon>
    </SelectPrimitive.Trigger>
 ));
@@ -310,8 +310,8 @@ const SelectItem = React.forwardRef<
          style={isHidden ? { display: "none" } : undefined}
          {...props}
       >
-         <SelectPrimitive.ItemText asChild>
-            <div className="w-full min-w-0">{children}</div>
+         <SelectPrimitive.ItemText className="block w-full min-w-0">
+            {children}
          </SelectPrimitive.ItemText>
       </SelectPrimitive.Item>
    );

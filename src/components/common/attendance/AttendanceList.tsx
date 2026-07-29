@@ -522,7 +522,9 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
   };
 
   const filterSelectTriggerClass =
-    "input-class text-muted h-9 w-[140px] text-sm shrink-0 rounded-lg border border-border";
+    "input-class text-muted h-9 w-[180px] text-sm shrink-0 rounded-lg border border-border bg-white dark:bg-card";
+
+  const selectedGuard = (guardData || []).find((guard: any) => guard._id === guardId);
 
   const periodButtonClass = (active: boolean) =>
     clsx(
@@ -563,7 +565,7 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
         <CardContent className="p-0">
           {/* Filter Section */}
           <div className="bg-white p-4 border-b dark:border-border dark:bg-card overflow-visible">
-            <div className="overflow-x-auto overflow-y-visible">
+            <div className="overflow-x-auto overflow-y-visible p-px -m-px">
             <div className="flex w-full min-w-max items-center justify-between gap-4">
               <div className="flex items-center gap-2 shrink-0">
               {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("employee_list")) && (
@@ -575,7 +577,13 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                   }}
                 >
                   <SelectTrigger className={filterSelectTriggerClass}>
-                    <SelectValue placeholder={t("scheduling.select_guard")} />
+                    <SelectValue placeholder={t("scheduling.select_guard")}>
+                      {!guardId
+                        ? t("attendance.all_guards") || "All"
+                        : selectedGuard
+                          ? `${selectedGuard.name || "-"}${selectedGuard.email ? ` (${selectedGuard.email})` : ""}`
+                          : null}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent
                     showSearch={true}
