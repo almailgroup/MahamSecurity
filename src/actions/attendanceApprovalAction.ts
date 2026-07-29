@@ -31,6 +31,7 @@ export interface ShiftActionConflictItem {
     requestNumber: number;
     actionLabel: string;
     performedByName?: string;
+    performedByUserType?: number | null;
     performedAt?: string;
     status: number;
     companyStatus?: number;
@@ -40,6 +41,8 @@ export interface ShiftActionConflictItem {
     penaltyAmount?: number | null;
     siteApprovedAt?: string | null;
     companyApprovedAt?: string | null;
+    scheduledTime?: string | null;
+    actualTime?: string | null;
 }
 
 export interface ShiftActionContextPayload {
@@ -57,6 +60,7 @@ export interface ShiftActionHistoryItem {
     _id: string;
     performedAt: string;
     performedByName: string;
+    performedByUserType?: number | null;
     previousActionLabel: string;
     newActionLabel: string;
     requestLabel?: string;
@@ -78,6 +82,8 @@ export interface ShiftActionHistoryGroup {
     requestLabel: string;
     requestNumber: number;
     requestType: number;
+    scheduledTime?: string | null;
+    actualTime?: string | null;
     entries: ShiftActionHistoryItem[];
 }
 

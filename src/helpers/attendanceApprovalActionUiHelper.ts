@@ -10,6 +10,7 @@ import {
     AttendanceRejectionActionType,
 } from "@/actions/clientCommon";
 import { isCheckOutApprovalType } from "@/helpers/attendanceApprovalTypeHelper";
+import { getAppliedByTypeLabel } from "@/helpers/leaveApprovalStatusHelper";
 import { APP_CURRENCY_SYMBOL } from "@/constants/currency";
 
 type TranslationFn = (key: string, options?: Record<string, unknown>) => string;
@@ -28,6 +29,17 @@ export type ApprovalActionLabelInput = {
 
 export function formatApprovalRequestLabel(t: TranslationFn, requestNumber: number) {
     return t("attendance.approval_request_number", { number: requestNumber });
+}
+
+export function formatApprovalActorDisplay(
+    t: (key: string) => string,
+    name?: string | null,
+    userType?: number | null
+): string {
+    const displayName = name?.trim() || "-";
+    const role = getAppliedByTypeLabel(userType, t);
+    if (!role || role === "-") return displayName;
+    return `${displayName} (${role})`;
 }
 
 export function formatRejectionActionLabel(

@@ -2,10 +2,16 @@
 
 import { ShiftActionContextPayload } from "@/actions/attendanceApprovalAction";
 import {
-    formatApprovalRequestLabel,
+    formatApprovalActorDisplay,
     formatDisplayApprovalActionLabel,
     sortDisplayableActionsByRequestOrder,
 } from "@/helpers/attendanceApprovalActionUiHelper";
+import {
+    getAttendanceApprovalActualTimeLabel,
+    getAttendanceApprovalTypeBadgeVariant,
+    getAttendanceApprovalTypeLabel,
+} from "@/helpers/attendanceApprovalTypeHelper";
+import { Badge } from "@/components/ui/badge";
 import { formatAttendanceCheckInOutDateTime, formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { cn } from "@/lib/utils";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -134,13 +140,34 @@ export default function AttendanceApprovalExistingActionsPanel({
                         <div className="grid grid-cols-1 gap-1.5">
                             <div className="break-words">
                                 <span className={styles.mobileLabel}>
-                                    {t("attendance.approval_request_column")}:{" "}
+                                    {t("general_module.id")}:{" "}
                                 </span>
-                                {formatApprovalRequestLabel(
-                                    t,
-                                    item.requestNumber ??
-                                        (Number(item.requestLabel.match(/\d+/)?.[0]) || 1)
-                                )}
+                                {item.requestNumber ??
+                                    (Number(item.requestLabel.match(/\d+/)?.[0]) || 1)}
+                            </div>
+                            <div className="break-words">
+                                <span className={styles.mobileLabel}>
+                                    {t("attendance.approval_type")}:{" "}
+                                </span>
+                                <Badge
+                                    variant={getAttendanceApprovalTypeBadgeVariant(item.type)}
+                                    size="sm"
+                                    className="shrink-0 text-xs font-medium"
+                                >
+                                    {getAttendanceApprovalTypeLabel(t, item.type)}
+                                </Badge>
+                            </div>
+                            <div className="break-words">
+                                <span className={styles.mobileLabel}>
+                                    {t("attendance.approval_scheduled_time")}:{" "}
+                                </span>
+                                {item.scheduledTime ? formatDateTime(item.scheduledTime) : "-"}
+                            </div>
+                            <div className="break-words">
+                                <span className={styles.mobileLabel}>
+                                    {getAttendanceApprovalActualTimeLabel(t, item.type)}:{" "}
+                                </span>
+                                {item.actualTime ? formatDateTime(item.actualTime) : "-"}
                             </div>
                             <div className="break-words">
                                 <span className={styles.mobileLabel}>
@@ -152,7 +179,11 @@ export default function AttendanceApprovalExistingActionsPanel({
                                 <span className={styles.mobileLabel}>
                                     {t("attendance.approval_by_column")}:{" "}
                                 </span>
-                                {item.performedByName || "-"}
+                                {formatApprovalActorDisplay(
+                                    t,
+                                    item.performedByName,
+                                    item.performedByUserType
+                                )}
                             </div>
                             <div className="break-words">
                                 <span className={styles.mobileLabel}>
@@ -166,7 +197,7 @@ export default function AttendanceApprovalExistingActionsPanel({
             </div>
 
             <div className={cn(styles.tableWrap, collapsible && requestsListScrollClass, "hidden sm:block")}>
-                <table className={cn(styles.table, collapsible && "min-w-[36rem]")}>
+                <table className={cn(styles.table, collapsible && "min-w-[48rem]")}>
                     <thead
                         className={cn(
                             styles.tableHead,
@@ -174,8 +205,17 @@ export default function AttendanceApprovalExistingActionsPanel({
                         )}
                     >
                         <tr>
-                            <th className="w-[5.5rem] px-3 py-2 text-left font-medium">
-                                {t("attendance.approval_request_column")}
+                            <th className="w-[4rem] px-3 py-2 text-left font-medium">
+                                {t("general_module.id")}
+                            </th>
+                            <th className="min-w-[8rem] px-3 py-2 text-left font-medium">
+                                {t("attendance.approval_type")}
+                            </th>
+                            <th className="min-w-[9rem] px-3 py-2 text-left font-medium whitespace-nowrap">
+                                {t("attendance.approval_scheduled_time")}
+                            </th>
+                            <th className="min-w-[9rem] px-3 py-2 text-left font-medium whitespace-nowrap">
+                                {t("attendance.approval_actual_time")}
                             </th>
                             <th className="min-w-[9rem] px-3 py-2 text-left font-medium">
                                 {t("attendance.approval_action_column")}
@@ -192,17 +232,38 @@ export default function AttendanceApprovalExistingActionsPanel({
                         {displayableExistingActions.map((item) => (
                             <tr key={item.approvalRequestId} className={styles.tableRow}>
                                 <td className="px-3 py-2 align-top break-words">
-                                    {formatApprovalRequestLabel(
-                                        t,
-                                        item.requestNumber ??
-                                            (Number(item.requestLabel.match(/\d+/)?.[0]) || 1)
-                                    )}
+                                    {item.requestNumber ??
+                                        (Number(item.requestLabel.match(/\d+/)?.[0]) || 1)}
+                                </td>
+                                <td className="px-3 py-2 align-top break-words">
+                                    <Badge
+                                        variant={getAttendanceApprovalTypeBadgeVariant(item.type)}
+                                        size="sm"
+                                        className="shrink-0 text-xs font-medium"
+                                    >
+                                        {getAttendanceApprovalTypeLabel(t, item.type)}
+                                    </Badge>
+                                </td>
+                                <td className="px-3 py-2 align-top whitespace-nowrap">
+                                    {item.scheduledTime ? formatDateTime(item.scheduledTime) : "-"}
+                                </td>
+                                <td className="px-3 py-2 align-top whitespace-nowrap">
+                                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                                        <span className="text-[11px] text-muted-foreground">
+                                            {getAttendanceApprovalActualTimeLabel(t, item.type)}:
+                                        </span>
+                                        <span>{item.actualTime ? formatDateTime(item.actualTime) : "-"}</span>
+                                    </div>
                                 </td>
                                 <td className="px-3 py-2 align-top break-words">
                                     {formatDisplayApprovalActionLabel(t, item)}
                                 </td>
                                 <td className="px-3 py-2 align-top break-words">
-                                    {item.performedByName || "-"}
+                                    {formatApprovalActorDisplay(
+                                    t,
+                                    item.performedByName,
+                                    item.performedByUserType
+                                )}
                                 </td>
                                 <td className="w-[10.5rem] px-3 py-2 align-top whitespace-nowrap">
                                     {item.performedAt ? formatDateTime(item.performedAt) : "-"}

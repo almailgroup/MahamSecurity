@@ -4,6 +4,8 @@ import {
     ShiftActionHistoryGroup,
     ShiftActionHistoryItem,
 } from "@/actions/attendanceApprovalAction";
+import { formatApprovalActorDisplay } from "@/helpers/attendanceApprovalActionUiHelper";
+import { getAttendanceApprovalActualTimeLabel } from "@/helpers/attendanceApprovalTypeHelper";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
 import { ChevronDown } from "lucide-react";
@@ -85,7 +87,13 @@ export function AttendanceApprovalHistoryTimeline({
                         )}
                         <p className="text-muted-foreground">
                             {t("attendance.approval_shift_action_changed_by")}{" "}
-                            <span className="text-foreground">{entry.performedByName || "-"}</span>
+                            <span className="text-foreground">
+                                {formatApprovalActorDisplay(
+                                    t,
+                                    entry.performedByName,
+                                    entry.performedByUserType
+                                )}
+                            </span>
                         </p>
                     </div>
                 </li>
@@ -134,22 +142,44 @@ export default function AttendanceApprovalShiftHistoryAccordion({
                                 isOpen && "bg-muted/30"
                             )}
                         >
-                            <div className="min-w-0">
-                                <span className="font-semibold">
-                                    {formatRequestLabel(
-                                        group.requestNumber ??
-                                            (Number(group.requestLabel.match(/\d+/)?.[0]) || 1)
-                                    )}
-                                </span>
-                                <span className="ml-2 text-sm text-muted-foreground">
-                                    {getTypeLabel(group.requestType)}
-                                </span>
-                                {group.entries.length > 0 && (
-                                    <span className="ml-2 text-xs text-muted-foreground">
-                                        ({group.entries.length}{" "}
-                                        {t("attendance.approval_history_updates_count")})
+                            <div className="min-w-0 space-y-1">
+                                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                    <span className="font-semibold">
+                                        {group.requestNumber ??
+                                            (Number(group.requestLabel.match(/\d+/)?.[0]) || 1)}
                                     </span>
-                                )}
+                                    <span className="text-sm text-muted-foreground">
+                                        {getTypeLabel(group.requestType)}
+                                    </span>
+                                    {group.entries.length > 0 && (
+                                        <span className="text-xs text-muted-foreground">
+                                            ({group.entries.length}{" "}
+                                            {t("attendance.approval_history_updates_count")})
+                                        </span>
+                                    )}
+                                </div>
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+                                    <span>
+                                        <span className="font-medium text-foreground/80">
+                                            {t("attendance.approval_scheduled_time")}:
+                                        </span>{" "}
+                                        {group.scheduledTime
+                                            ? formatDateTime(group.scheduledTime)
+                                            : "-"}
+                                    </span>
+                                    <span>
+                                        <span className="font-medium text-foreground/80">
+                                            {getAttendanceApprovalActualTimeLabel(
+                                                t,
+                                                group.requestType
+                                            )}
+                                            :
+                                        </span>{" "}
+                                        {group.actualTime
+                                            ? formatDateTime(group.actualTime)
+                                            : "-"}
+                                    </span>
+                                </div>
                             </div>
                             <ChevronDown
                                 className={cn(
