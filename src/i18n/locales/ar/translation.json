@@ -1889,6 +1889,7 @@
   "selfie_reminder": {
     "sent_successfully": "تم إرسال تذكير السيلفي بنجاح.",
     "not_found": "تذكير السيلفي غير موجود.",
+    "guard_not_checked_in": "هذا الحارس لم يسجل دخوله حالياً.",
     "upload_window_expired": "انتهت مهلة الرفع. لا يمكن رفع السيلفي بعد انتهاء المهلة.",
     "already_uploaded": "تم رفع السيلفي مسبقًا لهذا التذكير.",
     "not_ready_for_upload": "هذا التذكير غير جاهز للرفع.",
