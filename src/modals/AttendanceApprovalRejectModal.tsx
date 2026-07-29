@@ -16,6 +16,7 @@ import { useQueryClient } from "react-query";
 import { toast } from "react-toastify";
 import { CalendarClock, Banknote, Info, Loader, UserX, Image as ImageIcon } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
 import SelfiePreviewModal from "@/components/common/attendance/SelfiePreviewModal";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
@@ -28,7 +29,7 @@ import {
 import { loadApprovalShiftContext } from "@/helpers/attendanceApprovalActionUiHelper";
 import { AttendanceApprovalStatus, AttendanceRejectionActionType } from "@/actions/clientCommon";
 import { attendanceApprovalRejectValidationSchema } from "@/validation/validations";
-import { getAttendanceApprovalTypeLabel, getAttendanceApprovalActualTimeLabel } from "@/helpers/attendanceApprovalTypeHelper";
+import { getAttendanceApprovalTypeLabel, getAttendanceApprovalActualTimeLabel, getAttendanceApprovalTypeBadgeVariant } from "@/helpers/attendanceApprovalTypeHelper";
 import { formatAttendanceCheckInOutDateTime } from "@/helpers/timezoneHelper";
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 
@@ -253,9 +254,9 @@ const AttendanceApprovalRejectModal: FC<Props> = ({
                                         <span className="text-sm font-semibold text-foreground">
                                             {t("attendance.approval_details_tab_request")}
                                         </span>
-                                        <span className="text-xs bg-primary/10 text-primary px-2.5 py-1 rounded-full font-semibold">
+                                        <Badge variant={getAttendanceApprovalTypeBadgeVariant(resolvedEditData.type)} size="sm" className="shrink-0 text-xs font-medium">
                                             {getAttendanceApprovalTypeLabel(t, resolvedEditData.type)}
-                                        </span>
+                                        </Badge>
                                     </div>
                                     <div className="flex flex-col sm:flex-row gap-4">
                                         <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">

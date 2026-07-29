@@ -18,6 +18,13 @@ export function getAttendanceApprovalTypeLabel(
   return t("attendance.approval_type_late_checkin");
 }
 
+/** Same badge color for late check-in and early check-out (readable in dark mode). */
+export function getAttendanceApprovalTypeBadgeVariant(
+  _type?: number | null
+): "lightPrimary" {
+  return "lightPrimary";
+}
+
 /** Label for the request's actual punch time (check-in vs check-out). */
 export function getAttendanceApprovalActualTimeLabel(
   t: (key: string) => string,

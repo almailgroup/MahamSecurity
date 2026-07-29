@@ -2,6 +2,7 @@
 
 import AttendanceApprovalExistingActionsSection from "@/components/common/attendance-approval/AttendanceApprovalExistingActionsSection";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import {
@@ -16,7 +17,7 @@ import { FC, useState } from "react";
 import { useQuery, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
 import SelfiePreviewModal from "@/components/common/attendance/SelfiePreviewModal";
-import { getAttendanceApprovalTypeLabel, getAttendanceApprovalActualTimeLabel } from "@/helpers/attendanceApprovalTypeHelper";
+import { getAttendanceApprovalTypeLabel, getAttendanceApprovalActualTimeLabel, getAttendanceApprovalTypeBadgeVariant } from "@/helpers/attendanceApprovalTypeHelper";
 import { formatAttendanceCheckInOutDateTime } from "@/helpers/timezoneHelper";
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 
@@ -149,9 +150,9 @@ const AttendanceApprovalApproveModal: FC<Props> = ({
                                     <span className="text-sm font-semibold text-foreground">
                                         {t("attendance.approval_details_tab_request")}
                                     </span>
-                                    <span className="text-xs bg-primary/10 text-primary px-2.5 py-1 rounded-full font-semibold">
+                                    <Badge variant={getAttendanceApprovalTypeBadgeVariant(resolvedEditData.type)} size="sm" className="shrink-0 text-xs font-medium">
                                         {getAttendanceApprovalTypeLabel(t, resolvedEditData.type)}
-                                    </span>
+                                    </Badge>
                                 </div>
                                 <div className="flex flex-col sm:flex-row gap-4">
                                     <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">

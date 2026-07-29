@@ -20,7 +20,7 @@ import AttendanceApprovalApproveModal from "@/modals/AttendanceApprovalApproveMo
 import AttendanceApprovalRejectModal from "@/modals/AttendanceApprovalRejectModal";
 import { FC, useMemo, useState } from "react";
 import { formatAttendanceCheckInOutDateTime } from "@/helpers/timezoneHelper";
-import { getAttendanceApprovalActualTimeLabel } from "@/helpers/attendanceApprovalTypeHelper";
+import { getAttendanceApprovalActualTimeLabel, getAttendanceApprovalTypeBadgeVariant, getAttendanceApprovalTypeLabel } from "@/helpers/attendanceApprovalTypeHelper";
 
 export interface ManualAttendanceApprovalRequestSummary {
     _id: string;
@@ -187,11 +187,20 @@ const ManualAttendanceApprovalPromptModal: FC<Props> = ({
                                                         </div>
                                                     )}
                                                     {request.actualTime && (
-                                                        <div>
-                                                            <span className="font-semibold text-foreground">
-                                                                {getAttendanceApprovalActualTimeLabel(t, request.type)}:
-                                                            </span>{" "}
-                                                            {formatAttendanceCheckInOutDateTime(request.actualTime, companyTimezone)}
+                                                        <div className="flex flex-wrap items-center gap-2">
+                                                            <div>
+                                                                <span className="font-semibold text-foreground">
+                                                                    {getAttendanceApprovalActualTimeLabel(t, request.type)}:
+                                                                </span>{" "}
+                                                                {formatAttendanceCheckInOutDateTime(request.actualTime, companyTimezone)}
+                                                            </div>
+                                                            <Badge
+                                                                variant={getAttendanceApprovalTypeBadgeVariant(request.type)}
+                                                                size="sm"
+                                                                className="shrink-0 text-xs font-medium"
+                                                            >
+                                                                {getAttendanceApprovalTypeLabel(t, request.type)}
+                                                            </Badge>
                                                         </div>
                                                     )}
                                                 </div>
