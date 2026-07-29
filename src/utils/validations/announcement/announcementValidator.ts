@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { Request } from "express";
 import { UserType } from "../../../utils/enum";
+import { UserPayload } from "../../../utils/interface/user";
 
 const documentSchema = z.object({
   name:      z.string().optional().default(""),
@@ -76,12 +77,29 @@ export const announcementValidator = (req: Request) =>
     .superRefine((data, ctx) => {
       if (data.targetType !== UserType.COMPANY) return;
 
-      const hasRoles = Array.isArray(data.roleCodes) && data.roleCodes.some((c) => typeof c === "string" && c.trim() !== "");
-      if (!data.targetOwner && !hasRoles) {
+      const userType = (req.user as UserPayload)?.userType;
+      const isAdminCreator =
+        userType === UserType.ADMIN || userType === UserType.SUB_ADMIN;
+      const hasRoles =
+        Array.isArray(data.roleCodes) &&
+        data.roleCodes.some((c) => typeof c === "string" && c.trim() !== "");
+
+      if (isAdminCreator) {
+        if (!data.targetOwner && !hasRoles) {
+          ctx.addIssue({
+            path: ["targetOwner"],
+            code: z.ZodIssueCode.custom,
+            message: req.t("validation.company_target_audience_required"),
+          });
+        }
+        return;
+      }
+
+      if (!hasRoles) {
         ctx.addIssue({
-          path: ["targetOwner"],
+          path: ["roleCodes"],
           code: z.ZodIssueCode.custom,
-          message: req.t("validation.company_target_audience_required"),
+          message: req.t("validation.role_ids_required"),
         });
       }
     });

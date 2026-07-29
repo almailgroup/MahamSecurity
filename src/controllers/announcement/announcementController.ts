@@ -108,11 +108,14 @@ export const addOrUpdateAnnouncement = async (req: Request, res: Response) => {
     }
 
     const targetType = Number(req.body.targetType);
-    const targetOwner =
+    const isAdminCreator =
+      userType === UserType.ADMIN || userType === UserType.SUB_ADMIN;
+    const targetOwnerFromBody =
       req.body.targetOwner === true ||
       req.body.targetOwner === 1 ||
       req.body.targetOwner === "1" ||
       req.body.targetOwner === "true";
+    const targetOwner = isAdminCreator ? targetOwnerFromBody : false;
     const roleCodes: string[] = Array.isArray(req.body.roleCodes)
       ? req.body.roleCodes
       : Array.isArray(req.body.roleCode)
