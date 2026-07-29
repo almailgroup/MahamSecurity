@@ -186,11 +186,10 @@ export function useMenuList(pathname: string): Group[] {
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("employee_list"));
   const cmpNotesList =
-    [UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("employee_list_notes"));
+    [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType);
   const adminNotesList =
-    [UserType.ADMIN].includes(adminData.userType) ||
-    ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_employee_list_notes"));
+    [UserType.ADMIN, UserType.SUB_ADMIN].includes(adminData.userType);
+
   const adminFeedbackList =
     [UserType.ADMIN].includes(adminData.userType) ||
     ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("feedback_list"));
@@ -563,21 +562,26 @@ export function useMenuList(pathname: string): Group[] {
                   label: t("notes.admin_notes"),
                   active: pathname.includes("notes/admin"),
                 },
-                {
-                  href: `/${lng}/${webUser}/notes/company`,
-                  label: t("notes.company_notes"),
-                  active: pathname.includes("notes/company"),
-                },
-                {
-                  href: `/${lng}/${webUser}/notes/site`,
-                  label: t("notes.site_notes"),
-                  active: pathname.includes("notes/site"),
-                },
-                {
-                  href: `/${lng}/${webUser}/notes/guard`,
-                  label: t("notes.employee_notes"),
-                  active: pathname.includes("notes/guard"),
-                },
+                ...([UserType.ADMIN].includes(adminData.userType) ||
+                  ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_employee_list_notes"))
+                  ? [
+                    {
+                      href: `/${lng}/${webUser}/notes/company`,
+                      label: t("notes.company_notes"),
+                      active: pathname.includes("notes/company"),
+                    },
+                    {
+                      href: `/${lng}/${webUser}/notes/site`,
+                      label: t("notes.site_notes"),
+                      active: pathname.includes("notes/site"),
+                    },
+                    {
+                      href: `/${lng}/${webUser}/notes/guard`,
+                      label: t("notes.employee_notes"),
+                      active: pathname.includes("notes/guard"),
+                    },
+                  ]
+                  : []),
               ],
             },
           ],
@@ -1076,26 +1080,26 @@ export function useMenuList(pathname: string): Group[] {
               active: pathname.includes("notes"),
               icon: <NotebookTabs className="size-5" />,
               submenus: [
+                {
+                  href: `/${lng}/${webUser}/notes/company`,
+                  label: t("notes.company_notes"),
+                  active: pathname.includes("notes/company"),
+                },
                 ...([UserType.COMPANY].includes(adminData.userType) ||
                   ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("employee_list_notes"))
-                  ? [
+                  ?[
                     {
-                      href: `/${lng}/${webUser}/notes/company`,
-                      label: t("notes.company_notes"),
-                      active: pathname.includes("notes/company"),
+                      href: `/${lng}/${webUser}/notes/site`,
+                      label: t("notes.site_notes"),
+                      active: pathname.includes("notes/site"),
+                    },
+                    {
+                      href: `/${lng}/${webUser}/notes/guard`,
+                      label: t("notes.employee_notes"),
+                      active: pathname.includes("notes/guard"),
                     },
                   ]
                   : []),
-                {
-                  href: `/${lng}/${webUser}/notes/site`,
-                  label: t("notes.site_notes"),
-                  active: pathname.includes("notes/site"),
-                },
-                {
-                  href: `/${lng}/${webUser}/notes/guard`,
-                  label: t("notes.employee_notes"),
-                  active: pathname.includes("notes/guard"),
-                },
               ],
             },
           ],

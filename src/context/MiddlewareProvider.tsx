@@ -105,6 +105,7 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
                      );
                   }
                }
+               return route?.userType.includes(adminData?.userType);
             }
             if ([UserType.SUPERVISOR].includes(adminData?.userType)) {
                const companyPermissions =
@@ -122,6 +123,7 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
                      );
                   }
                }
+               return route?.userType.includes(adminData?.userType);
             }
          } else {
             return true;
