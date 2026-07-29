@@ -7,6 +7,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import { IncidentReportViewAttachments } from "@/components/common/incident-report/incidentReportDocuments";
 import { useParams } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
+import { useQuery } from "react-query";
 
 interface PolicyViewModalProps {
     open: boolean;
@@ -139,6 +140,7 @@ export const PolicyViewModal = ({
     const companyTimezone = adminData?.attendanceTimezone || "";
     const activeLng = params?.lng && ["en", "hi", "ar", "ur"].includes(params.lng) ? params.lng : "en";
 
+
     if (!open || !announcement) return null;
 
     const sourceMap: Record<number | string, string> = {
@@ -150,12 +152,16 @@ export const PolicyViewModal = ({
         guard: t("policy.target_guard") || "Guard",
     };
 
-    const resolvedSource = sourceMap[announcement.targetType] || "-";
+    // const resolvedSource = sourceMap[announcement.targetType] || "-";
 
     const resolvedRole = (() => {
         if (announcement.isAll == 1) return t("policy.all") || "All";
-        if (announcement.roleCodes && announcement.roleCodes.length > 0) return announcement.roleCodes.join(", ");
-        if (announcement.roleCode) return announcement.roleCode;
+        if (announcement.roleCodes && announcement.roleCodes.length > 0) {
+            return announcement.roleCodes.join(", ");
+        }
+        if (announcement.roleCode) {
+            return announcement.roleCode;
+        }
         return "-";
     })();
     const isActive = announcement.status === 1;

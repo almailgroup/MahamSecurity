@@ -6,6 +6,7 @@ import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { IncidentReportViewAttachments } from "@/components/common/incident-report/incidentReportDocuments";
 import { useParams } from "next/navigation";
+import { useQuery } from "react-query";
 
 interface NewsViewModalProps {
     open: boolean;
@@ -138,6 +139,7 @@ export const NewsViewModal = ({
     const companyTimezone = adminData?.attendanceTimezone || "";
     const activeLng = params?.lng && ["en", "hi", "ar", "ur"].includes(params.lng) ? params.lng : "en";
 
+
     if (!open || !news) return null;
 
     const sourceMap: Record<number | string, string> = {
@@ -149,14 +151,18 @@ export const NewsViewModal = ({
         guard: t("news.target_guard") || "Guard",
     };
 
-    const resolvedSource = sourceMap[news.targetType] || "-";
+    // const resolvedSource = sourceMap[news.targetType] || "-";
 
-    const resolvedRole = (() => {
-        if (news.isAll == 1) return t("news.all") || "All";
-        if (news.roleCodes && news.roleCodes.length > 0) return news.roleCodes.join(", ");
-        if (news.roleCode) return news.roleCode;
-        return "-";
-    })();
+    // const resolvedRole = (() => {
+    //     if (news.isAll == 1) return t("news.all") || "All";
+    //     if (news.roleCodes && news.roleCodes.length > 0) {
+    //         return news.roleCodes.join(", ");
+    //     }
+    //     if (news.roleCode) {
+    //         return news.roleCode;
+    //     }
+    //     return "-";
+    // })();
 
     const createdAt = news.createdAt || news.date || news.updatedAt || "";
 

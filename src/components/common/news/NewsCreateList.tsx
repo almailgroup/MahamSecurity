@@ -128,6 +128,7 @@ const NewsCreateList = ({ t, lng }: { t: (key: string) => string; lng: string })
         { enabled: true, refetchOnWindowFocus: false, keepPreviousData: true }
     );
 
+
     const handleModalClose = () => { setNewsModal(false); setEditData(null); };
     const handleViewModalClose = () => { setViewModal(false); setViewData(null); };
     const handleEditData = (data: NewsItem) => { setNewsModal(true); setEditData(data); };
@@ -244,6 +245,11 @@ const NewsCreateList = ({ t, lng }: { t: (key: string) => string; lng: string })
         guard: t("news.target_guard"),
     };
 
+    const getRoleNames = (roleCodes: string[] | undefined): string => {
+        if (!roleCodes?.length) return "-";
+        return roleCodes.join(", ");
+    };
+
     const columns: ColumnDef<NewsItem>[] = [
         {
             accessorKey: "id",
@@ -274,11 +280,7 @@ const NewsCreateList = ({ t, lng }: { t: (key: string) => string; lng: string })
                     header: t("news.role"),
                     cell: ({ row }: { row: { original: NewsItem } }) => {
                         const item = row.original;
-                        // if (item.isAll == 1) return <span>{t("news.all") || "All"}</span>;
-                         if (item.roleCodes?.length) {
-                            return <span>{item.roleCodes.map(role => role.toUpperCase()).join(", ")}</span>;
-                        }
-                        return <span>-</span>;
+                        return <span>{getRoleNames(item.roleCodes)}</span>;
                     },
                 } as ColumnDef<NewsItem>,
             ]
