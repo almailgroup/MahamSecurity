@@ -1877,14 +1877,17 @@
     "task_reminder_interval_required": "कार्य स्मरण समयान्तर आवश्यक छ।",
     "selfieReminderCount_min": "सेल्फी स्मरण सङ्ख्या कम्तिमा ० हुनुपर्छ।",
     "selfieReminderCount_max": "सेल्फी स्मरण सङ्ख्या २० भन्दा बढी हुन सक्दैन।",
+    "selfieReminderCount_required_when_enabled": "सेल्फी स्मरण सक्षम हुँदा स्मरण सङ्ख्या आवश्यक छ (न्यूनतम १)।",
     "selfieActionTimeoutMinutes_min": "सेल्फी समयसीमा कम्तिमा १ मिनेट हुनुपर्छ।",
     "selfieActionTimeoutMinutes_max": "सेल्फी समयसीमा १२० मिनेटभन्दा बढी हुन सक्दैन।",
+    "selfieActionTimeoutMinutes_required_when_enabled": "सेल्फी स्मरण सक्षम हुँदा कारबाही समयसीमा आवश्यक छ (न्यूनतम ३ मिनेट)।",
     "selfieReminderEnabled_required": "सेल्फी स्मरण सक्षमीकरण आवश्यक छ।"
   },
   "selfie_reminder": {
     "sent_successfully": "सेल्फी स्मरण पठाइयो।",
     "not_found": "सेल्फी स्मरण भेटिएन।",
     "guard_not_checked_in": "यो सुरक्षा गार्ड हाल चेक-इन गरिएको छैन।",
+    "already_sent_within_cooldown": "यो कर्मचारीलाई पछिल्लो ५ मिनेटमा पहिले नै सेल्फी स्मरण पठाइएको छ। अर्को पठाउनु अघि पर्खनुहोस्।",
     "upload_window_expired": "अपलोड गर्ने समय समाप्त भयो। समयसीमा पछि सेल्फी अपलोड गर्न सकिँदैन।",
     "already_uploaded": "यस स्मरणका लागि सेल्फी पहिले नै अपलोड भइसकेको छ।",
     "not_ready_for_upload": "यो स्मरण अपलोडका लागि तयार छैन।",

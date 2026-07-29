@@ -1882,14 +1882,17 @@
     "task_reminder_interval_required": "कार्य अनुस्मारक अंतराल आवश्यक है।",
     "selfieReminderCount_min": "सेल्फी अनुस्मारक संख्या कम से कम 0 होनी चाहिए।",
     "selfieReminderCount_max": "सेल्फी अनुस्मारक संख्या 20 से अधिक नहीं हो सकती।",
+    "selfieReminderCount_required_when_enabled": "सेल्फी रिमाइंडर सक्षम होने पर रिमाइंडर संख्या आवश्यक है (न्यूनतम 1)।",
     "selfieActionTimeoutMinutes_min": "सेल्फी कार्रवाई समय सीमा कम से कम 1 मिनट होनी चाहिए।",
     "selfieActionTimeoutMinutes_max": "सेल्फी कार्रवाई समय सीमा 120 मिनट से अधिक नहीं हो सकती।",
+    "selfieActionTimeoutMinutes_required_when_enabled": "सेल्फी रिमाइंडर सक्षम होने पर कार्रवाई समय सीमा आवश्यक है (न्यूनतम 3 मिनट)।",
     "selfieReminderEnabled_required": "सेल्फी रिमाइंडर सक्षम आवश्यक है।"
   },
   "selfie_reminder": {
     "sent_successfully": "सेल्फी अनुस्मारक सफलतापूर्वक भेजा गया।",
     "not_found": "सेल्फी अनुस्मारक नहीं मिला।",
     "guard_not_checked_in": "यह गार्ड वर्तमान में चेक-इन नहीं है।",
+    "already_sent_within_cooldown": "इस कर्मचारी को पिछले 5 मिनट में पहले ही सेल्फी रिमाइंडर भेजा जा चुका है। कृपया दूसरा भेजने से पहले प्रतीक्षा करें।",
     "upload_window_expired": "अपलोड विंडो समाप्त हो गई। समय सीमा के बाद सेल्फी अपलोड नहीं की जा सकती।",
     "already_uploaded": "इस अनुस्मारक के लिए सेल्फी पहले ही अपलोड हो चुकी है।",
     "not_ready_for_upload": "यह अनुस्मारक अपलोड के लिए तैयार नहीं है।",

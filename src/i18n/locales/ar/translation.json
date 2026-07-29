@@ -1882,14 +1882,17 @@
     "task_reminder_interval_required": "مطلوب الفاصل الزمني لتذكير المهمة.",
     "selfieReminderCount_min": "يجب أن يكون عدد تذكيرات السيلفي 0 على الأقل.",
     "selfieReminderCount_max": "لا يمكن أن يتجاوز عدد تذكيرات السيلفي 20.",
+    "selfieReminderCount_required_when_enabled": "عدد التذكيرات مطلوب عند تمكين تذكيرات السيلفي (الحد الأدنى 1).",
     "selfieActionTimeoutMinutes_min": "يجب أن تكون مهلة إجراء السيلفي دقيقة واحدة على الأقل.",
     "selfieActionTimeoutMinutes_max": "لا يمكن أن تتجاوز مهلة إجراء السيلفي 120 دقيقة.",
+    "selfieActionTimeoutMinutes_required_when_enabled": "مهلة الإجراء مطلوبة عند تمكين تذكيرات السيلفي (الحد الأدنى 3 دقائق).",
     "selfieReminderEnabled_required": "مطلوب تمكين تذكير السيلفي."
   },
   "selfie_reminder": {
     "sent_successfully": "تم إرسال تذكير السيلفي بنجاح.",
     "not_found": "تذكير السيلفي غير موجود.",
     "guard_not_checked_in": "هذا الحارس لم يسجل دخوله حالياً.",
+    "already_sent_within_cooldown": "تم إرسال تذكير سيلفي لهذا الموظف خلال آخر 5 دقائق. يرجى الانتظار قبل إرسال تذكير آخر.",
     "upload_window_expired": "انتهت مهلة الرفع. لا يمكن رفع السيلفي بعد انتهاء المهلة.",
     "already_uploaded": "تم رفع السيلفي مسبقًا لهذا التذكير.",
     "not_ready_for_upload": "هذا التذكير غير جاهز للرفع.",
