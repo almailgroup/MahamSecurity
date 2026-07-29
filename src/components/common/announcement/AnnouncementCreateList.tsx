@@ -142,6 +142,7 @@ const AnnouncementCreateList = ({ t, lng }: { t: (key: string) => string; lng: s
         { enabled: true, refetchOnWindowFocus: false, keepPreviousData: true }
     );
 
+
     const handleModalClose = () => { setAnnouncementModal(false); setEditData(null); };
     const handleViewModalClose = () => { setViewModal(false); setViewData(null); };
     const handleEditData = (data: AnnouncementItem) => { setAnnouncementModal(true); setEditData(data); };
@@ -260,6 +261,11 @@ const AnnouncementCreateList = ({ t, lng }: { t: (key: string) => string; lng: s
         guard: t("announcement.target_guard"),
     };
 
+    const getRoleNames = (roleCodes: string[] | undefined): string => {
+        if (!roleCodes?.length) return "-";
+        return roleCodes.join(", ");
+    };
+
     const columns: ColumnDef<AnnouncementItem>[] = [
         {
             accessorKey: "id",
@@ -290,13 +296,7 @@ const AnnouncementCreateList = ({ t, lng }: { t: (key: string) => string; lng: s
                     header: t("announcement.role"),
                     cell: ({ row }: { row: { original: AnnouncementItem } }) => {
                         const item = row.original;
-                        // if (item.isAll == 1) return <span>{t("announcement.all") || "All"}</span>;
-                        if (item.roleCodes?.length) {
-                            return <span>{item.roleCodes.map(role => role.toUpperCase()).join(", ")}</span>;
-                        }
-
-                        // if (item.roleCode) return <span>{item.roleCode}</span>;
-                        return <span>-</span>;
+                        return <span>{getRoleNames(item.roleCodes)}</span>;
                     },
                 } as ColumnDef<AnnouncementItem>,
             ]

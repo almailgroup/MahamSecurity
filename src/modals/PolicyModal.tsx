@@ -670,7 +670,7 @@ const PolicyModal: FC<Props> = ({ open, close, editData, t }) => {
                                 </div>
 
                                 {/* Documents */}
-                                <div>
+                                {/* <div>
                                     <label className="block text-sm font-medium mb-2">
                                         {t("incident_report.documents_attachments")}
                                     </label>
@@ -692,7 +692,7 @@ const PolicyModal: FC<Props> = ({ open, close, editData, t }) => {
                                             t={t}
                                         />
                                     </div>
-                                </div>
+                                </div> */}
                             </div>
                             <div className="shrink-0 border-t bg-white dark:bg-background px-6 py-4">
                                 <Button

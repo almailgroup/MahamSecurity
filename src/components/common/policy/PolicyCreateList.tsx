@@ -244,9 +244,11 @@ const PolicyCreateList = ({ t, lng }: { t: (key: string) => string; lng: string 
         [UserType.COMPANY]: t("policy.target_company"),
         [UserType.SITES]: t("policy.target_site"),
         [UserType.GUARD]: t("policy.target_guard"),
-        company: t("policy.target_company"),
-        site: t("policy.target_site"),
-        guard: t("policy.target_guard"),
+    };
+
+    const getRoleNames = (roleCodes: string[] | undefined): string => {
+        if (!roleCodes?.length) return "-";
+        return roleCodes.join(", ");
     };
 
     const columns: ColumnDef<PolicyItem>[] = [
@@ -279,10 +281,7 @@ const PolicyCreateList = ({ t, lng }: { t: (key: string) => string; lng: string 
                     header: t("policy.role"),
                     cell: ({ row }: { row: { original: PolicyItem } }) => {
                         const item = row.original;
-                        if (item.roleCodes?.length) {
-                            return <span>{item.roleCodes.map(role => role.toUpperCase()).join(", ")}</span>
-                        }
-                        return <span>-</span>;
+                        return <span>{getRoleNames(item.roleCodes)}</span>;
                     },
                 } as ColumnDef<PolicyItem>,
             ]
