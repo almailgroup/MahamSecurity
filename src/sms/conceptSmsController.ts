@@ -2,6 +2,7 @@ import axios from "axios";
 import { StatusCodes } from "http-status-codes";
 import { ENV } from "../utils/config/envConfig";
 import { throwError } from "../utils/handler/errorHandler";
+import { logger } from "../utils/logger";
 
 const formatPhoneForConcept = (mobile: string): string => {
     let cleaned = mobile.trim().replace(/[\s\-\(\)]/g, "");
@@ -21,10 +22,11 @@ const sendSMS = async (to: string, text: string) => {
         const countryId = ENV.CONCEPT_SMS_COUNTRY_ID || "1";
 
         if (!apiUrl || !apiKey || !clientId || !userName || !userPwd || !senderId) {
-            console.error("Concept SMS: Missing configuration");
+            logger.error("Concept SMS: Missing configuration");
             throw throwError("auth.fail_otp_verification", StatusCodes.UNPROCESSABLE_ENTITY);
         }
 
+logger.info({apiUrl, apiKey, clientId, userName, userPwd, senderId, countryId});
         const message = `Your ${ENV.WEB_NAME || "App"} verification code is ${text}`;
 
         const response = await axios.post(
@@ -51,11 +53,11 @@ const sendSMS = async (to: string, text: string) => {
                 timeout: 15000,
             }
         );
-        console.log("Concept SMS sent:", response.data);
+        logger.info("Concept SMS sent:", response.data);
         return response.data;
     } catch (error: any) {
-        console.log("ERROR", error)
-        console.error("Failed to Send SMS via Concept:", error.response?.data || error.message);
+        logger.info("ERROR", error)
+        logger.info("Failed to Send SMS via Concept:", error.response?.data || error.message);
         throw throwError("auth.fail_otp_verification", StatusCodes.UNPROCESSABLE_ENTITY);
     }
 };
