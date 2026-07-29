@@ -2055,7 +2055,11 @@
     "salary_limit_retrieved": "تم استرداد حد راتب الغرامة بنجاح."
   },
   "guard_module": {
-    "no_leave_balances_found": "لم يتم العثور على أرصدة إجازات."
+    "no_leave_balances_found": "لم يتم العثور على أرصدة إجازات.",
+    "guard_id_required": "معرف الموظف مطلوب.",
+    "guard_not_found": "الموظف غير موجود.",
+    "company_id_required": "معرف الشركة مطلوب.",
+    "manual_notification_sent": "تم إرسال الإشعار بنجاح."
   },
   "policy": {
     "Policy_created": "تم إنشاء قالب السياسة بنجاح.",

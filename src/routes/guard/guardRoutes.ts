@@ -178,6 +178,14 @@ const guardRoutesArray: RouteProps[] = [
             checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["employee_list", "employee_update"] }),
         ],
     },
+    {
+        method: "post",
+        path: "/send-manual-notification",
+        handler: guardController.sendManualNotification,
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+        ],
+    },
 ];
 
 const router = Router();
