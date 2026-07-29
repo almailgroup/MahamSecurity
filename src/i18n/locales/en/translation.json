@@ -1877,6 +1877,7 @@
   "selfie_reminder": {
     "sent_successfully": "Selfie reminder sent successfully.",
     "not_found": "Selfie reminder not found.",
+    "guard_not_checked_in": "This guard is not checked in currently.",
     "upload_window_expired": "Upload window has expired. Selfie cannot be uploaded after the timeout.",
     "already_uploaded": "Selfie already uploaded for this reminder.",
     "not_ready_for_upload": "This reminder is not ready for upload.",

@@ -395,7 +395,7 @@ export const createManualSelfieReminder = async (params: {
     .select("_id schedulingId checkIn userId");
 
   if (!attendance) {
-    throw Object.assign(new Error("attendance.No_active_check_in"), {
+    throw Object.assign(new Error("selfie_reminder.guard_not_checked_in"), {
       statusCode: 404,
     });
   }
