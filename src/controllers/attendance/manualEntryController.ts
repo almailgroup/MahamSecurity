@@ -671,7 +671,7 @@ const approveManualEntryRequest = async (req: Request, res: Response) => {
       });
     }
 
-    const appliedFields = resolveAppliedManualEntryFields({
+    const appliedFields = await resolveAppliedManualEntryFields({
       request,
       appliedActionType:
         appliedActionType != null ? Number(appliedActionType) : undefined,

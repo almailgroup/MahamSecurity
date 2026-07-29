@@ -2043,7 +2043,10 @@
       "rejected": "अस्वीकृत",
       "no_records": "कुनै जरिवाना रेकर्ड भेटिएन",
       "invalid_export_type": "अमान्य निर्यात प्रकार"
-    }
+    },
+    "salary_required": "जरिवाना कारबाही गर्नु अघि पहिले तलब विवरण थप्नुहोस्।",
+    "amount_exceeds_daily_salary": "जरिवाना रकम एक दिनको तलब भन्दा बढी हुन सक्दैन।",
+    "salary_limit_retrieved": "जरिवाना तलब सीमा सफलतापूर्वक प्राप्त भयो।"
   },
   "guard_module": {
     "no_leave_balances_found": "कुनै बिदा मौज्दात भेटिएन।"

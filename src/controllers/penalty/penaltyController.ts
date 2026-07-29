@@ -27,6 +27,10 @@ import {
   resolveAttendanceZone,
 } from "../../utils/helper/attendanceDateHelper";
 import { localizeExportDigits } from "../../utils/helper/attendanceExportHelper";
+import {
+  assertPenaltyAmountWithinSalaryLimit,
+  getPenaltySalaryLimit,
+} from "../../utils/helper/penaltySalaryLimitHelper";
 
 const resolvePenaltySalaryMonthYear = (penaltyDate: Date, timezone: string) => {
   const zone = resolveAttendanceZone(timezone);
@@ -77,6 +81,14 @@ export const createPenalty = async (req: Request, res: Response) => {
           moment.tz(companyTimezone).format("YYYY-MM-DD"),
           companyTimezone
         );
+
+    await assertPenaltyAmountWithinSalaryLimit(
+      guardId,
+      String(resolvedCompanyId),
+      penaltyDate,
+      Number(sitePenaltyAmount)
+    );
+
     const isAutoApproved = [UserType.COMPANY, UserType.SUPERVISOR].includes(loggedInUser.userType);
     const status = isAutoApproved ? PenaltyStatus.APPROVED : PenaltyStatus.PENDING;
     const companyPenaltyAmount = isAutoApproved ? sitePenaltyAmount : null;
@@ -664,6 +676,14 @@ export const reviewPenalty = async (req: Request, res: Response) => {
 
       const penaltyDate = new Date(penalty.date || penalty.createdAt);
       const companyTimezone = await getCompanyAttendanceTimezone(String(penalty.companyId));
+
+      await assertPenaltyAmountWithinSalaryLimit(
+        String(penalty.guardId),
+        String(penalty.companyId),
+        penaltyDate,
+        Number(finalAmount)
+      );
+
       const { month, year } = resolvePenaltySalaryMonthYear(penaltyDate, companyTimezone);
 
       let salary = await Salary.findOne({
@@ -730,6 +750,44 @@ export const reviewPenalty = async (req: Request, res: Response) => {
       res,
       "penalty.reviewed",
       penalty
+    );
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+// GET /penalties/salary-limit/:guardId
+export const getPenaltySalaryLimitByGuard = async (req: Request, res: Response) => {
+  try {
+    const { guardId } = req.params as { guardId: string };
+    const dateQuery = (req.query.date as string | undefined)?.trim();
+
+    if (!mongoose.Types.ObjectId.isValid(guardId)) {
+      return await prepareErrorResponse(req, res, "penalty.guard_id_invalid", StatusCodes.BAD_REQUEST);
+    }
+
+    const resolvedCompanyId = await getCompanyId(req);
+    const companyTimezone = await getCompanyAttendanceTimezone(String(resolvedCompanyId));
+    const refDate = dateQuery
+      ? normalizeJoinDateToStoredInstant(dateQuery, companyTimezone)
+      : normalizeJoinDateToStoredInstant(
+          moment.tz(companyTimezone).format("YYYY-MM-DD"),
+          companyTimezone
+        );
+
+    const limit = await getPenaltySalaryLimit(guardId, String(resolvedCompanyId), refDate);
+
+    return await prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "penalty.salary_limit_retrieved",
+      limit
     );
   } catch (error: any) {
     return await prepareErrorResponse(

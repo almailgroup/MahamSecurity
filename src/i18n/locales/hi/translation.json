@@ -2048,7 +2048,10 @@
       "rejected": "अस्वीकृत",
       "no_records": "कोई जुर्माना रिकॉर्ड नहीं मिला",
       "invalid_export_type": "अमान्य निर्यात प्रकार"
-    }
+    },
+    "salary_required": "कृपया जुर्माना कार्रवाई से पहले पहले वेतन विवरण जोड़ें।",
+    "amount_exceeds_daily_salary": "जुर्माना राशि एक दिन के वेतन से अधिक नहीं हो सकती।",
+    "salary_limit_retrieved": "जुर्माना वेतन सीमा सफलतापूर्वक प्राप्त हुई।"
   },
   "guard_module": {
     "no_leave_balances_found": "कोई अवकाश शेष नहीं मिला।"

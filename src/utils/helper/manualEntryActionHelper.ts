@@ -24,6 +24,7 @@ import {
 import { isAttendanceSessionCountable, hydrateApprovalActorStatuses } from "./attendanceApprovalStatusHelper";
 import { PENALTY_AMOUNT_MAX } from "../constants/penaltyAmountConstants";
 import { formatAppCurrency } from "../constants/currencyConstants";
+import { assertPenaltyAmountWithinSalaryLimit } from "./penaltySalaryLimitHelper";
 import {
   markDailyAttendanceAbsentForDate,
   updateDailyAttendanceForCheckIn,
@@ -129,16 +130,22 @@ export type ResolvedAppliedManualEntryFields = {
   appliedPenaltyAmount: number | null;
 };
 
-export function resolveAppliedManualEntryFields(params: {
+export async function resolveAppliedManualEntryFields(params: {
   request: Pick<
     ManualEntryRequestDoc,
-    "actionType" | "checkInTime" | "checkOutTime" | "penaltyAmount"
+    | "actionType"
+    | "checkInTime"
+    | "checkOutTime"
+    | "penaltyAmount"
+    | "guardId"
+    | "companyId"
+    | "date"
   >;
   appliedActionType?: ManualEntryActionType | null;
   appliedCheckInTime?: string | null;
   appliedCheckOutTime?: string | null;
   appliedPenaltyAmount?: number | null;
-}): ResolvedAppliedManualEntryFields {
+}): Promise<ResolvedAppliedManualEntryFields> {
   const appliedActionType = params.appliedActionType ?? params.request.actionType ?? null;
 
   if (appliedActionType === ManualEntryActionType.DELETE_ATTENDANCE) {
@@ -187,6 +194,13 @@ export function resolveAppliedManualEntryFields(params: {
       (err as any).statusCode = StatusCodes.BAD_REQUEST;
       throw err;
     }
+
+    await assertPenaltyAmountWithinSalaryLimit(
+      params.request.guardId,
+      params.request.companyId,
+      params.request.date,
+      penalty
+    );
 
     return {
       appliedActionType,
@@ -1211,6 +1225,13 @@ export async function applyManualEntryAction(
       throw err;
     }
 
+    await assertPenaltyAmountWithinSalaryLimit(
+      input.guardId,
+      input.companyId,
+      startOfDay,
+      penaltyAmount
+    );
+
     await applyPenaltyDeductionToSalary(input.guardId, input.companyId, startOfDay, penaltyAmount);
 
     dailyAttendance = await DailyAttendance.findOne({
@@ -1568,6 +1589,13 @@ export async function createManualEntryRequestRecord(params: {
       (err as any).statusCode = StatusCodes.BAD_REQUEST;
       throw err;
     }
+
+    await assertPenaltyAmountWithinSalaryLimit(
+      params.guardId,
+      params.companyId,
+      moment(params.date).toDate(),
+      penaltyAmount
+    );
   }
 
   if (!params.reason?.trim() || params.reason.trim().length < 2) {

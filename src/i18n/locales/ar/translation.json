@@ -2048,7 +2048,10 @@
       "rejected": "مرفوض",
       "no_records": "لم يتم العثور على سجلات جزاءات",
       "invalid_export_type": "نوع التصدير غير صالح"
-    }
+    },
+    "salary_required": "يرجى إضافة تفاصيل الراتب أولاً قبل اتخاذ إجراء الغرامة.",
+    "amount_exceeds_daily_salary": "لا يمكن أن يتجاوز مبلغ الغرامة راتب يوم واحد.",
+    "salary_limit_retrieved": "تم استرداد حد راتب الغرامة بنجاح."
   },
   "guard_module": {
     "no_leave_balances_found": "لم يتم العثور على أرصدة إجازات."
