@@ -87,6 +87,7 @@ export const sendNotification = async (data: any) => {
     penaltyId,
     selfieReminderId,
     announcementId,
+    policyId,
   } = data;
   let title = "";
   let body = "";
@@ -1013,6 +1014,22 @@ export const sendNotification = async (data: any) => {
       break;
     }
 
+    case NotificationType.POLICY_CREATED: {
+      title = "New Policy";
+      body = `${senderData?.name} has posted a new policy: "${message}".`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.POLICY_CREATED,
+        policyId,
+      });
+      break;
+    }
+
     default:
       console.warn("Unknown notification type:", notificationType);
       break;
@@ -1498,7 +1515,6 @@ async function notificationList(req: Request, res: Response) {
     ]);
 
     const data = notifications[0]?.data;
-    console.log("data", data);
     const totalDocuments = notifications[0]?.total[0]?.count || 0;
 
     return preparePaginationResponse(StatusCodes.OK, req, res, data, {

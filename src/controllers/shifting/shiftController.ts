@@ -6,6 +6,7 @@ import {
   getCompanyId,
   checkShiftActiveSchedules,
   findActiveUserByCompany,
+  getCompanyAttendanceTimezone,
 } from "../../utils/helper/userHelper";
 import { throwError } from "../../utils/handler/errorHandler";
 import {
@@ -16,6 +17,7 @@ import {
 import { Types } from "mongoose";
 import { UserType } from "../../utils/enum";
 import { Scheduling } from "../../models/schedulingModel";
+import { recalculateGrossMinutesIfShiftNotStarted } from "../../utils/helper/dailyAttendanceHelper";
 
 // Create Shifting
 async function createShifting(req: Request, res: Response) {
@@ -227,7 +229,21 @@ async function updateShifting(req: Request, res: Response) {
 
     await existingShift.save();
 
-    return prepareSuccessResponse(StatusCodes.OK, req, res, "shifting.Shifting_updated");
+    const companyTimezone = await getCompanyAttendanceTimezone(companyId);
+    // Refresh gross hours for schedules where today's shift has not started
+    await recalculateGrossMinutesIfShiftNotStarted({
+      companyId,
+      timezone: companyTimezone,
+      shiftId: shiftingId,
+    });
+
+    // Always inform that updated shift timing applies only to not-started / future schedules
+    return prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "shifting.Shifting_updated_future_only"
+    );
   } catch (error: any) {
     return prepareErrorResponse(
       req,

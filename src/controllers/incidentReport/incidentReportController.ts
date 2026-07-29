@@ -2,7 +2,8 @@ import { StatusCodes } from "http-status-codes";
 import { Request, Response } from "express";
 import ExcelJS from "exceljs";
 import ejs from "ejs";
-import puppeteer from "puppeteer";
+import { launchPuppeteerBrowser } from "../../utils/helper/puppeteerHelper";
+
 import moment from "moment-timezone";
 import { IncidentReport } from "../../models/incidentReportModel";
 import { Document as IncidentDocumentModel, UserDocumentType } from "../../models/documentModel";
@@ -1361,10 +1362,7 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
                 }
             );
 
-            const browser = await puppeteer.launch({
-                headless: true,
-                args: ["--no-sandbox", "--disable-setuid-sandbox"],
-            });
+            const browser = await launchPuppeteerBrowser();
             const pdfPage = await browser.newPage();
             await pdfPage.setContent(html, { waitUntil: "domcontentloaded" });
             const pdfBuffer = await pdfPage.pdf({

@@ -21,7 +21,7 @@ import { throwError } from "../../utils/handler/errorHandler";
 import { LeaveStatus, UserType } from "../../utils/enum";
 import { Guard } from "../../models/guardModel";
 import { Instruction } from "../../models/instructionModel";
-import { updateDailyAttendanceForSchedule } from "../../utils/helper/dailyAttendanceHelper";
+import { updateDailyAttendanceForSchedule, recalculateGrossMinutesIfShiftNotStarted } from "../../utils/helper/dailyAttendanceHelper";
 import moment from "moment-timezone";
 import { sendSchedulingNotification } from "../../utils/helper/notificationHelper";
 import { UserPayload } from "../../utils/interface/user";
@@ -645,6 +645,7 @@ async function updateScheduling(req: Request, res: Response) {
       // Apply updates to scheduling
       if (allowedUpdates.toDate) scheduling.toDate = allowedUpdates.toDate;
       if (instructions) scheduling.instructions = instructions;
+      const previousShiftId = scheduling.shiftId?.toString();
       const isUpdateFromDate = moment(utcFromDate).isSame(scheduling?.fromDate);
       if (
         attendance &&
@@ -655,12 +656,21 @@ async function updateScheduling(req: Request, res: Response) {
       ) {
         return throwError("scheduling.Cannot_update_running_scheduling", StatusCodes.CONFLICT);
       } else if (!attendance) {
-        // Only update shiftId if guard has not checked in today
+        // Only update assignment/shift if guard has not checked in today
         if (allowedUpdates.fromDate) scheduling.fromDate = allowedUpdates.fromDate;
-        if (allowedUpdates?.isValidDate) {
-          scheduling.guardId = guardId;
-          scheduling.siteId = siteId;
-          scheduling.shiftId = shiftId;
+
+        const fromUnchanged =
+          !utcFromDate ||
+          moment(utcFromDate)
+            .tz(companyTimezone)
+            .startOf("day")
+            .isSame(moment(scheduling.fromDate).tz(companyTimezone).startOf("day"), "day");
+
+        // Allow shift/guard/site change when from-date is unchanged (or explicitly validated)
+        if (allowedUpdates?.isValidDate || fromUnchanged) {
+          if (guardId) scheduling.guardId = guardId;
+          if (siteId) scheduling.siteId = siteId;
+          if (shiftId) scheduling.shiftId = shiftId;
         }
       }
 
@@ -726,9 +736,24 @@ async function updateScheduling(req: Request, res: Response) {
           scheduling.fromDate,
           scheduling.toDate
         );
+        // Refresh gross hours from the new shift when today's shift has not started
+        await recalculateGrossMinutesIfShiftNotStarted({
+          companyId,
+          timezone: companyTimezone,
+          schedulingId: scheduling._id.toString(),
+        });
       }
 
-      return prepareSuccessResponse(StatusCodes.OK, req, res, "scheduling.Scheduling_updated");
+      const shiftChanged =
+        Boolean(shiftId) && previousShiftId && shiftId.toString() !== previousShiftId;
+      return prepareSuccessResponse(
+        StatusCodes.OK,
+        req,
+        res,
+        shiftChanged
+          ? "scheduling.Scheduling_updated_shift_future_only"
+          : "scheduling.Scheduling_updated"
+      );
     }
 
     // For non-running scheduling, proceed with normal update
@@ -736,6 +761,7 @@ async function updateScheduling(req: Request, res: Response) {
     const finalFromDate = utcFromDate || scheduling.fromDate;
     const finalToDate = utcToDate || scheduling.toDate;
     const finalGuardId = guardId || scheduling.guardId;
+    const previousShiftId = scheduling.shiftId?.toString();
 
     // validate only the fields provided
     await validateSchedulingData(companyId, {
@@ -775,8 +801,22 @@ async function updateScheduling(req: Request, res: Response) {
       scheduling.fromDate,
       scheduling.toDate
     );
+    await recalculateGrossMinutesIfShiftNotStarted({
+      companyId,
+      timezone: companyTimezone,
+      schedulingId: scheduling._id.toString(),
+    });
 
-    return prepareSuccessResponse(StatusCodes.OK, req, res, "scheduling.Scheduling_updated");
+    const shiftChanged =
+      Boolean(shiftId) && previousShiftId && shiftId.toString() !== previousShiftId;
+    return prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      shiftChanged
+        ? "scheduling.Scheduling_updated_shift_future_only"
+        : "scheduling.Scheduling_updated"
+    );
   } catch (error: any) {
     return prepareErrorResponse(
       req,

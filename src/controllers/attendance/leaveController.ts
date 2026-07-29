@@ -3,7 +3,6 @@ import { Leave } from "../../models/leaveModel";
 import mongoose, { Types } from "mongoose";
 import ExcelJS from "exceljs";
 import ejs from "ejs";
-import puppeteer from "puppeteer";
 import { ExportFormat, LeaveDurationType, LeaveStatus, LeaveType, SalaryStatus, UserType, LeaveApprovalStatus } from "../../utils/enum";
 import { UserPayload } from "../../utils/interface/user";
 import {
@@ -14,6 +13,7 @@ import {
 import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
 import { getCompanyAttendanceTimezone, getCompanyId } from "../../utils/helper/userHelper";
+import { launchPuppeteerBrowser } from "../../utils/helper/puppeteerHelper";
 import {
   calendarDateKeyInZone,
   normalizeJoinDateToStoredInstant,
@@ -1048,7 +1048,7 @@ const handleLeaveApproval = async (req: Request, res: Response) => {
           action === LeaveApprovalStatus.APPROVED
             ? "leave.Leave_already_approved"
             : "leave.Leave_already_rejected";
-        return prepareSuccessResponse(StatusCodes.OK, req, res, msg);
+        return prepareErrorResponse(req, res, msg, StatusCodes.CONFLICT);
       }
 
       const msg =
@@ -1995,7 +1995,7 @@ const exportLeaveList = async (req: Request, res: Response) => {
       duration: t("leave.export.duration"),
       startDate: t("leave.export.start_date"),
       endDate: t("leave.export.end_date"),
-      createdDate: t("leave.export.created_date"),
+      createdDate: t("leave.export.applied_on"),
       siteApproval: t("leave.export.site_approval"),
       companyApproval: t("leave.export.company_approval"),
       noRecords: t("leave.export.no_records"),
@@ -2108,10 +2108,7 @@ const exportLeaveList = async (req: Request, res: Response) => {
         isRtl: isRtlLanguage(lng),
       }
     );
-    const browser = await puppeteer.launch({
-      headless: true,
-      args: ["--no-sandbox", "--disable-setuid-sandbox"],
-    });
+    const browser = await launchPuppeteerBrowser();
     try {
       const page = await browser.newPage();
       await page.setContent(html, { waitUntil: "domcontentloaded" });

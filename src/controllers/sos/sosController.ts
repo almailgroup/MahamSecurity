@@ -3,7 +3,8 @@ import mongoose from "mongoose";
 import { StatusCodes } from "http-status-codes";
 import ExcelJS from "exceljs";
 import ejs from "ejs";
-import puppeteer from "puppeteer";
+import { launchPuppeteerBrowser } from "../../utils/helper/puppeteerHelper";
+
 import moment from "moment-timezone";
 import { throwError } from "../../utils/handler/errorHandler";
 import { prepareErrorResponse, prepareSuccessResponse, preparePaginationResponse } from "../../utils/handler/responseHandler";
@@ -1032,10 +1033,7 @@ export const exportSosHistory = async (req: Request, res: Response) => {
         }
       );
 
-      const browser = await puppeteer.launch({
-        headless: true,
-        args: ["--no-sandbox", "--disable-setuid-sandbox"],
-      });
+      const browser = await launchPuppeteerBrowser();
       const pdfPage = await browser.newPage();
       await pdfPage.setContent(html, { waitUntil: "domcontentloaded" });
       const pdfBuffer = await pdfPage.pdf({

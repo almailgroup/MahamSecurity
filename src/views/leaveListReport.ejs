@@ -19,9 +19,16 @@
       margin-bottom: 10px;
     }
     .company { color: #111827; font-size: 15px; font-weight: 700; }
-    .title { color: #111827; font-size: 11px; font-weight: 700; margin-top: 2px; }
+    .title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      margin-top: 2px;
+    }
+    .title { color: #111827; font-size: 11px; font-weight: 700; }
     .meta { color: #6b7280; margin-top: 2px; }
-    .total { float: none; text-align: end; font-weight: 700; }
+    .total { font-weight: 700; font-size: 11px; color: #111827; white-space: nowrap; text-align: right; }
     table { width: 100%; border-collapse: collapse; table-layout: fixed; }
     thead { display: table-header-group; }
     tr { page-break-inside: avoid; }
@@ -42,9 +49,9 @@
 <body>
   <div class="header">
     <div class="company"><%= companyName %></div>
-    <div class="title">
-      <%= labels.reportTitle %> <%= dateFilter %>
-      <span class="total"><%= labels.totalRecords %></span>
+    <div class="title-row">
+      <div class="title"><%= labels.reportTitle %> <%= dateFilter %></div>
+      <div class="total"><%= labels.totalRecords %></div>
     </div>
     <div class="meta"><%= labels.generatedOn %></div>
   </div>

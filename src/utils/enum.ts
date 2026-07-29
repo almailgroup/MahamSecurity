@@ -143,6 +143,7 @@ export enum NotificationType {
   TASK_RESCHEDULED = 46,
   ANNOUNCEMENT_CREATED = 47,
   SEND_NOTIFICATION = 48,
+  POLICY_CREATED = 49,
 }
 
 export enum AttendanceApprovalType {

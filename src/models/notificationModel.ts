@@ -58,6 +58,7 @@ export interface INotification {
   penaltyId?: string | mongoose.ObjectId;
   selfieReminderId?: string | mongoose.ObjectId;
   announcementId?: string | mongoose.ObjectId;
+  policyId?: string | mongoose.ObjectId;
   taskStatus?: number;
   complainStatus?: number;
   rejectionReason?: String;
@@ -178,6 +179,10 @@ const notificationSchema = new Schema<INotification>(
     announcementId: {
       type: mongoose.Types.ObjectId,
       ref: AppStatic.modelConstants.AnnouncementModel,
+    },
+    policyId: {
+      type: mongoose.Types.ObjectId,
+      ref: AppStatic.modelConstants.PolicyModel,
     },
     taskStatus: {
       type: Number,
