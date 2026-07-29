@@ -1029,6 +1029,22 @@ export const sendNotification = async (data: any) => {
       break;
     }
 
+    case NotificationType.DOCUMENT_EXPIRY_REMINDER: {
+      title = "Document Expired";
+      body = message || "A employee's document has expired. Please review and update.";
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.DOCUMENT_EXPIRY_REMINDER,
+        guardId,
+      });
+      break;
+    }
+
     default:
       console.warn("Unknown notification type:", notificationType);
       break;

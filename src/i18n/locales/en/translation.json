@@ -2044,7 +2044,11 @@
     }
   },
   "guard_module": {
-    "no_leave_balances_found": "No leave balances found."
+    "no_leave_balances_found": "No leave balances found.",
+    "guard_id_required": "Employee ID is required.",
+    "guard_not_found": "Employee not found.",
+    "company_id_required": "Company ID is required.",
+    "manual_notification_sent": "Notification sent successfully."
   },
   "policy": {
     "Policy_created": "Policy template created successfully.",

@@ -10,7 +10,7 @@ import {
 } from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
 import { throwError } from "../../utils/handler/errorHandler";
-import { UserType } from "../../utils/enum";
+import { UserType, NotificationType } from "../../utils/enum";
 import { createAssignmentFromPolicy, hasPendingLeaves } from "../../services/guardLeavePolicyService";
 import { assertGuardHasNoPendingRequests } from "../../services/guardDeleteValidationService";
 import { bcryptPassword } from "../../utils/helper/passwordHelper";
@@ -52,9 +52,10 @@ import { acquireLock, releaseLock } from "../../utils/redisLock";
 import { Mongoose } from "mongoose";
 import { requiresCivilIdExpiryDate } from "../../utils/validations/common/commonValidator";
 import AppStatic from "../../utils/common/AppStatic";
+import { sendNotification } from "../notification/notificationController";
 
 const CLEARED_SITE_FILTER_VALUES = new Set(["", "all", "null", "undefined", "none"]);
-
+ 
 // Create gaurd
 async function createGuard(req: Request, res: Response) {
   const { _id: addedByUserId } = req.user as UserPayload;
@@ -366,6 +367,7 @@ async function getAllGuards(req: Request, res: Response) {
     const search = (req.query.search as string)?.trim();
     const isActive = req.query.isActive as string;
     const guardTypeIdParam = (req.query.guardTypeId as string)?.trim();
+    const isExpire = req.query.isExpire;
     let guardTypeFilter: Types.ObjectId | null = null;
     if (guardTypeIdParam && Types.ObjectId.isValid(guardTypeIdParam)) {
       const gt = await GuardType.findOne({
@@ -456,7 +458,57 @@ async function getAllGuards(req: Request, res: Response) {
           as: "guard",
         },
       },
-      { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
+      {
+        $unwind: {
+          path: "$guard",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      ...(isExpire
+        ? [
+          {
+            $match: {
+              $expr: {
+                $or: [
+                  {
+                    $eq: [
+                      {
+                        $dateToString: {
+                          format: "%Y-%m-%d",
+                          date: "$guard.civilIdExpiryDate",
+                        },
+                      },
+                      moment().format("YYYY-MM-DD"),
+                    ],
+                  },
+                  {
+                    $eq: [
+                      {
+                        $dateToString: {
+                          format: "%Y-%m-%d",
+                          date: "$guard.passportExpiryDate",
+                        },
+                      },
+                      moment().format("YYYY-MM-DD"),
+                    ],
+                  },
+                  {
+                    $eq: [
+                      {
+                        $dateToString: {
+                          format: "%Y-%m-%d",
+                          date: "$guard.drivingLicenceExpiryDate",
+                        },
+                      },
+                      moment().format("YYYY-MM-DD"),
+                    ],
+                  },
+                ],
+              },
+            },
+          },
+        ]
+        : []),
       // ...(siteFilterObjectId ? [{ $match: { "guard.siteId": siteFilterObjectId } }] : []),
       ...(guardTypeFilter ? [{ $match: { "guard.guardType": guardTypeFilter } }] : []),
       // Lookup guard type (based on guard.guardType)
@@ -563,6 +615,9 @@ async function getAllGuards(req: Request, res: Response) {
                   presentAddressCountryId: "$guard.presentAddressCountryId",
                   presentAddressStateId: "$guard.presentAddressStateId",
                   presentAddressCityId: "$guard.presentAddressCityId",
+                  passportExpiryDate: "$guard.passportExpiryDate",
+                  drivingLicenceExpiryDate: "$guard.drivingLicenceExpiryDate",
+                  civilIdExpiryDate: "$guard.civilIdExpiryDate",
                 },
                 guardType: {
                   _id: "$guardType._id",
@@ -1478,6 +1533,78 @@ function extractAddressFields(body: any) {
   return fields;
 }
 
+async function sendManualNotification(req: Request, res: Response) {
+  try {
+    const { guardId } = req.body;
+    if (!guardId) {
+      return prepareErrorResponse(req, res, "guard_module.guard_id_required", StatusCodes.BAD_REQUEST);
+    }
+
+    const guard = await Guard.findOne({ user: guardId })
+      .populate("user", "name companyId")
+      .lean();
+
+    if (!guard) {
+      return prepareErrorResponse(req, res, "guard_module.guard_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    const guardUser = guard.user as any;
+    if (!guardUser) {
+      return prepareErrorResponse(req, res, "guard_module.guard_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    const companyId = guardUser.companyId;
+    if (!companyId) {
+      return prepareErrorResponse(req, res, "guard_module.company_id_required", StatusCodes.BAD_REQUEST);
+    }
+
+    const today = moment().startOf("day").toDate();
+    const expiredDocuments: string[] = [];
+
+    if (guard.civilIdExpiryDate && moment(guard.civilIdExpiryDate).isSameOrBefore(today)) {
+      expiredDocuments.push(`Civil ID (Expired: ${moment(guard.civilIdExpiryDate).format("DD/MM/YYYY")})`);
+    }
+
+    if (guard.passportExpiryDate && moment(guard.passportExpiryDate).isSameOrBefore(today)) {
+      expiredDocuments.push(`Passport (Expired: ${moment(guard.passportExpiryDate).format("DD/MM/YYYY")})`);
+    }
+
+    if (guard.drivingLicenceExpiryDate && moment(guard.drivingLicenceExpiryDate).isSameOrBefore(today)) {
+      expiredDocuments.push(`Driving Licence (Expired: ${moment(guard.drivingLicenceExpiryDate).format("DD/MM/YYYY")})`);
+    }
+
+
+    if (expiredDocuments.length > 0) {
+      const message = `${guardUser.name}'s documents have expired: ${expiredDocuments.join(", ")}. Please update them.`;
+      await sendNotification({
+        senderId: companyId.toString(),
+        recipientId: guardUser._id.toString(),
+        notificationType: NotificationType.DOCUMENT_EXPIRY_REMINDER,
+        message,
+        guardId: guardUser._id.toString(),
+      });
+    } else {
+      // Default notification if no expired documents are found
+      await sendNotification({
+        senderId: companyId.toString(),
+        recipientId: guardUser._id.toString(),
+        notificationType: NotificationType.DOCUMENT_EXPIRY_REMINDER,
+        message: `Manual notification for employee ${guardUser.name}. Please check your status.`,
+        guardId: guardUser._id.toString(),
+      });
+    }
+
+    return prepareSuccessResponse( StatusCodes.OK, req, res, "guard_module.manual_notification_sent", null );
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      "cms.something_went_wrong",
+      StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+}
+
 export default {
   createGuard,
   getAllGuards,
@@ -1485,4 +1612,5 @@ export default {
   updateGuard,
   deleteGuard,
   updateGaurdStatus,
+  sendManualNotification,
 };

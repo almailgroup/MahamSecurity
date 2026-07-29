@@ -144,6 +144,7 @@ export enum NotificationType {
   ANNOUNCEMENT_CREATED = 47,
   SEND_NOTIFICATION = 48,
   POLICY_CREATED = 49,
+  DOCUMENT_EXPIRY_REMINDER = 50,
 }
 
 export enum AttendanceApprovalType {
