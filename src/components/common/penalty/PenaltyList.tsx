@@ -93,18 +93,29 @@ const PenaltyList = ({ t, lng }: Props) => {
         userType === UserType.SITES ||
         (userType === UserType.SUPERVISOR && permissions.includes("attendance_list"));
 
+    // Company/supervisor review pending penalties & manual entries; site only acts on attendance approvals.
+    const showCompanyReviewPendingCounts =
+        userType === UserType.COMPANY || userType === UserType.SUPERVISOR;
+
     const [activeTab, setActiveTab] = useState("standard");
     const queryClient = useQueryClient();
 
     // Pending-only counts for each tab (attendance/manual scoped to penalty-linked rows)
     const { data: tabPendingCounts } = useQuery(
         useMemo(
-            () => ["penalty-tabs-pending-counts", adminData?._id, canViewAttendance],
-            [adminData?._id, canViewAttendance]
+            () => [
+                "penalty-tabs-pending-counts",
+                adminData?._id,
+                canViewAttendance,
+                showCompanyReviewPendingCounts,
+            ],
+            [adminData?._id, canViewAttendance, showCompanyReviewPendingCounts]
         ),
         async () => {
             const [penaltiesRes, attendanceRes, manualRes] = await Promise.all([
-                getPenaltiesApi({ page: 1, limit: 1, status: "PENDING" }),
+                showCompanyReviewPendingCounts
+                    ? getPenaltiesApi({ page: 1, limit: 1, status: "PENDING" })
+                    : Promise.resolve(null),
                 canViewAttendance
                     ? attendanceApprovalList({
                           page: 1,
@@ -113,7 +124,7 @@ const PenaltyList = ({ t, lng }: Props) => {
                           hasPenalty: "true",
                       })
                     : Promise.resolve(null),
-                canViewAttendance
+                showCompanyReviewPendingCounts && canViewAttendance
                     ? manualEntryList({
                           page: 1,
                           limit: 1,
@@ -125,7 +136,9 @@ const PenaltyList = ({ t, lng }: Props) => {
 
             return {
                 penalties:
-                    penaltiesRes?.status === 2 ? 0 : Number(penaltiesRes?.meta?.total ?? 0),
+                    !penaltiesRes || penaltiesRes?.status === 2
+                        ? 0
+                        : Number(penaltiesRes?.meta?.total ?? 0),
                 attendance:
                     !attendanceRes || attendanceRes?.status === 2
                         ? 0
