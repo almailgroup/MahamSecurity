@@ -2058,7 +2058,11 @@
     "salary_limit_retrieved": "جرمانہ تنخواہ کی حد کامیابی سے حاصل ہو گئی۔"
   },
   "guard_module": {
-    "no_leave_balances_found": "چھٹیوں کا کوئی بیلنس نہیں ملا۔"
+    "no_leave_balances_found": "چھٹیوں کا کوئی بیلنس نہیں ملا۔",
+    "guard_id_required": "ملازم کی آئی ڈی درکار ہے۔",
+    "guard_not_found": "ملازم نہیں ملا۔",
+    "company_id_required": "کمپنی آئی ڈی درکار ہے۔",
+    "manual_notification_sent": "اطلاع کامیابی سے بھیج دی گئی۔"
   },
   "policy": {
     "Policy_created": "پالیسی ٹیمپلیٹ کامیابی کے ساتھ بن گیا۔",

@@ -10,6 +10,7 @@ import { initializeSupportTicketRemiderCron } from "./supportTicketCron";
 import { initializeLeavePendingReminderCron } from "./leavePendingReminderCron";
 import { initializeLeaveYearResetCron } from "./leaveYearResetCron";
 import { initializeTaskReminderCron } from "./taskReminderCron";
+import { initializeGuardDocumentExpiryCron } from "./guardDocumentExpiryCron";
 
 export const initializeCronJobs = () => {
     startAutoCheckoutJob();
@@ -24,6 +25,7 @@ export const initializeCronJobs = () => {
     initializeLeavePendingReminderCron();
     initializeLeaveYearResetCron();
     initializeTaskReminderCron();
+    initializeGuardDocumentExpiryCron();
 };
 
 export const stopCronJobs = () => {

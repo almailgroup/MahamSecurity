@@ -2053,6 +2053,10 @@
     "salary_limit_retrieved": "जरिवाना तलब सीमा सफलतापूर्वक प्राप्त भयो।"
   },
   "guard_module": {
-    "no_leave_balances_found": "कुनै बिदा मौज्दात भेटिएन।"
+    "no_leave_balances_found": "कुनै बिदा मौज्दात भेटिएन।",
+    "guard_id_required": "कर्मचारी आईडी आवश्यक छ।",
+    "guard_not_found": "कर्मचारी भेटिएन।",
+    "company_id_required": "कंपनी आईडी आवश्यक छ।",
+    "manual_notification_sent": "सूचना सफलतापूर्वक पठाइयो।"
   }
 }

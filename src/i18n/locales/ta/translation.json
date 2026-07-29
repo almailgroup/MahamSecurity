@@ -2053,6 +2053,10 @@
     "salary_limit_retrieved": "அபராத சம்பள வரம்பு வெற்றிகரமாக பெறப்பட்டது."
   },
   "guard_module": {
-    "no_leave_balances_found": "விடுப்பு இருப்புகள் எதுவும் காணப்படவில்லை."
+    "no_leave_balances_found": "விடுப்பு இருப்புகள் எதுவும் காணப்படவில்லை.",
+    "guard_id_required": "பணியாளர் ஐடி தேவை.",
+    "guard_not_found": "பணியாளர் காணப்படவில்லை.",
+    "company_id_required": "நிறுவனத்தின் ஐடி தேவை.",
+    "manual_notification_sent": "அறிவிப்பு வெற்றிகரமாக அனுப்பப்பட்டது."
   }
 }
