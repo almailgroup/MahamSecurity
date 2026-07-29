@@ -14,6 +14,9 @@ interface Props {
     sitePenaltyAmount: number;
     siteComment?: string | null;
     defaultCompanyPenaltyAmount?: number | null;
+    guardId?: string | null;
+    penaltyDate?: string | null;
+    companyTimezone?: string;
     t: (key: string) => string;
     onSubmit: (companyPenaltyAmount: number | null) => Promise<void>;
 }

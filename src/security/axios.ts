@@ -329,6 +329,7 @@ const ADMIN_API_URL = {
    createPenalty: path(BASE_URL, "/penalties"),
    getPenalties: path(BASE_URL, "/penalties"),
    exportPenalties: path(BASE_URL, "/penalties/export"),
+   getPenaltySalaryLimit: path(BASE_URL, "/penalties/salary-limit"),
    getPenaltyById: path(BASE_URL, "/penalties"),
    reviewPenalty: path(BASE_URL, "/penalties"),
 

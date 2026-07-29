@@ -94,6 +94,25 @@ export async function getPenaltyByIdApi(id: string) {
   }
 }
 
+// Frontend salary-limit fetch disabled for now — backend validates penalty vs salary.
+// export async function getPenaltySalaryLimitApi(guardId: string, date?: string) {
+//   try {
+//     const response = await createAxiosPrivate().get(
+//       `${ADMIN_API_URL.getPenaltySalaryLimit}/${guardId}`,
+//       { params: date ? { date } : undefined }
+//     );
+//     return response.data as DataResponse;
+//   } catch (error: any) {
+//     return JSON.parse(
+//       JSON.stringify({
+//         error: error.response?.data,
+//         status: 2,
+//         errorCode: error.response?.status,
+//       })
+//     );
+//   }
+// }
+
 export async function reviewPenaltyApi(id: string, payload: ReviewPenaltyPayload) {
   try {
     const response = await createAxiosPrivate().patch(

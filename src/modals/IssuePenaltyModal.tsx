@@ -55,7 +55,6 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess }) 
 
     const schema = createPenaltyValidationSchema(t, companyTimezone);
 
-    // Fetch guards list if no guardData is provided
     useEffect(() => {
         if (open && !guardData) {
             setIsFetchingGuards(true);
@@ -136,8 +135,6 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess }) 
 
     useHeadlessDialogEscapeClose(open, handleClose);
 
-
-
     return (
         <Dialog
             open={open}
@@ -154,20 +151,17 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess }) 
                         <form onSubmit={handleSubmit} className="flex flex-col">
                             <div className="px-6 pt-4 pb-4 space-y-4">
                                 {guardData ? (
-                                    <>
-                                        <div>
-                                            <label className="block text-sm font-medium text-muted-foreground mb-1">
-                                                {t("penalty.guard_name")}
-                                            </label>
-                                            <Input
-                                                type="text"
-                                                value={guardData.name || ""}
-                                                disabled
-                                                className="bg-muted text-muted-foreground cursor-not-allowed"
-                                            />
-                                        </div>
-
-                                    </>
+                                    <div>
+                                        <label className="block text-sm font-medium text-muted-foreground mb-1">
+                                            {t("penalty.guard_name")}
+                                        </label>
+                                        <Input
+                                            type="text"
+                                            value={guardData.name || ""}
+                                            disabled
+                                            className="bg-muted text-muted-foreground cursor-not-allowed"
+                                        />
+                                    </div>
                                 ) : (
                                     <div>
                                         <label htmlFor="guardId" className="block text-sm font-medium text-foreground mb-1">
@@ -201,8 +195,6 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess }) 
                                         )}
                                     </div>
                                 )}
-
-
 
                                 <div>
                                     <label htmlFor="date" className="block text-sm font-medium text-foreground mb-1">

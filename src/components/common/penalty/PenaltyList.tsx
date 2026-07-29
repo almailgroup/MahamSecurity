@@ -165,6 +165,8 @@ const PenaltyList = ({ t, lng }: Props) => {
     const [approvePenaltyId, setApprovePenaltyId] = useState<string | null>(null);
     const [approveAmount, setApproveAmount] = useState<number | null>(null);
     const [approveComment, setApproveComment] = useState<string | null>(null);
+    const [approveGuardId, setApproveGuardId] = useState<string | null>(null);
+    const [approvePenaltyDate, setApprovePenaltyDate] = useState<string | null>(null);
 
 
     // ==========================================
@@ -252,6 +254,9 @@ const PenaltyList = ({ t, lng }: Props) => {
                 setApproveModalOpen(false);
                 setApprovePenaltyId(null);
                 setApproveAmount(null);
+                setApproveComment(null);
+                setApproveGuardId(null);
+                setApprovePenaltyDate(null);
             },
             onError: (error: any) => {
                 toast.error(error?.message || t("common.failed"));
@@ -274,10 +279,18 @@ const PenaltyList = ({ t, lng }: Props) => {
         await rejectPenalty({ id: rejectPenaltyId, rejectReason: reason });
     };
 
-    const handleOpenApproveModal = (id: string, companyPenaltyAmount: number | null, comments?: string | null) => {
+    const handleOpenApproveModal = (
+        id: string,
+        companyPenaltyAmount: number | null,
+        comments?: string | null,
+        guardId?: string | null,
+        penaltyDate?: string | null
+    ) => {
         setApprovePenaltyId(id);
         setApproveAmount(companyPenaltyAmount);
         setApproveComment(comments ?? null);
+        setApproveGuardId(guardId ?? null);
+        setApprovePenaltyDate(penaltyDate ?? null);
         setApproveModalOpen(true);
     };
 
@@ -521,7 +534,15 @@ const PenaltyList = ({ t, lng }: Props) => {
                                                 <Button
                                                     size="icon-sm"
                                                     variant="lightSuccess"
-                                                    onClick={() => handleOpenApproveModal(row.original._id, row.original.sitePenaltyAmount, row.original.comments)}
+                                                    onClick={() =>
+                                                        handleOpenApproveModal(
+                                                            row.original._id,
+                                                            row.original.sitePenaltyAmount,
+                                                            row.original.comments,
+                                                            resolveEntityId(row.original.guardId),
+                                                            row.original.date || row.original.createdAt
+                                                        )
+                                                    }
                                                 >
                                                     <Check size={18} />
                                                 </Button>
@@ -694,10 +715,15 @@ const PenaltyList = ({ t, lng }: Props) => {
                     setApprovePenaltyId(null);
                     setApproveAmount(null);
                     setApproveComment(null);
+                    setApproveGuardId(null);
+                    setApprovePenaltyDate(null);
                 }}
                 sitePenaltyAmount={approveAmount ?? 0}
                 siteComment={approveComment}
                 defaultCompanyPenaltyAmount={approveAmount != null ? approveAmount : null}
+                guardId={approveGuardId}
+                penaltyDate={approvePenaltyDate}
+                companyTimezone={companyTimezone}
                 t={t}
                 onSubmit={handleApproveSubmit}
             />

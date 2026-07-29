@@ -3466,7 +3466,10 @@
     "select_guard": "Select Employee",
     "select_guard_placeholder": "Select an employee...",
     "guard_required": "Please select an employee.",
-    "amount_greater_than_zero": "Penalty amount must be greater than 0."
+    "amount_greater_than_zero": "Penalty amount must be greater than 0.",
+    "salary_required": "Please add salary details first before taking a penalty action.",
+    "amount_exceeds_daily_salary": "Penalty amount cannot exceed {{max}} (one-day salary).",
+    "max_one_day_salary": "Max: {{max}} (one-day salary)"
   },
   "communications": {
     "communications": "Communications"
