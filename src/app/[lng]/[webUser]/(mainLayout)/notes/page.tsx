@@ -19,7 +19,7 @@ export default function NotesIndexPage() {
     useEffect(() => {
         if (!adminData) return;
         // Redirect to first available notes sub-page based on userType
-        router.replace(`/${lng}/${webUser}/guard-notes/guard`);
+        router.replace(`/${lng}/${webUser}/notes/guard`);
     }, [adminData, router, lng, webUser]);
 
     return (

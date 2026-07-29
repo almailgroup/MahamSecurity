@@ -297,7 +297,6 @@ const ADMIN_API_URL = {
    supportRoleCommonRoleUsers: path(BASE_URL, "/common/role-users"),
 
    // Notes Module
-   companyGetNotesList: path(BASE_URL, "/note/company-get-notes"),
    getNotes: path(BASE_URL, "/note/get-notes"),
    noteAddUpdate: path(BASE_URL, "/note/note-add-update"),
    deleteNote: path(BASE_URL, "/note/delete-note"),

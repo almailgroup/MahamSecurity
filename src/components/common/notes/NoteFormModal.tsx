@@ -68,7 +68,7 @@ const normalizeExistingDoc = (doc: any) => {
         _id: doc._id,
         name: doc.name || "",
         size: doc.size || 0,
-        type: doc.type || doc.fileType || "",
+        type: doc.fileType || (typeof doc.type === "string" ? doc.type : "") || "",
         path: resolvedPath,
         fileUrl: doc.fileUrl || doc.url || "",
         url: doc.url || doc.fileUrl || "",

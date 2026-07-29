@@ -435,27 +435,27 @@ export const routeArray = [
       userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
    },
    {
-      routeName: "/guard-notes",
+      routeName: "/notes",
       permissionName: [{ admin: ["admin_employee_list_notes"] }, { company: ["employee_list_notes"] }],
       userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
    },
    {
-      routeName: "/guard-notes/guard",
+      routeName: "/notes/guard",
       permissionName: [{ admin: ["admin_employee_list_notes"] }, { company: ["employee_list_notes"] }],
       userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
    },
    {
-      routeName: "/guard-notes/site",
+      routeName: "/notes/site",
       permissionName: [{ admin: ["admin_employee_list_notes"] }, { company: ["employee_list_notes"] }],
       userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
    },
    {
-      routeName: "/guard-notes/company",
+      routeName: "/notes/company",
       permissionName: [{ admin: ["admin_employee_list_notes"] }, { company: ["employee_list_notes"] }],
       userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR],
    },
    {
-      routeName: "/guard-notes/admin",
+      routeName: "/notes/admin",
       permissionName: [{ admin: ["admin_employee_list_notes"] }],
       userType: [UserType.ADMIN, UserType.SUB_ADMIN],
    },

@@ -555,28 +555,28 @@ export function useMenuList(pathname: string): Group[] {
             {
               href: "",
               label: t("notes.notes_list") || "Notes",
-              active: pathname.includes("guard-notes"),
+              active: pathname.includes("notes"),
               icon: <NotebookTabs className="size-5" />,
               submenus: [
                 {
-                  href: `/${lng}/${webUser}/guard-notes/admin`,
+                  href: `/${lng}/${webUser}/notes/admin`,
                   label: t("notes.admin_notes"),
-                  active: pathname.includes("guard-notes/admin"),
+                  active: pathname.includes("notes/admin"),
                 },
                 {
-                  href: `/${lng}/${webUser}/guard-notes/company`,
+                  href: `/${lng}/${webUser}/notes/company`,
                   label: t("notes.company_notes"),
-                  active: pathname.includes("guard-notes/company"),
+                  active: pathname.includes("notes/company"),
                 },
                 {
-                  href: `/${lng}/${webUser}/guard-notes/site`,
+                  href: `/${lng}/${webUser}/notes/site`,
                   label: t("notes.site_notes"),
-                  active: pathname.includes("guard-notes/site"),
+                  active: pathname.includes("notes/site"),
                 },
                 {
-                  href: `/${lng}/${webUser}/guard-notes/guard`,
+                  href: `/${lng}/${webUser}/notes/guard`,
                   label: t("notes.employee_notes"),
-                  active: pathname.includes("guard-notes/guard"),
+                  active: pathname.includes("notes/guard"),
                 },
               ],
             },
@@ -1073,28 +1073,28 @@ export function useMenuList(pathname: string): Group[] {
             {
               href: "",
               label: t("notes.notes_list") || "Notes",
-              active: pathname.includes("guard-notes"),
+              active: pathname.includes("notes"),
               icon: <NotebookTabs className="size-5" />,
               submenus: [
                 ...([UserType.COMPANY].includes(adminData.userType) ||
                   ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("employee_list_notes"))
                   ? [
                     {
-                      href: `/${lng}/${webUser}/guard-notes/company`,
+                      href: `/${lng}/${webUser}/notes/company`,
                       label: t("notes.company_notes"),
-                      active: pathname.includes("guard-notes/company"),
+                      active: pathname.includes("notes/company"),
                     },
                   ]
                   : []),
                 {
-                  href: `/${lng}/${webUser}/guard-notes/site`,
+                  href: `/${lng}/${webUser}/notes/site`,
                   label: t("notes.site_notes"),
-                  active: pathname.includes("guard-notes/site"),
+                  active: pathname.includes("notes/site"),
                 },
                 {
-                  href: `/${lng}/${webUser}/guard-notes/guard`,
+                  href: `/${lng}/${webUser}/notes/guard`,
                   label: t("notes.employee_notes"),
-                  active: pathname.includes("guard-notes/guard"),
+                  active: pathname.includes("notes/guard"),
                 },
               ],
             },
@@ -1695,18 +1695,18 @@ export function useMenuList(pathname: string): Group[] {
             {
               href: "",
               label: t("notes.notes_list") || "Notes",
-              active: pathname.includes("guard-notes"),
+              active: pathname.includes("notes"),
               icon: <NotebookTabs className="size-5" />,
               submenus: [
                 {
-                  href: `/${lng}/${webUser}/guard-notes/site`,
+                  href: `/${lng}/${webUser}/notes/site`,
                   label: t("notes.site_notes"),
-                  active: pathname.includes("guard-notes/site"),
+                  active: pathname.includes("notes/site"),
                 },
                 {
-                  href: `/${lng}/${webUser}/guard-notes/guard`,
+                  href: `/${lng}/${webUser}/notes/guard`,
                   label: t("notes.guard_notes"),
-                  active: pathname.includes("guard-notes/guard"),
+                  active: pathname.includes("notes/guard"),
                 },
               ],
             },

@@ -23,7 +23,6 @@ import {
     resolveEntityId,
 } from "@/components/common/EntityDetailLink";
 import { useParams } from "next/navigation";
-import permissionProvider from "@/context/PermissionProvider";
 import { handleApiError } from "@/lib/validation";
 import { toast } from "react-toastify";
 import Swal from "sweetalert2";
@@ -57,6 +56,7 @@ type NoteItem = {
     companyName?: string | null;
     adminId?: any;
     guardId?: any;
+    createdBy?: any;
     document?: Array<{
         _id?: string;
         name: string;
@@ -263,64 +263,30 @@ const getAddButtonLabelKey = (noteApiUserType: number): string => {
 const canAddNoteForList = (
     userType: number | undefined,
     noteApiUserType: number,
-    permissions: string[]
 ): boolean => {
+    // console.log({userType,noteApiUserType});
+    // console.log("123.................");
+
     if (noteApiUserType === UserType.ADMIN) {
-        if (userType === UserType.ADMIN) return true;
-        if (userType === UserType.SUB_ADMIN) return permissions.includes("admin_add_notes");
+        if ((userType === UserType.ADMIN) || (userType === UserType.SUB_ADMIN)) return true;
         return false;
     }
     if (noteApiUserType === UserType.SITES) {
         return userType === UserType.SITES;
     }
     if (noteApiUserType === UserType.COMPANY) {
-        if (userType === UserType.COMPANY) return true;
-        if (userType === UserType.SUPERVISOR) return permissions.includes("add_notes");
+        if ((userType === UserType.COMPANY) || (userType === UserType.SUPERVISOR)) return true;
         return false;
     }
     return false;
 };
 
-const canEditNoteForList = (
-    userType: number | undefined,
-    noteApiUserType: number,
-    permissions: string[]
-): boolean => {
-    if (noteApiUserType === UserType.ADMIN) {
-        if (userType === UserType.ADMIN) return true;
-        if (userType === UserType.SUB_ADMIN) return permissions.includes("admin_edit_notes");
-        return false;
-    }
-    if (noteApiUserType === UserType.SITES) {
-        return userType === UserType.SITES;
-    }
-    if (noteApiUserType === UserType.COMPANY) {
-        if (userType === UserType.COMPANY) return true;
-        if (userType === UserType.SUPERVISOR) return permissions.includes("edit_notes");
-        return false;
-    }
-    return false;
-};
+const isNoteOwner = (note: NoteItem, userId: string): boolean => {
+    const noteCreatedBy = note.createdBy
+        ? (typeof note.createdBy === "object" ? (note.createdBy as any)._id : note.createdBy)
+        : note.userId?._id || (note as any).guardId || (note as any).adminId || (note as any).siteId || (note as any).companyId;
 
-const canDeleteNoteForList = (
-    userType: number | undefined,
-    noteApiUserType: number,
-    permissions: string[]
-): boolean => {
-    if (noteApiUserType === UserType.ADMIN) {
-        if (userType === UserType.ADMIN) return true;
-        if (userType === UserType.SUB_ADMIN) return permissions.includes("admin_delete_notes");
-        return false;
-    }
-    if (noteApiUserType === UserType.SITES) {
-        return userType === UserType.SITES;
-    }
-    if (noteApiUserType === UserType.COMPANY) {
-        if (userType === UserType.COMPANY) return true;
-        if (userType === UserType.SUPERVISOR) return permissions.includes("delete_notes");
-        return false;
-    }
-    return false;
+    return String(noteCreatedBy) === String(userId);
 };
 
 export default function NotesList({
@@ -343,7 +309,6 @@ export default function NotesList({
         noteApiUserType
     );
     const isSiteNoteType = noteApiUserType === UserType.SITES;
-    const { permissions } = permissionProvider();
 
     const [searchText, setSearchText] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
@@ -356,16 +321,14 @@ export default function NotesList({
     const [editNote, setEditNote] = useState<NoteItem | null>(null);
 
     const userId = adminData?._id || adminData?.id || "";
-    const canAddNote = canAddNoteForList(adminData?.userType, noteApiUserType, permissions);
-    const canEditNote = canEditNoteForList(adminData?.userType, noteApiUserType, permissions);
-    const canDeleteNote = canDeleteNoteForList(adminData?.userType, noteApiUserType, permissions);
+    const canAddNote = canAddNoteForList(adminData?.userType, noteApiUserType);
     const siteId =
         noteApiUserType === UserType.SITES && adminData?.userType === UserType.SITES
             ? userId
             : undefined;
     const companyId =
         noteApiUserType === UserType.COMPANY &&
-        (adminData?.userType === UserType.COMPANY || adminData?.userType === UserType.SUPERVISOR)
+            (adminData?.userType === UserType.COMPANY || adminData?.userType === UserType.SUPERVISOR)
             ? adminData?.companyId || adminData?.company?._id || userId
             : undefined;
 
@@ -402,18 +365,18 @@ export default function NotesList({
 
     const handleDeleteNote = async (note: NoteItem) => {
         if (!note._id) return;
-         const confirmed = await Swal.fire({
-                    title: t("notes.delete_title"),
-                    text: t("notes.delete_confirm"),
-                    icon: "warning",
-                    showCancelButton: true,
-                    confirmButtonColor: "#3085d6",
-                    cancelButtonColor: "#d33",
-                    confirmButtonText: t("common.yes"),
-                    cancelButtonText: t("common.cancel"),
-                    showLoaderOnConfirm: true,
-                    preConfirm: async () => {
-                        try {
+        const confirmed = await Swal.fire({
+            title: t("notes.delete_title"),
+            text: t("notes.delete_confirm"),
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: t("common.yes"),
+            cancelButtonText: t("common.cancel"),
+            showLoaderOnConfirm: true,
+            preConfirm: async () => {
+                try {
                     const res = await deleteNoteApi(note._id);
                     if (res?.status === 2) {
                         handleApiError(res);
@@ -424,13 +387,13 @@ export default function NotesList({
                     toast.error(error?.message || t("common.failedToDelete") || t("common.error"));
                     return false;
                 }
-                    },
-                    allowOutsideClick: () => !Swal.isLoading(),
-                });
-        
-                if (confirmed.isConfirmed) {
-                    refetch();
-                }
+            },
+            allowOutsideClick: () => !Swal.isLoading(),
+        });
+
+        if (confirmed.isConfirmed) {
+            refetch();
+        }
     };
 
     const columns: ColumnDef<NoteItem>[] = [
@@ -491,66 +454,71 @@ export default function NotesList({
         {
             id: "actions",
             header: t("general_module.action"),
-            cell: ({ row }: any) => (
-                <TooltipProvider>
-                    <div className="flex items-center gap-2">
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <Button
-                                    size="icon-sm"
-                                    variant="lightSecondary"
-                                    onClick={() => {
-                                        setViewNote(row.original);
-                                        setOpenViewModal(true);
-                                    }}
-                                >
-                                    <EyeIcon size={20} />
-                                </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                                <p>{t("general_module.view")}</p>
-                            </TooltipContent>
-                        </Tooltip>
+            cell: ({ row }: any) => {
+                const note = row.original as NoteItem;
+                const isOwner = isNoteOwner(note, userId);
 
-                        {canEditNote && (
+                return (
+                    <TooltipProvider>
+                        <div className="flex items-center gap-2">
                             <Tooltip>
                                 <TooltipTrigger asChild>
                                     <Button
                                         size="icon-sm"
                                         variant="lightSecondary"
                                         onClick={() => {
-                                            setEditNote(row.original);
-                                            setOpenNoteModal(true);
+                                            setViewNote(note);
+                                            setOpenViewModal(true);
                                         }}
                                     >
-                                        <Pencil size={16} />
+                                        <EyeIcon size={20} />
                                     </Button>
                                 </TooltipTrigger>
                                 <TooltipContent>
-                                    <p>{t("general_module.edit")}</p>
+                                    <p>{t("general_module.view")}</p>
                                 </TooltipContent>
                             </Tooltip>
-                        )}
 
-                        {canDeleteNote && (
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button
-                                        size="icon-sm"
-                                        variant="lightSecondary"
-                                        onClick={() => void handleDeleteNote(row.original)}
-                                    >
-                                        <Trash2 size={16} className="text-red-500" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t("general_module.delete")}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                    </div>
-                </TooltipProvider>
-            ),
+                            {isOwner && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button
+                                            size="icon-sm"
+                                            variant="lightSecondary"
+                                            onClick={() => {
+                                                setEditNote(note);
+                                                setOpenNoteModal(true);
+                                            }}
+                                        >
+                                            <Pencil size={16} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("general_module.edit")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
+
+                            {isOwner && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button
+                                            size="icon-sm"
+                                            variant="lightSecondary"
+                                            onClick={() => void handleDeleteNote(note)}
+                                        >
+                                            <Trash2 size={16} className="text-red-500" />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("general_module.delete")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
+                        </div>
+                    </TooltipProvider>
+                );
+            },
         },
     ];
 
@@ -600,7 +568,7 @@ export default function NotesList({
                 />
             )}
 
-            {(canAddNote || canEditNote) && openNoteModal && (
+            {canAddNote && openNoteModal && (
                 <NoteFormModal
                     open={openNoteModal}
                     close={() => {
