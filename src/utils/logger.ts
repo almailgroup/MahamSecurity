@@ -5,9 +5,13 @@ import { createDirectoryIfNotExists } from "./common";
 import { ENV } from "./config/envConfig";
 
 const logFormat = winston.format.combine(
+  winston.format.errors({ stack: true }),
   winston.format.timestamp({ format: "YYYY-MM-DD HH:mm:ss" }),
   winston.format.printf((info) => {
     let logMsg = `${info.timestamp} [${info.level.toUpperCase()}]: ${info.message}`;
+    if (info.stack) {
+      logMsg += `\n${info.stack}`;
+    }
     if (info.meta && Object.keys(info.meta).length > 0) {
       logMsg += `\n${JSON.stringify(info.meta, null, 2)}`;
     }

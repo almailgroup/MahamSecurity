@@ -57,7 +57,13 @@ const sendSMS = async (to: string, text: string) => {
         return response.data;
     } catch (error: any) {
         logger.error("ERROR", JSON.stringify(error))
-        logger.error("Failed to Send SMS via Concept:", error.response?.data || error.message);
+
+        const errorDetails = {
+            message: error?.message || error,
+            stack: error?.stack,
+            response: error?.response?.data,
+        };
+        logger.error("Failed to Send SMS via Concept", { meta: errorDetails });
         throw throwError("auth.fail_otp_verification", StatusCodes.UNPROCESSABLE_ENTITY);
     }
 };
