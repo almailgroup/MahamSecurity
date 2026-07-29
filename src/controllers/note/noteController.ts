@@ -289,6 +289,7 @@ export const getNotes = async (req: Request, res: Response) => {
                 .populate({ path: "companyId", select: "name companyName" })
                 .populate({ path: "guardId", select: "name" })
                 .populate({ path: "adminId", select: "name" })
+                .populate({ path: "createdBy", select: "name companyName userType" })
                 .skip(skip)
                 .limit(limit)
                 .sort({ createdAt: -1 })
@@ -320,7 +321,7 @@ export const getNotes = async (req: Request, res: Response) => {
             ...note,
             document: docsByNoteId[note._id.toString()] || [],
             siteName: (note.siteId as any)?.name || (note.siteId as any)?.companyName || null,
-            companyName: (note.companyId as any)?.name || (note.companyId as any)?.companyName || null,
+           companyName: (note.createdBy as any)?.name || (note.companyId as any)?.name || (note.companyId as any)?.companyName || null,
             guardName: (note.guardId as any)?.name || null,
             adminName: (note.adminId as any)?.name || null,
         }));
