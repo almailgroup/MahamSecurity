@@ -1435,6 +1435,7 @@
     "approval_company_status": "कंपनी अनुमोदन",
     "approval_filter_site_status": "साइट स्थिति",
     "approval_filter_company_status": "कंपनी स्थिति",
+    "approval_filter_request_type": "अनुरोध प्रकार",
     "approval_confirm_title": "उपस्थिति अनुमोदित करें?",
     "approval_confirm_text": "यह इस उपस्थिति अनुरोध के लिए आपका अनुमोदन दर्ज करेगा।",
     "approval_success": "उपस्थिति अनुमोदन सफलतापूर्वक दर्ज किया गया।",

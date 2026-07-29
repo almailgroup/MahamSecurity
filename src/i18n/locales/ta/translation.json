@@ -1245,6 +1245,7 @@
     "approval_company_status": "நிறுவன அங்கீகாரம்",
     "approval_filter_site_status": "தள நிலை",
     "approval_filter_company_status": "நிறுவன நிலை",
+    "approval_filter_request_type": "கோரிக்கை வகை",
     "approval_confirm_title": "வருகைப் பதிவை அங்கீகரிக்கவா?",
     "approval_confirm_text": "இது உங்களுடைய அங்கீகாரத்தைப் பதிவு செய்யும்.",
     "approval_success": "அங்கீகாரம் வெற்றிகரமாக பதிவு செய்யப்பட்டது.",

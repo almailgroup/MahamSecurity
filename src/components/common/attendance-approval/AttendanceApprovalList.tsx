@@ -24,6 +24,7 @@ import AttendanceApprovalApproveModal from "@/modals/AttendanceApprovalApproveMo
 import AttendanceApprovalRejectModal from "@/modals/AttendanceApprovalRejectModal";
 import {
     AttendanceApprovalStatus,
+    AttendanceApprovalType,
     AttendanceRejectionActionType,
     UserType,
 } from "@/actions/clientCommon";
@@ -66,9 +67,11 @@ const AttendanceApprovalList = ({
     const statusFromUrl = searchParams?.get("status")?.trim();
     const siteStatusFromUrl = searchParams?.get("siteStatus")?.trim();
     const companyStatusFromUrl = searchParams?.get("companyStatus")?.trim();
+    const typeFromUrl = searchParams?.get("type")?.trim();
     const [filterOption, setFilterOption] = useState("all");
     const [siteFilterOption, setSiteFilterOption] = useState("all");
     const [companyFilterOption, setCompanyFilterOption] = useState("all");
+    const [typeFilterOption, setTypeFilterOption] = useState("all");
     const urlFiltersApplied = useRef(false);
     const [startDate, setStartDate] = useState<Date | null>(null);
     const [endDate, setEndDate] = useState<Date | null>(null);
@@ -95,9 +98,11 @@ const AttendanceApprovalList = ({
 
     useEffect(() => {
         if (!adminData?.userType || urlFiltersApplied.current) return;
-        if (!statusFromUrl && !siteStatusFromUrl && !companyStatusFromUrl) return;
+        if (!statusFromUrl && !siteStatusFromUrl && !companyStatusFromUrl && !typeFromUrl) return;
 
         urlFiltersApplied.current = true;
+
+        if (typeFromUrl) setTypeFilterOption(typeFromUrl);
 
         if (isCompanyView) {
             if (siteStatusFromUrl) setSiteFilterOption(siteStatusFromUrl);
@@ -117,6 +122,7 @@ const AttendanceApprovalList = ({
         statusFromUrl,
         siteStatusFromUrl,
         companyStatusFromUrl,
+        typeFromUrl,
     ]);
 
     const handleSetStartDate = (date: Date | null) => {
@@ -139,11 +145,12 @@ const AttendanceApprovalList = ({
                 filterOption,
                 siteFilterOption,
                 companyFilterOption,
+                typeFilterOption,
                 startDate,
                 endDate,
                 hasPenalty,
             ],
-            [currentPage, limit, searchText, filterOption, siteFilterOption, companyFilterOption, startDate, endDate, hasPenalty]
+            [currentPage, limit, searchText, filterOption, siteFilterOption, companyFilterOption, typeFilterOption, startDate, endDate, hasPenalty]
         ),
         async () => {
             const siteStatus = resolveSiteStatusFilter();
@@ -154,6 +161,7 @@ const AttendanceApprovalList = ({
                 status: isCompanyView ? companyStatus : siteStatus,
                 siteStatus: isCompanyView ? siteStatus : undefined,
                 companyStatus: !isCompanyView ? companyStatus : undefined,
+                type: typeFilterOption !== "all" ? typeFilterOption : undefined,
                 search: searchText.trim() || undefined,
                 fromDate: startDate
                     ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD")
@@ -280,6 +288,31 @@ const AttendanceApprovalList = ({
                     <SelectItem value="1">{t("leave.pending")}</SelectItem>
                     <SelectItem value="2">{t("leave.approved")}</SelectItem>
                     <SelectItem value="3">{t("leave.rejected")}</SelectItem>
+                </SelectGroup>
+            </SelectContent>
+        </Select>
+    );
+
+    const renderTypeFilterSelect = () => (
+        <Select
+            value={typeFilterOption === "all" ? "" : typeFilterOption}
+            onValueChange={(next) => {
+                setTypeFilterOption(next || "all");
+                setCurrentPage(1);
+            }}
+        >
+            <SelectTrigger className="input-class text-muted h-10 w-[160px] shrink-0">
+                <SelectValue placeholder={t("attendance.approval_filter_request_type")} />
+            </SelectTrigger>
+            <SelectContent>
+                <SelectGroup>
+                    <SelectItem value="all">{t("common.all")}</SelectItem>
+                    <SelectItem value={String(AttendanceApprovalType.LATE_CHECK_IN)}>
+                        {t("attendance.approval_type_late_checkin")}
+                    </SelectItem>
+                    <SelectItem value={String(AttendanceApprovalType.EARLY_CHECK_OUT)}>
+                        {t("attendance.approval_type_early_checkout")}
+                    </SelectItem>
                 </SelectGroup>
             </SelectContent>
         </Select>
@@ -497,6 +530,7 @@ const AttendanceApprovalList = ({
                 headerFilters={
                     isCompanyView ? (
                         <>
+                            {renderTypeFilterSelect()}
                             {renderStatusFilterSelect(
                                 siteFilterOption,
                                 setSiteFilterOption,
@@ -510,6 +544,7 @@ const AttendanceApprovalList = ({
                         </>
                     ) : (
                         <>
+                            {renderTypeFilterSelect()}
                             {renderStatusFilterSelect(
                                 filterOption,
                                 setFilterOption,

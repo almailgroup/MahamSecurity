@@ -1435,6 +1435,7 @@
     "approval_company_status": "Company Approval",
     "approval_filter_site_status": "Site Status",
     "approval_filter_company_status": "Company Status",
+    "approval_filter_request_type": "Request Type",
     "approval_confirm_title": "Approve attendance?",
     "approval_confirm_text": "This will record your approval for this attendance request.",
     "approval_success": "Attendance approval recorded successfully.",

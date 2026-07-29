@@ -140,6 +140,7 @@ export interface AttendanceApprovalListParams {
     status?: string;
     siteStatus?: string;
     companyStatus?: string;
+    type?: string;
     search?: string;
     fromDate?: string;
     toDate?: string;

@@ -1371,6 +1371,7 @@
     "approval_company_status": "کمپنی منظوری",
     "approval_filter_site_status": "سائٹ کی حیثیت",
     "approval_filter_company_status": "کمپنی کی حیثیت",
+    "approval_filter_request_type": "درخواست کی قسم",
     "approval_confirm_title": "حاضری منظور کریں؟",
     "approval_confirm_text": "یہ اس حاضری کی درخواست کے لیے آپ کی منظوری ریکارڈ کرے گا۔",
     "approval_success": "حاضری کی منظوری کامیابی سے ریکارڈ ہو گئی۔",

@@ -1245,6 +1245,7 @@
     "approval_company_status": "कम्पनी स्वीकृति",
     "approval_filter_site_status": "साइट स्थिति",
     "approval_filter_company_status": "कम्पनी स्थिति",
+    "approval_filter_request_type": "अनुरोध प्रकार",
     "approval_confirm_title": "हाजिरी स्वीकृत गर्ने?",
     "approval_confirm_text": "यसले तपाईंको स्वीकृति दर्ता गर्नेछ।",
     "approval_success": "स्वीकृति सफलतापूर्वक दर्ता भयो।",
