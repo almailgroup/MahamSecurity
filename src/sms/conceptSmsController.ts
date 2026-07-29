@@ -26,7 +26,7 @@ const sendSMS = async (to: string, text: string) => {
             throw throwError("auth.fail_otp_verification", StatusCodes.UNPROCESSABLE_ENTITY);
         }
 
-logger.info({apiUrl, apiKey, clientId, userName, userPwd, senderId, countryId});
+        logger.debug({ apiUrl, apiKey, clientId, userName, userPwd, senderId, countryId });
         const message = `Your ${ENV.WEB_NAME || "App"} verification code is ${text}`;
 
         const response = await axios.post(
@@ -56,8 +56,8 @@ logger.info({apiUrl, apiKey, clientId, userName, userPwd, senderId, countryId});
         logger.info("Concept SMS sent:", response.data);
         return response.data;
     } catch (error: any) {
-        logger.info("ERROR", error)
-        logger.info("Failed to Send SMS via Concept:", error.response?.data || error.message);
+        logger.error("ERROR", JSON.stringify(error))
+        logger.error("Failed to Send SMS via Concept:", error.response?.data || error.message);
         throw throwError("auth.fail_otp_verification", StatusCodes.UNPROCESSABLE_ENTITY);
     }
 };
