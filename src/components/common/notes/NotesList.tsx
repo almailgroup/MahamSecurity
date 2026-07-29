@@ -109,7 +109,7 @@ const resolveNoteNameLabel = (noteApiUserType: number, t: (key: string) => strin
         return t("notes.site_name");
     }
     if (noteApiUserType === UserType.COMPANY || noteApiUserType === UserType.SUPERVISOR) {
-        return t("notes.company_name");
+        return t("general_module.name");
     }
     return t("notes.employee_name");
 };
