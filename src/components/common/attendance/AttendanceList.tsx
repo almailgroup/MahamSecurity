@@ -524,8 +524,6 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
   const filterSelectTriggerClass =
     "input-class text-muted h-9 w-[180px] text-sm shrink-0 rounded-lg border border-border bg-white dark:bg-card";
 
-  const selectedGuard = (guardData || []).find((guard: any) => guard._id === guardId);
-
   const periodButtonClass = (active: boolean) =>
     clsx(
       "h-9 shrink-0 rounded-lg border px-2.5 text-sm font-medium shadow-none transition-colors whitespace-nowrap",
@@ -535,18 +533,19 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
     );
 
   const statusFilterOptions = [
-    { value: "all", label: t("common.all") },
+    { value: "all", label: t("common.all") || "All" },
     { value: "onTime", label: t("dashboard.on_time_guards") },
     { value: "late", label: t("dashboard.late_checkins") },
     { value: String(DailyAttendanceStatus.ABSENT), label: t("attendance.filter_status.absent") },
     { value: String(DailyAttendanceStatus.LEAVE), label: t("attendance.filter_status.leave") },
   ];
 
+  // Empty value shows "Select …" placeholder (same pattern as Employee List).
   const attendanceFilterValue =
-    checkInTimingFilter || (statusFilter === "all" ? "all" : statusFilter);
+    checkInTimingFilter || (statusFilter === "all" ? "" : statusFilter);
 
   const handleAttendanceFilterChange = (value: string) => {
-    if (value === "all") {
+    if (value === "all" || value === " " || !value.trim()) {
       setStatusFilter("all");
       setCheckInTimingFilter("");
     } else if (value === "onTime" || value === "late") {
@@ -570,27 +569,21 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
               <div className="flex items-center gap-2 shrink-0">
               {(adminData?.userType !== UserType.SUPERVISOR || permissions.includes("employee_list")) && (
                 <Select
-                  value={guardId || "all"}
+                  value={guardId}
                   onValueChange={(value) => {
-                    setGuardId(value === "all" ? "" : value);
+                    setGuardId(value === "all" || value === " " ? "" : value);
                     setCurrentPage(1);
                   }}
                 >
                   <SelectTrigger className={filterSelectTriggerClass}>
-                    <SelectValue placeholder={t("scheduling.select_guard")}>
-                      {!guardId
-                        ? t("attendance.all_guards") || "All"
-                        : selectedGuard
-                          ? `${selectedGuard.name || "-"}${selectedGuard.email ? ` (${selectedGuard.email})` : ""}`
-                          : null}
-                    </SelectValue>
+                    <SelectValue placeholder={t("scheduling.select_guard") || "Select Employee"} />
                   </SelectTrigger>
                   <SelectContent
                     showSearch={true}
                     searchPlaceholder={t("guard_module.search_employee") || "Search employee..."}
                   >
                     <SelectGroup>
-                      <SelectItem value="all">{t("attendance.all_guards") || "All"}</SelectItem>
+                      <SelectItem value="all">{t("common.all") || "All"}</SelectItem>
                       {(guardData || []).map((guard: any) => (
                         <SelectItem key={guard._id} value={guard._id}>
                           <EmployeeSelectOption name={guard.name} email={guard.email} />
@@ -604,21 +597,21 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
               {adminData?.userType !== UserType.SITES &&
                 (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")) && (
                   <Select
-                    value={siteId || "all"}
+                    value={siteId}
                     onValueChange={(value) => {
-                      setSiteId(value === "all" ? "" : value);
+                      setSiteId(value === "all" || value === " " ? "" : value);
                       setCurrentPage(1);
                     }}
                   >
                     <SelectTrigger className={filterSelectTriggerClass}>
-                      <SelectValue placeholder={t("shifting.select_site")} />
+                      <SelectValue placeholder={t("guard_module.select_site") || "Select Site"} />
                     </SelectTrigger>
                     <SelectContent
                       showSearch={true}
                       searchPlaceholder={t("guard_module.search_site") || "Search site..."}
                     >
                       <SelectGroup>
-                        <SelectItem value="all">{t("attendance.all_sites") || "All"}</SelectItem>
+                        <SelectItem value="all">{t("common.all") || "All"}</SelectItem>
                         {(siteData || []).map((site: any) => (
                           <SelectItem key={site._id} value={site._id}>
                             {site.name}
@@ -630,8 +623,8 @@ const AttendanceList = ({ t, lng }: { t: TranslationFunction; lng: string }) => 
                 )}
 
               <Select value={attendanceFilterValue} onValueChange={handleAttendanceFilterChange}>
-                <SelectTrigger className={clsx(filterSelectTriggerClass, "w-[160px]")}>
-                  <SelectValue placeholder={t("attendance.attendance_status")} />
+                <SelectTrigger className={filterSelectTriggerClass}>
+                  <SelectValue placeholder={t("common.select_status") || "Select Status"} />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>

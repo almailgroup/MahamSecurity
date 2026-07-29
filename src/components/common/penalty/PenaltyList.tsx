@@ -709,21 +709,21 @@ const PenaltyList = ({ t, lng }: Props) => {
                             <>
                                 {canFilterBySite && (
                                     <Select
-                                        value={siteId || "all"}
+                                        value={siteId}
                                         onValueChange={(value) => {
-                                            setSiteId(value === "all" ? "" : value);
+                                            setSiteId(value === "all" || value === " " ? "" : value);
                                             setCurrentPage(1);
                                         }}
                                     >
                                         <SelectTrigger className="w-[180px] h-9">
-                                            <SelectValue placeholder={t("shifting.select_site") || "Select site"} />
+                                            <SelectValue placeholder={t("guard_module.select_site") || "Select Site"} />
                                         </SelectTrigger>
                                         <SelectContent
                                             showSearch={true}
                                             searchPlaceholder={t("guard_module.search_site") || "Search site..."}
                                         >
                                             <SelectGroup>
-                                                <SelectItem value="all">{t("attendance.all_sites") || "All"}</SelectItem>
+                                                <SelectItem value="all">{t("common.all") || "All"}</SelectItem>
                                                 {(siteData || []).map((site: any) => (
                                                     <SelectItem key={site._id} value={site._id}>
                                                         {site.name}
@@ -733,9 +733,15 @@ const PenaltyList = ({ t, lng }: Props) => {
                                         </SelectContent>
                                     </Select>
                                 )}
-                                <Select value={statusFilter} onValueChange={(val) => { setStatusFilter(val); setCurrentPage(1); }}>
+                                <Select
+                                    value={statusFilter === "ALL" ? "" : statusFilter}
+                                    onValueChange={(val) => {
+                                        setStatusFilter(!val || val === "ALL" || val === " " ? "ALL" : val);
+                                        setCurrentPage(1);
+                                    }}
+                                >
                                     <SelectTrigger className="w-[180px] h-9">
-                                        <SelectValue placeholder={t("penalty.status") || "Status"} />
+                                        <SelectValue placeholder={t("common.select_status") || "Select Status"} />
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="ALL">{t("common.all") || "All"}</SelectItem>

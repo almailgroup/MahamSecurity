@@ -896,19 +896,19 @@ const LeaveListPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
                                 {adminData?.userType !== UserType.SITES &&
                                     (adminData?.userType !== UserType.SUPERVISOR || permissions.includes("site_list")) && (
                                         <Select
-                                            value={siteFilterId || "all"}
+                                            value={siteFilterId}
                                             onValueChange={(value: string) => {
-                                                setSiteFilterId(value === "all" ? "" : value);
+                                                setSiteFilterId(value === "all" || value === " " ? "" : value);
                                                 setCurrentPage(1);
                                             }}
                                         >
                                             <SelectTrigger className="input-class text-muted h-10 w-[160px] shrink-0">
-                                                <SelectValue placeholder={t("shifting.select_site")} />
+                                                <SelectValue placeholder={t("guard_module.select_site") || "Select Site"} />
                                             </SelectTrigger>
                                             <SelectContent showSearch={true} searchPlaceholder={t("guard_module.search_site") || "Search site..."}
                                             >
                                                 <SelectGroup>
-                                                    <SelectItem value="all">{t("attendance.all_sites") || "All"}</SelectItem>
+                                                    <SelectItem value="all">{t("common.all") || "All"}</SelectItem>
                                                     {siteData?.map((site: any) => (
                                                         <SelectItem key={site._id} value={site._id} className="text-sm">
                                                             {site.name}

@@ -10,7 +10,6 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import { localizeDigitString } from "@/utils/numeralUtils";
-import { cn } from "@/lib/utils";
 
 type GuardAvailabilityFiltersProps = {
     t: (key: string, options?: Record<string, string | number>) => string;
@@ -37,8 +36,8 @@ const GuardAvailabilityFilters = ({
     onDaysFilterChange,
     daysOrder = DEFAULT_DAYS_ORDER,
 }: GuardAvailabilityFiltersProps) => (
-    <div className="flex w-full flex-col gap-2">
-        <div className="w-full">
+    <div className="flex w-full flex-col items-stretch gap-2">
+        <div className="w-full max-w-[320px]">
             <SearchInput
                 placeholder={t("dashboard.search_guard_name_placeholder")}
                 value={searchInputValue}
@@ -49,15 +48,19 @@ const GuardAvailabilityFilters = ({
             />
         </div>
         <div className="flex flex-nowrap items-center justify-start gap-2 overflow-visible">
-            <div className="relative w-[150px] min-w-[150px]">
+            <div className="relative w-[180px] min-w-[180px]">
                 <Select
-                    value={daysFilter || " "}
-                    onValueChange={(value) => onDaysFilterChange(value.trim())}
+                    value={daysFilter}
+                    onValueChange={(value) =>
+                        onDaysFilterChange(value === " " || !value.trim() ? "" : value.trim())
+                    }
                 >
-                    <SelectTrigger
-                        className="input-class text-muted w-full"
-                    >
-                        <SelectValue placeholder={t("dashboard.filter_days_placeholder")} />
+                    <SelectTrigger className="input-class text-muted w-full">
+                        <SelectValue
+                            placeholder={
+                                t("dashboard.filter_days_placeholder") || "Filter by days"
+                            }
+                        />
                     </SelectTrigger>
                     <SelectContent>
                         <SelectGroup>
@@ -72,7 +75,9 @@ const GuardAvailabilityFilters = ({
                                         {localizeDigitString(
                                             day === 1
                                                 ? t("dashboard.filter_days_option_one")
-                                                : t("dashboard.filter_days_option_other", { count: day }),
+                                                : t("dashboard.filter_days_option_other", {
+                                                      count: day,
+                                                  }),
                                             lng
                                         )}
                                     </SelectItem>
@@ -81,19 +86,6 @@ const GuardAvailabilityFilters = ({
                         </SelectGroup>
                     </SelectContent>
                 </Select>
-                {daysFilter && (
-                    <button
-                        type="button"
-                        className="absolute end-8 top-1/2 z-10 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                        onClick={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            onDaysFilterChange("");
-                        }}
-                    >
-                        <span className="sr-only">Clear filter</span>
-                    </button>
-                )}
             </div>
         </div>
     </div>

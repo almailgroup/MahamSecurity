@@ -101,17 +101,19 @@ const GuardAvailabilityList = ({ t, lng }: GuardAvailabilityListProps) => {
             showPagination={true}
             isLoading={isFetching}
             loadingComponent={<Loading />}
-            headerDatePicker={
-                <GuardAvailabilityFilters
-                    t={t}
-                    lng={lng}
-                    searchInputValue={searchInputValue}
-                    daysFilter={daysFilter}
-                    onSearchInputChange={setSearchInputValue}
-                    onSearchSubmit={handleSearchSubmit}
-                    onSearchClear={handleSearchClear}
-                    onDaysFilterChange={handleDaysFilterChange}
-                />
+            headerFilters={
+                <div className="w-full">
+                    <GuardAvailabilityFilters
+                        t={t}
+                        lng={lng}
+                        searchInputValue={searchInputValue}
+                        daysFilter={daysFilter}
+                        onSearchInputChange={setSearchInputValue}
+                        onSearchSubmit={handleSearchSubmit}
+                        onSearchClear={handleSearchClear}
+                        onDaysFilterChange={handleDaysFilterChange}
+                    />
+                </div>
             }
             emptyState={
                 <div className="py-8 text-center text-sm text-muted-foreground">

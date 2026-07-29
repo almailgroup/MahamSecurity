@@ -327,15 +327,15 @@ const MissedSelfieList = ({
           />
           {showSiteFilter ? (
             <Select
-              value={siteFilter || " "}
+              value={siteFilter}
               onValueChange={(value) => {
-                setSiteFilter(value === " " ? "" : value.trim());
+                setSiteFilter(value === " " || value === "all" ? "" : value.trim());
                 setCurrentPage(1);
               }}
               disabled={isSiteOptionsLoading}
             >
               <SelectTrigger className="input-class text-muted h-10 w-[180px] shrink-0">
-                <SelectValue placeholder={t("guard_module.select_site")} />
+                <SelectValue placeholder={t("guard_module.select_site") || "Select Site"} />
               </SelectTrigger>
               <SelectContent
                 className="z-50"
@@ -343,7 +343,7 @@ const MissedSelfieList = ({
                 searchPlaceholder={t("guard_module.search_site") || "Search site..."}
               >
                 <SelectGroup>
-                  <SelectItem value=" ">{t("attendance.all_sites") || "All"}</SelectItem>
+                  <SelectItem value=" ">{t("common.all") || "All"}</SelectItem>
                   {siteOptions.map((site) => (
                     <SelectItem key={site._id} value={site._id}>
                       {site.name}
