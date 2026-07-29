@@ -22,6 +22,7 @@ import "react-quill/dist/quill.snow.css";
 import { cn } from "@/lib/utils";
 import { roleTemplateList } from "@/actions/roleAction";
 import { MultiSelect } from "@/components/ui/multi-select";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { UserType } from "@/actions/clientCommon";
 
@@ -55,6 +56,8 @@ interface AnnouncementData {
     document?: any[];
     roleCode?: string;
     roleCodes?: string[];
+    roleIds?: string[];
+    targetOwner?: boolean;
     isAll?: number | boolean;
 }
 
@@ -219,6 +222,11 @@ const AnnouncementModal: FC<Props> = ({ open, close, editData, t }) => {
             targetType: resolveTargetType(editData?.targetType),
             siteId: (editData?.siteId as any)?._id ?? editData?.siteId ?? "",
             guardId: (editData?.guardId as any)?._id ?? editData?.guardId ?? "",
+            targetOwner: (() => {
+                if (!editData) return false;
+                if (typeof editData.targetOwner === "boolean") return editData.targetOwner;
+                return false;
+            })(),
             roleIds: (() => {
                 if (!editData) return [] as string[];
                 if (editData.isAll == 1 || editData.isAll === (true as any)) return ["all"];
@@ -281,9 +289,12 @@ const AnnouncementModal: FC<Props> = ({ open, close, editData, t }) => {
                 ];
 
                 const isAllSelected = values.roleIds.includes("all");
-                const selectedRoleCodes = isAllSelected
+                const selectedRoleIds = isAllSelected
                     ? []
-                    : values.roleIds.map((id: string) => {
+                    : values.roleIds.filter((id: string) => id !== "all");
+                const selectedRoleCodes = isAllSelected
+                    ? ["all"]
+                    : selectedRoleIds.map((id: string) => {
                         const role = roles.find((r: any) => r._id === id);
                         return role?.roleCode || role?.roleName;
                     }).filter(Boolean);
@@ -293,6 +304,8 @@ const AnnouncementModal: FC<Props> = ({ open, close, editData, t }) => {
                     site: UserType.SITES,
                     guard: UserType.GUARD,
                 };
+
+                const isCompanyTarget = values.targetType === "company";
 
                 const payload = {
                     title: {
@@ -308,10 +321,12 @@ const AnnouncementModal: FC<Props> = ({ open, close, editData, t }) => {
                         ur: values.description.ur?.trim() ?? "",
                     },
                     targetType: targetTypeMap[values.targetType],
-                    roleCodes: values.targetType === "company"
-                        ? (isAllSelected ? ["all"] : selectedRoleCodes)
+                    targetOwner: isCompanyTarget ? values.targetOwner : undefined,
+                    roleIds: isCompanyTarget && selectedRoleIds.length > 0 ? selectedRoleIds : undefined,
+                    roleCodes: isCompanyTarget
+                        ? (isAllSelected ? ["all"] : selectedRoleCodes.length > 0 ? selectedRoleCodes : undefined)
                         : undefined,
-                    isAll: values.targetType === "company" && isAllSelected ? 1 : undefined,
+                    isAll: isCompanyTarget && isAllSelected ? 1 : undefined,
                     document: allDocuments,
                 };
 
@@ -423,6 +438,8 @@ const AnnouncementModal: FC<Props> = ({ open, close, editData, t }) => {
                                         onValueChange={(val) => {
                                             setFieldValue("targetType", val, false);
                                             setFieldValue("roleId", "", false);
+                                            setFieldValue("roleIds", [], false);
+                                            setFieldValue("targetOwner", false, false);
                                             formik.setErrors({});
                                         }}
                                     >
@@ -442,34 +459,53 @@ const AnnouncementModal: FC<Props> = ({ open, close, editData, t }) => {
                                     <ErrorMessage name="targetType" component="span" className="pt-1 text-red-600 text-sm" />
                                 </div>
 
-                                {/* Role - only for company */}
+                                {/* Company target audience - only for company */}
                                 {isCompany && (
-                                    <div>
-                                        <label className="block text-sm font-medium mb-2">
-                                            {t("announcement.role")} <span className="text-red-600">*</span>
-                                        </label>
-                                        <MultiSelect
-                                            options={[
-                                                { _id: "all", title: t("announcement.all") || "All" },
-                                                ...roles.map((role: any) => ({
-                                                    _id: role._id,
-                                                    title: role.roleName || role.defaultName || "",
-                                                }))
-                                            ]}
-                                            value={values.roleIds}
-                                            onChange={(val) => {
-                                                if (val.includes("all") && !values.roleIds.includes("all")) {
-                                                    setFieldValue("roleIds", ["all"], false);
-                                                } else if (val.includes("all") && val.length > 1) {
-                                                    setFieldValue("roleIds", val.filter((v: string) => v !== "all"), false);
-                                                } else {
-                                                    setFieldValue("roleIds", val, false);
-                                                }
-                                                formik.setErrors({});
-                                            }}
-                                            placeholder={t("announcement.select_roles")}
-                                        />
-                                        <ErrorMessage name="roleIds" component="span" className="pt-1 text-red-600 text-sm" />
+                                    <div className="space-y-4">
+                                        <div className="flex items-center gap-2">
+                                            <Checkbox
+                                                id="announcement-target-owner"
+                                                checked={values.targetOwner}
+                                                onCheckedChange={(checked) => {
+                                                    setFieldValue("targetOwner", checked === true, false);
+                                                    formik.setErrors({});
+                                                }}
+                                            />
+                                            <label
+                                                htmlFor="announcement-target-owner"
+                                                className="text-sm font-medium cursor-pointer"
+                                            >
+                                                {t("announcement.send_to_company_owner")}
+                                            </label>
+                                        </div>
+                                        <ErrorMessage name="targetOwner" component="span" className="pt-1 text-red-600 text-sm block" />
+
+                                        <div>
+                                            <label className="block text-sm font-medium mb-2">
+                                                {t("announcement.select_company_roles")}
+                                            </label>
+                                            <MultiSelect
+                                                options={[
+                                                    { _id: "all", title: t("announcement.all") || "All" },
+                                                    ...roles.map((role: any) => ({
+                                                        _id: role._id,
+                                                        title: role.roleName || role.defaultName || "",
+                                                    }))
+                                                ]}
+                                                value={values.roleIds}
+                                                onChange={(val) => {
+                                                    if (val.includes("all") && !values.roleIds.includes("all")) {
+                                                        setFieldValue("roleIds", ["all"], false);
+                                                    } else if (val.includes("all") && val.length > 1) {
+                                                        setFieldValue("roleIds", val.filter((v: string) => v !== "all"), false);
+                                                    } else {
+                                                        setFieldValue("roleIds", val, false);
+                                                    }
+                                                    formik.setErrors({});
+                                                }}
+                                                placeholder={t("announcement.select_company_roles")}
+                                            />
+                                        </div>
                                     </div>
                                 )}
 
@@ -592,6 +628,7 @@ const AnnouncementModal: FC<Props> = ({ open, close, editData, t }) => {
                                             siteId: true,
                                             guardId: true,
                                             roleIds: true,
+                                            targetOwner: true,
                                         } as any);
 
                                         if (Object.keys(errors).length > 0) {

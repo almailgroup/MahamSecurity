@@ -37,6 +37,7 @@ type AnnouncementItem = {
     targetType?: string | number;
     // roleCode?: string;
     roleCodes?: string[];
+    targetOwner?: boolean;
     isAll?: number;
     isActive?: number;
     status?: number;
@@ -261,9 +262,21 @@ const AnnouncementCreateList = ({ t, lng }: { t: (key: string) => string; lng: s
         guard: t("announcement.target_guard"),
     };
 
-    const getRoleNames = (roleCodes: string[] | undefined): string => {
-        if (!roleCodes?.length) return "-";
-        return roleCodes.join(", ");
+    const getTargetAudience = (item: AnnouncementItem): string => {
+        const isCompanyTarget =
+            item.targetType === UserType.COMPANY || item.targetType === "company";
+        if (!isCompanyTarget) return "-";
+
+        const parts: string[] = [];
+        if (item.targetOwner) {
+            parts.push(t("announcement.company_owner"));
+        }
+        if (item.isAll === 1 || item.roleCodes?.includes("all")) {
+            parts.push(t("announcement.all"));
+        } else if (item.roleCodes?.length) {
+            parts.push(...item.roleCodes);
+        }
+        return parts.length ? parts.join(", ") : "-";
     };
 
     const columns: ColumnDef<AnnouncementItem>[] = [
@@ -293,10 +306,10 @@ const AnnouncementCreateList = ({ t, lng }: { t: (key: string) => string; lng: s
                 } as ColumnDef<AnnouncementItem>,
                 {
                     id: "role",
-                    header: t("announcement.role"),
+                    header: t("announcement.target_audience"),
                     cell: ({ row }: { row: { original: AnnouncementItem } }) => {
                         const item = row.original;
-                        return <span>{getRoleNames(item.roleCodes)}</span>;
+                        return <span>{getTargetAudience(item)}</span>;
                     },
                 } as ColumnDef<AnnouncementItem>,
             ]

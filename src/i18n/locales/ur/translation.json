@@ -841,7 +841,12 @@
     "status_update_success": "اعلان کی حیثیت کامیابی سے اپ ڈیٹ ہو گئی",
     "status_update_error": "اعلان کی حیثیت اپ ڈیٹ کرنے میں ناکام",
     "source_type_required": "نظر آئے گا ضروری ہے",
-    "role_required": "کمپنی کے لیے کردار ضروری ہے"
+    "role_required": "کمپنی کے لیے کردار ضروری ہے",
+    "send_to_company_owner": "کمپنی مالک کو بھیجیں",
+    "select_company_roles": "کمپنی کے کردار منتخب کریں",
+    "company_owner": "کمپنی مالک",
+    "company_target_required": "کمپنی مالک اور/یا کم از کم ایک کمپنی کردار منتخب کریں",
+    "target_audience": "ہدف سامعین"
   },
   "leavePolicy": {
     "leave_policy": "چھٹی کی پالیسی",

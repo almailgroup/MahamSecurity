@@ -3305,9 +3305,18 @@ export const announcementValidationSchema = (t: any) => {
       siteId: z.string().optional(),
       guardId: z.string().optional(),
       roleIds: z.array(z.string()).optional(),
+      targetOwner: z.boolean().optional(),
    }).superRefine((data, ctx) => {
-      if (data.targetType === "company" && (!data.roleIds || data.roleIds.length === 0)) {
-         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["roleIds"], message: t("announcement.role_required") || "Role is required for Company" });
+      if (data.targetType === "company") {
+         const hasOwner = data.targetOwner === true;
+         const hasRoles = Array.isArray(data.roleIds) && data.roleIds.length > 0;
+         if (!hasOwner && !hasRoles) {
+            ctx.addIssue({
+               code: z.ZodIssueCode.custom,
+               path: ["targetOwner"],
+               message: t("announcement.company_target_required") || "Select Company Owner and/or at least one Company Role",
+            });
+         }
       }
    });
 };

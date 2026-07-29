@@ -152,18 +152,20 @@ export const AnnouncementViewModal = ({
         guard: t("announcement.target_guard") || "Guard",
     };
 
-    // const resolvedSource = sourceMap[announcement.targetType] || "-";
+    const isCompanyTarget =
+        announcement.targetType === UserType.COMPANY || announcement.targetType === "company";
 
-    // const resolvedRole = (() => {
-    //     if (announcement.isAll == 1) return t("announcement.all") || "All";
-    //     if (announcement.roleCodes && announcement.roleCodes.length > 0) {
-    //         return announcement.roleCodes.join(", ");
-    //     }
-    //     if (announcement.roleCode) {
-    //         return announcement.roleCode;
-    //     }
-    //     return "-";
-    // })();
+    const resolvedCompanyRoles = (() => {
+        if (!isCompanyTarget) return "-";
+        if (announcement.isAll == 1 || announcement.roleCodes?.includes("all")) {
+            return t("announcement.all") || "All";
+        }
+        if (announcement.roleCodes && announcement.roleCodes.length > 0) {
+            return announcement.roleCodes.join(", ");
+        }
+        return "-";
+    })();
+
     const isActive = announcement.status === 1;
 
     const createdAt = announcement.createdAt || announcement.date || announcement.updatedAt || "";
@@ -212,10 +214,23 @@ export const AnnouncementViewModal = ({
                             )}
                         </div>
 
-                        <DetailField
-                            label={t("announcement.role") || "Role"}
-                            value={getLocalizedText(announcement.roleCodes?.join(", ") || "-")}
-                        />
+                        {isCompanyTarget && (
+                            <>
+                                <DetailField
+                                    label={t("announcement.send_to_company_owner")}
+                                    value={
+                                        announcement.targetOwner
+                                            ? t("common.yes")
+                                            : t("common.no")
+                                    }
+                                />
+                                <DetailField
+                                    label={t("announcement.select_company_roles")}
+                                    value={resolvedCompanyRoles}
+                                />
+                            </>
+                        )}
+
                         <DetailField
                             label={t("announcement.status") || "Status"}
                             value={

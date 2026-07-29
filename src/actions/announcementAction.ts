@@ -53,6 +53,8 @@ export interface AnnouncementAddUpdatePayload {
     roleId?: string;
     roleCode?: string;
     roleCodes?: string[];
+    roleIds?: string[];
+    targetOwner?: boolean;
     isAll?: number;
     document?: {
         _id?: string;
