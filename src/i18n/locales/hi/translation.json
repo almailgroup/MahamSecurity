@@ -1426,6 +1426,8 @@
     "manual_entry_action_compare_text": "कंपनी ने इस अनुरोध को साइट द्वारा अनुरोधित से अलग कार्रवाई के साथ अनुमोदित किया।",
     "manual_entry_request_time": "अनुरोधित समय",
     "At_least_one_time_required": "चेक-इन और चेक-आउट समय दर्ज करें।",
+    "check_in_time_required": "चेक-इन समय दर्ज करें।",
+    "check_out_time_required": "चेक-आउट समय दर्ज करें।",
     "approval_scheduled_time": "निर्धारित समय",
     "approval_actual_time": "वास्तविक समय",
     "approval_grace_minutes": "ग्रेस मिनट",

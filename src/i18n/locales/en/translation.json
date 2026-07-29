@@ -1421,6 +1421,8 @@
     "manual_entry_action_compare_text": "The company approved this request with a different action than the site requested.",
     "manual_entry_request_time": "Requested Time",
     "At_least_one_time_required": "Enter check-in and check-out time.",
+    "check_in_time_required": "Enter check-in time.",
+    "check_out_time_required": "Enter check-out time.",
     "approval_back_to_list": "Back to Approvals",
     "approval_type": "Request Type",
     "approval_type_late_checkin": "Late Check-in",

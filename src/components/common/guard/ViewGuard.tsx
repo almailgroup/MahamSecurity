@@ -229,10 +229,12 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                                  </div>
                                              </div>
                                              <div className="w-full max-w-2xl px-4">
-                                                 <TableTruncatedCell
-                                                     value={guardData?.name || t("guard_module.guard_profile")}
-                                                     className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground text-center"
-                                                 />
+                                                 <h1
+                                                     className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground text-center truncate"
+                                                     title={guardData?.name || t("guard_module.guard_profile")}
+                                                 >
+                                                     {guardData?.name || t("guard_module.guard_profile")}
+                                                 </h1>
                                              </div>
                                              <p className="text-sm font-medium text-muted-foreground mt-2 max-w-md bg-blue-50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400 px-4 py-1.5 rounded-full inline-block">
                                                  {t("guard_module.guard_profile")}

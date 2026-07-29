@@ -8,6 +8,7 @@ import {
     enrichManualEntryDayRequestStatuses,
     formatManualEntryActionSummary,
     formatManualEntryRequestStatusLabel,
+    getManualEntryStatusBadgeClassName,
     getManualEntryStatusBadgeVariant,
 } from "@/helpers/manualEntryShiftHelper";
 import {
@@ -92,8 +93,10 @@ function ManualEntryRequestStatusBadge({
     return (
         <Badge
             variant={getManualEntryStatusBadgeVariant(status)}
-            size="sm"
-            className="shrink-0 whitespace-nowrap normal-case"
+            className={cn(
+                "shrink-0 whitespace-nowrap normal-case",
+                getManualEntryStatusBadgeClassName(status)
+            )}
         >
             {formatManualEntryRequestStatusLabel(t, status)}
         </Badge>
@@ -213,18 +216,29 @@ export default function ManualEntryShiftRequestsPanel({
             <div className={cn("space-y-2 sm:hidden", requestsListScrollClass)}>
                 {dayRequests.map((request) => (
                     <div key={request.requestId} className={styles.mobileCard}>
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                            <p className="font-medium">
-                                {formatManualEntryRequestLabel(t, request.requestNumber)}
-                            </p>
-                            <ManualEntryRequestStatusCell request={request} t={t} />
+                        <div className="grid grid-cols-1 gap-1.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p className="font-medium">
+                                    <span className={styles.mobileLabel}>
+                                        {t("general_module.id")}:{" "}
+                                    </span>
+                                    {request.requestNumber ??
+                                        (Number(String(request.requestLabel).match(/\d+/)?.[0]) || 1)}
+                                </p>
+                                <ManualEntryRequestStatusCell request={request} t={t} />
+                            </div>
+                            <div className="break-words">
+                                <span className={styles.mobileLabel}>
+                                    {t("attendance.approval_action_column")}:{" "}
+                                </span>
+                                {formatActionLabel(request)}
+                            </div>
+                            {request.createdAt && (
+                                <p className="text-xs text-muted-foreground">
+                                    {t("attendance.manual_entry_req_time")}: {formatDateTime(request.createdAt)}
+                                </p>
+                            )}
                         </div>
-                        {request.createdAt && (
-                            <p className="mt-1 text-xs text-muted-foreground">
-                                {t("attendance.manual_entry_req_time")}: {formatDateTime(request.createdAt)}
-                            </p>
-                        )}
-                        <p className="mt-1 break-words">{formatActionLabel(request)}</p>
                     </div>
                 ))}
             </div>
@@ -233,14 +247,14 @@ export default function ManualEntryShiftRequestsPanel({
                     <table className={styles.table}>
                         <thead className={cn(styles.tableHead, "sticky top-0 z-[1] bg-muted/95 backdrop-blur-[1px]")}>
                             <tr>
-                                <th className="px-3 py-2 text-left font-medium text-foreground break-words">
-                                    {t("attendance.manual_entry_request")}
+                                <th className="w-[4rem] px-3 py-2 text-left font-medium text-foreground">
+                                    {t("general_module.id")}
+                                </th>
+                                <th className="min-w-[9rem] px-3 py-2 text-left font-medium text-foreground break-words">
+                                    {t("attendance.approval_action_column")}
                                 </th>
                                 <th className="px-3 py-2 text-left font-medium text-foreground whitespace-nowrap">
                                     {t("attendance.manual_entry_req_time")}
-                                </th>
-                                <th className="px-3 py-2 text-left font-medium text-foreground break-words">
-                                    {t("attendance.manual_entry_action")}
                                 </th>
                                 <th className="px-3 py-2 text-left font-medium text-foreground break-words">
                                     {t("attendance.manual_entry_request_status")}
@@ -251,13 +265,14 @@ export default function ManualEntryShiftRequestsPanel({
                             {dayRequests.map((request) => (
                                 <tr key={request.requestId} className={styles.tableRow}>
                                     <td className="px-3 py-2 align-top">
-                                        {formatManualEntryRequestLabel(t, request.requestNumber)}
-                                    </td>
-                                    <td className="px-3 py-2 align-top whitespace-nowrap text-muted-foreground">
-                                        {request.createdAt ? formatDateTime(request.createdAt) : "-"}
+                                        {request.requestNumber ??
+                                            (Number(String(request.requestLabel).match(/\d+/)?.[0]) || 1)}
                                     </td>
                                     <td className="px-3 py-2 align-top break-words">
                                         {formatActionLabel(request)}
+                                    </td>
+                                    <td className="px-3 py-2 align-top whitespace-nowrap text-muted-foreground">
+                                        {request.createdAt ? formatDateTime(request.createdAt) : "-"}
                                     </td>
                                     <td className="px-3 py-2 align-top">
                                         <ManualEntryRequestStatusCell request={request} t={t} />

@@ -25,6 +25,7 @@ import {
     formatManualEntrySessionTime,
     formatManualEntryShiftTime,
     formatManualEntryRequestStatusLabel,
+    getManualEntryStatusBadgeClassName,
     getManualEntryStatusBadgeVariant,
     getCompanyAppliedActionType,
     hasManualEntryActionMismatch,
@@ -258,7 +259,12 @@ export default function ManualEntryDetails({ t, lng = "" }: { t: (key: string) =
                                 <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                                     {t("attendance.manual_entry_request_status")}
                                 </p>
-                                <Badge variant={getStatusVariant(entryData)}>
+                                <Badge
+                                    variant={getStatusVariant(entryData)}
+                                    className={getManualEntryStatusBadgeClassName(
+                                        resolveManualEntryRequestDisplayStatus(entryData)
+                                    )}
+                                >
                                     {getStatusLabel(t, entryData)}
                                 </Badge>
                             </div>
@@ -322,13 +328,15 @@ export default function ManualEntryDetails({ t, lng = "" }: { t: (key: string) =
                                         {formatManualEntrySessionTime(t, entryData, companyTimezone)}
                                     </p>
                                 </div>
-                                <div className={detailFieldClass}>
-                                    <p className="text-xs text-muted-foreground">
-                                        {t("attendance.manual_entry_site_action")}
-                                    </p>
-                                    <p className="font-medium break-words">{siteActionSummary}</p>
-                                </div>
-                                {appliedActionType != null && (
+                                {!showActionCompare && (
+                                    <div className={detailFieldClass}>
+                                        <p className="text-xs text-muted-foreground">
+                                            {t("attendance.manual_entry_site_action")}
+                                        </p>
+                                        <p className="font-medium break-words">{siteActionSummary}</p>
+                                    </div>
+                                )}
+                                {!showActionCompare && appliedActionType != null && (
                                     <div className={detailFieldClass}>
                                         <p className="text-xs text-muted-foreground">
                                             {t("attendance.manual_entry_company_action")}
@@ -340,7 +348,12 @@ export default function ManualEntryDetails({ t, lng = "" }: { t: (key: string) =
                                     <p className="text-xs text-muted-foreground">
                                         {t("attendance.manual_entry_request_status")}
                                     </p>
-                                    <Badge variant={getStatusVariant(entryData)}>
+                                    <Badge
+                                        variant={getStatusVariant(entryData)}
+                                        className={getManualEntryStatusBadgeClassName(
+                                            resolveManualEntryRequestDisplayStatus(entryData)
+                                        )}
+                                    >
                                         {getStatusLabel(t, entryData)}
                                     </Badge>
                                     {getManualEntryStatusActionTooltip(entryData, t) ? (

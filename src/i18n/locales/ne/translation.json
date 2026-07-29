@@ -1231,6 +1231,8 @@
     "manual_entry_action_compare_text": "साइटले अनुरोध गरेको भन्दा फरक कारबाही कम्पनीले स्वीकृत गर्यो।",
     "manual_entry_request_time": "अनुरोध गरिएको समय",
     "At_least_one_time_required": "आगमन र प्रस्थान समय राख्नुहोस्।",
+    "check_in_time_required": "आगमन समय राख्नुहोस्।",
+    "check_out_time_required": "प्रस्थान समय राख्नुहोस्।",
     "approval_back_to_list": "स्वीकृति सूचीमा फर्कनुहोस्",
     "approval_type": "अनुरोध प्रकार",
     "approval_type_late_checkin": "ढिलो आगमन",

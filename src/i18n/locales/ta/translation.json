@@ -1231,6 +1231,8 @@
     "manual_entry_action_compare_text": "தளம் கோரியதை விட வேறுபட்ட நடவடிக்கையை நிறுவனம் அங்கீகரித்தது.",
     "manual_entry_request_time": "கோரப்பட்ட நேரம்",
     "At_least_one_time_required": "வருகை மற்றும் வெளியேறும் நேரத்தை உள்ளிடவும்.",
+    "check_in_time_required": "வருகை நேரத்தை உள்ளிடவும்.",
+    "check_out_time_required": "வெளியேறும் நேரத்தை உள்ளிடவும்.",
     "approval_back_to_list": "அங்கீகாரப் பட்டியலுக்குத் திரும்பு",
     "approval_type": "கோரிக்கை வகை",
     "approval_type_late_checkin": "தாமதமான வருகை",

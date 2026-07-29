@@ -202,6 +202,15 @@ export function getManualEntryStatusBadgeVariant(
     return "outlineSecondary";
 }
 
+/** Local text color override so light badges keep tone-on-tone color (do not edit badge.tsx). */
+export function getManualEntryStatusBadgeClassName(status?: number | null): string {
+    const variant = getManualEntryStatusBadgeVariant(status);
+    if (variant === "lightSuccess") return "text-green-700";
+    if (variant === "lightDanger") return "text-red-700";
+    if (variant === "lightWarning") return "text-yellow-600";
+    return "text-secondary dark:text-white";
+}
+
 export function enrichManualEntryDayRequestStatuses<
     T extends {
         requestId: string;

@@ -55,7 +55,7 @@ const TabPendingBadge = ({ count }: { count?: number }) => {
 };
 
 const DETAIL_LINK_CLASS =
-    "block w-full min-w-0 truncate text-sm text-foreground no-underline hover:underline hover:text-foreground visited:text-foreground visited:no-underline active:text-foreground active:no-underline focus:text-foreground focus:no-underline focus-visible:outline-none font-semibold";
+    "block w-full min-w-0 truncate text-sm text-foreground no-underline hover:underline hover:text-foreground visited:text-foreground visited:no-underline active:text-foreground active:no-underline focus:text-foreground focus:no-underline focus-visible:outline-none";
 
 const resolveEntityId = (value: unknown): string => {
     if (!value) return "";
@@ -406,9 +406,7 @@ const PenaltyList = ({ t, lng }: Props) => {
                               }`
                             : null;
                     if (!href || !name) {
-                        return (
-                            <TableTruncatedCell value={name} className="font-semibold" />
-                        );
+                        return <TableTruncatedCell value={name} />;
                     }
                     return (
                         <a
