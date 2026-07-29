@@ -51,7 +51,7 @@ const SelectTrigger = React.forwardRef<
    <SelectPrimitive.Trigger
       ref={ref}
       className={cn(
-         "flex h-10 w-full items-center justify-between gap-2 rounded-md bg-transparent border border-input outline-none px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-input disabled:cursor-not-allowed disabled:opacity-50 [&>span]:min-w-0 [&>span]:flex-1 [&>span]:overflow-hidden [&>span]:text-ellipsis [&>span]:whitespace-nowrap",
+         "flex h-10 w-full items-center justify-between gap-2 rounded-md bg-transparent border border-input outline-none px-3 py-2 text-sm text-start placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-input disabled:cursor-not-allowed disabled:opacity-50 [&>span]:min-w-0 [&>span]:flex-1 [&>span]:overflow-hidden [&>span]:text-ellipsis [&>span]:whitespace-nowrap [&>span]:text-start",
          className,
          "rtl:flex-row-reverse"
       )}

@@ -16,7 +16,7 @@ import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCel
 import { TapFriendlyTooltip } from "@/components/common/TapFriendlyTooltip";
 import { Badge } from "@/components/ui/badge";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { ExportFormat, UserType, PenaltyStatus, AttendanceApprovalStatus, ManualEntryRequestStatus } from "@/actions/clientCommon";
@@ -26,6 +26,8 @@ import permissionProvider from "@/context/PermissionProvider";
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY, formatSidebarBadgeCount } from "@/hooks/useSidebarPendingCounts";
 import { attendanceApprovalList } from "@/actions/attendanceApprovalAction";
 import { manualEntryList } from "@/actions/manualEntryAction";
+import { sitesList } from "@/actions/siteAction";
+import { handleApiError } from "@/lib/validation";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
@@ -166,6 +168,7 @@ const PenaltyList = ({ t, lng }: Props) => {
     const [limit, setLimit] = useState(10);
     const [searchText, setSearchText] = useState("");
     const [statusFilter, setStatusFilter] = useState(initialStatusFilter);
+    const [siteId, setSiteId] = useState("");
     const [startDate, setStartDate] = useState<Date | null>(null);
     const [endDate, setEndDate] = useState<Date | null>(null);
     const [isDownloadingExcel, setIsDownloadingExcel] = useState(false);
@@ -185,6 +188,25 @@ const PenaltyList = ({ t, lng }: Props) => {
     // ==========================================
     // Queries & Mutations
     // ==========================================
+
+    const canFilterBySite =
+        userType !== UserType.SITES &&
+        (userType !== UserType.SUPERVISOR || permissions.includes("site_list"));
+
+    const { data: siteData } = useQuery(
+        useMemo(() => ["siteList"], []),
+        async () => {
+            const response = await sitesList({});
+            if (response?.status == 2) {
+                handleApiError(response);
+            }
+            return response?.data;
+        },
+        {
+            enabled: canFilterBySite,
+            refetchOnWindowFocus: false,
+        }
+    );
     
     // Tab 1 Query
     const { data: listData, isFetching, refetch } = useQuery(
@@ -195,10 +217,11 @@ const PenaltyList = ({ t, lng }: Props) => {
                 limit,
                 searchText,
                 statusFilter,
+                siteId,
                 startDate,
                 endDate,
             ],
-            [currentPage, limit, searchText, statusFilter, startDate, endDate]
+            [currentPage, limit, searchText, statusFilter, siteId, startDate, endDate]
         ),
         async () => {
             const formattedFromDate = startDate
@@ -213,6 +236,7 @@ const PenaltyList = ({ t, lng }: Props) => {
                 limit: limit,
                 search: searchText.trim() || undefined,
                 status: statusFilter === "ALL" ? undefined : statusFilter,
+                siteId: siteId || undefined,
                 fromDate: formattedFromDate,
                 toDate: formattedToDate,
             });
@@ -320,6 +344,7 @@ const PenaltyList = ({ t, lng }: Props) => {
                 {
                     search: searchText.trim() || undefined,
                     status: statusFilter === "ALL" ? undefined : statusFilter,
+                    siteId: siteId || undefined,
                     fromDate: startDate
                         ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD")
                         : undefined,
@@ -465,11 +490,6 @@ const PenaltyList = ({ t, lng }: Props) => {
                 },
             },
             {
-                accessorKey: "createdByName",
-                header: t("penalty.created_by") || "Created By",
-                cell: ({ row }) => <TableTruncatedCell value={row.original.createdByName} />,
-            },
-            {
                 accessorKey: "sitePenaltyAmount",
                 header: t("penalty.site_penalty_amount") || "Site Amount",
                 cell: ({ row }) => (
@@ -493,6 +513,11 @@ const PenaltyList = ({ t, lng }: Props) => {
                 accessorKey: "status",
                 header: t("penalty.status") || "Status",
                 cell: ({ row }) => getStatusBadge(row.original),
+            },
+            {
+                accessorKey: "createdByName",
+                header: t("penalty.created_by") || "Created By",
+                cell: ({ row }) => <TableTruncatedCell value={row.original.createdByName} />,
             },
             {
                 accessorKey: "date",
@@ -681,17 +706,45 @@ const PenaltyList = ({ t, lng }: Props) => {
                             />
                         }
                         headerFilters={
-                            <Select value={statusFilter} onValueChange={(val) => { setStatusFilter(val); setCurrentPage(1); }}>
-                                <SelectTrigger className="w-[180px] h-9">
-                                    <SelectValue placeholder={t("penalty.status") || "Status"} />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="ALL">{t("common.all") || "All"}</SelectItem>
-                                    <SelectItem value="PENDING">{t("penalty.pending") || "Pending"}</SelectItem>
-                                    <SelectItem value="APPROVED">{t("penalty.approved") || "Approved"}</SelectItem>
-                                    <SelectItem value="REJECTED">{t("penalty.rejected") || "Rejected"}</SelectItem>
-                                </SelectContent>
-                            </Select>
+                            <>
+                                {canFilterBySite && (
+                                    <Select
+                                        value={siteId || "all"}
+                                        onValueChange={(value) => {
+                                            setSiteId(value === "all" ? "" : value);
+                                            setCurrentPage(1);
+                                        }}
+                                    >
+                                        <SelectTrigger className="w-[180px] h-9">
+                                            <SelectValue placeholder={t("shifting.select_site") || "Select site"} />
+                                        </SelectTrigger>
+                                        <SelectContent
+                                            showSearch={true}
+                                            searchPlaceholder={t("guard_module.search_site") || "Search site..."}
+                                        >
+                                            <SelectGroup>
+                                                <SelectItem value="all">{t("attendance.all_sites") || "All"}</SelectItem>
+                                                {(siteData || []).map((site: any) => (
+                                                    <SelectItem key={site._id} value={site._id}>
+                                                        {site.name}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectGroup>
+                                        </SelectContent>
+                                    </Select>
+                                )}
+                                <Select value={statusFilter} onValueChange={(val) => { setStatusFilter(val); setCurrentPage(1); }}>
+                                    <SelectTrigger className="w-[180px] h-9">
+                                        <SelectValue placeholder={t("penalty.status") || "Status"} />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="ALL">{t("common.all") || "All"}</SelectItem>
+                                        <SelectItem value="PENDING">{t("penalty.pending") || "Pending"}</SelectItem>
+                                        <SelectItem value="APPROVED">{t("penalty.approved") || "Approved"}</SelectItem>
+                                        <SelectItem value="REJECTED">{t("penalty.rejected") || "Rejected"}</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </>
                         }
                     />
                 </TabsContent>

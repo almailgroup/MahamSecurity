@@ -26,6 +26,7 @@ export interface PenaltyListParams {
   search?: string;
   status?: string;
   guardId?: string;
+  siteId?: string;
   fromDate?: string;
   toDate?: string;
 }
