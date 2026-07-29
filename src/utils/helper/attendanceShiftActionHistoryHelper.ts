@@ -21,6 +21,7 @@ export type ShiftActionConflict = {
   requestNumber: number;
   actionLabel: string;
   performedByName?: string;
+  performedByUserType?: number | null;
   performedAt?: Date;
   status: number;
   companyStatus?: number;
@@ -30,6 +31,8 @@ export type ShiftActionConflict = {
   penaltyAmount?: number | null;
   siteApprovedAt?: Date | null;
   companyApprovedAt?: Date | null;
+  scheduledTime?: Date | null;
+  actualTime?: Date | null;
 };
 
 export type ShiftActionContext = {
@@ -111,6 +114,7 @@ export type ShiftActionHistoryEntry = {
   performedAt: Date | string;
   performedBy?: mongoose.Types.ObjectId | null;
   performedByName: string;
+  performedByUserType?: number | null;
   remark?: string | null;
   previousStatus?: number | null;
   newStatus?: number | null;
@@ -132,6 +136,8 @@ export type ShiftActionHistoryGroup = {
   requestLabel: string;
   requestNumber: number;
   requestType: number;
+  scheduledTime?: Date | null;
+  actualTime?: Date | null;
   entries: ShiftActionHistoryEntry[];
 };
 
@@ -196,18 +202,42 @@ export async function findShiftApprovalsForDay(
   }).sort({ createdAt: 1 });
 }
 
-async function resolvePerformerNames(performerIds: mongoose.Types.ObjectId[]): Promise<Map<string, string>> {
+type PerformerInfo = { name: string; userType?: number | null };
+
+async function resolvePerformers(
+  performerIds: mongoose.Types.ObjectId[]
+): Promise<Map<string, PerformerInfo>> {
   const uniqueIds = [...new Set(performerIds.map((id) => String(id)))];
   if (!uniqueIds.length) return new Map();
 
   const users = await User.find({ _id: { $in: uniqueIds } })
-    .select("name")
+    .select("name userType")
     .lean();
-  const map = new Map<string, string>();
+  const map = new Map<string, PerformerInfo>();
   for (const user of users) {
-    map.set(String(user._id), user.name ?? "Unknown");
+    map.set(String(user._id), {
+      name: user.name ?? "Unknown",
+      userType: user.userType ?? null,
+    });
   }
   return map;
+}
+
+function getPerformerName(
+  performerMap: Map<string, PerformerInfo>,
+  id?: mongoose.Types.ObjectId | string | null,
+  fallback = "Unknown"
+): string {
+  if (!id) return fallback;
+  return performerMap.get(String(id))?.name ?? fallback;
+}
+
+function getPerformerUserType(
+  performerMap: Map<string, PerformerInfo>,
+  id?: mongoose.Types.ObjectId | string | null
+): number | null {
+  if (!id) return null;
+  return performerMap.get(String(id))?.userType ?? null;
 }
 
 export async function buildShiftActionContext(
@@ -253,7 +283,7 @@ export async function buildShiftActionContext(
     performerIds.push(row.performedBy);
   }
 
-  const performerMap = await resolvePerformerNames(performerIds);
+  const performerMap = await resolvePerformers(performerIds);
 
   const approvalById = new Map(approvals.map((approval) => [String(approval._id), approval]));
 
@@ -268,8 +298,11 @@ export async function buildShiftActionContext(
         ...item,
         performedAt: approval.companyApprovedAt,
         performedByName: approval.companyApprovedBy
-          ? performerMap.get(String(approval.companyApprovedBy))
+          ? getPerformerName(performerMap, approval.companyApprovedBy)
           : item.performedByName,
+        performedByUserType: approval.companyApprovedBy
+          ? getPerformerUserType(performerMap, approval.companyApprovedBy)
+          : item.performedByUserType,
         companyApprovedAt: approval.companyApprovedAt,
       };
     }
@@ -279,8 +312,11 @@ export async function buildShiftActionContext(
         ...item,
         performedAt: approval.rejectedAt ?? item.performedAt,
         performedByName: approval.rejectedBy
-          ? performerMap.get(String(approval.rejectedBy))
+          ? getPerformerName(performerMap, approval.rejectedBy)
           : item.performedByName,
+        performedByUserType: approval.rejectedBy
+          ? getPerformerUserType(performerMap, approval.rejectedBy)
+          : item.performedByUserType,
         rejectionActionType: approval.rejectionActionType ?? null,
         penaltyAmount: approval.penaltyAmount ?? null,
       };
@@ -291,8 +327,11 @@ export async function buildShiftActionContext(
         ...item,
         performedAt: approval.siteApprovedAt ?? item.performedAt,
         performedByName: approval.siteApprovedBy
-          ? performerMap.get(String(approval.siteApprovedBy))
+          ? getPerformerName(performerMap, approval.siteApprovedBy)
           : item.performedByName,
+        performedByUserType: approval.siteApprovedBy
+          ? getPerformerUserType(performerMap, approval.siteApprovedBy)
+          : item.performedByUserType,
         siteApprovedAt: approval.siteApprovedAt ?? null,
       };
     }
@@ -302,8 +341,12 @@ export async function buildShiftActionContext(
       return {
         ...item,
         performedAt: firstHistory.performedAt,
-        performedByName:
-          performerMap.get(String(firstHistory.performedBy)) ?? item.performedByName,
+        performedByName: getPerformerName(
+          performerMap,
+          firstHistory.performedBy,
+          item.performedByName ?? "Unknown"
+        ),
+        performedByUserType: getPerformerUserType(performerMap, firstHistory.performedBy),
       };
     }
 
@@ -328,7 +371,8 @@ export async function buildShiftActionContext(
         companyStatus: meta.companyStatus,
         siteStatus: meta.siteStatus,
       }),
-      performedByName: performerId ? performerMap.get(String(performerId)) : undefined,
+      performedByName: performerId ? getPerformerName(performerMap, performerId) : undefined,
+      performedByUserType: performerId ? getPerformerUserType(performerMap, performerId) : null,
       performedAt,
       status: meta.companyStatus,
       companyStatus: meta.companyStatus,
@@ -338,6 +382,8 @@ export async function buildShiftActionContext(
       penaltyAmount: approval.penaltyAmount ?? null,
       siteApprovedAt: approval.siteApprovedAt ?? null,
       companyApprovedAt: approval.companyApprovedAt ?? null,
+      scheduledTime: approval.scheduledTime ?? null,
+      actualTime: approval.actualTime ?? null,
     };
   });
 
@@ -453,7 +499,7 @@ function enrichHistoryRow(
     newPenaltyAmount?: number | null;
   },
   requestMetaById: Map<string, { requestLabel: string; requestType: number; requestOrder: number }>,
-  performerMap: Map<string, string>
+  performerMap: Map<string, PerformerInfo>
 ): ShiftActionHistoryEntry {
   const requestId = row.approvalRequestId ? String(row.approvalRequestId) : null;
   const meta = requestId ? requestMetaById.get(requestId) : undefined;
@@ -461,7 +507,8 @@ function enrichHistoryRow(
     ...row,
     _id: String(row._id),
     approvalRequestId: requestId,
-    performedByName: performerMap.get(String(row.performedBy)) ?? "Unknown",
+    performedByName: getPerformerName(performerMap, row.performedBy),
+    performedByUserType: getPerformerUserType(performerMap, row.performedBy),
     previousActionLabel: formatHistoryActionLabel(row, "previous"),
     newActionLabel: formatHistoryActionLabel(row, "new"),
     requestLabel: meta?.requestLabel ?? (requestId ? "req?" : "Shift"),
@@ -508,7 +555,7 @@ export async function listShiftActionHistory(params: {
   const requestMetaById = buildRequestMetaById(approvals);
 
   const performerIds = displayRows.map((row) => row.performedBy);
-  const performerMap = await resolvePerformerNames(performerIds);
+  const performerMap = await resolvePerformers(performerIds);
 
   const enriched = displayRows.map((row) =>
     enrichHistoryRow(row, requestMetaById, performerMap)
@@ -544,7 +591,7 @@ function buildSyntheticSiteStepHistoryEntries(
     penaltyAmount?: number | null;
   },
   requestMeta: { requestLabel: string; requestType: number; requestOrder: number },
-  performerMap: Map<string, string>,
+  performerMap: Map<string, PerformerInfo>,
   persistedEntries: Pick<ShiftActionHistoryEntry, "newStatus">[]
 ): ShiftActionHistoryEntry[] {
   const meta = hydrateApprovalActorStatuses(approval);
@@ -571,9 +618,8 @@ function buildSyntheticSiteStepHistoryEntries(
       approvalRequestId,
       performedAt: approval.siteApprovedAt,
       performedBy: approval.siteApprovedBy,
-      performedByName: approval.siteApprovedBy
-        ? performerMap.get(String(approval.siteApprovedBy)) ?? "Unknown"
-        : "Unknown",
+      performedByName: getPerformerName(performerMap, approval.siteApprovedBy),
+      performedByUserType: getPerformerUserType(performerMap, approval.siteApprovedBy),
       remark: null,
       ...row,
       previousActionLabel: formatHistoryActionLabel(row, "previous"),
@@ -601,9 +647,8 @@ function buildSyntheticSiteStepHistoryEntries(
       approvalRequestId,
       performedAt: approval.rejectedAt,
       performedBy: approval.rejectedBy,
-      performedByName: approval.rejectedBy
-        ? performerMap.get(String(approval.rejectedBy)) ?? "Unknown"
-        : "Unknown",
+      performedByName: getPerformerName(performerMap, approval.rejectedBy),
+      performedByUserType: getPerformerUserType(performerMap, approval.rejectedBy),
       remark: approval.rejectionReason ?? null,
       ...row,
       previousActionLabel: formatHistoryActionLabel(row, "previous"),
@@ -679,7 +724,7 @@ export async function listShiftActionHistoryGroupedByRequest(params: {
       )
     ),
   ];
-  const performerMap = await resolvePerformerNames(performerIds);
+  const performerMap = await resolvePerformers(performerIds);
   const enrichedAll = rows.map((row) => enrichHistoryRow(row, requestMetaById, performerMap));
 
   return approvals.map((approval, index) => {
@@ -705,6 +750,8 @@ export async function listShiftActionHistoryGroupedByRequest(params: {
       requestLabel: requestMeta.requestLabel,
       requestNumber: requestOrdinalNumber(index),
       requestType: approval.type,
+      scheduledTime: approval.scheduledTime ?? null,
+      actualTime: approval.actualTime ?? null,
       entries,
     };
   });
