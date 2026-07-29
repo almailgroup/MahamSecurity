@@ -152,6 +152,16 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
       extraFilters.companyStatus = companyStatusFilter;
     }
 
+    // Site "pending" = actionable for site: site pending AND company still pending.
+    // If company already approved/rejected, do not count/list as site pending.
+    if (
+      userType === UserType.SITES &&
+      status === AttendanceApprovalStatus.PENDING &&
+      extraFilters.companyStatus == null
+    ) {
+      extraFilters.companyStatus = AttendanceApprovalStatus.PENDING;
+    }
+
     const extraFiltersArg =
       Object.keys(extraFilters).length > 0 ? extraFilters : undefined;
 

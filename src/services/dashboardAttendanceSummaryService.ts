@@ -310,6 +310,9 @@ const countPendingManualEntries = async (
   userId: unknown,
   options?: { penaltyLinkedOnly?: boolean }
 ): Promise<number> => {
+  // Sites create manual entries; only company/supervisor need a pending review count.
+  if (userType === UserType.SITES) return 0;
+
   const match: Record<string, unknown> = {
     companyId: new mongoose.Types.ObjectId(String(companyId)),
     isDeleted: 0,
@@ -317,9 +320,6 @@ const countPendingManualEntries = async (
   };
   if (options?.penaltyLinkedOnly) {
     match.actionType = ManualEntryActionType.PENALTY_DEDUCTION;
-  }
-  if (userType === UserType.SITES) {
-    match.siteId = new mongoose.Types.ObjectId(String(userId));
   }
   return ManualEntryRequest.countDocuments(match);
 };

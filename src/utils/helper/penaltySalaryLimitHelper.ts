@@ -13,9 +13,14 @@ export type PenaltySalaryLimit = {
 };
 
 /**
- * Resolve active netWage for a guard at refDate.
- * If current payroll setting's effectedDate is in the future, use the latest
- * payroll history record effective on/before refDate (same as new payroll).
+ * Resolve netWage active on the penalty date (same rules as new payroll):
+ * - If current PayrollSetting.effectedDate is on/before refDate → use current netWage
+ * - If current setting is still in the future → use latest PayrollHistory with
+ *   effectedDate on/before refDate
+ * - If no history row → fall back to current setting
+ *
+ * Example (current setting = Oct 53000):
+ *   July penalty → 50000, Aug → 51000, Sep → 52000, Oct+ → 53000
  */
 async function resolveActiveNetWage(
   guardId: string | mongoose.Types.ObjectId,
@@ -59,7 +64,7 @@ async function resolveActiveNetWage(
 }
 
 /**
- * One-day salary = netWage / days in month (matches new payroll per-day calc).
+ * One-day salary = salary active on penalty date / days in that month.
  * Used as the max allowed penalty amount.
  */
 export async function getPenaltySalaryLimit(

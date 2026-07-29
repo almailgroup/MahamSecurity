@@ -128,13 +128,27 @@ const listManualEntryRequests = async (req: Request, res: Response) => {
 
     const hasPenalty = req.query.hasPenalty === "true";
     if (hasPenalty) {
+      // Pending / cancelled / rejected: use requested actionType (never applied).
+      // Applied / superseded: use appliedActionType (what company actually applied).
       match.$or = [
         {
-          status: ManualEntryRequestStatus.PENDING,
+          status: {
+            $in: [
+              ManualEntryRequestStatus.PENDING,
+              ManualEntryRequestStatus.CANCELLED,
+              ManualEntryRequestStatus.REJECTED,
+            ],
+          },
           actionType: ManualEntryActionType.PENALTY_DEDUCTION,
         },
         {
-          status: { $ne: ManualEntryRequestStatus.PENDING },
+          status: {
+            $nin: [
+              ManualEntryRequestStatus.PENDING,
+              ManualEntryRequestStatus.CANCELLED,
+              ManualEntryRequestStatus.REJECTED,
+            ],
+          },
           appliedActionType: ManualEntryActionType.PENALTY_DEDUCTION,
         },
       ];

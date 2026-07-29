@@ -198,6 +198,7 @@ export const getPenalties = async (req: Request, res: Response) => {
     const search = (req.query.search as string)?.trim();
     const status = req.query.status as string;
     const guardId = req.query.guardId as string;
+    const siteId = req.query.siteId as string;
     const fromDate = req.query.fromDate as string;
     const toDate = req.query.toDate as string;
 
@@ -225,6 +226,15 @@ export const getPenalties = async (req: Request, res: Response) => {
 
     if (guardId && mongoose.Types.ObjectId.isValid(guardId)) {
       query.guardId = new mongoose.Types.ObjectId(guardId);
+    }
+
+    // Company/supervisor can filter by site; site users are already scoped above.
+    if (
+      siteId &&
+      mongoose.Types.ObjectId.isValid(siteId) &&
+      [UserType.COMPANY, UserType.SUPERVISOR].includes(loggedInUser.userType)
+    ) {
+      query.siteId = new mongoose.Types.ObjectId(siteId);
     }
 
     if (fromDate || toDate) {
