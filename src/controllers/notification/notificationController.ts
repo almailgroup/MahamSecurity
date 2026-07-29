@@ -99,7 +99,8 @@ export const sendNotification = async (data: any) => {
   switch (Number(notificationType)) {
     case NotificationType.SOS_NOTIFICATION: {
       title = "SOS Alert Triggered!";
-      body = `SOS Alert from ${senderData?.name}: "${message}" — Please respond immediately at ${address?.fullAddress}.`;
+      const messagePart = (message && message !== "undefined" && message !== "null") ? `: "${message}"` : "";
+      body = `SOS Alert from ${senderData?.name || "someone"}${messagePart} — Please respond immediately at ${address?.fullAddress || ""}.`;
 
       notification = await createNotification({
         userId: recipientId,
