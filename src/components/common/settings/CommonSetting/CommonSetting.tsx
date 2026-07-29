@@ -36,7 +36,6 @@ const normalizeAttendanceSettingsPayload = (
     return {
         ...values,
         type: toNumber(values.type, 1) as number,
-        days: toNumber(values.days) as number,
         lateCheckInTime: toNumber(values.lateCheckInTime),
         earlyCheckInTime: toNumber(values.earlyCheckInTime, DEFAULT_EARLY_CHECK_IN_MINUTES),
         earlyCheckOutTime: toNumber(values.earlyCheckOutTime),
@@ -117,7 +116,6 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
         enableReinitialize: true,
         initialValues: {
             type: attendanceSettingData?.[0]?.type ?? 1,
-            days: attendanceSettingData?.[0]?.days ?? "",
             lateCheckInTime: attendanceSettingData?.[0]?.lateCheckInTime ?? "",
             earlyCheckInTime: attendanceSettingData?.[0]?.earlyCheckInTime ?? DEFAULT_EARLY_CHECK_IN_MINUTES,
             earlyCheckOutTime: attendanceSettingData?.[0]?.earlyCheckOutTime ?? "",
@@ -162,28 +160,6 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                             <FormikProvider value={formik}>
                                 <form onSubmit={handleSubmit} className="">
                                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 [&>div]:min-w-0 [&>div>p]:cursor-pointer [&>div>p]:truncate">
-                                        <div>
-                                            <label htmlFor="days" className="block text-md font-medium mb-2">
-                                                {t("common_setting.attendance_days")}
-                                            </label>
-                                            <Input
-                                                id="days"
-                                                type="text"
-                                                inputMode="numeric"
-                                                pattern="\d*"
-                                                maxLength={2}
-                                                placeholder={t("common_setting.enter_days")}
-                                                {...getFieldProps("days")}
-                                                onChange={(e) => {
-                                                    const value = e.target.value;
-                                                    // Only allow integers (no decimal points)
-                                                    if (/^\d*$/.test(value)) {
-                                                        setFieldValue("days", value === "" ? "" : parseInt(value));
-                                                    }
-                                                }}
-                                            />
-                                            <ErrorMessage name="days" component="span" className="text-red-600 text-sm" />
-                                        </div>
                                         <div className="xl:col-start-1">
                                             <label htmlFor="lateCheckInTime" className="block text-md font-medium mb-2">
                                                 {t("common_setting.late_checkin_time")}
