@@ -10,7 +10,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { useQuery } from "react-query";
 import Loading from "@/components/common/loader";
-import QRCode from "react-qr-code";
+import DensePlainQRCode from "@/components/common/DensePlainQRCode";
 import { toast } from "react-toastify";
 import ImagePreviewModal from "@/components/common/ImagePreviewModal";
 
@@ -405,14 +405,10 @@ const VisitorModel: FC<Props> = ({ open, close, editData, t }) => {
                      <div className="bg-gradient-to-br from-primary/10 to-primary/5 border rounded-lg p-5 flex flex-col items-center justify-center text-center space-y-3">
                         <div className="text-sm font-bold text-foreground uppercase tracking-wider">{t("visitor.visitor_digital_pass")}</div>
 
-                        <div ref={qrRef} className="bg-white p-3 rounded-xl shadow-md border border-gray-200 flex items-center justify-center">
-                           <QRCode
+                        <div ref={qrRef} className="flex-shrink-0 p-6 bg-white rounded-2xl shadow-sm border border-border">
+                           <DensePlainQRCode
                               value={visitorData?.visitorPassId || visitorData?._id || ""}
                               size={180}
-                              style={{ height: "auto", maxWidth: "100%", width: "100%" }}
-                              viewBox="0 0 256 256"
-                              bgColor="#ffffff"
-                              fgColor="#000000"
                            />
                         </div>
 

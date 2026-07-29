@@ -22,7 +22,7 @@ import {
   StickyNote,
 } from "lucide-react";
 import moment from "moment";
-import QRCode from "react-qr-code";
+import DensePlainQRCode from "@/components/common/DensePlainQRCode";
 import { toast } from "react-toastify";
 import { Button } from "@/components/ui/button";
 import ImagePreviewModal from "@/components/common/ImagePreviewModal";
@@ -151,13 +151,9 @@ const PublicVisitorPassPage = () => {
             <div className="flex flex-col items-center py-7 px-6 bg-muted/20 border-b border-border gap-4">
               <div className="bg-white p-4 rounded-2xl shadow border border-gray-200">
                 <div ref={qrRef}>
-                  <QRCode
+                  <DensePlainQRCode
                     value={passData.visitorPassId || passData._id}
                     size={176}
-                    style={{ height: "auto", maxWidth: "100%", width: "100%", display: "block" }}
-                    viewBox="0 0 256 256"
-                    bgColor="#ffffff"
-                    fgColor="#000000"
                   />
                 </div>
               </div>
