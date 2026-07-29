@@ -27,13 +27,6 @@ const noteRoutesArray: RouteProps[] = [
                 UserType.SUB_ADMIN,
                 UserType.SUPERVISOR,
             ]),
-            checkUserPermissionMiddleware(
-                {
-                    [UserType.SUB_ADMIN]: ["admin_add_notes"],
-                    [UserType.SUPERVISOR]: ["add_notes"],
-                },
-                true
-            ),
         ],
     },
 
@@ -55,13 +48,6 @@ const noteRoutesArray: RouteProps[] = [
                 UserType.SUB_ADMIN,
                 UserType.SUPERVISOR,
             ]),
-            checkUserPermissionMiddleware(
-                {
-                    [UserType.SUB_ADMIN]: ["admin_employee_list_notes"],
-                    [UserType.SUPERVISOR]: ["add_notes"],
-                },
-                true
-            ),
         ],
     },
 
@@ -83,39 +69,6 @@ const noteRoutesArray: RouteProps[] = [
                 UserType.SUB_ADMIN,
                 UserType.SUPERVISOR,
             ]),
-            checkUserPermissionMiddleware(
-                {
-                    [UserType.SUB_ADMIN]: ["admin_delete_notes"],
-                    [UserType.SUPERVISOR]: ["delete_notes"],
-                },
-                true
-            ),
-        ],
-    },
-
-    /**
-     * Company / Admin — get all notes of employees
-     * SUB_ADMIN → admin_employee_list_notes
-     * SUPERVISOR → employee_list_notes
-     */
-    {
-        method: "get",
-        path: "/company-get-notes",
-        handler: noteController.companyGetNotes,
-        middleware: [
-            JwtAuth([
-                UserType.COMPANY,
-                UserType.ADMIN,
-                UserType.SUB_ADMIN,
-                UserType.SUPERVISOR,
-            ]),
-            checkUserPermissionMiddleware(
-                {
-                    [UserType.SUB_ADMIN]: ["admin_employee_list_notes"],
-                    [UserType.SUPERVISOR]: ["employee_list_notes"],
-                },
-                true
-            ),
         ],
     },
 ];
