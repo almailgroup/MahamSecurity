@@ -15,55 +15,75 @@ const documentSchema = z.object({
 
 const validTargetTypes = [UserType.COMPANY, UserType.GUARD, UserType.SITES] as const;
 
+const parseBoolean = (val: unknown): boolean => {
+  if (val === true || val === 1 || val === "1" || val === "true") return true;
+  return false;
+};
+
 export const announcementValidator = (req: Request) =>
-  z.object({
-    _id: z.string().optional(),
+  z
+    .object({
+      _id: z.string().optional(),
 
-    title: z.preprocess(
-      (val) => {
-        if (val === "" || val === null || val === undefined) return undefined;
-        if (typeof val === "object") {
-          const first = Object.values(val as Record<string, any>).find(
-            (v) => typeof v === "string" && v.trim() !== ""
-          );
-          return first ?? undefined;
-        }
-        return val;
-      },
-      z
-        .string({ required_error: req.t("validation.title_required") })
-        .min(2, req.t("validation.title_min"))
-        .max(255, req.t("validation.title_max"))
-    ),
+      title: z.preprocess(
+        (val) => {
+          if (val === "" || val === null || val === undefined) return undefined;
+          if (typeof val === "object") {
+            const first = Object.values(val as Record<string, any>).find(
+              (v) => typeof v === "string" && v.trim() !== ""
+            );
+            return first ?? undefined;
+          }
+          return val;
+        },
+        z
+          .string({ required_error: req.t("validation.title_required") })
+          .min(2, req.t("validation.title_min"))
+          .max(255, req.t("validation.title_max"))
+      ),
 
-    description: z.preprocess(
-      (val) => {
-        if (val === "" || val === null || val === undefined) return undefined;
-        if (typeof val === "object") {
-          const first = Object.values(val as Record<string, any>).find(
-            (v) => typeof v === "string" && v.trim() !== ""
-          );
-          return first ?? undefined;
-        }
-        return val;
-      },
-      z
-        .string({ required_error: req.t("validation.description_required") })
-        .min(2, req.t("validation.description_min_length"))
-    ),
+      description: z.preprocess(
+        (val) => {
+          if (val === "" || val === null || val === undefined) return undefined;
+          if (typeof val === "object") {
+            const first = Object.values(val as Record<string, any>).find(
+              (v) => typeof v === "string" && v.trim() !== ""
+            );
+            return first ?? undefined;
+          }
+          return val;
+        },
+        z
+          .string({ required_error: req.t("validation.description_required") })
+          .min(2, req.t("validation.description_min_length"))
+      ),
 
-    targetType: z.preprocess(
-      (val) => (val !== undefined && val !== "" ? Number(val) : undefined),
-      z.number({ required_error: req.t("validation.target_type_required") })
-       .refine((v) => (validTargetTypes as readonly number[]).includes(v), {
-         message: req.t("validation.target_type_required"),
-       })
-    ),
+      targetType: z.preprocess(
+        (val) => (val !== undefined && val !== "" ? Number(val) : undefined),
+        z.number({ required_error: req.t("validation.target_type_required") })
+          .refine((v) => (validTargetTypes as readonly number[]).includes(v), {
+            message: req.t("validation.target_type_required"),
+          })
+      ),
 
-    roleCodes: z.array(z.string()).optional().default([]),
+      targetOwner: z.preprocess(parseBoolean, z.boolean().optional().default(false)),
 
-    document:  z.array(documentSchema).optional().default([]),
-    documents: z.array(documentSchema).optional().default([]),
-  });
+      roleCodes: z.array(z.string()).optional().default([]),
+
+      document:  z.array(documentSchema).optional().default([]),
+      documents: z.array(documentSchema).optional().default([]),
+    })
+    .superRefine((data, ctx) => {
+      if (data.targetType !== UserType.COMPANY) return;
+
+      const hasRoles = Array.isArray(data.roleCodes) && data.roleCodes.some((c) => typeof c === "string" && c.trim() !== "");
+      if (!data.targetOwner && !hasRoles) {
+        ctx.addIssue({
+          path: ["targetOwner"],
+          code: z.ZodIssueCode.custom,
+          message: req.t("validation.company_target_audience_required"),
+        });
+      }
+    });
 
 export default { announcementValidator };

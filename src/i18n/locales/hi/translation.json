@@ -198,6 +198,7 @@
     "target_type_required": "भेजने का लक्ष्य आवश्यक है.",
     "target_type_invalid": "भेजने का लक्ष्य अमान्य है.",
     "role_ids_required": "कृपया कम से कम एक भूमिका चुनें.",
+    "company_target_audience_required": "कृपया कंपनी मालिक और/या कम से कम एक कंपनी भूमिका चुनें।",
     "site_ids_required": "कृपया कम से कम एक साइट चुनें.",
     "title_invalid_chars": "शीर्षक विशेष वर्णों की अनुमति नहीं है.",
     "user_id_invalid": "अमान्य उपयोगकर्ता आइ डी।",

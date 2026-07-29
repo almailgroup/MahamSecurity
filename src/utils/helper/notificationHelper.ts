@@ -1112,16 +1112,22 @@ async function getAnnouncementRecipientIds({
     targetType,
     roleCodes,
     roleIds,
+    targetOwner = false,
     companyId,
     createdByType,
 }: {
     targetType: number;
     roleCodes: string[];
     roleIds: mongoose.Types.ObjectId[];
+    targetOwner?: boolean;
     companyId: mongoose.Types.ObjectId | null;
     createdByType: number;
 }): Promise<mongoose.Types.ObjectId[]> {
-    let recipientIds: mongoose.Types.ObjectId[] = [];
+    const recipientIdSet = new Set<string>();
+    const addIds = (ids: mongoose.Types.ObjectId[]) => {
+        ids.forEach((id) => recipientIdSet.add(id.toString()));
+    };
+
     const isAll = roleCodes.length === 1 && roleCodes[0]?.toLowerCase() === "all";
     const isAdmin =
         createdByType === UserType.ADMIN || createdByType === UserType.SUB_ADMIN;
@@ -1131,16 +1137,15 @@ async function getAnnouncementRecipientIds({
         if (targetType === UserType.GUARD) {
             const users = await User.find({ userType: UserType.GUARD, isDeleted: 0 })
                 .select("_id").lean();
-            recipientIds = users.map((u) => u._id as mongoose.Types.ObjectId);
+            addIds(users.map((u) => u._id as mongoose.Types.ObjectId));
 
         } else if (targetType === UserType.SITES) {
             const users = await User.find({ userType: UserType.SITES, isDeleted: 0 })
                 .select("_id").lean();
-            recipientIds = users.map((u) => u._id as mongoose.Types.ObjectId);
+            addIds(users.map((u) => u._id as mongoose.Types.ObjectId));
 
         } else if (targetType === UserType.COMPANY) {
             if (isAll) {
-                // All company owners across all companies
                 const users = await User.find({
                     userType: {
                         $in: [
@@ -1152,16 +1157,25 @@ async function getAnnouncementRecipientIds({
                     },
                     isDeleted: 0,
                 }).select("_id").lean();
-                recipientIds = users.map((u) => u._id as mongoose.Types.ObjectId);
-            } else if (roleIds.length > 0) {
-                const users = await User.find({
-                    $or: [
-                        { roleId: { $in: roleIds } },
-                        { _id: { $in: await resolveUsersFromRoleTemplateIds(roleIds, null) } }
-                    ],
-                    isDeleted: 0,
-                }).select("_id").lean();
-                recipientIds = users.map((u) => u._id as mongoose.Types.ObjectId);
+                addIds(users.map((u) => u._id as mongoose.Types.ObjectId));
+            } else {
+                if (targetOwner) {
+                    const owners = await User.find({
+                        userType: UserType.COMPANY,
+                        isDeleted: 0,
+                    }).select("_id").lean();
+                    addIds(owners.map((u) => u._id as mongoose.Types.ObjectId));
+                }
+                if (roleIds.length > 0) {
+                    const users = await User.find({
+                        $or: [
+                            { roleId: { $in: roleIds } },
+                            { _id: { $in: await resolveUsersFromRoleTemplateIds(roleIds, null) } },
+                        ],
+                        isDeleted: 0,
+                    }).select("_id").lean();
+                    addIds(users.map((u) => u._id as mongoose.Types.ObjectId));
+                }
             }
         }
     }
@@ -1175,7 +1189,7 @@ async function getAnnouncementRecipientIds({
                 companyId,
                 isDeleted: 0,
             }).select("_id").lean();
-            recipientIds = users.map((u) => u._id as mongoose.Types.ObjectId);
+            addIds(users.map((u) => u._id as mongoose.Types.ObjectId));
 
         } else if (targetType === UserType.SITES) {
             const users = await User.find({
@@ -1183,34 +1197,52 @@ async function getAnnouncementRecipientIds({
                 companyId,
                 isDeleted: 0,
             }).select("_id").lean();
-            recipientIds = users.map((u) => u._id as mongoose.Types.ObjectId);
+            addIds(users.map((u) => u._id as mongoose.Types.ObjectId));
 
         } else if (targetType === UserType.COMPANY) {
             if (isAll) {
                 const users = await User.find({
-                    companyId,
-                    userType: { $in: [UserType.SUPERVISOR, UserType.PATROLLING, UserType.MAINTENANCE] },
+                    $or: [
+                        { _id: companyId, userType: UserType.COMPANY },
+                        { companyId, userType: { $ne: UserType.COMPANY } },
+                    ],
                     isDeleted: 0,
                 }).select("_id").lean();
-                recipientIds = users.map((u) => u._id as mongoose.Types.ObjectId);
-            } else if (roleIds.length > 0) {
-                const users = await User.find({
-                    companyId,
-                    roleId: { $in: roleIds },
-                    isDeleted: 0
-                }).select("_id").lean();
-                recipientIds = users.map((u) => u._id as mongoose.Types.ObjectId);
+                addIds(users.map((u) => u._id as mongoose.Types.ObjectId));
+            } else {
+                if (targetOwner) {
+                    const owner = await User.findOne({
+                        _id: companyId,
+                        userType: UserType.COMPANY,
+                        isDeleted: 0,
+                    }).select("_id").lean();
+                    if (owner?._id) addIds([owner._id as mongoose.Types.ObjectId]);
+                }
+                if (roleIds.length > 0) {
+                    const resolvedUserIds = await resolveUsersFromRoleTemplateIds(roleIds, companyId);
+                    const users = await User.find({
+                        companyId,
+                        $or: [
+                            { roleId: { $in: roleIds } },
+                            ...(resolvedUserIds.length > 0 ? [{ _id: { $in: resolvedUserIds } }] : []),
+                        ],
+                        isDeleted: 0,
+                    }).select("_id").lean();
+                    addIds(users.map((u) => u._id as mongoose.Types.ObjectId));
+                }
             }
         }
     }
-    return recipientIds;
+
+    return Array.from(recipientIdSet).map((id) => new mongoose.Types.ObjectId(id));
 }
 
 /**
  * Send push/in-app notifications when an announcement is created or updated.
  *
  * Admin side:
- *   targetType = COMPANY + roleCodes ["all"]   → every company owner (userType COMPANY)
+ *   targetType = COMPANY + roleCodes ["all"]   → every company owner + all company roles
+ *   targetType = COMPANY + targetOwner true    → all company owners
  *   targetType = COMPANY + specific roleIds    → RoleTemplate → Role → User (all companies)
  *   targetType = GUARD                          → all guards system-wide
  *   targetType = SITES                          → all sites system-wide
@@ -1218,7 +1250,8 @@ async function getAnnouncementRecipientIds({
  * Company side (companyId always set):
  *   targetType = GUARD                          → all guards of that company
  *   targetType = SITES                          → all sites of that company
- *   targetType = COMPANY + roleCodes ["all"]   → all users of that company (all roles)
+ *   targetType = COMPANY + roleCodes ["all"]   → company owner + all users of that company
+ *   targetType = COMPANY + targetOwner true    → company owner only
  *   targetType = COMPANY + specific roleIds    → RoleTemplate → Role (this company) → User
  */
 export async function sendAnnouncementNotifications({
@@ -1232,6 +1265,7 @@ export async function sendAnnouncementNotifications({
     announcement: {
         _id: mongoose.Types.ObjectId | string;
         targetType: number;
+        targetOwner?: boolean;
         roleCodes: string[];
         roleIds: mongoose.Types.ObjectId[];
         companyId: mongoose.Types.ObjectId | null;
@@ -1247,6 +1281,7 @@ export async function sendAnnouncementNotifications({
     /** Target configuration before update (used to send push notifications only to newly added roles/targets on edit) */
     previousAnnouncement?: {
         targetType: number;
+        targetOwner?: boolean;
         roleCodes: string[];
         roleIds: mongoose.Types.ObjectId[];
         companyId: mongoose.Types.ObjectId | null;

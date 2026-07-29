@@ -198,6 +198,7 @@
     "target_type_required": "Send to target is required.",
     "target_type_invalid": "Invalid send to target.",
     "role_ids_required": "Please select at least one role.",
+    "company_target_audience_required": "Please select the company owner and/or at least one company role.",
     "site_ids_required": "Please select at least one site.",
     "title_invalid_chars": "Title Special characters are not allowed.",
     "user_id_invalid": "Invalid user id.",

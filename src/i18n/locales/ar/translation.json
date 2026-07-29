@@ -198,6 +198,7 @@
     "target_type_required": "جهة الإرسال مطلوبة.",
     "target_type_invalid": "جهة الإرسال غير صالحة.",
     "role_ids_required": "يرجى اختيار دور واحد على الأقل.",
+    "company_target_audience_required": "يرجى تحديد مالك الشركة و/أو دور شركة واحد على الأقل.",
     "site_ids_required": "يرجى اختيار موقع واحد على الأقل.",
     "title_invalid_chars": "العنوان لا يسمح بالرموز الخاصة.",
     "user_id_invalid": "معرّف المستخدم غير صالح.",

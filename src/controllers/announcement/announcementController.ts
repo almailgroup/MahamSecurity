@@ -108,6 +108,11 @@ export const addOrUpdateAnnouncement = async (req: Request, res: Response) => {
     }
 
     const targetType = Number(req.body.targetType);
+    const targetOwner =
+      req.body.targetOwner === true ||
+      req.body.targetOwner === 1 ||
+      req.body.targetOwner === "1" ||
+      req.body.targetOwner === "true";
     const roleCodes: string[] = Array.isArray(req.body.roleCodes)
       ? req.body.roleCodes
       : Array.isArray(req.body.roleCode)
@@ -172,7 +177,8 @@ export const addOrUpdateAnnouncement = async (req: Request, res: Response) => {
       if (targetType !== undefined) updateData.targetType = targetType;
 
       const effectiveTargetType = targetType ?? Number(existing.targetType);
-      if (effectiveTargetType === UserType.COMPANY && roleCodes.length > 0) {
+      if (effectiveTargetType === UserType.COMPANY) {
+        updateData.targetOwner = targetOwner;
         const codes = roleCodes.filter((c: string) => typeof c === "string" && c.trim() !== "");
         updateData.roleCodes = codes;
         updateData.roleIds = await resolveRoleIdsFromRoleCodes(
@@ -181,6 +187,7 @@ export const addOrUpdateAnnouncement = async (req: Request, res: Response) => {
           existing.companyId?.toString() ?? null
         );
       } else {
+        updateData.targetOwner = false;
         updateData.roleCodes = [];
         updateData.roleIds = [];
       }
@@ -250,6 +257,7 @@ export const addOrUpdateAnnouncement = async (req: Request, res: Response) => {
         announcement: {
           _id: updatedDoc._id,
           targetType: updateData.targetType ?? Number(existing.targetType),
+          targetOwner: (updateData.targetOwner ?? existing.targetOwner ?? false) as boolean,
           roleCodes: effectiveRoleCodes,
           roleIds: effectiveRoleIds,
           companyId,
@@ -258,6 +266,7 @@ export const addOrUpdateAnnouncement = async (req: Request, res: Response) => {
         },
         previousAnnouncement: {
           targetType: Number(existing.targetType),
+          targetOwner: Boolean(existing.targetOwner),
           roleCodes: (existing.roleCodes ?? []) as string[],
           roleIds: (existing.roleIds ?? []) as Types.ObjectId[],
           companyId: existing.companyId ?? companyId,
@@ -287,6 +296,7 @@ export const addOrUpdateAnnouncement = async (req: Request, res: Response) => {
         ur: description.ur?.trim() ?? "",
       },
       targetType,
+      targetOwner: targetType === UserType.COMPANY ? targetOwner : false,
       roleCodes: resolvedRoleCodes,
       roleIds: resolvedRoleIds,
       createdBy: new Types.ObjectId(userId.toString()),
@@ -314,6 +324,7 @@ export const addOrUpdateAnnouncement = async (req: Request, res: Response) => {
       announcement: {
         _id: created._id,
         targetType,
+        targetOwner: targetType === UserType.COMPANY ? targetOwner : false,
         roleCodes: resolvedRoleCodes,
         roleIds: resolvedRoleIds,
         companyId: companyId,
@@ -424,10 +435,21 @@ export const getAnnouncementList = async (req: Request, res: Response) => {
     // ── ASSIGNED LIST ────────────────────────────────────────────────────────
     else {
       if (userType === UserType.COMPANY) {
-        query.createdByType = { $in: [UserType.ADMIN, UserType.SUB_ADMIN] };
-        query.targetType = UserType.COMPANY;
-        query.companyId = null;
-        query.$or = [{ roleCodes: "all" }];
+        const ownerMatchConditions: any[] = [{ roleCodes: "all" }, { targetOwner: true }];
+        query.$or = [
+          {
+            createdByType: { $in: [UserType.ADMIN, UserType.SUB_ADMIN] },
+            targetType: UserType.COMPANY,
+            companyId: null,
+            $or: ownerMatchConditions,
+          },
+          {
+            createdByType: UserType.COMPANY,
+            targetType: UserType.COMPANY,
+            companyId: new Types.ObjectId(userId.toString()),
+            $or: ownerMatchConditions,
+          },
+        ];
 
       } else if (userType === UserType.GUARD) {
         query.$or = [
@@ -591,6 +613,7 @@ export const deleteAnnouncement = async (req: Request, res: Response) => {
       announcement: {
         _id: announcementItem._id,
         targetType: Number(announcementItem.targetType),
+        targetOwner: Boolean(announcementItem.targetOwner),
         roleCodes: (announcementItem.roleCodes as string[]) ?? [],
         roleIds: (announcementItem.roleIds as Types.ObjectId[]) ?? [],
         companyId: announcementItem.companyId ? new Types.ObjectId(announcementItem.companyId.toString()) : null,
@@ -651,6 +674,7 @@ export const toggleAnnouncementStatus = async (req: Request, res: Response) => {
       announcement: {
         _id: announcementItem._id,
         targetType: Number(announcementItem.targetType),
+        targetOwner: Boolean(announcementItem.targetOwner),
         roleCodes: (announcementItem.roleCodes as string[]) ?? [],
         roleIds: (announcementItem.roleIds as Types.ObjectId[]) ?? [],
         companyId: announcementItem.companyId ? new Types.ObjectId(announcementItem.companyId.toString()) : null,
