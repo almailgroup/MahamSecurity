@@ -258,6 +258,10 @@
     "send_selfie_reminder_confirm_title": "सेल्फी अनुस्मारक भेजें?",
     "send_selfie_reminder_confirm_text": "क्या आप वाकई {{name}} को सेल्फी अनुस्मारक भेजना चाहते हैं?",
     "guard": "कर्मचारी",
+    "manual_notification": "मैन्युअल सूचना",
+    "manual_notification_confirm_title": "सूचना भेजें",
+    "manual_notification_confirm_text": "क्या आप वाकई इसे मैन्युअल सूचना भेजना चाहते हैं",
+    "manual_notification_sent": "सूचना सफलतापूर्वक भेजी गई",
     "guard_list": "कर्मचारी सूची",
     "add_guard": "कर्मचारी जोड़ें",
     "edit_guard": "कर्मचारी संपादित करें",
@@ -837,7 +841,12 @@
     "status_update_success": "घोषणा की स्थिति सफलतापूर्वक अपडेट की गई",
     "status_update_error": "घोषणा की स्थिति अपडेट करने में विफल",
     "source_type_required": "दृश्यमान आवश्यक है",
-    "role_required": "कंपनी के लिए भूमिका आवश्यक है"
+    "role_required": "कंपनी के लिए भूमिका आवश्यक है",
+    "send_to_company_owner": "कंपनी मालिक को भेजें",
+    "select_company_roles": "कंपनी की भूमिकाएँ चुनें",
+    "company_owner": "कंपनी मालिक",
+    "company_target_required": "कंपनी मालिक और/या कम से कम एक कंपनी भूमिका चुनें",
+    "target_audience": "लक्षित दर्शक"
   },
   "policy": {
     "policy": "नीति",
@@ -3348,6 +3357,7 @@
     "reject_failed": "सक्रियण अनुरोध अस्वीकृत करने में विफल।",
     "site_status": "साइट स्थिति",
     "company_status": "कंपनी स्थिति",
+    "is_expired": "समाप्त के रूप में चिह्नित करें",
     "site_reject_reason": "साइट अस्वीकार कारण",
     "company_reject_reason": "कंपनी अस्वीकार कारण"
   },

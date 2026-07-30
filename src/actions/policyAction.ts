@@ -23,7 +23,6 @@ interface PolicyListPayload {
 export async function getPolicyList(params: PolicyListPayload) {
     try {
         const response = await createAxiosPrivate().get(ADMIN_API_URL.policyList, { params });
-        console.log(response.data, "response.data");
 
         return response.data as DataResponse;
     } catch (error: any) {

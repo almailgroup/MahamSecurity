@@ -1,10 +1,10 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/search-input";
-import { Edit, Plus, EyeIcon, Trash2, ArrowLeft, KeyRound, Loader, Camera } from "lucide-react";
+import { Edit, Plus, EyeIcon, Trash2, ArrowLeft, KeyRound, Loader, Camera, Bell } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "react-query";
-import { getGuardList, getGuardTypeList, deleteGuardApi, updateGuardStatusApi } from "@/actions/authAction";
+import { getGuardList, getGuardTypeList, deleteGuardApi, updateGuardStatusApi, sendManualNotificationApi } from "@/actions/authAction";
 import { sendSelfieReminderApi } from "@/actions/selfieReminderAction";
 import { getSelfieReminderSetting } from "@/actions/selfieReminderSettingAction";
 import { getLeavePoliciesApi } from "@/actions/companyLeavePolicyAction";
@@ -33,6 +33,7 @@ import { formatTableRowIndex } from "@/utils/numeralUtils";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { toast } from "react-toastify";
+import { Checkbox } from "@/components/ui/checkbox";
 
 type Guard = {
     _id: string;
@@ -76,10 +77,12 @@ const GuardList = ({
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const companyId: any = searchParams.get("id");
     const { permissions } = permissionProvider();
+    const [isExpire, setIsExpire] = useState(false);
+    const [sendingNotificationId, setSendingNotificationId] = useState<string | null>(null);
 
     const isActiveFromUrl = searchParams?.get("isActive")?.trim();
     const [statusFilter, setStatusFilter] = useState(
-      isActiveFromUrl === "1" || isActiveFromUrl === "2" ? isActiveFromUrl : ""
+        isActiveFromUrl === "1" || isActiveFromUrl === "2" ? isActiveFromUrl : ""
     );
     const [guardTypeFilter, setGuardTypeFilter] = useState("");
     const [siteFilter, setSiteFilter] = useState("");
@@ -185,6 +188,7 @@ const GuardList = ({
     const {
         data: guardData,
         isLoading,
+        isFetching,
         refetch,
     } = useQuery(
         useMemo(
@@ -197,16 +201,20 @@ const GuardList = ({
                 guardTypeFilter,
                 siteFilter,
                 companyId,
+                isExpire
             ],
-            [currentPage, limit, searchText, statusFilter, guardTypeFilter, siteFilter, companyId]
+            [currentPage, limit, searchText, statusFilter, guardTypeFilter, siteFilter, companyId, isExpire]
         ),
         async () => {
-            const params: Record<string, string | number | undefined> = {
+            const params: Record<string, string | number | undefined | boolean> = {
                 companyId: companyId ?? undefined,
                 search: searchText,
                 page: currentPage,
                 limit,
             };
+            if (isExpire) {
+                params.isExpire = true;
+            }
             const trimmedStatus = statusFilter.trim();
             if (trimmedStatus) {
                 params.isActive = trimmedStatus;
@@ -464,6 +472,36 @@ const GuardList = ({
         }
     };
 
+    // Handle manual notification for expired guards
+    const handleManualNotification = async (data: any) => {
+        const confirmed = await Swal.fire({
+            title: t("guard_module.manual_notification_confirm_title") || "Send Notification",
+            text: `${t("guard_module.manual_notification_confirm_text") || "Are you sure you want to send a manual notification to"} ${data?.name}?`,
+            icon: "question",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: t("common.yes"),
+            cancelButtonText: t("common.cancel"),
+        });
+
+        if (!confirmed.isConfirmed) return;
+
+        setSendingNotificationId(data._id);
+        try {
+            const response = await sendManualNotificationApi(data._id);
+            if (response?.status === 2) {
+                handleApiError(response);
+            } else {
+                toast.success(response?.message || t("guard_module.manual_notification_sent") || "Notification sent successfully");
+            }
+        } catch (error: any) {
+            toast.error(error?.message || t("cms.something_went_wrong"));
+        } finally {
+            setSendingNotificationId(null);
+        }
+    };
+
     // Define table columns
     const columns: ColumnDef<Guard>[] = [
         {
@@ -618,9 +656,9 @@ const GuardList = ({
 
                                 {isSelfieReminderEnabledForGuard(row.original) &&
                                     ([UserType.COMPANY].includes(userType) ||
-                                    ([UserType.SUPERVISOR].includes(userType) &&
-                                        (permissions.includes("employee_view") ||
-                                            permissions.includes("attendance_list")))) && (
+                                        ([UserType.SUPERVISOR].includes(userType) &&
+                                            (permissions.includes("employee_view") ||
+                                                permissions.includes("attendance_list")))) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
                                                 <Button
@@ -698,6 +736,29 @@ const GuardList = ({
                                                             </TooltipContent>
                                                         </Tooltip>
                                                     )}
+
+                                                {/* Manual Notification button - only when isExpire filter is active */}
+                                                {isExpire && (
+                                                    <Tooltip>
+                                                        <TooltipTrigger asChild>
+                                                            <Button
+                                                                size="icon-sm"
+                                                                variant="lightWarning"
+                                                                onClick={() => handleManualNotification(row.original)}
+                                                                disabled={sendingNotificationId === row.original._id}
+                                                            >
+                                                                {sendingNotificationId === row.original._id ? (
+                                                                    <Loader className="w-4 h-4 animate-spin" />
+                                                                ) : (
+                                                                    <Bell size={20} />
+                                                                )}
+                                                            </Button>
+                                                        </TooltipTrigger>
+                                                        <TooltipContent>
+                                                            <p>{t("guard_module.manual_notification") || "Manual Notification"}</p>
+                                                        </TooltipContent>
+                                                    </Tooltip>
+                                                )}
                                             </>
                                         )}
                                     </>
@@ -724,7 +785,7 @@ const GuardList = ({
                 handleLimitChange={handleLimitChange}
                 showCheckbox={false}
                 showPagination={true}
-                isLoading={isLoading}
+                isLoading={isLoading || isFetching}
                 loadingComponent={<Loading />}
                 headerDatePicker={
                     <SearchInput
@@ -738,71 +799,84 @@ const GuardList = ({
                 }
                 headerFilters={
                     <div className="flex flex-wrap items-center gap-2">
-                            <Select
-                                value={statusFilter}
-                                onValueChange={(value) => {
-                                    setStatusFilter(value.trim());
+                        <div className="flex items-center gap-2">
+                            <Checkbox
+                                id="isExpire"
+                                checked={isExpire}
+                                onCheckedChange={(checked) => {
+                                    setIsExpire(checked === true);
                                     setCurrentPage(1);
                                 }}
+                            />
+                            <label htmlFor="isExpire" className="text-sm">
+                                {t("visitor.expired")}
+                            </label>
+                        </div>
+                        <Select
+                            value={statusFilter}
+                            onValueChange={(value) => {
+                                setStatusFilter(value.trim());
+                                setCurrentPage(1);
+                            }}
+                        >
+                            <SelectTrigger className="input-class text-muted h-10 w-[180px]">
+                                <SelectValue placeholder={t("common.select_status")} />
+                            </SelectTrigger>
+                            <SelectContent className="z-50">
+                                <SelectGroup>
+                                    <SelectItem value=" ">{t("common.all")}</SelectItem>
+                                    <SelectItem value="1">{t("common.actived")}</SelectItem>
+                                    <SelectItem value="2">{t("common.inactived")}</SelectItem>
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+
+                        <Select
+                            value={guardTypeFilter}
+                            onValueChange={(value) => {
+                                setGuardTypeFilter(value.trim());
+                                setCurrentPage(1);
+                            }}
+                        >
+                            <SelectTrigger className="input-class text-muted h-10 w-[200px]">
+                                <SelectValue placeholder={t("guard_module.select_guard_type")} />
+                            </SelectTrigger>
+                            <SelectContent className="z-50" showSearch={true} searchPlaceholder={t("guard_module.search_guard_type") || "Search employee type..."}>
+                                <SelectGroup>
+                                    <SelectItem value=" ">{t("attendance.all_guards") || "All"}</SelectItem>
+                                    {guardTypeOptions.map((gt) => (
+                                        <SelectItem key={gt._id} value={gt._id}>
+                                            {gt.title}
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+
+                        {showSiteFilter && (
+                            <Select
+                                value={siteFilter}
+                                onValueChange={(value) => {
+                                    setSiteFilter(value === " " ? "" : value);
+                                    setCurrentPage(1);
+                                }}
+                                disabled={isSiteOptionsLoading}
                             >
                                 <SelectTrigger className="input-class text-muted h-10 w-[180px]">
-                                    <SelectValue placeholder={t("common.select_status")} />
+                                    <SelectValue placeholder={t("guard_module.select_site")} />
                                 </SelectTrigger>
-                                <SelectContent className="z-50">
+                                <SelectContent className="z-50" showSearch={true} searchPlaceholder={t("guard_module.search_site") || "Search site..."}>
                                     <SelectGroup>
-                                        <SelectItem value=" ">{t("common.all")}</SelectItem>
-                                        <SelectItem value="1">{t("common.actived")}</SelectItem>
-                                        <SelectItem value="2">{t("common.inactived")}</SelectItem>
-                                    </SelectGroup>
-                                </SelectContent>
-                            </Select>
-
-                            <Select
-                                value={guardTypeFilter}
-                                onValueChange={(value) => {
-                                    setGuardTypeFilter(value.trim());
-                                    setCurrentPage(1);
-                                }}
-                            >
-                                <SelectTrigger className="input-class text-muted h-10 w-[200px]">
-                                    <SelectValue placeholder={t("guard_module.select_guard_type")} />
-                                </SelectTrigger>
-                                <SelectContent className="z-50" showSearch={true} searchPlaceholder={t("guard_module.search_guard_type") || "Search employee type..."}>
-                                    <SelectGroup>
-                                        <SelectItem value=" ">{t("attendance.all_guards") || "All"}</SelectItem>
-                                        {guardTypeOptions.map((gt) => (
-                                            <SelectItem key={gt._id} value={gt._id}>
-                                                {gt.title}
+                                        <SelectItem value=" ">{t("attendance.all_sites") || "All"}</SelectItem>
+                                        {siteOptions.map((site) => (
+                                            <SelectItem key={site._id} value={site._id}>
+                                                {site.name}
                                             </SelectItem>
                                         ))}
                                     </SelectGroup>
                                 </SelectContent>
                             </Select>
-
-                            {showSiteFilter && (
-                                <Select
-                                    value={siteFilter}
-                                    onValueChange={(value) => {
-                                        setSiteFilter(value === " " ? "" : value);
-                                        setCurrentPage(1);
-                                    }}
-                                    disabled={isSiteOptionsLoading}
-                                >
-                                    <SelectTrigger className="input-class text-muted h-10 w-[180px]">
-                                        <SelectValue placeholder={t("guard_module.select_site")} />
-                                    </SelectTrigger>
-                                    <SelectContent className="z-50" showSearch={true} searchPlaceholder={t("guard_module.search_site") || "Search site..."}>
-                                        <SelectGroup>
-                                            <SelectItem value=" ">{t("attendance.all_sites") || "All"}</SelectItem>
-                                            {siteOptions.map((site) => (
-                                                <SelectItem key={site._id} value={site._id}>
-                                                    {site.name}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectGroup>
-                                    </SelectContent>
-                                </Select>
-                            )}
+                        )}
                     </div>
                 }
                 headerActions={

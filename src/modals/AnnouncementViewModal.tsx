@@ -143,27 +143,20 @@ export const AnnouncementViewModal = ({
 
     if (!open || !announcement) return null;
 
-    const sourceMap: Record<number | string, string> = {
-        [UserType.COMPANY]: t("announcement.target_company") || "Company",
-        [UserType.SITES]: t("announcement.target_site") || "Site",
-        [UserType.GUARD]: t("announcement.target_guard") || "Guard",
-        company: t("announcement.target_company") || "Company",
-        site: t("announcement.target_site") || "Site",
-        guard: t("announcement.target_guard") || "Guard",
-    };
+    const isCompanyTarget =
+        announcement.targetType === UserType.COMPANY || announcement.targetType === "company";
 
-    // const resolvedSource = sourceMap[announcement.targetType] || "-";
+    const resolvedCompanyRoles = (() => {
+        if (!isCompanyTarget) return "-";
+        if (announcement.isAll == 1 || announcement.roleCodes?.includes("all")) {
+            return t("announcement.all") || "All";
+        }
+        if (announcement.roleCodes && announcement.roleCodes.length > 0) {
+            return announcement.roleCodes.join(", ");
+        }
+        return "-";
+    })();
 
-    // const resolvedRole = (() => {
-    //     if (announcement.isAll == 1) return t("announcement.all") || "All";
-    //     if (announcement.roleCodes && announcement.roleCodes.length > 0) {
-    //         return announcement.roleCodes.join(", ");
-    //     }
-    //     if (announcement.roleCode) {
-    //         return announcement.roleCode;
-    //     }
-    //     return "-";
-    // })();
     const isActive = announcement.status === 1;
 
     const createdAt = announcement.createdAt || announcement.date || announcement.updatedAt || "";
@@ -212,10 +205,15 @@ export const AnnouncementViewModal = ({
                             )}
                         </div>
 
-                        <DetailField
-                            label={t("announcement.role") || "Role"}
-                            value={getLocalizedText(announcement.roleCodes?.join(", ") || "-")}
-                        />
+                        {isCompanyTarget && (
+                            <>
+                                <DetailField
+                                    label={t("announcement.select_company_roles")}
+                                    value={resolvedCompanyRoles}
+                                />
+                            </>
+                        )}
+
                         <DetailField
                             label={t("announcement.status") || "Status"}
                             value={

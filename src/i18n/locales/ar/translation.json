@@ -257,6 +257,10 @@
     "send_selfie_reminder": "إرسال تذكير السيلفي",
     "send_selfie_reminder_confirm_title": "إرسال تذكير السيلفي؟",
     "send_selfie_reminder_confirm_text": "هل أنت متأكد أنك تريد إرسال تذكير سيلفي إلى {{name}}؟",
+    "manual_notification": "إشعار يدوي",
+    "manual_notification_confirm_title": "إرسال إشعار",
+    "manual_notification_confirm_text": "هل أنت متأكد أنك تريد إرسال إشعار يدوي إلى",
+    "manual_notification_sent": "تم إرسال الإشعار بنجاح",
     "guard": "الموظف",
     "guard_list": "قائمة الموظفين",
     "add_guard": "إضافة موظف",
@@ -837,7 +841,12 @@
     "status_update_success": "تم تحديث حالة الإعلان بنجاح",
     "status_update_error": "فشل تحديث حالة الإعلان",
     "source_type_required": "مرئي لـ مطلوب",
-    "role_required": "الدور مطلوب للشركة"
+    "role_required": "الدور مطلوب للشركة",
+    "send_to_company_owner": "إرسال إلى مالك الشركة",
+    "select_company_roles": "اختر أدوار الشركة",
+    "company_owner": "مالك الشركة",
+    "company_target_required": "اختر مالك الشركة و/أو دور شركة واحد على الأقل",
+    "target_audience": "الجمهور المستهدف"
   },
   "leavePolicy": {
     "leave_policy": "سياسة الإجازات",
@@ -3284,6 +3293,7 @@
     "reject_failed": "فشل رفض طلب التفعيل.",
     "site_status": "حالة الموقع",
     "company_status": "حالة الشركة",
+    "is_expired": "وضع علامة منتهية الصلاحية",
     "site_reject_reason": "سبب رفض الموقع",
     "company_reject_reason": "سبب رفض الشركة"
   },
