@@ -11,7 +11,7 @@ interface ExpiredDocument {
   companyId: string;
   documentType: string;
   expiryDate: Date;
-  status: "expiring_soon" | "expired";
+  status: "expiring_soon" | "expired_today" | "expired";
 }
 
 const processGuardDocumentExpiry = async () => {
@@ -47,11 +47,11 @@ const processGuardDocumentExpiry = async () => {
       if (!guardUser || !guardUser.companyId) continue;
 
       // Helper function to check document expiry status
-      const checkDocStatus = (expiryDate: Date | undefined, docType: string) => {
+      const checkDocStatus = (expiryDate: Date | undefined | null, docType: string) => {
         if (!expiryDate) return;
         const expMoment = moment(expiryDate).startOf("day");
         
-        if (expMoment.isSameOrBefore(today)) {
+        if (expMoment.isBefore(today)) {
           expiredDocuments.push({
             guardId: guardUser._id.toString(),
             guardName: guardUser.name,
@@ -59,6 +59,15 @@ const processGuardDocumentExpiry = async () => {
             documentType: docType,
             expiryDate: expiryDate,
             status: "expired",
+          });
+        } else if (expMoment.isSame(today, "day")) {
+          expiredDocuments.push({
+            guardId: guardUser._id.toString(),
+            guardName: guardUser.name,
+            companyId: guardUser.companyId.toString(),
+            documentType: docType,
+            expiryDate: expiryDate,
+            status: "expired_today",
           });
         } else if (expMoment.isSame(sevenDaysFromToday)) {
           expiredDocuments.push({
@@ -90,14 +99,21 @@ const processGuardDocumentExpiry = async () => {
         const formattedDate = moment(expiredDoc.expiryDate).format("DD/MM/YYYY");
         const companyMessage = expiredDoc.status === "expiring_soon"
           ? `${expiredDoc.guardName}'s ${expiredDoc.documentType} is expiring soon on ${formattedDate} (in 7 days). Please renew it.`
+          : expiredDoc.status === "expired_today"
+          ? `${expiredDoc.guardName}'s ${expiredDoc.documentType} expires today on ${formattedDate}. Please update the document.`
           : `${expiredDoc.guardName}'s ${expiredDoc.documentType} has expired on ${formattedDate}. Please update the document.`;
+
+        // Determine notification type
+        const notificationType = (expiredDoc.status === "expired" || expiredDoc.status === "expired_today")
+          ? NotificationType.DOCUMENT_EXPIRED_REMINDER
+          : NotificationType.DOCUMENT_EXPIRY_REMINDER;
 
         // Send to Company
         if (companyUser) {
           await sendNotification({
             senderId: expiredDoc.guardId,
             recipientId: companyUser._id.toString(),
-            notificationType: NotificationType.DOCUMENT_EXPIRY_REMINDER,
+            notificationType,
             message: companyMessage,
             guardId: expiredDoc.guardId,
           });
@@ -107,12 +123,14 @@ const processGuardDocumentExpiry = async () => {
         // Send to Guard
         const guardMessage = expiredDoc.status === "expiring_soon"
           ? `Your ${expiredDoc.documentType} is expiring soon on ${formattedDate} (in 7 days). Please renew it.`
+          : expiredDoc.status === "expired_today"
+          ? `Your ${expiredDoc.documentType} expires today on ${formattedDate}. Please update the document.`
           : `Your ${expiredDoc.documentType} has expired on ${formattedDate}. Please update the document.`;
 
         await sendNotification({
           senderId: expiredDoc.companyId,
           recipientId: expiredDoc.guardId,
-          notificationType: NotificationType.DOCUMENT_EXPIRY_REMINDER,
+          notificationType,
           message: guardMessage,
           guardId: expiredDoc.guardId,
         });

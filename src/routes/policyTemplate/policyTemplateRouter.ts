@@ -7,6 +7,7 @@ import JwtAuth from "../../middlewares/jwtAuth";
 import { UserType } from "../../utils/enum";
 
 const policyTemplateRoutesArray: RouteProps[] = [
+  //policyTemplet add update
   {
     method: "post",
     path: "/add-update-policy",
@@ -16,6 +17,7 @@ const policyTemplateRoutesArray: RouteProps[] = [
       JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN]),
     ],
   },
+  //policyTemplet get
   {
     method: "get",
     path: "/get-policies",
@@ -31,6 +33,7 @@ const policyTemplateRoutesArray: RouteProps[] = [
       ]),
     ],
   },
+  //policyTemplet delete
   {
     method: "delete",
     path: "/delete-policy",
