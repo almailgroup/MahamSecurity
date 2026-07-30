@@ -438,21 +438,59 @@ export const getAnnouncementList = async (req: Request, res: Response) => {
     // ── ASSIGNED LIST ────────────────────────────────────────────────────────
     else {
       if (userType === UserType.COMPANY) {
-        const ownerMatchConditions: any[] = [{ roleCodes: "all" }, { targetOwner: true }];
-        query.$or = [
-          {
-            createdByType: { $in: [UserType.ADMIN, UserType.SUB_ADMIN] },
-            targetType: UserType.COMPANY,
-            companyId: null,
-            $or: ownerMatchConditions,
-          },
-          {
-            createdByType: UserType.COMPANY,
-            targetType: UserType.COMPANY,
-            companyId: new Types.ObjectId(userId.toString()),
-            $or: ownerMatchConditions,
-          },
-        ];
+        if (userType === UserType.COMPANY) {
+          // Company Owner
+          query.$or = [
+            {
+              createdByType: { $in: [UserType.ADMIN, UserType.SUB_ADMIN] },
+              targetType: UserType.COMPANY,
+              companyId: null,
+              targetOwner: true,
+            },
+            {
+              createdByType: UserType.COMPANY,
+              targetType: UserType.COMPANY,
+              companyId: new Types.ObjectId(userId.toString()),
+              targetOwner: true,
+            },
+          ];
+        }
+
+        else if (userType === UserType.SUPERVISOR) {
+          // Company Roles
+          const roleMatchConditions: any[] = [{ roleCodes: "all" }];
+
+          if (announcementRoleIds.length > 0) {
+            roleMatchConditions.push({
+              roleIds: { $in: announcementRoleIds },
+            });
+          }
+
+          if (announcementRoleCode) {
+            roleMatchConditions.push({
+              roleCodes: {
+                $elemMatch: {
+                  $regex: new RegExp(`^${announcementRoleCode}$`, "i"),
+                },
+              },
+            });
+          }
+
+          query.$or = [
+            {
+              createdByType: { $in: [UserType.ADMIN, UserType.SUB_ADMIN] },
+              targetType: UserType.COMPANY,
+              companyId: null,
+              $or: roleMatchConditions,
+            },
+            {
+              createdByType: UserType.COMPANY,
+              targetType: UserType.COMPANY,
+              companyId: loginUser.companyId,
+              $or: roleMatchConditions,
+            },
+          ];
+        }
 
       } else if (userType === UserType.GUARD) {
         query.$or = [

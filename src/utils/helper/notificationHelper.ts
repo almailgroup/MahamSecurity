@@ -1146,10 +1146,18 @@ async function getAnnouncementRecipientIds({
 
         } else if (targetType === UserType.COMPANY) {
             if (isAll) {
+                // When "all" is selected, include owners only if targetOwner is true
+                if (targetOwner) {
+                    const owners = await User.find({
+                        userType: UserType.COMPANY,
+                        isDeleted: 0,
+                    }).select("_id").lean();
+                    addIds(owners.map((u) => u._id as mongoose.Types.ObjectId));
+                }
+                // Always include all company roles (supervisors, patrolling, maintenance)
                 const users = await User.find({
                     userType: {
                         $in: [
-                            UserType.COMPANY,
                             UserType.SUPERVISOR,
                             UserType.PATROLLING,
                             UserType.MAINTENANCE,
@@ -1201,11 +1209,19 @@ async function getAnnouncementRecipientIds({
 
         } else if (targetType === UserType.COMPANY) {
             if (isAll) {
+                // When "all" is selected, include owner only if targetOwner is true
+                if (targetOwner) {
+                    const owner = await User.findOne({
+                        _id: companyId,
+                        userType: UserType.COMPANY,
+                        isDeleted: 0,
+                    }).select("_id").lean();
+                    if (owner?._id) addIds([owner._id as mongoose.Types.ObjectId]);
+                }
+                // Always include all company users (except owner)
                 const users = await User.find({
-                    $or: [
-                        { _id: companyId, userType: UserType.COMPANY },
-                        { companyId, userType: { $ne: UserType.COMPANY } },
-                    ],
+                    companyId,
+                    userType: { $ne: UserType.COMPANY },
                     isDeleted: 0,
                 }).select("_id").lean();
                 addIds(users.map((u) => u._id as mongoose.Types.ObjectId));
@@ -1300,18 +1316,20 @@ export async function sendAnnouncementNotifications({
             .filter((id) => id.toString() !== senderIdStr)
             .map((id) => id.toString());
 
-        if (!recipientIdStrings.length) return;
-
         // ── Real-time socket event for all actions (Instant) ─────────────────────
+        // Include sender (owner) in socket notification so they receive updates
+        const socketRecipientIds = recipientIds.map((id) => id.toString());
         const { emitAnnouncementUpdate } = await import("./socketHelper");
         await emitAnnouncementUpdate({
             action,
-            recipientIds: recipientIdStrings,
+            recipientIds: socketRecipientIds,
             announcement: announcementPayload ?? {
                 _id: announcementId,
                 title: announcement.title,
             },
         });
+
+        if (!recipientIdStrings.length) return;
 
         // ── Push notification + in-app ──────────────────────────────────────────
         let pushRecipientIds: string[] = [];
