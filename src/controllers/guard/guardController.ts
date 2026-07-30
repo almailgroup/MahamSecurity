@@ -415,25 +415,19 @@ async function getAllGuards(req: Request, res: Response) {
     }
 
     if (userType === UserType.SITES) {
-      const activeScheduleOnly = req.query.activeScheduleOnly as string;
-      const scheduleMatch: any = {
+      const assignedGuards = await Guard.find({
         siteId: userId,
-        isDeleted: 0,
-        isCancel: 1,
-      };
+        companyId,
+      })
+        .select("user")
+        .lean();
 
-      if (activeScheduleOnly === "1") {
-        const attendanceTz = await getCompanyAttendanceTimezone(companyId.toString());
-        const todayStartUtc = moment().tz(attendanceTz).startOf("day").utc().toDate();
-        scheduleMatch.toDate = { $gte: todayStartUtc };
-      }
+      const guardUserIds = assignedGuards
+        .map((guard) => guard.user)
+        .filter(Boolean)
+        .map((id) => new mongoose.Types.ObjectId(String(id)));
 
-      const activeSchedules = await Scheduling.find(scheduleMatch).lean();
-      const guardIds = [...new Set(activeSchedules.map((s: any) => s.guardId?.toString()).filter(Boolean))].map(
-        (idStr) => new mongoose.Types.ObjectId(idStr)
-      );
-
-      matchStage._id = { $in: guardIds };
+      matchStage._id = { $in: guardUserIds };
     } else if (siteFilterObjectId) {
       // New logic: When siteIdParam is explicitly passed, find all guards (active and inactive schedules)
       const allSchedules = await Scheduling.find({ siteId: siteFilterObjectId }).lean();

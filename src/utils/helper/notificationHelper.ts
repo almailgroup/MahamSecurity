@@ -633,6 +633,8 @@ export const sendLeaveNotifications = async ({
         }).select("siteId fromDate toDate");
 
         const notifiedSiteIds = new Set<string>();
+        const applyingSiteId =
+            createdByType === UserType.SITES && senderId ? String(senderId) : null;
 
         for (const schedule of schedules) {
             const scheduleFrom = moment(schedule.fromDate).startOf("day").utc();
@@ -643,6 +645,9 @@ export const sendLeaveNotifications = async ({
 
                 if (leaveDay.isBetween(scheduleFrom, scheduleTo, undefined, "[]")) {
                     const siteIdStr = String(schedule.siteId);
+                    if (applyingSiteId && siteIdStr === applyingSiteId) {
+                        continue;
+                    }
                     if (!notifiedSiteIds.has(siteIdStr)) {
                         await sendNotification({
                             ...baseNotification,

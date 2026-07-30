@@ -1,8 +1,26 @@
 import mongoose, { Types } from "mongoose";
 import { LeaveApprovalStatus, LeaveStatus, UserType } from "../enum";
 import { User } from "../../models/userModel";
+import { Guard } from "../../models/guardModel";
 
 export const CLEARED_SITE_FILTER_VALUES = new Set(["", "all", "null", "undefined", "none"]);
+
+export const getGuardUserIdsAssignedToSite = async (
+  siteId: Types.ObjectId | string,
+  companyId: Types.ObjectId | string
+): Promise<Types.ObjectId[]> => {
+  const assignedGuards = await Guard.find({
+    siteId: new Types.ObjectId(String(siteId)),
+    companyId: new Types.ObjectId(String(companyId)),
+  })
+    .select("user")
+    .lean();
+
+  return assignedGuards
+    .map((guard) => guard.user)
+    .filter(Boolean)
+    .map((id) => new Types.ObjectId(String(id)));
+};
 
 export const resolveLeaveListSiteFilterObjectId = async (
   siteIdParam: string | undefined,
