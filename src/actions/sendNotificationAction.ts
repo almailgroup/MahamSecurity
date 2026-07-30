@@ -15,6 +15,9 @@ export async function getSendNotificationList(params: {
   page?: number;
   limit?: number;
   search?: string;
+  targetType?: string;
+  fromDate?: string;
+  toDate?: string;
 }) {
   try {
     const response = await createAxiosPrivate().get(ADMIN_API_URL.sendNotificationList, {
@@ -34,9 +37,11 @@ export async function getSendNotificationList(params: {
 
 export async function sendNotificationApi(payload: {
   contents: Record<string, { title: string; description: string }>;
-  targetType: "company" | "site";
+  targetType: "company" | "site" | "guard";
+  targetOwner?: boolean;
   roleIds?: string[];
   siteIds?: string[];
+  guardIds?: string[];
 }) {
   try {
     const response = await createAxiosPrivate().post(ADMIN_API_URL.sendNotificationSend, payload);
