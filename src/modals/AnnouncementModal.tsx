@@ -462,24 +462,32 @@ const AnnouncementModal: FC<Props> = ({ open, close, editData, t }) => {
                                 {/* Company target audience - only for company */}
                                 {isCompany && (
                                     <div className="space-y-4">
-                                        <div className="flex items-center gap-2">
-                                            <Checkbox
-                                                id="announcement-target-owner"
-                                                checked={values.targetOwner}
-                                                onCheckedChange={(checked) => {
-                                                    setFieldValue("targetOwner", checked === true, false);
-                                                    formik.setErrors({});
-                                                }}
-                                            />
-                                            <label
-                                                htmlFor="announcement-target-owner"
-                                                className="text-sm font-medium cursor-pointer"
-                                            >
-                                                {t("announcement.send_to_company_owner")}
-                                            </label>
-                                        </div>
-                                        <ErrorMessage name="targetOwner" component="span" className="pt-1 text-red-600 text-sm block" />
+                                        {isAdmin && (
+                                            <>
+                                                <div className="flex items-center gap-2">
+                                                    <Checkbox
+                                                        id="announcement-target-owner"
+                                                        checked={values.targetOwner}
+                                                        onCheckedChange={(checked) => {
+                                                            setFieldValue("targetOwner", checked === true, false);
+                                                            formik.setErrors({});
+                                                        }}
+                                                    />
+                                                    <label
+                                                        htmlFor="announcement-target-owner"
+                                                        className="text-sm font-medium cursor-pointer"
+                                                    >
+                                                        {t("announcement.send_to_company_owner")}
+                                                    </label>
+                                                </div>
 
+                                                <ErrorMessage
+                                                    name="targetOwner"
+                                                    component="span"
+                                                    className="pt-1 text-red-600 text-sm block"
+                                                />
+                                            </>
+                                        )}
                                         <div>
                                             <label className="block text-sm font-medium mb-2">
                                                 {t("announcement.select_company_roles")}

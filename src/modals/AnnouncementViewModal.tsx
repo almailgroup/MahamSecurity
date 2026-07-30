@@ -143,15 +143,6 @@ export const AnnouncementViewModal = ({
 
     if (!open || !announcement) return null;
 
-    const sourceMap: Record<number | string, string> = {
-        [UserType.COMPANY]: t("announcement.target_company") || "Company",
-        [UserType.SITES]: t("announcement.target_site") || "Site",
-        [UserType.GUARD]: t("announcement.target_guard") || "Guard",
-        company: t("announcement.target_company") || "Company",
-        site: t("announcement.target_site") || "Site",
-        guard: t("announcement.target_guard") || "Guard",
-    };
-
     const isCompanyTarget =
         announcement.targetType === UserType.COMPANY || announcement.targetType === "company";
 
@@ -216,14 +207,6 @@ export const AnnouncementViewModal = ({
 
                         {isCompanyTarget && (
                             <>
-                                <DetailField
-                                    label={t("announcement.send_to_company_owner")}
-                                    value={
-                                        announcement.targetOwner
-                                            ? t("common.yes")
-                                            : t("common.no")
-                                    }
-                                />
                                 <DetailField
                                     label={t("announcement.select_company_roles")}
                                     value={resolvedCompanyRoles}
