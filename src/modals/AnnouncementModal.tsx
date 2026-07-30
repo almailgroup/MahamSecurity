@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { FC, useState, useRef, useEffect } from "react";
+import { FC, useState, useRef, useEffect, useMemo } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQueryClient, useQuery } from "react-query";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
@@ -151,7 +151,7 @@ const AnnouncementModal: FC<Props> = ({ open, close, editData, t }) => {
         }
     }, [open]);
 
-    const schema = announcementValidationSchema(t);
+    const schema = useMemo(() => announcementValidationSchema(t, { isAdmin }), [t, isAdmin]);
 
     const { data: rolesResponse } = useQuery(
         ["all-roles", isAdmin],
@@ -321,7 +321,7 @@ const AnnouncementModal: FC<Props> = ({ open, close, editData, t }) => {
                         ur: values.description.ur?.trim() ?? "",
                     },
                     targetType: targetTypeMap[values.targetType],
-                    targetOwner: isCompanyTarget ? values.targetOwner : undefined,
+                    targetOwner: isCompanyTarget && isAdmin ? values.targetOwner : undefined,
                     roleIds: isCompanyTarget && selectedRoleIds.length > 0 ? selectedRoleIds : undefined,
                     roleCodes: isCompanyTarget
                         ? (isAllSelected ? ["all"] : selectedRoleCodes.length > 0 ? selectedRoleCodes : undefined)
@@ -480,12 +480,7 @@ const AnnouncementModal: FC<Props> = ({ open, close, editData, t }) => {
                                                         {t("announcement.send_to_company_owner")}
                                                     </label>
                                                 </div>
-
-                                                <ErrorMessage
-                                                    name="targetOwner"
-                                                    component="span"
-                                                    className="pt-1 text-red-600 text-sm block"
-                                                />
+                                                <ErrorMessage name="targetOwner" component="span" className="pt-1 text-red-600 text-sm block" />
                                             </>
                                         )}
                                         <div>
@@ -513,6 +508,7 @@ const AnnouncementModal: FC<Props> = ({ open, close, editData, t }) => {
                                                 }}
                                                 placeholder={t("announcement.select_company_roles")}
                                             />
+                                            <ErrorMessage name="roleIds" component="span" className="pt-1 text-red-600 text-sm block" />
                                         </div>
                                     </div>
                                 )}
@@ -636,7 +632,7 @@ const AnnouncementModal: FC<Props> = ({ open, close, editData, t }) => {
                                             siteId: true,
                                             guardId: true,
                                             roleIds: true,
-                                            targetOwner: true,
+                                            ...(isAdmin ? { targetOwner: true } : {}),
                                         } as any);
 
                                         if (Object.keys(errors).length > 0) {
