@@ -58,12 +58,22 @@ export function canListManualEntries(
   return false;
 }
 
-/** Manual Entry — create/approve/reject */
+/** Manual Entry — create / cancel (site can create & cancel; company can create) */
 export function canAddManualEntries(
   userType?: number,
   permissions: string[] = []
 ): boolean {
   if (userType === UserType.COMPANY || userType === UserType.SITES) return true;
+  if (userType === UserType.SUPERVISOR) return permissions.includes("manual_entry_add");
+  return false;
+}
+
+/** Manual Entry — approve / reject (company side only; site cannot review) */
+export function canReviewManualEntries(
+  userType?: number,
+  permissions: string[] = []
+): boolean {
+  if (userType === UserType.COMPANY) return true;
   if (userType === UserType.SUPERVISOR) return permissions.includes("manual_entry_add");
   return false;
 }

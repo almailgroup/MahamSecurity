@@ -1044,13 +1044,13 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
                             {showGuardFilter && (
                                 <GuardSearchSelect
                                     guards={guardData || []}
-                                    value={guardId || "all"}
+                                    value={guardId}
                                     onChange={(value: string) => {
                                         setGuardId(value === "all" ? "" : value);
                                         setCurrentPage(1);
                                     }}
-                                    placeholder={t("scheduling.select_guard")}
-                                    searchPlaceholder={t("guard_module.search_site_here")}
+                                    placeholder={t("scheduling.select_guard") || "Select Employee"}
+                                    searchPlaceholder={t("guard_module.search_employee") || "Search employee..."}
                                     noResultsText={t("general_module.no_guards_found")}
                                     extraOption={{ _id: "all", name: t("common.all") }}
                                     clearSentinelId="all"
@@ -1059,14 +1059,14 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
                             )}
                             {/* ── Status Filter ─── */}
                             <Select
-                                value={statusFilter || undefined}
+                                value={statusFilter}
                                 onValueChange={(value) => {
-                                    setStatusFilter(value === "all" ? "" : value);
+                                    setStatusFilter(value === "all" || value === " " ? "" : value);
                                     setCurrentPage(1);
                                 }}
                             >
-                                <SelectTrigger className="h-10 w-[160px] rounded-md border border-input bg-background px-3 text-sm text-muted-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring">
-                                    <SelectValue placeholder="Status" />
+                                <SelectTrigger className="input-class text-muted h-10 w-[160px] shrink-0 text-sm">
+                                    <SelectValue placeholder={t("common.select_status") || "Select Status"} />
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectGroup>

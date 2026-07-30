@@ -28,7 +28,35 @@ import { UserType } from "@/actions/clientCommon";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
 
-const SelfieReminderSettings = ({ t }: { t: (key: string) => string }) => {
+const isBlankNumber = (value: unknown): boolean =>
+    value === null ||
+    value === undefined ||
+    value === "" ||
+    (typeof value === "number" && Number.isNaN(value));
+
+const isValidReminderCount = (value: unknown): boolean => {
+    if (isBlankNumber(value)) return false;
+    const n = Number(value);
+    return Number.isInteger(n) && n >= 1 && n <= 20;
+};
+
+const isValidActionTimeout = (value: unknown): boolean => {
+    if (isBlankNumber(value)) return false;
+    const n = Number(value);
+    return Number.isInteger(n) && n >= 3 && n <= 120;
+};
+
+type FieldErrors = {
+    companyCount?: string;
+    companyTimeout?: string;
+    sites: Record<string, { count?: string; timeout?: string }>;
+};
+
+const SelfieReminderSettings = ({
+    t,
+}: {
+    t: (key: string, options?: Record<string, string | number>) => string;
+}) => {
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
@@ -40,6 +68,14 @@ const SelfieReminderSettings = ({ t }: { t: (key: string) => string }) => {
     const [siteOverrides, setSiteOverrides] = useState<SiteOverride[]>([]);
     const [btnLoading, setBtnLoading] = useState(false);
     const [isDirty, setIsDirty] = useState(false);
+    const [fieldErrors, setFieldErrors] = useState<FieldErrors>({ sites: {} });
+
+    const countRequiredMsg =
+        t("selfie_reminder_setting.count_required_when_enabled") ||
+        "Reminder count is required (minimum 1).";
+    const timeoutRequiredMsg =
+        t("selfie_reminder_setting.timeout_required_when_enabled") ||
+        "Action timeout is required (minimum 3 minutes).";
 
     const { data, isFetching } = useQuery(
         useMemo(() => ["selfieReminderSettings"], []),
@@ -84,11 +120,17 @@ const SelfieReminderSettings = ({ t }: { t: (key: string) => string }) => {
         {
             onSuccess: (response) => {
                 if (response?.status === 2) {
-                    toast.error(response?.error?.message || "Failed to save");
+                    const apiError =
+                        response?.error?.error ||
+                        response?.error?.message ||
+                        response?.message ||
+                        "Failed to save";
+                    toast.error(apiError);
                 } else {
                     toast.success(response?.message || t("selfie_reminder_setting.saved_successfully"));
                     queryClient.invalidateQueries(["selfieReminderSettings"]);
                     setIsDirty(false);
+                    setFieldErrors({ sites: {} });
                 }
                 setBtnLoading(false);
             },
@@ -100,12 +142,40 @@ const SelfieReminderSettings = ({ t }: { t: (key: string) => string }) => {
     );
 
     const handleSave = async () => {
-        if (count < 0 || count > 20) {
-            toast.error(t("selfie_reminder_setting.count_invalid"));
-            return;
+        const nextErrors: FieldErrors = { sites: {} };
+        let hasError = false;
+
+        if (enabled) {
+            if (!isValidReminderCount(count)) {
+                nextErrors.companyCount = countRequiredMsg;
+                hasError = true;
+            }
+            if (!isValidActionTimeout(timeout)) {
+                nextErrors.companyTimeout = timeoutRequiredMsg;
+                hasError = true;
+            }
         }
-        if (timeout < 1 || timeout > 120) {
-            toast.error(t("selfie_reminder_setting.timeout_invalid"));
+
+        for (const override of siteOverrides) {
+            if (!override.selfieReminderEnabled) continue;
+
+            const siteErr: { count?: string; timeout?: string } = {};
+            if (!isValidReminderCount(override.selfieReminderCount)) {
+                siteErr.count = countRequiredMsg;
+                hasError = true;
+            }
+            if (!isValidActionTimeout(override.selfieActionTimeoutMinutes)) {
+                siteErr.timeout = timeoutRequiredMsg;
+                hasError = true;
+            }
+            if (siteErr.count || siteErr.timeout) {
+                nextErrors.sites[override.siteId] = siteErr;
+            }
+        }
+
+        setFieldErrors(nextErrors);
+
+        if (hasError) {
             return;
         }
 
@@ -124,6 +194,17 @@ const SelfieReminderSettings = ({ t }: { t: (key: string) => string }) => {
     };
 
     const markDirty = () => setIsDirty(true);
+
+    const clearSiteFieldError = (siteId: string, field: "count" | "timeout") => {
+        setFieldErrors((prev) => {
+            const site = { ...(prev.sites[siteId] || {}) };
+            delete site[field];
+            const sites = { ...prev.sites };
+            if (!site.count && !site.timeout) delete sites[siteId];
+            else sites[siteId] = site;
+            return { ...prev, sites };
+        });
+    };
 
     const addSiteOverride = (siteId: string) => {
         const site = allSites.find((s) => s._id === siteId);
@@ -235,19 +316,27 @@ const SelfieReminderSettings = ({ t }: { t: (key: string) => string }) => {
                                                 pattern="\d*"
                                                 maxLength={2}
                                                 placeholder={t("selfie_reminder_setting.enter_reminder_count")}
-                                                value={count}
+                                                value={count || ""}
                                                 onChange={(e) => {
                                                     const val = e.target.value;
                                                     if (/^\d*$/.test(val)) {
-                                                        setCount(val === "" ? 0 : parseInt(val));
+                                                        setCount(val === "" ? 0 : parseInt(val, 10));
+                                                        setFieldErrors((prev) => ({
+                                                            ...prev,
+                                                            companyCount: undefined,
+                                                        }));
                                                         markDirty();
                                                     }
                                                 }}
                                                 disabled={!canUpdate}
                                             />
-                                            <p className="text-xs text-gray-500 mt-1">
-                                                {t("selfie_reminder_setting.count_note")}
-                                            </p>
+                                            {fieldErrors.companyCount ? (
+                                                <p className="text-red-600 text-sm mt-1">{fieldErrors.companyCount}</p>
+                                            ) : (
+                                                <p className="text-xs text-gray-500 mt-1">
+                                                    {t("selfie_reminder_setting.count_note")}
+                                                </p>
+                                            )}
                                         </div>
                                         <div>
                                             <label className="block text-md font-medium mb-2">
@@ -259,19 +348,27 @@ const SelfieReminderSettings = ({ t }: { t: (key: string) => string }) => {
                                                 pattern="\d*"
                                                 maxLength={3}
                                                 placeholder={t("selfie_reminder_setting.enter_action_timeout")}
-                                                value={timeout}
+                                                value={timeout || ""}
                                                 onChange={(e) => {
                                                     const val = e.target.value;
                                                     if (/^\d*$/.test(val)) {
-                                                        setTimeout(val === "" ? 1 : parseInt(val));
+                                                        setTimeout(val === "" ? 0 : parseInt(val, 10));
+                                                        setFieldErrors((prev) => ({
+                                                            ...prev,
+                                                            companyTimeout: undefined,
+                                                        }));
                                                         markDirty();
                                                     }
                                                 }}
                                                 disabled={!canUpdate}
                                             />
-                                            <p className="text-xs text-gray-500 mt-1">
-                                                {t("selfie_reminder_setting.timeout_note")}
-                                            </p>
+                                            {fieldErrors.companyTimeout ? (
+                                                <p className="text-red-600 text-sm mt-1">{fieldErrors.companyTimeout}</p>
+                                            ) : (
+                                                <p className="text-xs text-gray-500 mt-1">
+                                                    {t("selfie_reminder_setting.timeout_note")}
+                                                </p>
+                                            )}
                                         </div>
                                     </div>}
                                 </div>
@@ -383,12 +480,18 @@ const SelfieReminderSettings = ({ t }: { t: (key: string) => string }) => {
                                                                         updateSiteOverride(
                                                                             override.siteId,
                                                                             "selfieReminderCount",
-                                                                            val === "" ? null : parseInt(val)
+                                                                            val === "" ? null : parseInt(val, 10)
                                                                         );
+                                                                        clearSiteFieldError(override.siteId, "count");
                                                                     }
                                                                 }}
                                                                 disabled={!canUpdate}
                                                             />
+                                                            {fieldErrors.sites[override.siteId]?.count && (
+                                                                <p className="text-red-600 text-sm mt-1">
+                                                                    {fieldErrors.sites[override.siteId]?.count}
+                                                                </p>
+                                                            )}
                                                         </div>
                                                         <div>
                                                             <label className="block text-sm font-medium mb-1">
@@ -408,12 +511,18 @@ const SelfieReminderSettings = ({ t }: { t: (key: string) => string }) => {
                                                                         updateSiteOverride(
                                                                             override.siteId,
                                                                             "selfieActionTimeoutMinutes",
-                                                                            val === "" ? null : parseInt(val)
+                                                                            val === "" ? null : parseInt(val, 10)
                                                                         );
+                                                                        clearSiteFieldError(override.siteId, "timeout");
                                                                     }
                                                                 }}
                                                                 disabled={!canUpdate}
                                                             />
+                                                            {fieldErrors.sites[override.siteId]?.timeout && (
+                                                                <p className="text-red-600 text-sm mt-1">
+                                                                    {fieldErrors.sites[override.siteId]?.timeout}
+                                                                </p>
+                                                            )}
                                                         </div>
                                                     </div>
                                                 )}

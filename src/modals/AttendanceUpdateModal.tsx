@@ -267,22 +267,22 @@ const AttendanceUpdateModal: FC<Props> = ({ open, close, editData, companyTimezo
       const nextErrors: FormErrors = {};
 
       if (timesRequired) {
-         const timeRequiredMessage = t("attendance.At_least_one_time_required");
          if (!checkInTime.trim()) {
-            nextErrors.checkInTime = timeRequiredMessage;
+            nextErrors.checkInTime = t("attendance.check_in_time_required");
          }
          if (!checkOutTime.trim()) {
-            nextErrors.checkOutTime = timeRequiredMessage;
+            nextErrors.checkOutTime = t("attendance.check_out_time_required");
          }
       } else if (!hasActionSelected) {
          const primaryMissing = isCheckIn ? !checkInTime.trim() : !checkOutTime.trim();
          if (primaryMissing && !checkInTime.trim() && !checkOutTime.trim()) {
-            nextErrors[isCheckIn ? "checkInTime" : "checkOutTime"] =
-               t("attendance.At_least_one_time_required");
+            nextErrors[isCheckIn ? "checkInTime" : "checkOutTime"] = isCheckIn
+               ? t("attendance.check_in_time_required")
+               : t("attendance.check_out_time_required");
          } else if (isCheckIn && !checkInTime.trim()) {
-            nextErrors.checkInTime = t("attendance.At_least_one_time_required");
+            nextErrors.checkInTime = t("attendance.check_in_time_required");
          } else if (!isCheckIn && !checkOutTime.trim()) {
-            nextErrors.checkOutTime = t("attendance.At_least_one_time_required");
+            nextErrors.checkOutTime = t("attendance.check_out_time_required");
          }
       }
 

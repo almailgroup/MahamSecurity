@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import permissionProvider from "@/context/PermissionProvider";
-import { canAddManualEntries } from "@/helpers/attendanceManualApprovalHelper";
+import { canReviewManualEntries } from "@/helpers/attendanceManualApprovalHelper";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 import {
@@ -25,6 +25,7 @@ import {
     formatManualEntrySessionTime,
     formatManualEntryShiftTime,
     formatManualEntryRequestStatusLabel,
+    getManualEntryStatusBadgeClassName,
     getManualEntryStatusBadgeVariant,
     getCompanyAppliedActionType,
     hasManualEntryActionMismatch,
@@ -69,7 +70,7 @@ export default function ManualEntryDetails({ t, lng = "" }: { t: (key: string) =
     const { adminData } = useStore();
     const { permissions } = permissionProvider();
     const companyTimezone = adminData?.attendanceTimezone ?? "";
-    const canApprove = canAddManualEntries(adminData?.userType, permissions);
+    const canApprove = canReviewManualEntries(adminData?.userType, permissions);
 
     useEffect(() => {
         if (!requestId) {
@@ -258,7 +259,12 @@ export default function ManualEntryDetails({ t, lng = "" }: { t: (key: string) =
                                 <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                                     {t("attendance.manual_entry_request_status")}
                                 </p>
-                                <Badge variant={getStatusVariant(entryData)}>
+                                <Badge
+                                    variant={getStatusVariant(entryData)}
+                                    className={getManualEntryStatusBadgeClassName(
+                                        resolveManualEntryRequestDisplayStatus(entryData)
+                                    )}
+                                >
                                     {getStatusLabel(t, entryData)}
                                 </Badge>
                             </div>
@@ -322,13 +328,15 @@ export default function ManualEntryDetails({ t, lng = "" }: { t: (key: string) =
                                         {formatManualEntrySessionTime(t, entryData, companyTimezone)}
                                     </p>
                                 </div>
-                                <div className={detailFieldClass}>
-                                    <p className="text-xs text-muted-foreground">
-                                        {t("attendance.manual_entry_site_action")}
-                                    </p>
-                                    <p className="font-medium break-words">{siteActionSummary}</p>
-                                </div>
-                                {appliedActionType != null && (
+                                {!showActionCompare && (
+                                    <div className={detailFieldClass}>
+                                        <p className="text-xs text-muted-foreground">
+                                            {t("attendance.manual_entry_site_action")}
+                                        </p>
+                                        <p className="font-medium break-words">{siteActionSummary}</p>
+                                    </div>
+                                )}
+                                {!showActionCompare && appliedActionType != null && (
                                     <div className={detailFieldClass}>
                                         <p className="text-xs text-muted-foreground">
                                             {t("attendance.manual_entry_company_action")}
@@ -340,7 +348,12 @@ export default function ManualEntryDetails({ t, lng = "" }: { t: (key: string) =
                                     <p className="text-xs text-muted-foreground">
                                         {t("attendance.manual_entry_request_status")}
                                     </p>
-                                    <Badge variant={getStatusVariant(entryData)}>
+                                    <Badge
+                                        variant={getStatusVariant(entryData)}
+                                        className={getManualEntryStatusBadgeClassName(
+                                            resolveManualEntryRequestDisplayStatus(entryData)
+                                        )}
+                                    >
                                         {getStatusLabel(t, entryData)}
                                     </Badge>
                                     {getManualEntryStatusActionTooltip(entryData, t) ? (

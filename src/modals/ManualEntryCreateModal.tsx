@@ -201,12 +201,11 @@ const ManualEntryCreateModal: FC<Props> = ({ open, close, editData, companyTimez
         const nextErrors: FormErrors = {};
 
         if (timesRequired) {
-            const timeRequiredMessage = t("attendance.At_least_one_time_required");
             if (!checkInTime.trim()) {
-                nextErrors.checkInTime = timeRequiredMessage;
+                nextErrors.checkInTime = t("attendance.check_in_time_required");
             }
             if (!checkOutTime.trim()) {
-                nextErrors.checkOutTime = timeRequiredMessage;
+                nextErrors.checkOutTime = t("attendance.check_out_time_required");
             }
         }
 

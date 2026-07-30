@@ -108,6 +108,10 @@ export const GuardSearchSelect = ({
                     <span className="flex-1 min-w-0 truncate text-md" title={selected.name}>
                         {selected.name}
                     </span>
+                ) : !isOpen ? (
+                    <span className="flex-1 min-w-0 truncate text-sm text-muted-foreground">
+                        {isLoading ? "..." : placeholder}
+                    </span>
                 ) : (
                     <input
                         ref={inputRef}
@@ -118,7 +122,7 @@ export const GuardSearchSelect = ({
                             setIsOpen(true);
                         }}
                         onFocus={() => setIsOpen(true)}
-                        placeholder={selected ? selected.name : isLoading ? "..." : searchPlaceholder}
+                        placeholder={searchPlaceholder}
                         className="flex-1 min-w-0 bg-transparent border-none outline-none text-sm placeholder:text-muted-foreground"
                         disabled={disabled || isLoading}
                         aria-label={placeholder}

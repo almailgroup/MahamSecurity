@@ -67,6 +67,7 @@ export type ManualEntryShiftRequestAction = {
     penaltyAmount?: number | null;
     createdAt?: string;
     performedByName?: string;
+    performedByUserType?: number | null;
     performedAt?: string;
     supersededByRequestId?: string;
     supersededByRequestNumber?: number;
@@ -92,6 +93,7 @@ export type ManualEntryHistoryItem = {
     requestNumber: number;
     performedAt: string;
     performedByName: string;
+    performedByUserType?: number | null;
     previousActionLabel: string;
     newActionLabel: string;
     remark?: string | null;

@@ -2953,13 +2953,6 @@ export const buckLeaveUpdateValidationSchema = (t: any) =>
 
 export const adminSettingValidationSchema = (t: any) =>
    z.object({
-      days: z
-         .number({
-            // required_error: t("adminsetting.days_required"),
-            invalid_type_error: t("common_setting.days_required"),
-         })
-         .min(0, { message: t("common_setting.days_min") })
-         .max(27, { message: t("common_setting.days_max") }),
       lateCheckInTime: z
          .number({
             invalid_type_error: t("common_setting.lateCheckInTime_required"),

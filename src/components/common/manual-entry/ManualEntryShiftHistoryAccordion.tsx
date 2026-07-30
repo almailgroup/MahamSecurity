@@ -3,8 +3,10 @@
 import type { ManualEntryHistoryGroup, ManualEntryHistoryItem } from "@/actions/manualEntryAction";
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { formatApprovalActorDisplay } from "@/helpers/attendanceApprovalActionUiHelper";
 import {
     formatManualEntryRequestStatusLabel,
+    getManualEntryStatusBadgeClassName,
     getManualEntryStatusBadgeVariant,
     resolveManualEntryRequestDisplayStatus,
 } from "@/helpers/manualEntryShiftHelper";
@@ -28,8 +30,10 @@ function ManualEntryRequestStatusBadge({
     return (
         <Badge
             variant={getManualEntryStatusBadgeVariant(displayStatus)}
-            size="sm"
-            className="shrink-0 whitespace-nowrap normal-case"
+            className={cn(
+                "shrink-0 whitespace-nowrap normal-case",
+                getManualEntryStatusBadgeClassName(displayStatus)
+            )}
         >
             {formatManualEntryRequestStatusLabel(t, displayStatus)}
         </Badge>
@@ -101,7 +105,13 @@ export function ManualEntryHistoryTimeline({
                         )}
                         <p className="text-muted-foreground">
                             {t("attendance.approval_shift_action_changed_by")}{" "}
-                            <span className="text-foreground">{entry.performedByName || "-"}</span>
+                            <span className="text-foreground">
+                                {formatApprovalActorDisplay(
+                                    t,
+                                    entry.performedByName,
+                                    entry.performedByUserType
+                                )}
+                            </span>
                         </p>
                     </div>
                 </li>
@@ -155,7 +165,8 @@ export default function ManualEntryShiftHistoryAccordion({
                             >
                                 <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-1">
                                     <span className="font-semibold">
-                                        {formatRequestLabel(group.requestNumber)}
+                                        {group.requestNumber ??
+                                            (Number(String(group.requestLabel).match(/\d+/)?.[0]) || 1)}
                                     </span>
                                     <span className="text-sm text-muted-foreground">
                                         {getActionTypeLabel(group.actionType)}
