@@ -198,6 +198,7 @@
     "target_type_required": "بھیجنے کا ہدف درکار ہے۔",
     "target_type_invalid": "بھیجنے کا ہدف درست نہیں ہے۔",
     "role_ids_required": "براہ کرم کم از کم ایک کردار منتخب کریں۔",
+    "company_target_audience_required": "براہ کرم کمپنی مالک اور/یا کم از کم ایک کمپنی کردار منتخب کریں۔",
     "site_ids_required": "براہ کرم کم از کم ایک سائٹ منتخب کریں۔",
     "title_invalid_chars": "عنوان خصوصی حروف کی اجازت نہیں ہے۔",
     "user_id_invalid": "غلط یوزر آئی ڈی۔",

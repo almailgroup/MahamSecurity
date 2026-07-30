@@ -17,6 +17,7 @@ export interface announcementModelDoc {
   title: ILanguage;
   description: ILanguage;
   targetType: AnnouncementTargetType;
+  targetOwner: boolean;
   roleCodes: string[];
   roleIds: mongoose.Types.ObjectId[];
   createdBy: mongoose.Types.ObjectId;
@@ -46,6 +47,12 @@ const announcementSchema = new Schema<announcementModelDoc>(
       enum: AnnouncementTargetTypeValues,
       required: true,
       comment: "3 -> Company | 5 -> Guard | 8 -> Site",
+    },
+
+    targetOwner: {
+      type: Boolean,
+      default: false,
+      comment: "When targetType=Company: include the company owner (root) account",
     },
 
     roleCodes: { type: [String], default: [] },
