@@ -19,8 +19,10 @@ export interface INotification {
   contents?: Record<string, NotificationLocalizedContent>;
   /** All recipients for a single Send Notification document (type SEND_NOTIFICATION). */
   recipientIds?: mongoose.Types.ObjectId[];
-  /** company = roles targeting; site = site users targeting. */
-  targetType?: "company" | "site";
+  /** company = roles/owner; site = site users; guard = employees. */
+  targetType?: "company" | "site" | "guard";
+  /** When targetType is company, also notify company owners (admin sender). */
+  targetOwner?: boolean;
   /** Selected roles or sites at send time (id + display name). */
   selectedTargets?: { id: string; name: string }[];
   /** Users who have read a shared Send Notification. */
@@ -98,7 +100,11 @@ const notificationSchema = new Schema<INotification>(
     ],
     targetType: {
       type: String,
-      enum: ["company", "site"],
+      enum: ["company", "site", "guard"],
+    },
+    targetOwner: {
+      type: Boolean,
+      default: false,
     },
     selectedTargets: {
       type: [selectedTargetSchema],
