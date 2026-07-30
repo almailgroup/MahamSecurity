@@ -1883,14 +1883,17 @@
     "task_reminder_interval_required": "Task reminder interval is required.",
     "selfieReminderCount_min": "Selfie reminder count must be at least 0.",
     "selfieReminderCount_max": "Selfie reminder count cannot exceed 20.",
+    "selfieReminderCount_required_when_enabled": "Reminder count is required when selfie reminders are enabled (minimum 1).",
     "selfieActionTimeoutMinutes_min": "Selfie action timeout must be at least 1 minute.",
     "selfieActionTimeoutMinutes_max": "Selfie action timeout cannot exceed 120 minutes.",
+    "selfieActionTimeoutMinutes_required_when_enabled": "Action timeout is required when selfie reminders are enabled (minimum 3 minutes).",
     "selfieReminderEnabled_required": "Selfie reminder enabled is required."
   },
   "selfie_reminder": {
     "sent_successfully": "Selfie reminder sent successfully.",
     "not_found": "Selfie reminder not found.",
     "guard_not_checked_in": "This guard is not checked in currently.",
+    "already_sent_within_cooldown": "A selfie reminder was already sent to this employee within the last 5 minutes. Please wait before sending another.",
     "upload_window_expired": "Upload window has expired. Selfie cannot be uploaded after the timeout.",
     "already_uploaded": "Selfie already uploaded for this reminder.",
     "not_ready_for_upload": "This reminder is not ready for upload.",

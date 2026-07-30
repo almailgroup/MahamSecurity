@@ -39,7 +39,6 @@ import { toWords } from "number-to-words";
 import { preparePayslipPdfI18n } from "../../utils/helper/payslipPdfHelper";
 import { Leave } from "../../models/leaveModel";
 import { isEmpty } from "lodash";
-import { CompnaySetting } from "../../models/SettingModel";
 import { sendPayslip } from "../../email";
 import nodemailer from "nodemailer";
 import { ENV } from "../../utils/config/envConfig";
@@ -1318,7 +1317,6 @@ const getPayrollDashboardSummary = async (req: Request, res: Response) => {
                 {
                   $and: [
                     { $eq: ["$isDeleted", 1] },
-                    { $gte: ["$workedDays", "$salarySetting.days"] },
                   ],
                 },
               ],
@@ -1505,29 +1503,6 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
 
       // Skip if deleted before joining
       if (deletedAt && deletedAt < joinDate) continue;
-
-      const compnaysettings = await CompnaySetting.findOne({
-        companyId: companyId,
-        type: SettingType.ADTTENDANCEDAY,
-        isDeleted: 0,
-      }).lean();
-      const requiredDays = compnaysettings?.days ?? 0;
-
-      // Effective start & end date logic
-      const effectiveStartDate = joinDate > selectedMonthStart ? joinDate : selectedMonthStart;
-      const effectiveEndDate =
-        deletedAt && deletedAt < selectedMonthEnd ? deletedAt : selectedMonthEnd;
-
-      // Calculate worked days
-      const workedDays = Math.ceil(
-        (effectiveEndDate.getTime() - effectiveStartDate.getTime()) / (1000 * 60 * 60 * 24)
-      );
-
-      // Eligibility check
-      const isEligible =
-        guard.isDeleted === 0 || (guard.isDeleted === 1 && workedDays >= requiredDays);
-
-      if (!isEligible) continue;
 
       validGuards.push({ guard, guardModelDetails });
     }
@@ -1798,7 +1773,6 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
               {
                 $and: [
                   { $eq: ["$isDeleted", 1] },
-                  { $gte: ["$workedDays", "$salarySetting.days"] },
                 ],
               },
             ],
@@ -2316,32 +2290,6 @@ const releaseSalaryFromAttendance = async (req: Request, res: Response) => {
       .utc()
       .toDate();
 
-    if (deletedAt) {
-      const compnaysettings = await CompnaySetting.findOne({
-        companyId: companyId,
-        type: SettingType.ADTTENDANCEDAY,
-        isDeleted: 0,
-      }).lean();
-      const requiredDays = compnaysettings?.days ?? 0;
-
-      // Effective start & end date logic
-      const effectiveStartDate = joinDate > selectedMonthStart ? joinDate : selectedMonthStart;
-      const effectiveEndDate =
-        deletedAt && deletedAt < selectedMonthEnd ? deletedAt : selectedMonthEnd;
-
-      // Calculate worked days
-      const workedDays = Math.ceil(
-        (effectiveEndDate.getTime() - effectiveStartDate.getTime()) / (1000 * 60 * 60 * 24)
-      );
-
-      // Eligibility check
-      const isEligible =
-        guard.isDeleted === 0 || (guard.isDeleted === 1 && workedDays >= requiredDays);
-
-      if (!isEligible)
-        return throwError("salary.Cannot_release_before_joinDate", StatusCodes.BAD_REQUEST);
-    }
-
     // Prevent duplicate salary record
     const existingSalary = await Salary.findOne({
       guard: guardId,
@@ -2441,13 +2389,7 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
       throwError("Invalid GuardId's", StatusCodes.INTERNAL_SERVER_ERROR);
     }
 
-    // Eligibility check based on worked days
-    const compnaysettings = await CompnaySetting.findOne({
-      companyId: companyId,
-      type: SettingType.ADTTENDANCEDAY,
-      isDeleted: 0,
-    }).lean();
-    const requiredDays = compnaysettings?.days ?? 0;
+    // Filter guards eligible for the selected month
     const validGuards: { guard: any; guardModelDetails: any }[] = [];
 
     for (const guard of guards) {
@@ -2460,19 +2402,6 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
       const targetMonthEnd = new Date(selectedMonthEnd);
       if (joinDate > targetMonthEnd) continue;
       if (deletedAt && deletedAt < joinDate) continue;
-
-      const effectiveStartDate = joinDate > selectedMonthStart ? joinDate : selectedMonthStart;
-      const effectiveEndDate =
-        deletedAt && deletedAt < selectedMonthEnd ? deletedAt : selectedMonthEnd;
-
-      const workedDays = Math.ceil(
-        (effectiveEndDate.getTime() - effectiveStartDate.getTime()) / (1000 * 60 * 60 * 24)
-      );
-
-      const isEligible =
-        guard.isDeleted === 0 || (guard.isDeleted === 1 && workedDays >= requiredDays);
-
-      if (!isEligible) continue;
 
       validGuards.push({ guard, guardModelDetails });
     }

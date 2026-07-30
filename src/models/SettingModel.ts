@@ -4,7 +4,6 @@ import { SettingType } from "../utils/enum";
 export interface Setting extends Document {
     companyId?: string;
     type: number;
-    days: number;
     isDeleted: number;
     lateCheckInTime: number;
     earlyCheckInTime: number;
@@ -41,9 +40,6 @@ const SettingSchema: Schema = new Schema(
         type: {
             type: Number,
             enum: SettingType,
-        },
-        days: {
-            type: Number,
         },
         lateCheckInTime: {
             type: Number,

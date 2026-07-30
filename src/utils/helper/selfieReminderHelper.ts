@@ -430,6 +430,22 @@ export const createManualSelfieReminder = async (params: {
     });
   }
 
+  const cooldownMs = 5 * 60 * 1000;
+  const recentSent = await SelfieReminderRequest.findOne({
+    guardId,
+    companyId,
+    isDeleted: 0,
+    sentAt: { $gte: new Date(Date.now() - cooldownMs) },
+  })
+    .select("_id sentAt")
+    .lean();
+
+  if (recentSent) {
+    throw Object.assign(new Error("selfie_reminder.already_sent_within_cooldown"), {
+      statusCode: 429,
+    });
+  }
+
   const sentAt = new Date();
   const timeoutMinutes = settings.actionTimeoutMinutes;
   const deadlineAt = new Date(sentAt.getTime() + timeoutMinutes * 60 * 1000);

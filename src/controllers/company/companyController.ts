@@ -88,7 +88,6 @@ export const createCompany = async (req: Request, res: Response) => {
         await CompnaySetting.create({
             companyId: company._id,
             type: SettingType.ADTTENDANCEDAY,
-            days: 5,
             isDeleted: 0,
         });
 

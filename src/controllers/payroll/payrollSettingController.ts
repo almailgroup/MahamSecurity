@@ -299,56 +299,7 @@ async function getAllPayrollSettings(req: Request, res: Response) {
                       },
                     },
                   },
-                  in: {
-                    $let: {
-                      vars: {
-                        lastMonthObj: {
-                          $arrayElemAt: [
-                            "$$monthsArray",
-                            { $subtract: [{ $size: "$$monthsArray" }, 1] },
-                          ],
-                        },
-                      },
-                      in: {
-                        $cond: [
-                          {
-                            $and: [
-                              { $eq: ["$guardDetails.isDeleted", 1] },
-                              { $ne: ["$deletedDayOfMonth", null] },
-                              { $ne: ["$salarySetting.days", null] },
-                              { $lt: ["$deletedDayOfMonth", "$salarySetting.days"] },
-                              {
-                                $eq: [
-                                  { $year: "$guardDetails.deletedAt" },
-                                  "$$lastMonthObj.year",
-                                ],
-                              },
-                              {
-                                $eq: [
-                                  { $month: "$guardDetails.deletedAt" },
-                                  "$$lastMonthObj.month",
-                                ],
-                              },
-                            ],
-                          },
-                          {
-                            $cond: [
-                              { $gt: [{ $size: "$$monthsArray" }, 1] },
-                              {
-                                $slice: [
-                                  "$$monthsArray",
-                                  0,
-                                  { $subtract: [{ $size: "$$monthsArray" }, 1] },
-                                ],
-                              },
-                              [],
-                            ],
-                          },
-                          "$$monthsArray",
-                        ],
-                      },
-                    },
-                  },
+                  in: "$$monthsArray",
                 },
               },
             ],
@@ -399,43 +350,7 @@ async function getAllPayrollSettings(req: Request, res: Response) {
               { $eq: ["$guardDetails.isDeleted", 0] },
               true,
               {
-                $cond: [
-                  {
-                    $and: [
-                      { $gt: ["$guardDetails.deletedAt", "$joinDate"] },
-                      { $ne: ["$deletedDayOfMonth", null] },
-                      { $ne: ["$salarySetting.days", null] },
-                      {
-                        $or: [
-                          // Deleted month is not in expectedMonths → it was filtered already (worked < 10 days)
-                          {
-                            $not: {
-                              $in: [
-                                {
-                                  $map: {
-                                    input: ["$guardDetails.deletedAt"],
-                                    as: "del",
-                                    in: {
-                                      year: { $year: "$$del" },
-                                      month: { $month: "$$del" },
-                                    },
-                                  },
-                                },
-                                "$expectedMonths",
-                              ],
-                            },
-                          },
-                          // OR deleted month is included in expectedMonths and worked enough
-                          {
-                            $gte: ["$deletedDayOfMonth", "$salarySetting.days"],
-                          },
-                        ],
-                      },
-                    ],
-                  },
-                  true,
-                  false,
-                ],
+                $gt: ["$guardDetails.deletedAt", "$joinDate"],
               },
             ],
           },
