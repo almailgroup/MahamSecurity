@@ -4,7 +4,7 @@ const allowedOrigins = [
   "http://localhost:3001",
   "http://localhost:3002",
   "https://security-saas.elaunchinfotech.in",
-  "https://41c0-27-56-152-236.ngrok-free.app"
+  "https://57ac-27-56-152-236.ngrok-free.app"
 ];
 
 const corsOptions = {

@@ -73,7 +73,7 @@ const profileRoutesArray: RouteProps[] = [
         path: "/account-delete-request-approval-reject",
         handler: profileController.accountDeleteRequestApprovalReject,
         validation: validation("accountDeleteRequestApprovalRejectValidator"),
-        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES])],
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR])],
     },
     {
         method: "delete",
