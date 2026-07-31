@@ -9,10 +9,20 @@ import FingerprintJS from "@fingerprintjs/fingerprintjs";
 import { isEmpty } from "lodash";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { useParams } from "next/navigation";
+import { UserType } from "@/actions/clientCommon";
 
 /** Only show foreground FCM toast when it belongs to this panel's logged-in user. */
 const isPayloadForCurrentUser = (payload: any, currentUserId?: string, currentUserType?: number) => {
    if (!currentUserId) return false;
+
+   // Admin broadcast topics: company | site | guard
+   const broadcastTopic = String(payload?.data?.broadcastTopic || "").trim();
+   if (broadcastTopic) {
+      if (broadcastTopic === "company") return currentUserType === UserType.COMPANY;
+      if (broadcastTopic === "site") return currentUserType === UserType.SITES;
+      if (broadcastTopic === "guard") return currentUserType === UserType.GUARD;
+      return false;
+   }
 
    const recipientUserId = payload?.data?.userId;
    if (recipientUserId) {
