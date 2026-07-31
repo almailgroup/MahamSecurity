@@ -43,14 +43,14 @@ const processGuardDocumentExpiry = async () => {
 
     for (const guard of guardsWithExpiredDocs) {
       const guardUser = guard.user as any;
-      
+
       if (!guardUser || !guardUser.companyId) continue;
 
       // Helper function to check document expiry status
       const checkDocStatus = (expiryDate: Date | undefined | null, docType: string) => {
         if (!expiryDate) return;
         const expMoment = moment(expiryDate).startOf("day");
-        
+
         if (expMoment.isBefore(today)) {
           expiredDocuments.push({
             guardId: guardUser._id.toString(),
@@ -130,6 +130,7 @@ const processGuardDocumentExpiry = async () => {
             title: companyTitle,
             message: companyMessage,
             guardId: expiredDoc.guardId,
+            documentName: expiredDoc.documentType,
           });
           console.log(`[GuardDocumentExpiry] Sent notification to Company (${expiredDoc.status}) for ${expiredDoc.guardName}'s ${expiredDoc.documentType}`);
         }
@@ -142,6 +143,7 @@ const processGuardDocumentExpiry = async () => {
           title: guardTitle,
           message: guardMessage,
           guardId: expiredDoc.guardId,
+          documentName: expiredDoc.documentType,
         });
         console.log(`[GuardDocumentExpiry] Sent notification to Guard (${expiredDoc.status}) for ${expiredDoc.guardName}'s ${expiredDoc.documentType}`);
       } catch (error) {
