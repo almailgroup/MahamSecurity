@@ -55,7 +55,7 @@ import AppStatic from "../../utils/common/AppStatic";
 import { sendNotification } from "../notification/notificationController";
 
 const CLEARED_SITE_FILTER_VALUES = new Set(["", "all", "null", "undefined", "none"]);
- 
+
 // Create gaurd
 async function createGuard(req: Request, res: Response) {
   const { _id: addedByUserId } = req.user as UserPayload;
@@ -360,6 +360,7 @@ async function getAllGuards(req: Request, res: Response) {
     if (userType === UserType.ADMIN || userType === UserType.SUB_ADMIN) {
       companyId = new mongoose.Types.ObjectId(companyqueryId);
     }
+    const today = moment().format("YYYY-MM-DD");
 
     const page = parseInt(req.query.page as string);
     const limit = parseInt(req.query.limit as string);
@@ -468,43 +469,26 @@ async function getAllGuards(req: Request, res: Response) {
         ? [
           {
             $match: {
-              $expr: {
-                $or: [
-                  {
-                    $eq: [
-                      {
-                        $dateToString: {
-                          format: "%Y-%m-%d",
-                          date: "$guard.civilIdExpiryDate",
-                        },
-                      },
-                      moment().format("YYYY-MM-DD"),
-                    ],
+              $or: [
+                {
+                  "guard.civilIdExpiryDate": {
+                    $ne: null,
+                    $lte: moment().endOf("day").toDate(),
                   },
-                  {
-                    $eq: [
-                      {
-                        $dateToString: {
-                          format: "%Y-%m-%d",
-                          date: "$guard.passportExpiryDate",
-                        },
-                      },
-                      moment().format("YYYY-MM-DD"),
-                    ],
+                },
+                {
+                  "guard.passportExpiryDate": {
+                    $ne: null,
+                    $lte: moment().endOf("day").toDate(),
                   },
-                  {
-                    $eq: [
-                      {
-                        $dateToString: {
-                          format: "%Y-%m-%d",
-                          date: "$guard.drivingLicenceExpiryDate",
-                        },
-                      },
-                      moment().format("YYYY-MM-DD"),
-                    ],
+                },
+                {
+                  "guard.drivingLicenceExpiryDate": {
+                    $ne: null,
+                    $lte: moment().endOf("day").toDate(),
                   },
-                ],
-              },
+                },
+              ],
             },
           },
         ]
@@ -1558,24 +1542,39 @@ async function sendManualNotification(req: Request, res: Response) {
       return prepareErrorResponse(req, res, "guard_module.company_id_required", StatusCodes.BAD_REQUEST);
     }
 
-    const today = moment().startOf("day").toDate();
+    const today = moment().startOf("day");
+    const thirtyDaysFromToday = moment().startOf("day").add(30, "days");
     const expiredDocuments: string[] = [];
+    const expiringSoonDocuments: string[] = [];
 
-    if (guard.civilIdExpiryDate && moment(guard.civilIdExpiryDate).isSameOrBefore(today)) {
-      expiredDocuments.push(`Civil ID (Expired: ${moment(guard.civilIdExpiryDate).format("DD/MM/YYYY")})`);
-    }
+    const evaluateDoc = (expiryDate: Date | undefined | null, docType: string) => {
+      if (!expiryDate) return;
+      const expMoment = moment(expiryDate).startOf("day");
+      const formattedDate = moment(expiryDate).format("DD/MM/YYYY");
+      if (expMoment.isSameOrBefore(today)) {
+        expiredDocuments.push(`${docType} (Expired: ${formattedDate})`);
+      } else if (expMoment.isSameOrBefore(thirtyDaysFromToday)) {
+        expiringSoonDocuments.push(`${docType} (Expiring: ${formattedDate})`);
+      }
+    };
 
-    if (guard.passportExpiryDate && moment(guard.passportExpiryDate).isSameOrBefore(today)) {
-      expiredDocuments.push(`Passport (Expired: ${moment(guard.passportExpiryDate).format("DD/MM/YYYY")})`);
-    }
-
-    if (guard.drivingLicenceExpiryDate && moment(guard.drivingLicenceExpiryDate).isSameOrBefore(today)) {
-      expiredDocuments.push(`Driving Licence (Expired: ${moment(guard.drivingLicenceExpiryDate).format("DD/MM/YYYY")})`);
-    }
-
+    evaluateDoc(guard.civilIdExpiryDate, "Civil ID");
+    evaluateDoc(guard.passportExpiryDate, "Passport");
+    evaluateDoc(guard.drivingLicenceExpiryDate, "Driving Licence");
 
     if (expiredDocuments.length > 0) {
       const message = `${guardUser.name}'s documents have expired: ${expiredDocuments.join(", ")}. Please update them.`;
+      await sendNotification({
+        senderId: companyId.toString(),
+        recipientId: guardUser._id.toString(),
+        notificationType: NotificationType.DOCUMENT_EXPIRED_REMINDER,
+        message,
+        guardId: guardUser._id.toString(),
+      });
+    }
+
+    if (expiringSoonDocuments.length > 0) {
+      const message = `${guardUser.name}'s documents are expiring soon: ${expiringSoonDocuments.join(", ")}. Please renew them.`;
       await sendNotification({
         senderId: companyId.toString(),
         recipientId: guardUser._id.toString(),
@@ -1583,18 +1582,20 @@ async function sendManualNotification(req: Request, res: Response) {
         message,
         guardId: guardUser._id.toString(),
       });
-    } else {
+    }
+
+    if (expiredDocuments.length === 0 && expiringSoonDocuments.length === 0) {
       // Default notification if no expired documents are found
       await sendNotification({
         senderId: companyId.toString(),
         recipientId: guardUser._id.toString(),
-        notificationType: NotificationType.DOCUMENT_EXPIRY_REMINDER,
+        notificationType: NotificationType.SEND_NOTIFICATION,
         message: `Manual notification for employee ${guardUser.name}. Please check your status.`,
         guardId: guardUser._id.toString(),
       });
     }
 
-    return prepareSuccessResponse( StatusCodes.OK, req, res, "guard_module.manual_notification_sent", null );
+    return prepareSuccessResponse(StatusCodes.OK, req, res, "guard_module.manual_notification_sent", null);
   } catch (error: any) {
     return prepareErrorResponse(
       req,
