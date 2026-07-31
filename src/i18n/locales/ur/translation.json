@@ -1504,6 +1504,16 @@
     "effected_date_required": "مؤثر تاریخ درکار ہے",
     "invalid_date_format": "غلط تاریخ کی شکل (YYYY-MM)",
     "effected_date_cannot_be_before_limit": "مؤثر تاریخ {{limit}} سے پہلے نہیں ہوسکتی",
+    "salary_history": {
+      "title": "تنخواہ کی تاریخ",
+      "current_salary": "موجودہ تنخواہ",
+      "empty": "اس ملازم کے لیے کوئی تنخواہ کی تاریخ نہیں ملی۔",
+      "load_failed": "تنخواہ کی تاریخ لوڈ کرنے میں ناکامی۔ براہ کرم دوبارہ کوشش کریں۔",
+      "retry": "دوبارہ کوشش کریں",
+      "missing_employee": "ملازم کی شناخت موجود نہیں۔ پے رول یا ملازم کی تفصیلات سے تنخواہ کی تاریخ کھولیں۔",
+      "employee_unavailable": "ملازم کی تفصیلات دستیاب نہیں ہیں۔",
+      "unknown_date": "نامعلوم تاریخ"
+    },
     "leave_deductions": "رخصت کی کٹوتی",
     "absent_deductions": "غیر حاضری کی کٹوتی",
     "penalty_deductions": "جرمانہ کی کٹوتی",

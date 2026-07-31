@@ -1504,6 +1504,16 @@
     "effected_date_required": "تاريخ النفاذ مطلوب",
     "invalid_date_format": "تنسيق التاريخ غير صالح (YYYY-MM)",
     "effected_date_cannot_be_before_limit": "لا يمكن أن يكون تاريخ النفاذ قبل {{limit}}",
+    "salary_history": {
+      "title": "سجل الراتب",
+      "current_salary": "الراتب الحالي",
+      "empty": "لم يتم العثور على سجل رواتب لهذا الموظف.",
+      "load_failed": "فشل تحميل سجل الراتب. يرجى المحاولة مرة أخرى.",
+      "retry": "إعادة المحاولة",
+      "missing_employee": "معرف الموظف مفقود. افتح سجل الراتب من الرواتب أو تفاصيل الموظف.",
+      "employee_unavailable": "تفاصيل الموظف غير متاحة.",
+      "unknown_date": "تاريخ غير معروف"
+    },
     "leave_deductions": "خصومات الإجازات",
     "absent_deductions": "خصومات الغياب",
     "penalty_deductions": "خصومات الجزاءات",

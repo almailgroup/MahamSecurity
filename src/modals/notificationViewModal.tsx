@@ -12,6 +12,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import { NotificationType, TaskStatus, UserType } from "@/actions/clientCommon";
 import { useParams } from "next/navigation";
 import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 const DETAIL_LABEL_CLASS = "text-sm font-medium w-1/2 shrink-0 pe-2 text-muted";
@@ -20,6 +21,12 @@ const DETAIL_VALUE_SCROLL_CLASS = cn(
    DETAIL_VALUE_CLASS,
    "max-h-40 overflow-y-auto custom-scrollbar whitespace-pre-wrap"
 );
+
+const SUPPORT_TICKET_STATUS_BADGE_VARIANTS: Record<number, "lightDanger" | "lightWarning" | "lightSuccess"> = {
+   0: "lightDanger",
+   1: "lightWarning",
+   2: "lightSuccess",
+};
 
 const taskStatusMap: Record<number, string> = {
    [TaskStatus.PENDING]: "Pending",
@@ -54,6 +61,18 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
       0: t("support_ticket_status.close"),
       1: t("support_ticket_status.open"),
       2: t("support_ticket_status.response"),
+   };
+
+   const renderSupportTicketStatusBadge = (status?: number | null) => {
+      const label = status != null ? SupportTicketStatusMap[status] : undefined;
+      if (!label) {
+         return <span>-</span>;
+      }
+      return (
+         <Badge variant={SUPPORT_TICKET_STATUS_BADGE_VARIANTS[status!] || "lightWarning"}>
+            {label}
+         </Badge>
+      );
    };
 
    // Move these inside the component:
@@ -429,7 +448,7 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
             <div className="flex">
                <div className="text-sm font-medium w-1/2 text-muted">{t("notification.status")}</div>
                <div className="w-1/2">
-                  {SupportTicketStatusMap?.[notificationData?.supportTicketDetails?.status] || "-"}
+                  {renderSupportTicketStatusBadge(notificationData?.supportTicketDetails?.status)}
                </div>
             </div>
             <div className="flex">
@@ -463,7 +482,7 @@ const NotificationViewModal: FC<Props> = ({ open, close, notificationData, t }) 
             <div className="flex">
                <div className="text-sm font-medium w-1/2 text-muted">{t("notification.status")}</div>
                <div className="w-1/2">
-                  {SupportTicketStatusMap?.[notificationData?.supportTicketDetails?.status] || "-"}
+                  {renderSupportTicketStatusBadge(notificationData?.supportTicketDetails?.status)}
                </div>
             </div>
             <div className="flex">

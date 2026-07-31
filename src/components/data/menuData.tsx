@@ -832,7 +832,8 @@ export function useMenuList(pathname: string): Group[] {
                 pathname.includes("payroll/list") ||
                 pathname.includes("payroll/edit") ||
                 pathname.includes("payroll/payslip") ||
-                pathname.includes("payroll/run"),
+                pathname.includes("payroll/run") ||
+                pathname.includes("payroll/salary-history"),
               icon: <PayrollIcon className="size-5" />,
               submenus: [],
             },

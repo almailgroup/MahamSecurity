@@ -146,6 +146,59 @@ export async function getOnePayroll(id: string) {
   }
 }
 
+export interface SalaryHistoryEmployee {
+  _id: string;
+  name?: string;
+  email?: string;
+  mobile?: string;
+  profileImage?: string;
+}
+
+export interface SalaryHistoryRecord {
+  _id: string;
+  payrollSettingId?: string;
+  basicWage: number;
+  grossWage: number;
+  netWage: number;
+  pfContribution?: number;
+  pfContributionType?: number;
+  bankDetails?: {
+    accountNumber?: string;
+    accountHolderName?: string;
+    bankName?: string;
+    swiftCode?: string;
+  } | null;
+  notes?: string | null;
+  effectedDate?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+  isCurrent: boolean;
+}
+
+export interface SalaryHistoryPayload {
+  page?: number;
+  limit?: number;
+  guardId: string;
+}
+
+export async function getPayrollSalaryHistory(params: SalaryHistoryPayload) {
+  try {
+    const response = await createAxiosPrivate().get(ADMIN_API_URL.payrollSalaryHistory, {
+      params,
+    });
+    const responseDataObject: DataResponse = response.data;
+    return responseDataObject;
+  } catch (error: any) {
+    return JSON.parse(
+      JSON.stringify({
+        error: error.response?.data,
+        status: 2,
+        errorCode: error.response?.status,
+      })
+    );
+  }
+}
+
 export interface MonthlySummaryPayload {
   month: any;
   year: number;
