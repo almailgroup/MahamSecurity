@@ -410,3 +410,8 @@ export enum SelfieReminderSource {
 export enum SelfieReminderActionStatus {
   PENDING = 1,
 }
+
+export enum AnnouncementListType {
+  CREATED = "created",
+  ASSIGNED = "assigned",
+}
