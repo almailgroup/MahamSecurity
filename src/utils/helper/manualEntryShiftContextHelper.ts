@@ -167,7 +167,7 @@ function formatManualEntryActionTypeOnly(request: {
     ? request.appliedActionType ?? request.actionType
     : request.actionType;
 
-  if (!actionType) return "Pending";
+  if (!actionType) return "Manual entry";
 
   let label = "Unknown";
   switch (actionType) {
@@ -341,13 +341,13 @@ function buildHistoryEntriesForRequest(
   const requestId = getManualEntryRequestId(request);
   const requestLabel = requestOrdinalLabel(index);
   const requestNumber = index + 1;
-  const siteActionLabel = formatManualEntryActionTypeOnly(request);
+  const actionLabel = formatManualEntryActionTypeOnly(request);
   const entries: ManualEntryHistoryItem[] = [];
 
   const submitLabel =
     request.source === ManualEntrySource.COMPANY_DIRECT
-      ? `Company applied · ${siteActionLabel}`
-      : `Site requested · ${siteActionLabel}`;
+      ? `Company applied: ${actionLabel}`
+      : `Site submitted: ${actionLabel}`;
 
   entries.push({
     _id: `${requestId}-submitted`,
@@ -385,8 +385,8 @@ function buildHistoryEntriesForRequest(
       performedAt: request.appliedAt,
       performedByName: getPerformerName(performerMap, request.appliedBy, "Company"),
       performedByUserType: getPerformerUserType(performerMap, request.appliedBy),
-      previousActionLabel: `Pending · ${siteActionLabel}`,
-      newActionLabel: `Applied · ${appliedLabel}`,
+      previousActionLabel: "Waiting for company approval",
+      newActionLabel: `Company approved: ${appliedLabel}`,
     });
   } else if (request.status === ManualEntryRequestStatus.REJECTED && request.rejectedAt) {
     entries.push({
@@ -397,8 +397,8 @@ function buildHistoryEntriesForRequest(
       performedAt: request.rejectedAt,
       performedByName: getPerformerName(performerMap, request.rejectedBy, "Company"),
       performedByUserType: getPerformerUserType(performerMap, request.rejectedBy),
-      previousActionLabel: `Pending · ${siteActionLabel}`,
-      newActionLabel: "Rejected",
+      previousActionLabel: "Waiting for company approval",
+      newActionLabel: "Company rejected",
       remark: request.rejectionReason ?? null,
     });
   } else if (request.status === ManualEntryRequestStatus.CANCELLED) {
@@ -410,14 +410,14 @@ function buildHistoryEntriesForRequest(
       performedAt: request.updatedAt ?? request.createdAt ?? new Date(),
       performedByName: getPerformerName(performerMap, request.requestedBy, "Site"),
       performedByUserType: getPerformerUserType(performerMap, request.requestedBy),
-      previousActionLabel: `Pending · ${siteActionLabel}`,
-      newActionLabel: "Cancelled",
+      previousActionLabel: "Waiting for company approval",
+      newActionLabel: "Cancelled by site",
     });
   }
 
   if (supersededBy) {
     const previousLabel =
-      entries.length > 0 ? entries[entries.length - 1].newActionLabel : siteActionLabel;
+      entries.length > 0 ? entries[entries.length - 1].newActionLabel : actionLabel;
     entries.push({
       _id: `${requestId}-superseded`,
       manualEntryRequestId: requestId,
