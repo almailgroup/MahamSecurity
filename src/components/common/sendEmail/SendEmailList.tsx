@@ -6,6 +6,14 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { EyeIcon, Plus } from "lucide-react";
 import moment from "moment";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { DataTable } from "@/components/common/tables/DataTable";
 import {
   DATA_TABLE_TRUNCATABLE_CLASS,
@@ -27,6 +35,8 @@ import SendEmailViewModal, {
   type SendEmailViewData,
 } from "@/modals/SendEmailViewModal";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
+import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import DatePickerRange from "@/components/ui/DatePicker";
 
 const normalizeContents = (contents: any): Record<string, { subject?: string; description?: string }> => {
   if (!contents) return {};
@@ -44,6 +54,9 @@ const toPlainText = (html?: string) =>
 
 const SendEmailList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
   const [searchText, setSearchText] = useState("");
+  const [visibleToFilter, setVisibleToFilter] = useState("");
+  const [startDate, setStartDate] = useState<Date | null>(null);
+  const [endDate, setEndDate] = useState<Date | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [total, setTotal] = useState(0);
@@ -53,6 +66,7 @@ const SendEmailList = ({ t, lng }: { t: (key: string) => string; lng: string }) 
   const useStore = useAuthStore();
   const { adminData } = useStore();
   const { permissions } = permissionProvider();
+  const companyTimezone = adminData?.attendanceTimezone;
 
   const canAdd =
     [UserType.ADMIN, UserType.COMPANY].includes(adminData.userType) ||
@@ -67,14 +81,31 @@ const SendEmailList = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     refetch,
   } = useQuery(
     useMemo(
-      () => ["send-email-list", searchText, currentPage, limit],
-      [searchText, currentPage, limit]
+      () => [
+        "send-email-list",
+        searchText,
+        visibleToFilter,
+        startDate,
+        endDate,
+        currentPage,
+        limit,
+      ],
+      [searchText, visibleToFilter, startDate, endDate, currentPage, limit]
     ),
     async () => {
       const response = await getSendEmailList({
         search: searchText,
         page: currentPage,
         limit,
+        ...(visibleToFilter && visibleToFilter !== "all"
+          ? { targetType: visibleToFilter }
+          : {}),
+        fromDate: startDate
+          ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD")
+          : undefined,
+        toDate: endDate
+          ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD")
+          : undefined,
       });
       if ((response as any)?.status === 2) {
         setTotal(0);
@@ -128,16 +159,18 @@ const SendEmailList = ({ t, lng }: { t: (key: string) => string; lng: string }) 
       },
       {
         accessorKey: "targetType",
-        header: t("send_email.send_to"),
+        header: t("announcement.source") || t("send_email.send_to"),
         meta: { className: DATA_TABLE_TRUNCATABLE_CLASS },
         cell: ({ row }) => {
           const targetType = row.original.targetType;
           const label =
             targetType === "site"
-              ? t("send_email.site")
-              : targetType === "company"
-                ? t("send_email.company")
-                : "-";
+              ? t("announcement.target_site") || t("send_email.site")
+              : targetType === "guard"
+                ? t("announcement.target_guard") || "Employee"
+                : targetType === "company"
+                  ? t("announcement.target_company") || t("send_email.company")
+                  : "-";
           const selected = (row.original.selectedTargets || [])
             .map((item: any) => item?.name)
             .filter(Boolean)
@@ -211,6 +244,51 @@ const SendEmailList = ({ t, lng }: { t: (key: string) => string; lng: string }) 
         showPagination={true}
         isLoading={isFetching}
         loadingComponent={<Loading />}
+        inlineHeaderFilters
+        headerDatePicker={
+          <DatePickerRange
+            className="!px-0 w-full"
+            noMaxDate
+            startDate={startDate}
+            endDate={endDate}
+            setStartDate={(date) => {
+              setStartDate(date);
+              setCurrentPage(1);
+            }}
+            setEndDate={(date) => {
+              setEndDate(date);
+              setCurrentPage(1);
+            }}
+            timezone={companyTimezone}
+          />
+        }
+        headerFilters={
+          <Select
+            value={visibleToFilter || undefined}
+            onValueChange={(value) => {
+              setVisibleToFilter(value === "all" ? "" : value);
+              setCurrentPage(1);
+            }}
+          >
+            <SelectTrigger className="input-class text-muted w-[160px] h-10 text-sm">
+              <SelectValue placeholder={t("announcement.select_source")} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="all">{t("announcement.all") || t("common.all") || "All"}</SelectItem>
+                <SelectItem value="company">
+                  {t("announcement.target_company") || t("send_email.company")}
+                </SelectItem>
+                <SelectItem value="site">
+                  {t("announcement.target_site") || t("send_email.site")}
+                </SelectItem>
+                <SelectItem value="guard">
+                  {t("announcement.target_guard") || "Employee"}
+                </SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        }
         headerActions={
           canAdd ? (
             <Button onClick={() => setModalOpen(true)}>

@@ -1,31 +1,34 @@
 "use client";
 
-import { FC, useMemo, useRef, useState } from "react";
+import { FC, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "react-query";
 import { useFormik, FormikProvider, ErrorMessage, getIn } from "formik";
 import { toast } from "react-toastify";
-import { Loader, X } from "lucide-react";
+import { Loader } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ModalMultiSelect } from "@/components/ui/modal-multi-select";
+import { Checkbox } from "@/components/ui/checkbox";
+import FileUploader from "@/components/ui/FileUploader";
+import { IncidentReportFormDocuments } from "@/components/common/incident-report/incidentReportDocuments";
 import { languages } from "@/i18n/settings";
 import { cn } from "@/lib/utils";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { useAuthStore } from "@/hooks/useAuthStore";
+import { UserType } from "@/actions/clientCommon";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
 import {
   getSendEmailRoles,
   getSendEmailSites,
   sendEmailApi,
 } from "@/actions/sendEmailAction";
+import { getGuardList } from "@/actions/authAction";
 import { sendEmailValidationSchema } from "@/validation/validations";
 import ReactQuill from "react-quill";
 import "react-quill/dist/quill.snow.css";
-import DOMPurify from "dompurify";
 
 interface Props {
   open: boolean;
@@ -35,41 +38,95 @@ interface Props {
 }
 
 type LocalizedContent = { subject: string; description: string };
+type LangKey = "en" | "hi" | "ar" | "ur";
+type TargetType = "company" | "site" | "guard";
 type AttachmentItem = {
   file?: File;
-  fileName: string;
-  mimeType?: string;
+  name: string;
   size?: number;
+  type?: string;
   path?: string;
+  fileUrl?: string;
 };
+
+const SOURCE_TYPES: { label: string; value: TargetType }[] = [
+  { label: "Company", value: "company" },
+  { label: "Site", value: "site" },
+  { label: "Employee", value: "guard" },
+];
+
+const LANG_TABS: { key: LangKey; label: string; fullLabel: string }[] = [
+  { key: "en", label: "EN", fullLabel: "English" },
+  { key: "hi", label: "HI", fullLabel: "Hindi" },
+  { key: "ar", label: "AR", fullLabel: "Arabic" },
+  { key: "ur", label: "UR", fullLabel: "Urdu" },
+];
 
 const emptyContents = (): Record<string, LocalizedContent> =>
   Object.fromEntries(languages.map((lang) => [lang, { subject: "", description: "" }]));
 
-const langHasFieldError = (errors: any, lang: string) =>
-  Boolean(
-    getIn(errors, `contents.${lang}.subject`) || getIn(errors, `contents.${lang}.description`)
-  );
-
-const toPlainText = (html?: string) =>
-  DOMPurify.sanitize(html || "", { ALLOWED_TAGS: [] })
-    .replace(/\u00a0/g, " ")
-    .trim();
-
 const isRtlLang = (lang: string) => lang === "ar" || lang === "ur";
 
-const ACCEPTED =
-  ".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+const ALLOWED_ATTACHMENT_TYPES = [
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+  "application/pdf",
+];
+
+const LangTabBar = ({
+  active,
+  onChange,
+  errors,
+}: {
+  active: LangKey;
+  onChange: (lang: LangKey) => void;
+  errors?: Record<string, string | undefined>;
+}) => (
+  <div className="flex gap-1 mb-2">
+    {LANG_TABS.map(({ key, label, fullLabel }) => {
+      const hasError = Boolean(errors?.[key]);
+      return (
+        <button
+          key={key}
+          type="button"
+          title={fullLabel}
+          onClick={() => onChange(key)}
+          className={cn(
+            "px-3 py-1 text-xs font-medium rounded-md border transition-colors",
+            active === key
+              ? "bg-primary text-white border-primary shadow-sm dark:text-white"
+              : "bg-background text-muted-foreground border-input hover:border-primary hover:text-primary",
+            hasError && active !== key && "border-red-500"
+          )}
+        >
+          {label}
+          {hasError && <span className="ml-0.5 text-red-500">*</span>}
+        </button>
+      );
+    })}
+  </div>
+);
 
 const SendEmailModal: FC<Props> = ({ open, close, t, onSuccess }) => {
   const [btnLoading, setBtnLoading] = useState(false);
-  const [activeLang, setActiveLang] = useState("en");
+  const [activeLang, setActiveLang] = useState<LangKey>("en");
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   useHeadlessDialogEscapeClose(open, close);
   const useStore = useAuthStore();
   const { adminData } = useStore();
   const userType = Number(adminData?.userType);
+  const isAdmin = [UserType.ADMIN, UserType.SUB_ADMIN].includes(userType as any);
+  const isCompanyActor = [UserType.COMPANY, UserType.SUPERVISOR].includes(userType as any);
+
+  useEffect(() => {
+    if (!open) {
+      setActiveLang("en");
+      setHasAttemptedSubmit(false);
+      setBtnLoading(false);
+    }
+  }, [open]);
 
   const { data: rolesData, isFetching: rolesLoading } = useQuery(
     ["send-email-roles", open],
@@ -95,7 +152,7 @@ const SendEmailModal: FC<Props> = ({ open, close, t, onSuccess }) => {
   );
 
   const { data: sitesData, isFetching: sitesLoading } = useQuery(
-    ["send-email-sites", open, userType],
+    ["send-email-sites", open, isCompanyActor],
     async () => {
       const response = await getSendEmailSites();
       if (response?.status == 2) {
@@ -110,11 +167,36 @@ const SendEmailModal: FC<Props> = ({ open, close, t, onSuccess }) => {
       return rows
         .map((site: any) => ({
           _id: String(site?._id || site?.id || ""),
-          name: String(site?.name || site?.email || "").trim(),
+          name: String(site?.name || "").trim(),
+          email: String(site?.email || "").trim(),
         }))
-        .filter((site: { _id: string; name: string }) => site._id && site.name);
+        .filter((site: { _id: string }) => site._id);
     },
-    { enabled: open, refetchOnWindowFocus: false, retry: 1 }
+    { enabled: open && isCompanyActor, refetchOnWindowFocus: false, retry: 1 }
+  );
+
+  const { data: guardsData, isFetching: guardsLoading } = useQuery(
+    ["send-email-guards", open, isCompanyActor],
+    async () => {
+      const response = await getGuardList({ isActive: "1", isPermission: true });
+      if ((response as any)?.status == 2) {
+        handleApiError(response);
+        return [];
+      }
+      const rows = Array.isArray(response?.data)
+        ? response.data
+        : Array.isArray(response)
+          ? response
+          : [];
+      return rows
+        .map((guard: any) => ({
+          _id: String(guard?._id || guard?.id || ""),
+          name: String(guard?.name || "").trim(),
+          email: String(guard?.email || "").trim(),
+        }))
+        .filter((guard: { _id: string }) => guard._id);
+    },
+    { enabled: open && isCompanyActor, refetchOnWindowFocus: false, retry: 1 }
   );
 
   const roleOptions = useMemo(
@@ -128,19 +210,30 @@ const SendEmailModal: FC<Props> = ({ open, close, t, onSuccess }) => {
 
   const siteOptions = useMemo(
     () =>
-      (sitesData || []).map((site: { _id: string; name: string }) => ({
+      (sitesData || []).map((site: { _id: string; name: string; email: string }) => ({
         _id: site._id,
-        title: site.name,
+        title: site.email || site.name || site._id,
       })),
     [sitesData]
+  );
+
+  const guardOptions = useMemo(
+    () =>
+      (guardsData || []).map((guard: { _id: string; name: string; email: string }) => ({
+        _id: guard._id,
+        title: guard.email || guard.name || guard._id,
+      })),
+    [guardsData]
   );
 
   const { mutateAsync: sendMutation } = useMutation(
     async (values: {
       contents: Record<string, LocalizedContent>;
-      targetType: "company" | "site";
+      targetType: TargetType;
+      targetOwner?: boolean;
       roleIds: string[];
       siteIds: string[];
+      guardIds: string[];
       attachments: { path: string; fileName: string; mimeType?: string; size?: number }[];
     }) => sendEmailApi(values),
     {
@@ -165,15 +258,17 @@ const SendEmailModal: FC<Props> = ({ open, close, t, onSuccess }) => {
   const formik = useFormik({
     initialValues: {
       contents: emptyContents(),
-      targetType: "company" as "company" | "site",
+      targetType: "company" as TargetType,
+      targetOwner: false,
       roleIds: [] as string[],
       siteIds: [] as string[],
+      guardIds: [] as string[],
       attachments: [] as AttachmentItem[],
     },
     enableReinitialize: true,
     validateOnBlur: true,
     validateOnChange: true,
-    validate: createZodValidator(sendEmailValidationSchema(t)),
+    validate: createZodValidator(sendEmailValidationSchema(t, { isAdmin, isCompanyActor })),
     onSubmit: async (values) => {
       setBtnLoading(true);
       try {
@@ -198,6 +293,17 @@ const SendEmailModal: FC<Props> = ({ open, close, t, onSuccess }) => {
           }));
         }
 
+        // Keep already-uploaded attachments (if any) alongside newly uploaded ones
+        const existingAttachments = values.attachments
+          .filter((a) => !(a.file instanceof File) && a.path)
+          .map((a) => ({
+            path: String(a.path),
+            fileName: a.name,
+            mimeType: a.type,
+            size: a.size,
+          }));
+        uploadedAttachments = [...existingAttachments, ...uploadedAttachments];
+
         const contents = Object.fromEntries(
           languages.map((lang) => [
             lang,
@@ -211,8 +317,11 @@ const SendEmailModal: FC<Props> = ({ open, close, t, onSuccess }) => {
         await sendMutation({
           contents,
           targetType: values.targetType,
+          targetOwner:
+            values.targetType === "company" && isAdmin ? values.targetOwner : false,
           roleIds: values.targetType === "company" ? values.roleIds : [],
-          siteIds: values.targetType === "site" ? values.siteIds : [],
+          siteIds: values.targetType === "site" && isCompanyActor ? values.siteIds : [],
+          guardIds: values.targetType === "guard" && isCompanyActor ? values.guardIds : [],
           attachments: uploadedAttachments,
         });
       } catch (uploadError: any) {
@@ -222,13 +331,23 @@ const SendEmailModal: FC<Props> = ({ open, close, t, onSuccess }) => {
     },
   });
 
-  const invalidLangs = useMemo(
-    () => languages.filter((lang) => langHasFieldError(formik.errors, lang)),
-    [formik.errors]
-  );
+  const contentLangErrors = useMemo(() => {
+    const map: Record<string, string | undefined> = {};
+    for (const lang of languages) {
+      const subjectErr = getIn(formik.errors, `contents.${lang}.subject`);
+      const descErr = getIn(formik.errors, `contents.${lang}.description`);
+      const subjectTouched =
+        hasAttemptedSubmit || getIn(formik.touched, `contents.${lang}.subject`);
+      const descTouched =
+        hasAttemptedSubmit || getIn(formik.touched, `contents.${lang}.description`);
+      if ((subjectErr && subjectTouched) || (descErr && descTouched)) {
+        map[lang] = String(subjectErr || descErr);
+      }
+    }
+    return map;
+  }, [formik.errors, formik.touched, hasAttemptedSubmit]);
 
-  const handleFormSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleFormSubmit = async () => {
     setHasAttemptedSubmit(true);
 
     const contentTouched = Object.fromEntries(
@@ -238,24 +357,42 @@ const SendEmailModal: FC<Props> = ({ open, close, t, onSuccess }) => {
       {
         contents: contentTouched,
         targetType: true,
+        targetOwner: formik.values.targetType === "company" && isAdmin,
         roleIds: formik.values.targetType === "company",
-        siteIds: formik.values.targetType === "site",
+        siteIds: formik.values.targetType === "site" && isCompanyActor,
+        guardIds: formik.values.targetType === "guard" && isCompanyActor,
       },
       false
     );
 
     const errors = { ...((await formik.validateForm()) as Record<string, any>) };
-    // Keep only the target-specific audience error (avoid stale site/role cross-errors)
     if (formik.values.targetType === "company") {
       delete errors.siteIds;
+      delete errors.guardIds;
+    } else if (formik.values.targetType === "site") {
+      delete errors.roleIds;
+      delete errors.targetOwner;
+      delete errors.guardIds;
+      if (!isCompanyActor) delete errors.siteIds;
     } else {
       delete errors.roleIds;
+      delete errors.targetOwner;
+      delete errors.siteIds;
+      if (!isCompanyActor) delete errors.guardIds;
     }
     formik.setErrors(errors);
 
-    const firstInvalidLang = languages.find((lang) => langHasFieldError(errors, lang));
-    if (firstInvalidLang) {
-      setActiveLang(firstInvalidLang);
+    const activeHasContentError =
+      Boolean(getIn(errors, `contents.${activeLang}.subject`)) ||
+      Boolean(getIn(errors, `contents.${activeLang}.description`));
+
+    if (!activeHasContentError) {
+      const firstErrorLang = LANG_TABS.find(
+        ({ key }) =>
+          getIn(errors, `contents.${key}.subject`) ||
+          getIn(errors, `contents.${key}.description`)
+      );
+      if (firstErrorLang) setActiveLang(firstErrorLang.key);
     }
 
     if (Object.keys(errors).length > 0) {
@@ -274,20 +411,48 @@ const SendEmailModal: FC<Props> = ({ open, close, t, onSuccess }) => {
     return <p className="text-red-600 text-sm mt-1">{error}</p>;
   };
 
-  const onPickFiles = (fileList: FileList | null) => {
-    if (!fileList?.length) return;
-    const next = [...formik.values.attachments];
-    Array.from(fileList).forEach((file) => {
-      next.push({
-        file,
-        fileName: file.name,
-        mimeType: file.type,
-        size: file.size,
-      });
-    });
-    formik.setFieldValue("attachments", next, true);
-    if (fileInputRef.current) fileInputRef.current.value = "";
+  const handleFileChange = (files: File[]) => {
+    if (files.length === 0) return;
+    const selectedFiles = formik.values.attachments || [];
+    if (files.length + selectedFiles.length > 5) {
+      toast.error(t("leave.max_file_limit"));
+      return;
+    }
+    if (files.some((f) => !ALLOWED_ATTACHMENT_TYPES.includes(f.type))) {
+      toast.error(t("guard_module.invalid_file_type"));
+      return;
+    }
+    if (files.some((f) => f.size > 5 * 1024 * 1024)) {
+      toast.error(t("common.file_too_large"));
+      return;
+    }
+    const newFiles = files.map((file) => ({
+      file,
+      name: file.name,
+      size: file.size,
+      type: file.type,
+      path: URL.createObjectURL(file),
+    }));
+    formik.setFieldValue("attachments", [...selectedFiles, ...newFiles], true);
   };
+
+  const handleRemoveAttachment = (index: number) => {
+    const updatedFiles = [...(formik.values.attachments || [])];
+    const removed = updatedFiles.splice(index, 1)[0];
+    if (removed?.path?.startsWith("blob:")) {
+      URL.revokeObjectURL(removed.path);
+    }
+    formik.setFieldValue("attachments", updatedFiles, true);
+  };
+
+  const isCompany = formik.values.targetType === "company";
+  const isSite = formik.values.targetType === "site";
+  const isGuard = formik.values.targetType === "guard";
+
+  const selectAllLabel =
+    t("common.select_all") === "common.select_all" ? "Select All" : t("common.select_all");
+  const deselectAllLabel =
+    t("common.deselect_all") === "common.deselect_all" ? "Deselect All" : t("common.deselect_all");
 
   return (
     <Dialog
@@ -296,185 +461,47 @@ const SendEmailModal: FC<Props> = ({ open, close, t, onSuccess }) => {
         if (!v) close();
       }}
     >
-      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
-        <DialogHeader>
+      <DialogContent className="sm:max-w-[500px] max-h-[100dvh] sm:max-h-[90vh] flex flex-col overflow-hidden p-0">
+        <DialogHeader className="px-6 pt-5 pb-4 border-b border-border flex-shrink-0">
           <DialogTitle>{t("send_email.send_email")}</DialogTitle>
         </DialogHeader>
 
-        <div className="dialog-body overflow-y-auto flex-1 min-h-0">
+        <div className="flex-1 overflow-hidden flex flex-col min-h-0">
           <FormikProvider value={formik}>
-            <form onSubmit={handleFormSubmit} className="flex flex-col">
-              <div className="px-6 pt-5 pb-4 space-y-4">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void handleFormSubmit();
+              }}
+              className="flex flex-col flex-1 overflow-hidden min-h-0"
+            >
+              <div className="px-6 pt-5 pb-4 space-y-4 overflow-y-auto flex-1 custom-scrollbar">
                 <div>
-                  <label className="block text-sm font-medium mb-1">
-                    {t("send_email.content_by_language")}
-                    <span className="text-red-600">*</span>
-                  </label>
-                  <p className="text-xs text-muted-foreground mb-2">
-                    {t("send_email.content_by_language_hint")}
-                  </p>
-                  <Tabs value={activeLang} onValueChange={setActiveLang}>
-                    <TabsList className="flex flex-wrap h-auto w-full justify-start gap-1">
-                      {languages.map((lang) => {
-                        const filled =
-                          Boolean(formik.values.contents[lang]?.subject?.trim()) &&
-                          Boolean(toPlainText(formik.values.contents[lang]?.description));
-                        const hasError =
-                          hasAttemptedSubmit && langHasFieldError(formik.errors, lang);
-                        return (
-                          <TabsTrigger
-                            key={lang}
-                            value={lang}
-                            className={cn(
-                              "relative",
-                              hasError && "text-red-500 data-[state=active]:bg-red-600/80"
-                            )}
-                          >
-                            {lang.toUpperCase()} *
-                            {hasError ? (
-                              <span className="ms-1 inline-block h-1.5 w-1.5 rounded-full bg-red-500" />
-                            ) : filled ? (
-                              <span className="ms-1 inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                            ) : null}
-                          </TabsTrigger>
-                        );
-                      })}
-                    </TabsList>
-
-                    {hasAttemptedSubmit && invalidLangs.length > 0 ? (
-                      <p className="text-red-600 text-sm mt-2">
-                        {t("send_email.missing_languages_content", {
-                          languages: invalidLangs.map((l) => l.toUpperCase()).join(", "),
-                        })}
-                      </p>
-                    ) : null}
-
-                    {languages.map((lang) => (
-                      <TabsContent key={lang} value={lang} className="mt-3 space-y-3">
-                        <div>
-                          <label className="block text-sm font-medium mb-1">
-                            {t("send_email.subject")}
-                            <span className="text-red-600">*</span>
-                          </label>
-                          <Input
-                            className="input-class h-10 text-md"
-                            value={formik.values.contents[lang]?.subject || ""}
-                            onChange={(e) =>
-                              formik.setFieldValue(`contents.${lang}.subject`, e.target.value, true)
-                            }
-                            onBlur={() =>
-                              formik.setFieldTouched(`contents.${lang}.subject`, true, true)
-                            }
-                            name={`contents.${lang}.subject`}
-                            placeholder={t("send_email.enter_subject")}
-                          />
-                          {showFieldError(lang, "subject")}
-                        </div>
-                        <div>
-                          <label className="block text-sm font-medium mb-1">
-                            {t("send_email.description")}
-                            <span className="text-red-600">*</span>
-                          </label>
-                          <div
-                            dir={isRtlLang(lang) ? "rtl" : "ltr"}
-                            className="rounded-md border border-input focus-within:outline-none focus-within:ring-1 focus-within:ring-input bg-transparent overflow-hidden [&_.ql-toolbar]:border-none [&_.ql-toolbar]:border-b [&_.ql-toolbar]:border-input [&_.ql-toolbar]:bg-transparent [&_.ql-container]:border-none [&_.ql-container]:bg-transparent"
-                          >
-                            <ReactQuill
-                              theme="snow"
-                              value={formik.values.contents[lang]?.description || ""}
-                              onChange={(value) => {
-                                formik.setFieldValue(
-                                  `contents.${lang}.description`,
-                                  value,
-                                  true
-                                );
-                                formik.setFieldTouched(
-                                  `contents.${lang}.description`,
-                                  true,
-                                  false
-                                );
-                              }}
-                              placeholder={t("send_email.enter_description")}
-                              className={cn(
-                                "[&_.ql-editor]:min-h-[160px]",
-                                isRtlLang(lang) && "[&_.ql-editor]:text-right"
-                              )}
-                            />
-                          </div>
-                          {showFieldError(lang, "description")}
-                        </div>
-                      </TabsContent>
-                    ))}
-                  </Tabs>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium mb-1">
-                    {t("send_email.attachments")}
-                  </label>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    multiple
-                    accept={ACCEPTED}
-                    className="hidden"
-                    onChange={(e) => onPickFiles(e.target.files)}
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    {t("send_email.add_attachments")}
-                  </Button>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {t("send_email.attachments_hint")}
-                  </p>
-                  {formik.values.attachments.length > 0 && (
-                    <ul className="mt-2 space-y-1">
-                      {formik.values.attachments.map((att, idx) => (
-                        <li
-                          key={`${att.fileName}-${idx}`}
-                          className="flex items-center justify-between gap-2 text-sm border border-border rounded-md px-2 py-1.5"
-                        >
-                          <span className="truncate">{att.fileName}</span>
-                          <button
-                            type="button"
-                            className="shrink-0 text-muted-foreground hover:text-foreground"
-                            onClick={() => {
-                              const next = formik.values.attachments.filter((_, i) => i !== idx);
-                              formik.setFieldValue("attachments", next, true);
-                            }}
-                          >
-                            <X className="h-4 w-4" />
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium mb-1">
-                    {t("send_email.send_to")}
-                    <span className="text-red-600">*</span>
+                  <label className="block text-sm font-medium mb-2">
+                    {t("announcement.source")} <span className="text-red-600">*</span>
                   </label>
                   <Select
                     value={formik.values.targetType}
                     onValueChange={(value) => {
-                      formik.setFieldValue("targetType", value);
-                      formik.setFieldValue("roleIds", []);
-                      formik.setFieldValue("siteIds", []);
-                      formik.setFieldError("roleIds", undefined as any);
-                      formik.setFieldError("siteIds", undefined as any);
+                      formik.setFieldValue("targetType", value, false);
+                      formik.setFieldValue("roleIds", [], false);
+                      formik.setFieldValue("siteIds", [], false);
+                      formik.setFieldValue("guardIds", [], false);
+                      formik.setFieldValue("targetOwner", false, false);
+                      formik.setErrors({});
                     }}
                   >
                     <SelectTrigger className="input-class h-10 text-md">
-                      <SelectValue placeholder={t("send_email.select_send_to")} />
+                      <SelectValue placeholder={t("announcement.select_source")} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="company">{t("send_email.company")}</SelectItem>
-                      <SelectItem value="site">{t("send_email.site")}</SelectItem>
+                      <SelectGroup>
+                        {SOURCE_TYPES.map((opt) => (
+                          <SelectItem key={opt.value} value={opt.value}>
+                            {t(`announcement.target_${opt.value}`) || opt.label}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
                     </SelectContent>
                   </Select>
                   <ErrorMessage
@@ -484,77 +511,88 @@ const SendEmailModal: FC<Props> = ({ open, close, t, onSuccess }) => {
                   />
                 </div>
 
-                {formik.values.targetType === "company" ? (
-                  <div key="send-email-company-targets">
-                    <label className="block text-sm font-medium mb-1">
-                      {t("send_email.roles")}
-                      <span className="text-red-600">*</span>
-                    </label>
-                    <ModalMultiSelect
-                      options={roleOptions}
-                      value={formik.values.roleIds}
-                      onChange={(value) => {
-                        formik.setFieldValue("roleIds", value, true);
-                        formik.setFieldError("siteIds", undefined as any);
-                      }}
-                      placeholder={
-                        rolesLoading
-                          ? t("common.loading") || "Loading..."
-                          : t("send_email.select_roles")
-                      }
-                      disabled={rolesLoading}
-                      showSelectAll
-                      selectAllLabel={
-                        t("common.select_all") === "common.select_all"
-                          ? "Select All"
-                          : t("common.select_all")
-                      }
-                      deselectAllLabel={
-                        t("common.deselect_all") === "common.deselect_all"
-                          ? "Deselect All"
-                          : t("common.deselect_all")
-                      }
-                    />
-                    {!rolesLoading && roleOptions.length === 0 && (
-                      <p className="text-sm text-muted-foreground mt-1">
-                        {t("send_email.no_roles_found")}
-                      </p>
+                {isCompany ? (
+                  <div key="send-email-company-targets" className="space-y-4">
+                    {isAdmin && (
+                      <>
+                        <div className="flex items-center gap-2">
+                          <Checkbox
+                            id="send-email-target-owner"
+                            checked={formik.values.targetOwner}
+                            onCheckedChange={(checked) => {
+                              formik.setFieldValue("targetOwner", checked === true, false);
+                              formik.setErrors({});
+                            }}
+                          />
+                          <label
+                            htmlFor="send-email-target-owner"
+                            className="text-sm font-medium cursor-pointer"
+                          >
+                            {t("announcement.send_to_company_owner")}
+                          </label>
+                        </div>
+                        {typeof formik.errors.targetOwner === "string" &&
+                        (hasAttemptedSubmit || formik.touched.targetOwner) ? (
+                          <p className="text-red-600 text-sm">{formik.errors.targetOwner}</p>
+                        ) : null}
+                      </>
                     )}
-                    {typeof formik.errors.roleIds === "string" &&
-                    (hasAttemptedSubmit || formik.touched.roleIds) ? (
-                      <p className="text-red-600 text-sm mt-1">{formik.errors.roleIds}</p>
-                    ) : null}
+                    <div>
+                      <label className="block text-sm font-medium mb-2">
+                        {t("announcement.select_company_roles")}
+                        {!isAdmin && <span className="text-red-600">*</span>}
+                      </label>
+                      <ModalMultiSelect
+                        options={roleOptions}
+                        value={formik.values.roleIds}
+                        onChange={(value) => {
+                          formik.setFieldValue("roleIds", value, true);
+                          formik.setFieldError("siteIds", undefined as any);
+                          formik.setFieldError("guardIds", undefined as any);
+                          formik.setFieldError("targetOwner", undefined as any);
+                        }}
+                        placeholder={
+                          rolesLoading
+                            ? t("common.loading") || "Loading..."
+                            : t("announcement.select_company_roles")
+                        }
+                        disabled={rolesLoading}
+                        showSelectAll
+                        selectAllLabel={selectAllLabel}
+                        deselectAllLabel={deselectAllLabel}
+                      />
+                      {!rolesLoading && roleOptions.length === 0 && (
+                        <p className="text-sm text-muted-foreground mt-1">
+                          {t("send_email.no_roles_found")}
+                        </p>
+                      )}
+                      {typeof formik.errors.roleIds === "string" &&
+                      (hasAttemptedSubmit || formik.touched.roleIds) ? (
+                        <p className="text-red-600 text-sm mt-1">{formik.errors.roleIds}</p>
+                      ) : null}
+                    </div>
                   </div>
-                ) : (
+                ) : null}
+
+                {isSite && isCompanyActor ? (
                   <div key="send-email-site-targets">
-                    <label className="block text-sm font-medium mb-1">
-                      {t("send_email.sites")}
+                    <label className="block text-sm font-medium mb-2">
+                      {t("send_notification.select_sites") || t("send_email.select_sites")}
                       <span className="text-red-600">*</span>
                     </label>
                     <ModalMultiSelect
                       options={siteOptions}
                       value={formik.values.siteIds}
-                      onChange={(value) => {
-                        formik.setFieldValue("siteIds", value, true);
-                        formik.setFieldError("roleIds", undefined as any);
-                      }}
+                      onChange={(value) => formik.setFieldValue("siteIds", value, true)}
                       placeholder={
                         sitesLoading
                           ? t("common.loading") || "Loading..."
-                          : t("send_email.select_sites")
+                          : t("send_notification.select_sites") || t("send_email.select_sites")
                       }
                       disabled={sitesLoading}
                       showSelectAll
-                      selectAllLabel={
-                        t("common.select_all") === "common.select_all"
-                          ? "Select All"
-                          : t("common.select_all")
-                      }
-                      deselectAllLabel={
-                        t("common.deselect_all") === "common.deselect_all"
-                          ? "Deselect All"
-                          : t("common.deselect_all")
-                      }
+                      selectAllLabel={selectAllLabel}
+                      deselectAllLabel={deselectAllLabel}
                     />
                     {!sitesLoading && siteOptions.length === 0 && (
                       <p className="text-sm text-muted-foreground mt-1">
@@ -566,17 +604,156 @@ const SendEmailModal: FC<Props> = ({ open, close, t, onSuccess }) => {
                       <p className="text-red-600 text-sm mt-1">{formik.errors.siteIds}</p>
                     ) : null}
                   </div>
-                )}
+                ) : null}
 
-                <div className="border-border pt-4 flex justify-end gap-2">
-                  <Button type="submit" disabled={btnLoading}>
-                    {btnLoading ? (
-                      <Loader className="w-4 h-4 animate-spin" />
-                    ) : (
-                      t("send_email.send")
+                {isGuard && isCompanyActor ? (
+                  <div key="send-email-guard-targets">
+                    <label className="block text-sm font-medium mb-2">
+                      {t("send_notification.select_employees")}
+                      <span className="text-red-600">*</span>
+                    </label>
+                    <ModalMultiSelect
+                      options={guardOptions}
+                      value={formik.values.guardIds}
+                      onChange={(value) => formik.setFieldValue("guardIds", value, true)}
+                      placeholder={
+                        guardsLoading
+                          ? t("common.loading") || "Loading..."
+                          : t("send_notification.select_employees")
+                      }
+                      disabled={guardsLoading}
+                      showSelectAll
+                      selectAllLabel={selectAllLabel}
+                      deselectAllLabel={deselectAllLabel}
+                    />
+                    {!guardsLoading && guardOptions.length === 0 && (
+                      <p className="text-sm text-muted-foreground mt-1">
+                        {t("send_notification.no_employees_found")}
+                      </p>
                     )}
-                  </Button>
+                    {typeof formik.errors.guardIds === "string" &&
+                    (hasAttemptedSubmit || formik.touched.guardIds) ? (
+                      <p className="text-red-600 text-sm mt-1">{formik.errors.guardIds}</p>
+                    ) : null}
+                  </div>
+                ) : null}
+
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium mb-2">
+                      {t("send_email.content_by_language")}
+                      <span className="text-red-600">*</span>
+                    </label>
+                    <p className="text-xs text-muted-foreground mb-2">
+                      {t("send_email.content_by_language_hint")}
+                    </p>
+                    <LangTabBar
+                      active={activeLang}
+                      onChange={setActiveLang}
+                      errors={contentLangErrors}
+                    />
+                  </div>
+
+                  {LANG_TABS.map(({ key, fullLabel }) => (
+                    <div
+                      key={key}
+                      className={cn("space-y-4", activeLang === key ? "block" : "hidden")}
+                    >
+                      <div>
+                        <label className="block text-sm font-medium mb-2">
+                          {t("send_email.subject")}
+                          <span className="text-red-600">*</span>
+                        </label>
+                        <Input
+                          className="input-class h-10 text-md"
+                          value={formik.values.contents[key]?.subject || ""}
+                          onChange={(e) =>
+                            formik.setFieldValue(`contents.${key}.subject`, e.target.value, true)
+                          }
+                          onBlur={() =>
+                            formik.setFieldTouched(`contents.${key}.subject`, true, true)
+                          }
+                          name={`contents.${key}.subject`}
+                          placeholder={`${t("send_email.enter_subject")} (${fullLabel})`}
+                          dir={isRtlLang(key) ? "rtl" : "ltr"}
+                        />
+                        {showFieldError(key, "subject")}
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium mb-2">
+                          {t("send_email.description")}
+                          <span className="text-red-600">*</span>
+                        </label>
+                        <div
+                          dir={isRtlLang(key) ? "rtl" : "ltr"}
+                          className="rounded-md border border-input focus-within:outline-none focus-within:ring-1 focus-within:ring-input bg-transparent overflow-hidden [&_.ql-toolbar]:border-none [&_.ql-toolbar]:border-b [&_.ql-toolbar]:border-input [&_.ql-toolbar]:bg-transparent [&_.ql-container]:border-none [&_.ql-container]:bg-transparent"
+                        >
+                          <ReactQuill
+                            theme="snow"
+                            value={formik.values.contents[key]?.description || ""}
+                            onChange={(value) => {
+                              formik.setFieldValue(`contents.${key}.description`, value, true);
+                              formik.setFieldTouched(`contents.${key}.description`, true, false);
+                            }}
+                            placeholder={`${t("send_email.enter_description")} (${fullLabel})`}
+                            className={cn(
+                              "[&_.ql-editor]:min-h-[160px]",
+                              isRtlLang(key) && "[&_.ql-editor]:text-right"
+                            )}
+                          />
+                        </div>
+                        {showFieldError(key, "description")}
+                      </div>
+                    </div>
+                  ))}
                 </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-2">
+                    {t("incident_report.documents_attachments") || t("send_email.attachments")}
+                  </label>
+                  <div
+                    className={cn(
+                      formik.values.attachments.length > 0 && "border rounded-md"
+                    )}
+                  >
+                    <FileUploader
+                      onChange={handleFileChange}
+                      multiple
+                      maxFiles={5}
+                      accept="image/*,.pdf"
+                      className={cn(
+                        "my-custom",
+                        formik.values.attachments.length > 0 && "border-none"
+                      )}
+                      selectedFiles={formik.values.attachments}
+                      selectFileText={t("common.select_image")}
+                      selectedFilesText={t("common.image_selected")}
+                      fileTypeText={t("common.supported_guard_file_types")}
+                    />
+                    <IncidentReportFormDocuments
+                      documents={formik.values.attachments}
+                      onRemove={handleRemoveAttachment}
+                      t={t}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="shrink-0 border-t bg-white dark:bg-background px-6 py-4">
+                <Button
+                  type="button"
+                  disabled={btnLoading}
+                  className="w-full"
+                  onClick={() => void handleFormSubmit()}
+                >
+                  {btnLoading ? (
+                    <Loader className="w-4 h-4 animate-spin" />
+                  ) : (
+                    t("send_email.send")
+                  )}
+                </Button>
               </div>
             </form>
           </FormikProvider>

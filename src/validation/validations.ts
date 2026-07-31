@@ -3527,7 +3527,10 @@ export const sendNotificationValidationSchema = (t: any, options?: { isAdmin?: b
       });
 };
 
-export const sendEmailValidationSchema = (t: any) => {
+export const sendEmailValidationSchema = (
+   t: any,
+   options?: { isAdmin?: boolean; isCompanyActor?: boolean }
+) => {
    const contentSchema = z.object({
       subject: z.string().trim().optional().default(""),
       description: z.string().trim().optional().default(""),
@@ -3545,20 +3548,29 @@ export const sendEmailValidationSchema = (t: any) => {
    return z
       .object({
          contents: z.record(z.string(), contentSchema),
-         targetType: z.enum(["company", "site"], {
-            required_error: t("send_email.target_type_required"),
-            invalid_type_error: t("send_email.target_type_required"),
+         targetType: z.enum(["company", "site", "guard"], {
+            required_error:
+               t("send_email.target_type_required") ||
+               t("announcement.source_type_required") ||
+               "Visible To is required",
+            invalid_type_error:
+               t("send_email.target_type_required") ||
+               t("announcement.source_type_required") ||
+               "Visible To is required",
          }),
+         targetOwner: z.boolean().optional().default(false),
          roleIds: z.array(z.string()).default([]),
          siteIds: z.array(z.string()).default([]),
+         guardIds: z.array(z.string()).default([]),
          attachments: z
             .array(
                z.object({
                   path: z.string().optional(),
-                  fileName: z.string().optional(),
-                  mimeType: z.string().optional(),
+                  name: z.string().optional(),
+                  type: z.string().optional(),
                   size: z.number().optional(),
                   file: z.any().optional(),
+                  fileUrl: z.string().optional(),
                })
             )
             .default([]),
@@ -3612,17 +3624,47 @@ export const sendEmailValidationSchema = (t: any) => {
             }
          });
 
-         if (data.targetType === "company" && (!data.roleIds || data.roleIds.length === 0)) {
-            ctx.addIssue({
-               path: ["roleIds"],
-               code: z.ZodIssueCode.custom,
-               message: t("send_email.role_ids_required"),
-            });
-         } else if (data.targetType === "site" && (!data.siteIds || data.siteIds.length === 0)) {
+         const isAdmin = options?.isAdmin ?? true;
+         const isCompanyActor = options?.isCompanyActor ?? false;
+
+         if (data.targetType === "company") {
+            const hasOwner = data.targetOwner === true;
+            const hasRoles = Array.isArray(data.roleIds) && data.roleIds.length > 0;
+
+            if (isAdmin) {
+               if (!hasOwner && !hasRoles) {
+                  ctx.addIssue({
+                     path: ["targetOwner"],
+                     code: z.ZodIssueCode.custom,
+                     message:
+                        t("announcement.company_target_required") ||
+                        "Select Company Owner and/or at least one Company Role",
+                  });
+               }
+            } else if (!hasRoles) {
+               ctx.addIssue({
+                  path: ["roleIds"],
+                  code: z.ZodIssueCode.custom,
+                  message: t("send_email.role_ids_required"),
+               });
+            }
+         }
+
+         if (isCompanyActor && data.targetType === "site" && (!data.siteIds || data.siteIds.length === 0)) {
             ctx.addIssue({
                path: ["siteIds"],
                code: z.ZodIssueCode.custom,
                message: t("send_email.site_ids_required"),
+            });
+         }
+
+         if (isCompanyActor && data.targetType === "guard" && (!data.guardIds || data.guardIds.length === 0)) {
+            ctx.addIssue({
+               path: ["guardIds"],
+               code: z.ZodIssueCode.custom,
+               message:
+                  t("send_notification.guard_ids_required") ||
+                  "Please select at least one employee.",
             });
          }
       });
