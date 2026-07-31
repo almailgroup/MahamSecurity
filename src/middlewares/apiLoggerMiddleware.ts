@@ -147,7 +147,7 @@ export const apiLoggerMiddleware = (req: Request, res: Response, next: NextFunct
     } else if (res.statusCode >= 400) {
       logger.warn(`API Warning ${req.method} ${requestInfo.url}`, { meta: logMeta });
     } else {
-      logger.info(`API Success ${req.method} ${requestInfo.url}`, { meta: logMeta });
+      // logger.info(`API Success ${req.method} ${requestInfo.url}`, { meta: logMeta });
     }
   });
 

@@ -14,7 +14,9 @@ import { getCompanyId } from "../../utils/helper/userHelper";
 import { DEFAULT_ROLE_TEMPLATES } from "../../utils/helper/roleHelper";
 import { languages } from "../../i18n/i18n";
 import {
+  FCM_BROADCAST_TOPICS,
   firebaseNotification,
+  firebaseNotificationToTopic,
   getNotification,
 } from "../../utils/helper/notificationHelper";
 import { emitNotificationToUser } from "../../utils/helper/socketHelper";
@@ -237,9 +239,12 @@ async function dispatchSendNotification(
       : false;
 
   let recipients: RecipientUser[] = [];
+  let roleRecipients: RecipientUser[] = [];
+  let ownerRecipients: RecipientUser[] = [];
+
   if (targetType === "company") {
-    const roleRecipients = roleIds.length ? await resolveRoleRecipients(req, roleIds) : [];
-    const ownerRecipients = targetOwner ? await resolveOwnerRecipients(req) : [];
+    roleRecipients = roleIds.length ? await resolveRoleRecipients(req, roleIds) : [];
+    ownerRecipients = targetOwner ? await resolveOwnerRecipients(req) : [];
     recipients = uniqueRecipients([...roleRecipients, ...ownerRecipients]);
   } else if (targetType === "site") {
     // Company/supervisor must pick sites; admin broadcasts to all sites.
@@ -318,21 +323,81 @@ async function dispatchSendNotification(
 
   const payload = await getNotification(created._id);
 
-  for (const recipient of recipients) {
-    const localized = resolveContentForLanguage(contents, recipient.language);
-    await firebaseNotification(
-      localized.title,
-      localized.description,
-      created,
-      String(recipient._id),
-      undefined,
-      undefined
+  const isAdminBroadcast =
+    isAdminActor(sender.userType) &&
+    ((targetType === "site" && !siteIds.length) ||
+      (targetType === "guard" && !guardIds.length) ||
+      (targetType === "company" && targetOwner));
+
+  const emitSockets = async (users: RecipientUser[]) => {
+    await Promise.allSettled(
+      users.map((recipient) =>
+        emitNotificationToUser({
+          userId: String(recipient._id),
+          type: "new",
+          payload,
+        })
+      )
     );
-    await emitNotificationToUser({
-      userId: String(recipient._id),
-      type: "new",
-      payload,
-    });
+  };
+
+  if (isAdminBroadcast && targetType === "site") {
+    // One FCM to all devices subscribed to "site"
+    await firebaseNotificationToTopic(
+      fallback.title,
+      fallback.description,
+      created,
+      FCM_BROADCAST_TOPICS.site
+    );
+    await emitSockets(recipients);
+  } else if (isAdminBroadcast && targetType === "guard") {
+    // One FCM to all devices subscribed to "guard"
+    await firebaseNotificationToTopic(
+      fallback.title,
+      fallback.description,
+      created,
+      FCM_BROADCAST_TOPICS.guard
+    );
+    await emitSockets(recipients);
+  } else if (isAdminBroadcast && targetType === "company" && targetOwner) {
+    // One FCM to all company owners subscribed to "company"
+    await firebaseNotificationToTopic(
+      fallback.title,
+      fallback.description,
+      created,
+      FCM_BROADCAST_TOPICS.company
+    );
+    // Selected company roles still go per-user (not on company topic)
+    for (const recipient of roleRecipients) {
+      const localized = resolveContentForLanguage(contents, recipient.language);
+      await firebaseNotification(
+        localized.title,
+        localized.description,
+        created,
+        String(recipient._id),
+        undefined,
+        undefined
+      );
+    }
+    await emitSockets(recipients);
+  } else {
+    // Targeted send (specific sites/guards/roles) — keep per-user topics
+    for (const recipient of recipients) {
+      const localized = resolveContentForLanguage(contents, recipient.language);
+      await firebaseNotification(
+        localized.title,
+        localized.description,
+        created,
+        String(recipient._id),
+        undefined,
+        undefined
+      );
+      await emitNotificationToUser({
+        userId: String(recipient._id),
+        type: "new",
+        payload,
+      });
+    }
   }
 
   return { sentCount: recipients.length, notificationId: created._id };
