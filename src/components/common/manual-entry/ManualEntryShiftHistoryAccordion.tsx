@@ -91,7 +91,7 @@ export function ManualEntryHistoryTimeline({
                         </p>
                         <p>
                             <span className="text-muted-foreground">
-                                {t("attendance.approval_history_change_label")}:{" "}
+                                {t("attendance.approval_history_what_happened_label")}:{" "}
                             </span>
                             <span className="font-medium">{formatActionTaken(entry)}</span>
                         </p>
@@ -181,8 +181,11 @@ export default function ManualEntryShiftHistoryAccordion({
                                     )}
                                     {group.entries.length > 0 && (
                                         <span className="text-xs text-muted-foreground">
-                                            ({group.entries.length}{" "}
-                                            {t("attendance.approval_history_updates_count")})
+                                            (
+                                            {t("attendance.approval_history_updates_count_label", {
+                                                count: group.entries.length,
+                                            })}
+                                            )
                                         </span>
                                     )}
                                 </div>

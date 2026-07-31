@@ -46,8 +46,19 @@ export function formatManualEntryHistoryActionTaken(
 
     const previous = entry.previousActionLabel?.trim();
     const next = entry.newActionLabel?.trim();
-    if (previous && previous !== "—" && previous !== next) {
-        return `${previous} → ${next}`;
+    // Waiting-state previous is implied by the outcome label; show outcome only.
+    if (
+        previous &&
+        previous !== "—" &&
+        previous !== next &&
+        previous !== "Waiting for company approval"
+    ) {
+        return t
+            ? t("attendance.manual_entry_history_status_changed", {
+                  from: previous,
+                  to: next,
+              })
+            : `${previous} → ${next}`;
     }
     return next || "-";
 }
