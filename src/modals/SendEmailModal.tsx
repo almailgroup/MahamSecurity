@@ -45,7 +45,7 @@ type AttachmentItem = {
   name: string;
   size?: number;
   type?: string;
-  path?: string;
+  path: string;
   fileUrl?: string;
 };
 
