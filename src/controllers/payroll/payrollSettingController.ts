@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { PayrollSetting } from "../../models/payrollSettingModel";
+import { PayrollHistory } from "../../models/payrollHistoryModel";
 import {
   prepareErrorResponse,
   preparePaginationResponse,
@@ -24,6 +25,7 @@ import { Salary } from "../../models/salaryModel";
 import newPayrollController from "./newPayrollController";
 import moment from "moment";
 import { getPayrollMinDateLimit } from "../../utils/validations/payroll/payrollSettingValidator";
+import { User } from "../../models/userModel";
 
 // Create payroll setting
 async function createPayrollSetting(req: Request, res: Response) {
@@ -815,6 +817,111 @@ async function getPayrollSettingDateLimit(req: Request, res: Response) {
   }
 }
 
+/**
+ * Combined current payroll setting + historical snapshots for an employee,
+ * newest first. Current setting is always marked isCurrent.
+ */
+async function getPayrollSalaryHistory(req: Request, res: Response) {
+  try {
+    const companyIdFromUser = await getCompanyId(req);
+    const guardId = (req.query.guardId as string)?.trim();
+    const page = parseInt(req.query.page as string) || 1;
+    const limit = parseInt(req.query.limit as string) || 10;
+    const skip = (page - 1) * limit;
+
+    if (!guardId || !mongoose.Types.ObjectId.isValid(guardId)) {
+      return throwError("validation.guard_id_required", StatusCodes.BAD_REQUEST);
+    }
+
+    const guard = await findUserByCompany(guardId, companyIdFromUser.toString(), UserType.GUARD);
+    if (!guard) {
+      return throwError("guard.Guard_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    const employee = await User.findOne({
+      _id: guardId,
+      companyId: companyIdFromUser,
+    })
+      .select("_id name email mobile profileImage")
+      .lean();
+
+    if (!employee) {
+      return throwError("guard.Guard_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    const currentSetting = await PayrollSetting.findOne({
+      guard: new mongoose.Types.ObjectId(guardId),
+      company: companyIdFromUser,
+    })
+      .select(
+        "_id basicWage grossWage netWage pfContribution pfContributionType bankDetails notes effectedDate createdAt updatedAt"
+      )
+      .lean();
+
+    const historyDocs = await PayrollHistory.find({
+      guard: new mongoose.Types.ObjectId(guardId),
+      company: companyIdFromUser,
+    })
+      .select(
+        "_id payrollSetting basicWage grossWage netWage pfContribution pfContributionType bankDetails notes effectedDate createdAt updatedAt"
+      )
+      .sort({ effectedDate: -1, createdAt: -1 })
+      .lean();
+
+    const mapRecord = (doc: any, isCurrent: boolean) => ({
+      _id: doc._id,
+      payrollSettingId: isCurrent ? doc._id : doc.payrollSetting,
+      basicWage: doc.basicWage ?? 0,
+      grossWage: doc.grossWage ?? 0,
+      netWage: doc.netWage ?? 0,
+      pfContribution: doc.pfContribution ?? 0,
+      pfContributionType: doc.pfContributionType ?? 2,
+      bankDetails: doc.bankDetails ?? null,
+      notes: doc.notes ?? null,
+      effectedDate: doc.effectedDate ?? null,
+      createdAt: doc.createdAt,
+      updatedAt: doc.updatedAt,
+      isCurrent,
+    });
+
+    const allRecords = [
+      ...(currentSetting ? [mapRecord(currentSetting, true)] : []),
+      ...historyDocs.map((doc) => mapRecord(doc, false)),
+    ];
+
+    const total = allRecords.length;
+    const records = allRecords.slice(skip, skip + limit);
+
+    return await preparePaginationResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      {
+        employee: {
+          _id: employee._id,
+          name: employee.name,
+          email: employee.email,
+          mobile: employee.mobile,
+          profileImage: employee.profileImage,
+        },
+        records,
+      },
+      {
+        total,
+        page,
+        limit,
+      }
+    );
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+}
+
 export default {
   createPayrollSetting,
   getAllPayrollSettings,
@@ -823,4 +930,5 @@ export default {
   deletePayrollSetting,
   updateMultipleBankDetails,
   getPayrollSettingDateLimit,
+  getPayrollSalaryHistory,
 };

@@ -61,6 +61,15 @@ const payrollSettingRoutesArray: RouteProps[] = [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
         ],
     },
+    {
+        method: "get",
+        path: "/history",
+        handler: payrollSettingController.getPayrollSalaryHistory,
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["payroll_setting_list"] }),
+        ],
+    },
 ];
 
 const router = Router();
