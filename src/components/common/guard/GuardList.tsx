@@ -472,11 +472,60 @@ const GuardList = ({
         }
     };
 
+    const getNotificationDetails = useCallback(
+        (guard: Guard) => {
+            const today = moment().startOf("day");
+            const guardDetails = (guard as any).guard;
+            const civilIdExpiry = guardDetails?.civilIdExpiryDate;
+            const passportExpiry = guardDetails?.passportExpiryDate;
+            const drivingLicenceExpiry = guardDetails?.drivingLicenceExpiryDate;
+
+            let hasExpired = false;
+            let hasExpiring = false;
+
+            const checkExpiry = (dateVal: any) => {
+                if (!dateVal) return;
+                const expiryDate = moment(dateVal).startOf("day");
+                if (expiryDate.isBefore(today)) {
+                    hasExpired = true;
+                } else if (expiryDate.isSameOrBefore(today.clone().add(30, "days"))) {
+                    hasExpiring = true;
+                }
+            };
+
+            checkExpiry(civilIdExpiry);
+            checkExpiry(passportExpiry);
+            checkExpiry(drivingLicenceExpiry);
+
+            if (hasExpired) {
+                return {
+                    tooltip: t("guard_module.expired_document_notification") || "Expired Document Notification",
+                    confirmTitle: t("guard_module.expired_document_notification_confirm_title") || "Send Expired Document Notification",
+                    confirmText: `${t("guard_module.expired_document_notification_confirm_text") || "Are you sure you want to send an expired document notification to"} ${guard.name}?`,
+                };
+            } else if (hasExpiring) {
+                return {
+                    tooltip: t("guard_module.expiring_document_notification") || "Expiring Document Notification",
+                    confirmTitle: t("guard_module.expiring_document_notification_confirm_title") || "Send Expiring Document Notification",
+                    confirmText: `${t("guard_module.expiring_document_notification_confirm_text") || "Are you sure you want to send a document expiring soon notification to"} ${guard.name}?`,
+                };
+            }
+
+            return {
+                tooltip: t("guard_module.manual_notification") || "Manual Notification",
+                confirmTitle: t("guard_module.manual_notification_confirm_title") || "Send Notification",
+                confirmText: `${t("guard_module.manual_notification_confirm_text") || "Are you sure you want to send a manual notification to"} ${guard.name}?`,
+            };
+        },
+        [t]
+    );
+
     // Handle manual notification for expired guards
     const handleManualNotification = async (data: any) => {
+        const details = getNotificationDetails(data);
         const confirmed = await Swal.fire({
-            title: t("guard_module.manual_notification_confirm_title") || "Send Notification",
-            text: `${t("guard_module.manual_notification_confirm_text") || "Are you sure you want to send a manual notification to"} ${data?.name}?`,
+            title: details.confirmTitle,
+            text: details.confirmText,
             icon: "question",
             showCancelButton: true,
             confirmButtonColor: "#3085d6",
@@ -755,7 +804,7 @@ const GuardList = ({
                                                             </Button>
                                                         </TooltipTrigger>
                                                         <TooltipContent>
-                                                            <p>{t("guard_module.manual_notification") || "Manual Notification"}</p>
+                                                            <p>{getNotificationDetails(row.original).tooltip}</p>
                                                         </TooltipContent>
                                                     </Tooltip>
                                                 )}
@@ -799,19 +848,6 @@ const GuardList = ({
                 }
                 headerFilters={
                     <div className="flex flex-wrap items-center gap-2">
-                        <div className="flex items-center gap-2">
-                            <Checkbox
-                                id="isExpire"
-                                checked={isExpire}
-                                onCheckedChange={(checked) => {
-                                    setIsExpire(checked === true);
-                                    setCurrentPage(1);
-                                }}
-                            />
-                            <label htmlFor="isExpire" className="text-sm">
-                                {t("visitor.expired")}
-                            </label>
-                        </div>
                         <Select
                             value={statusFilter}
                             onValueChange={(value) => {
@@ -877,6 +913,19 @@ const GuardList = ({
                                 </SelectContent>
                             </Select>
                         )}
+                        <div className="flex items-center gap-2">
+                            <Checkbox
+                                id="isExpire"
+                                checked={isExpire}
+                                onCheckedChange={(checked) => {
+                                    setIsExpire(checked === true);
+                                    setCurrentPage(1);
+                                }}
+                            />
+                            <label htmlFor="isExpire" className="text-sm">
+                                {t("visitor.expired")}
+                            </label>
+                        </div>
                     </div>
                 }
                 headerActions={
