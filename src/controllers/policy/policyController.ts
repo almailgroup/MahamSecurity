@@ -20,33 +20,29 @@ import { sendPolicyNotifications } from "../../utils/helper/notificationHelper";
 import { PolicyTemplate } from "../../models/policyTemplateModel";
 import { getCompanyId } from "../../utils/helper/userHelper";
 
-async function resolveRoleIdsFromRoleCodes(
-  roleCodes: string[],
-  createdByType: number,
-  companyId: string | null
-): Promise<Types.ObjectId[]> {
-  if (!roleCodes || roleCodes.length === 0) return [];
+async function resolveRoleIdsFromRoleCodes(roleCodes: string[], createdByType: number, companyId: string | null): Promise<Types.ObjectId[]> {
+  if (!roleCodes?.length) return [];
 
-  const isAll = roleCodes.length === 1 && roleCodes[0].toLowerCase() === "all";
-  if (isAll) return [];
+  if (roleCodes.length === 1 && roleCodes[0].toLowerCase() === "all") {
+    return [];
+  }
 
-  let roleFilter: any = {
+  const roleFilter: any = {
     isDeleted: 0,
-    $or: [
-      { roleName: { $in: roleCodes.map((code) => new RegExp(`^${code}$`, "i")) } },
-      { roleCode: { $in: roleCodes } },
-    ],
+    roleCode: { $in: roleCodes },
   };
 
-  if (createdByType === UserType.COMPANY && companyId) {
+  const isCompanyBased = [UserType.COMPANY, UserType.SUPERVISOR].includes(createdByType);
+  let roles;
+
+  if (isCompanyBased && companyId) {
     roleFilter.userId = new Types.ObjectId(companyId);
-    const roles = await Role.find(roleFilter).select("_id");
-    return roles.map((role) => new Types.ObjectId(role._id.toString()));
+    roles = await Role.find(roleFilter).select("_id");
   } else {
     roleFilter.status = 1;
-    const roles = await RoleTemplate.find(roleFilter).select("_id");
-    return roles.map((role) => new Types.ObjectId(role._id.toString()));
+    roles = await RoleTemplate.find(roleFilter).select("_id");
   }
+  return roles.map((role) => new Types.ObjectId(role._id.toString()));
 }
 
 // ─── Add / Edit Policy ────────────────────────────────────────────────────────
@@ -237,31 +233,31 @@ export const addOrUpdatePolicy = async (req: Request, res: Response) => {
       }
 
       // ── SOCKET & PUSH: notify recipients about the update ─────────────────
-      const updatedDoc = updated ?? existing;
-      const effectiveRoleCodes = (updateData.roleCodes ?? existing.roleCodes ?? []) as string[];
-      const effectiveRoleIds = (updateData.roleIds ?? existing.roleIds ?? []) as Types.ObjectId[];
-      sendPolicyNotifications({
-        policy: {
-          _id: updatedDoc._id,
-          targetType: updateData.targetType ?? Number(existing.targetType),
-          roleCodes: effectiveRoleCodes,
-          roleIds: effectiveRoleIds,
-          companyId,
-          createdByType: userType,
-          title: { en: (updateData.title?.en ?? existing.title?.en ?? "") },
-        },
-        previousPolicy: {
-          targetType: Number(existing.targetType),
-          roleCodes: (existing.roleCodes ?? []) as string[],
-          roleIds: (existing.roleIds ?? []) as Types.ObjectId[],
-          companyId: existing.companyId ?? companyId,
-          createdByType: existing.createdByType ?? userType,
-        },
-        senderId: userId,
-        senderType: userType,
-        action: "updated",
-        policyPayload: updatedDoc,
-      }).catch((err) => console.error("Policy update socket error:", err));
+      // const updatedDoc = updated ?? existing;
+      // const effectiveRoleCodes = (updateData.roleCodes ?? existing.roleCodes ?? []) as string[];
+      // const effectiveRoleIds = (updateData.roleIds ?? existing.roleIds ?? []) as Types.ObjectId[];
+      // sendPolicyNotifications({
+      //   policy: {
+      //     _id: updatedDoc._id,
+      //     targetType: updateData.targetType ?? Number(existing.targetType),
+      //     roleCodes: effectiveRoleCodes,
+      //     roleIds: effectiveRoleIds,
+      //     companyId,
+      //     createdByType: userType,
+      //     title: { en: (updateData.title?.en ?? existing.title?.en ?? "") },
+      //   },
+      //   previousPolicy: {
+      //     targetType: Number(existing.targetType),
+      //     roleCodes: (existing.roleCodes ?? []) as string[],
+      //     roleIds: (existing.roleIds ?? []) as Types.ObjectId[],
+      //     companyId: existing.companyId ?? companyId,
+      //     createdByType: existing.createdByType ?? userType,
+      //   },
+      //   senderId: userId,
+      //   senderType: userType,
+      //   action: "updated",
+      //   policyPayload: updatedDoc,
+      // }).catch((err) => console.error("Policy update socket error:", err));
 
       return await prepareSuccessResponse(StatusCodes.OK, req, res, "policy.Policy_updated");
     }
@@ -361,21 +357,21 @@ export const addOrUpdatePolicy = async (req: Request, res: Response) => {
     }
 
     // ── SEND NOTIFICATIONS ──────────────────────────────────────────────────
-    sendPolicyNotifications({
-      policy: {
-        _id: created._id,
-        targetType,
-        roleCodes: resolvedRoleCodes,
-        roleIds: resolvedRoleIds,
-        companyId: companyId,
-        createdByType: userType,
-        title: { en: title.en?.trim() ?? "" },
-      },
-      senderId: userId,
-      senderType: userType,
-      action: "created",
-      policyPayload: created,
-    }).catch((err) => console.error("Policy notification error:", err));
+    // sendPolicyNotifications({
+    //   policy: {
+    //     _id: created._id,
+    //     targetType,
+    //     roleCodes: resolvedRoleCodes,
+    //     roleIds: resolvedRoleIds,
+    //     companyId: companyId,
+    //     createdByType: userType,
+    //     title: { en: title.en?.trim() ?? "" },
+    //   },
+    //   senderId: userId,
+    //   senderType: userType,
+    //   action: "created",
+    //   policyPayload: created,
+    // }).catch((err) => console.error("Policy notification error:", err));
 
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "policy.Policy_created");
   } catch (error: any) {
@@ -412,7 +408,9 @@ export const getPolicyList = async (req: Request, res: Response) => {
       });
     }
 
-    const loginUser: any = await User.findById(userId).select("companyId roleId").lean();
+    const [loginUser]: any = await Promise.all([
+      User.findById(userId).select("companyId roleId").lean(),
+    ]);
     if (!loginUser) {
       return prepareErrorResponse(req, res, "User not found", StatusCodes.NOT_FOUND);
     }
@@ -515,16 +513,17 @@ export const getPolicyList = async (req: Request, res: Response) => {
     if (visibleTo) finalQuery.targetType = visibleTo;
     if (statusFilter) finalQuery.status = statusFilter;
 
-    const total = await Policy.countDocuments(finalQuery);
-
-    let policyList = await Policy.find(finalQuery)
-      .populate({ path: "createdBy", select: "name email profileImage userType" })
-      .populate({ path: "companyId", select: "companyName logo appName" })
-      .populate({ path: "policyTemplate", select: "title" })
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit)
-      .lean();
+    let [total, policyList]: any = await Promise.all([
+      Policy.countDocuments(finalQuery),
+      Policy.find(finalQuery)
+        .populate({ path: "createdBy", select: "name email profileImage userType" })
+        .populate({ path: "companyId", select: "companyName logo appName" })
+        .populate({ path: "policyTemplate", select: "title" })
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+    ]);
 
     // Get all unique role codes from policies
     const allRoleCodes = [
@@ -547,21 +546,8 @@ export const getPolicyList = async (req: Request, res: Response) => {
       return acc;
     }, {});
 
-    policyList = policyList.map((item: any) => ({
-      ...item,
-      roleCodes:
-        item.targetType === UserType.GUARD ||
-          item.targetType === UserType.SITES
-          ? []
-          : (item.roleCodes || []).map(
-            (code: string) => roleCodeMap[code] || code
-          ),
-    }));
-
-
     // Fetch documents for all policies in one query
     const policyIds = policyList.map((n: any) => n._id);
-    console.log("policyIds", policyIds);
 
     const allDocs = await PolicyDocumentModel.find({
       policy: { $in: policyIds },
@@ -576,13 +562,17 @@ export const getPolicyList = async (req: Request, res: Response) => {
       return acc;
     }, {});
 
-    policyList = policyList.map((item: any) => {
-      console.log("item", item);
-
-      return {
-        ...item,
-      };
-    });
+    policyList = policyList.map((item: any) => ({
+      ...item,
+      document: docsByPolicyId[item._id.toString()] || [],
+      roleCodes:
+        item.targetType === UserType.GUARD ||
+          item.targetType === UserType.SITES
+          ? []
+          : (item.roleCodes || []).map(
+            (code: string) => roleCodeMap[code] || code
+          ),
+    }));
 
     const meta = {
       total,
