@@ -187,6 +187,7 @@ const ADMIN_API_URL = {
    editPayroll: path(BASE_URL, "/payroll/payroll-setting/update"),
    payrollByIdApi: path(BASE_URL, "/payroll/payroll-setting/get"),
    payrollSettingDateLimit: path(BASE_URL, "/payroll/payroll-setting/date-limit"),
+   payrollSalaryHistory: path(BASE_URL, "/payroll/payroll-setting/history"),
    updateMultipleBankDetails: path(BASE_URL, "/payroll/payroll-setting/update-multiple-bank-details"),
    monthlySummary: path(BASE_URL, "/payroll/monthly-summary"),
    bulkMonthlySummary: path(BASE_URL, "/payroll/bulk-monthly-summary"),

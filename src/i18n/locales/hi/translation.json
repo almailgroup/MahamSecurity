@@ -1572,6 +1572,17 @@
     "effected_date_required": "प्रभावी तिथि आवश्यक है",
     "invalid_date_format": "अमान्य तिथि प्रारूप (YYYY-MM)",
     "effected_date_cannot_be_before_limit": "प्रभावी तिथि {{limit}} से पहले नहीं हो सकती",
+    "salary_history": {
+      "title": "वेतन इतिहास",
+      "salary_revision": "वेतन संशोधन",
+      "current_salary": "वर्तमान वेतन",
+      "empty": "इस कर्मचारी के लिए कोई वेतन इतिहास नहीं मिला।",
+      "load_failed": "वेतन इतिहास लोड करने में विफल। कृपया पुनः प्रयास करें।",
+      "retry": "पुनः प्रयास करें",
+      "missing_employee": "कर्मचारी आईडी उपलब्ध नहीं है। पेरोल या कर्मचारी विवरण से वेतन इतिहास खोलें।",
+      "employee_unavailable": "कर्मचारी विवरण उपलब्ध नहीं हैं।",
+      "unknown_date": "अज्ञात तिथि"
+    },
     "leave_deductions": "छुट्टी कटौती",
     "absent_deductions": "अनुपस्थिति कटौती",
     "penalty_deductions": "जुर्माना कटौती",

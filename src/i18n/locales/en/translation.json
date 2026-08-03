@@ -1572,6 +1572,17 @@
     "effected_date_required": "Effective date is required",
     "invalid_date_format": "Invalid date format (YYYY-MM)",
     "effected_date_cannot_be_before_limit": "Effective date cannot be before {{limit}}",
+    "salary_history": {
+      "title": "Salary History",
+      "salary_revision": "Salary Revision",
+      "current_salary": "Current Salary",
+      "empty": "No salary history found for this employee.",
+      "load_failed": "Failed to load salary history. Please try again.",
+      "retry": "Retry",
+      "missing_employee": "Employee ID is missing. Open salary history from Payroll or Employee Details.",
+      "employee_unavailable": "Employee details are unavailable.",
+      "unknown_date": "Unknown date"
+    },
     "leave_deductions": "Leave Deductions",
     "absent_deductions": "Absent Deductions",
     "penalty_deductions": "Penalty Deductions",
