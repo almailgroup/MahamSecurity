@@ -26,6 +26,7 @@ import newPayrollController from "./newPayrollController";
 import moment from "moment";
 import { getPayrollMinDateLimit } from "../../utils/validations/payroll/payrollSettingValidator";
 import { User } from "../../models/userModel";
+import { UserPayload } from "../../utils/interface/user";
 
 // Create payroll setting
 async function createPayrollSetting(req: Request, res: Response) {
@@ -823,15 +824,37 @@ async function getPayrollSettingDateLimit(req: Request, res: Response) {
  */
 async function getPayrollSalaryHistory(req: Request, res: Response) {
   try {
-    const companyIdFromUser = await getCompanyId(req);
+    const { userType } = req.user as UserPayload;
     let guardId = (req.query.guardId as string)?.trim();
 
-    if (req.user.userType === UserType.GUARD) {
+    if (userType === UserType.GUARD) {
       guardId = req.user._id.toString();
     }
 
     if (!guardId || !mongoose.Types.ObjectId.isValid(guardId)) {
       return throwError("validation.guard_id_required", StatusCodes.BAD_REQUEST);
+    }
+
+    let companyIdFromUser: any;
+
+    if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
+      const companyQueryId = (req.query.companyId as string)?.trim();
+      if (companyQueryId && mongoose.Types.ObjectId.isValid(companyQueryId)) {
+        companyIdFromUser = new mongoose.Types.ObjectId(companyQueryId);
+      } else {
+        const guardUser = await User.findOne({
+          _id: guardId,
+          userType: UserType.GUARD,
+        })
+          .select("companyId")
+          .lean();
+        if (!guardUser?.companyId) {
+          return throwError("guard.Guard_not_found", StatusCodes.NOT_FOUND);
+        }
+        companyIdFromUser = guardUser.companyId;
+      }
+    } else {
+      companyIdFromUser = await getCompanyId(req);
     }
 
     const guard = await findUserByCompany(guardId, companyIdFromUser.toString(), UserType.GUARD);
