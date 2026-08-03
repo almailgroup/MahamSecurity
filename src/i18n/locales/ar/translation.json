@@ -259,7 +259,7 @@
     "send_selfie_reminder_confirm_text": "هل أنت متأكد أنك تريد إرسال تذكير سيلفي إلى {{name}}؟",
     "manual_notification": "إشعار يدوي",
     "manual_notification_confirm_title": "إرسال إشعار",
-    "manual_notification_confirm_text": "هل أنت متأكد أنك تريد إرسال إشعار يدوي إلى",
+    "manual_notification_confirm_text": "هل أنت متأكد أنك تريد إرسال تذكير بانتهاء صلاحية المستند إلى",
     "manual_notification_sent": "تم إرسال الإشعار بنجاح",
     "expired_document_notification": "إشعار مستند منتهي الصلاحية",
     "expired_document_notification_confirm_title": "إرسال إشعار مستند منتهي الصلاحية",

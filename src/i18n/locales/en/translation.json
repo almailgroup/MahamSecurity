@@ -259,7 +259,7 @@
     "send_selfie_reminder_confirm_text": "Are you sure you want to send a selfie reminder to {{name}}?",
     "manual_notification": "Manual Notification",
     "manual_notification_confirm_title": "Send Notification",
-    "manual_notification_confirm_text": "Are you sure you want to send a manual notification to",
+    "manual_notification_confirm_text": "Are you sure you want to send an Expire Document Reminder to",
     "manual_notification_sent": "Notification sent successfully",
     "expired_document_notification": "Expired Document Notification",
     "expired_document_notification_confirm_title": "Send Expired Document Notification",

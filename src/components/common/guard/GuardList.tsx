@@ -514,7 +514,7 @@ const GuardList = ({
             return {
                 tooltip: t("guard_module.manual_notification") || "Manual Notification",
                 confirmTitle: t("guard_module.manual_notification_confirm_title") || "Send Notification",
-                confirmText: `${t("guard_module.manual_notification_confirm_text") || "Are you sure you want to send a manual notification to"} ${guard.name}?`,
+                confirmText: `${t("guard_module.manual_notification_confirm_text") || "Are you sure you want to send an Expire Document Reminder to"} ${guard.name}?`,
             };
         },
         [t]
@@ -786,8 +786,11 @@ const GuardList = ({
                                                         </Tooltip>
                                                     )}
 
-                                                {/* Manual Notification button - only when isExpire filter is active */}
-                                                {isExpire && (
+                                                {/* Manual Notification button - only when isExpire filter is active and user has permission */}
+                                                {isExpire &&
+                                                    ([UserType.COMPANY].includes(userType) ||
+                                                        ([UserType.SUPERVISOR].includes(userType) &&
+                                                            permissions.includes("expire_document_notification"))) && (
                                                     <Tooltip>
                                                         <TooltipTrigger asChild>
                                                             <Button
