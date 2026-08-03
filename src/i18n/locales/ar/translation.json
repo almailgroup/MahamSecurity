@@ -1506,6 +1506,7 @@
     "effected_date_cannot_be_before_limit": "لا يمكن أن يكون تاريخ النفاذ قبل {{limit}}",
     "salary_history": {
       "title": "سجل الراتب",
+      "salary_revision": "مراجعة الراتب",
       "current_salary": "الراتب الحالي",
       "empty": "لم يتم العثور على سجل رواتب لهذا الموظف.",
       "load_failed": "فشل تحميل سجل الراتب. يرجى المحاولة مرة أخرى.",

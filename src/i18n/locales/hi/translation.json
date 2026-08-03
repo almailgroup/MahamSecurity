@@ -1570,6 +1570,7 @@
     "effected_date_cannot_be_before_limit": "प्रभावी तिथि {{limit}} से पहले नहीं हो सकती",
     "salary_history": {
       "title": "वेतन इतिहास",
+      "salary_revision": "वेतन संशोधन",
       "current_salary": "वर्तमान वेतन",
       "empty": "इस कर्मचारी के लिए कोई वेतन इतिहास नहीं मिला।",
       "load_failed": "वेतन इतिहास लोड करने में विफल। कृपया पुनः प्रयास करें।",

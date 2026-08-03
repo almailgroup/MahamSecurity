@@ -160,15 +160,6 @@ export interface SalaryHistoryRecord {
   basicWage: number;
   grossWage: number;
   netWage: number;
-  pfContribution?: number;
-  pfContributionType?: number;
-  bankDetails?: {
-    accountNumber?: string;
-    accountHolderName?: string;
-    bankName?: string;
-    swiftCode?: string;
-  } | null;
-  notes?: string | null;
   effectedDate?: string | null;
   createdAt?: string;
   updatedAt?: string;

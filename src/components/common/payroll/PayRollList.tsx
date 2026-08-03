@@ -295,13 +295,14 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
 
     ];
     const isCompany = [UserType.COMPANY].includes(adminData.userType);
+    const isSite = [UserType.SITES].includes(adminData.userType);
     const isSupervisorWithPermissions =
         [UserType.SUPERVISOR].includes(adminData.userType) &&
         (permissions.includes("payroll_setting_update") ||
             permissions.includes("payroll_summary") ||
             permissions.includes("payroll_setting_list"));
     {
-        (isCompany || isSupervisorWithPermissions) &&
+        (isCompany || isSupervisorWithPermissions || isSite) &&
             columns.push({
                 id: "actions",
                 header: t("payroll.actions"),
@@ -331,7 +332,7 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
                                         </Tooltip>
                                     )}
 
-                                {([UserType.COMPANY].includes(adminData.userType) ||
+                                {([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
                                     ([UserType.SUPERVISOR].includes(adminData.userType) &&
                                         permissions.includes("payroll_setting_list"))) && (
                                         <Tooltip>

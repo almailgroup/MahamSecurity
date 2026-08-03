@@ -1373,6 +1373,17 @@
     "effected_date_required": "लागू हुने मिति आवश्यक छ",
     "invalid_date_format": "अमान्य मिति ढाँचा (YYYY-MM)",
     "effected_date_cannot_be_before_limit": "{{limit}} भन्दा अघि हुन सक्दैन",
+    "salary_history": {
+      "title": "तलब इतिहास",
+      "salary_revision": "तलब संशोधन",
+      "current_salary": "हालको तलब",
+      "empty": "यस कर्मचारीको लागि कुनै तलब इतिहास फेला परेन।",
+      "load_failed": "तलब इतिहास लोड गर्न असफल। कृपया पुनः प्रयास गर्नुहोस्।",
+      "retry": "पुनः प्रयास गर्नुहोस्",
+      "missing_employee": "कर्मचारी आईडी छैन। पेरोल वा कर्मचारी विवरणबाट तलब इतिहास खोल्नुहोस्।",
+      "employee_unavailable": "कर्मचारी विवरण उपलब्ध छैन।",
+      "unknown_date": "अज्ञात मिति"
+    },
     "leave_deductions": "बिदा कट्टी",
     "absent_deductions": "अनुपस्थित कट्टी",
     "penalty_deductions": "जरिवाना कट्टी",

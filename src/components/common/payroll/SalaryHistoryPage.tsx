@@ -17,14 +17,7 @@ import {
 } from "@/actions/payrollAction";
 import SalaryHistoryTimeline from "./SalaryHistoryTimeline";
 import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
-import PaginationCard from "@/components/common/PaginationCard";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
+
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
@@ -35,14 +28,10 @@ const SalaryHistoryPage = ({ t }: { t: (key: string) => string }) => {
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const guardId = searchParams.get("guardId") || "";
 
-    const [currentPage, setCurrentPage] = useState(1);
-    const [limit, setLimit] = useState(10);
-    const [total, setTotal] = useState(0);
-
     const { data, isFetching, isError, error, refetch } = useQuery(
         useMemo(
-            () => ["payroll-salary-history", guardId, currentPage, limit],
-            [guardId, currentPage, limit]
+            () => ["payroll-salary-history", guardId],
+            [guardId]
         ),
         async () => {
             if (!guardId) {
@@ -51,16 +40,11 @@ const SalaryHistoryPage = ({ t }: { t: (key: string) => string }) => {
                     records: [] as SalaryHistoryRecord[],
                 };
             }
-            const response = await getPayrollSalaryHistory({
-                guardId,
-                page: currentPage,
-                limit,
-            });
+            const response = await getPayrollSalaryHistory({ guardId });
             if (response?.status === 2) {
                 handleApiError(response);
                 throw new Error(response?.error?.error || t("payroll.salary_history.load_failed"));
             }
-            setTotal(response?.meta?.total ?? 0);
             return {
                 employee: (response?.data?.employee ?? null) as SalaryHistoryEmployee | null,
                 records: (response?.data?.records ?? []) as SalaryHistoryRecord[],
@@ -75,7 +59,6 @@ const SalaryHistoryPage = ({ t }: { t: (key: string) => string }) => {
 
     const employee = data?.employee;
     const records = data?.records ?? [];
-    const totalPages = Math.max(1, Math.ceil((total || 0) / limit) || 1);
 
     const handleBack = () => {
         navigateTo("payroll/list");
@@ -180,42 +163,6 @@ const SalaryHistoryPage = ({ t }: { t: (key: string) => string }) => {
                     ) : (
                         <>
                             <SalaryHistoryTimeline records={records} t={t} />
-
-                            {total > 0 && (
-                                <div className="mt-6 flex flex-col items-center justify-between gap-3 border-t pt-4 sm:flex-row">
-                                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                        <span>{t("common.rows_per_page")}</span>
-                                        <Select
-                                            value={String(limit)}
-                                            onValueChange={(value) => {
-                                                setLimit(Number(value));
-                                                setCurrentPage(1);
-                                            }}
-                                        >
-                                            <SelectTrigger className="h-8 w-[80px]">
-                                                <SelectValue />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                {[5, 10, 20, 50].map((size) => (
-                                                    <SelectItem key={size} value={String(size)}>
-                                                        {size}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-
-                                    {totalPages > 1 && (
-                                        <PaginationCard
-                                            totalCount={total}
-                                            currentPage={currentPage}
-                                            totalPages={totalPages}
-                                            lng={lng}
-                                            onPageChange={setCurrentPage}
-                                        />
-                                    )}
-                                </div>
-                            )}
                         </>
                     )}
                 </CardContent>

@@ -1373,6 +1373,17 @@
     "effected_date_required": "செயல்படும் தேதி தேவை",
     "invalid_date_format": "தவறான தேதி வடிவம் (YYYY-MM)",
     "effected_date_cannot_be_before_limit": "{{limit}} க்கு முன் இருக்க முடியாது",
+    "salary_history": {
+      "title": "சம்பள வரலாறு",
+      "salary_revision": "சம்பள திருத்தம்",
+      "current_salary": "தற்போதைய சம்பளம்",
+      "empty": "இந்த பணியாளருக்கான சம்பள வரலாறு எதுவும் இல்லை.",
+      "load_failed": "சம்பள வரலாறு ஏற்றுவதில் தோல்வி. மீண்டும் முயற்சிக்கவும்.",
+      "retry": "மீண்டும் முயற்சி",
+      "missing_employee": "பணியாளர் ஐடி இல்லை. ஊதிய பட்டியல் அல்லது பணியாளர் விவரங்களிலிருந்து சம்பள வரலாற்றை திறக்கவும்.",
+      "employee_unavailable": "பணியாளர் விவரங்கள் கிடைக்கவில்லை.",
+      "unknown_date": "தெரியாத தேதி"
+    },
     "leave_deductions": "விடுப்பு பிடித்தங்கள்",
     "absent_deductions": "வராத நாட்கள் பிடித்தங்கள்",
     "penalty_deductions": "அபராத பிடித்தங்கள்",
