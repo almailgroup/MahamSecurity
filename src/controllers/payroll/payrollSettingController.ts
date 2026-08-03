@@ -824,10 +824,11 @@ async function getPayrollSettingDateLimit(req: Request, res: Response) {
 async function getPayrollSalaryHistory(req: Request, res: Response) {
   try {
     const companyIdFromUser = await getCompanyId(req);
-    const guardId = (req.query.guardId as string)?.trim();
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 10;
-    const skip = (page - 1) * limit;
+    let guardId = (req.query.guardId as string)?.trim();
+
+    if (req.user.userType === UserType.GUARD) {
+      guardId = req.user._id.toString();
+    }
 
     if (!guardId || !mongoose.Types.ObjectId.isValid(guardId)) {
       return throwError("validation.guard_id_required", StatusCodes.BAD_REQUEST);
@@ -854,7 +855,7 @@ async function getPayrollSalaryHistory(req: Request, res: Response) {
       company: companyIdFromUser,
     })
       .select(
-        "_id basicWage grossWage netWage pfContribution pfContributionType bankDetails notes effectedDate createdAt updatedAt"
+        "_id basicWage grossWage netWage effectedDate createdAt updatedAt"
       )
       .lean();
 
@@ -863,7 +864,7 @@ async function getPayrollSalaryHistory(req: Request, res: Response) {
       company: companyIdFromUser,
     })
       .select(
-        "_id payrollSetting basicWage grossWage netWage pfContribution pfContributionType bankDetails notes effectedDate createdAt updatedAt"
+        "_id payrollSetting basicWage grossWage netWage effectedDate createdAt updatedAt"
       )
       .sort({ effectedDate: -1, createdAt: -1 })
       .lean();
@@ -874,10 +875,6 @@ async function getPayrollSalaryHistory(req: Request, res: Response) {
       basicWage: doc.basicWage ?? 0,
       grossWage: doc.grossWage ?? 0,
       netWage: doc.netWage ?? 0,
-      pfContribution: doc.pfContribution ?? 0,
-      pfContributionType: doc.pfContributionType ?? 2,
-      bankDetails: doc.bankDetails ?? null,
-      notes: doc.notes ?? null,
       effectedDate: doc.effectedDate ?? null,
       createdAt: doc.createdAt,
       updatedAt: doc.updatedAt,
@@ -889,13 +886,11 @@ async function getPayrollSalaryHistory(req: Request, res: Response) {
       ...historyDocs.map((doc) => mapRecord(doc, false)),
     ];
 
-    const total = allRecords.length;
-    const records = allRecords.slice(skip, skip + limit);
-
-    return await preparePaginationResponse(
+    return await prepareSuccessResponse(
       StatusCodes.OK,
       req,
       res,
+      "payroll.salary_history_fetched",
       {
         employee: {
           _id: employee._id,
@@ -904,12 +899,7 @@ async function getPayrollSalaryHistory(req: Request, res: Response) {
           mobile: employee.mobile,
           profileImage: employee.profileImage,
         },
-        records,
-      },
-      {
-        total,
-        page,
-        limit,
+        records: allRecords,
       }
     );
   } catch (error: any) {
