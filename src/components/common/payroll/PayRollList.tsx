@@ -300,7 +300,8 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
         [UserType.SUPERVISOR].includes(adminData.userType) &&
         (permissions.includes("payroll_setting_update") ||
             permissions.includes("payroll_summary") ||
-            permissions.includes("payroll_setting_list"));
+            permissions.includes("payroll_setting_list") ||
+            permissions.includes("payroll_setting_history_list"));
     {
         (isCompany || isSupervisorWithPermissions || isSite) &&
             columns.push({
@@ -334,7 +335,7 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
 
                                 {([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
                                     ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                                        permissions.includes("payroll_setting_list"))) && (
+                                        permissions.includes("payroll_setting_history_list"))) && (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
                                                 <Button

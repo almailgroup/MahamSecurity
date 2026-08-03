@@ -27,11 +27,12 @@ const SalaryHistoryPage = ({ t }: { t: (key: string) => string }) => {
     const { lng } = params;
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const guardId = searchParams.get("guardId") || "";
+    const companyId = searchParams.get("companyId") || "";
 
     const { data, isFetching, isError, error, refetch } = useQuery(
         useMemo(
-            () => ["payroll-salary-history", guardId],
-            [guardId]
+            () => ["payroll-salary-history", guardId, companyId],
+            [guardId, companyId]
         ),
         async () => {
             if (!guardId) {
@@ -40,7 +41,10 @@ const SalaryHistoryPage = ({ t }: { t: (key: string) => string }) => {
                     records: [] as SalaryHistoryRecord[],
                 };
             }
-            const response = await getPayrollSalaryHistory({ guardId });
+            const response = await getPayrollSalaryHistory({
+                guardId,
+                ...(companyId ? { companyId } : {}),
+            });
             if (response?.status === 2) {
                 handleApiError(response);
                 throw new Error(response?.error?.error || t("payroll.salary_history.load_failed"));
@@ -61,6 +65,10 @@ const SalaryHistoryPage = ({ t }: { t: (key: string) => string }) => {
     const records = data?.records ?? [];
 
     const handleBack = () => {
+        if (companyId) {
+            navigateTo(`guard/view?id=${guardId}&companyId=${companyId}`);
+            return;
+        }
         navigateTo("payroll/list");
     };
 

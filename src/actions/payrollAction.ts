@@ -170,6 +170,7 @@ export interface SalaryHistoryPayload {
   page?: number;
   limit?: number;
   guardId: string;
+  companyId?: string;
 }
 
 export async function getPayrollSalaryHistory(params: SalaryHistoryPayload) {

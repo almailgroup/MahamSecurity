@@ -40,9 +40,11 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
     const [scheduleHistoryOpen, setScheduleHistoryOpen] = useState(false);
 
     const canViewSalaryHistory =
-        [UserType.COMPANY, UserType.SITES].includes(adminData?.userType) ||
+        [UserType.ADMIN, UserType.COMPANY, UserType.SITES].includes(adminData?.userType) ||
         ([UserType.SUPERVISOR].includes(adminData?.userType) &&
-            permissions.includes("payroll_setting_list"));
+            permissions.includes("payroll_setting_history_list")) ||
+        ([UserType.SUB_ADMIN].includes(adminData?.userType) &&
+            permissions.includes("employee_salary_history_view"));
 
     // Handle image preview
     const handleClickImage = (imageUrl: string) => {
@@ -181,7 +183,13 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                                 <Button
                                     size={"sm"}
                                     variant="outline"
-                                    onClick={() => navigateTo(`payroll/salary-history?guardId=${guardId}`)}
+                                    onClick={() =>
+                                        navigateTo(
+                                            `payroll/salary-history?guardId=${guardId}${
+                                                companyId ? `&companyId=${companyId}` : ""
+                                            }`
+                                        )
+                                    }
                                     className="gap-1.5"
                                 >
                                     <Wallet className="size-4" />
