@@ -150,6 +150,7 @@ async function createScheduling(req: Request, res: Response) {
 async function getAllScheduling(req: Request, res: Response) {
   try {
     const companyId: any = await getCompanyId(req);
+    const { userType, _id: loginUserId } = req.user as UserPayload;
     const companyTimezone = await getCompanyAttendanceTimezone(companyId);
     const page = parseInt(req.query.page as string);
     const limit = parseInt(req.query.limit as string);
@@ -169,7 +170,11 @@ async function getAllScheduling(req: Request, res: Response) {
     };
 
     if (guardId && Types.ObjectId.isValid(guardId)) match.guardId = new Types.ObjectId(guardId);
-    if (siteId && Types.ObjectId.isValid(siteId)) match.siteId = new Types.ObjectId(siteId);
+    if (userType === UserType.SITES) {
+      match.siteId = new Types.ObjectId(String(loginUserId));
+    } else if (siteId && Types.ObjectId.isValid(siteId)) {
+      match.siteId = new Types.ObjectId(siteId);
+    }
     if (shiftId && Types.ObjectId.isValid(shiftId)) match.shiftId = new Types.ObjectId(shiftId);
     if (isCancel !== undefined && !isNaN(parseInt(isCancel))) match.isCancel = parseInt(isCancel);
     if (fromDate || toDate) {

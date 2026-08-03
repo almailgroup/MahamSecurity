@@ -1684,20 +1684,31 @@ export const getTaskDetails = async (req: Request, res: Response) => {
 // Get single scheduled task details
 export const getScheduleTaskDetails = async (req: Request, res: Response) => {
   try {
-    const { _id: userId } = req.user as UserPayload;
+    const { _id: userId, userType } = req.user as UserPayload;
     const scheduledTaskId = req.query.scheduledTaskId as string;
 
     if (!scheduledTaskId || !mongoose.Types.ObjectId.isValid(scheduledTaskId)) {
       return prepareErrorResponse(req, res, "task.Invalid_Scheduled_Task_Id", StatusCodes.BAD_REQUEST);
     }
 
+    const matchStage: any = {
+      _id: new mongoose.Types.ObjectId(scheduledTaskId),
+      isDeleted: 0,
+    };
+
+    if (userType === UserType.SITES) {
+      const siteIdObj = new mongoose.Types.ObjectId(String(userId));
+      matchStage.$or = [
+        { siteId: siteIdObj },
+        { currentSiteId: siteIdObj },
+      ];
+    } else if (userType === UserType.GUARD) {
+      matchStage.guardId = new mongoose.Types.ObjectId(String(userId));
+    }
+
     const result = await ScheduledTask.aggregate([
       {
-        $match: {
-          _id: new mongoose.Types.ObjectId(scheduledTaskId),
-          isDeleted: 0,
-          guardId: new mongoose.Types.ObjectId(userId)
-        },
+        $match: matchStage,
       },
       {
         $lookup: {
@@ -1814,8 +1825,11 @@ export const getScheduledTask = async (req: Request, res: Response) => {
     };
 
     if (userType === UserType.SITES) {
-      match.siteId = new mongoose.Types.ObjectId(userId);
-      match.userType = UserType.SITES;
+      const siteIdObj = new mongoose.Types.ObjectId(String(userId));
+      match.$or = [
+        { siteId: siteIdObj },
+        { currentSiteId: siteIdObj },
+      ];
     } else if (userType === UserType.GUARD) {
       match.guardId = new mongoose.Types.ObjectId(userId);
     }
@@ -2533,7 +2547,6 @@ export const exportTaskSummary = async (req: Request, res: Response) => {
 
     const reqUser = (req as any).user;
     if (reqUser?.userType === UserType.SITES) {
-      matchCondition.userType = UserType.GUARD;
       const siteIdObj = new mongoose.Types.ObjectId(reqUser.id);
       matchCondition.$or = [
         { siteId: siteIdObj },
@@ -3006,7 +3019,6 @@ export const exportScheduledTaskDetail = async (req: Request, res: Response) => 
       isDeleted: 0,
     };
     if (currentUser?.userType === UserType.SITES) {
-      match.userType = UserType.GUARD;
       const siteIdObj = new mongoose.Types.ObjectId(currentUser.id);
       match.$or = [
         { siteId: siteIdObj },

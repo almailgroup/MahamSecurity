@@ -9,17 +9,29 @@ import {
 import { UserPayload } from "../../utils/interface/user";
 import { throwError } from "../../utils/handler/errorHandler";
 import { Types } from "mongoose";
-import { findUserByType } from "../../utils/helper/userHelper";
+import { findUserByType, getCompanyId } from "../../utils/helper/userHelper";
 import { UserType } from "../../utils/enum";
+
+const getInstructionScopeFilter = (req: Request) => {
+  const user = req.user as UserPayload;
+  if (user.userType === UserType.SITES) {
+    return { site: user._id };
+  }
+  return { company: user._id };
+};
 
 export const createInstruction = async (req: Request, res: Response) => {
   try {
-    const userId = (req.user as UserPayload)._id;
-    const { site, title, description } = req.body;
+    const user = req.user as UserPayload;
+    const companyId = await getCompanyId(req);
+    let { site, title, description } = req.body;
+    if (user.userType === UserType.SITES) {
+      site = String(user._id);
+    }
     const findSite = await findUserByType(site, UserType.SITES);
     if (!findSite) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
 
-    const instruction = await Instruction.create({ site, title, description, company: userId });
+    const instruction = await Instruction.create({ site, title, description, company: companyId });
     return await prepareSuccessResponse(
       StatusCodes.OK,
       req,
@@ -128,10 +140,9 @@ export const getInstructions = async (req: Request, res: Response) => {
 
 export const updateInstruction = async (req: Request, res: Response) => {
   try {
-    const { _id, title, description, site } = req.body;
-    const userId = (req.user as UserPayload)._id;
+    const { _id, title, description } = req.body;
 
-    const instruction = await Instruction.findOne({ _id, company: userId, isDeleted: 0 });
+    const instruction = await Instruction.findOne({ _id, ...getInstructionScopeFilter(req), isDeleted: 0 });
 
     if (!instruction) {
       return throwError("instruction.Instruction_not_found", StatusCodes.NOT_FOUND);
@@ -173,14 +184,13 @@ export const updateInstruction = async (req: Request, res: Response) => {
 export const deleteInstruction = async (req: Request, res: Response) => {
   try {
     const instructionId = req.query.instructionId as string;
-    const userId = (req.user as UserPayload)._id;
     if (!instructionId || typeof instructionId !== "string") {
       return throwError("instruction.Instruction_id_required", StatusCodes.BAD_REQUEST);
     }
 
     const instruction = await Instruction.findOne({
       _id: instructionId,
-      company: userId,
+      ...getInstructionScopeFilter(req),
       isDeleted: 0,
     });
 
@@ -222,14 +232,13 @@ export const deleteInstruction = async (req: Request, res: Response) => {
 export const updateInstructionStatus = async (req: Request, res: Response) => {
   try {
     const instructionId = req.query.instructionId as string;
-    const userId = (req.user as UserPayload)._id;
     if (!instructionId || !Types.ObjectId.isValid(instructionId)) {
       return throwError("instruction.Invalid_instructionId", StatusCodes.BAD_REQUEST);
     }
 
     const instruction = await Instruction.findOne({
       _id: instructionId,
-      company: userId,
+      ...getInstructionScopeFilter(req),
       isDeleted: 0,
     });
 
