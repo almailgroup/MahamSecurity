@@ -184,6 +184,7 @@ const guardRoutesArray: RouteProps[] = [
         handler: guardController.sendManualNotification,
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["expire_document_notification"] }),
         ],
     },
 ];
