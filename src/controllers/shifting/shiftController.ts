@@ -20,23 +20,12 @@ import { UserPayload } from "../../utils/interface/user";
 import { Scheduling } from "../../models/schedulingModel";
 import { recalculateGrossMinutesIfShiftNotStarted } from "../../utils/helper/dailyAttendanceHelper";
 
-const assertSiteCanAccessShift = (req: Request, siteId: Types.ObjectId | string) => {
-  const actor = req.user as UserPayload;
-  if (actor.userType === UserType.SITES && String(siteId) !== String(actor._id)) {
-    throwError("shifting.Shift_not_found", StatusCodes.NOT_FOUND);
-  }
-};
-
 // Create Shifting
 async function createShifting(req: Request, res: Response) {
   try {
     const companyId: any = await getCompanyId(req);
-    const actor = req.user as UserPayload;
-    let { siteId, shiftName: rawShiftName, startTime, endTime, description } = req.body;
-    if (actor.userType === UserType.SITES) {
-      siteId = String(actor._id);
-    }
-    const createdBy = actor._id;
+    const { siteId, shiftName: rawShiftName, startTime, endTime, description } = req.body;
+    const createdBy = req.user._id;
 
     // Trim the shiftName
     const shiftName = rawShiftName?.trim();
@@ -217,7 +206,6 @@ async function updateShifting(req: Request, res: Response) {
     // Find existing shift
     const existingShift = await findShiftByCompany(shiftingId, companyId);
     if (!existingShift) return throwError("shifting.Shift_not_found", StatusCodes.NOT_FOUND);
-    assertSiteCanAccessShift(req, existingShift.siteId);
 
     // Determine what start and end times will be after update
     const newStartTime = startTime ?? existingShift.startTime;
@@ -286,7 +274,6 @@ async function updateShiftingStatus(req: Request, res: Response) {
       isDeleted: 0,
     });
     if (!existingShift) return throwError("shifting.Shift_not_found", StatusCodes.NOT_FOUND);
-    assertSiteCanAccessShift(req, existingShift.siteId);
 
     // Toggle isActive
     const newStatus = existingShift.isActive === 1 ? 2 : 1;
@@ -347,7 +334,6 @@ async function deleteShifting(req: Request, res: Response) {
       companyId,
     });
     if (!existingShift) return throwError("shifting.Shift_not_found", StatusCodes.NOT_FOUND);
-    assertSiteCanAccessShift(req, existingShift.siteId);
 
     if (existingShift.isDeleted === 1)
       return throwError("shifting.Shift_already_deleted", StatusCodes.BAD_REQUEST);

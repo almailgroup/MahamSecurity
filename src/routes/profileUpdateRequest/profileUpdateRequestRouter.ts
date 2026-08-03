@@ -59,6 +59,7 @@ const profileUpdateRequestRoutesArray: RouteProps[] = [
         validation: validation("actionProfileUpdateRequestValidator"),
         middleware: [
             JwtAuth([
+                UserType.SITES,
                 UserType.SUPERVISOR,
                 UserType.COMPANY,
             ]),
