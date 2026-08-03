@@ -16,6 +16,7 @@ import {
 } from "../../utils/handler/responseHandler";
 import { Types } from "mongoose";
 import { UserType } from "../../utils/enum";
+import { UserPayload } from "../../utils/interface/user";
 import { Scheduling } from "../../models/schedulingModel";
 import { recalculateGrossMinutesIfShiftNotStarted } from "../../utils/helper/dailyAttendanceHelper";
 
@@ -62,6 +63,7 @@ async function createShifting(req: Request, res: Response) {
 async function getAllShifts(req: Request, res: Response) {
   try {
     const companyId: any = await getCompanyId(req);
+    const { userType, _id: loginUserId } = req.user as UserPayload;
     // Pagination
     const page = parseInt(req.query.page as string);
     const limit = parseInt(req.query.limit as string);
@@ -78,7 +80,9 @@ async function getAllShifts(req: Request, res: Response) {
       isDeleted: 0,
     };
 
-    if (siteId && Types.ObjectId.isValid(siteId)) {
+    if (userType === UserType.SITES) {
+      matchStage.siteId = new Types.ObjectId(String(loginUserId));
+    } else if (siteId && Types.ObjectId.isValid(siteId)) {
       matchStage.siteId = new Types.ObjectId(siteId);
     }
 

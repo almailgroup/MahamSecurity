@@ -102,18 +102,61 @@ export async function firebaseNotification(
     apns: any,
     android: any
 ) {
+    return firebaseNotificationToTopic(title, body, data, String(userId), apns, android);
+}
+
+/** FCM broadcast topics for admin mass send (site / guard / company owner). */
+export const FCM_BROADCAST_TOPICS = {
+    company: "company",
+    site: "site",
+    guard: "guard",
+} as const;
+
+export type FcmBroadcastTopic =
+    (typeof FCM_BROADCAST_TOPICS)[keyof typeof FCM_BROADCAST_TOPICS];
+
+export function getBroadcastTopicForUserType(userType: number): FcmBroadcastTopic | null {
+    if (userType === UserType.COMPANY) return FCM_BROADCAST_TOPICS.company;
+    if (userType === UserType.SITES) return FCM_BROADCAST_TOPICS.site;
+    if (userType === UserType.GUARD) return FCM_BROADCAST_TOPICS.guard;
+    return null;
+}
+
+export async function firebaseNotificationToTopic(
+    title: string,
+    body: string,
+    data: any,
+    topicName: string,
+    apns?: any,
+    android?: any
+) {
     const newData = data?.toObject?.() ?? data;
     const formattedData = flattenAndStringify(newData);
-    const message = {
+    const topic = String(topicName);
+
+    // Client (portal) filters foreground toasts by recipient identity.
+    // Per-user topics are named as userId; broadcast topics are company|site|guard.
+    if (
+        topic === FCM_BROADCAST_TOPICS.company ||
+        topic === FCM_BROADCAST_TOPICS.site ||
+        topic === FCM_BROADCAST_TOPICS.guard
+    ) {
+        formattedData.broadcastTopic = topic;
+    } else if (!formattedData.userId) {
+        formattedData.userId = topic;
+    }
+
+    const message: notification.messaging.TopicMessage = {
         notification: {
             title: title,
             body: body,
         },
-        apns,
-        android,
         data: formattedData,
-        topic: userId.toString(),
+        topic,
+        ...(apns ? { apns } : {}),
+        ...(android ? { android } : {}),
     };
+
     try {
         const response = await notification.messaging().send(message);
         return { message: "Notification sent successfully", response };
@@ -170,7 +213,16 @@ export async function unsubscribeNotificationTopic(notificationTokens: any, topi
 export async function deleteAndUnsubscribeNotifcationOnDeleteAcc(userId: any) {
     const findData = await PushToken.find({ userId: userId });
     const pushTokens = findData.map((data) => data.pushToken);
-    if (pushTokens.length > 0) await unsubscribeNotificationTopic(pushTokens, userId);
+    if (pushTokens.length > 0) {
+        await unsubscribeNotificationTopic(pushTokens, userId);
+        const user = await User.findById(userId).select("userType").lean();
+        const broadcastTopic = user
+            ? getBroadcastTopicForUserType(Number(user.userType))
+            : null;
+        if (broadcastTopic) {
+            await unsubscribeNotificationTopic(pushTokens, broadcastTopic);
+        }
+    }
     await PushToken.deleteMany({ userId: userId });
 }
 
@@ -178,7 +230,16 @@ export async function deleteAndUnsubscribeNotifcationOnDeleteAcc(userId: any) {
 export async function deleteAndUnsubscribeNotifcation(userId: any, deviceId: string) {
     const findData = await PushToken.find({ userId: userId, deviceId });
     const pushTokens = findData.map((data) => data.pushToken);
-    if (pushTokens.length > 0) await unsubscribeNotificationTopic(pushTokens, userId);
+    if (pushTokens.length > 0) {
+        await unsubscribeNotificationTopic(pushTokens, userId);
+        const user = await User.findById(userId).select("userType").lean();
+        const broadcastTopic = user
+            ? getBroadcastTopicForUserType(Number(user.userType))
+            : null;
+        if (broadcastTopic) {
+            await unsubscribeNotificationTopic(pushTokens, broadcastTopic);
+        }
+    }
     await PushToken.deleteMany({ userId: userId, deviceId });
 }
 
@@ -186,7 +247,16 @@ export async function deleteAndUnsubscribeNotifcation(userId: any, deviceId: str
 export async function createAndSubscribeNotification(userId: any, pushToken: string, deviceId: string) {
     await PushToken.deleteMany({ userId, deviceId });
     await PushToken.create({ userId, pushToken, deviceId });
+    // Per-user topic (existing targeted notifications)
     await subscribeNotificationTopic([pushToken], userId);
+    // Broadcast topic by role: company | site | guard
+    const user = await User.findById(userId).select("userType").lean();
+    const broadcastTopic = user
+        ? getBroadcastTopicForUserType(Number(user.userType))
+        : null;
+    if (broadcastTopic) {
+        await subscribeNotificationTopic([pushToken], broadcastTopic);
+    }
 }
 
 export const getNotification = async (notificationId: any) => {
@@ -633,6 +703,8 @@ export const sendLeaveNotifications = async ({
         }).select("siteId fromDate toDate");
 
         const notifiedSiteIds = new Set<string>();
+        const applyingSiteId =
+            createdByType === UserType.SITES && senderId ? String(senderId) : null;
 
         for (const schedule of schedules) {
             const scheduleFrom = moment(schedule.fromDate).startOf("day").utc();
@@ -643,6 +715,9 @@ export const sendLeaveNotifications = async ({
 
                 if (leaveDay.isBetween(scheduleFrom, scheduleTo, undefined, "[]")) {
                     const siteIdStr = String(schedule.siteId);
+                    if (applyingSiteId && siteIdStr === applyingSiteId) {
+                        continue;
+                    }
                     if (!notifiedSiteIds.has(siteIdStr)) {
                         await sendNotification({
                             ...baseNotification,

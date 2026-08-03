@@ -3,21 +3,31 @@ import { Request } from "express";
 import mongoose from "mongoose";
 import { languages } from "../../../i18n/i18n";
 import { DEFAULT_ROLE_TEMPLATES } from "../../helper/roleHelper";
+import { UserType } from "../../enum";
 
-const SEND_TARGET_TYPES = ["company", "site"] as const;
+const SEND_TARGET_TYPES = ["company", "site", "guard"] as const;
 const TEMPLATE_ROLE_CODES: string[] = DEFAULT_ROLE_TEMPLATES.map((t) => t.roleCode);
 
-const siteIdArray = (req: Request) =>
+const parseBoolean = (val: unknown) => {
+  if (typeof val === "boolean") return val;
+  if (val === 1 || val === "1" || val === "true") return true;
+  if (val === 0 || val === "0" || val === "false") return false;
+  return val;
+};
+
+const objectIdArray = (req: Request, invalidKey: string) =>
   z
     .array(
       z
         .string()
         .refine((val) => mongoose.Types.ObjectId.isValid(val), {
-          message: req.t("validation.siteId_invalid"),
+          message: req.t(invalidKey),
         })
     )
     .optional()
     .default([]);
+
+const siteIdArray = (req: Request) => objectIdArray(req, "validation.siteId_invalid");
 
 const roleIdArray = (req: Request) =>
   z
@@ -108,23 +118,60 @@ export const sendEmailCreateValidator = (req: Request) =>
         required_error: req.t("validation.target_type_required"),
         invalid_type_error: req.t("validation.target_type_invalid"),
       }),
+      targetOwner: z.preprocess(parseBoolean, z.boolean().optional().default(false)),
       roleIds: roleIdArray(req),
       siteIds: siteIdArray(req),
+      guardIds: objectIdArray(req, "validation.guardId_invalid"),
       attachments: z.array(attachmentSchema(req)).optional().default([]),
     })
     .superRefine((data, ctx) => {
-      if (data.targetType === "company" && (!data.roleIds || data.roleIds.length === 0)) {
-        ctx.addIssue({
-          path: ["roleIds"],
-          code: z.ZodIssueCode.custom,
-          message: req.t("validation.role_ids_required"),
-        });
+      const senderType = Number((req.user as any)?.userType);
+      const isAdmin =
+        senderType === UserType.ADMIN || senderType === UserType.SUB_ADMIN;
+      const isCompanyActor =
+        senderType === UserType.COMPANY || senderType === UserType.SUPERVISOR;
+      const targetOwner =
+        isAdmin && data.targetType === "company" ? Boolean(data.targetOwner) : false;
+      const hasRoles = Array.isArray(data.roleIds) && data.roleIds.length > 0;
+
+      if (data.targetType === "company") {
+        if (isAdmin) {
+          if (!targetOwner && !hasRoles) {
+            ctx.addIssue({
+              path: ["targetOwner"],
+              code: z.ZodIssueCode.custom,
+              message:
+                req.t("validation.company_target_required") ||
+                "Select Company Owner and/or at least one Company Role",
+            });
+          }
+        } else if (!hasRoles) {
+          ctx.addIssue({
+            path: ["roleIds"],
+            code: z.ZodIssueCode.custom,
+            message: req.t("validation.role_ids_required"),
+          });
+        }
       }
-      if (data.targetType === "site" && (!data.siteIds || data.siteIds.length === 0)) {
+
+      if (isCompanyActor && data.targetType === "site" && (!data.siteIds || data.siteIds.length === 0)) {
         ctx.addIssue({
           path: ["siteIds"],
           code: z.ZodIssueCode.custom,
           message: req.t("validation.site_ids_required"),
+        });
+      }
+
+      if (
+        isCompanyActor &&
+        data.targetType === "guard" &&
+        (!data.guardIds || data.guardIds.length === 0)
+      ) {
+        ctx.addIssue({
+          path: ["guardIds"],
+          code: z.ZodIssueCode.custom,
+          message:
+            req.t("validation.guard_ids_required") || "Please select at least one employee.",
         });
       }
     });
