@@ -1726,6 +1726,8 @@
     "scheduled_task_rejected": "अनुसूचित कार्य सफलतापूर्वक अस्वीकृत",
     "task_list": "कार्य सूची",
     "add_task": "कार्य जोड़ें",
+    "add_penalty": "जुर्माना जोड़ें",
+    "incomplete_actions": "अधूरे कार्य की कार्रवाई",
     "edit_task": "कार्य संपादित करें",
     "edit": "संपादन करना",
     "delete": "मिटाना",
@@ -2763,7 +2765,8 @@
     "in_progress": "प्रगति पर है",
     "complete": "पुरा होना।",
     "canceled": "रद्द कर दिया गया",
-    "rescheduled": "पुनर्निर्धारित"
+    "rescheduled": "पुनर्निर्धारित",
+    "incomplete": "अधूरा"
   },
   "bank_details": {
     "bank_details": "बैंक विवरण",

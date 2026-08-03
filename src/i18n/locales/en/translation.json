@@ -1727,6 +1727,8 @@
     "scheduled_task_rejected": "Scheduled task rejected successfully.",
     "task_list": "Task List",
     "add_task": "Add Task",
+    "add_penalty": "Add Penalty",
+    "incomplete_actions": "Incomplete Actions",
     "edit_task": "Edit Task",
     "edit": "Edit",
     "delete": "Delete",
@@ -2763,7 +2765,8 @@
     "in_progress": "In Progress",
     "complete": "Completed",
     "canceled": "Canceled",
-    "rescheduled": "Rescheduled"
+    "rescheduled": "Rescheduled",
+    "incomplete": "Incomplete"
   },
   "bank_details": {
     "bank_details": "Bank Details",

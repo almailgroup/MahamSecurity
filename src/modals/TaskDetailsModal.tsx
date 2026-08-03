@@ -42,6 +42,11 @@ import {
    normalizeScheduledTaskAttempts,
    ScheduledTaskAttempt,
 } from "@/helpers/taskAttemptHelper";
+import {
+   canAddPenaltyOnIncomplete,
+   canAddTaskOnIncomplete,
+   isTaskIncompleteDisplay,
+} from "@/helpers/taskIncompleteHelper";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 const todayDate = new Date().toISOString().split("T")[0];
@@ -70,6 +75,7 @@ interface TaskData {
    updatedAt?: string;
    createdAt?: string;
    userType?: number;
+   deadlineAt?: string | null;
    createdBy?: any;
    createdByName?: string;
    attempts?: ScheduledTaskAttempt[];
@@ -81,6 +87,8 @@ interface Props {
    editData: TaskData | null;
    t: (key: string, ...args: any[]) => string;
    viewMode?: boolean;
+   onIncompleteAddPenalty?: (task: any) => void;
+   onIncompleteAddTask?: (task: any) => void;
 }
 
 const getPriorityBadge = (priority: number | undefined, t: (key: string, ...args: any[]) => string) => {
@@ -102,12 +110,24 @@ const getTypeBadge = (type: string | number | undefined, t: (key: string, ...arg
    return <Badge variant="lightPrimary">{t("task.one_time")}</Badge>;
 };
 
-const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) => {
+const TaskDetailsModal: FC<Props> = ({
+   open,
+   close,
+   editData,
+   t,
+   viewMode = false,
+   onIncompleteAddPenalty,
+   onIncompleteAddTask,
+}) => {
    const queryClient = useQueryClient();
    const [btnLoading, setBtnLoading] = useState(false);
    const useStore = useAuthStore();
    const { adminData } = useStore();
    const companyTimezone = adminData?.attendanceTimezone;
+
+   const isIncomplete = isTaskIncompleteDisplay(editData, adminData?.userType);
+   const canPenaltyIncomplete = canAddPenaltyOnIncomplete(editData, adminData?.userType);
+   const canAddTaskIncomplete = canAddTaskOnIncomplete(editData, adminData?.userType);
 
    /**
     * Parse a YYYY-MM-DD string directly into a Date object (in local browser time).
@@ -525,6 +545,12 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                  </span>
                                  <span className="text-base font-medium text-foreground break-all">
                                     {(() => {
+                                       if (
+                                          isIncomplete &&
+                                          selectedAttempt?.attemptNumber === latestAttempt?.attemptNumber
+                                       ) {
+                                          return <Badge variant="lightDanger">{t("task_status.incomplete")}</Badge>;
+                                       }
                                        const s = selectedAttempt?.status ?? TaskStatus.PENDING;
                                        let label = t("task_status.pending");
                                        let variant = "lightWarning";
@@ -899,6 +925,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                           setShowRescheduleField(false);
                                           setRescheduleReason("");
                                           setRescheduleError("");
+                                          close();
                                        }}
                                        disabled={btnLoading}
                                        className="flex-1 sm:flex-initial text-xs sm:text-sm sm:px-4"
@@ -928,7 +955,7 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                            )}
 
                            {!showRescheduleField && (
-                              <div className="border-t border-border pt-4 flex flex-row justify-end gap-2 w-full mt-6">
+                              <div className="border-t border-border pt-4 flex flex-row flex-wrap justify-end gap-2 w-full mt-6">
                                  <Button
                                     variant="outline"
                                     size="sm"
@@ -938,7 +965,37 @@ const TaskDetailsModal: FC<Props> = ({ open, close, editData, t, viewMode = fals
                                  >
                                     {t("common.close")}
                                  </Button>
-                                 {selectedAttempt?.attemptNumber === latestAttempt?.attemptNumber &&
+                                 {isIncomplete &&
+                                    selectedAttempt?.attemptNumber === latestAttempt?.attemptNumber && (
+                                    <>
+                                       {canPenaltyIncomplete && onIncompleteAddPenalty && (
+                                          <Button
+                                             type="button"
+                                             variant="danger"
+                                             size="sm"
+                                             disabled={btnLoading}
+                                             onClick={() => onIncompleteAddPenalty(editData)}
+                                             className="flex-1 sm:flex-initial text-xs sm:text-sm sm:px-4"
+                                          >
+                                             {t("task.add_penalty")}
+                                          </Button>
+                                       )}
+                                       {canAddTaskIncomplete && onIncompleteAddTask && (
+                                          <Button
+                                             type="button"
+                                             variant="default"
+                                             size="sm"
+                                             disabled={btnLoading}
+                                             onClick={() => onIncompleteAddTask(editData)}
+                                             className="flex-1 sm:flex-initial text-xs sm:text-sm sm:px-4"
+                                          >
+                                             {t("task.add_task")}
+                                          </Button>
+                                       )}
+                                    </>
+                                 )}
+                                 {!isIncomplete &&
+                                    selectedAttempt?.attemptNumber === latestAttempt?.attemptNumber &&
                                     selectedAttempt?.status === TaskStatus.COMPLETED &&
                                     editData?.isApproved === TaskApprovedStatus.PENDING &&
                                     (editData?.task?.createdBy?._id === adminData?._id || editData?.task?.createdBy === adminData?._id) && (

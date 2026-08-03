@@ -1662,6 +1662,8 @@
     "scheduled_task_rejected": "شیڈول کردہ کام کامیابی سے مسترد ہو گیا",
     "task_list": "کاموں کی فہرست",
     "add_task": "ٹاسک شامل کریں۔",
+    "add_penalty": "جرمانہ شامل کریں",
+    "incomplete_actions": "نامکمل ٹاسک کی کارروائیاں",
     "edit_task": "ٹاسک میں ترمیم کریں۔",
     "edit": "ترمیم کریں۔",
     "delete": "حذف کریں۔",
@@ -2699,7 +2701,8 @@
     "in_progress": "جاری ہے۔",
     "complete": "مکمل",
     "canceled": "منسوخ",
-    "rescheduled": "دوبارہ شیڈول"
+    "rescheduled": "دوبارہ شیڈول",
+    "incomplete": "نامکمل"
   },
   "bank_details": {
     "bank_details": "بینک کی تفصیلات",
