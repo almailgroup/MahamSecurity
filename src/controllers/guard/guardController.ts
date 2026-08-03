@@ -1570,6 +1570,7 @@ async function sendManualNotification(req: Request, res: Response) {
         notificationType: NotificationType.DOCUMENT_EXPIRED_REMINDER,
         message,
         guardId: guardUser._id.toString(),
+        documentName: expiredDocuments.join(", "),
       });
     }
 
@@ -1581,6 +1582,7 @@ async function sendManualNotification(req: Request, res: Response) {
         notificationType: NotificationType.DOCUMENT_EXPIRY_REMINDER,
         message,
         guardId: guardUser._id.toString(),
+        documentName: expiringSoonDocuments.join(", "),
       });
     }
 
