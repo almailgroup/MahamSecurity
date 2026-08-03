@@ -212,9 +212,7 @@ const GuardList = ({
                 page: currentPage,
                 limit,
             };
-            if (isExpire) {
-                params.isExpire = true;
-            }
+            params.isExpire = isExpire ? 1 : 0;
             const trimmedStatus = statusFilter.trim();
             if (trimmedStatus) {
                 params.isActive = trimmedStatus;
