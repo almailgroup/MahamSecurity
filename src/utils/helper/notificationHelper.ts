@@ -1223,10 +1223,14 @@ async function getAnnouncementRecipientIds({
                     }).select("_id").lean();
                     if (owner?._id) addIds([owner._id as mongoose.Types.ObjectId]);
                 }
-                // Always include all company users (except owner)
+                // Always include all company users (except owner, guard, and site)
                 const users = await User.find({
                     companyId,
-                    userType: { $ne: UserType.COMPANY },
+                    userType: {
+                        $in: [
+                            UserType.SUPERVISOR,
+                        ],
+                    },
                     isDeleted: 0,
                 }).select("_id").lean();
                 addIds(users.map((u) => u._id as mongoose.Types.ObjectId));
@@ -1366,10 +1370,6 @@ export async function sendAnnouncementNotifications({
         console.error("Error sending announcement notifications:", error);
     }
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Policy Notifications  (same logic as announcements, separate event channel)
-// ─────────────────────────────────────────────────────────────────────────────
 
 export async function sendPolicyNotifications({
     policy,

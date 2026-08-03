@@ -2,6 +2,7 @@ import path from "path";
 import fs from "fs";
 import { Request, Response } from "express";
 import mongoose from "mongoose";
+import moment from "moment-timezone";
 import { StatusCodes } from "http-status-codes";
 import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { UserType } from "../../utils/enum";
@@ -32,6 +33,9 @@ import {
 } from "../../models/sendEmailModel";
 
 const FALLBACK_LANG = "en";
+const COMPANY_OWNER_TARGET_ID = "__company_owner__";
+const GUARD_ALL_TARGET_ID = "__all_guards__";
+const SITE_ALL_TARGET_ID = "__all_sites__";
 const TEMPLATE_ROLE_CODES: string[] = DEFAULT_ROLE_TEMPLATES.map((t) => t.roleCode);
 
 type ContentsMap = Record<string, SendEmailLocalizedContent>;
@@ -45,6 +49,19 @@ type RecipientUser = {
 
 const isCompanyActor = (userType: number) =>
   userType === UserType.COMPANY || userType === UserType.SUPERVISOR;
+
+const isAdminActor = (userType: number) =>
+  userType === UserType.ADMIN || userType === UserType.SUB_ADMIN;
+
+function uniqueRecipients(recipients: RecipientUser[]): RecipientUser[] {
+  const seen = new Set<string>();
+  return recipients.filter((r) => {
+    const id = String(r._id);
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+}
 
 function normalizeUserLanguage(language?: string | null): string {
   if (language && languages.includes(language)) return language;
@@ -130,17 +147,69 @@ async function resolveRoleRecipients(req: Request, roleIds: string[]): Promise<R
   return (await User.find(userQuery).select("_id language email name").lean()) as RecipientUser[];
 }
 
-async function resolveSiteRecipients(req: Request, siteIds: string[]): Promise<RecipientUser[]> {
+async function resolveSiteRecipients(req: Request, siteIds: string[] = []): Promise<RecipientUser[]> {
   const sender = req.user as UserPayload;
-  const objectSiteIds = siteIds.map((id) => new mongoose.Types.ObjectId(id));
+  const senderObjectId = new mongoose.Types.ObjectId(String(sender._id));
   const query: Record<string, unknown> = {
-    _id: { $in: objectSiteIds },
     userType: UserType.SITES,
+    isActive: 1,
     isDeleted: 0,
   };
 
   if (isCompanyActor(sender.userType)) {
     query.companyId = await getCompanyId(req);
+  }
+
+  if (siteIds?.length) {
+    query._id = {
+      $in: siteIds
+        .filter((id) => mongoose.Types.ObjectId.isValid(id))
+        .map((id) => new mongoose.Types.ObjectId(id))
+        .filter((id) => !id.equals(senderObjectId)),
+    };
+  } else {
+    query._id = { $ne: senderObjectId };
+  }
+
+  return (await User.find(query).select("_id language email name").lean()) as RecipientUser[];
+}
+
+async function resolveOwnerRecipients(req: Request): Promise<RecipientUser[]> {
+  const sender = req.user as UserPayload;
+  if (!isAdminActor(sender.userType)) return [];
+
+  const query: Record<string, unknown> = {
+    userType: UserType.COMPANY,
+    isActive: 1,
+    isDeleted: 0,
+    _id: { $ne: new mongoose.Types.ObjectId(String(sender._id)) },
+  };
+
+  return (await User.find(query).select("_id language email name").lean()) as RecipientUser[];
+}
+
+async function resolveGuardRecipients(req: Request, guardIds: string[] = []): Promise<RecipientUser[]> {
+  const sender = req.user as UserPayload;
+  const senderObjectId = new mongoose.Types.ObjectId(String(sender._id));
+  const query: Record<string, unknown> = {
+    userType: UserType.GUARD,
+    isActive: 1,
+    isDeleted: 0,
+  };
+
+  if (isCompanyActor(sender.userType)) {
+    query.companyId = await getCompanyId(req);
+  }
+
+  if (guardIds?.length) {
+    query._id = {
+      $in: guardIds
+        .filter((id) => mongoose.Types.ObjectId.isValid(id))
+        .map((id) => new mongoose.Types.ObjectId(id))
+        .filter((id) => !id.equals(senderObjectId)),
+    };
+  } else {
+    query._id = { $ne: senderObjectId };
   }
 
   return (await User.find(query).select("_id language email name").lean()) as RecipientUser[];
@@ -216,21 +285,43 @@ async function createSendEmail(req: Request, res: Response) {
     const {
       contents,
       targetType,
+      targetOwner: targetOwnerRaw = false,
       roleIds = [],
       siteIds = [],
+      guardIds = [],
       attachments = [],
     } = req.body as {
       contents: ContentsMap;
-      targetType: "company" | "site";
+      targetType: "company" | "site" | "guard";
+      targetOwner?: boolean;
       roleIds?: string[];
       siteIds?: string[];
+      guardIds?: string[];
       attachments?: SendEmailAttachment[];
     };
 
-    const recipients =
-      targetType === "company"
-        ? await resolveRoleRecipients(req, roleIds)
-        : await resolveSiteRecipients(req, siteIds);
+    const companyScoped = isCompanyActor(sender.userType);
+    const targetOwner =
+      isAdminActor(sender.userType) && targetType === "company"
+        ? Boolean(targetOwnerRaw)
+        : false;
+
+    let recipients: RecipientUser[] = [];
+    if (targetType === "company") {
+      const roleRecipients = roleIds.length ? await resolveRoleRecipients(req, roleIds) : [];
+      const ownerRecipients = targetOwner ? await resolveOwnerRecipients(req) : [];
+      recipients = uniqueRecipients([...roleRecipients, ...ownerRecipients]);
+    } else if (targetType === "site") {
+      recipients = await resolveSiteRecipients(
+        req,
+        companyScoped ? siteIds : siteIds.length ? siteIds : []
+      );
+    } else {
+      recipients = await resolveGuardRecipients(
+        req,
+        companyScoped ? guardIds : guardIds.length ? guardIds : []
+      );
+    }
 
     if (!recipients.length) {
       return throwError("send_email.No_recipients", StatusCodes.BAD_REQUEST);
@@ -246,16 +337,38 @@ async function createSendEmail(req: Request, res: Response) {
         const tpl = DEFAULT_ROLE_TEMPLATES.find((t) => t.roleCode === id);
         return { id, name: tpl?.defaultName || id };
       });
-    } else {
-      const sites = await User.find({
-        _id: { $in: siteIds.map((id) => new mongoose.Types.ObjectId(id)) },
+      if (targetOwner) {
+        selectedTargets = [
+          { id: COMPANY_OWNER_TARGET_ID, name: "Company Owner" },
+          ...selectedTargets,
+        ];
+      }
+    } else if (targetType === "site") {
+      if (siteIds.length) {
+        const sites = await User.find({
+          _id: { $in: siteIds.map((id) => new mongoose.Types.ObjectId(id)) },
+        })
+          .select("_id name email")
+          .lean();
+        selectedTargets = sites.map((s: any) => ({
+          id: String(s._id),
+          name: String(s.email || s.name || ""),
+        }));
+      } else {
+        selectedTargets = [{ id: SITE_ALL_TARGET_ID, name: "All Sites" }];
+      }
+    } else if (guardIds.length) {
+      const guards = await User.find({
+        _id: { $in: guardIds.map((id) => new mongoose.Types.ObjectId(id)) },
       })
-        .select("_id name")
+        .select("_id name email")
         .lean();
-      selectedTargets = sites.map((s: any) => ({
-        id: String(s._id),
-        name: String(s.name || ""),
+      selectedTargets = guards.map((g: any) => ({
+        id: String(g._id),
+        name: String(g.email || g.name || ""),
       }));
+    } else {
+      selectedTargets = [{ id: GUARD_ALL_TARGET_ID, name: "Employee" }];
     }
 
     let fromEmail = ENV.SMTP_FROM_EMAIL;
@@ -304,6 +417,7 @@ async function createSendEmail(req: Request, res: Response) {
       attachments,
       recipientIds,
       targetType,
+      targetOwner,
       selectedTargets,
       sentCount,
       skippedCount,
@@ -339,10 +453,32 @@ async function listSentEmails(req: Request, res: Response) {
     const limit = parseInt(req.query.limit as string) || 10;
     const skip = (page - 1) * limit;
     const search = (req.query.search as string)?.trim();
+    const targetType = String(req.query.targetType || req.query.visibleTo || "")
+      .trim()
+      .toLowerCase();
+    const fromDate = String(req.query.fromDate || "").trim();
+    const toDate = String(req.query.toDate || "").trim();
 
     const matchStage: Record<string, unknown> = {
       senderId: new mongoose.Types.ObjectId(String(sender._id)),
     };
+
+    if (targetType && ["company", "site", "guard"].includes(targetType)) {
+      matchStage.targetType = targetType;
+    }
+
+    if (fromDate || toDate) {
+      const createdAtFilter: Record<string, Date> = {};
+      if (/^\d{4}-\d{2}-\d{2}$/.test(fromDate)) {
+        createdAtFilter.$gte = moment.utc(fromDate, "YYYY-MM-DD").startOf("day").toDate();
+      }
+      if (/^\d{4}-\d{2}-\d{2}$/.test(toDate)) {
+        createdAtFilter.$lte = moment.utc(toDate, "YYYY-MM-DD").endOf("day").toDate();
+      }
+      if (Object.keys(createdAtFilter).length) {
+        matchStage.createdAt = createdAtFilter;
+      }
+    }
 
     const pipeline: any[] = [
       { $match: matchStage },
@@ -418,6 +554,7 @@ async function listSentEmails(req: Request, res: Response) {
               recipientCount: 1,
               recipients: 1,
               targetType: 1,
+              targetOwner: 1,
               selectedTargets: 1,
               sentCount: 1,
               skippedCount: 1,

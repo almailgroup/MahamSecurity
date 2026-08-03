@@ -89,7 +89,7 @@ export const sendNotification = async (data: any) => {
     announcementId,
     policyId,
   } = data;
-  let title = "";
+  let title = data.title || "";
   let body = "";
   let notification;
   let apns;
@@ -1031,8 +1031,8 @@ export const sendNotification = async (data: any) => {
     }
 
     case NotificationType.DOCUMENT_EXPIRY_REMINDER: {
-      title = "Document Expired";
-      body = message || "A employee's document has expired. Please review and update.";
+      title = data.title || "Document Expiring Soon";
+      body = message || "A employee's document is expiring soon. Please review and update.";
 
       notification = await createNotification({
         userId: recipientId,
@@ -1041,6 +1041,22 @@ export const sendNotification = async (data: any) => {
         senderType: senderData?.userType,
         message: body,
         notificationType: NotificationType.DOCUMENT_EXPIRY_REMINDER,
+        guardId,
+      });
+      break;
+    }
+
+    case NotificationType.DOCUMENT_EXPIRED_REMINDER: {
+      title = data.title || "Document Expired";
+      body = message || "A employee's document has expired. Please review and update.";
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.DOCUMENT_EXPIRED_REMINDER,
         guardId,
       });
       break;
