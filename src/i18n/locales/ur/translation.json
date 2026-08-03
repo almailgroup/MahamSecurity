@@ -770,7 +770,14 @@
     "activate_confirm": "کیا آپ واقعی اس خبر کو فعال کرنا چاہتے ہیں؟",
     "deactivate_confirm": "کیا آپ واقعی اس خبر کو غیر فعال کرنا چاہتے ہیں؟",
     "status_update_success": "خبر کی حیثیت کامیابی سے اپ ڈیٹ ہو گئی",
-    "status_update_error": "خبر کی حیثیت اپ ڈیٹ کرنے میں ناکام"
+    "status_update_error": "خبر کی حیثیت اپ ڈیٹ کرنے میں ناکام",
+    "send_to_company_owner": "کمپنی مالک کو بھیجیں",
+    "company_owner": "کمپنی مالک",
+    "select_company_roles": "کمپنی کے کردار منتخب کریں",
+    "company_target_required": "براہ کرم \"کمپنی مالک کو بھیجیں\" اور/یا کم از کم ایک کمپنی کردار منتخب کریں",
+    "target_audience": "ہدف سامعین",
+    "source_type_required": "نظر آئے گا ضروری ہے",
+    "role_required": "کمپنی کے لیے کردار ضروری ہے"
   },
   "announcement": {
     "announcement": "اعلان",

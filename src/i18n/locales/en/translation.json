@@ -770,7 +770,14 @@
     "activate_confirm": "Are you sure you want to activate this news?",
     "deactivate_confirm": "Are you sure you want to deactivate this news?",
     "status_update_success": "News status updated successfully",
-    "status_update_error": "Failed to update news status"
+    "status_update_error": "Failed to update news status",
+    "send_to_company_owner": "Send to Company Owner",
+    "company_owner": "Company Owner",
+    "select_company_roles": "Select Company Roles",
+    "company_target_required": "Please select \"Send to Company Owner\" and/or at least one Company Role",
+    "target_audience": "Target Audience",
+    "source_type_required": "Visible To is required",
+    "role_required": "Role is required for Company"
   },
   "announcement": {
     "announcement": "Announcement",
