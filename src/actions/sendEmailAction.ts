@@ -15,6 +15,9 @@ export async function getSendEmailList(params: {
   page?: number;
   limit?: number;
   search?: string;
+  targetType?: string;
+  fromDate?: string;
+  toDate?: string;
 }) {
   try {
     const response = await createAxiosPrivate().get(ADMIN_API_URL.sendEmailList, {
@@ -34,9 +37,11 @@ export async function getSendEmailList(params: {
 
 export async function sendEmailApi(payload: {
   contents: Record<string, { subject: string; description: string }>;
-  targetType: "company" | "site";
+  targetType: "company" | "site" | "guard";
+  targetOwner?: boolean;
   roleIds?: string[];
   siteIds?: string[];
+  guardIds?: string[];
   attachments?: { path: string; fileName: string; mimeType?: string; size?: number }[];
 }) {
   try {

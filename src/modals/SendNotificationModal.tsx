@@ -1,6 +1,6 @@
 "use client";
 
-import { FC, useMemo, useState } from "react";
+import { FC, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "react-query";
 import { useFormik, FormikProvider, ErrorMessage, getIn } from "formik";
 import { toast } from "react-toastify";
@@ -9,19 +9,21 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ModalMultiSelect } from "@/components/ui/modal-multi-select";
+import { Checkbox } from "@/components/ui/checkbox";
 import { languages } from "@/i18n/settings";
 import { cn } from "@/lib/utils";
 import { createZodValidator, handleApiError } from "@/lib/validation";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
 import { useAuthStore } from "@/hooks/useAuthStore";
+import { UserType } from "@/actions/clientCommon";
 import {
   getSendNotificationRoles,
   getSendNotificationSites,
   sendNotificationApi,
 } from "@/actions/sendNotificationAction";
+import { getGuardList } from "@/actions/authAction";
 import { sendNotificationValidationSchema } from "@/validation/validations";
 
 interface Props {
@@ -32,23 +34,77 @@ interface Props {
 }
 
 type LocalizedContent = { title: string; description: string };
+type LangKey = "en" | "hi" | "ar" | "ur";
+type TargetType = "company" | "site" | "guard";
+
+const SOURCE_TYPES: { label: string; value: TargetType }[] = [
+  { label: "Company", value: "company" },
+  { label: "Site", value: "site" },
+  { label: "Employee", value: "guard" },
+];
+
+const LANG_TABS: { key: LangKey; label: string; fullLabel: string }[] = [
+  { key: "en", label: "EN", fullLabel: "English" },
+  { key: "hi", label: "HI", fullLabel: "Hindi" },
+  { key: "ar", label: "AR", fullLabel: "Arabic" },
+  { key: "ur", label: "UR", fullLabel: "Urdu" },
+];
 
 const emptyContents = (): Record<string, LocalizedContent> =>
   Object.fromEntries(languages.map((lang) => [lang, { title: "", description: "" }]));
 
-const langHasFieldError = (errors: any, lang: string) =>
-  Boolean(
-    getIn(errors, `contents.${lang}.title`) || getIn(errors, `contents.${lang}.description`)
-  );
+const LangTabBar = ({
+  active,
+  onChange,
+  errors,
+}: {
+  active: LangKey;
+  onChange: (lang: LangKey) => void;
+  errors?: Record<string, string | undefined>;
+}) => (
+  <div className="flex gap-1 mb-2">
+    {LANG_TABS.map(({ key, label, fullLabel }) => {
+      const hasError = Boolean(errors?.[key]);
+      return (
+        <button
+          key={key}
+          type="button"
+          title={fullLabel}
+          onClick={() => onChange(key)}
+          className={cn(
+            "px-3 py-1 text-xs font-medium rounded-md border transition-colors",
+            active === key
+              ? "bg-primary text-white border-primary shadow-sm dark:text-white"
+              : "bg-background text-muted-foreground border-input hover:border-primary hover:text-primary",
+            hasError && active !== key && "border-red-500"
+          )}
+        >
+          {label}
+          {hasError && <span className="ml-0.5 text-red-500">*</span>}
+        </button>
+      );
+    })}
+  </div>
+);
 
 const SendNotificationModal: FC<Props> = ({ open, close, t, onSuccess }) => {
   const [btnLoading, setBtnLoading] = useState(false);
-  const [activeLang, setActiveLang] = useState("en");
+  const [activeLang, setActiveLang] = useState<LangKey>("en");
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
   useHeadlessDialogEscapeClose(open, close);
   const useStore = useAuthStore();
   const { adminData } = useStore();
   const userType = Number(adminData?.userType);
+  const isAdmin = [UserType.ADMIN, UserType.SUB_ADMIN].includes(userType as any);
+  const isCompanyActor = [UserType.COMPANY, UserType.SUPERVISOR].includes(userType as any);
+
+  useEffect(() => {
+    if (!open) {
+      setActiveLang("en");
+      setHasAttemptedSubmit(false);
+      setBtnLoading(false);
+    }
+  }, [open]);
 
   const { data: rolesData, isFetching: rolesLoading } = useQuery(
     ["send-notification-roles", open],
@@ -76,28 +132,51 @@ const SendNotificationModal: FC<Props> = ({ open, close, t, onSuccess }) => {
   );
 
   const { data: sitesData, isFetching: sitesLoading } = useQuery(
-    ["send-notification-sites", open, userType],
+    ["send-notification-sites", open, isCompanyActor],
     async () => {
       const response = await getSendNotificationSites();
       if (response?.status == 2) {
         handleApiError(response);
         return [];
       }
-
       const rows = Array.isArray(response?.data)
         ? response.data
         : Array.isArray(response)
           ? response
           : [];
-
       return rows
         .map((site: any) => ({
           _id: String(site?._id || site?.id || ""),
-          name: String(site?.name || site?.email || "").trim(),
+          name: String(site?.name || "").trim(),
+          email: String(site?.email || "").trim(),
         }))
-        .filter((site: { _id: string; name: string }) => site._id && site.name);
+        .filter((site: { _id: string }) => site._id);
     },
-    { enabled: open, refetchOnWindowFocus: false, retry: 1 }
+    { enabled: open && isCompanyActor, refetchOnWindowFocus: false, retry: 1 }
+  );
+
+  const { data: guardsData, isFetching: guardsLoading } = useQuery(
+    ["send-notification-guards", open, isCompanyActor],
+    async () => {
+      const response = await getGuardList({ isActive: "1", isPermission: true });
+      if ((response as any)?.status == 2) {
+        handleApiError(response);
+        return [];
+      }
+      const rows = Array.isArray(response?.data)
+        ? response.data
+        : Array.isArray(response)
+          ? response
+          : [];
+      return rows
+        .map((guard: any) => ({
+          _id: String(guard?._id || guard?.id || ""),
+          name: String(guard?.name || "").trim(),
+          email: String(guard?.email || "").trim(),
+        }))
+        .filter((guard: { _id: string }) => guard._id);
+    },
+    { enabled: open && isCompanyActor, refetchOnWindowFocus: false, retry: 1 }
   );
 
   const roleOptions = useMemo(
@@ -111,19 +190,30 @@ const SendNotificationModal: FC<Props> = ({ open, close, t, onSuccess }) => {
 
   const siteOptions = useMemo(
     () =>
-      (sitesData || []).map((site: { _id: string; name: string }) => ({
+      (sitesData || []).map((site: { _id: string; name: string; email: string }) => ({
         _id: site._id,
-        title: site.name,
+        title: site.email || site.name || site._id,
       })),
     [sitesData]
+  );
+
+  const guardOptions = useMemo(
+    () =>
+      (guardsData || []).map((guard: { _id: string; name: string; email: string }) => ({
+        _id: guard._id,
+        title: guard.email || guard.name || guard._id,
+      })),
+    [guardsData]
   );
 
   const { mutateAsync: sendMutation } = useMutation(
     async (values: {
       contents: Record<string, LocalizedContent>;
-      targetType: "company" | "site";
+      targetType: TargetType;
+      targetOwner?: boolean;
       roleIds: string[];
       siteIds: string[];
+      guardIds: string[];
     }) => sendNotificationApi(values),
     {
       onSuccess: (res: any) => {
@@ -147,14 +237,18 @@ const SendNotificationModal: FC<Props> = ({ open, close, t, onSuccess }) => {
   const formik = useFormik({
     initialValues: {
       contents: emptyContents(),
-      targetType: "company" as "company" | "site",
+      targetType: "company" as TargetType,
+      targetOwner: false,
       roleIds: [] as string[],
       siteIds: [] as string[],
+      guardIds: [] as string[],
     },
     enableReinitialize: true,
     validateOnBlur: true,
     validateOnChange: true,
-    validate: createZodValidator(sendNotificationValidationSchema(t)),
+    validate: createZodValidator(
+      sendNotificationValidationSchema(t, { isAdmin, isCompanyActor })
+    ),
     onSubmit: async (values) => {
       setBtnLoading(true);
       const contents = Object.fromEntries(
@@ -170,22 +264,33 @@ const SendNotificationModal: FC<Props> = ({ open, close, t, onSuccess }) => {
       await sendMutation({
         contents,
         targetType: values.targetType,
+        targetOwner: values.targetType === "company" && isAdmin ? values.targetOwner : false,
         roleIds: values.targetType === "company" ? values.roleIds : [],
-        siteIds: values.targetType === "site" ? values.siteIds : [],
+        siteIds: values.targetType === "site" && isCompanyActor ? values.siteIds : [],
+        guardIds: values.targetType === "guard" && isCompanyActor ? values.guardIds : [],
       });
     },
   });
 
-  const invalidLangs = useMemo(
-    () => languages.filter((lang) => langHasFieldError(formik.errors, lang)),
-    [formik.errors]
-  );
+  const contentLangErrors = useMemo(() => {
+    const map: Record<string, string | undefined> = {};
+    for (const lang of languages) {
+      const titleErr = getIn(formik.errors, `contents.${lang}.title`);
+      const descErr = getIn(formik.errors, `contents.${lang}.description`);
+      const titleTouched =
+        hasAttemptedSubmit || getIn(formik.touched, `contents.${lang}.title`);
+      const descTouched =
+        hasAttemptedSubmit || getIn(formik.touched, `contents.${lang}.description`);
+      if ((titleErr && titleTouched) || (descErr && descTouched)) {
+        map[lang] = String(titleErr || descErr);
+      }
+    }
+    return map;
+  }, [formik.errors, formik.touched, hasAttemptedSubmit]);
 
-  const handleFormSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleFormSubmit = async () => {
     setHasAttemptedSubmit(true);
 
-    // Touch every language field so errors are visible after tab switch
     const contentTouched = Object.fromEntries(
       languages.map((lang) => [lang, { title: true, description: true }])
     );
@@ -193,8 +298,10 @@ const SendNotificationModal: FC<Props> = ({ open, close, t, onSuccess }) => {
       {
         contents: contentTouched,
         targetType: true,
+        targetOwner: formik.values.targetType === "company" && isAdmin,
         roleIds: formik.values.targetType === "company",
-        siteIds: formik.values.targetType === "site",
+        siteIds: formik.values.targetType === "site" && isCompanyActor,
+        guardIds: formik.values.targetType === "guard" && isCompanyActor,
       },
       false
     );
@@ -202,14 +309,32 @@ const SendNotificationModal: FC<Props> = ({ open, close, t, onSuccess }) => {
     const errors = { ...((await formik.validateForm()) as Record<string, any>) };
     if (formik.values.targetType === "company") {
       delete errors.siteIds;
+      delete errors.guardIds;
+    } else if (formik.values.targetType === "site") {
+      delete errors.roleIds;
+      delete errors.targetOwner;
+      delete errors.guardIds;
+      if (!isCompanyActor) delete errors.siteIds;
     } else {
       delete errors.roleIds;
+      delete errors.targetOwner;
+      delete errors.siteIds;
+      if (!isCompanyActor) delete errors.guardIds;
     }
     formik.setErrors(errors);
 
-    const firstInvalidLang = languages.find((lang) => langHasFieldError(errors, lang));
-    if (firstInvalidLang) {
-      setActiveLang(firstInvalidLang);
+    // Stay on current language if it already has errors; only switch when needed
+    const activeHasContentError =
+      Boolean(getIn(errors, `contents.${activeLang}.title`)) ||
+      Boolean(getIn(errors, `contents.${activeLang}.description`));
+
+    if (!activeHasContentError) {
+      const firstErrorLang = LANG_TABS.find(
+        ({ key }) =>
+          getIn(errors, `contents.${key}.title`) ||
+          getIn(errors, `contents.${key}.description`)
+      );
+      if (firstErrorLang) setActiveLang(firstErrorLang.key);
     }
 
     if (Object.keys(errors).length > 0) {
@@ -228,6 +353,15 @@ const SendNotificationModal: FC<Props> = ({ open, close, t, onSuccess }) => {
     return <p className="text-red-600 text-sm mt-1">{error}</p>;
   };
 
+  const isCompany = formik.values.targetType === "company";
+  const isSite = formik.values.targetType === "site";
+  const isGuard = formik.values.targetType === "guard";
+
+  const selectAllLabel =
+    t("common.select_all") === "common.select_all" ? "Select All" : t("common.select_all");
+  const deselectAllLabel =
+    t("common.deselect_all") === "common.deselect_all" ? "Deselect All" : t("common.deselect_all");
+
   return (
     <Dialog
       open={open}
@@ -235,209 +369,134 @@ const SendNotificationModal: FC<Props> = ({ open, close, t, onSuccess }) => {
         if (!v) close();
       }}
     >
-      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-hidden flex flex-col">
-        <DialogHeader>
+      <DialogContent className="sm:max-w-[500px] max-h-[100dvh] sm:max-h-[90vh] flex flex-col overflow-hidden p-0">
+        <DialogHeader className="px-6 pt-5 pb-4 border-b border-border flex-shrink-0">
           <DialogTitle>{t("send_notification.send_notification")}</DialogTitle>
         </DialogHeader>
 
-        <div className="dialog-body overflow-y-auto flex-1 min-h-0">
+        <div className="flex-1 overflow-hidden flex flex-col min-h-0">
           <FormikProvider value={formik}>
-            <form onSubmit={handleFormSubmit} className="flex flex-col">
-              <div className="px-6 pt-5 pb-4 space-y-4">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void handleFormSubmit();
+              }}
+              className="flex flex-col flex-1 overflow-hidden min-h-0"
+            >
+              <div className="px-6 pt-5 pb-4 space-y-4 overflow-y-auto flex-1 custom-scrollbar">
+                {/* Visible To */}
                 <div>
-                  <label className="block text-sm font-medium mb-1">
-                    {t("send_notification.content_by_language")}
-                    <span className="text-red-600">*</span>
-                  </label>
-                  <p className="text-xs text-muted-foreground mb-2">
-                    {t("send_notification.content_by_language_hint")}
-                  </p>
-                  <Tabs value={activeLang} onValueChange={setActiveLang}>
-                    <TabsList className="flex flex-wrap h-auto w-full justify-start gap-1">
-                      {languages.map((lang) => {
-                        const filled =
-                          Boolean(formik.values.contents[lang]?.title?.trim()) &&
-                          Boolean(formik.values.contents[lang]?.description?.trim());
-                        const hasError =
-                          hasAttemptedSubmit && langHasFieldError(formik.errors, lang);
-                        return (
-                          <TabsTrigger
-                            key={lang}
-                            value={lang}
-                            className={cn(
-                              "relative",
-                              hasError && "text-red-500 data-[state=active]:bg-red-600/80"
-                            )}
-                          >
-                            {lang.toUpperCase()} *
-                            {hasError ? (
-                              <span className="ms-1 inline-block h-1.5 w-1.5 rounded-full bg-red-500" />
-                            ) : filled ? (
-                              <span className="ms-1 inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                            ) : null}
-                          </TabsTrigger>
-                        );
-                      })}
-                    </TabsList>
-
-                    {hasAttemptedSubmit && invalidLangs.length > 0 ? (
-                      <p className="text-red-600 text-sm mt-2">
-                        {t("send_notification.missing_languages_content", {
-                          languages: invalidLangs.map((l) => l.toUpperCase()).join(", "),
-                        })}
-                      </p>
-                    ) : null}
-
-                    {languages.map((lang) => (
-                      <TabsContent key={lang} value={lang} className="mt-3 space-y-3">
-                        <div>
-                          <label className="block text-sm font-medium mb-1">
-                            {t("send_notification.title")}
-                            <span className="text-red-600">*</span>
-                          </label>
-                          <Input
-                            className="input-class h-10 text-md"
-                            value={formik.values.contents[lang]?.title || ""}
-                            onChange={(e) =>
-                              formik.setFieldValue(`contents.${lang}.title`, e.target.value, true)
-                            }
-                            onBlur={() =>
-                              formik.setFieldTouched(`contents.${lang}.title`, true, true)
-                            }
-                            name={`contents.${lang}.title`}
-                            placeholder={t("send_notification.enter_title")}
-                          />
-                          {showFieldError(lang, "title")}
-                        </div>
-                        <div>
-                          <label className="block text-sm font-medium mb-1">
-                            {t("send_notification.description")}
-                            <span className="text-red-600">*</span>
-                          </label>
-                          <Textarea
-                            className="input-class min-h-[100px] text-md"
-                            value={formik.values.contents[lang]?.description || ""}
-                            onChange={(e) =>
-                              formik.setFieldValue(
-                                `contents.${lang}.description`,
-                                e.target.value,
-                                true
-                              )
-                            }
-                            onBlur={() =>
-                              formik.setFieldTouched(`contents.${lang}.description`, true, true)
-                            }
-                            name={`contents.${lang}.description`}
-                            placeholder={t("send_notification.enter_description")}
-                          />
-                          {showFieldError(lang, "description")}
-                        </div>
-                      </TabsContent>
-                    ))}
-                  </Tabs>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium mb-1">
-                    {t("send_notification.send_to")}
-                    <span className="text-red-600">*</span>
+                  <label className="block text-sm font-medium mb-2">
+                    {t("announcement.source")} <span className="text-red-600">*</span>
                   </label>
                   <Select
                     value={formik.values.targetType}
                     onValueChange={(value) => {
-                      formik.setFieldValue("targetType", value);
-                      formik.setFieldValue("roleIds", []);
-                      formik.setFieldValue("siteIds", []);
-                      formik.setFieldError("roleIds", undefined as any);
-                      formik.setFieldError("siteIds", undefined as any);
+                      formik.setFieldValue("targetType", value, false);
+                      formik.setFieldValue("roleIds", [], false);
+                      formik.setFieldValue("siteIds", [], false);
+                      formik.setFieldValue("guardIds", [], false);
+                      formik.setFieldValue("targetOwner", false, false);
+                      formik.setErrors({});
                     }}
                   >
                     <SelectTrigger className="input-class h-10 text-md">
-                      <SelectValue placeholder={t("send_notification.select_send_to")} />
+                      <SelectValue placeholder={t("announcement.select_source")} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="company">{t("send_notification.company")}</SelectItem>
-                      <SelectItem value="site">{t("send_notification.site")}</SelectItem>
+                      <SelectGroup>
+                        {SOURCE_TYPES.map((opt) => (
+                          <SelectItem key={opt.value} value={opt.value}>
+                            {t(`announcement.target_${opt.value}`) || opt.label}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
                     </SelectContent>
                   </Select>
-                  <ErrorMessage
-                    name="targetType"
-                    component="p"
-                    className="text-red-600 text-sm mt-1"
-                  />
+                  <ErrorMessage name="targetType" component="p" className="text-red-600 text-sm mt-1" />
                 </div>
 
-                {formik.values.targetType === "company" ? (
-                  <div key="send-notification-company-targets">
-                    <label className="block text-sm font-medium mb-1">
-                      {t("send_notification.roles")}
-                      <span className="text-red-600">*</span>
-                    </label>
-                    <ModalMultiSelect
-                      options={roleOptions}
-                      value={formik.values.roleIds}
-                      onChange={(value) => {
-                        formik.setFieldValue("roleIds", value, true);
-                        formik.setFieldError("siteIds", undefined as any);
-                      }}
-                      placeholder={
-                        rolesLoading
-                          ? t("common.loading") || "Loading..."
-                          : t("send_notification.select_roles")
-                      }
-                      disabled={rolesLoading}
-                      showSelectAll
-                      selectAllLabel={
-                        t("common.select_all") === "common.select_all"
-                          ? "Select All"
-                          : t("common.select_all")
-                      }
-                      deselectAllLabel={
-                        t("common.deselect_all") === "common.deselect_all"
-                          ? "Deselect All"
-                          : t("common.deselect_all")
-                      }
-                    />
-                    {!rolesLoading && roleOptions.length === 0 && (
-                      <p className="text-sm text-muted-foreground mt-1">
-                        {t("send_notification.no_roles_found") || "No roles found."}
-                      </p>
+                {/* Company target audience */}
+                {isCompany ? (
+                  <div key="send-notification-company-targets" className="space-y-4">
+                    {isAdmin && (
+                      <>
+                        <div className="flex items-center gap-2">
+                          <Checkbox
+                            id="send-notification-target-owner"
+                            checked={formik.values.targetOwner}
+                            onCheckedChange={(checked) => {
+                              formik.setFieldValue("targetOwner", checked === true, false);
+                              formik.setErrors({});
+                            }}
+                          />
+                          <label
+                            htmlFor="send-notification-target-owner"
+                            className="text-sm font-medium cursor-pointer"
+                          >
+                            {t("announcement.send_to_company_owner")}
+                          </label>
+                        </div>
+                        {typeof formik.errors.targetOwner === "string" &&
+                        (hasAttemptedSubmit || formik.touched.targetOwner) ? (
+                          <p className="text-red-600 text-sm">{formik.errors.targetOwner}</p>
+                        ) : null}
+                      </>
                     )}
-                    {typeof formik.errors.roleIds === "string" &&
-                    (hasAttemptedSubmit || formik.touched.roleIds) ? (
-                      <p className="text-red-600 text-sm mt-1">{formik.errors.roleIds}</p>
-                    ) : null}
+                    <div>
+                      <label className="block text-sm font-medium mb-2">
+                        {t("announcement.select_company_roles")}
+                      </label>
+                      <ModalMultiSelect
+                        options={roleOptions}
+                        value={formik.values.roleIds}
+                        onChange={(value) => {
+                          formik.setFieldValue("roleIds", value, true);
+                          formik.setFieldError("siteIds", undefined as any);
+                        }}
+                        placeholder={
+                          rolesLoading
+                            ? t("common.loading") || "Loading..."
+                            : t("announcement.select_company_roles")
+                        }
+                        disabled={rolesLoading}
+                        showSelectAll
+                        selectAllLabel={selectAllLabel}
+                        deselectAllLabel={deselectAllLabel}
+                      />
+                      {!rolesLoading && roleOptions.length === 0 && (
+                        <p className="text-sm text-muted-foreground mt-1">
+                          {t("send_notification.no_roles_found") || "No roles found."}
+                        </p>
+                      )}
+                      {typeof formik.errors.roleIds === "string" &&
+                      (hasAttemptedSubmit || formik.touched.roleIds) ? (
+                        <p className="text-red-600 text-sm mt-1">{formik.errors.roleIds}</p>
+                      ) : null}
+                    </div>
                   </div>
-                ) : (
+                ) : null}
+
+                {/* Site emails — company / supervisor only */}
+                {isSite && isCompanyActor ? (
                   <div key="send-notification-site-targets">
-                    <label className="block text-sm font-medium mb-1">
-                      {t("send_notification.sites")}
+                    <label className="block text-sm font-medium mb-2">
+                      {t("send_notification.select_sites") || "Select Sites"}
                       <span className="text-red-600">*</span>
                     </label>
                     <ModalMultiSelect
                       options={siteOptions}
                       value={formik.values.siteIds}
-                      onChange={(value) => {
-                        formik.setFieldValue("siteIds", value, true);
-                        formik.setFieldError("roleIds", undefined as any);
-                      }}
+                      onChange={(value) => formik.setFieldValue("siteIds", value, true)}
                       placeholder={
                         sitesLoading
                           ? t("common.loading") || "Loading..."
-                          : t("send_notification.select_sites")
+                          : t("send_notification.select_sites") || "Select site emails"
                       }
                       disabled={sitesLoading}
                       showSelectAll
-                      selectAllLabel={
-                        t("common.select_all") === "common.select_all"
-                          ? "Select All"
-                          : t("common.select_all")
-                      }
-                      deselectAllLabel={
-                        t("common.deselect_all") === "common.deselect_all"
-                          ? "Deselect All"
-                          : t("common.deselect_all")
-                      }
+                      selectAllLabel={selectAllLabel}
+                      deselectAllLabel={deselectAllLabel}
                     />
                     {!sitesLoading && siteOptions.length === 0 && (
                       <p className="text-sm text-muted-foreground mt-1">
@@ -449,17 +508,125 @@ const SendNotificationModal: FC<Props> = ({ open, close, t, onSuccess }) => {
                       <p className="text-red-600 text-sm mt-1">{formik.errors.siteIds}</p>
                     ) : null}
                   </div>
-                )}
+                ) : null}
 
-                <div className="border-border pt-4 flex justify-end gap-2">
-                  <Button type="submit" disabled={btnLoading}>
-                    {btnLoading ? (
-                      <Loader className="w-4 h-4 animate-spin" />
-                    ) : (
-                      t("send_notification.send")
+                {/* Employee emails — company / supervisor only */}
+                {isGuard && isCompanyActor ? (
+                  <div key="send-notification-guard-targets">
+                    <label className="block text-sm font-medium mb-2">
+                      {t("send_notification.select_employees")}
+                      <span className="text-red-600">*</span>
+                    </label>
+                    <ModalMultiSelect
+                      options={guardOptions}
+                      value={formik.values.guardIds}
+                      onChange={(value) => formik.setFieldValue("guardIds", value, true)}
+                      placeholder={
+                        guardsLoading
+                          ? t("common.loading") || "Loading..."
+                          : t("send_notification.select_employees")
+                      }
+                      disabled={guardsLoading}
+                      showSelectAll
+                      selectAllLabel={selectAllLabel}
+                      deselectAllLabel={deselectAllLabel}
+                    />
+                    {!guardsLoading && guardOptions.length === 0 && (
+                      <p className="text-sm text-muted-foreground mt-1">
+                        {t("send_notification.no_employees_found")}
+                      </p>
                     )}
-                  </Button>
+                    {typeof formik.errors.guardIds === "string" &&
+                    (hasAttemptedSubmit || formik.touched.guardIds) ? (
+                      <p className="text-red-600 text-sm mt-1">{formik.errors.guardIds}</p>
+                    ) : null}
+                  </div>
+                ) : null}
+
+                {/* Content by language — tabs shown once */}
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium mb-2">
+                      {t("send_notification.content_by_language") || "Content by language"}
+                      <span className="text-red-600">*</span>
+                    </label>
+                    <p className="text-xs text-muted-foreground mb-2">
+                      {t("send_notification.content_by_language_hint") ||
+                        t("announcement.all_languages_required") ||
+                        "All languages required"}
+                    </p>
+                    <LangTabBar
+                      active={activeLang}
+                      onChange={setActiveLang}
+                      errors={contentLangErrors}
+                    />
+                  </div>
+
+                  {LANG_TABS.map(({ key, fullLabel }) => (
+                    <div
+                      key={key}
+                      className={cn("space-y-4", activeLang === key ? "block" : "hidden")}
+                    >
+                      <div>
+                        <label className="block text-sm font-medium mb-2">
+                          {t("send_notification.title")} <span className="text-red-600">*</span>
+                        </label>
+                        <Input
+                          className="input-class h-10 text-md"
+                          maxLength={100}
+                          value={formik.values.contents[key]?.title || ""}
+                          onChange={(e) =>
+                            formik.setFieldValue(`contents.${key}.title`, e.target.value, true)
+                          }
+                          onBlur={() => formik.setFieldTouched(`contents.${key}.title`, true, true)}
+                          name={`contents.${key}.title`}
+                          placeholder={`${t("send_notification.enter_title")} (${fullLabel})`}
+                          dir={key === "ar" || key === "ur" ? "rtl" : "ltr"}
+                        />
+                        {showFieldError(key, "title")}
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium mb-2">
+                          {t("send_notification.description")} <span className="text-red-600">*</span>
+                        </label>
+                        <Textarea
+                          className="input-class min-h-[120px] text-md"
+                          value={formik.values.contents[key]?.description || ""}
+                          onChange={(e) =>
+                            formik.setFieldValue(
+                              `contents.${key}.description`,
+                              e.target.value,
+                              true
+                            )
+                          }
+                          onBlur={() =>
+                            formik.setFieldTouched(`contents.${key}.description`, true, true)
+                          }
+                          name={`contents.${key}.description`}
+                          placeholder={`${t("send_notification.enter_description")} (${fullLabel})`}
+                          dir={key === "ar" || key === "ur" ? "rtl" : "ltr"}
+                        />
+                        {showFieldError(key, "description")}
+                      </div>
+                    </div>
+                  ))}
                 </div>
+              </div>
+
+              <div className="shrink-0 border-t bg-white dark:bg-background px-6 py-4">
+                <Button
+                  type="button"
+                  disabled={btnLoading}
+                  className="w-full"
+                  onClick={() => void handleFormSubmit()}
+                >
+                  {btnLoading ? (
+                    <Loader className="w-4 h-4 animate-spin" />
+                  ) : (
+                    t("send_notification.send")
+                  )}
+                </Button>
               </div>
             </form>
           </FormikProvider>

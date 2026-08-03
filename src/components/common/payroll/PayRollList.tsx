@@ -1,6 +1,6 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { Edit } from "lucide-react";
+import { Edit, History } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import { getPayrollList } from "@/actions/payrollAction";
@@ -129,6 +129,12 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
     const handlePaySlip = (data: Guard) => {
         setPaySlipData(data);
         router.push(`payslip?id=${data?.guard}`);
+    };
+
+    const handleSalaryHistory = (data: Guard) => {
+        const employeeId = data?.guardDetails?._id || data?.guard;
+        if (!employeeId) return;
+        router.push(`salary-history?guardId=${employeeId}`);
     };
 
     // Handle edit Guard
@@ -289,11 +295,15 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
 
     ];
     const isCompany = [UserType.COMPANY].includes(adminData.userType);
+    const isSite = [UserType.SITES].includes(adminData.userType);
     const isSupervisorWithPermissions =
         [UserType.SUPERVISOR].includes(adminData.userType) &&
-        (permissions.includes("payroll_setting_update") || permissions.includes("payroll_summary"));
+        (permissions.includes("payroll_setting_update") ||
+            permissions.includes("payroll_summary") ||
+            permissions.includes("payroll_setting_list") ||
+            permissions.includes("payroll_setting_history_list"));
     {
-        (isCompany || isSupervisorWithPermissions) &&
+        (isCompany || isSupervisorWithPermissions || isSite) &&
             columns.push({
                 id: "actions",
                 header: t("payroll.actions"),
@@ -319,6 +329,25 @@ const PayRollList = ({ t, lng }: { t: (key: string) => string; lng: string }) =>
                                             </TooltipTrigger>
                                             <TooltipContent>
                                                 <p>{t("guard_module.edit")}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    )}
+
+                                {([UserType.COMPANY, UserType.SITES].includes(adminData.userType) ||
+                                    ([UserType.SUPERVISOR].includes(adminData.userType) &&
+                                        permissions.includes("payroll_setting_history_list"))) && (
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button
+                                                    size="icon-sm"
+                                                    variant="lightPrimary"
+                                                    onClick={() => handleSalaryHistory(row.original)}
+                                                >
+                                                    <History size={20} />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{t("payroll.salary_history.title")}</p>
                                             </TooltipContent>
                                         </Tooltip>
                                     )}

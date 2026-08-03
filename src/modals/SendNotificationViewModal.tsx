@@ -60,25 +60,39 @@ const SendNotificationViewModal: FC<Props> = ({ open, close, data, t }) => {
 
   const targetLabel =
     data.targetType === "site"
-      ? t("send_notification.site")
-      : data.targetType === "company"
-        ? t("send_notification.company")
-        : "-";
+      ? t("announcement.target_site") || t("send_notification.site")
+      : data.targetType === "guard"
+        ? t("announcement.target_guard") || "Employee"
+        : data.targetType === "company"
+          ? t("announcement.target_company") || t("send_notification.company")
+          : "-";
 
   const selectedLabel =
     data.targetType === "site"
       ? t("send_notification.sites")
-      : t("send_notification.roles");
+      : data.targetType === "guard"
+        ? t("announcement.target_guard") || "Employee"
+        : t("send_notification.roles");
 
   const selectedNames = (data.selectedTargets || [])
-    .map((item) => item?.name)
+    .map((item) => {
+      if (item?.id === "__company_owner__") {
+        return t("announcement.send_to_company_owner") || item?.name;
+      }
+      if (item?.id === "__all_guards__") {
+        return t("announcement.target_guard") || item?.name || "Employee";
+      }
+      if (item?.id === "__all_sites__") {
+        return t("announcement.target_site") || item?.name || "Site";
+      }
+      return item?.name;
+    })
     .filter(Boolean)
     .join(", ");
 
   const recipientNames = (data.recipients || [])
-    .map((r) => r?.name)
-    .filter(Boolean)
-    .join(", ");
+    .map((r) => String(r?.name || r?.email || "").trim())
+    .filter(Boolean);
 
   const activeTitle = contents?.[activeLang]?.title || "-";
   const activeDescription =
@@ -99,18 +113,25 @@ const SendNotificationViewModal: FC<Props> = ({ open, close, data, t }) => {
 
         <div className="dialog-body">
           <div className="space-y-4 px-6 py-4 min-w-0 overflow-hidden">
-            <ViewRow label={t("send_notification.send_to")}>{targetLabel}</ViewRow>
+            <ViewRow label={t("announcement.source") || t("send_notification.send_to")}>{targetLabel}</ViewRow>
 
             <ViewRow label={selectedLabel}>
               <TableTruncatedCell value={selectedNames || undefined} fallback="-" />
             </ViewRow>
 
             <ViewRow label={t("send_notification.recipients")}>
-              {data.recipientCount
-                ? `${data.recipientCount} ${t("send_notification.recipients_count_label")}${
-                    recipientNames ? `: ${recipientNames}` : ""
-                  }`
-                : "-"}
+              <div className="space-y-1.5 min-w-0">
+                <div>
+                  {data.recipientCount
+                    ? `${data.recipientCount} ${t("send_notification.recipients_count_label")}`
+                    : "-"}
+                </div>
+                {recipientNames.length > 0 ? (
+                  <div className="max-h-28 overflow-y-auto rounded-md border border-border px-2 py-1.5 text-xs leading-5 custom-scrollbar">
+                    {recipientNames.join(", ")}
+                  </div>
+                ) : null}
+              </div>
             </ViewRow>
 
             <ViewRow label={t("send_notification.sent_at")}>

@@ -11,7 +11,7 @@ import Image from "next/image";
 import { handleApiError } from "@/lib/validation";
 import React from "react";
 import Loading from "../loader";
-import { User, Phone, MapPin, Globe, FileText, Users, Ruler, Weight, EyeIcon, History } from "lucide-react";
+import { User, Phone, MapPin, Globe, FileText, Users, Ruler, Weight, EyeIcon, History, Wallet } from "lucide-react";
 import ImagePreviewModal from "../ImagePreviewModal";
 import moment from "moment";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
@@ -22,12 +22,15 @@ import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCel
 import { cn } from "@/lib/utils";
 import { GuardLeaveBalanceModal } from "@/modals/GuardLeaveBalanceModal";
 import { GuardScheduleHistoryModal } from "@/modals/GuardScheduleHistoryModal";
+import permissionProvider from "@/context/PermissionProvider";
+import { UserType } from "@/actions/clientCommon";
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: string }) => {
     const { navigateTo } = useAppNavigation();
     const useStore = useAuthStore();
     const { adminData } = useStore();
+    const { permissions } = permissionProvider();
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const guardId: any = searchParams.get("id");
     const companyId = searchParams.get("companyId");
@@ -35,6 +38,13 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
     const [imagePreviewLink, setImagePreviewLink] = useState<string>("");
     const [leaveBalanceModalOpen, setLeaveBalanceModalOpen] = useState(false);
     const [scheduleHistoryOpen, setScheduleHistoryOpen] = useState(false);
+
+    const canViewSalaryHistory =
+        [UserType.ADMIN, UserType.COMPANY, UserType.SITES].includes(adminData?.userType) ||
+        ([UserType.SUPERVISOR].includes(adminData?.userType) &&
+            permissions.includes("payroll_setting_history_list")) ||
+        ([UserType.SUB_ADMIN].includes(adminData?.userType) &&
+            permissions.includes("employee_salary_history_view"));
 
     // Handle image preview
     const handleClickImage = (imageUrl: string) => {
@@ -169,6 +179,23 @@ const ViewGuard = ({ t, webUser }: { t: (key: string) => string; webUser?: strin
                 <Card className="mb-6">
                     <CardHeader className="flex-row justify-end items-center space-y-0 flex-wrap gap-4">
                         <div className="flex justify-end items-center gap-2">
+                            {canViewSalaryHistory && guardId && (
+                                <Button
+                                    size={"sm"}
+                                    variant="outline"
+                                    onClick={() =>
+                                        navigateTo(
+                                            `payroll/salary-history?guardId=${guardId}${
+                                                companyId ? `&companyId=${companyId}` : ""
+                                            }`
+                                        )
+                                    }
+                                    className="gap-1.5"
+                                >
+                                    <Wallet className="size-4" />
+                                    {t("payroll.salary_history.title")}
+                                </Button>
+                            )}
                             <Button
                                 className={"ps-2"}
                                 size={"sm"}

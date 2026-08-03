@@ -19,7 +19,8 @@ export type SendEmailViewData = {
   description?: string;
   message?: string;
   attachments?: { path?: string; fileName?: string; mimeType?: string; size?: number }[];
-  targetType?: "company" | "site" | string;
+  targetType?: "company" | "site" | "guard" | string;
+  targetOwner?: boolean;
   selectedTargets?: { id?: string; name?: string }[];
   recipientCount?: number;
   recipients?: { _id?: string; name?: string; email?: string }[];
@@ -77,23 +78,39 @@ const SendEmailViewModal: FC<Props> = ({ open, close, data, t }) => {
 
   const targetLabel =
     data.targetType === "site"
-      ? t("send_email.site")
-      : data.targetType === "company"
-        ? t("send_email.company")
-        : "-";
+      ? t("announcement.target_site") || t("send_email.site")
+      : data.targetType === "guard"
+        ? t("announcement.target_guard") || "Employee"
+        : data.targetType === "company"
+          ? t("announcement.target_company") || t("send_email.company")
+          : "-";
 
   const selectedLabel =
-    data.targetType === "site" ? t("send_email.sites") : t("send_email.roles");
+    data.targetType === "site"
+      ? t("send_email.sites")
+      : data.targetType === "guard"
+        ? t("announcement.target_guard") || "Employee"
+        : t("announcement.select_company_roles") || t("send_email.roles");
 
   const selectedNames = (data.selectedTargets || [])
-    .map((item) => item?.name)
+    .map((item) => {
+      if (item?.id === "__company_owner__") {
+        return t("announcement.send_to_company_owner") || item?.name;
+      }
+      if (item?.id === "__all_guards__") {
+        return t("announcement.target_guard") || item?.name || "Employee";
+      }
+      if (item?.id === "__all_sites__") {
+        return t("announcement.target_site") || item?.name || "Site";
+      }
+      return item?.name;
+    })
     .filter(Boolean)
     .join(", ");
 
   const recipientNames = (data.recipients || [])
-    .map((r) => r?.name)
-    .filter(Boolean)
-    .join(", ");
+    .map((r) => String(r?.name || r?.email || "").trim())
+    .filter(Boolean);
 
   const attachments = (data.attachments || []).filter((a) => a?.path || a?.fileName);
 
@@ -117,18 +134,27 @@ const SendEmailViewModal: FC<Props> = ({ open, close, data, t }) => {
 
         <div className="dialog-body">
           <div className="space-y-4 px-6 py-4 min-w-0 overflow-hidden">
-            <ViewRow label={t("send_email.send_to")}>{targetLabel}</ViewRow>
+            <ViewRow label={t("announcement.source") || t("send_email.send_to")}>
+              {targetLabel}
+            </ViewRow>
 
             <ViewRow label={selectedLabel}>
               <TableTruncatedCell value={selectedNames || undefined} fallback="-" />
             </ViewRow>
 
             <ViewRow label={t("send_email.recipients")}>
-              {data.recipientCount
-                ? `${data.recipientCount} ${t("send_email.recipients_count_label")}${
-                    recipientNames ? `: ${recipientNames}` : ""
-                  }`
-                : "-"}
+              <div className="space-y-1.5 min-w-0">
+                <div>
+                  {data.recipientCount
+                    ? `${data.recipientCount} ${t("send_email.recipients_count_label")}`
+                    : "-"}
+                </div>
+                {recipientNames.length > 0 ? (
+                  <div className="max-h-28 overflow-y-auto rounded-md border border-border px-2 py-1.5 text-xs leading-5 custom-scrollbar">
+                    {recipientNames.join(", ")}
+                  </div>
+                ) : null}
+              </div>
             </ViewRow>
 
             <ViewRow label={t("send_email.attachments")}>
@@ -149,7 +175,7 @@ const SendEmailViewModal: FC<Props> = ({ open, close, data, t }) => {
                         <button
                           type="button"
                           onClick={() => window.open(url, "_blank", "noopener,noreferrer")}
-                          className="inline-flex max-w-full items-center gap-1.5 text-sm text-primary hover:underline text-start"
+                          className="inline-flex max-w-full items-center gap-1.5 text-sm text-foreground hover:underline text-start"
                           title={t("send_email.view_attachment") || "View attachment"}
                         >
                           <FileText className="h-3.5 w-3.5 shrink-0" />
