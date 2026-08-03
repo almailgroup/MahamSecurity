@@ -597,6 +597,20 @@ async function getAllGuards(req: Request, res: Response) {
                   drivingLicenceExpiryDate: "$guard.drivingLicenceExpiryDate",
                   civilIdExpiryDate: "$guard.civilIdExpiryDate",
                 },
+                // true if any document is expired (on or before end of today)
+                isDocumentExpired: {
+                  $cond: {
+                    if: {
+                      $or: [
+                        { $and: [{ $gt: ["$guard.civilIdExpiryDate", null] }, { $lte: ["$guard.civilIdExpiryDate", moment().endOf("day").toDate()] }] },
+                        { $and: [{ $gt: ["$guard.passportExpiryDate", null] }, { $lte: ["$guard.passportExpiryDate", moment().endOf("day").toDate()] }] },
+                        { $and: [{ $gt: ["$guard.drivingLicenceExpiryDate", null] }, { $lte: ["$guard.drivingLicenceExpiryDate", moment().endOf("day").toDate()] }] },
+                      ],
+                    },
+                    then: true,
+                    else: false,
+                  },
+                },
                 guardType: {
                   _id: "$guardType._id",
                   title: "$guardType.title",
