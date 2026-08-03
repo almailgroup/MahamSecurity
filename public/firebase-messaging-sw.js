@@ -21,26 +21,27 @@ firebase.initializeApp(firebaseConfig);
 const messaging = firebase.messaging();
 
 messaging.onBackgroundMessage(function (payload) {
-  const notificationTitle = payload.notification?.title || "New Notification";
+  // Messages that include a `notification` payload are already shown by the browser.
+  // Calling showNotification again creates a duplicate OS notification.
+  if (payload?.notification?.title || payload?.notification?.body) {
+    return;
+  }
+
+  const notificationTitle = payload?.data?.title || "New Notification";
   const notificationOptions = {
-    body: payload.notification.body,
+    body: payload?.data?.body || payload?.data?.message || "",
     icon: "/assets/images/auth/newMaham.png",
     badge: "/assets/images/auth/newMaham.png",
-    data: payload.data,
+    data: payload?.data || {},
+    // Collapse duplicates for the same notification id when present
+    tag: payload?.data?._id || payload?.data?.notificationId || undefined,
+    renotify: false,
     requireInteraction: true,
     silent: false,
   };
+
   self.registration
     .showNotification(notificationTitle, notificationOptions)
     .then(() => {})
-    .catch((err) => {});
-
-  // self.addEventListener("notificationclick", (event) => {
-  //   console.log("Notification clicked:", event);
-  //   const url = "/dashboard/support-ticket";
-  //   event.notification.close(); // Close the notification
-
-  //   // Redirect to the URL
-  //   event.waitUntil(clients.openWindow(url));
-  // });
+    .catch(() => {});
 });
