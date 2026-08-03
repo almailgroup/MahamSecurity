@@ -62,6 +62,11 @@ import {
   currentAttemptHasCompletionEvidence,
   getCurrentTaskAttempt,
 } from "../../utils/helper/taskAttemptHelper";
+import {
+  attachDeadlineAtToScheduledTasks,
+  isOpenTaskStatus,
+  isPastDeadline,
+} from "../../utils/helper/taskDeadlineHelper";
 
 // Helper function to schedule immediate task if needed
 // const scheduleImmediateTaskIfNeeded = async (task: any, isUpdate = false) => {
@@ -1475,7 +1480,12 @@ export const getTaskDetails = async (req: Request, res: Response) => {
     if (guardId) {
       match.guardId = new mongoose.Types.ObjectId(guardId);
     }
-    if (status) {
+    const incompleteFilter = String(status || "").toLowerCase() === "incomplete";
+    if (incompleteFilter) {
+      match.status = {
+        $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS, TaskStatus.RESCHEDULED],
+      };
+    } else if (status) {
       match.status = +status;
     }
     if (isApproved) {
@@ -1656,7 +1666,10 @@ export const getTaskDetails = async (req: Request, res: Response) => {
         $facet: {
           data: [
             { $sort: { createdAt: -1, startDate: -1, endDate: -1 } },
-            ...(page && limit ? [{ $skip: skip }, { $limit: limit }] : []),
+            // Incomplete is deadline-based; paginate after deadline filter below.
+            ...(!incompleteFilter && page && limit
+              ? [{ $skip: skip }, { $limit: limit }]
+              : []),
           ],
           total: [{ $count: "count" }],
         },
@@ -1665,10 +1678,28 @@ export const getTaskDetails = async (req: Request, res: Response) => {
     if (!result[0]?.data) {
       return prepareErrorResponse(req, res, "task.Task_Not_found", StatusCodes.NOT_FOUND);
     }
-    return await preparePaginationResponse(StatusCodes.OK, req, res, result[0]?.data || [], {
-      total: result[0]?.total[0]?.count || 0,
+
+    let dataWithDeadline = await attachDeadlineAtToScheduledTasks(
+      result[0]?.data || [],
+      companyId
+    );
+    let totalCount = result[0]?.total[0]?.count || 0;
+
+    if (incompleteFilter) {
+      const now = new Date();
+      dataWithDeadline = dataWithDeadline.filter(
+        (row) => isOpenTaskStatus(row.status) && isPastDeadline(row.deadlineAt, now)
+      );
+      totalCount = dataWithDeadline.length;
+      if (page && limit) {
+        dataWithDeadline = dataWithDeadline.slice(skip, skip + limit);
+      }
+    }
+
+    return await preparePaginationResponse(StatusCodes.OK, req, res, dataWithDeadline, {
+      total: totalCount,
       page: page || 1,
-      limit: limit || result[0]?.total[0]?.count || 0,
+      limit: limit || totalCount || 0,
     });
   } catch (error: any) {
     console.log(error);
