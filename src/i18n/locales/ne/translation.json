@@ -1771,6 +1771,32 @@
     "Dashboard_Data_fetched_successfully": "ड्यासबोर्ड डाटा प्राप्त भयो"
   },
   "complain": {
+    "export": {
+      "report_title": "गुनासो सूची रिपोर्ट",
+      "guard_report_title": "कर्मचारी गुनासो सूची रिपोर्ट",
+      "site_report_title": "साइट गुनासो सूची रिपोर्ट",
+      "date_range_from_till": "{{from}} देखि {{to}} सम्म",
+      "all_time": "(सबै समय)",
+      "generated_on": "रिपोर्ट तयार गरिएको: {{datetime}}",
+      "total_records": "कुल रेकर्ड: {{count}}",
+      "id": "आईडी",
+      "employee": "कर्मचारी / साइट",
+      "subject": "विषय",
+      "description": "विवरण",
+      "assigned_to": "तोकिएको",
+      "review_status": "समीक्षा स्थिति",
+      "status": "स्थिति",
+      "created_at": "सिर्जना मिति",
+      "no_records": "कुनै गुनासो फेला परेन",
+      "invalid_export_type": "अमान्य निर्यात प्रकार।"
+    },
+    "pending": "पेन्डिङ",
+    "in_progress": "प्रगतिमा",
+    "resolved": "समाधान भयो",
+    "closed": "बन्द",
+    "approved": "स्वीकृत",
+    "escalated": "एस्केलेटेड",
+    "company": "कम्पनी",
     "subject_name_required": "विषय नाम आवश्यक छ।",
     "subject_name_string": "विषय नाम एउटा स्ट्रिङ हुनुपर्छ।",
     "subject_name_max": "विषय नाम ५० अक्षरभन्दा बढी हुन सक्दैन।",
@@ -2058,5 +2084,31 @@
     "guard_not_found": "कर्मचारी भेटिएन।",
     "company_id_required": "कंपनी आईडी आवश्यक छ।",
     "manual_notification_sent": "सूचना सफलतापूर्वक पठाइयो।"
+  },
+  "ticket": {
+    "export": {
+      "report_title": "सपोर्ट टिकट रिपोर्ट",
+      "date_range_from_till": "{{from}} देखि {{to}} सम्म",
+      "all_time": "(सबै समय)",
+      "generated_on": "रिपोर्ट तयार गरिएको: {{datetime}}",
+      "total_records": "जम्मा रेकर्डहरू: {{count}}",
+      "id": "आईडी",
+      "user_name": "प्रयोगकर्ता नाम",
+      "subject": "विषय",
+      "ticket_no": "टिकट नम्बर",
+      "status": "स्थिति",
+      "review_status": "समीक्षा स्थिति",
+      "assigned_to": "तोक्किएको",
+      "assigned_to_admin": "एडमिन",
+      "created_at": "सिर्जना मिति",
+      "no_records": "कुनै सपोर्ट टिकट भेटिएन",
+      "pending_approval": "स्वीकृति विचाराधीन",
+      "pending": "विचाराधीन",
+      "closed": "बन्द",
+      "responded": "जवाफ दिइएको",
+      "approved": "स्वीकृत",
+      "escalated": "एस्केलेट गरिएको",
+      "invalid_export_type": "अमान्य निर्यात प्रकार"
+    }
   }
 }

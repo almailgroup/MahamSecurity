@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html dir="<%= isRtl ? 'rtl' : 'ltr' %>">
+<head>
+  <meta charset="utf-8">
+  <title><%= labels.reportTitle %></title>
+  <%- include('partials/pdfUnicodeFonts') %>
+  <style>
+    @page { size: A4 landscape; margin: 10mm; }
+    body {
+      margin: 0;
+      color: #1f2937;
+      font-family: "Noto Sans Arabic", "Noto Sans Devanagari", Arial, sans-serif;
+      font-size: 9px;
+      line-height: 1.35;
+    }
+    .header {
+      padding-bottom: 8px;
+      border-bottom: 2px solid #e5e7eb;
+      margin-bottom: 10px;
+    }
+    .company { color: #111827; font-size: 15px; font-weight: 700; }
+    .title { color: #111827; font-size: 11px; font-weight: 700; margin-top: 2px; }
+    .meta { color: #6b7280; margin-top: 2px; }
+    .total { float: inline-end; font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    thead { display: table-header-group; }
+    tr { page-break-inside: avoid; }
+    th, td {
+      border: 1px solid #e5e7eb;
+      padding: 5px 4px;
+      text-align: left;
+      vertical-align: middle;
+      overflow-wrap: anywhere;
+    }
+    html[dir="rtl"] th, html[dir="rtl"] td { text-align: right; }
+    th { background: #f3f4f6; color: #111827; font-weight: 700; }
+    .center { text-align: center !important; }
+    .nowrap { white-space: nowrap; }
+    .empty { padding: 18px; text-align: center !important; color: #6b7280; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="company"><%= companyName %></div>
+    <div class="title">
+      <%= labels.reportTitle %> <%= dateFilter %>
+      <span class="total"><%= labels.totalRecords %></span>
+    </div>
+    <div class="meta"><%= labels.generatedOn %></div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th class="center" style="width: 4%"><%= labels.id %></th>
+        <th style="width: 13%"><%= labels.userName %></th>
+        <th style="width: 14%"><%= labels.subject %></th>
+        <th style="width: 11%"><%= labels.ticketNo %></th>
+        <th style="width: 13%"><%= labels.assignedTo %></th>
+        <th style="width: 11%"><%= labels.reviewStatus %></th>
+        <th style="width: 10%"><%= labels.status %></th>
+        <th class="nowrap" style="width: 12%"><%= labels.createdAt %></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% if (!rows.length) { %>
+        <tr><td class="empty" colspan="8"><%= labels.noRecords %></td></tr>
+      <% } else { %>
+        <% rows.forEach(function(row) { %>
+          <tr>
+            <td class="center"><%= row.id %></td>
+            <td><%= row.userName %></td>
+            <td><%= row.subject %></td>
+            <td><%= row.ticketNo %></td>
+            <td><%= row.assignedTo %></td>
+            <td><%= row.reviewStatus %></td>
+            <td><%= row.status %></td>
+            <td class="nowrap"><%= row.createdAt %></td>
+          </tr>
+        <% }) %>
+      <% } %>
+    </tbody>
+  </table>
+</body>
+</html>

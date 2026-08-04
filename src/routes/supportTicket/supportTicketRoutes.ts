@@ -108,6 +108,24 @@ const supportTicketRoutesArray: RouteProps[] = [
             }),
         ],
     },
+    {
+        method: "get",
+        path: "/export-ticket",
+        handler: supportChatController.exportSupportTickets,
+        middleware: [
+            JwtAuth([
+                UserType.ADMIN,
+                UserType.SUB_ADMIN,
+                UserType.COMPANY,
+                UserType.SUPERVISOR,
+                UserType.SITES,
+            ]),
+            checkUserPermissionMiddleware({
+                [UserType.SUB_ADMIN]: ["admin_support_ticket_list"],
+                [UserType.SUPERVISOR]: ["supervisor_support_ticket_list"],
+            }),
+        ],
+    },
 ];
 
 const router = Router();

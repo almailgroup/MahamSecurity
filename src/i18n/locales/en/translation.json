@@ -1777,6 +1777,32 @@
     "Dashboard_Data_fetched_successfully": "Dashboard data fetched successfully"
   },
   "complain": {
+    "export": {
+      "report_title": "Complain List Report",
+      "guard_report_title": "Employee Complain List Report",
+      "site_report_title": "Site Complain List Report",
+      "date_range_from_till": "from {{from}} to {{to}}",
+      "all_time": "(All Time)",
+      "generated_on": "Report generated on: {{datetime}}",
+      "total_records": "Total records: {{count}}",
+      "id": "ID",
+      "employee": "Employee / Site",
+      "subject": "Subject",
+      "description": "Description",
+      "assigned_to": "Assigned To",
+      "review_status": "Review Status",
+      "status": "Status",
+      "created_at": "Created At",
+      "no_records": "No complaints found",
+      "invalid_export_type": "Invalid export type."
+    },
+    "pending": "Pending",
+    "in_progress": "In Progress",
+    "resolved": "Resolved",
+    "closed": "Closed",
+    "approved": "Approved",
+    "escalated": "Escalated",
+    "company": "Company",
     "subject_name_required": "Subject name is required.",
     "subject_name_string": "Subject name must be a string.",
     "subject_name_max": "Subject name cannot exceed 50 characters.",
@@ -2072,5 +2098,31 @@
     "Policy_not_found": "Policy template not found.",
     "Policy_code_already_exists": "Policy code already exists.",
     "Policy_id_required": "Policy template ID is required."
+  },
+  "ticket": {
+    "export": {
+      "report_title": "Support Ticket Report",
+      "date_range_from_till": "from {{from}} to {{to}}",
+      "all_time": "(All Time)",
+      "generated_on": "Report generated on: {{datetime}}",
+      "total_records": "Total records: {{count}}",
+      "id": "ID",
+      "user_name": "User Name",
+      "subject": "Subject",
+      "ticket_no": "Ticket No",
+      "status": "Status",
+      "review_status": "Review Status",
+      "assigned_to": "Assigned To",
+      "assigned_to_admin": "Admin",
+      "created_at": "Created At",
+      "no_records": "No support tickets found",
+      "pending_approval": "Pending Approval",
+      "pending": "Pending",
+      "closed": "Closed",
+      "responded": "Responded",
+      "approved": "Approved",
+      "escalated": "Escalated",
+      "invalid_export_type": "Invalid export type"
+    }
   }
 }

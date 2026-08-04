@@ -1771,6 +1771,32 @@
     "Dashboard_Data_fetched_successfully": "டாஷ்போர்டு தரவு பெறப்பட்டது"
   },
   "complain": {
+    "export": {
+      "report_title": "புகார் பட்டியல் அறிக்கை",
+      "guard_report_title": "ஊழியர் புகார் பட்டியல் அறிக்கை",
+      "site_report_title": "தளம் புகார் பட்டியல் அறிக்கை",
+      "date_range_from_till": "{{from}} முதல் {{to}} வரை",
+      "all_time": "(எல்லா நேரமும்)",
+      "generated_on": "அறிக்கை உருவாக்கப்பட்டது: {{datetime}}",
+      "total_records": "மொத்த பதிவுகள்: {{count}}",
+      "id": "ஐடி",
+      "employee": "ஊழியர் / தளம்",
+      "subject": "பொருள்",
+      "description": "விளக்கம்",
+      "assigned_to": "ஒதுக்கப்பட்டது",
+      "review_status": "மதிப்பாய்வு நிலை",
+      "status": "நிலை",
+      "created_at": "உருவாக்கப்பட்டது",
+      "no_records": "புகார்கள் எதுவும் இல்லை",
+      "invalid_export_type": "தவறான ஏற்றுமதி வகை."
+    },
+    "pending": "நிலுவை",
+    "in_progress": "செயல்பாட்டில்",
+    "resolved": "தீர்க்கப்பட்டது",
+    "closed": "மூடப்பட்டது",
+    "approved": "அங்கீகரிக்கப்பட்டது",
+    "escalated": "மேம்படுத்தப்பட்டது",
+    "company": "நிறுவனம்",
     "subject_name_required": "பொருள் பெயர் தேவை.",
     "subject_name_string": "பொருள் பெயர் ஒரு உரையாக இருக்க வேண்டும்.",
     "subject_name_max": "பொருள் பெயர் 50 எழுத்துக்களுக்கு மேல் இருக்கக்கூடாது.",
@@ -2058,5 +2084,31 @@
     "guard_not_found": "பணியாளர் காணப்படவில்லை.",
     "company_id_required": "நிறுவனத்தின் ஐடி தேவை.",
     "manual_notification_sent": "அறிவிப்பு வெற்றிகரமாக அனுப்பப்பட்டது."
+  },
+  "ticket": {
+    "export": {
+      "report_title": "ஆதரவு டிக்கெட் அறிக்கை",
+      "date_range_from_till": "{{from}} முதல் {{to}} வரை",
+      "all_time": "(எல்லா நேரமும்)",
+      "generated_on": "அறிக்கை உருவாக்கப்பட்டது: {{datetime}}",
+      "total_records": "மொத்த பதிவுகள்: {{count}}",
+      "id": "ஐடி",
+      "user_name": "பயனர் பெயர்",
+      "subject": "பொருள்",
+      "ticket_no": "டிக்கெட் எண்",
+      "status": "நிலை",
+      "review_status": "மதிப்பாய்வு நிலை",
+      "assigned_to": "ஒதுக்கப்பட்டது",
+      "assigned_to_admin": "நிர்வாகி",
+      "created_at": "உருவாக்கப்பட்டது",
+      "no_records": "ஆதரவு டிக்கெட்டுகள் எதுவும் காணப்படவில்லை",
+      "pending_approval": "அங்கீகாரம் நிலுவையில்",
+      "pending": "நிலுவையில்",
+      "closed": "மூடப்பட்டது",
+      "responded": "பதிலளிக்கப்பட்டது",
+      "approved": "அங்கீகரிக்கப்பட்டது",
+      "escalated": "மேம்படுத்தப்பட்டது",
+      "invalid_export_type": "தவறான ஏற்றுமதி வகை"
+    }
   }
 }

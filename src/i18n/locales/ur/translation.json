@@ -1777,6 +1777,32 @@
     "Dashboard_Data_fetched_successfully": "ڈیش بورڈ ڈیٹا کامیابی سے حاصل کیا گیا۔"
   },
   "complain": {
+    "export": {
+      "report_title": "شکایات کی فہرست رپورٹ",
+      "guard_report_title": "ملازم شکایات کی فہرست رپورٹ",
+      "site_report_title": "سائٹ شکایات کی فہرست رپورٹ",
+      "date_range_from_till": "{{from}} سے {{to}} تک",
+      "all_time": "(تمام وقت)",
+      "generated_on": "رپورٹ تیار کی گئی: {{datetime}}",
+      "total_records": "کل ریکارڈز: {{count}}",
+      "id": "آئی ڈی",
+      "employee": "ملازم / سائٹ",
+      "subject": "موضوع",
+      "description": "تفصیل",
+      "assigned_to": "تفویض کردہ",
+      "review_status": "جائزہ کی صورتحال",
+      "status": "صورتحال",
+      "created_at": "بنانے کی تاریخ",
+      "no_records": "کوئی شکایت نہیں ملی",
+      "invalid_export_type": "غلط ایکسپورٹ قسم۔"
+    },
+    "pending": "زیر التواء",
+    "in_progress": "جاری ہے",
+    "resolved": "حل ہو گئی",
+    "closed": "بند",
+    "approved": "منظور",
+    "escalated": "ایسکلیٹڈ",
+    "company": "کمپنی",
     "subject_name_required": "مضمون کا نام درکار ہے۔",
     "subject_name_string": "موضوع کا نام ایک تار ہونا چاہیے۔",
     "subject_name_max": "مضمون کا نام 50 حروف سے زیادہ نہیں ہو سکتا۔",
@@ -2072,5 +2098,31 @@
     "Policy_not_found": "پالیسی ٹیمپلیٹ نہیں ملا۔",
     "Policy_code_already_exists": "پالیسی کوڈ پہلے سے موجود ہے۔",
     "Policy_id_required": "پالیسی ٹیمپلیٹ کی شناخت درکار ہے۔"
+  },
+  "ticket": {
+    "export": {
+      "report_title": "سپورٹ ٹکٹ رپورٹ",
+      "date_range_from_till": "{{from}} سے {{to}} تک",
+      "all_time": "(تمام وقت)",
+      "generated_on": "رپورٹ تیار کی گئی: {{datetime}}",
+      "total_records": "کل ریکارڈز: {{count}}",
+      "id": "آئی ڈی",
+      "user_name": "صارف کا نام",
+      "subject": "موضوع",
+      "ticket_no": "ٹکٹ نمبر",
+      "status": "حالت",
+      "review_status": "جائزہ کی حیثیت",
+      "assigned_to": "تفویض شدہ",
+      "assigned_to_admin": "ایڈمن",
+      "created_at": "بنایا گیا",
+      "no_records": "کوئی سپورٹ ٹکٹ نہیں ملا",
+      "pending_approval": "منظوری زیر التواء",
+      "pending": "زیر التواء",
+      "closed": "بند",
+      "responded": "جواب دیا گیا",
+      "approved": "منظور شدہ",
+      "escalated": "ایسکلیٹڈ",
+      "invalid_export_type": "غیر درست ایکسپورٹ قسم"
+    }
   }
 }

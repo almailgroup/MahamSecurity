@@ -1777,6 +1777,32 @@
     "Dashboard_Data_fetched_successfully": "تم جلب بيانات اللوحة بنجاح"
   },
   "complain": {
+    "export": {
+      "report_title": "تقرير قائمة الشكاوى",
+      "guard_report_title": "تقرير قائمة شكاوى الموظفين",
+      "site_report_title": "تقرير قائمة شكاوى المواقع",
+      "date_range_from_till": "من {{from}} إلى {{to}}",
+      "all_time": "(كل الوقت)",
+      "generated_on": "تم إنشاء التقرير في: {{datetime}}",
+      "total_records": "إجمالي السجلات: {{count}}",
+      "id": "المعرف",
+      "employee": "الموظف / الموقع",
+      "subject": "الموضوع",
+      "description": "الوصف",
+      "assigned_to": "معين إلى",
+      "review_status": "حالة المراجعة",
+      "status": "الحالة",
+      "created_at": "تاريخ الإنشاء",
+      "no_records": "لم يتم العثور على شكاوى",
+      "invalid_export_type": "نوع تصدير غير صالح."
+    },
+    "pending": "قيد الانتظار",
+    "in_progress": "قيد التنفيذ",
+    "resolved": "تم الحل",
+    "closed": "مغلق",
+    "approved": "تمت الموافقة",
+    "escalated": "تم التصعيد",
+    "company": "الشركة",
     "subject_name_required": "اسم الموضوع مطلوب",
     "subject_name_string": "اسم الموضوع لازم يكون نص",
     "subject_name_max": "اسم الموضوع ما يتجاوز 50 حرف",
@@ -2072,5 +2098,31 @@
     "Policy_not_found": "قالب السياسة غير موجود.",
     "Policy_code_already_exists": "رمز السياسة موجود بالفعل.",
     "Policy_id_required": "معرّف قالب السياسة مطلوب."
+  },
+  "ticket": {
+    "export": {
+      "report_title": "تقرير تذاكر الدعم",
+      "date_range_from_till": "من {{from}} إلى {{to}}",
+      "all_time": "(كل الوقت)",
+      "generated_on": "تم إنشاء التقرير في: {{datetime}}",
+      "total_records": "إجمالي السجلات: {{count}}",
+      "id": "المعرف",
+      "user_name": "اسم المستخدم",
+      "subject": "الموضوع",
+      "ticket_no": "رقم التذكرة",
+      "status": "الحالة",
+      "review_status": "حالة المراجعة",
+      "assigned_to": "مُعين إلى",
+      "assigned_to_admin": "المسؤول",
+      "created_at": "تاريخ الإنشاء",
+      "no_records": "لا توجد تذاكر دعم",
+      "pending_approval": "في انتظار الموافقة",
+      "pending": "قيد الانتظار",
+      "closed": "مغلقة",
+      "responded": "تم الرد",
+      "approved": "موافق عليه",
+      "escalated": "تم التصعيد",
+      "invalid_export_type": "نوع التصدير غير صالح"
+    }
   }
 }
