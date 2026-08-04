@@ -259,7 +259,7 @@
     "send_selfie_reminder_confirm_text": "Are you sure you want to send a selfie reminder to {{name}}?",
     "manual_notification": "Manual Notification",
     "manual_notification_confirm_title": "Send Notification",
-    "manual_notification_confirm_text": "Are you sure you want to send a manual notification to",
+    "manual_notification_confirm_text": "Are you sure you want to send an Expire Document Reminder to",
     "manual_notification_sent": "Notification sent successfully",
     "expired_document_notification": "Expired Document Notification",
     "expired_document_notification_confirm_title": "Send Expired Document Notification",
@@ -1422,6 +1422,7 @@
     "manual_entry_status_superseded": "Replaced",
     "manual_entry_superseded_by": "Replaced by {{request}}",
     "manual_entry_history_replaced_by": "Replaced by {{request}}",
+    "manual_entry_history_status_changed": "{{from}} → {{to}}",
     "manual_entry_rejected": "Manual entry request rejected.",
     "manual_entry_approve_title": "Approve manual entry?",
     "Manual_entry_cancel_pending_add_first": "Cancel the pending manual entry request before deleting attendance.",
@@ -1510,8 +1511,11 @@
     "approval_shift_action_changed_by": "by",
     "approval_history_no_updates": "No updates recorded for this request yet.",
     "approval_history_change_label": "Change",
+    "approval_history_what_happened_label": "What happened",
     "approval_history_via_request": "Updated via {{request}}",
     "approval_history_updates_count": "updates",
+    "approval_history_updates_count_label_one": "{{count}} update",
+    "approval_history_updates_count_label_other": "{{count}} updates",
     "Employee_inactive_or_deleted": "Cannot process request. The employee is currently inactive or deleted."
   },
   "month": {

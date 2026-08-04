@@ -1227,6 +1227,7 @@
     "manual_entry_status_superseded": "மாற்றப்பட்டது",
     "manual_entry_superseded_by": "{{request}} ஆல் மாற்றப்பட்டது",
     "manual_entry_history_replaced_by": "{{request}} ஆல் மாற்றப்பட்டது",
+    "manual_entry_history_status_changed": "{{from}} → {{to}}",
     "manual_entry_rejected": "கைமுறைப் பதிவுக் கோரிக்கை நிராகரிக்கப்பட்டது.",
     "manual_entry_approve_title": "கைமுறைப் பதிவை அங்கீகரிக்கவா?",
     "Manual_entry_cancel_pending_add_first": "நீக்குவதற்கு முன் நிலுவைக் கோரிக்கையை ரத்து செய்யவும்.",
@@ -1315,8 +1316,11 @@
     "approval_shift_action_changed_by": "செய்தவர்",
     "approval_history_no_updates": "புதுப்பிப்புகள் எதுவும் பதிவு செய்யப்படவில்லை.",
     "approval_history_change_label": "மாற்றம்",
+    "approval_history_what_happened_label": "என்ன நடந்தது",
     "approval_history_via_request": "{{request}} மூலம் புதுப்பிக்கப்பட்டது",
     "approval_history_updates_count": "புதுப்பிப்புகள்",
+    "approval_history_updates_count_label_one": "{{count}} புதுப்பிப்பு",
+    "approval_history_updates_count_label_other": "{{count}} புதுப்பிப்புகள்",
     "Employee_inactive_or_deleted": "கோரிக்கையைச் செயலாக்க முடியாது. பணியாளர் தற்போது செயலிழந்துவிட்டார் அல்லது நீக்கப்பட்டுவிட்டார்."
   },
   "month": {
