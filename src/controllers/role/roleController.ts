@@ -21,6 +21,7 @@ import bcrypt from "bcrypt";
 import mongoose from "mongoose";
 import { invalidateAllUserTokens } from "../../utils/helper/redisHelper";
 import { emitForceLogout, emitRoleUpdated } from "../../utils/helper/socketHelper";
+import { propagateRoleTemplateToAllCompanies } from "../../utils/helper/roleHelper";
 
 export async function getUserId(req: Request) {
   const { userType } = req.user as UserPayload;
@@ -644,8 +645,16 @@ export const updateSubAdminStatus = async (req: Request, res: Response) => {
 // Get all RoleTemplates
 export async function getRoleTemplates(req: Request, res: Response) {
   try {
-    const templates = await RoleTemplate.find({ isDeleted: 0, status: 1 })
-      .select("_id roleCode defaultName")
+    const { userType } = req.user as UserPayload;
+    const isAdminUser = [UserType.ADMIN, UserType.SUB_ADMIN].includes(userType);
+
+    const filter: Record<string, unknown> = { isDeleted: 0 };
+    if (!isAdminUser) {
+      filter.status = 1;
+    }
+
+    const templates = await RoleTemplate.find(filter)
+      .select(isAdminUser ? "_id roleCode defaultName status" : "_id roleCode defaultName")
       .sort({ createdAt: 1 });
 
     return await prepareSuccessResponse(
@@ -655,6 +664,168 @@ export async function getRoleTemplates(req: Request, res: Response) {
       "role.Role_templates_retrieved",
       templates
     );
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+}
+
+export async function addRoleTemplate(req: Request, res: Response) {
+  try {
+    const roleCode = String(req.body.roleCode || "").trim().toUpperCase();
+    const defaultName = String(req.body.defaultName || "").trim();
+
+    const template = await RoleTemplate.create({
+      roleCode,
+      defaultName,
+      status: 1,
+      isDeleted: 0,
+    });
+
+    const { created } = await propagateRoleTemplateToAllCompanies({
+      roleCode: template.roleCode,
+      defaultName: template.defaultName,
+    });
+
+    return await prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "role.role_template_created",
+      {
+        _id: template._id,
+        roleCode: template.roleCode,
+        defaultName: template.defaultName,
+        status: template.status,
+        companiesUpdated: created,
+      }
+    );
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+}
+
+export async function editRoleTemplate(req: Request, res: Response) {
+  try {
+    const { id } = req.body;
+    const roleCode = req.body.roleCode
+      ? String(req.body.roleCode).trim().toUpperCase()
+      : undefined;
+    const defaultName = req.body.defaultName
+      ? String(req.body.defaultName).trim()
+      : undefined;
+
+    const template = await RoleTemplate.findOne({ _id: id, isDeleted: 0 });
+    if (!template) {
+      return throwError("role.role_template_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    if (roleCode && roleCode !== template.roleCode) {
+      const roleInUse = await Role.findOne({
+        roleCode: template.roleCode,
+        isDeleted: 0,
+      }).select("_id");
+      if (roleInUse) {
+        return throwError("role.role_template_code_in_use", StatusCodes.UNPROCESSABLE_ENTITY);
+      }
+      template.roleCode = roleCode;
+    }
+    if (defaultName) template.defaultName = defaultName;
+    await template.save();
+
+    return await prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "role.role_template_updated",
+      {
+        _id: template._id,
+        roleCode: template.roleCode,
+        defaultName: template.defaultName,
+        status: template.status,
+      }
+    );
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+}
+
+export async function updateRoleTemplateStatus(req: Request, res: Response) {
+  try {
+    const { id } = req.query;
+
+    if (!id || !mongoose.Types.ObjectId.isValid(id as string)) {
+      return throwError("role.role_template_id_required", StatusCodes.BAD_REQUEST);
+    }
+
+    const template = await RoleTemplate.findOne({ _id: id, isDeleted: 0 });
+    if (!template) {
+      return throwError("role.role_template_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    template.status = template.status === 1 ? 2 : 1;
+    await template.save();
+
+    const message =
+      template.status === 1
+        ? "role.role_template_activated_successfully"
+        : "role.role_template_deactivated_successfully";
+
+    return await prepareSuccessResponse(StatusCodes.OK, req, res, message, {
+      _id: template._id,
+      roleCode: template.roleCode,
+      defaultName: template.defaultName,
+      status: template.status,
+    });
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+}
+
+export async function deleteRoleTemplate(req: Request, res: Response) {
+  try {
+    const { id } = req.query;
+
+    if (!id || !mongoose.Types.ObjectId.isValid(id as string)) {
+      return throwError("role.role_template_id_required", StatusCodes.BAD_REQUEST);
+    }
+
+    const template = await RoleTemplate.findOne({ _id: id, isDeleted: 0 });
+    if (!template) {
+      return throwError("role.role_template_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    const roleInUse = await Role.findOne({
+      roleCode: template.roleCode,
+      isDeleted: 0,
+    }).select("_id");
+    if (roleInUse) {
+      return throwError("role.role_template_in_use", StatusCodes.UNPROCESSABLE_ENTITY);
+    }
+
+    template.isDeleted = 1;
+    await template.save();
+
+    return await prepareSuccessResponse(StatusCodes.OK, req, res, "role.role_template_deleted");
   } catch (error: any) {
     return await prepareErrorResponse(
       req,
@@ -679,4 +850,8 @@ export default {
   deleteSubAdmin,
   updateSubAdminStatus,
   getRoleTemplates,
+  addRoleTemplate,
+  editRoleTemplate,
+  updateRoleTemplateStatus,
+  deleteRoleTemplate,
 };

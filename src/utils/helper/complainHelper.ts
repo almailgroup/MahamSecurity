@@ -112,6 +112,12 @@ export const validateComplainAssignRole = async (roleId: string, companyId: stri
     if (!role) {
         throwError("complain.invalid_assign_role", StatusCodes.BAD_REQUEST);
     }
+
+    // const hasPermission = await validateCompanyRoleComplainPermission(roleId, companyId);
+    // if (!hasPermission) {
+    //     throwError("complain.role_no_complain_permission", StatusCodes.BAD_REQUEST);
+    // }
+
     return role;
 };
 

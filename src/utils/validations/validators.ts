@@ -178,6 +178,8 @@ export default {
   // role validator
   createRoleValidator: roleValidator.createRoleValidator,
   updateRoleValidator: roleValidator.updateRoleValidator,
+  createRoleTemplateValidator: roleValidator.createRoleTemplateValidator,
+  updateRoleTemplateValidator: roleValidator.updateRoleTemplateValidator,
   subAdminRoleValidator: roleValidator.subAdminRoleValidator,
   updatedsubAdminRoleValidator: roleValidator.updatedsubAdminRoleValidator,
 

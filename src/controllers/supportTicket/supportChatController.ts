@@ -87,6 +87,14 @@ async function createTicket(req: Request, res: Response) {
                 return throwError("support.invalid_assigned_role", StatusCodes.BAD_REQUEST);
             }
 
+            // const hasPermission = await validateCompanyRoleSupportPermission(
+            //     assignToRoleId,
+            //     companyId.toString()
+            // );
+            // if (!hasPermission) {
+            //     return throwError("support.role_no_support_permission", StatusCodes.BAD_REQUEST);
+            // }
+
             ticketPayload.assignToRoleId = assignToRoleId;
         }
 

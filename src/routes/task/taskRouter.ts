@@ -50,7 +50,7 @@ const taskRoutesArray: RouteProps[] = [
         path: "/schedule-task-details",
         handler: taskController.getScheduleTaskDetails,
         middleware: [
-            JwtAuth([ UserType.GUARD])
+            JwtAuth([ UserType.GUARD, UserType.SITES]),
         ],
     },
     {
