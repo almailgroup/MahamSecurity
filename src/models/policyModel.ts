@@ -16,6 +16,7 @@ export interface policyModelDoc {
   title: ILanguage;
   description: ILanguage;
   targetType: PolicyTargetType;
+  targetOwner: boolean;
   roleCodes: string[];
   policyTemplate?: mongoose.Types.ObjectId | null;
   roleIds: mongoose.Types.ObjectId[];
@@ -46,6 +47,12 @@ const policySchema = new Schema<policyModelDoc>(
       enum: PolicyTargetTypeValues,
       required: true,
       comment: "3 -> Company | 5 -> Guard | 8 -> Site",
+    },
+
+    targetOwner: {
+      type: Boolean,
+      default: false,
+      comment: "When targetType=Company: include the company owner (root) account",
     },
 
     roleCodes: { type: [String], default: [] },
