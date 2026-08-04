@@ -770,7 +770,14 @@
     "activate_confirm": "क्या आप वाकई इस समाचार को सक्रिय करना चाहते हैं?",
     "deactivate_confirm": "क्या आप वाकई इस समाचार को निष्क्रिय करना चाहते हैं?",
     "status_update_success": "समाचार की स्थिति सफलतापूर्वक अपडेट की गई",
-    "status_update_error": "समाचार की स्थिति अपडेट करने में विफल"
+    "status_update_error": "समाचार की स्थिति अपडेट करने में विफल",
+    "send_to_company_owner": "कंपनी मालिक को भेजें",
+    "company_owner": "कंपनी मालिक",
+    "select_company_roles": "कंपनी की भूमिकाएँ चुनें",
+    "company_target_required": "कृपया \"कंपनी मालिक को भेजें\" और/या कम से कम एक कंपनी भूमिका चुनें",
+    "target_audience": "लक्षित दर्शक",
+    "source_type_required": "दृश्यमान आवश्यक है",
+    "role_required": "कंपनी के लिए भूमिका आवश्यक है"
   },
   "announcement": {
     "announcement": "घोषणा",
@@ -916,7 +923,12 @@
     "policy_template": "नीति टेम्पलेट",
     "select_policy_template": "नीति टेम्पलेट चुनें",
     "enter_title": "शीर्षक दर्ज करें",
-    "enter_description": "विवरण दर्ज करें"
+    "enter_description": "विवरण दर्ज करें",
+    "send_to_company_owner": "कंपनी मालिक को भेजें",
+    "company_owner": "कंपनी मालिक",
+    "select_company_roles": "कंपनी की भूमिकाएँ चुनें",
+    "company_target_required": "कृपया \"कंपनी मालिक को भेजें\" और/या कम से कम एक कंपनी भूमिका चुनें",
+    "target_audience": "लक्षित दर्शक"
   },
   "leavePolicy": {
     "leave_policy": "छुट्टी-नीति",

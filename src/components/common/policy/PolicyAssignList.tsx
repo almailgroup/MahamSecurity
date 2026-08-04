@@ -9,7 +9,7 @@
 
 import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/search-input";
-import { EyeIcon, FileText, Calendar, Megaphone } from "lucide-react";
+import { EyeIcon, FileText, Calendar } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "react-query";
 import { getPolicyList } from "@/actions/policyAction";
@@ -19,6 +19,7 @@ import { PolicyViewModal } from "@/modals/PolicyViewModal";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { handleApiError } from "@/lib/validation";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import LeavePolicyIcon from "../../icons/sidebar/LeavePolicyIcon";
 
 type PolicyItem = {
     _id: string;
@@ -61,7 +62,7 @@ const PolicyCard = ({
         <div className="bg-card border border-border rounded-xl p-4 space-y-3 hover:shadow-md transition-shadow h-full flex flex-col">
             <div className="flex items-start gap-2 min-w-0">
                 <span className="flex-shrink-0 w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center mt-0.5">
-                    <Megaphone className="w-4 h-4 text-primary" />
+                    <LeavePolicyIcon className="w-4 h-4 text-primary" />
                 </span>
                 <div className="min-w-0 flex-1">
                     <h3 className="text-sm font-semibold text-foreground leading-5 break-words line-clamp-2">

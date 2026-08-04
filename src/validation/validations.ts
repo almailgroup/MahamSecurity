@@ -3201,7 +3201,7 @@ export const employeeActivationRejectValidationSchema = (t: any) =>
          .min(3, { message: t("employee_activation_request.reject_reason_min") })
          .max(500, { message: t("employee_activation_request.reject_reason_max") }),
    });
-export const newsValidationSchema = (t: any) => {
+export const newsValidationSchema = (t: any, options?: { isAdmin?: boolean }) => {
    // Strip HTML tags to get plain text length for ReactQuill content
    const stripHtml = (html: string) => html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
 
@@ -3246,9 +3246,31 @@ export const newsValidationSchema = (t: any) => {
       siteId: z.string().optional(),
       guardId: z.string().optional(),
       roleIds: z.array(z.string()).optional(),
+      targetOwner: z.boolean().optional(),
    }).superRefine((data, ctx) => {
-      if (data.targetType === "company" && (!data.roleIds || data.roleIds.length === 0)) {
-         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["roleIds"], message: t("news.role_required") || "Role is required for Company" });
+      if (data.targetType !== "company") return;
+
+      const isAdmin = options?.isAdmin ?? true;
+      const hasOwner = data.targetOwner === true;
+      const hasRoles = Array.isArray(data.roleIds) && data.roleIds.length > 0;
+
+      if (isAdmin) {
+         if (!hasOwner && !hasRoles) {
+            ctx.addIssue({
+               code: z.ZodIssueCode.custom,
+               path: ["targetOwner"],
+               message: t("news.company_target_required") || "Please select \"Send to Company Owner\" and/or at least one Company Role",
+            });
+         }
+         return;
+      }
+
+      if (!hasRoles) {
+         ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["roleIds"],
+            message: t("news.role_required") || "Role is required for Company",
+         });
       }
    });
 };
@@ -3327,7 +3349,7 @@ export const announcementValidationSchema = (t: any, options?: { isAdmin?: boole
    });
 };
 
-export const policyValidationSchema = (t: any) => {
+export const policyValidationSchema = (t: any, options?: { isAdmin?: boolean }) => {
    // Strip HTML tags to get plain text length for ReactQuill content
    const stripHtml = (html: string) => html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
 
@@ -3363,9 +3385,31 @@ export const policyValidationSchema = (t: any) => {
       siteId: z.string().optional(),
       guardId: z.string().optional(),
       roleIds: z.array(z.string()).optional(),
+      targetOwner: z.boolean().optional(),
    }).superRefine((data, ctx) => {
-      if (data.targetType === "company" && (!data.roleIds || data.roleIds.length === 0)) {
-         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["roleIds"], message: t("policy.role_required") || "Role is required for Company" });
+      if (data.targetType !== "company") return;
+
+      const isAdmin = options?.isAdmin ?? true;
+      const hasOwner = data.targetOwner === true;
+      const hasRoles = Array.isArray(data.roleIds) && data.roleIds.length > 0;
+
+      if (isAdmin) {
+         if (!hasOwner && !hasRoles) {
+            ctx.addIssue({
+               code: z.ZodIssueCode.custom,
+               path: ["targetOwner"],
+               message: t("policy.company_target_required") || "Please select \"Send to Company Owner\" and/or at least one Company Role",
+            });
+         }
+         return;
+      }
+
+      if (!hasRoles) {
+         ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["roleIds"],
+            message: t("policy.role_required") || "Role is required for Company",
+         });
       }
    });
 };

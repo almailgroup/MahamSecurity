@@ -44,6 +44,7 @@ type Guard = {
     isActive: boolean;
     joinDate: string;
     guardType: string;
+    isDocumentExpired?: boolean;
     guard?: {
         joinDate?: string;
         guardNumber?: string;
@@ -212,7 +213,9 @@ const GuardList = ({
                 page: currentPage,
                 limit,
             };
-            params.isExpire = isExpire ? 1 : 0;
+            if (isExpire) {
+                params.isExpire = 1;
+            }
             const trimmedStatus = statusFilter.trim();
             if (trimmedStatus) {
                 params.isActive = trimmedStatus;
@@ -784,8 +787,8 @@ const GuardList = ({
                                                         </Tooltip>
                                                     )}
 
-                                                {/* Manual Notification button - only when isExpire filter is active and user has permission */}
-                                                {isExpire &&
+                                                {/* Manual Notification button - when isExpire filter is active OR guard has expired documents, and user has permission */}
+                                                {(isExpire || row.original.isDocumentExpired) &&
                                                     ([UserType.COMPANY].includes(userType) ||
                                                         ([UserType.SUPERVISOR].includes(userType) &&
                                                             permissions.includes("expire_document_notification"))) && (

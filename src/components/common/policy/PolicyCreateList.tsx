@@ -35,6 +35,7 @@ type PolicyItem = {
     description: any;
     targetType?: string | number;
     roleCodes?: string[];
+    targetOwner?: boolean;
     isAll?: number;
     isActive?: number;
     status?: number;
@@ -246,9 +247,21 @@ const PolicyCreateList = ({ t, lng }: { t: (key: string) => string; lng: string 
         [UserType.GUARD]: t("policy.target_guard"),
     };
 
-    const getRoleNames = (roleCodes: string[] | undefined): string => {
-        if (!roleCodes?.length) return "-";
-        return roleCodes.join(", ");
+    const getTargetAudience = (item: PolicyItem): string => {
+        const isCompanyTarget =
+            item.targetType === UserType.COMPANY || item.targetType === "company";
+        if (!isCompanyTarget) return "-";
+
+        const parts: string[] = [];
+        if (item.targetOwner) {
+            parts.push(t("policy.company_owner"));
+        }
+        if (item.isAll === 1 || item.roleCodes?.includes("all")) {
+            parts.push(t("policy.all"));
+        } else if (item.roleCodes?.length) {
+            parts.push(...item.roleCodes);
+        }
+        return parts.length ? parts.join(", ") : "-";
     };
 
     const columns: ColumnDef<PolicyItem>[] = [
@@ -281,7 +294,7 @@ const PolicyCreateList = ({ t, lng }: { t: (key: string) => string; lng: string 
                     header: t("policy.role"),
                     cell: ({ row }: { row: { original: PolicyItem } }) => {
                         const item = row.original;
-                        return <span>{getRoleNames(item.roleCodes)}</span>;
+                        return <span>{getTargetAudience(item)}</span>;
                     },
                 } as ColumnDef<PolicyItem>,
             ]

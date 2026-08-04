@@ -51,9 +51,9 @@ export interface PolicyAddUpdatePayload {
     targetType?: string | number;
     siteId?: string;
     guardId?: string;
-    roleId?: string;
-    roleCode?: string;
     roleCodes?: string[];
+    roleIds?: string[];
+    targetOwner?: boolean;
     isAll?: number;
     policyTemplate?: string;
     policyTemplateId?: string;

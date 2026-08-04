@@ -2,6 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { InputIcon } from "@/components/ui/input-icon";
+import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { ArrowLeft, History, Loader, PlusIcon, Send, Smile, X } from "lucide-react";
@@ -151,7 +152,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
     const [isVideoLoaded, setIsVideoLoaded] = useState(false);
     const { connected, chatClient } = useContext(SocketContext);
     const messagesEndRef = useRef<HTMLDivElement>(null);
-    const inputRef = useRef<HTMLInputElement | null>(null);
+    const inputRef = useRef<HTMLTextAreaElement | null>(null);
     const emojiPickerRef = useRef<HTMLDivElement | null>(null);
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
     const [selectedFiles, setSelectedFiles] = useState<FilePreview[]>([]);
@@ -1024,7 +1025,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
 
                                                                                 {/* TEXT BELOW SINGLE MEDIA */}
                                                                                 {newMessage?.message && (
-                                                                                    <div className="mt-1 px-1 py-1 text-sm text-white text-left">
+                                                                                    <div className="mt-1 px-1 py-1 text-sm text-white text-left whitespace-pre-wrap break-words">
                                                                                         {newMessage.message}
                                                                                     </div>
                                                                                 )}
@@ -1036,7 +1037,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                                     newMessage?.message && (
                                                                         <div
                                                                             className={cn(
-                                                                                "inline-block px-4 py-2 rounded-lg max-w-[60%]",
+                                                                                "inline-block px-4 py-2 rounded-lg max-w-[60%] whitespace-pre-wrap break-words",
                                                                                 isUser ? "bg-primary text-white" : "bg-primary text-white"
                                                                             )}
                                                                         >
@@ -1167,15 +1168,14 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
 
                                                 <div className="w-full flex flex-col gap-2">
                                                     {/* selected file preview */}
-                                                    <InputIcon
+                                                    <Textarea
                                                         placeholder={t("ticket.type_msg_here")}
-                                                        groupClassName="w-full"
                                                         value={message}
                                                         onChange={(e) => setMessage(e.target.value)}
                                                         ref={inputRef}
-                                                        className="w-full p-0 m-0"
-                                                        inputClassName="px-2"
-                                                        onKeyPress={(e) => {
+                                                        rows={1}
+                                                        className="w-full min-h-[40px] max-h-32 py-2 px-3 text-sm rounded-md border border-input bg-transparent outline-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-input resize-none overflow-y-auto"
+                                                        onKeyDown={(e) => {
                                                             if (e.key === "Enter" && !e.shiftKey) {
                                                                 e.preventDefault();
                                                                 if (message.length > 2000) {
