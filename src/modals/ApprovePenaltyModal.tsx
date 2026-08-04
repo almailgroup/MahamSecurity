@@ -55,8 +55,8 @@ const ApprovePenaltyModal = ({
             return;
         }
         const parsedAmount = Number(amount);
-        if (isNaN(parsedAmount) || parsedAmount < 1) {
-            setError(t("penalty.amount_positive") || "Penalty amount must be at least 1.");
+        if (isNaN(parsedAmount) || parsedAmount <= 0) {
+            setError(t("penalty.amount_positive") || "Penalty amount must be greater than 0.");
             return;
         }
         if (parsedAmount > PENALTY_AMOUNT_MAX) {

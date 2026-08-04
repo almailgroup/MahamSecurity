@@ -3381,7 +3381,7 @@ export const createPenaltyValidationSchema = (t: any, companyTimezone?: string) 
          .min(5, { message: t("penalty.comments_min_length") }),
       sitePenaltyAmount: z
          .number({ invalid_type_error: t("penalty.amount_required") })
-         .min(1, { message: t("penalty.amount_positive") })
+         .gt(0, { message: t("penalty.amount_positive") })
          .max(PENALTY_AMOUNT_MAX, { message: t("penalty.amount_max") }),
       date: z
          .string()
