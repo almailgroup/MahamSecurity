@@ -187,6 +187,7 @@ const ADMIN_API_URL = {
    editPayroll: path(BASE_URL, "/payroll/payroll-setting/update"),
    payrollByIdApi: path(BASE_URL, "/payroll/payroll-setting/get"),
    payrollSettingDateLimit: path(BASE_URL, "/payroll/payroll-setting/date-limit"),
+   payrollSalaryHistory: path(BASE_URL, "/payroll/payroll-setting/history"),
    updateMultipleBankDetails: path(BASE_URL, "/payroll/payroll-setting/update-multiple-bank-details"),
    monthlySummary: path(BASE_URL, "/payroll/monthly-summary"),
    bulkMonthlySummary: path(BASE_URL, "/payroll/bulk-monthly-summary"),
@@ -244,6 +245,7 @@ const ADMIN_API_URL = {
    approveSupportTicket: path(BASE_URL, "/support/approve-ticket"),
    assignSupportTicket: path(BASE_URL, "/support/assign-ticket"),
    supportTicketEscalationHistory: path(BASE_URL, "/support/escalation-history"),
+   exportSupportTicket: path(BASE_URL, "/support/export-ticket"),
 
    // notification
    notificationPushToken: path(BASE_URL, "/notification/push-token"),
@@ -262,6 +264,7 @@ const ADMIN_API_URL = {
    complainDetails: path(BASE_URL, "/complain/get-complain-one-details"),
    complainApprove: path(BASE_URL, "/complain/approve-complain"),
    complainReassign: path(BASE_URL, "/complain/reassign-complain"),
+   exportComplain: path(BASE_URL, "/complain/export-complain"),
 
    // sos
    sosHistoryList: path(BASE_URL, "/sos/history"),
@@ -350,7 +353,6 @@ const ADMIN_API_URL = {
    sendNotificationSend: path(BASE_URL, "/send-notification/send"),
    sendNotificationResend: path(BASE_URL, "/send-notification/resend"),
    sendNotificationRoles: path(BASE_URL, "/send-notification/roles"),
-   sendNotificationSites: path(BASE_URL, "/send-notification/sites"),
    sendEmailList: path(BASE_URL, "/send-email/list"),
    sendEmailSend: path(BASE_URL, "/send-email/send"),
 };

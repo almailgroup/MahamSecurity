@@ -19,7 +19,7 @@ import TaskIcon from "../icons/sidebar/TaskIcon";
 import SupportTicketIcon from "../icons/sidebar/SupportTicketIcon";
 import RolePermissionIcon from "../icons/sidebar/RolePermissionIcon";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { NotebookTabs, ListTodo, FileWarning, MessageSquare, Camera, Banknote, CircleDollarSign, Newspaper, Megaphone } from "lucide-react";
+import { NotebookTabs, ListTodo, FileWarning, MessageSquare, Camera, Banknote, CircleDollarSign, Newspaper, Megaphone, Package, Siren } from "lucide-react";
 import { useMemo } from "react";
 import { useQuery } from "react-query";
 import { todayAttendanceSummary } from "@/actions/authAction";
@@ -303,9 +303,11 @@ export function useMenuList(pathname: string): Group[] {
   const cmpSupportTicketList =
     [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("supervisor_support_ticket_list"));
+  const adminSosList =
+    [UserType.ADMIN].includes(adminData.userType) ||
+    ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_sos_list"));
   const cmpSosList =
-    [UserType.ADMIN, UserType.COMPANY].includes(adminData.userType) ||
-    ([UserType.SUB_ADMIN].includes(adminData.userType) && permissions.includes("admin_sos_list")) ||
+    [UserType.COMPANY].includes(adminData.userType) ||
     ([UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("sos_list"));
   const cmpProfileRequestList =
     [UserType.COMPANY].includes(adminData.userType) ||
@@ -369,13 +371,31 @@ export function useMenuList(pathname: string): Group[] {
               href: `${webUser}/package`,
               label: t("package.package"),
               active: pathname.includes("package"),
-              icon: <DashboardIcon className="size-5" />,
+              icon: <Package className="size-5" />,
               submenus: [],
             },
           ],
         },
       ]
       : []),
+
+    ...(adminSosList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/sos`,
+              label: t("sos.sos"),
+              active: pathname.includes("/sos"),
+              icon: <Siren className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
+
 
     ...(adminRolePermissionList
       ? [
@@ -422,40 +442,7 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
-    ...(adminSupportTicketList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: `${webUser}/support-ticket`,
-              label: t("general_module.support_ticket"),
-              active: pathname.includes("support-ticket") || pathname.includes("support-ticket/chat"),
-              icon: <SupportTicketIcon className="size-5" />,
-              badgeCount: pendingAdminSupportTickets,
-              submenus: [],
-            },
-          ],
-        },
-      ]
-      : []),
 
-    ...(adminCmsList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: `${webUser}/cms`,
-              label: t("cms.cms"),
-              active: pathname.includes("/cms"),
-              icon: <LeavePolicyIcon className="size-5" />,
-              submenus: [],
-            },
-          ],
-        },
-      ]
-      : []),
 
     ...(adminNewsList
       ? [
@@ -467,6 +454,23 @@ export function useMenuList(pathname: string): Group[] {
               label: t("news.news"),
               active: pathname.includes("/news"),
               icon: <Newspaper className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
+
+    ...(adminAnnouncementList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/announcement`,
+              label: t("announcement.announcement"),
+              active: pathname.includes("/announcement"),
+              icon: <Megaphone className="size-5" />,
               submenus: [],
             },
           ],
@@ -511,41 +515,6 @@ export function useMenuList(pathname: string): Group[] {
         },
       ]
       : []),
-
-    ...(adminAnnouncementList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: `${webUser}/announcement`,
-              label: t("announcement.announcement"),
-              active: pathname.includes("/announcement"),
-              icon: <Megaphone className="size-5" />,
-              submenus: [],
-            },
-          ],
-        },
-      ]
-      : []),
-
-    ...(adminPolicyList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: `${webUser}/policy`,
-              label: t("policy.policy") || "Policy",
-              active: pathname.includes("/policy"),
-              icon: <LeavePolicyIcon className="size-5" />,
-              submenus: [],
-            },
-          ],
-        },
-      ]
-      : []),
-
     ...(adminNotesList
       ? [
         {
@@ -588,7 +557,39 @@ export function useMenuList(pathname: string): Group[] {
         },
       ]
       : []),
-
+    ...(adminPolicyList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/policy`,
+              label: t("policy.policy") || "Policy",
+              active: pathname.includes("/policy"),
+              icon: <LeavePolicyIcon className="size-5" />,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
+    ...(adminSupportTicketList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: `${webUser}/support-ticket`,
+              label: t("general_module.support_ticket"),
+              active: pathname.includes("support-ticket") || pathname.includes("support-ticket/chat"),
+              icon: <SupportTicketIcon className="size-5" />,
+              badgeCount: pendingAdminSupportTickets,
+              submenus: [],
+            },
+          ],
+        },
+      ]
+      : []),
     ...(adminFeedbackList
       ? [
         {
@@ -626,6 +627,22 @@ export function useMenuList(pathname: string): Group[] {
         },
       ]
       : []),
+    // ...(adminCmsList
+    //   ? [
+    //     {
+    //       groupLabel: "",
+    //       menus: [
+    //         {
+    //           href: `${webUser}/cms`,
+    //           label: t("cms.cms"),
+    //           active: pathname.includes("/cms"),
+    //           icon: <LeavePolicyIcon className="size-5" />,
+    //           submenus: [],
+    //         },
+    //       ],
+    //     },
+    //   ]
+    //   : []),
 
     // For company and supervisor
     ...(cmpGuardTypeList
@@ -815,7 +832,8 @@ export function useMenuList(pathname: string): Group[] {
                 pathname.includes("payroll/list") ||
                 pathname.includes("payroll/edit") ||
                 pathname.includes("payroll/payslip") ||
-                pathname.includes("payroll/run"),
+                pathname.includes("payroll/run") ||
+                pathname.includes("payroll/salary-history"),
               icon: <PayrollIcon className="size-5" />,
               submenus: [],
             },
@@ -1044,7 +1062,7 @@ export function useMenuList(pathname: string): Group[] {
               href: `${webUser}/sos`,
               label: t("sos.sos"),
               active: pathname.includes("/sos"),
-              icon: <SupportTicketIcon className="size-5" />,
+              icon: <Siren className="size-5" />,
               submenus: [],
             },
           ],
@@ -1286,6 +1304,36 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
+    ...(cmpAnnouncementList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: cmpAnnouncementManagementList ? "" : `${webUser}/announcement/assign`,
+              label: t("announcement.announcement"),
+              active: pathname.includes("/announcement"),
+              icon: <Megaphone className="size-5" />,
+              submenus: cmpAnnouncementManagementList
+                ? [
+                  {
+                    href: `/${lng}/${webUser}/announcement/create`,
+                    label: t("announcement.create_announcement") || "Create Announcement",
+                    active: pathname.includes("/announcement/create"),
+                  },
+                  {
+                    href: `/${lng}/${webUser}/announcement/assign`,
+                    label: t("announcement.assign_announcement") || "My Announcement",
+                    active: pathname.includes("/announcement/assign"),
+                  },
+                ]
+                : [],
+            },
+          ],
+        },
+      ]
+      : []),
+
     ...(cmpSendNotificationList || cmpSendEmailList
       ? [
         {
@@ -1318,36 +1366,6 @@ export function useMenuList(pathname: string): Group[] {
                   ]
                   : []),
               ],
-            },
-          ],
-        },
-      ]
-      : []),
-
-    ...(cmpAnnouncementList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: cmpAnnouncementManagementList ? "" : `${webUser}/announcement/assign`,
-              label: t("announcement.announcement"),
-              active: pathname.includes("/announcement"),
-              icon: <Megaphone className="size-5" />,
-              submenus: cmpAnnouncementManagementList
-                ? [
-                  {
-                    href: `/${lng}/${webUser}/announcement/create`,
-                    label: t("announcement.create_announcement") || "Create Announcement",
-                    active: pathname.includes("/announcement/create"),
-                  },
-                  {
-                    href: `/${lng}/${webUser}/announcement/assign`,
-                    label: t("announcement.assign_announcement") || "My Announcement",
-                    active: pathname.includes("/announcement/assign"),
-                  },
-                ]
-                : [],
             },
           ],
         },
@@ -1688,7 +1706,7 @@ export function useMenuList(pathname: string): Group[] {
               href: `${webUser}/sos`,
               label: t("sos.sos"),
               active: pathname.includes("/sos"),
-              icon: <SupportTicketIcon className="size-5" />,
+              icon: <Siren className="size-5" />,
               submenus: [],
             },
           ],

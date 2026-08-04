@@ -30,6 +30,7 @@ import {
 } from "@/helpers/supportTicketHelper";
 import AdminAssignTicketModal from "@/modals/AdminAssignTicketModal";
 import SupportTicketHistoryModal from "@/modals/SupportTicketHistoryModal";
+import SupportTicketExportButtons from "@/components/common/support-ticket/SupportTicketExportButtons";
 
 const CompanySupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const [searchText, setSearchText] = useState("");
@@ -368,6 +369,25 @@ const CompanySupportTicket = ({ t, lng }: { t: (key: string) => string; lng: str
                             </SelectContent>
                         </Select> */}
                     </>
+                }
+                headerActions={
+                    <div className="flex flex-wrap items-center gap-2">
+                        <SupportTicketExportButtons
+                            t={t}
+                            params={{
+                                search: searchText,
+                                status: filterOption,
+                                userType: userOption,
+                                reviewStatus: reviewStatusFilter,
+                                fromDate: startDate
+                                    ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD")
+                                    : undefined,
+                                toDate: endDate
+                                    ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD")
+                                    : undefined,
+                            }}
+                        />
+                    </div>
                 }
             />
         </>

@@ -612,7 +612,7 @@ interface guardListPayload {
     siteId?: string;
     isPermission?: boolean;
     activeScheduleOnly?: string;
-    isExpire?: boolean;
+    isExpire?:  number;
 }
 export async function getGuardList(params: guardListPayload) {
     try {

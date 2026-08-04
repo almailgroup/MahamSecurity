@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { FC, useState, useRef, useEffect } from "react";
+import { FC, useState, useRef, useEffect, useMemo } from "react";
 import { useFormik, FormikProvider, ErrorMessage } from "formik";
 import { useMutation, useQueryClient, useQuery } from "react-query";
 import { useHeadlessDialogEscapeClose } from "@/hooks/useHeadlessDialogEscapeClose";
@@ -22,6 +22,7 @@ import "react-quill/dist/quill.snow.css";
 import { cn } from "@/lib/utils";
 import { roleTemplateList } from "@/actions/roleAction";
 import { MultiSelect } from "@/components/ui/multi-select";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { UserType } from "@/actions/clientCommon";
 
@@ -53,8 +54,9 @@ interface PolicyData {
     guardId?: string | { _id: string };
     roleId?: string | { _id: string };
     documents?: any[];
-    roleCode?: string;
     roleCodes?: string[];
+    roleIds?: string[];
+    targetOwner?: boolean;
     isAll?: number | boolean;
     policyTemplate?: string;
     policyCode?: string;
@@ -173,7 +175,7 @@ const PolicyModal: FC<Props> = ({ open, close, editData, t }) => {
         }
     }, [open]);
 
-    const schema = policyValidationSchema(t);
+    const schema = useMemo(() => policyValidationSchema(t, { isAdmin }), [t, isAdmin]);
 
     const { data: rolesResponse } = useQuery(
         ["all-roles", isAdmin],
@@ -256,6 +258,11 @@ const PolicyModal: FC<Props> = ({ open, close, editData, t }) => {
             targetType: resolveTargetType(editData?.targetType),
             siteId: (editData?.siteId as any)?._id ?? editData?.siteId ?? "",
             guardId: (editData?.guardId as any)?._id ?? editData?.guardId ?? "",
+            targetOwner: (() => {
+                if (!editData) return false;
+                if (typeof editData.targetOwner === "boolean") return editData.targetOwner;
+                return false;
+            })(),
             roleIds: (() => {
                 if (!editData) return [] as string[];
                 if (editData.isAll == 1 || editData.isAll === (true as any)) return ["all"];
@@ -268,8 +275,8 @@ const PolicyModal: FC<Props> = ({ open, close, editData, t }) => {
                         })
                         .filter(Boolean) as string[];
                 }
-                if (editData.roleCode && roles.length > 0) {
-                    const role = roles.find((r: any) => r.roleCode === editData.roleCode || r.roleName === editData.roleCode);
+                if (editData.roleCodes && roles.length > 0) {
+                    const role = roles.find((r: any) => r.roleCode === editData.roleCodes || r.roleName === editData.roleCodes);
                     return role?._id ? [role._id] : [];
                 }
                 if (editData.roleId) return [(editData.roleId as any)?._id ?? editData.roleId];
@@ -328,9 +335,12 @@ const PolicyModal: FC<Props> = ({ open, close, editData, t }) => {
                 ];
 
                 const isAllSelected = values.roleIds.includes("all");
-                const selectedRoleCodes = isAllSelected
+                const selectedRoleIds = isAllSelected
                     ? []
-                    : values.roleIds.map((id: string) => {
+                    : values.roleIds.filter((id: string) => id !== "all");
+                const selectedRoleCodes = isAllSelected
+                    ? ["all"]
+                    : selectedRoleIds.map((id: string) => {
                         const role = roles.find((r: any) => r._id === id);
                         return role?.roleCode || role?.roleName;
                     }).filter(Boolean);
@@ -340,6 +350,8 @@ const PolicyModal: FC<Props> = ({ open, close, editData, t }) => {
                     site: UserType.SITES,
                     guard: UserType.GUARD,
                 };
+
+                const isCompanyTarget = values.targetType === "company";
 
                 const payload = {
                     title: {
@@ -355,10 +367,12 @@ const PolicyModal: FC<Props> = ({ open, close, editData, t }) => {
                         ur: values.description.ur?.trim() ?? "",
                     },
                     targetType: targetTypeMap[values.targetType],
-                    roleCodes: values.targetType === "company"
-                        ? (isAllSelected ? ["all"] : selectedRoleCodes)
+                    targetOwner: isCompanyTarget && isAdmin ? values.targetOwner : undefined,
+                    roleIds: isCompanyTarget && selectedRoleIds.length > 0 ? selectedRoleIds : undefined,
+                    roleCodes: isCompanyTarget
+                        ? (isAllSelected ? ["all"] : selectedRoleCodes.length > 0 ? selectedRoleCodes : undefined)
                         : undefined,
-                    isAll: values.targetType === "company" && isAllSelected ? 1 : undefined,
+                    isAll: isCompanyTarget && isAllSelected ? 1 : undefined,
                     policyTemplate: values.policyTemplate || undefined,
                     documents: allDocuments,
                 };
@@ -408,8 +422,8 @@ const PolicyModal: FC<Props> = ({ open, close, editData, t }) => {
                 .filter(Boolean) as string[];
             if (ids.length) { formik.setFieldValue("roleIds", ids); return; }
         }
-        if (editData.roleCode) {
-            const role = roles.find((r: any) => r.roleCode === editData.roleCode || r.roleName === editData.roleCode);
+        if (editData.roleCodes) {
+            const role = roles.find((r: any) => r.roleCode === editData.roleCodes || r.roleName === editData.roleCodes);
             if (role?._id) { formik.setFieldValue("roleIds", [role._id]); return; }
         }
         if (editData.roleId) {
@@ -424,7 +438,7 @@ const PolicyModal: FC<Props> = ({ open, close, editData, t }) => {
         if (!editData || policyTemplates.length === 0) return;
 
         const raw =
-            (editData as any)?.policyTemplate ??
+            (editData as any)?.policyTemplate ??    
             (editData as any)?.policyTemplateId ??
             (editData as any)?.policyCode ??
             "";
@@ -492,12 +506,13 @@ const PolicyModal: FC<Props> = ({ open, close, editData, t }) => {
                     <FormikProvider value={formik}>
                         <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden min-h-0">
                             <div className="px-6 pt-5 pb-4 space-y-4 overflow-y-auto flex-1 custom-scrollbar">
-                                {/* Policy Template */}
+                                 {/* Policy Template */}
                                 <div>
                                     <label className="block text-sm font-medium mb-2">
                                         {t("policy.policy_template") || "Policy Template"}
                                     </label>
                                     <Select
+                                        disabled={Boolean(editData)}
                                         value={values.policyTemplate}
                                         onValueChange={(val) => {
                                             setFieldValue("policyTemplate", val, false);
@@ -535,10 +550,13 @@ const PolicyModal: FC<Props> = ({ open, close, editData, t }) => {
                                         {t("policy.source")} <span className="text-red-600">*</span>
                                     </label>
                                     <Select
+                                        disabled={Boolean(editData)}
                                         value={values.targetType}
                                         onValueChange={(val) => {
                                             setFieldValue("targetType", val, false);
                                             setFieldValue("roleId", "", false);
+                                            setFieldValue("roleIds", [], false);
+                                            setFieldValue("targetOwner", false, false);
                                             formik.setErrors({});
                                         }}
                                     >
@@ -558,34 +576,59 @@ const PolicyModal: FC<Props> = ({ open, close, editData, t }) => {
                                     <ErrorMessage name="targetType" component="span" className="pt-1 text-red-600 text-sm" />
                                 </div>
 
-                                {/* Role - only for company */}
+                                {/* Company target audience - only for company */}
                                 {isCompany && (
-                                    <div>
-                                        <label className="block text-sm font-medium mb-2">
-                                            {t("policy.role")} <span className="text-red-600">*</span>
-                                        </label>
-                                        <MultiSelect
-                                            options={[
-                                                { _id: "all", title: t("policy.all") || "All" },
-                                                ...roles.map((role: any) => ({
-                                                    _id: role._id,
-                                                    title: role.roleName || role.defaultName || "",
-                                                }))
-                                            ]}
-                                            value={values.roleIds}
-                                            onChange={(val) => {
-                                                if (val.includes("all") && !values.roleIds.includes("all")) {
-                                                    setFieldValue("roleIds", ["all"], false);
-                                                } else if (val.includes("all") && val.length > 1) {
-                                                    setFieldValue("roleIds", val.filter((v: string) => v !== "all"), false);
-                                                } else {
-                                                    setFieldValue("roleIds", val, false);
-                                                }
-                                                formik.setErrors({});
-                                            }}
-                                            placeholder={t("policy.select_roles")}
-                                        />
-                                        <ErrorMessage name="roleIds" component="span" className="pt-1 text-red-600 text-sm" />
+                                    <div className="space-y-4">
+                                        {isAdmin && (
+                                            <>
+                                                <div className="flex items-center gap-2">
+                                                    <Checkbox
+                                                        id="policy-target-owner"
+                                                        disabled={Boolean(editData)}
+                                                        checked={values.targetOwner}
+                                                        onCheckedChange={(checked) => {
+                                                            setFieldValue("targetOwner", checked === true, false);
+                                                            formik.setErrors({});
+                                                        }}
+                                                    />
+                                                    <label
+                                                        htmlFor="policy-target-owner"
+                                                        className={`text-sm font-medium ${editData ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
+                                                    >
+                                                        {t("policy.send_to_company_owner")}
+                                                     </label>
+                                                </div>
+                                                <ErrorMessage name="targetOwner" component="span" className="pt-1 text-red-600 text-sm block" />
+                                            </>
+                                        )}
+                                        <div>
+                                            <label className="block text-sm font-medium mb-2">
+                                                {t("policy.select_company_roles")}
+                                            </label>
+                                            <MultiSelect
+                                                disabled={Boolean(editData)}
+                                                options={[
+                                                    { _id: "all", title: t("policy.all") || "All" },
+                                                    ...roles.map((role: any) => ({
+                                                        _id: role._id,
+                                                        title: role.roleName || role.defaultName || "",
+                                                    }))
+                                                ]}
+                                                value={values.roleIds}
+                                                onChange={(val) => {
+                                                    if (val.includes("all") && !values.roleIds.includes("all")) {
+                                                        setFieldValue("roleIds", ["all"], false);
+                                                    } else if (val.includes("all") && val.length > 1) {
+                                                        setFieldValue("roleIds", val.filter((v: string) => v !== "all"), false);
+                                                    } else {
+                                                        setFieldValue("roleIds", val, false);
+                                                    }
+                                                    formik.setErrors({});
+                                                }}
+                                                placeholder={t("policy.select_company_roles")}
+                                            />
+                                            <ErrorMessage name="roleIds" component="span" className="pt-1 text-red-600 text-sm block" />
+                                        </div>
                                     </div>
                                 )}
 
@@ -708,6 +751,7 @@ const PolicyModal: FC<Props> = ({ open, close, editData, t }) => {
                                             siteId: true,
                                             guardId: true,
                                             roleIds: true,
+                                            ...(isAdmin ? { targetOwner: true } : {}),
                                         } as any);
 
                                         if (Object.keys(errors).length > 0) {

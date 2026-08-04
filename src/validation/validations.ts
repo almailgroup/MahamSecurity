@@ -2,6 +2,7 @@ import { z } from "zod";
 import { MAX_RADIUS_KM, MIN_RADIUS_KM } from "@/lib/siteRadius";
 import DOMPurify from "dompurify";
 import { formatDateInTimezone, getTimezoneTodayYmd } from "@/helpers/timezoneHelper";
+import moment from "moment-timezone";
 import {
    getGuardConditionalExpiryErrors,
    getGuardConditionalPairErrors,
@@ -3201,7 +3202,7 @@ export const employeeActivationRejectValidationSchema = (t: any) =>
          .min(3, { message: t("employee_activation_request.reject_reason_min") })
          .max(500, { message: t("employee_activation_request.reject_reason_max") }),
    });
-export const newsValidationSchema = (t: any) => {
+export const newsValidationSchema = (t: any, options?: { isAdmin?: boolean }) => {
    // Strip HTML tags to get plain text length for ReactQuill content
    const stripHtml = (html: string) => html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
 
@@ -3246,9 +3247,31 @@ export const newsValidationSchema = (t: any) => {
       siteId: z.string().optional(),
       guardId: z.string().optional(),
       roleIds: z.array(z.string()).optional(),
+      targetOwner: z.boolean().optional(),
    }).superRefine((data, ctx) => {
-      if (data.targetType === "company" && (!data.roleIds || data.roleIds.length === 0)) {
-         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["roleIds"], message: t("news.role_required") || "Role is required for Company" });
+      if (data.targetType !== "company") return;
+
+      const isAdmin = options?.isAdmin ?? true;
+      const hasOwner = data.targetOwner === true;
+      const hasRoles = Array.isArray(data.roleIds) && data.roleIds.length > 0;
+
+      if (isAdmin) {
+         if (!hasOwner && !hasRoles) {
+            ctx.addIssue({
+               code: z.ZodIssueCode.custom,
+               path: ["targetOwner"],
+               message: t("news.company_target_required") || "Please select \"Send to Company Owner\" and/or at least one Company Role",
+            });
+         }
+         return;
+      }
+
+      if (!hasRoles) {
+         ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["roleIds"],
+            message: t("news.role_required") || "Role is required for Company",
+         });
       }
    });
 };
@@ -3327,7 +3350,7 @@ export const announcementValidationSchema = (t: any, options?: { isAdmin?: boole
    });
 };
 
-export const policyValidationSchema = (t: any) => {
+export const policyValidationSchema = (t: any, options?: { isAdmin?: boolean }) => {
    // Strip HTML tags to get plain text length for ReactQuill content
    const stripHtml = (html: string) => html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
 
@@ -3363,9 +3386,31 @@ export const policyValidationSchema = (t: any) => {
       siteId: z.string().optional(),
       guardId: z.string().optional(),
       roleIds: z.array(z.string()).optional(),
+      targetOwner: z.boolean().optional(),
    }).superRefine((data, ctx) => {
-      if (data.targetType === "company" && (!data.roleIds || data.roleIds.length === 0)) {
-         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["roleIds"], message: t("policy.role_required") || "Role is required for Company" });
+      if (data.targetType !== "company") return;
+
+      const isAdmin = options?.isAdmin ?? true;
+      const hasOwner = data.targetOwner === true;
+      const hasRoles = Array.isArray(data.roleIds) && data.roleIds.length > 0;
+
+      if (isAdmin) {
+         if (!hasOwner && !hasRoles) {
+            ctx.addIssue({
+               code: z.ZodIssueCode.custom,
+               path: ["targetOwner"],
+               message: t("policy.company_target_required") || "Please select \"Send to Company Owner\" and/or at least one Company Role",
+            });
+         }
+         return;
+      }
+
+      if (!hasRoles) {
+         ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["roleIds"],
+            message: t("policy.role_required") || "Role is required for Company",
+         });
       }
    });
 };
@@ -3381,7 +3426,7 @@ export const createPenaltyValidationSchema = (t: any, companyTimezone?: string) 
          .min(5, { message: t("penalty.comments_min_length") }),
       sitePenaltyAmount: z
          .number({ invalid_type_error: t("penalty.amount_required") })
-         .min(1, { message: t("penalty.amount_positive") })
+         .gt(0, { message: t("penalty.amount_positive") })
          .max(PENALTY_AMOUNT_MAX, { message: t("penalty.amount_max") }),
       date: z
          .string()
@@ -3396,12 +3441,18 @@ export const createPenaltyValidationSchema = (t: any, companyTimezone?: string) 
             const selectedYmd = /^\d{4}-\d{2}-\d{2}$/.test(val)
                ? val
                : formatDateInTimezone(val, tz, "YYYY-MM-DD");
-            const todayYmd = getTimezoneTodayYmd(tz);
+            const zone = tz && moment.tz.zone(tz) ? tz : moment.tz.guess();
+            const todayYmd = getTimezoneTodayYmd(zone);
+            const minYmd = moment.tz(zone).subtract(1, "month").startOf("month").format("YYYY-MM-DD");
             if (!selectedYmd || selectedYmd === "-" || !todayYmd) {
                return true;
             }
-            return selectedYmd <= todayYmd;
-         }, { message: t("penalty.future_date_not_allowed") || "Future date is not allowed" }),
+            return selectedYmd >= minYmd && selectedYmd <= todayYmd;
+         }, {
+            message:
+               t("penalty.date_out_of_allowed_range") ||
+               "Penalty date must be within the current or previous month.",
+         }),
    });
 
 export const rejectPenaltyValidationSchema = (t: any) =>

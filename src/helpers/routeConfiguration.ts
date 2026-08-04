@@ -285,6 +285,20 @@ export const routeArray = [
       userType: [UserType.COMPANY, UserType.SUPERVISOR],
    },
    {
+      routeName: "/payroll/salary-history",
+      permissionName: [
+         { admin: ["employee_salary_history_view"] },
+         { company: ["payroll_setting_history_list"] },
+      ],
+      userType: [
+         UserType.ADMIN,
+         UserType.SUB_ADMIN,
+         UserType.COMPANY,
+         UserType.SUPERVISOR,
+         UserType.SITES,
+      ],
+   },
+   {
       routeName: "/payroll/add",
       permissionName: [{ company: ["payroll_setting_list", "payroll_setting_add"] }],
       userType: [UserType.COMPANY, UserType.SUPERVISOR],
