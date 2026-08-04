@@ -438,6 +438,7 @@ const NewsModal: FC<Props> = ({ open, close, editData, t }) => {
                                         {t("news.source")} <span className="text-red-600">*</span>
                                     </label>
                                     <Select
+                                        disabled={Boolean(editData)}
                                         value={values.targetType}
                                         onValueChange={(val) => {
                                             setFieldValue("targetType", val, false);
@@ -471,6 +472,7 @@ const NewsModal: FC<Props> = ({ open, close, editData, t }) => {
                                                 <div className="flex items-center gap-2">
                                                     <Checkbox
                                                         id="news-target-owner"
+                                                        disabled={Boolean(editData)}
                                                         checked={values.targetOwner}
                                                         onCheckedChange={(checked) => {
                                                             setFieldValue("targetOwner", checked === true, false);
@@ -479,7 +481,7 @@ const NewsModal: FC<Props> = ({ open, close, editData, t }) => {
                                                     />
                                                     <label
                                                         htmlFor="news-target-owner"
-                                                        className="text-sm font-medium cursor-pointer"
+                                                        className={`text-sm font-medium ${editData ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
                                                     >
                                                         {t("news.send_to_company_owner")}
                                                     </label>
@@ -492,6 +494,7 @@ const NewsModal: FC<Props> = ({ open, close, editData, t }) => {
                                                 {t("news.select_company_roles")}
                                             </label>
                                             <MultiSelect
+                                                disabled={Boolean(editData)}
                                                 options={[
                                                     { _id: "all", title: t("news.all") || "All" },
                                                     ...roles.map((role: any) => ({

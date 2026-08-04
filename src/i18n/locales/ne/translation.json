@@ -3511,6 +3511,11 @@
     "policy_template": "नीति टेम्प्लेट",
     "select_policy_template": "नीति टेम्प्लेट चयन गर्नुहोस्",
     "enter_title": "शीर्षक प्रविष्ट गर्नुहोस्",
-    "enter_description": "विवरण प्रविष्ट गर्नुहोस्"
+    "enter_description": "विवरण प्रविष्ट गर्नुहोस्",
+    "send_to_company_owner": "कम्पनी मालिकलाई पठाउनुहोस्",
+    "company_owner": "कम्पनी मालिक",
+    "select_company_roles": "कम्पनीका भूमिकाहरू छान्नुहोस्",
+    "company_target_required": "कृपया \"कम्पनी मालिकलाई पठाउनुहोस्\" र/वा कम्तीमा एउटा कम्पनी भूमिका छान्नुहोस्",
+    "target_audience": "लक्षित दर्शक"
   }
 }

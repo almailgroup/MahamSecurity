@@ -3514,7 +3514,12 @@
     "description_max_en": "يجب ألا يتجاوز الوصف (الإنجليزية) 1000 حرف",
     "description_max_hi": "يجب ألا يتجاوز الوصف (الهندية) 1000 حرف",
     "description_max_ar": "يجب ألا يتجاوز الوصف (العربية) 1000 حرف",
-    "description_max_ur": "يجب ألا يتجاوز الوصف (الأردية) 1000 حرف"
+    "description_max_ur": "يجب ألا يتجاوز الوصف (الأردية) 1000 حرف",
+    "send_to_company_owner": "إرسال إلى مالك الشركة",
+    "company_owner": "مالك الشركة",
+    "select_company_roles": "اختر أدوار الشركة",
+    "company_target_required": "الرجاء تحديد \"إرسال إلى مالك الشركة\" و/أو دور شركة واحد على الأقل",
+    "target_audience": "الجمهور المستهدف"
   },
   "communications": {
     "communications": "الاتصالات"

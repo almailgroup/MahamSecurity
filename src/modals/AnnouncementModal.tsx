@@ -434,6 +434,7 @@ const AnnouncementModal: FC<Props> = ({ open, close, editData, t }) => {
                                         {t("announcement.source")} <span className="text-red-600">*</span>
                                     </label>
                                     <Select
+                                        disabled={Boolean(editData)}
                                         value={values.targetType}
                                         onValueChange={(val) => {
                                             setFieldValue("targetType", val, false);
@@ -467,6 +468,7 @@ const AnnouncementModal: FC<Props> = ({ open, close, editData, t }) => {
                                                 <div className="flex items-center gap-2">
                                                     <Checkbox
                                                         id="announcement-target-owner"
+                                                        disabled={Boolean(editData)}
                                                         checked={values.targetOwner}
                                                         onCheckedChange={(checked) => {
                                                             setFieldValue("targetOwner", checked === true, false);
@@ -475,7 +477,7 @@ const AnnouncementModal: FC<Props> = ({ open, close, editData, t }) => {
                                                     />
                                                     <label
                                                         htmlFor="announcement-target-owner"
-                                                        className="text-sm font-medium cursor-pointer"
+                                                        className={`text-sm font-medium ${editData ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
                                                     >
                                                         {t("announcement.send_to_company_owner")}
                                                     </label>
@@ -488,6 +490,7 @@ const AnnouncementModal: FC<Props> = ({ open, close, editData, t }) => {
                                                 {t("announcement.select_company_roles")}
                                             </label>
                                             <MultiSelect
+                                                disabled={Boolean(editData)}
                                                 options={[
                                                     { _id: "all", title: t("announcement.all") || "All" },
                                                     ...roles.map((role: any) => ({
