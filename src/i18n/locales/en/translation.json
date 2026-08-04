@@ -3520,6 +3520,7 @@
     "status": "Status",
     "created_date": "Created Date",
     "future_date_not_allowed": "Future date is not allowed.",
+    "date_out_of_allowed_range": "Penalty date must be within the current or previous month.",
     "pending": "Pending",
     "approved": "Approved",
     "rejected": "Rejected",

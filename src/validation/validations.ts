@@ -2,6 +2,7 @@ import { z } from "zod";
 import { MAX_RADIUS_KM, MIN_RADIUS_KM } from "@/lib/siteRadius";
 import DOMPurify from "dompurify";
 import { formatDateInTimezone, getTimezoneTodayYmd } from "@/helpers/timezoneHelper";
+import moment from "moment-timezone";
 import {
    getGuardConditionalExpiryErrors,
    getGuardConditionalPairErrors,
@@ -3396,12 +3397,18 @@ export const createPenaltyValidationSchema = (t: any, companyTimezone?: string) 
             const selectedYmd = /^\d{4}-\d{2}-\d{2}$/.test(val)
                ? val
                : formatDateInTimezone(val, tz, "YYYY-MM-DD");
-            const todayYmd = getTimezoneTodayYmd(tz);
+            const zone = tz && moment.tz.zone(tz) ? tz : moment.tz.guess();
+            const todayYmd = getTimezoneTodayYmd(zone);
+            const minYmd = moment.tz(zone).subtract(1, "month").startOf("month").format("YYYY-MM-DD");
             if (!selectedYmd || selectedYmd === "-" || !todayYmd) {
                return true;
             }
-            return selectedYmd <= todayYmd;
-         }, { message: t("penalty.future_date_not_allowed") || "Future date is not allowed" }),
+            return selectedYmd >= minYmd && selectedYmd <= todayYmd;
+         }, {
+            message:
+               t("penalty.date_out_of_allowed_range") ||
+               "Penalty date must be within the current or previous month.",
+         }),
    });
 
 export const rejectPenaltyValidationSchema = (t: any) =>

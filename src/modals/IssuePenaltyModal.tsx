@@ -23,7 +23,9 @@ import {
     formatPickerDateAsYmd,
     getTimezoneTodayLocalDate,
     getTimezoneTodayYmd,
+    parseYmdToLocalDate,
 } from "@/helpers/timezoneHelper";
+import moment from "moment-timezone";
 
 interface Props {
     open: boolean;
@@ -52,6 +54,18 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess }) 
 
     const todayInCompanyTz = getTimezoneTodayLocalDate(companyTimezone);
     const todayYmdInCompanyTz = getTimezoneTodayYmd(companyTimezone);
+    const minPenaltyDateInCompanyTz =
+        parseYmdToLocalDate(
+            moment
+                .tz(
+                    companyTimezone && moment.tz.zone(companyTimezone)
+                        ? companyTimezone
+                        : moment.tz.guess()
+                )
+                .subtract(1, "month")
+                .startOf("month")
+                .format("YYYY-MM-DD")
+        ) ?? todayInCompanyTz;
 
     const schema = createPenaltyValidationSchema(t, companyTimezone);
 
@@ -209,6 +223,7 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess }) 
                                         }}
                                         placeholder={t("date_time_picker.placeholder") || "DD/MM/YYYY"}
                                         today={todayInCompanyTz}
+                                        minDate={minPenaltyDateInCompanyTz}
                                         maxDate={todayInCompanyTz}
                                     />
                                     {formik.touched.date && formik.errors.date && (
