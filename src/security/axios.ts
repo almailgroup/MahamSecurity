@@ -245,6 +245,7 @@ const ADMIN_API_URL = {
    approveSupportTicket: path(BASE_URL, "/support/approve-ticket"),
    assignSupportTicket: path(BASE_URL, "/support/assign-ticket"),
    supportTicketEscalationHistory: path(BASE_URL, "/support/escalation-history"),
+   exportSupportTicket: path(BASE_URL, "/support/export-ticket"),
 
    // notification
    notificationPushToken: path(BASE_URL, "/notification/push-token"),
@@ -263,6 +264,7 @@ const ADMIN_API_URL = {
    complainDetails: path(BASE_URL, "/complain/get-complain-one-details"),
    complainApprove: path(BASE_URL, "/complain/approve-complain"),
    complainReassign: path(BASE_URL, "/complain/reassign-complain"),
+   exportComplain: path(BASE_URL, "/complain/export-complain"),
 
    // sos
    sosHistoryList: path(BASE_URL, "/sos/history"),

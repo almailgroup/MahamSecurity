@@ -267,3 +267,29 @@ export async function fetchEscalationHistory(ticketId: string) {
         );
     }
 }
+
+export async function exportSupportTicketApi(
+    params: {
+        search?: string;
+        status?: string;
+        userType?: string;
+        fromDate?: string;
+        toDate?: string;
+        reviewStatus?: string;
+    },
+    exportType: number
+) {
+    try {
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.exportSupportTicket, {
+            params: { ...params, exportType },
+            responseType: "arraybuffer",
+        });
+        return response.data;
+    } catch (error: any) {
+        return {
+            error: error?.response?.data,
+            status: 2,
+            errorCode: error?.response?.status,
+        };
+    }
+}

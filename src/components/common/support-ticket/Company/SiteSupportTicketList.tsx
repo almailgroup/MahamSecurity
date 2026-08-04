@@ -32,6 +32,7 @@ import { getTicketAssignedToLabel, getTicketAssignmentNotesLabel, REVIEW_STATUS_
 import SupportTicketHistoryModal from "@/modals/SupportTicketHistoryModal";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import DatePickerRange from "@/components/ui/DatePicker";
+import SupportTicketExportButtons from "@/components/common/support-ticket/SupportTicketExportButtons";
 
 const SiteSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const [searchText, setSearchText] = useState("");
@@ -366,6 +367,25 @@ const SiteSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string
                             </SelectContent>
                         </Select>
                     </>
+                }
+                headerActions={
+                    <div className="flex flex-wrap items-center gap-2">
+                        <SupportTicketExportButtons
+                            t={t}
+                            params={{
+                                search: searchText,
+                                status: filterOption,
+                                userType: "8",
+                                reviewStatus: reviewStatusFilter,
+                                fromDate: startDate
+                                    ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD")
+                                    : undefined,
+                                toDate: endDate
+                                    ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD")
+                                    : undefined,
+                            }}
+                        />
+                    </div>
                 }
             />
         </>
