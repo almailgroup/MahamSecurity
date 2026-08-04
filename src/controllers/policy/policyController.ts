@@ -20,12 +20,17 @@ import { sendPolicyNotifications } from "../../utils/helper/notificationHelper";
 import { PolicyTemplate } from "../../models/policyTemplateModel";
 import { getCompanyId } from "../../utils/helper/userHelper";
 
-async function resolveRoleIdsFromRoleCodes(roleCodes: string[], createdByType: number, companyId: string | null): Promise<Types.ObjectId[]> {
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+async function resolveRoleIdsFromRoleCodes(
+  roleCodes: string[],
+  createdByType: number,
+  companyId: string | null
+): Promise<Types.ObjectId[]> {
   if (!roleCodes?.length) return [];
 
-  if (roleCodes.length === 1 && roleCodes[0].toLowerCase() === "all") {
-    return [];
-  }
+  // "all" → broadcast, no role IDs to store
+  if (roleCodes.length === 1 && roleCodes[0].toLowerCase() === "all") return [];
 
   const roleFilter: any = {
     isDeleted: 0,
@@ -36,81 +41,92 @@ async function resolveRoleIdsFromRoleCodes(roleCodes: string[], createdByType: n
   let roles;
 
   if (isCompanyBased && companyId) {
+    // Company-scoped creators → lookup actual Role documents under this company
     roleFilter.userId = new Types.ObjectId(companyId);
     roles = await Role.find(roleFilter).select("_id");
   } else {
+    // Admin / SubAdmin → lookup global RoleTemplate
     roleFilter.status = 1;
     roles = await RoleTemplate.find(roleFilter).select("_id");
   }
+
   return roles.map((role) => new Types.ObjectId(role._id.toString()));
 }
+
+const getLanguageData = (value: any) => ({
+  en: value?.en?.trim() ?? "",
+  hi: value?.hi?.trim() ?? "",
+  ar: value?.ar?.trim() ?? "",
+  ur: value?.ur?.trim() ?? "",
+});
 
 // ─── Add / Edit Policy ────────────────────────────────────────────────────────
 
 export const addOrUpdatePolicy = async (req: Request, res: Response) => {
   try {
     const user = req.user as UserPayload;
-    const userId = user._id;
-    const userType = user.userType;
+    const { _id: userId, userType } = user;
+    const { _id, title, description, policyTemplate } = req.body;
 
     // Accept both "document" and "documents" keys from frontend
     const rawDoc = req.body.document ?? req.body.documents;
-    const { _id, title, description, policyTemplate } = req.body;
-    const policyDocument = rawDoc;
 
-    const normalizedDocs = Array.isArray(policyDocument)
-      ? policyDocument.map((doc: any) => ({
-        ...doc,
-        path: doc.fileUrl || "",
-      }))
+    const normalizedDocs = Array.isArray(rawDoc)
+      ? rawDoc.map((doc: any) => ({ ...doc, path: doc.fileUrl || "" }))
       : [];
 
-    // Validate title and description for each language separately
+    // Validate all 4 languages
     const langs = ["en", "hi", "ar", "ur"] as const;
     for (const lang of langs) {
-      if (!title?.[lang]?.trim()) {
-        return throwError(`policy.Title_${lang}_required`, StatusCodes.BAD_REQUEST);
-      }
-      if (!description?.[lang]?.trim()) {
-        return throwError(`policy.Description_${lang}_required`, StatusCodes.BAD_REQUEST);
-      }
+      if (!title?.[lang]?.trim()) return throwError(`policy.Title_${lang}_required`, StatusCodes.BAD_REQUEST);
+      if (!description?.[lang]?.trim()) return throwError(`policy.Description_${lang}_required`, StatusCodes.BAD_REQUEST);
     }
 
+    // Resolve policyTemplate ObjectId
     let policyTemplateId: Types.ObjectId | null = null;
     if (policyTemplate) {
       if (Types.ObjectId.isValid(policyTemplate)) {
         policyTemplateId = new Types.ObjectId(policyTemplate);
       } else {
-        const policyTemplateData = await PolicyTemplate.findOne({
-          policyCode: policyTemplate,
-          isDeleted: 0,
-        }).select("_id");
-        if (policyTemplateData) {
-          policyTemplateId = new Types.ObjectId(policyTemplateData._id.toString());
-        }
+        const tpl = await PolicyTemplate.findOne({ policyCode: policyTemplate, isDeleted: 0 }).select("_id");
+        if (tpl) policyTemplateId = new Types.ObjectId(tpl._id.toString());
       }
     }
 
     const targetType = Number(req.body.targetType);
+    const isAdminCreator = [UserType.ADMIN, UserType.SUB_ADMIN].includes(userType);
+    const targetOwner = isAdminCreator && [true, 1, "1", "true"].includes(req.body.targetOwner);
+
     const roleCodes: string[] = Array.isArray(req.body.roleCodes)
       ? req.body.roleCodes
       : Array.isArray(req.body.roleCode)
         ? req.body.roleCode
         : [];
 
+    // ── Resolve companyId ──────────────────────────────────────────────────
     let companyId: Types.ObjectId | null = null;
 
-    if (userType === UserType.COMPANY) {
-      companyId = new Types.ObjectId(userId.toString());
-    } else if (
-      [UserType.SUPERVISOR, UserType.SITES, UserType.GUARD, UserType.PATROLLING, UserType.MAINTENANCE].includes(userType)
-    ) {
-      const loginUser = await User.findById(userId).select("companyId").lean();
-      companyId = loginUser?.companyId
-        ? new Types.ObjectId(loginUser.companyId.toString())
-        : null;
+    const companyUsers = [
+      UserType.COMPANY,
+      UserType.SUPERVISOR,
+      UserType.SITES,
+      UserType.GUARD,
+      UserType.PATROLLING,
+      UserType.MAINTENANCE,
+    ];
+
+    if (companyUsers.includes(userType)) {
+      if (userType === UserType.COMPANY) {
+        companyId = new Types.ObjectId(userId.toString());
+      } else {
+        const loginUser = await User.findById(userId).select("companyId").lean();
+        companyId = loginUser?.companyId
+          ? new Types.ObjectId(loginUser.companyId.toString())
+          : null;
+      }
     }
 
+    // roleCodes only relevant when targetType = COMPANY
     const resolvedRoleCodes =
       targetType === UserType.COMPANY
         ? roleCodes.filter((c) => typeof c === "string" && c.trim() !== "")
@@ -129,39 +145,24 @@ export const addOrUpdatePolicy = async (req: Request, res: Response) => {
       }
 
       const query: Record<string, any> = { _id, isDeleted: 0 };
-      if (userType === UserType.COMPANY) query.companyId = companyId;
+      // Scope to company for COMPANY and SUPERVISOR creators
+      if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+        query.companyId = companyId;
+      }
 
       const existing = await Policy.findOne(query);
-      if (!existing) {
-        return throwError("policy.Policy_not_found", StatusCodes.NOT_FOUND);
-      }
-
+      if (!existing) return throwError("policy.Policy_not_found", StatusCodes.NOT_FOUND);
 
       const updateData: Record<string, any> = {};
-      if (title) {
-        updateData.title = {
-          en: title.en?.trim() ?? "",
-          hi: title.hi?.trim() ?? "",
-          ar: title.ar?.trim() ?? "",
-          ur: title.ur?.trim() ?? "",
-        };
-      }
-      if (description) {
-        updateData.description = {
-          en: description.en?.trim() ?? "",
-          hi: description.hi?.trim() ?? "",
-          ar: description.ar?.trim() ?? "",
-          ur: description.ur?.trim() ?? "",
-        };
-      }
-      if (policyTemplate !== undefined) {
-        updateData.policyTemplate = policyTemplateId;
-      }
+      if (title) updateData.title = getLanguageData(title);
+      if (description) updateData.description = getLanguageData(description);
+      if (policyTemplate !== undefined) updateData.policyTemplate = policyTemplateId;
       if (targetType !== undefined) updateData.targetType = targetType;
 
       const effectiveTargetType = targetType ?? Number(existing.targetType);
-      if (effectiveTargetType === UserType.COMPANY && roleCodes.length > 0) {
+      if (effectiveTargetType === UserType.COMPANY) {
         const codes = roleCodes.filter((c: string) => typeof c === "string" && c.trim() !== "");
+        updateData.targetOwner = targetOwner;
         updateData.roleCodes = codes;
         updateData.roleIds = await resolveRoleIdsFromRoleCodes(
           codes,
@@ -169,61 +170,60 @@ export const addOrUpdatePolicy = async (req: Request, res: Response) => {
           existing.companyId?.toString() ?? null
         );
       } else {
+        updateData.targetOwner = false;
         updateData.roleCodes = [];
         updateData.roleIds = [];
       }
 
       const updated = await Policy.findByIdAndUpdate(_id, { $set: updateData }, { new: true });
 
-      if (normalizedDocs.length > 0) {
-        const existingDocs = await PolicyDocumentModel.find({
-          policy: new Types.ObjectId(_id),
-          type: UserDocumentType.POLICY,
-          isDeleted: 0,
-        });
+      // ── Sync Documents ─────────────────────────────────────────────────
+      const existingDocs = await PolicyDocumentModel.find({
+        policy: new Types.ObjectId(_id),
+        type: UserDocumentType.POLICY,
+        isDeleted: 0,
+      });
 
-        const incomingPaths = normalizedDocs.map((d: any) => d.path).filter(Boolean);
-        const docsToDelete = existingDocs.filter((doc) => !incomingPaths.includes(doc.fileUrl));
-        if (docsToDelete.length > 0) {
-          await uploadHelper.removeDocuments(
-            docsToDelete.map((d) => d._id.toString()),
-            userId.toString(),
-            UserDocumentType.POLICY
-          );
-        }
+      if (Array.isArray(rawDoc)) {
+        if (normalizedDocs.length > 0) {
+          const incomingPaths = normalizedDocs.map((d: any) => d.path).filter(Boolean);
+          const docsToDelete = existingDocs.filter((doc) => !incomingPaths.includes(doc.fileUrl));
 
-        for (const newDoc of normalizedDocs) {
-          const match = existingDocs.find((doc) => doc.fileUrl === newDoc.path);
-          if (match) {
-            await PolicyDocumentModel.findByIdAndUpdate(match._id, {
-              name: newDoc.name,
-              fileUrl: newDoc.path,
-              fileType: newDoc.type,
-              fileSize: newDoc.size,
-              thumbnail: newDoc.thumbnail ?? null,
-            });
-          } else {
-            await uploadHelper.createDocuments(
-              [newDoc],
-              new Types.ObjectId(userId.toString()),
-              UserDocumentType.POLICY,
-              undefined,
-              undefined,
-              undefined,
-              undefined,
-              undefined,
-              undefined,
-              new Types.ObjectId(_id)
+          if (docsToDelete.length > 0) {
+            await uploadHelper.removeDocuments(
+              docsToDelete.map((d) => d._id.toString()),
+              userId.toString(),
+              UserDocumentType.POLICY
             );
           }
-        }
-      } else if (normalizedDocs.length === 0 && Array.isArray(rawDoc)) {
-        const existingDocs = await PolicyDocumentModel.find({
-          policy: new Types.ObjectId(_id),
-          type: UserDocumentType.POLICY,
-          isDeleted: 0,
-        });
-        if (existingDocs.length > 0) {
+
+          for (const newDoc of normalizedDocs) {
+            const match = existingDocs.find((doc) => doc.fileUrl === newDoc.path);
+            if (match) {
+              await PolicyDocumentModel.findByIdAndUpdate(match._id, {
+                name: newDoc.name,
+                fileUrl: newDoc.path,
+                fileType: newDoc.type,
+                fileSize: newDoc.size,
+                thumbnail: newDoc.thumbnail ?? null,
+              });
+            } else {
+              await uploadHelper.createDocuments(
+                [newDoc],
+                new Types.ObjectId(userId.toString()),
+                UserDocumentType.POLICY,
+                undefined,
+                undefined,
+                undefined,
+                undefined,
+                undefined,
+                undefined,
+                new Types.ObjectId(_id)
+              );
+            }
+          }
+        } else if (existingDocs.length > 0) {
+          // Empty array sent → remove all existing docs
           await uploadHelper.removeDocuments(
             existingDocs.map((d) => d._id.toString()),
             userId.toString(),
@@ -232,24 +232,24 @@ export const addOrUpdatePolicy = async (req: Request, res: Response) => {
         }
       }
 
-      // ── SOCKET & PUSH: notify recipients about the update ─────────────────
-      // const updatedDoc = updated ?? existing;
-      // const effectiveRoleCodes = (updateData.roleCodes ?? existing.roleCodes ?? []) as string[];
-      // const effectiveRoleIds = (updateData.roleIds ?? existing.roleIds ?? []) as Types.ObjectId[];
+      // ── SOCKET & PUSH ──────────────────────────────────────────────────
+      const updatedDoc = updated ?? existing;
       // sendPolicyNotifications({
       //   policy: {
       //     _id: updatedDoc._id,
       //     targetType: updateData.targetType ?? Number(existing.targetType),
-      //     roleCodes: effectiveRoleCodes,
-      //     roleIds: effectiveRoleIds,
+      //     targetOwner: updateData.targetOwner ?? existing.targetOwner ?? false,
+      //     roleCodes: updateData.roleCodes ?? existing.roleCodes ?? [],
+      //     roleIds: updateData.roleIds ?? existing.roleIds ?? [],
       //     companyId,
       //     createdByType: userType,
-      //     title: { en: (updateData.title?.en ?? existing.title?.en ?? "") },
+      //     title: { en: updateData.title?.en ?? (existing.title as any)?.en ?? "" },
       //   },
       //   previousPolicy: {
       //     targetType: Number(existing.targetType),
-      //     roleCodes: (existing.roleCodes ?? []) as string[],
-      //     roleIds: (existing.roleIds ?? []) as Types.ObjectId[],
+      //     targetOwner: Boolean((existing as any).targetOwner),
+      //     roleCodes: existing.roleCodes ?? [],
+      //     roleIds: existing.roleIds ?? [],
       //     companyId: existing.companyId ?? companyId,
       //     createdByType: existing.createdByType ?? userType,
       //   },
@@ -261,79 +261,72 @@ export const addOrUpdatePolicy = async (req: Request, res: Response) => {
 
       return await prepareSuccessResponse(StatusCodes.OK, req, res, "policy.Policy_updated");
     }
-    if (policyTemplateId) {
 
+    // ── Duplicate policyTemplate check (CREATE only) ───────────────────────
+    if (policyTemplateId) {
       const duplicateFilter: any = {
         isDeleted: 0,
         policyTemplate: policyTemplateId,
         targetType,
       };
 
-      // Company wise validation
       if (userType === UserType.COMPANY) {
         duplicateFilter.companyId = companyId;
       }
 
-      // Ignore current record while update
-      if (_id) {
-        duplicateFilter._id = { $ne: new Types.ObjectId(_id) };
-      }
-
-      // Company Role
-      if (targetType === UserType.COMPANY) {
-        duplicateFilter.roleCodes = { $in: resolvedRoleCodes };
-      }
-
-      const existing = await Policy.find(duplicateFilter)
-        .select("roleCodes")
-        .lean();
+      const existing = await Policy.find(duplicateFilter).select("roleCodes targetOwner").lean();
 
       if (existing.length > 0) {
-
-        // Company Role
         if (targetType === UserType.COMPANY) {
+          const assignedRoles = [...new Set(existing.flatMap((x) => x.roleCodes || []))];
+          
+          // Check if "all" is already assigned to any policy for this template
+          const hasAllAssigned = assignedRoles.map((r) => r.toLowerCase()).includes("all");
+          if (hasAllAssigned) {
+            return throwError(
+              "This policy is already assigned to ALL roles.",
+              StatusCodes.BAD_REQUEST
+            );
+          }
 
-          const assignedRoles = [
-            ...new Set(existing.flatMap(x => x.roleCodes || []))
-          ];
+          // Check if user is now trying to assign "all" when other roles already have this policy
+          const isAssigningAll = resolvedRoleCodes.map((r) => r.toLowerCase()).includes("all");
+          if (isAssigningAll && assignedRoles.length > 0) {
+            return throwError(
+              "This policy is already assigned to specific roles. Please remove them before assigning to ALL roles.",
+              StatusCodes.BAD_REQUEST
+            );
+          }
 
-          const duplicateRoles = resolvedRoleCodes.filter(r =>
-            assignedRoles.includes(r)
-          );
-
+          const duplicateRoles = resolvedRoleCodes.filter((r) => assignedRoles.includes(r));
           if (duplicateRoles.length) {
             return throwError(
               `This policy is already assigned to role(s): ${duplicateRoles.join(", ")}`,
               StatusCodes.BAD_REQUEST
             );
           }
-
+          if (targetOwner) {
+            const ownerExists = existing.some((x: any) => x.targetOwner === true);
+            if (ownerExists) {
+              return throwError(
+                "This policy is already assigned to Company Owner.",
+                StatusCodes.BAD_REQUEST
+              );
+            }
+          }
         } else {
-
-          // Site / Guard / Patrolling / Maintenance etc.
-          return throwError(
-            "This policy is already assigned.",
-            StatusCodes.BAD_REQUEST
-          );
+          return throwError("This policy is already assigned.", StatusCodes.BAD_REQUEST);
         }
       }
     }
+
     // ── CREATE ─────────────────────────────────────────────────────────────
     const created = await Policy.create({
-      title: {
-        en: title.en?.trim() ?? "",
-        hi: title.hi?.trim() ?? "",
-        ar: title.ar?.trim() ?? "",
-        ur: title.ur?.trim() ?? "",
-      },
-      description: {
-        en: description.en?.trim() ?? "",
-        hi: description.hi?.trim() ?? "",
-        ar: description.ar?.trim() ?? "",
-        ur: description.ur?.trim() ?? "",
-      },
+      title: getLanguageData(title),
+      description: getLanguageData(description),
       policyTemplate: policyTemplateId,
       targetType,
+      targetOwner: targetType === UserType.COMPANY ? targetOwner : false,
       roleCodes: resolvedRoleCodes,
       roleIds: resolvedRoleIds,
       createdBy: new Types.ObjectId(userId.toString()),
@@ -398,51 +391,63 @@ export const getPolicyList = async (req: Request, res: Response) => {
     const status = (req.query.status as string)?.trim() || "all";
     const type = (req.query.type as string) || "created"; // created | assigned
     const skip = (page - 1) * limit;
-
     const statusFilter = status === "all" ? null : status;
 
-    if (type === "created") {
-      await checkUserPermission(userId.toString(), userType, {
-        [UserType.SUB_ADMIN]: ["admin_policy_List"],
-        [UserType.SUPERVISOR]: ["policy_List"],
-      });
-    }
-
-    const [loginUser]: any = await Promise.all([
+    // ── Parallel: permission check (created only) + user fetch ─────────────
+    const [_, loginUser]: any = await Promise.all([
+      type === "created"
+        ? checkUserPermission(userId.toString(), userType, {
+          [UserType.SUB_ADMIN]: ["admin_policy_List"],
+          [UserType.SUPERVISOR]: ["policy_List"],
+        })
+        : Promise.resolve(),
       User.findById(userId).select("companyId roleId").lean(),
     ]);
+
     if (!loginUser) {
       return prepareErrorResponse(req, res, "User not found", StatusCodes.NOT_FOUND);
     }
 
+    // ── Resolve role info (only needed for assigned list) ──────────────────
     let policyRoleIds: Types.ObjectId[] = [];
     let policyRoleCode: string | null = null;
 
-    if (loginUser.roleId) {
-      const role = await Role.findById(loginUser.roleId).select("roleName roleCode").lean();
-      policyRoleIds.push(loginUser.roleId as Types.ObjectId);
-      const resolvedCode: string | null = role?.roleCode?.trim() || null;
-      if (resolvedCode) {
-        policyRoleCode = resolvedCode;
-        const roleTemplate = await RoleTemplate.findOne({ roleCode: resolvedCode }).select("_id").lean();
-        if (roleTemplate?._id) policyRoleIds.push(roleTemplate._id as Types.ObjectId);
-      }
-    }
+    if (type !== "created") {
+      if (loginUser.roleId) {
+        const role = await Role.findById(loginUser.roleId).select("roleCode").lean();
+        // Push the company Role _id itself for roleIds matching
+        policyRoleIds.push(loginUser.roleId as Types.ObjectId);
 
-    if (!policyRoleCode) {
-      const userTypeKey = UserType[userType] as string | undefined;
-      if (userTypeKey) {
-        policyRoleCode = userTypeKey;
-        if (policyRoleIds.length === 0) {
-          const roleTemplate = await RoleTemplate.findOne({
-            roleCode: { $regex: new RegExp(`^${userTypeKey}$`, "i") },
-            isDeleted: 0,
-          }).select("_id").lean();
+        const resolvedCode: string | null = role?.roleCode?.trim() || null;
+        if (resolvedCode) {
+          policyRoleCode = resolvedCode;
+          // Also push matching RoleTemplate _id for cross-reference matching
+          const roleTemplate = await RoleTemplate.findOne({ roleCode: resolvedCode })
+            .select("_id")
+            .lean();
           if (roleTemplate?._id) policyRoleIds.push(roleTemplate._id as Types.ObjectId);
+        }
+      }
+
+      // Fallback: derive roleCode from UserType enum key name (e.g. 4 → "SUPERVISOR")
+      if (!policyRoleCode) {
+        const userTypeKey = UserType[userType] as string | undefined;
+        if (userTypeKey) {
+          policyRoleCode = userTypeKey;
+          if (policyRoleIds.length === 0) {
+            const roleTemplate = await RoleTemplate.findOne({
+              roleCode: { $regex: new RegExp(`^${userTypeKey}$`, "i") },
+              isDeleted: 0,
+            })
+              .select("_id")
+              .lean();
+            if (roleTemplate?._id) policyRoleIds.push(roleTemplate._id as Types.ObjectId);
+          }
         }
       }
     }
 
+    // ── Base query ─────────────────────────────────────────────────────────
     let query: any = { isDeleted: 0 };
 
     if (type === "assigned") query.status = 1;
@@ -466,53 +471,55 @@ export const getPolicyList = async (req: Request, res: Response) => {
       } else if (userType === UserType.COMPANY) {
         query.companyId = new Types.ObjectId(userId.toString());
       } else {
+        // Supervisor / Patrolling / Maintenance / Sites / Guard
         query.companyId = loginUser.companyId ?? null;
       }
     }
 
-    // ── ASSIGNED LIST ────────────────────────────────────────────────────────
+    // ── ASSIGNED LIST ───────────────────────────────────────────────────────
     else {
-      if (userType === UserType.COMPANY) {
-        query.createdByType = { $in: [UserType.ADMIN, UserType.SUB_ADMIN] };
+      if (userType === UserType.ADMIN || userType === UserType.SUB_ADMIN) {
+        // Admins have no assigned policies
+        query._id = null;
+
+      } else if (userType === UserType.COMPANY) {
+        // Company Owner — only policies explicitly targeted to company owners
         query.targetType = UserType.COMPANY;
-        query.companyId = null;
-        query.$or = [{ roleCodes: "all" }];
-
-      } else if (userType === UserType.GUARD) {
+        query.targetOwner = true;
         query.$or = [
-          { createdByType: { $in: [UserType.ADMIN, UserType.SUB_ADMIN] }, targetType: UserType.GUARD, companyId: null },
-          { createdByType: UserType.COMPANY, targetType: UserType.GUARD, companyId: loginUser.companyId },
-          { createdByType: { $nin: [UserType.ADMIN, UserType.COMPANY] }, targetType: UserType.GUARD, companyId: loginUser.companyId },
+          { createdByType: { $in: [UserType.ADMIN, UserType.SUB_ADMIN] }, companyId: null },
+          { companyId: new Types.ObjectId(userId.toString()) },
         ];
 
-      } else if (userType === UserType.SITES) {
+      } else if (userType === UserType.GUARD || userType === UserType.SITES) {
+        // Guard / Sites — match their targetType, admin-created (null) or same company
+        query.targetType = userType;
         query.$or = [
-          { createdByType: { $in: [UserType.ADMIN, UserType.SUB_ADMIN] }, targetType: UserType.SITES, companyId: null },
-          { createdByType: UserType.COMPANY, targetType: UserType.SITES, companyId: loginUser.companyId },
-          { createdByType: { $nin: [UserType.ADMIN, UserType.COMPANY] }, targetType: UserType.SITES, companyId: loginUser.companyId },
+          { createdByType: { $in: [UserType.ADMIN, UserType.SUB_ADMIN] }, companyId: null },
+          { companyId: loginUser.companyId },
         ];
-
-      } else if (userType === UserType.ADMIN || userType === UserType.SUB_ADMIN) {
-        query._id = null; // Admins do not have assigned policies
 
       } else {
+        // Supervisor / Patrolling / Maintenance etc.
         query.targetType = UserType.COMPANY;
+
         const roleMatchConditions: any[] = [{ roleCodes: "all" }];
         if (policyRoleIds.length > 0) roleMatchConditions.push({ roleIds: { $in: policyRoleIds } });
         if (policyRoleCode) roleMatchConditions.push({ roleCodes: { $elemMatch: { $regex: new RegExp(`^${policyRoleCode}$`, "i") } } });
 
         query.$or = [
           { createdByType: { $in: [UserType.ADMIN, UserType.SUB_ADMIN] }, companyId: null, $or: roleMatchConditions },
-          { createdByType: UserType.COMPANY, companyId: loginUser.companyId, $or: roleMatchConditions },
-          { createdByType: { $nin: [UserType.ADMIN, UserType.COMPANY] }, companyId: loginUser.companyId, $or: roleMatchConditions },
+          { companyId: loginUser.companyId, $or: roleMatchConditions },
         ];
       }
     }
 
+    // ── Build final query ──────────────────────────────────────────────────
     const finalQuery = searchCondition ? { $and: [query, searchCondition] } : query;
     if (visibleTo) finalQuery.targetType = visibleTo;
     if (statusFilter) finalQuery.status = statusFilter;
 
+    // ── Parallel: count + list ─────────────────────────────────────────────
     let [total, policyList]: any = await Promise.all([
       Policy.countDocuments(finalQuery),
       Policy.find(finalQuery)
@@ -525,14 +532,11 @@ export const getPolicyList = async (req: Request, res: Response) => {
         .lean(),
     ]);
 
-    // Get all unique role codes from policies
+    // ── Batch: roleCodes → defaultName map ────────────────────────────────
     const allRoleCodes = [
-      ...new Set(
-        policyList.flatMap((item: any) => item.roleCodes || [])
-      ),
+      ...new Set(policyList.flatMap((item: any) => item.roleCodes || [])),
     ];
 
-    // Fetch matching role templates
     const roleTemplates = await RoleTemplate.find({
       roleCode: { $in: allRoleCodes },
       isDeleted: 0,
@@ -540,15 +544,13 @@ export const getPolicyList = async (req: Request, res: Response) => {
       .select("roleCode defaultName")
       .lean();
 
-    // Create mapping: roleCode -> defaultName
     const roleCodeMap = roleTemplates.reduce((acc: any, role: any) => {
       acc[role.roleCode] = role.defaultName;
       return acc;
     }, {});
 
-    // Fetch documents for all policies in one query
+    // ── Batch: fetch all documents in one query ────────────────────────────
     const policyIds = policyList.map((n: any) => n._id);
-
     const allDocs = await PolicyDocumentModel.find({
       policy: { $in: policyIds },
       type: UserDocumentType.POLICY,
@@ -562,18 +564,17 @@ export const getPolicyList = async (req: Request, res: Response) => {
       return acc;
     }, {});
 
+    // ── Single-pass map: attach docs + resolve roleCode names ──────────────
     policyList = policyList.map((item: any) => ({
       ...item,
       document: docsByPolicyId[item._id.toString()] || [],
       roleCodes:
-        item.targetType === UserType.GUARD ||
-          item.targetType === UserType.SITES
+        item.targetType === UserType.GUARD || item.targetType === UserType.SITES
           ? []
-          : (item.roleCodes || []).map(
-            (code: string) => roleCodeMap[code] || code
-          ),
+          : (item.roleCodes || []).map((code: string) => roleCodeMap[code] || code),
     }));
 
+    // ── Pagination meta ────────────────────────────────────────────────────
     const meta = {
       total,
       page,
@@ -610,9 +611,7 @@ export const deletePolicy = async (req: Request, res: Response) => {
     }
 
     const policyItem = await Policy.findOne(query);
-    if (!policyItem) {
-      return throwError("policy.Policy_not_found", StatusCodes.NOT_FOUND);
-    }
+    if (!policyItem) return throwError("policy.Policy_not_found", StatusCodes.NOT_FOUND);
 
     policyItem.isDeleted = 1;
     await policyItem.save();
@@ -622,7 +621,9 @@ export const deletePolicy = async (req: Request, res: Response) => {
       policy: policyItem._id,
       type: UserDocumentType.POLICY,
       isDeleted: 0,
-    }).select("_id").lean();
+    })
+      .select("_id")
+      .lean();
 
     if (linkedDocs.length > 0) {
       await uploadHelper.removeDocuments(
@@ -632,22 +633,22 @@ export const deletePolicy = async (req: Request, res: Response) => {
       );
     }
 
-    // ── SOCKET: notify recipients about deletion ───────────────────────────
-    sendPolicyNotifications({
-      policy: {
-        _id: policyItem._id,
-        targetType: Number(policyItem.targetType),
-        roleCodes: (policyItem.roleCodes as string[]) ?? [],
-        roleIds: (policyItem.roleIds as Types.ObjectId[]) ?? [],
-        companyId: policyItem.companyId ? new Types.ObjectId(policyItem.companyId.toString()) : null,
-        createdByType: userType,
-        title: { en: (policyItem.title as any)?.en ?? "" },
-      },
-      senderId: userId,
-      senderType: userType,
-      action: "deleted",
-      policyPayload: { _id: policyItem._id },
-    }).catch((err) => console.error("Policy delete socket error:", err));
+    // sendPolicyNotifications({
+    //   policy: {
+    //     _id: policyItem._id,
+    //     targetType: Number(policyItem.targetType),
+    //     targetOwner: Boolean((policyItem as any).targetOwner),
+    //     roleCodes: (policyItem.roleCodes as string[]) ?? [],
+    //     roleIds: (policyItem.roleIds as Types.ObjectId[]) ?? [],
+    //     companyId: policyItem.companyId ? new Types.ObjectId(policyItem.companyId.toString()) : null,
+    //     createdByType: userType,
+    //     title: { en: (policyItem.title as any)?.en ?? "" },
+    //   },
+    //   senderId: userId,
+    //   senderType: userType,
+    //   action: "deleted",
+    //   policyPayload: { _id: policyItem._id },
+    // }).catch((err) => console.error("Policy delete socket error:", err));
 
     return await prepareSuccessResponse(StatusCodes.OK, req, res, "policy.Policy_deleted");
   } catch (error: any) {
@@ -668,7 +669,6 @@ export const togglePolicyStatus = async (req: Request, res: Response) => {
     const userId = user._id;
     const userType = user.userType;
     const policyId = req.query.policyId as string;
-    const companyId = getCompanyId(req);
 
     if (!policyId || !Types.ObjectId.isValid(policyId)) {
       return throwError("policy.Invalid_policy_id", StatusCodes.BAD_REQUEST);
@@ -682,32 +682,29 @@ export const togglePolicyStatus = async (req: Request, res: Response) => {
     }
 
     const policyItem = await Policy.findOne(query);
-    if (!policyItem) {
-      return throwError("policy.Policy_not_found", StatusCodes.NOT_FOUND);
-    }
+    if (!policyItem) return throwError("policy.Policy_not_found", StatusCodes.NOT_FOUND);
 
     policyItem.status = policyItem.status === 1 ? 2 : 1;
     await policyItem.save();
 
-    const message =
-      policyItem.status === 1 ? "policy.Policy_activated" : "policy.Policy_deactivated";
+    const message = policyItem.status === 1 ? "policy.Policy_activated" : "policy.Policy_deactivated";
 
-    // ── SOCKET: notify recipients about status change ──────────────────────
-    sendPolicyNotifications({
-      policy: {
-        _id: policyItem._id,
-        targetType: Number(policyItem.targetType),
-        roleCodes: (policyItem.roleCodes as string[]) ?? [],
-        roleIds: (policyItem.roleIds as Types.ObjectId[]) ?? [],
-        companyId: policyItem.companyId ? new Types.ObjectId(policyItem.companyId.toString()) : null,
-        createdByType: userType,
-        title: { en: (policyItem.title as any)?.en ?? "" },
-      },
-      senderId: userId,
-      senderType: userType,
-      action: "statusChanged",
-      policyPayload: { _id: policyItem._id, status: policyItem.status },
-    }).catch((err) => console.error("Policy status socket error:", err));
+    // sendPolicyNotifications({
+    //   policy: {
+    //     _id: policyItem._id,
+    //     targetType: Number(policyItem.targetType),
+    //     targetOwner: Boolean((policyItem as any).targetOwner),
+    //     roleCodes: (policyItem.roleCodes as string[]) ?? [],
+    //     roleIds: (policyItem.roleIds as Types.ObjectId[]) ?? [],
+    //     companyId: policyItem.companyId ? new Types.ObjectId(policyItem.companyId.toString()) : null,
+    //     createdByType: userType,
+    //     title: { en: (policyItem.title as any)?.en ?? "" },
+    //   },
+    //   senderId: userId,
+    //   senderType: userType,
+    //   action: "statusChanged",
+    //   policyPayload: { _id: policyItem._id, status: policyItem.status },
+    // }).catch((err) => console.error("Policy status socket error:", err));
 
     return await prepareSuccessResponse(StatusCodes.OK, req, res, message);
   } catch (error: any) {
