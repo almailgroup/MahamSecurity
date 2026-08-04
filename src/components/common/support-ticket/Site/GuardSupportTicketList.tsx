@@ -28,6 +28,7 @@ import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { getTicketAssignedToLabel, canShowSupportTicketChat } from "@/helpers/supportTicketHelper";
 import DatePickerRange from "@/components/ui/DatePicker";
 import SupportTicketHistoryModal from "@/modals/SupportTicketHistoryModal";
+import SupportTicketExportButtons from "@/components/common/support-ticket/SupportTicketExportButtons";
 
 const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const useStore = useAuthStore();
@@ -284,6 +285,24 @@ const GuardSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
                             </SelectContent>
                         </Select>
                     </>
+                }
+                headerActions={
+                    <div className="flex flex-wrap items-center gap-2">
+                        <SupportTicketExportButtons
+                            t={t}
+                            params={{
+                                search: searchText,
+                                status: filterOption,
+                                userType: "5",
+                                fromDate: startDate
+                                    ? formatDateInTimezone(startDate, companyTimezone, "YYYY-MM-DD")
+                                    : undefined,
+                                toDate: endDate
+                                    ? formatDateInTimezone(endDate, companyTimezone, "YYYY-MM-DD")
+                                    : undefined,
+                            }}
+                        />
+                    </div>
                 }
             />
         </>
