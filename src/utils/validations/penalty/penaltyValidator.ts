@@ -10,7 +10,7 @@ export const createPenaltyValidator = (req: Request) =>
     comments: z.string().trim().min(5, req.t("penalty.comments_min_length")),
     penaltyAmount: z
       .number()
-      .min(1, req.t("penalty.amount_must_be_positive"))
+      .gt(0, req.t("penalty.amount_must_be_positive"))
       .max(PENALTY_AMOUNT_MAX, req.t("penalty.amount_max")),
     inspectionId: z.string().optional().nullable(),
     date: z.string().optional().nullable(),
@@ -61,7 +61,7 @@ export const reviewPenaltyValidator = (req: Request) =>
     }),
     companyPenaltyAmount: z
       .number()
-      .min(0, req.t("penalty.amount_must_be_positive"))
+      .gt(0, req.t("penalty.amount_must_be_positive"))
       .max(PENALTY_AMOUNT_MAX, req.t("penalty.amount_max"))
       .optional()
       .nullable(),

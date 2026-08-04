@@ -2044,7 +2044,7 @@
     "guard_id_invalid": "غیر درست ملازم آئی ڈی۔",
     "comments_required": "تبصرے لازمی ہیں۔",
     "comments_min_length": "تبصرے کم سے کم 5 حروف کا ہونا ضروری ہے۔",
-    "amount_must_be_positive": "جرمانے کی رقم 0 یا اس سے زیادہ ہونی چاہیے۔",
+    "amount_must_be_positive": "جرمانے کی رقم 0 سے زیادہ ہونی چاہیے۔",
     "amount_max": "جرمانے کی رقم 99999.99 سے زیادہ نہیں ہو سکتی۔",
     "inspection_id_invalid": "غیر درست معائنہ آئی ڈی۔",
     "invalid_status": "حیثیت APPROVED یا REJECTED ہونی چاہیے۔",

@@ -2044,7 +2044,7 @@
     "guard_id_invalid": "अमान्य कर्मचारी आईडी।",
     "comments_required": "टिप्पणियाँ अनिवार्य हैं।",
     "comments_min_length": "टिप्पणियाँ कम से कम 5 अक्षरों की होनी चाहिए।",
-    "amount_must_be_positive": "जुर्माना राशि 0 या उससे अधिक होनी चाहिए।",
+    "amount_must_be_positive": "जुर्माना राशि 0 से अधिक होनी चाहिए।",
     "amount_max": "जुर्माना राशि 99999.99 से अधिक नहीं हो सकती।",
     "inspection_id_invalid": "अमान्य निरीक्षण आईडी।",
     "invalid_status": "स्थिति APPROVED या REJECTED होनी चाहिए।",
