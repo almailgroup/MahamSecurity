@@ -2058,6 +2058,7 @@
     "cannot_review_released_salary": "जुर्माना स्वीकृत नहीं किया जा सकता, संबंधित महीने और वर्ष का वेतन पहले ही जारी किया जा चुका है।",
     "date_invalid": "अमान्य जुर्माना तिथि।",
     "future_date_not_allowed": "भविष्य की तिथि की अनुमति नहीं है।",
+    "date_out_of_allowed_range": "जुर्माना तिथि चालू या पिछले महीने के भीतर होनी चाहिए।",
     "export": {
       "report_title": "जुर्माना सूची रिपोर्ट",
       "date_range_from_till": "{{from}} से {{to}} तक",

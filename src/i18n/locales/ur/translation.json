@@ -2058,6 +2058,7 @@
     "cannot_review_released_salary": "جرمانہ منظور نہیں کیا جا سکتا، متعلقہ مہینے اور سال کی تنخواہ پہلے ہی جاری ہو چکی ہے۔",
     "date_invalid": "جرمانے کی تاریخ غیر درست ہے۔",
     "future_date_not_allowed": "مستقبل کی تاریخ کی اجازت نہیں ہے۔",
+    "date_out_of_allowed_range": "جرمانے کی تاریخ موجودہ یا پچھلے مہینے کے اندر ہونی چاہیے۔",
     "export": {
       "report_title": "جرمانوں کی فہرست رپورٹ",
       "date_range_from_till": "{{from}} سے {{to}} تک",

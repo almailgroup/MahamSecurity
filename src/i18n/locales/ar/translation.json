@@ -2058,6 +2058,7 @@
     "cannot_review_released_salary": "لا يمكن الموافقة على الغرامة، تم بالفعل إصدار الراتب للشهر والسنة المحددين.",
     "date_invalid": "تاريخ الغرامة غير صالح.",
     "future_date_not_allowed": "تاريخ المستقبل غير مسموح به.",
+    "date_out_of_allowed_range": "يجب أن يكون تاريخ الغرامة ضمن الشهر الحالي أو السابق.",
     "export": {
       "report_title": "تقرير قائمة الجزاءات",
       "date_range_from_till": "من {{from}} إلى {{to}}",
