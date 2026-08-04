@@ -180,16 +180,34 @@ const SelfieReminderSettings = ({
         }
 
         setBtnLoading(true);
+
+        // When disabled, count/timeout are not required — send safe stored defaults (0 / keep last or 15).
+        const payloadCount = enabled ? Number(count) : Number(count) || 0;
+        const payloadTimeout = enabled
+            ? Number(timeout)
+            : Number(timeout) > 0
+              ? Number(timeout)
+              : 15;
+
         await saveMutation({
             selfieReminderEnabled: enabled,
-            selfieReminderCount: count,
-            selfieActionTimeoutMinutes: timeout,
-            siteOverrides: siteOverrides.map((o) => ({
-                siteId: o.siteId,
-                selfieReminderEnabled: o.selfieReminderEnabled,
-                selfieReminderCount: o.selfieReminderCount,
-                selfieActionTimeoutMinutes: o.selfieActionTimeoutMinutes,
-            })),
+            selfieReminderCount: payloadCount,
+            selfieActionTimeoutMinutes: payloadTimeout,
+            siteOverrides: siteOverrides.map((o) => {
+                const siteEnabled = o.selfieReminderEnabled === true;
+                return {
+                    siteId: o.siteId,
+                    selfieReminderEnabled: o.selfieReminderEnabled,
+                    selfieReminderCount: siteEnabled
+                        ? o.selfieReminderCount
+                        : Number(o.selfieReminderCount) || 0,
+                    selfieActionTimeoutMinutes: siteEnabled
+                        ? o.selfieActionTimeoutMinutes
+                        : Number(o.selfieActionTimeoutMinutes) > 0
+                          ? o.selfieActionTimeoutMinutes
+                          : 15,
+                };
+            }),
         });
     };
 
@@ -299,6 +317,13 @@ const SelfieReminderSettings = ({
                                             checked={enabled}
                                             onCheckedChange={(val) => {
                                                 setEnabled(val);
+                                                if (!val) {
+                                                    setFieldErrors((prev) => ({
+                                                        ...prev,
+                                                        companyCount: undefined,
+                                                        companyTimeout: undefined,
+                                                    }));
+                                                }
                                                 markDirty();
                                             }}
                                             disabled={!canUpdate}
@@ -473,6 +498,7 @@ const SelfieReminderSettings = ({
                                                                 inputMode="numeric"
                                                                 pattern="\d*"
                                                                 maxLength={2}
+                                                                placeholder={t("selfie_reminder_setting.enter_reminder_count")}
                                                                 value={override.selfieReminderCount ?? ""}
                                                                 onChange={(e) => {
                                                                     const val = e.target.value;
@@ -502,6 +528,7 @@ const SelfieReminderSettings = ({
                                                                 inputMode="numeric"
                                                                 pattern="\d*"
                                                                 maxLength={3}
+                                                                placeholder={t("selfie_reminder_setting.enter_action_timeout")}
                                                                 value={
                                                                     override.selfieActionTimeoutMinutes ?? ""
                                                                 }
