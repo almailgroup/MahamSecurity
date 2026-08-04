@@ -770,7 +770,14 @@
     "activate_confirm": "هل أنت متأكد أنك تريد تفعيل هذا الخبر؟",
     "deactivate_confirm": "هل أنت متأكد أنك تريد إلغاء تفعيل هذا الخبر؟",
     "status_update_success": "تم تحديث حالة الخبر بنجاح",
-    "status_update_error": "فشل تحديث حالة الخبر"
+    "status_update_error": "فشل تحديث حالة الخبر",
+    "send_to_company_owner": "إرسال إلى مالك الشركة",
+    "company_owner": "مالك الشركة",
+    "select_company_roles": "اختر أدوار الشركة",
+    "company_target_required": "الرجاء تحديد \"إرسال إلى مالك الشركة\" و/أو دور شركة واحد على الأقل",
+    "target_audience": "الجمهور المستهدف",
+    "source_type_required": "مرئي لـ مطلوب",
+    "role_required": "الدور مطلوب للشركة"
   },
   "announcement": {
     "announcement": "إعلان",
@@ -1970,7 +1977,7 @@
     "yesterday": "أمس",
     "ticket_has_closed": "تم إغلاق التذكرة",
     "ticket_has_approved_view_only": "تمت الموافقة على هذه التذكرة. يمكنك عرض السجل فقط.",
-    "msg_too_long": "رسالتك طويلة! خلها أقل من 500 حرف",
+    "msg_too_long": "رسالتك طويلة! خلها أقل من 2000 حرف",
     "type_msg_here": "اكتب الرسالة هنا...",
     "assign_to": "تعيين إلى",
     "select_role": "اختر الدور",
@@ -3547,7 +3554,12 @@
     "description_max_en": "يجب ألا يتجاوز الوصف (الإنجليزية) 1000 حرف",
     "description_max_hi": "يجب ألا يتجاوز الوصف (الهندية) 1000 حرف",
     "description_max_ar": "يجب ألا يتجاوز الوصف (العربية) 1000 حرف",
-    "description_max_ur": "يجب ألا يتجاوز الوصف (الأردية) 1000 حرف"
+    "description_max_ur": "يجب ألا يتجاوز الوصف (الأردية) 1000 حرف",
+    "send_to_company_owner": "إرسال إلى مالك الشركة",
+    "company_owner": "مالك الشركة",
+    "select_company_roles": "اختر أدوار الشركة",
+    "company_target_required": "الرجاء تحديد \"إرسال إلى مالك الشركة\" و/أو دور شركة واحد على الأقل",
+    "target_audience": "الجمهور المستهدف"
   },
   "communications": {
     "communications": "الاتصالات"

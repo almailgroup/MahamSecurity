@@ -1839,7 +1839,7 @@
     "yesterday": "हिजो",
     "ticket_has_closed": "यो टिकट बन्द भइसकेको छ",
     "ticket_has_approved_view_only": "यो टिकट स्वीकृत भइसकेको छ।",
-    "msg_too_long": "तपाईंको सन्देश धेरै लामो छ!",
+    "msg_too_long": "तपाईंको सन्देश धेरै लामो छ! कृपया यसलाई २००० वर्णहरू भन्दा कम राख्नुहोस्।",
     "type_msg_here": "यहाँ सन्देश लेख्नुहोस्...",
     "assign_to": "तोकिएको व्यक्ति",
     "select_role": "भूमिका छान्नुहोस्",
@@ -3403,7 +3403,14 @@
     "activate_confirm": "के तपाईं यो समाचार सक्रिय गर्न चाहनुहुन्छ?",
     "deactivate_confirm": "के तपाईं यो समाचार निष्क्रिय गर्न चाहनुहुन्छ?",
     "status_update_success": "समाचार स्थिति सफलतापूर्वक अपडेट भयो",
-    "status_update_error": "समाचार स्थिति अपडेट असफल"
+    "status_update_error": "समाचार स्थिति अपडेट असफल",
+    "send_to_company_owner": "कम्पनी मालिकलाई पठाउनुहोस्",
+    "company_owner": "कम्पनी मालिक",
+    "select_company_roles": "कम्पनीका भूमिकाहरू छान्नुहोस्",
+    "company_target_required": "कृपया \"कम्पनी मालिकलाई पठाउनुहोस्\" र/वा कम्तीमा एउटा कम्पनी भूमिका छान्नुहोस्",
+    "target_audience": "लक्षित दर्शक",
+    "source_type_required": "देखिने आवश्यक छ",
+    "role_required": "कम्पनीका लागि भूमिका आवश्यक छ"
   },
   "announcement": {
     "announcement": "घोषणा",
@@ -3544,6 +3551,11 @@
     "policy_template": "नीति टेम्प्लेट",
     "select_policy_template": "नीति टेम्प्लेट चयन गर्नुहोस्",
     "enter_title": "शीर्षक प्रविष्ट गर्नुहोस्",
-    "enter_description": "विवरण प्रविष्ट गर्नुहोस्"
+    "enter_description": "विवरण प्रविष्ट गर्नुहोस्",
+    "send_to_company_owner": "कम्पनी मालिकलाई पठाउनुहोस्",
+    "company_owner": "कम्पनी मालिक",
+    "select_company_roles": "कम्पनीका भूमिकाहरू छान्नुहोस्",
+    "company_target_required": "कृपया \"कम्पनी मालिकलाई पठाउनुहोस्\" र/वा कम्तीमा एउटा कम्पनी भूमिका छान्नुहोस्",
+    "target_audience": "लक्षित दर्शक"
   }
 }
