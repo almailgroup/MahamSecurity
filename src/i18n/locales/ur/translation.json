@@ -1768,7 +1768,22 @@
     "name_only_letters": "نام میں صرف حروف تہجی کے حروف شامل ہونے چاہئیں۔",
     "role_already_in_use_status": "یہ کردار فی الحال استعمال میں ہے اور اسے غیر فعال نہیں کیا جا سکتا۔",
     "role_inactive": "آپ کا کردار غیر فعال ہے۔",
-    "Role_templates_retrieved": "کردار کے سانچے کامیابی سے حاصل ہو گئے۔"
+    "Role_templates_retrieved": "کردار کے سانچے کامیابی سے حاصل ہو گئے۔",
+    "roleCode_required": "کردار کوڈ ضروری ہے۔",
+    "roleCode_max": "کردار کوڈ 50 حروف سے زیادہ نہیں ہو سکتا۔",
+    "roleCode_invalid": "کردار کوڈ حرف سے شروع ہونا چاہیے اور صرف بڑے حروف، نمبرز اور انڈر اسکور پر مشتمل ہو سکتا ہے۔",
+    "roleCode_already_exists": "اس کردار کوڈ والا سانچہ پہلے سے موجود ہے۔",
+    "defaultName_required": "ڈیفالٹ نام ضروری ہے۔",
+    "defaultName_max": "ڈیفالٹ نام 100 حروف سے زیادہ نہیں ہو سکتا۔",
+    "role_template_not_found": "کردار سانچہ نہیں ملا۔",
+    "role_template_id_required": "کردار سانچہ آئی ڈی ضروری ہے۔",
+    "role_template_created": "کردار سانچہ کامیابی سے بنایا گیا۔",
+    "role_template_updated": "کردار سانچہ کامیابی سے اپڈیٹ کیا گیا۔",
+    "role_template_deleted": "کردار سانچہ کامیابی سے حذف کیا گیا۔",
+    "role_template_in_use": "یہ کردار سانچہ استعمال میں ہے اور حذف نہیں کیا جا سکتا۔",
+    "role_template_activated_successfully": "کردار سانچہ کامیابی سے فعال کیا گیا۔",
+    "role_template_deactivated_successfully": "کردار سانچہ کامیابی سے غیر فعال کیا گیا۔",
+    "role_template_code_in_use": "یہ کردار سانچہ کوڈ استعمال میں ہے اور تبدیل نہیں کیا جا سکتا۔"
   },
   "dashboard": {
     "Data_fetched_successfully": "ایڈمن ڈیش بورڈ ڈیٹا کامیابی سے حاصل کیا گیا۔",

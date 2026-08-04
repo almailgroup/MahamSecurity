@@ -1768,7 +1768,22 @@
     "name_only_letters": "الاسم لازم يكون حروف فقط",
     "role_already_in_use_status": "هالدور مستخدم حالياً وما تقدر توقفه",
     "role_inactive": "دورك موقوف",
-    "Role_templates_retrieved": "تم جلب قوالب الأدوار بنجاح."
+    "Role_templates_retrieved": "تم جلب قوالب الأدوار بنجاح.",
+    "roleCode_required": "رمز الدور مطلوب.",
+    "roleCode_max": "لا يمكن أن يتجاوز رمز الدور 50 حرفًا.",
+    "roleCode_invalid": "يجب أن يبدأ رمز الدور بحرف ويحتوي فقط على أحرف كبيرة وأرقام وشرطات سفلية.",
+    "roleCode_already_exists": "يوجد بالفعل قالب دور بهذا الرمز.",
+    "defaultName_required": "الاسم الافتراضي مطلوب.",
+    "defaultName_max": "لا يمكن أن يتجاوز الاسم الافتراضي 100 حرف.",
+    "role_template_not_found": "قالب الدور غير موجود.",
+    "role_template_id_required": "معرف قالب الدور مطلوب.",
+    "role_template_created": "تم إنشاء قالب الدور بنجاح.",
+    "role_template_updated": "تم تحديث قالب الدور بنجاح.",
+    "role_template_deleted": "تم حذف قالب الدور بنجاح.",
+    "role_template_in_use": "قالب الدور قيد الاستخدام ولا يمكن حذفه.",
+    "role_template_activated_successfully": "تم تفعيل قالب الدور بنجاح.",
+    "role_template_deactivated_successfully": "تم إلغاء تفعيل قالب الدور بنجاح.",
+    "role_template_code_in_use": "رمز قالب الدور قيد الاستخدام ولا يمكن تغييره."
   },
   "dashboard": {
     "Data_fetched_successfully": "تم جلب بيانات لوحة تحكم الأدمن بنجاح",

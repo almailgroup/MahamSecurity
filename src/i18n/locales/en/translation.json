@@ -1768,7 +1768,22 @@
     "name_only_letters": "Name must only include alphabetic characters.",
     "role_already_in_use_status": "This role is currently in use and cannot be inactivated.",
     "role_inactive": "Your role is inactive.",
-    "Role_templates_retrieved": "Role templates retrieved successfully."
+    "Role_templates_retrieved": "Role templates retrieved successfully.",
+    "roleCode_required": "Role code is required.",
+    "roleCode_max": "Role code cannot exceed 50 characters.",
+    "roleCode_invalid": "Role code must start with a letter and contain only uppercase letters, numbers, and underscores.",
+    "roleCode_already_exists": "A role template with this role code already exists.",
+    "defaultName_required": "Default name is required.",
+    "defaultName_max": "Default name cannot exceed 100 characters.",
+    "role_template_not_found": "Role template not found.",
+    "role_template_id_required": "Role template ID is required.",
+    "role_template_created": "Role template created successfully.",
+    "role_template_updated": "Role template updated successfully.",
+    "role_template_deleted": "Role template deleted successfully.",
+    "role_template_in_use": "This role template is in use and cannot be deleted.",
+    "role_template_activated_successfully": "Role template activated successfully.",
+    "role_template_deactivated_successfully": "Role template deactivated successfully.",
+    "role_template_code_in_use": "This role template code is in use and cannot be changed."
   },
   "dashboard": {
     "Data_fetched_successfully": "Admin Dashboard data fetched successfully",
