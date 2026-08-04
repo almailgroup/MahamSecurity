@@ -703,6 +703,8 @@ export const sendLeaveNotifications = async ({
         }).select("siteId fromDate toDate");
 
         const notifiedSiteIds = new Set<string>();
+        const applyingSiteId =
+            createdByType === UserType.SITES && senderId ? String(senderId) : null;
 
         for (const schedule of schedules) {
             const scheduleFrom = moment(schedule.fromDate).startOf("day").utc();
@@ -713,6 +715,9 @@ export const sendLeaveNotifications = async ({
 
                 if (leaveDay.isBetween(scheduleFrom, scheduleTo, undefined, "[]")) {
                     const siteIdStr = String(schedule.siteId);
+                    if (applyingSiteId && siteIdStr === applyingSiteId) {
+                        continue;
+                    }
                     if (!notifiedSiteIds.has(siteIdStr)) {
                         await sendNotification({
                             ...baseNotification,
@@ -1447,6 +1452,7 @@ export async function sendPolicyNotifications({
     policy: {
         _id: mongoose.Types.ObjectId | string;
         targetType: number;
+        targetOwner?: boolean;
         roleCodes: string[];
         roleIds: mongoose.Types.ObjectId[];
         companyId: mongoose.Types.ObjectId | null;
@@ -1459,6 +1465,7 @@ export async function sendPolicyNotifications({
     policyPayload?: any;
     previousPolicy?: {
         targetType: number;
+        targetOwner?: boolean;
         roleCodes: string[];
         roleIds: mongoose.Types.ObjectId[];
         companyId: mongoose.Types.ObjectId | null;

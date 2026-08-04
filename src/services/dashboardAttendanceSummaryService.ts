@@ -432,7 +432,11 @@ const countPendingComplaints = async (
   return empty;
 };
 
-/** Pending task badges: site users → incomplete work; company/supervisor → awaiting approval. */
+/** Pending task badges:
+ * - Site portal Site tab → incomplete site-assigned work
+ * - Site portal Employee tab → completed employee work awaiting this site's approval
+ * - Company/supervisor → completed work awaiting approval on tasks they created
+ */
 const countPendingTasks = async (
   companyId: unknown,
   userType: number,
@@ -442,25 +446,67 @@ const countPendingTasks = async (
 
   if (userType === UserType.SITES) {
     const siteObjectId = new mongoose.Types.ObjectId(String(userId));
-    const actionableStatuses = {
+    const companyObjectId = new mongoose.Types.ObjectId(String(companyId));
+
+    // Site tasks assigned to this site that still need to be done.
+    const site = await ScheduledTask.countDocuments({
       isDeleted: 0,
+      userType: UserType.SITES,
+      siteId: siteObjectId,
       status: {
         $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS, TaskStatus.RESCHEDULED],
       },
-    };
-    const [site, employee] = await Promise.all([
-      ScheduledTask.countDocuments({
-        ...actionableStatuses,
-        userType: UserType.SITES,
-        siteId: siteObjectId,
-      }),
-      ScheduledTask.countDocuments({
-        ...actionableStatuses,
-        userType: UserType.GUARD,
-        $or: [{ siteId: siteObjectId }, { currentSiteId: siteObjectId }],
-      }),
+    });
+
+    // Employee tasks created by this site, completed, waiting for approval.
+    const employeeRows = await ScheduledTask.aggregate<{ count: number }>([
+      {
+        $match: {
+          isDeleted: 0,
+          userType: UserType.GUARD,
+          status: TaskStatus.COMPLETED,
+          isApproved: TaskApprovedStatus.PENDING,
+          $or: [{ siteId: siteObjectId }, { currentSiteId: siteObjectId }],
+        },
+      },
+      {
+        $lookup: {
+          from: "users",
+          localField: "guardId",
+          foreignField: "_id",
+          as: "assignee",
+          pipeline: [{ $project: { companyId: 1, isDeleted: 1 } }, { $limit: 1 }],
+        },
+      },
+      { $unwind: { path: "$assignee", preserveNullAndEmptyArrays: false } },
+      {
+        $match: {
+          "assignee.companyId": companyObjectId,
+          "assignee.isDeleted": 0,
+        },
+      },
+      {
+        $lookup: {
+          from: "tasks",
+          localField: "taskId",
+          foreignField: "_id",
+          as: "task",
+        },
+      },
+      { $unwind: { path: "$task", preserveNullAndEmptyArrays: false } },
+      {
+        $match: {
+          "task.isDeleted": 0,
+          "task.createdBy": siteObjectId,
+        },
+      },
+      { $count: "count" },
     ]);
-    return { site, employee };
+
+    return {
+      site,
+      employee: employeeRows[0]?.count ?? 0,
+    };
   }
 
   if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {

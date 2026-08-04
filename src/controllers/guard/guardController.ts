@@ -368,7 +368,7 @@ async function getAllGuards(req: Request, res: Response) {
     const search = (req.query.search as string)?.trim();
     const isActive = req.query.isActive as string;
     const guardTypeIdParam = (req.query.guardTypeId as string)?.trim();
-    const isExpire = req.query.isExpire;
+    const isExpire = req.query.isExpire == "1";
     let guardTypeFilter: Types.ObjectId | null = null;
     if (guardTypeIdParam && Types.ObjectId.isValid(guardTypeIdParam)) {
       const gt = await GuardType.findOne({
@@ -416,25 +416,19 @@ async function getAllGuards(req: Request, res: Response) {
     }
 
     if (userType === UserType.SITES) {
-      const activeScheduleOnly = req.query.activeScheduleOnly as string;
-      const scheduleMatch: any = {
+      const assignedGuards = await Guard.find({
         siteId: userId,
-        isDeleted: 0,
-        isCancel: 1,
-      };
+        companyId,
+      })
+        .select("user")
+        .lean();
 
-      if (activeScheduleOnly === "1") {
-        const attendanceTz = await getCompanyAttendanceTimezone(companyId.toString());
-        const todayStartUtc = moment().tz(attendanceTz).startOf("day").utc().toDate();
-        scheduleMatch.toDate = { $gte: todayStartUtc };
-      }
+      const guardUserIds = assignedGuards
+        .map((guard) => guard.user)
+        .filter(Boolean)
+        .map((id) => new mongoose.Types.ObjectId(String(id)));
 
-      const activeSchedules = await Scheduling.find(scheduleMatch).lean();
-      const guardIds = [...new Set(activeSchedules.map((s: any) => s.guardId?.toString()).filter(Boolean))].map(
-        (idStr) => new mongoose.Types.ObjectId(idStr)
-      );
-
-      matchStage._id = { $in: guardIds };
+      matchStage._id = { $in: guardUserIds };
     } else if (siteFilterObjectId) {
       // New logic: When siteIdParam is explicitly passed, find all guards (active and inactive schedules)
       const allSchedules = await Scheduling.find({ siteId: siteFilterObjectId }).lean();
@@ -602,6 +596,20 @@ async function getAllGuards(req: Request, res: Response) {
                   passportExpiryDate: "$guard.passportExpiryDate",
                   drivingLicenceExpiryDate: "$guard.drivingLicenceExpiryDate",
                   civilIdExpiryDate: "$guard.civilIdExpiryDate",
+                },
+                // true if any document is expired (on or before end of today)
+                isDocumentExpired: {
+                  $cond: {
+                    if: {
+                      $or: [
+                        { $and: [{ $gt: ["$guard.civilIdExpiryDate", null] }, { $lte: ["$guard.civilIdExpiryDate", moment().endOf("day").toDate()] }] },
+                        { $and: [{ $gt: ["$guard.passportExpiryDate", null] }, { $lte: ["$guard.passportExpiryDate", moment().endOf("day").toDate()] }] },
+                        { $and: [{ $gt: ["$guard.drivingLicenceExpiryDate", null] }, { $lte: ["$guard.drivingLicenceExpiryDate", moment().endOf("day").toDate()] }] },
+                      ],
+                    },
+                    then: true,
+                    else: false,
+                  },
                 },
                 guardType: {
                   _id: "$guardType._id",
@@ -1570,6 +1578,7 @@ async function sendManualNotification(req: Request, res: Response) {
         notificationType: NotificationType.DOCUMENT_EXPIRED_REMINDER,
         message,
         guardId: guardUser._id.toString(),
+        documentName: expiredDocuments.join(", "),
       });
     }
 
@@ -1581,6 +1590,7 @@ async function sendManualNotification(req: Request, res: Response) {
         notificationType: NotificationType.DOCUMENT_EXPIRY_REMINDER,
         message,
         guardId: guardUser._id.toString(),
+        documentName: expiringSoonDocuments.join(", "),
       });
     }
 

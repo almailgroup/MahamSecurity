@@ -103,7 +103,7 @@ async function loginUser(req: Request, res: Response) {
       return throwError("user.user_not_login_web", StatusCodes.FORBIDDEN);
     }
     if (
-      [UserType.ADMIN, UserType.SUB_ADMIN, UserType.SITES].includes(user.userType) &&
+      [UserType.ADMIN, UserType.SUB_ADMIN].includes(user.userType) &&
       (isReactNative || isFlutter)
     ) {
       return throwError("user.user_not_login_app", StatusCodes.FORBIDDEN);
@@ -353,7 +353,7 @@ async function google2faCheckLoginTime(req: Request, res: Response) {
       return throwError("user.user_not_login_web", StatusCodes.FORBIDDEN);
     }
     if (
-      [UserType.ADMIN, UserType.SUB_ADMIN, UserType.SITES].includes(user.userType) &&
+      [UserType.ADMIN, UserType.SUB_ADMIN].includes(user.userType) &&
       (isReactNative || isFlutter)
     ) {
       return throwError("user.user_not_login_app", StatusCodes.FORBIDDEN);
@@ -392,7 +392,11 @@ async function google2faCheckLoginTime(req: Request, res: Response) {
       }
 
       const attendanceTimezone =
-        user.userType === UserType.COMPANY ? await getCompanyAttendanceTimezone(String(user._id)) : undefined;
+        user.userType === UserType.COMPANY || user.userType === UserType.SITES
+          ? await getCompanyAttendanceTimezone(
+              user.userType === UserType.COMPANY ? String(user._id) : String(user.companyId)
+            )
+          : undefined;
 
       const responseUserData = {
         _id: user._id,

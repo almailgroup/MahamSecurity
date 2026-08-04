@@ -2,6 +2,7 @@ import { date, z } from "zod";
 import mongoose from "mongoose";
 import { Request } from "express";
 import { Role } from "../../../models/roleModel";
+import { RoleTemplate } from "../../../models/roleTemplateModel";
 import { User } from "../../../models/userModel";
 import { objectIdValidator } from "../common/commonValidator";
 import { getUserId } from "../../../controllers/role/roleController";
@@ -83,6 +84,82 @@ const updateRoleValidator = (req: Request) =>
             code: z.ZodIssueCode.custom,
             message: req.t("role.role_name_already_exists"),
             path: ["roleName"],
+          });
+        }
+      }
+    });
+
+const roleTemplateCodeValidator = (req: Request) =>
+  z
+    .string({ required_error: req.t("role.roleCode_required") })
+    .trim()
+    .min(1, req.t("role.roleCode_required"))
+    .max(50, req.t("role.roleCode_max"))
+    .transform((value) => value.toUpperCase())
+    .refine((value) => /^[A-Z][A-Z0-9_]*$/.test(value), {
+      message: req.t("role.roleCode_invalid"),
+    });
+
+const roleTemplateNameValidator = (req: Request) =>
+  z
+    .string({ required_error: req.t("role.defaultName_required") })
+    .trim()
+    .min(1, req.t("role.defaultName_required"))
+    .max(100, req.t("role.defaultName_max"))
+    .regex(/^[A-Za-z0-9\s\-]+$/, req.t("role.no_special_characters"));
+
+const createRoleTemplateValidator = (req: Request) =>
+  z
+    .object({
+      roleCode: roleTemplateCodeValidator(req),
+      defaultName: roleTemplateNameValidator(req),
+    })
+    .superRefine(async (data, ctx) => {
+      const exists = await RoleTemplate.findOne({
+        roleCode: data.roleCode,
+        isDeleted: 0,
+      });
+      if (exists) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: req.t("role.roleCode_already_exists"),
+          path: ["roleCode"],
+        });
+      }
+    });
+
+const updateRoleTemplateValidator = (req: Request) =>
+  z
+    .object({
+      id: objectIdValidator(req, "id"),
+      roleCode: roleTemplateCodeValidator(req).optional(),
+      defaultName: roleTemplateNameValidator(req).optional(),
+    })
+    .superRefine(async (data, ctx) => {
+      const template = await RoleTemplate.findOne({
+        _id: data.id,
+        isDeleted: 0,
+      });
+      if (!template) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: req.t("role.role_template_not_found"),
+          path: ["id"],
+        });
+        return;
+      }
+
+      if (data.roleCode) {
+        const exists = await RoleTemplate.findOne({
+          roleCode: data.roleCode,
+          _id: { $ne: data.id },
+          isDeleted: 0,
+        });
+        if (exists) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: req.t("role.roleCode_already_exists"),
+            path: ["roleCode"],
           });
         }
       }
@@ -261,6 +338,8 @@ export const updatedsubAdminRoleValidator = (req: Request) =>
 export default {
   createRoleValidator,
   updateRoleValidator,
+  createRoleTemplateValidator,
+  updateRoleTemplateValidator,
   subAdminRoleValidator,
   updatedsubAdminRoleValidator
 };

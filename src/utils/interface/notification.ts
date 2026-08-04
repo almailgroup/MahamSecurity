@@ -17,6 +17,7 @@ export interface CreateNotificationParams {
     location?: object;
     rejectionReason?: string;
     guardId?: string | mongoose.ObjectId;
+    documentName?: string;
 }
 
 export interface LeaveNotificationOptions {

@@ -1042,6 +1042,7 @@ export const sendNotification = async (data: any) => {
         message: body,
         notificationType: NotificationType.DOCUMENT_EXPIRY_REMINDER,
         guardId,
+        documentName: data.documentName,
       });
       break;
     }
@@ -1058,6 +1059,7 @@ export const sendNotification = async (data: any) => {
         message: body,
         notificationType: NotificationType.DOCUMENT_EXPIRED_REMINDER,
         guardId,
+        documentName: data.documentName,
       });
       break;
     }

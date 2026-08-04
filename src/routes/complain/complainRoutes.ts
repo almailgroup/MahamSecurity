@@ -76,6 +76,15 @@ const complainRoutesArray: RouteProps[] = [
             checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["complaint_list", "complaint_reply"] }),
         ],
     },
+    {
+        method: "get",
+        path: "/export-complain",
+        handler: complainController.exportComplain,
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["complaint_list"] }),
+        ],
+    },
 ];
 
 const router = Router();

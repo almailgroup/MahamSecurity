@@ -24,6 +24,7 @@ import {
   buildLeaveListResolvedSiteIdMatchStage,
   parseOptionalLeaveStatusQuery,
   resolveLeaveListSiteFilterObjectId,
+  getGuardUserIdsAssignedToSite,
 } from "../../utils/helper/leaveListFilterHelper";
 // Legacy annual leave settings model — replaced by guard leave policy snapshot.
 // import { LeaveSetting } from "../../models/leaveSettingModel";
@@ -583,8 +584,11 @@ const getLeaveList = async (req: Request, res: Response) => {
       user.userType
     );
 
-    if (user.userType === UserType.GUARD || user.userType === UserType.SITES) {
+    if (user.userType === UserType.GUARD) {
       matchFilter.userId = new mongoose.Types.ObjectId(user._id);
+    } else if (user.userType === UserType.SITES) {
+      const guardUserIds = await getGuardUserIdsAssignedToSite(user._id, companyId);
+      matchFilter.userId = { $in: guardUserIds };
     } else if (user.userType === UserType.COMPANY) {
       const companyUsers = await User.find({
         companyId: user._id,
@@ -1556,27 +1560,11 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
     const siteId = req.user._id;
     const companyId: any = await getCompanyId(req);
 
-    const schedulingData = await Scheduling.find({
-      siteId: siteId,
-      isDeleted: 0,
-      isCancel: 1,
-    }).select("guardId fromDate toDate");
+    const guardIds = await getGuardUserIdsAssignedToSite(siteId, companyId);
 
-    if (!schedulingData.length) {
+    if (!guardIds.length) {
       return prepareSuccessResponse(StatusCodes.OK, req, res, "leave.No_scheduling_found", []);
     }
-
-    const guardIds = [...new Set(schedulingData.map((s) => s.guardId))];
-    const schedulingMap = schedulingData.reduce((acc: any, schedule) => {
-      if (!acc[schedule.guardId.toString()]) {
-        acc[schedule.guardId.toString()] = [];
-      }
-      acc[schedule.guardId.toString()].push({
-        fromDate: schedule.fromDate,
-        toDate: schedule.toDate,
-      });
-      return acc;
-    }, {});
 
     const query: any = {
       isDeleted: 0,
@@ -1774,7 +1762,7 @@ const getSiteLeaveList = async (req: Request, res: Response) => {
       {
         $match: {
           $or: [
-            { appliedByType: { $in: [UserType.COMPANY, UserType.SUPERVISOR] } },
+            { appliedByType: { $in: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES] } },
             {
               $expr: {
                 $gt: [
