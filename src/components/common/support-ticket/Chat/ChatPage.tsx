@@ -566,7 +566,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
     // Send Messages
     const handleSendMessage = async () => {
         if (!message.trim() && selectedFiles.length === 0) return;
-        if (message.length > 500) {
+        if (message.length > 2000) {
             toast.error(t("translation:ticket.msg_too_long"));
             return;
         }
@@ -1178,7 +1178,7 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                                         onKeyPress={(e) => {
                                                             if (e.key === "Enter" && !e.shiftKey) {
                                                                 e.preventDefault();
-                                                                if (message.length > 500) {
+                                                                if (message.length > 2000) {
                                                                     toast.error(t("ticket.msg_too_long"));
                                                                     return;
                                                                 }

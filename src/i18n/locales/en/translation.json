@@ -2030,7 +2030,7 @@
     "yesterday": "Yesterday",
     "ticket_has_closed": "This ticket has been closed",
     "ticket_has_approved_view_only": "This ticket has been approved. You can only view the history.",
-    "msg_too_long": "Your message is too long! Please keep it under 500 characters.",
+    "msg_too_long": "Your message is too long! Please keep it under 2000 characters.",
     "type_msg_here": "Type Message here...",
     "assign_to": "Assign To",
     "select_role": "Select role",

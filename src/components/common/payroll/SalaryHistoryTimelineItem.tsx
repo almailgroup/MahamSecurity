@@ -80,7 +80,7 @@ const SalaryHistoryTimelineItem = ({ record, isLast, t }: Props) => {
                                 {t("payroll.grosswage") || "ALLOWANCES"}
                             </p>
                             <p className="mt-1 text-sm font-semibold text-foreground">
-                                {formatAppCurrency(record.grossWage - record.basicWage)}
+                                {formatAppCurrency(record.grossWage)}
                             </p>
                         </div>
                         <div className="text-muted-foreground/50 text-xl font-light">
