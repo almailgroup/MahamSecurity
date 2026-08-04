@@ -1452,6 +1452,7 @@ export async function sendPolicyNotifications({
     policy: {
         _id: mongoose.Types.ObjectId | string;
         targetType: number;
+        targetOwner?: boolean;
         roleCodes: string[];
         roleIds: mongoose.Types.ObjectId[];
         companyId: mongoose.Types.ObjectId | null;
@@ -1464,6 +1465,7 @@ export async function sendPolicyNotifications({
     policyPayload?: any;
     previousPolicy?: {
         targetType: number;
+        targetOwner?: boolean;
         roleCodes: string[];
         roleIds: mongoose.Types.ObjectId[];
         companyId: mongoose.Types.ObjectId | null;
