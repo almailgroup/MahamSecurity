@@ -20,10 +20,10 @@ import mongoose, { Types } from "mongoose";
 import uploadHelper from "../../utils/helper/uploadHelper";
 import { localizeExportDigits } from "../../utils/helper/attendanceExportHelper";
 import {
-  getExportT,
-  isRtlLanguage,
-  resolveExportLanguage,
-  exportFileTimestamp,
+    getExportT,
+    isRtlLanguage,
+    resolveExportLanguage,
+    exportFileTimestamp,
 } from "../../utils/helper/exportLanguageHelper";
 
 const localizeDigitString = (str: string, lng: string): string => localizeExportDigits(str, lng);
@@ -174,14 +174,14 @@ export const addCompanyIncidentResponse = async (req: Request, res: Response) =>
         await Promise.all(
             notifyTargets.map((recipientId) =>
                 sendNotification({
-                    senderId:         userId.toString(),
-                    recipientId:      recipientId!,
+                    senderId: userId.toString(),
+                    recipientId: recipientId!,
                     notificationType: NotificationType.INCIDENT_REPORT_COMPANY_RESPONSE,
-                    message:          response,
+                    message: response,
                     incidentReportId: incidentReportId.toString(),
-                    siteId:           incident.siteId.toString(),
-                    status:           action,
-                    siteStatus:       incident.siteStatus ?? null,
+                    siteId: incident.siteId.toString(),
+                    status: action,
+                    siteStatus: incident.siteStatus ?? null,
                 })
             )
         );
@@ -262,14 +262,14 @@ export const updateCompanyIncidentResponse = async (req: Request, res: Response)
         await Promise.all(
             notifyTargetsUpdate.map((recipientId) =>
                 sendNotification({
-                    senderId:         userId.toString(),
-                    recipientId:      recipientId!,
+                    senderId: userId.toString(),
+                    recipientId: recipientId!,
                     notificationType: NotificationType.INCIDENT_REPORT_COMPANY_RESPONSE,
-                    message:          response,
+                    message: response,
                     incidentReportId: incidentReportId.toString(),
-                    siteId:           incident.siteId.toString(),
-                    status:           action,
-                    siteStatus:       incident.siteStatus ?? null,
+                    siteId: incident.siteId.toString(),
+                    status: action,
+                    siteStatus: incident.siteStatus ?? null,
                 })
             )
         );
@@ -341,14 +341,14 @@ export const addSiteIncidentResponse = async (req: Request, res: Response) => {
         await Promise.all(
             notifySiteAdd.map((recipientId) =>
                 sendNotification({
-                    senderId:         userId.toString(),
-                    recipientId:      recipientId!,
+                    senderId: userId.toString(),
+                    recipientId: recipientId!,
                     notificationType: NotificationType.INCIDENT_REPORT_SITE_RESPONSE,
-                    message:          response,
+                    message: response,
                     incidentReportId: incidentReportId.toString(),
-                    siteId:           incident.siteId.toString(),
-                    status:           incident.status ?? null,
-                    siteStatus:       action,
+                    siteId: incident.siteId.toString(),
+                    status: incident.status ?? null,
+                    siteStatus: action,
                 })
             )
         );
@@ -429,14 +429,14 @@ export const updateSiteIncidentResponse = async (req: Request, res: Response) =>
         await Promise.all(
             notifySiteUpdate.map((recipientId) =>
                 sendNotification({
-                    senderId:         userId.toString(),
-                    recipientId:      recipientId!,
+                    senderId: userId.toString(),
+                    recipientId: recipientId!,
                     notificationType: NotificationType.INCIDENT_REPORT_SITE_RESPONSE,
-                    message:          response,
+                    message: response,
                     incidentReportId: incidentReportId.toString(),
-                    siteId:           incident.siteId.toString(),
-                    status:           incident.status ?? null,
-                    siteStatus:       action,
+                    siteId: incident.siteId.toString(),
+                    status: incident.status ?? null,
+                    siteStatus: action,
                 })
             )
         );
@@ -484,7 +484,7 @@ export const createIncidentReport = async (req: Request, res: Response) => {
         const normalizedDocs = Array.isArray(rawDoc)
             ? rawDoc.map((doc: any) => ({
                 ...doc,
-                path: doc.path || doc.fileUrl || doc.url || "",
+                path: doc.fileUrl || "",
             }))
             : [];
 
@@ -493,7 +493,7 @@ export const createIncidentReport = async (req: Request, res: Response) => {
         let guardId = null;
 
         if (userType === UserType.GUARD) {
-            const guardData: any = await Guard.findOne({
+            const guardData = await Guard.findOne({
                 user: new mongoose.Types.ObjectId(userId),
             }).select("_id user siteId companyId");
 
@@ -504,6 +504,13 @@ export const createIncidentReport = async (req: Request, res: Response) => {
                     "guard.Guard_not_found",
                     StatusCodes.NOT_FOUND
                 );
+            }
+            if (!guardData.companyId) {
+                const userData = await User.findById(userId).select("companyId");
+
+                if (userData?.companyId) {
+                    guardData.companyId = userData.companyId;
+                }
             }
 
             siteId = guardData.siteId;
@@ -678,10 +685,10 @@ export const updateIncidentReport = async (req: Request, res: Response) => {
         const companyEntries: any[] = incident.companyResponse || [];
         const siteEntries: any[] = incident.siteResponse || [];
         const lastCompany = companyEntries[companyEntries.length - 1];
-        const lastSite    = siteEntries[siteEntries.length - 1];
+        const lastSite = siteEntries[siteEntries.length - 1];
 
         const companyActionTaken = lastCompany?.action && lastCompany.action !== IncidentActionStatus.PENDING;
-        const siteActionTaken    = lastSite?.action    && lastSite.action    !== IncidentActionStatus.PENDING;
+        const siteActionTaken = lastSite?.action && lastSite.action !== IncidentActionStatus.PENDING;
 
         if (companyActionTaken || siteActionTaken) {
             return await prepareErrorResponse(
@@ -693,7 +700,7 @@ export const updateIncidentReport = async (req: Request, res: Response) => {
         }
 
         const updateData: any = {};
-        if (subject     !== undefined) updateData.subject     = subject.trim();
+        if (subject !== undefined) updateData.subject = subject.trim();
         if (description !== undefined) updateData.description = description.trim();
 
         if (address !== undefined) {
@@ -714,13 +721,13 @@ export const updateIncidentReport = async (req: Request, res: Response) => {
         if (normalizedDocs.length > 0) {
             const existingDocs = await IncidentDocumentModel.find({
                 incidentReport: new Types.ObjectId(incidentReportId),
-                type:           UserDocumentType.INCIDENT_REPORT,
-                isDeleted:      0,
+                type: UserDocumentType.INCIDENT_REPORT,
+                isDeleted: 0,
             });
 
             // Soft-delete docs not in new list
             const incomingPaths = normalizedDocs.map((d: any) => d.path).filter(Boolean);
-            const docsToDelete  = existingDocs.filter((doc) => !incomingPaths.includes(doc.fileUrl));
+            const docsToDelete = existingDocs.filter((doc) => !incomingPaths.includes(doc.fileUrl));
             if (docsToDelete.length > 0) {
                 await uploadHelper.removeDocuments(
                     docsToDelete.map((d) => d._id.toString()),
@@ -733,10 +740,10 @@ export const updateIncidentReport = async (req: Request, res: Response) => {
                 const match = existingDocs.find((doc) => doc.fileUrl === newDoc.path);
                 if (match) {
                     await IncidentDocumentModel.findByIdAndUpdate(match._id, {
-                        name:      newDoc.name,
-                        fileUrl:   newDoc.path,
-                        fileType:  newDoc.type,
-                        fileSize:  newDoc.size,
+                        name: newDoc.name,
+                        fileUrl: newDoc.path,
+                        fileType: newDoc.type,
+                        fileSize: newDoc.size,
                         thumbnail: newDoc.thumbnail ?? null,
                     });
                 } else {
@@ -756,8 +763,8 @@ export const updateIncidentReport = async (req: Request, res: Response) => {
             // Empty array sent → remove all existing docs
             const existingDocs = await IncidentDocumentModel.find({
                 incidentReport: new Types.ObjectId(incidentReportId),
-                type:           UserDocumentType.INCIDENT_REPORT,
-                isDeleted:      0,
+                type: UserDocumentType.INCIDENT_REPORT,
+                isDeleted: 0,
             });
             if (existingDocs.length > 0) {
                 await uploadHelper.removeDocuments(
@@ -854,8 +861,8 @@ export const deleteIncidentReport = async (req: Request, res: Response) => {
         // Soft-delete all linked documents
         const linkedDocs = await IncidentDocumentModel.find({
             incidentReport: new Types.ObjectId(incidentReportId),
-            type:           UserDocumentType.INCIDENT_REPORT,
-            isDeleted:      0,
+            type: UserDocumentType.INCIDENT_REPORT,
+            isDeleted: 0,
         }).select("_id").lean();
 
         if (linkedDocs.length > 0) {
@@ -1013,8 +1020,8 @@ export const listIncidentReports = async (req: Request, res: Response) => {
         const incidentIds = data.map((n: any) => n._id);
         const allDocs = await IncidentDocumentModel.find({
             incidentReport: { $in: incidentIds },
-            type:           UserDocumentType.INCIDENT_REPORT,
-            isDeleted:      0,
+            type: UserDocumentType.INCIDENT_REPORT,
+            isDeleted: 0,
         }).lean();
 
         const docsByIncidentId = allDocs.reduce((acc: any, doc: any) => {
@@ -1030,7 +1037,7 @@ export const listIncidentReports = async (req: Request, res: Response) => {
             res,
             data.map((item: any) => ({
                 ...item,
-                document:  docsByIncidentId[item._id.toString()] || [],
+                document: docsByIncidentId[item._id.toString()] || [],
                 documents: docsByIncidentId[item._id.toString()] || [],
             })),
             {
@@ -1189,7 +1196,7 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
             ? t("incident.export.site_report_title")
             : t("incident.export.guard_report_title");
 
-            
+
         const labels = {
             reportTitle,
             dateFilter: t("incident.export.date_range"),
