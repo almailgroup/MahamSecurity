@@ -446,23 +446,29 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
                                     {t("ticket.assign_to")}
                                     <span className="text-red-600">*</span>
                                  </label>
-                                 <Select
-                                    value={values.assignToRoleId}
-                                    onValueChange={(value) => setFieldValue("assignToRoleId", value)}
-                                 >
-                                    <SelectTrigger id="assignToRoleId">
-                                       <SelectValue placeholder={t("ticket.select_role")} />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                       <SelectGroup>
-                                          {roles.map((role) => (
-                                             <SelectItem key={role._id} value={role._id}>
-                                                {role.roleName}
-                                             </SelectItem>
-                                          ))}
-                                       </SelectGroup>
-                                    </SelectContent>
-                                 </Select>
+                                 {roles.length > 0 ? (
+                                    <Select
+                                       value={values.assignToRoleId}
+                                       onValueChange={(value) => setFieldValue("assignToRoleId", value)}
+                                    >
+                                       <SelectTrigger id="assignToRoleId">
+                                          <SelectValue placeholder={t("ticket.select_role")} />
+                                       </SelectTrigger>
+                                       <SelectContent>
+                                          <SelectGroup>
+                                             {roles.map((role) => (
+                                                <SelectItem key={role._id} value={role._id}>
+                                                   {role.roleName}
+                                                </SelectItem>
+                                             ))}
+                                          </SelectGroup>
+                                       </SelectContent>
+                                    </Select>
+                                 ) : (
+                                    <div className="p-3 border border-red-500/25 bg-red-500/10 text-red-600 dark:text-red-400 rounded-md text-xs">
+                                       {t("complain.no_roles_found")}
+                                    </div>
+                                 )}
                                  <ErrorMessage name="assignToRoleId" component="span" className="pt-1 text-red-600 text-sm" />
                               </div>
                               {/* File Upload */}
@@ -563,7 +569,7 @@ const ComplainModal: FC<Props> = ({ open, close, editData, t }) => {
                            </div><DialogFooter>
                               <Button
                                  type="submit"
-                                 disabled={btnLoading || uploadingFiles || isResolvedEdit}
+                                 disabled={btnLoading || uploadingFiles || isResolvedEdit || roles.length === 0}
                                  className="w-full"
                               >
                                  {btnLoading ? (

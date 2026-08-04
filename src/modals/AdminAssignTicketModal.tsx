@@ -69,7 +69,13 @@ const AdminAssignTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKe
         { enabled: open, refetchOnWindowFocus: false }
     );
 
-    const roles = useMemo(() => (rolesResponse ?? []) as RoleOption[], [rolesResponse]);
+    const roles = useMemo(
+        () =>
+            ((rolesResponse ?? []) as RoleOption[]).filter(
+                (role) => role.hasSupportPermission !== false
+            ),
+        [rolesResponse]
+    );
     const rolesLoaded = rolesResponse !== undefined;
     const isInitialLoading = isLoadingTicket || (open && !rolesLoaded);
 
@@ -77,8 +83,7 @@ const AdminAssignTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKe
     const isSelectedRoleInvalid = !!(
         rolesLoaded &&
         assignToRoleId &&
-        selectedRole &&
-        selectedRole.hasSupportPermission === false
+        !selectedRole
     );
 
     const { data: roleUsersResponse, isFetching: isFetchingUsers } = useQuery(
@@ -113,6 +118,14 @@ const AdminAssignTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKe
         activeTicket?.assignToRoleId,
         activeTicket?.assignToUserIds,
     ]);
+
+    useEffect(() => {
+        if (!rolesLoaded || !assignToRoleId) return;
+        if (!roles.some((role) => role._id === assignToRoleId)) {
+            setAssignToRoleId("");
+            setAssignToUserIds([]);
+        }
+    }, [rolesLoaded, roles, assignToRoleId]);
 
     const handleRoleChange = (roleId: string) => {
         setAssignToRoleId(roleId);
@@ -223,9 +236,6 @@ const AdminAssignTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKe
                                                                     value={role._id}
                                                                 >
                                                                     {role.roleName}
-                                                                    {role.hasSupportPermission ===
-                                                                        false &&
-                                                                        ` (${t("ticket.no_support_permission")})`}
                                                                 </SelectItem>
                                                             ))}
                                                         </SelectGroup>
@@ -241,7 +251,7 @@ const AdminAssignTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKe
                                             </>
                                         ) : (
                                             <div className="p-3 border border-red-500/25 bg-red-500/10 text-red-600 dark:text-red-400 rounded-md text-xs">
-                                                {t("ticket.no_roles_found")}
+                                                {t("ticket.no_support_roles_available")}
                                             </div>
                                         )}
                                     </div>
@@ -308,7 +318,8 @@ const AdminAssignTicketModal: FC<Props> = ({ open, close, ticket, t, listQueryKe
                                     isInitialLoading ||
                                     hasNoUsersForRole ||
                                     isSelectedRoleInvalid ||
-                                    !assignToRoleId
+                                    !assignToRoleId ||
+                                    roles.length === 0
                                 }
                             >
                                 {isAssigning ? (

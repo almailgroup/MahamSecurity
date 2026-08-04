@@ -12,6 +12,7 @@ import {
     DATA_TABLE_TRUNCATABLE_CLASS,
     TableTruncatedCell,
 } from "@/components/common/tables/TableTruncatedCell";
+import { ToggleableTitle } from "@/components/common/ToggleableTitle";
 import { Badge } from "@/components/ui/badge";
 import { useRouter, useSearchParams } from "next/navigation";
 import { handleApiError } from "@/lib/validation";
@@ -137,11 +138,7 @@ const CompanySupportTicket = ({ t, lng }: { t: (key: string) => string; lng: str
         {
             accessorKey: "subject",
             header: t("ticket.subject"),
-            cell: ({ getValue }) => {
-                const value = getValue() as string;
-                const truncated = value.length > 30 ? value.slice(0, 30) + "..." : value;
-                return <div title={value}>{truncated}</div>;
-            },
+            cell: ({ getValue }) => <ToggleableTitle title={(getValue() as string) || ""} t={t} />,
         },
         {
             accessorKey: "ticketNo",
