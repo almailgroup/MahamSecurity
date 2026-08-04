@@ -368,7 +368,7 @@ async function getAllGuards(req: Request, res: Response) {
     const search = (req.query.search as string)?.trim();
     const isActive = req.query.isActive as string;
     const guardTypeIdParam = (req.query.guardTypeId as string)?.trim();
-    const isExpire = req.query.isExpire;
+    const isExpire = req.query.isExpire == "1";
     let guardTypeFilter: Types.ObjectId | null = null;
     if (guardTypeIdParam && Types.ObjectId.isValid(guardTypeIdParam)) {
       const gt = await GuardType.findOne({
