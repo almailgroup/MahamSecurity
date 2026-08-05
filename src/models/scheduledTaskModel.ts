@@ -1,6 +1,6 @@
 import mongoose, { model, Schema } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
-import { TaskApprovedStatus, TaskStatus, TaskType, UserType } from "../utils/enum";
+import { IncompleteTaskPenaltyDecision, TaskApprovedStatus, TaskStatus, TaskType, UserType } from "../utils/enum";
 
 export interface scheduledTaskModelDoc {
     guardId?: mongoose.Types.ObjectId | null;
@@ -30,6 +30,12 @@ export interface scheduledTaskModelDoc {
         completedAt?: Date;
         rescheduledAt?: Date;
     }[];
+    /** Incomplete-task penalty: applied once or explicitly waived (no second penalty). Stored on the task only — not in the Penalty module. */
+    incompletePenaltyDecision?: IncompleteTaskPenaltyDecision | null;
+    incompletePenaltyAmount?: number | null;
+    incompletePenaltyComments?: string | null;
+    incompletePenaltyDecidedAt?: Date | null;
+    incompletePenaltyDecidedBy?: mongoose.Types.ObjectId | null;
     isDeleted: number;
 }
 
@@ -100,6 +106,21 @@ const scheduledTaskModelSchema = new Schema<scheduledTaskModelDoc>(
         isApproved: { type: Number, enum: TaskApprovedStatus, default: TaskApprovedStatus.PENDING },
         approvedAt: { type: Date, default: null },
         attempts: { type: [taskAttemptSchema], default: [] },
+        incompletePenaltyDecision: {
+            type: Number,
+            enum: [IncompleteTaskPenaltyDecision.APPLIED, IncompleteTaskPenaltyDecision.WAIVED],
+            default: null,
+            required: false,
+        },
+        incompletePenaltyAmount: { type: Number, default: null, required: false },
+        incompletePenaltyComments: { type: String, default: null, required: false },
+        incompletePenaltyDecidedAt: { type: Date, default: null, required: false },
+        incompletePenaltyDecidedBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+            default: null,
+            required: false,
+        },
         isDeleted: { type: Number, default: 0, comment: "0 -> No | 1 -> Yes" },
     },
     { timestamps: true }

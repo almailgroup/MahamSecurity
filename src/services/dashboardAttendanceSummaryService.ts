@@ -18,6 +18,10 @@ import { AccountDeleteRequest } from "../models/accountDeleteRequestModel";
 import { IncidentReport } from "../models/incidentReportModel";
 import { ScheduledTask } from "../models/scheduledTaskModel";
 import {
+  attachDeadlineAtToScheduledTasks,
+  isPastDeadline,
+} from "../utils/helper/taskDeadlineHelper";
+import {
   AccountDeleteRequestStatus,
   AttendanceApprovalStatus,
   AttendanceRejectionActionType,
@@ -433,7 +437,7 @@ const countPendingComplaints = async (
 };
 
 /** Pending task badges:
- * - Site portal Site tab → incomplete site-assigned work
+ * - Site portal Site tab → open site-assigned work still within deadline (excludes Incomplete)
  * - Site portal Employee tab → completed employee work awaiting this site's approval
  * - Company/supervisor → completed work awaiting approval on tasks they created
  */
@@ -448,15 +452,24 @@ const countPendingTasks = async (
     const siteObjectId = new mongoose.Types.ObjectId(String(userId));
     const companyObjectId = new mongoose.Types.ObjectId(String(companyId));
 
-    // Site tasks assigned to this site that still need to be done.
-    const site = await ScheduledTask.countDocuments({
+    // Site tasks assigned to this site that still need to be done (not past deadline / Incomplete).
+    const openSiteTasks = await ScheduledTask.find({
       isDeleted: 0,
       userType: UserType.SITES,
       siteId: siteObjectId,
       status: {
         $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS, TaskStatus.RESCHEDULED],
       },
-    });
+    })
+      .select("userType endDate startDate scheduleId status attempts")
+      .lean();
+
+    const withDeadline = await attachDeadlineAtToScheduledTasks(
+      openSiteTasks,
+      String(companyId)
+    );
+    const now = new Date();
+    const site = withDeadline.filter((row) => !isPastDeadline(row.deadlineAt, now)).length;
 
     // Employee tasks created by this site, completed, waiting for approval.
     const employeeRows = await ScheduledTask.aggregate<{ count: number }>([

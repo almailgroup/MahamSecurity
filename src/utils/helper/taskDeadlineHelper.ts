@@ -12,7 +12,7 @@ const OPEN_TASK_STATUSES = new Set<number>([
 ]);
 
 /**
- * Site deadline = scheduled task endDate.
+ * Site deadline = end of company-local day for the task date (endDate / startDate).
  * Guard deadline = shift checkout (end) on the task day + autoCheckoutAfterShiftMinutes.
  * Does not persist Incomplete — callers use this for display / overdue checks only.
  */
@@ -22,8 +22,6 @@ export async function computeScheduledTaskDeadlineAt(
     endDate?: Date | string | null;
     startDate?: Date | string | null;
     scheduleId?: mongoose.Types.ObjectId | string | null;
-    status?: number;
-    attempts?: any[];
   },
   companyId: string | mongoose.Types.ObjectId,
   options?: {
@@ -32,17 +30,22 @@ export async function computeScheduledTaskDeadlineAt(
     scheduleShiftCache?: Map<string, { startTime?: string; endTime?: string; companyId?: any } | null>;
   }
 ): Promise<Date | null> {
-  if (!task?.endDate && task.userType === UserType.SITES) {
-    return null;
-  }
-
-  if (task.userType === UserType.SITES) {
-    return task.endDate ? new Date(task.endDate) : null;
-  }
-
-  // Guard (or default): prefer shift checkout + grace; fall back to endDate
   const timezone =
     options?.timezone || (await getCompanyAttendanceTimezone(String(companyId))) || "UTC";
+  const taskUserType = Number(task.userType);
+
+  if (taskUserType === UserType.SITES) {
+    const taskDay = task.endDate || task.startDate;
+    if (!taskDay) return null;
+    return moment.tz(taskDay, timezone).endOf("day").toDate();
+  }
+
+  // Guard (or default): prefer shift checkout + grace; fall back to end of task day
+  const fallbackDeadline = (): Date | null => {
+    const day = task.endDate || task.startDate;
+    if (!day) return null;
+    return moment.tz(day, timezone).endOf("day").toDate();
+  };
 
   let graceMinutes = options?.graceMinutes;
   if (graceMinutes === undefined) {
@@ -52,7 +55,7 @@ export async function computeScheduledTaskDeadlineAt(
 
   const scheduleId = task.scheduleId ? String(task.scheduleId) : "";
   if (!scheduleId) {
-    return task.endDate ? new Date(task.endDate) : null;
+    return fallbackDeadline();
   }
 
   let shift: { startTime?: string; endTime?: string } | null | undefined =
@@ -71,19 +74,17 @@ export async function computeScheduledTaskDeadlineAt(
   }
 
   if (!shift?.startTime || !shift?.endTime) {
-    return task.endDate ? new Date(task.endDate) : null;
+    return fallbackDeadline();
   }
 
-  // Rescheduled / retry attempts: deadline against today's shift; else original start day
-  const isRetryAttempt =
-    task.status === TaskStatus.RESCHEDULED || (task.attempts?.length || 0) > 1;
-  const taskDayStart = isRetryAttempt
-    ? moment.tz(timezone).startOf("day")
-    : moment.tz(task.startDate || task.endDate, timezone);
+  // Always use the scheduled task's calendar day (updated on reschedule), not "today"
+  const taskDay = task.startDate || task.endDate;
+  if (!taskDay) return fallbackDeadline();
+  const taskDayStart = moment.tz(taskDay, timezone).startOf("day");
 
   const shiftEnd = getShiftEndTimeForDay(shift.startTime, shift.endTime, taskDayStart, timezone);
   if (!shiftEnd) {
-    return task.endDate ? new Date(task.endDate) : null;
+    return fallbackDeadline();
   }
 
   return shiftEnd.clone().add(graceMinutes || 0, "minutes").toDate();

@@ -157,6 +157,7 @@ export default {
   updateSalaryValidator: payrollValidator.updateSalaryValidator,
   updateOvertimeBonusValidator: payrollValidator.updateOvertimeBonusValidator,
   calculateSalaryValidator: payrollValidator.calculateSalaryValidator,
+  IncompleteTaskPenaltyDecisionsValidator: payrollValidator.IncompleteTaskPenaltyDecisionsValidator,
 
   //sos validator
   sosAlertValidator: sosValidator.sosAlertValidator,

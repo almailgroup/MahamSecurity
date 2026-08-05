@@ -172,4 +172,58 @@ const calculateSalaryValidator = (req: Request) =>
       .min(1, req.t("validation.year_must_be_positive")),
   });
 
-export default { payrollValidator, updateSalaryValidator, ReleaseBulkSalaryValidator, updateOvertimeBonusValidator, calculateSalaryValidator };
+const IncompleteTaskPenaltyDecisionsValidator = (req: Request) =>
+  z.object({
+    month: z
+      .number({
+        required_error: req.t("validation.month_required"),
+        invalid_type_error: req.t("validation.month_must_be_number"),
+      })
+      .min(1)
+      .max(12),
+    year: z
+      .number({
+        required_error: req.t("validation.year_required"),
+        invalid_type_error: req.t("validation.year_must_be_number"),
+      })
+      .min(1),
+    decisions: z
+      .array(
+        z.object({
+          scheduledTaskId: objectIdValidator(req, "scheduledTaskId"),
+          applyPenalty: z.boolean(),
+          penaltyAmount: z.number().gt(0).max(99999.99).optional().nullable(),
+          comments: z.string().trim().min(5).max(500).optional().nullable(),
+        })
+      )
+      .min(1),
+  })
+    .superRefine((data, ctx) => {
+      data.decisions.forEach((item, index) => {
+        if (item.applyPenalty) {
+          if (!item.penaltyAmount || Number(item.penaltyAmount) <= 0) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              message: req.t("penalty.amount_must_be_positive"),
+              path: ["decisions", index, "penaltyAmount"],
+            });
+          }
+          if (!item.comments || String(item.comments).trim().length < 5) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              message: req.t("penalty.comments_min_length"),
+              path: ["decisions", index, "comments"],
+            });
+          }
+        }
+      });
+    });
+
+export default {
+  payrollValidator,
+  updateSalaryValidator,
+  ReleaseBulkSalaryValidator,
+  updateOvertimeBonusValidator,
+  calculateSalaryValidator,
+  IncompleteTaskPenaltyDecisionsValidator,
+};
