@@ -93,7 +93,7 @@
     "City_not_found": "Cities not found.",
     "Cities_retrieved": "Cities retrieved successfully.",
     "invalid_request_id": "Invalid profile request ID.",
-    "support_role_common_module_required": "Module is required. Use module=complain or module=support.",
+    "support_role_common_module_required": "Module is required. Use module=complain, module=support or module=incident.",
     "guard_default_site_source_required": "Either ticketId or complainId is required.",
     "guard_default_site_single_source": "Provide only one of ticketId or complainId."
   },
@@ -1887,7 +1887,12 @@
     "selfieActionTimeoutMinutes_min": "Selfie action timeout must be at least 1 minute.",
     "selfieActionTimeoutMinutes_max": "Selfie action timeout cannot exceed 120 minutes.",
     "selfieActionTimeoutMinutes_required_when_enabled": "Action timeout is required when selfie reminders are enabled (minimum 3 minutes).",
-    "selfieReminderEnabled_required": "Selfie reminder enabled is required."
+    "selfieReminderEnabled_required": "Selfie reminder enabled is required.",
+    "incidentReportReminderMinutes_min": "Incident report reminder interval must be at least 5 minutes.",
+    "incidentReportReminderMinutes_max": "Incident report reminder interval must not exceed 10080 minutes (7 Days).",
+    "incidentReportEscalationMinutes_min": "Incident report escalation interval must be at least 5 minutes.",
+    "incidentReportEscalationMinutes_max": "Incident report escalation interval must not exceed 10080 minutes (7 Days).",
+    "incidentReminderLessThanEscalation": "Incident report reminder interval must be less than the escalation interval."
   },
   "selfie_reminder": {
     "sent_successfully": "Selfie reminder sent successfully.",
@@ -1957,6 +1962,9 @@
     "Invalid_incident_report_id": "Invalid incident report id",
     "Incident_cannot_be_deleted_after_action_taken": "Incident cannot be deleted after action taken",
     "Incident_cannot_be_updated_after_action_taken": "Incident cannot be updated after action taken",
+    "Incident_assigned_successfully": "Incident report assigned successfully.",
+    "Incident_reassigned_successfully": "Incident report reassigned successfully.",
+    "Incident_assignment_history_fetched_successfully": "Incident assignment history fetched successfully.",
     "export": {
       "subject": "Subject",
       "description": "Description",

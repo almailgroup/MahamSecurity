@@ -1957,6 +1957,9 @@
     "Invalid_incident_report_id": "अमान्य घटना रिपोर्ट आईडी",
     "Incident_cannot_be_deleted_after_action_taken": "कार्रवाई होने के बाद घटना को हटाया नहीं जा सकता।",
     "Incident_cannot_be_updated_after_action_taken": "कार्रवाई होने के बाद घटना को अपडेट नहीं किया जा सकता।",
+    "Incident_assigned_successfully": "घटना रिपोर्ट सफलतापूर्वक सौंपी गई।",
+    "Incident_reassigned_successfully": "घटना रिपोर्ट सफलतापूर्वक पुनः सौंपी गई।",
+    "Incident_assignment_history_fetched_successfully": "घटना असाइनमेंट इतिहास सफलतापूर्वक प्राप्त किया गया।",
     "export": {
       "subject": "विषय",
       "description": "विवरण",

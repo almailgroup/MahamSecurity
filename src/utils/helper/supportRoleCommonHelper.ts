@@ -14,8 +14,47 @@ import {
     validateCompanyRole,
 } from "./supportTicketHelper";
 
-export type SupportRoleCommonModule = "complain" | "support";
+export type SupportRoleCommonModule = "complain" | "support" | "incident-reports";
 export type SupportRoleCommonListType = "target" | "assign";
+
+const getCompanyRolesForIncidentReport = async (companyId: string) => {
+    const requiredPermissions = [
+        "incident_report_list",
+        "incident_report_add_edit_responce",
+    ];
+
+    const { Permission } = await import("../../models/permissionModel");
+    const { Role } = await import("../../models/roleModel");
+
+    const incidentPermissions = await Permission.find({
+        permissionName: { $in: requiredPermissions },
+        isDeleted: 0,
+        status: 1,
+    }).select("_id");
+
+    const incidentPermissionIds = incidentPermissions.map(p => p._id.toString());
+
+    const roles = await Role.find({
+        userId: new mongoose.Types.ObjectId(companyId),
+        isDeleted: 0,
+        status: 1,
+    })
+        .select("_id roleName permissionIds")
+        .sort({ roleName: 1 })
+        .lean();
+
+    return roles.map((role) => {
+        const rolePermissionIds = (role.permissionIds || []).map((id: any) => id.toString());
+        const hasIncidentReportPermission = incidentPermissions.length === requiredPermissions.length &&
+            incidentPermissionIds.every(id => rolePermissionIds.includes(id));
+
+        return {
+            _id: role._id.toString(),
+            roleName: role.roleName,
+            hasIncidentReportPermission,
+        };
+    });
+};
 
 export const getSupportRoleCommonRoles = async (
     ownerId: string,
@@ -29,6 +68,9 @@ export const getSupportRoleCommonRoles = async (
             return all.map(({ _id, roleName }) => ({ _id, roleName }));
         }
         return getAllCompanyRolesForComplain(ownerId);
+    }
+    if (module === "incident-reports") {
+        return getCompanyRolesForIncidentReport(ownerId);
     }
     if (forAdminSupport) {
         return getAdminRolesForTicket(ownerId);

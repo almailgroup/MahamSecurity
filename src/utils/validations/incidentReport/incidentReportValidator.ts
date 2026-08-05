@@ -113,6 +113,28 @@ const updateCompanyIncidentResponseValidator = (req: Request) =>
 const addSiteIncidentResponseValidator = addCompanyIncidentResponseValidator;
 const updateSiteIncidentResponseValidator = updateCompanyIncidentResponseValidator;
 
+const assignIncidentReportValidator = (req: Request) =>
+  z.object({
+    incidentReportId: z.string({
+      required_error: req.t("incident.Incident_report_id_required") || "Incident Report ID is required",
+    }).min(1),
+    assignToUserId: z.string().optional(),
+    assignToUserIds: z.array(z.string()).optional(),
+    assignToRoleId: z.string().optional(),
+    assignTo: z.string().optional(),
+    assignType: z.number().optional(),
+    assignmentNotes: z.string().trim().optional().nullable(),
+  }).superRefine((data, ctx) => {
+    const hasUserId = Boolean(data.assignToUserId || (data.assignToUserIds && data.assignToUserIds.length > 0));
+    if (!hasUserId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["assignToUserId"],
+        message: req.t("incident.Assign_to_user_id_required") || "Assignee user ID is required",
+      });
+    }
+  });
+
 export default {
   addIncidentReportValidator,
   updateIncidentReportValidator,
@@ -120,4 +142,6 @@ export default {
   updateCompanyIncidentResponseValidator,
   addSiteIncidentResponseValidator,
   updateSiteIncidentResponseValidator,
+  assignIncidentReportValidator,
 };
+

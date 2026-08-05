@@ -1957,6 +1957,9 @@
     "Invalid_incident_report_id": "رپورٹ",
     "Incident_cannot_be_deleted_after_action_taken": "کارروائی_کے_بعد_واقعہ_نہیں_ہٹایا جا سکتا",
     "Incident_cannot_be_updated_after_action_taken": "کارروائی_کے_بعد_واقعہ_نہیں_ہو سکتا_اپ ڈیٹ کیا جا سکتا ہے۔",
+    "Incident_assigned_successfully": "حادثے کی رپورٹ کامیابی سے تفویض کر دی گئی۔",
+    "Incident_reassigned_successfully": "حادثے کی رپورٹ کامیابی سے دوبارہ تفویض کر دی گئی۔",
+    "Incident_assignment_history_fetched_successfully": "حادثے کی تفویض کی تاریخ کامیابی سے حاصل کر لی گئی۔",
     "export": {
       "subject": "موضوع",
       "description": "تفصیل",
