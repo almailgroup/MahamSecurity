@@ -22,9 +22,9 @@ import { UserType } from "@/actions/clientCommon";
 import { uploadS3File } from "@/helpers/uploadImageHelper";
 import {
   getSendEmailRoles,
-  getSendEmailSites,
   sendEmailApi,
 } from "@/actions/sendEmailAction";
+import { sitesList } from "@/actions/siteAction";
 import { getGuardList } from "@/actions/authAction";
 import { sendEmailValidationSchema } from "@/validation/validations";
 import ReactQuill from "react-quill";
@@ -154,7 +154,7 @@ const SendEmailModal: FC<Props> = ({ open, close, t, onSuccess }) => {
   const { data: sitesData, isFetching: sitesLoading } = useQuery(
     ["send-email-sites", open, isCompanyActor],
     async () => {
-      const response = await getSendEmailSites();
+      const response = await sitesList({ isActive: "1", isPermission: true });
       if (response?.status == 2) {
         handleApiError(response);
         return [];

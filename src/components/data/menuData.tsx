@@ -1304,6 +1304,36 @@ export function useMenuList(pathname: string): Group[] {
       ]
       : []),
 
+    ...(cmpAnnouncementList
+      ? [
+        {
+          groupLabel: "",
+          menus: [
+            {
+              href: cmpAnnouncementManagementList ? "" : `${webUser}/announcement/assign`,
+              label: t("announcement.announcement"),
+              active: pathname.includes("/announcement"),
+              icon: <Megaphone className="size-5" />,
+              submenus: cmpAnnouncementManagementList
+                ? [
+                  {
+                    href: `/${lng}/${webUser}/announcement/create`,
+                    label: t("announcement.create_announcement") || "Create Announcement",
+                    active: pathname.includes("/announcement/create"),
+                  },
+                  {
+                    href: `/${lng}/${webUser}/announcement/assign`,
+                    label: t("announcement.assign_announcement") || "My Announcement",
+                    active: pathname.includes("/announcement/assign"),
+                  },
+                ]
+                : [],
+            },
+          ],
+        },
+      ]
+      : []),
+
     ...(cmpSendNotificationList || cmpSendEmailList
       ? [
         {
@@ -1336,36 +1366,6 @@ export function useMenuList(pathname: string): Group[] {
                   ]
                   : []),
               ],
-            },
-          ],
-        },
-      ]
-      : []),
-
-    ...(cmpAnnouncementList
-      ? [
-        {
-          groupLabel: "",
-          menus: [
-            {
-              href: cmpAnnouncementManagementList ? "" : `${webUser}/announcement/assign`,
-              label: t("announcement.announcement"),
-              active: pathname.includes("/announcement"),
-              icon: <Megaphone className="size-5" />,
-              submenus: cmpAnnouncementManagementList
-                ? [
-                  {
-                    href: `/${lng}/${webUser}/announcement/create`,
-                    label: t("announcement.create_announcement") || "Create Announcement",
-                    active: pathname.includes("/announcement/create"),
-                  },
-                  {
-                    href: `/${lng}/${webUser}/announcement/assign`,
-                    label: t("announcement.assign_announcement") || "My Announcement",
-                    active: pathname.includes("/announcement/assign"),
-                  },
-                ]
-                : [],
             },
           ],
         },

@@ -353,7 +353,6 @@ const ADMIN_API_URL = {
    sendNotificationSend: path(BASE_URL, "/send-notification/send"),
    sendNotificationResend: path(BASE_URL, "/send-notification/resend"),
    sendNotificationRoles: path(BASE_URL, "/send-notification/roles"),
-   sendNotificationSites: path(BASE_URL, "/send-notification/sites"),
    sendEmailList: path(BASE_URL, "/send-email/list"),
    sendEmailSend: path(BASE_URL, "/send-email/send"),
 };

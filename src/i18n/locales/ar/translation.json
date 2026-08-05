@@ -3466,6 +3466,7 @@
     "status": "الحالة",
     "created_date": "تاريخ الإنشاء",
     "future_date_not_allowed": "تاريخ المستقبل غير مسموح به.",
+    "date_out_of_allowed_range": "يجب أن يكون تاريخ الغرامة ضمن الشهر الحالي أو السابق.",
     "pending": "قيد الانتظار",
     "approved": "مقبول",
     "rejected": "مرفوض",

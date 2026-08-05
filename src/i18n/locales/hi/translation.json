@@ -3535,6 +3535,7 @@
     "status": "स्थिति",
     "created_date": "निर्माण तिथि",
     "future_date_not_allowed": "भविष्य की तिथि की अनुमति नहीं है।",
+    "date_out_of_allowed_range": "जुर्माना तिथि चालू या पिछले महीने के भीतर होनी चाहिए।",
     "pending": "लंबित",
     "approved": "स्वीकृत",
     "rejected": "अस्वीकृत",

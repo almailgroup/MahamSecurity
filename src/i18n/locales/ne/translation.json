@@ -3325,6 +3325,7 @@
     "status": "स्थिति",
     "created_date": "सिर्जना मिति",
     "future_date_not_allowed": "भविष्यको मिति अनुमति छैन।",
+    "date_out_of_allowed_range": "जरिवाना मिति हालको वा अघिल्लो महिनाभित्र हुनुपर्छ।",
     "pending": "विचाराधीन",
     "approved": "स्वीकृत",
     "rejected": "अस्वीकृत",
