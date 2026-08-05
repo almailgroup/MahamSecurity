@@ -1988,6 +1988,10 @@
     "fetching_role_users": "صارفین لوڈ ہو رہے ہیں، براہ کرم انتظار کریں...",
     "approve_ticket": "ٹکٹ منظور کریں",
     "assign_ticket": "ٹکٹ تفویض کریں",
+    "assign_incident_report": "واقعہ کی رپورٹ تفویض کریں",
+    "no_incident_permission": "واقعہ کی رپورٹ کی اجازت نہیں ہے",
+    "role_no_incident_permission_warning": "منتخب کردہ کردار کے پاس واقعہ کی رپورٹ کی اجازت نہیں ہے۔",
+    "select_incident_role_hint": "اس واقعہ کی رپورٹ کو سنبھالنے کے لیے کردار اور صارفین کا انتخاب کریں۔",
     "approve_success": "ٹکٹ کامیابی سے منظور ہو گیا",
     "approve_failed": "ٹکٹ منظور کرنے میں ناکام",
     "review_status": "جائزہ کی حیثیت",
@@ -2991,7 +2995,19 @@
     "site_daily_task_reminder": "سائٹ روزانہ ٹاسک یاد دہانی (منٹس)",
     "enter_site_daily_task_reminder": "سائٹ روزانہ ٹاسک یاد دہانی درج کریں",
     "site_weekly_task_reminder": "سائٹ ہفتہ وار ٹاسک یاد دہانی (منٹس)",
-    "enter_site_weekly_task_reminder": "سائٹ ہفتہ وار ٹاسک یاد دہانی درج کریں"
+    "enter_site_weekly_task_reminder": "سائٹ ہفتہ وار ٹاسک یاد دہانی درج کریں",
+    "incident_report_reminder_interval": "واقعہ رپورٹ یاد دہانی (منٹس)",
+    "enter_incident_report_reminder_interval": "واقعہ رپورٹ یاد دہانی کا وقت درج کریں",
+    "incident_report_reminder_interval_note": "تفویض کے بعد منٹوں میں وقت جس کے بعد اگر کوئی کارروائی نہ کی جائے تو تفویض شدہ شخص کو یاد دہانی بھیجی جائے (مثال: 1440 = 24 گھنٹے)۔",
+    "incident_report_escalation_interval": "واقعہ رپورٹ ایسکیلیشن (منٹس)",
+    "enter_incident_report_escalation_interval": "واقعہ رپورٹ ایسکیلیشن کا وقت درج کریں",
+    "incident_report_escalation_interval_note": "تفویض کے بعد منٹوں میں وقت جس کے بعد تفویض شدہ شخص کو ہٹا دیا جائے اور کمپنی کو دوبارہ تفویض کرنے کی اطلاع دی جائے (مثال: 2880 = 48 گھنٹے)۔",
+    "incidentReportReminderMinutes_required": "واقعہ رپورٹ یاد دہانی کا وقت ضروری ہے",
+    "incidentReportReminderMinutes_min": "وقفہ کم از کم 5 منٹ ہونا چاہیے",
+    "incidentReportReminderMinutes_max": "وقفہ 10080 منٹ (7 دن) سے زیادہ نہیں ہونا چاہیے",
+    "incidentReportEscalationMinutes_required": "واقعہ رپورٹ ایسکیلیشن کا وقت ضروری ہے",
+    "incidentReportEscalationMinutes_min": "وقفہ کم از کم 5 منٹ ہونا چاہیے",
+    "incidentReportEscalationMinutes_max": "وقفہ 10080 منٹ (7 دن) سے زیادہ نہیں ہونا چاہیے"
   },
   "error": {
     "select_only_svg_file": "براہ کرم صرف svg فائل منتخب کریں۔",
@@ -3342,7 +3358,9 @@
     "guard_information": "ملازم کی معلومات",
     "guard_optional": "اختیاری",
     "guard_required": "ملازم درکار ہے",
-    "previous_responses": "پچھلے جوابات"
+    "previous_responses": "پچھلے جوابات",
+    "assignment_history": "تفویض کی تاریخ",
+    "no_assignment_history": "کوئی تفویض کی تاریخ نہیں ملی"
   },
   "employee_activation_request": {
     "employee_activation_requests": "اکاؤنٹ حذف کرنے کی درخواست",

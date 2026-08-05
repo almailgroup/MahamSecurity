@@ -2057,6 +2057,10 @@
     "fetching_role_users": "उपयोगकर्ता लाए जा रहे हैं, कृपया प्रतीक्षा करें...",
     "approve_ticket": "टिकट स्वीकृत करें",
     "assign_ticket": "टिकट असाइन करें",
+    "assign_incident_report": "इंसाइडेंट रिपोर्ट असाइन करें",
+    "no_incident_permission": "इंसाइडेंट रिपोर्ट अनुमति नहीं है",
+    "role_no_incident_permission_warning": "चयनित भूमिका के पास इंसाइडेंट रिपोर्ट अनुमति नहीं है।",
+    "select_incident_role_hint": "इस इंसाइडेंट रिपोर्ट को संभालने के लिए भूमिका और उपयोगकर्ता चुनें।",
     "approve_success": "टिकट सफलतापूर्वक स्वीकृत हुआ",
     "approve_failed": "टिकट स्वीकृत करने में विफल",
     "review_status": "समीक्षा स्थिति",
@@ -3060,7 +3064,19 @@
     "site_daily_task_reminder": "साइट दैनिक कार्य अनुस्मारक (मिनट)",
     "enter_site_daily_task_reminder": "साइट दैनिक कार्य अनुस्मारक दर्ज करें",
     "site_weekly_task_reminder": "साइट साप्ताहिक कार्य अनुस्मारक (मिनट)",
-    "enter_site_weekly_task_reminder": "साइट साप्ताहिक कार्य अनुस्मारक दर्ज करें"
+    "enter_site_weekly_task_reminder": "साइट साप्ताहिक कार्य अनुस्मारक दर्ज करें",
+    "incident_report_reminder_interval": "घटना रिपोर्ट अनुस्मारक (मिनट)",
+    "enter_incident_report_reminder_interval": "घटना रिपोर्ट अनुस्मारक समय दर्ज करें",
+    "incident_report_reminder_interval_note": "असाइन करने के बाद मिनटों में वह समय जब कोई कार्रवाई न होने पर असाइन व्यक्ति को अनुस्मारक भेजा जाए (उदा: 1440 = 24 घंटे)।",
+    "incident_report_escalation_interval": "घटना रिपोर्ट एस्केलेशन (मिनट)",
+    "enter_incident_report_escalation_interval": "घटना रिपोर्ट एस्केलेशन समय दर्ज करें",
+    "incident_report_escalation_interval_note": "असाइन करने के बाद मिनटों में वह समय जब असाइन व्यक्ति को हटाकर कंपनी को पुनः असाइन करने की सूचना दी जाए (उदा: 2880 = 48 घंटे)।",
+    "incidentReportReminderMinutes_required": "घटना रिपोर्ट अनुस्मारक समय आवश्यक है",
+    "incidentReportReminderMinutes_min": "अंतराल कम से कम 5 मिनट होना चाहिए",
+    "incidentReportReminderMinutes_max": "अंतराल 10080 मिनट (7 दिन) से अधिक नहीं होना चाहिए",
+    "incidentReportEscalationMinutes_required": "घटना रिपोर्ट एस्केलेशन समय आवश्यक है",
+    "incidentReportEscalationMinutes_min": "अंतराल कम से कम 5 मिनट होना चाहिए",
+    "incidentReportEscalationMinutes_max": "अंतराल 10080 मिनट (7 दिन) से अधिक नहीं होना चाहिए"
   },
   "error": {
     "select_only_svg_file": "कृपया केवल svg फ़ाइल चुनें",
@@ -3411,7 +3427,9 @@
     "guard_information": "कर्मचारी की जानकारी",
     "guard_optional": "वैकल्पिक",
     "guard_required": "कर्मचारी आवश्यक है",
-    "previous_responses": "पिछले जवाब"
+    "previous_responses": "पिछले जवाब",
+    "assignment_history": "असाइनमेंट इतिहास",
+    "no_assignment_history": "कोई असाइनमेंट इतिहास नहीं मिला"
   },
   "employee_activation_request": {
     "employee_activation_requests": "अकाउंट डिलीट करने का अनुरोध",

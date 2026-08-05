@@ -2059,6 +2059,10 @@
     "no_ceo_user_assigned_warning": "Action Required: No user is currently assigned to the CEO role. Please assign a user to the CEO role to ensure support tickets can escalate correctly.",
     "approve_ticket": "Approve Ticket",
     "assign_ticket": "Assign Ticket",
+    "assign_incident_report": "Assign Incident Report",
+    "no_incident_permission": "No incident report permission",
+    "role_no_incident_permission_warning": "Selected role does not have incident report permission.",
+    "select_incident_role_hint": "Select a role and one or more users to handle this incident report.",
     "approve_success": "Ticket approved successfully",
     "approve_failed": "Failed to approve ticket",
     "review_status": "Review Status",
@@ -3060,7 +3064,19 @@
     "site_daily_task_reminder": "Site Daily Task Reminder (Minutes)",
     "enter_site_daily_task_reminder": "Enter site daily task reminder",
     "site_weekly_task_reminder": "Site Weekly Task Reminder (Minutes)",
-    "enter_site_weekly_task_reminder": "Enter site weekly task reminder"
+    "enter_site_weekly_task_reminder": "Enter site weekly task reminder",
+    "incident_report_reminder_interval": "Incident Report Reminder (Minutes)",
+    "enter_incident_report_reminder_interval": "Enter incident report reminder time",
+    "incident_report_reminder_interval_note": "Time in minutes after assignment before a reminder is sent to the assigned person if no action is taken (e.g. 1440 = 24 hours).",
+    "incident_report_escalation_interval": "Incident Report Escalation (Minutes)",
+    "enter_incident_report_escalation_interval": "Enter incident report escalation time",
+    "incident_report_escalation_interval_note": "Time in minutes after assignment before the assigned person is unassigned and the company is notified to re-assign (e.g. 2880 = 48 hours).",
+    "incidentReportReminderMinutes_required": "Incident report reminder time is required",
+    "incidentReportReminderMinutes_min": "Interval must be at least 5 minutes",
+    "incidentReportReminderMinutes_max": "Interval must not exceed 10080 minutes (7 days)",
+    "incidentReportEscalationMinutes_required": "Incident report escalation time is required",
+    "incidentReportEscalationMinutes_min": "Interval must be at least 5 minutes",
+    "incidentReportEscalationMinutes_max": "Interval must not exceed 10080 minutes (7 days)"
   },
   "error": {
     "select_only_svg_file": "Please select only svg file",
@@ -3411,7 +3427,9 @@
     "guard_information": "Employee Information",
     "guard_optional": "Optional",
     "guard_required": "Employee is required",
-    "previous_responses": "previous responses"
+    "previous_responses": "previous responses",
+    "assignment_history": "Assignment History",
+    "no_assignment_history": "No assignment history found"
   },
   "employee_activation_request": {
     "employee_activation_requests": "Account Delete Request",

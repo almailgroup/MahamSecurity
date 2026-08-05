@@ -25,6 +25,10 @@ import {
     isSiteCreatedIncidentReport,
 } from "@/actions/incidentReportPermissions";
 import {
+    fetchSupportRoleCommonRoles,
+    fetchSupportRoleCommonRoleUsers,
+} from "@/actions/supportRoleCommonAction";
+import {
     resolveIncidentReportResponse,
     type IncidentReportResponseOwner,
 } from "@/lib/incidentReportResponseModel";
@@ -322,6 +326,48 @@ export async function exportIncidentReportsApi(params: any, exportType: number, 
             responseType: "arraybuffer",
         });
         return response.data;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+
+export async function fetchIncidentReportRoles() {
+    return fetchSupportRoleCommonRoles("incident-reports");
+}
+
+export async function fetchIncidentReportRoleUsers(roleId: string) {
+    return fetchSupportRoleCommonRoleUsers("incident-reports", roleId);
+}
+
+export async function assignIncidentReportApi(payload: any) {
+    try {
+        const response = await createAxiosPrivate().post(ADMIN_API_URL.assignIncidentReport, payload);
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
+    } catch (error: any) {
+        return JSON.parse(
+            JSON.stringify({
+                error: error.response?.data,
+                status: 2,
+                errorCode: error.response?.status,
+            })
+        );
+    }
+}
+
+export async function getIncidentAssignmentHistoryApi(incidentReportId: string) {
+    try {
+        const response = await createAxiosPrivate().get(ADMIN_API_URL.getIncidentAssignmentHistory, {
+            params: { incidentReportId },
+        });
+        const responseDataObject: DataResponse = response.data;
+        return responseDataObject;
     } catch (error: any) {
         return JSON.parse(
             JSON.stringify({
