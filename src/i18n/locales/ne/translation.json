@@ -123,6 +123,7 @@
     "account_delete_request_already_deleted": "खाता हटाउने अनुरोध पहिले नै हटाइएको छ।",
     "you_are_not_authorized_to_delete_this_request": "तपाईंलाई यो अनुरोध हटाउने अधिकार छैन।",
     "company_already_acted_cannot_delete_request": "कम्पनीले यस अनुरोधमा कारबाही गरिसकेको छ। तपाईंले यसलाई अहिले हटाउन सक्नुहुन्न।",
+    "company_already_acted_cannot_change": "कम्पनीले यस अनुरोधमा कारबाही गरिसकेको छ। तपाईंले यसलाई अहिले परिवर्तन गर्न सक्नुहुन्न।",
     "you_are_not_authorized": "तपाईं अधिकृत हुनुहुन्न"
   },
   "validation": {

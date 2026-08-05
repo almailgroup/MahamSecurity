@@ -123,6 +123,7 @@
     "account_delete_request_already_deleted": "اکاؤنٹ حذف کرنے کی درخواست پہلے ہی مٹائی جا چکی ہے۔",
     "you_are_not_authorized_to_delete_this_request": "آپ کو یہ درخواست حذف کرنے کی اجازت نہیں ہے۔",
     "company_already_acted_cannot_delete_request": "کمپنی نے اس درخواست پر پہلے ہی کارروائی کر لی ہے۔ آپ اب اسے حذف نہیں کر سکتے۔",
+    "company_already_acted_cannot_change": "کمپنی نے اس درخواست پر پہلے ہی کارروائی کر لی ہے۔ آپ اب اسے تبدیل نہیں کر سکتے۔",
     "you_are_not_authorized": "آپ مجاز نہیں ہیں"
   },
   "validation": {

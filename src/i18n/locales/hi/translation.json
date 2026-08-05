@@ -123,6 +123,7 @@
     "account_delete_request_already_deleted": "खाता हटाने का अनुरोध पहले ही हटा दिया गया है।",
     "you_are_not_authorized_to_delete_this_request": "आपको यह अनुरोध हटाने का अधिकार नहीं है।",
     "company_already_acted_cannot_delete_request": "कंपनी ने इस अनुरोध पर पहले ही कार्रवाई कर ली है। आप अब इसे हटा नहीं सकते।",
+    "company_already_acted_cannot_change": "कंपनी ने इस अनुरोध पर पहले ही कार्रवाई कर ली है। आप इसे अब बदल नहीं सकते।",
     "you_are_not_authorized": "आप अधिकृत नहीं हैं"
   },
   "validation": {
