@@ -92,17 +92,41 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
    /** Rebuild schedule option text in the current UI language (API label may use a stale locale). */
    const getScheduleDisplayLabel = (schedule: {
       label?: string;
+      scheduleLabel?: string;
       name?: string;
       scheduleId?: string;
       fromDate?: string | Date;
       toDate?: string | Date;
    }) => {
+      const rawLabel = schedule?.label || schedule?.scheduleLabel;
       if (!schedule?.fromDate || !schedule?.toDate) {
-         return schedule?.label || schedule?.name || schedule?.scheduleId || "";
+         if (rawLabel && rawLabel.includes("|")) {
+            const parts = rawLabel.split("|");
+            const name = parts[0].trim();
+            const datesPart = parts[1].trim();
+            const dateSplit = datesPart.split(/\s+(?:to|->|→)\s+/i);
+            if (dateSplit.length === 2) {
+               const tz = companyTimezone && moment.tz.zone(companyTimezone) ? companyTimezone : moment.tz.guess();
+               const fromMoment = moment(dateSplit[0].trim(), ["DD-MM-YYYY", "YYYY-MM-DD", "DD-MMM-YYYY"]);
+               const toMoment = moment(dateSplit[1].trim(), ["DD-MM-YYYY", "YYYY-MM-DD", "DD-MMM-YYYY"]);
+               if (fromMoment.isValid() && toMoment.isValid()) {
+                  const from = localizeFormattedDateDigits(
+                     moment.tz(fromMoment, tz).locale(uiLng).format("DD-MMM-YYYY"),
+                     uiLng
+                  );
+                  const to = localizeFormattedDateDigits(
+                     moment.tz(toMoment, tz).locale(uiLng).format("DD-MMM-YYYY"),
+                     uiLng
+                  );
+                  return `${name} | ${from} → ${to}`;
+               }
+            }
+         }
+         return rawLabel || schedule?.name || schedule?.scheduleId || "";
       }
       const siteName =
-         (typeof schedule.label === "string" && schedule.label.includes("|")
-            ? schedule.label.split("|")[0].trim()
+         (typeof rawLabel === "string" && rawLabel.includes("|")
+            ? rawLabel.split("|")[0].trim()
             : null) ||
          schedule.name ||
          "Unknown Site";
@@ -849,7 +873,7 @@ const TaskModal: FC<Props> = ({ open, close, editData, t, viewMode = false }) =>
                                     {t("task.schedule")}
                                  </span>
                                  <span className="text-[14px] font-medium text-foreground break-words">
-                                    {selectedSchedule?.label || editData?.scheduleLabel || editData?.scheduleId || "N/A"}
+                                    {getScheduleDisplayLabel(selectedSchedule || editData || {}) || editData?.scheduleId || "N/A"}
                                  </span>
                               </div>
                            )}
