@@ -13,24 +13,23 @@ export type IncompleteViewerContext = {
 };
 
 /**
- * Incomplete is a display-only overlay for management roles.
- * Guard assignees and Site assignees (site tasks) always keep the original DB status.
+ * Incomplete is a display-only overlay for management roles (never stored in DB).
+ * Guards never see Incomplete. Company / supervisor / sub-admin / site can.
+ * Site-task Incomplete actions (reschedule / new task) stay company/supervisor-only;
+ * penalty stays guard-task-only — gated in the can* helpers below.
  */
 export function canViewIncompleteStatus(
   viewerUserType?: number | null,
-  taskUserType?: number | null
+  _taskUserType?: number | null
 ): boolean {
-  if (viewerUserType === UserType.GUARD) return false;
-  // Site viewing their own assigned site tasks: original status only
-  if (viewerUserType === UserType.SITES && Number(taskUserType) === UserType.SITES) {
-    return false;
-  }
+  const viewer = Number(viewerUserType);
+  if (!viewer || Number.isNaN(viewer)) return false;
+  if (viewer === UserType.GUARD) return false;
   return (
-    viewerUserType === UserType.COMPANY ||
-    viewerUserType === UserType.SUPERVISOR ||
-    viewerUserType === UserType.SUB_ADMIN ||
-    // Site managing guard tasks
-    (viewerUserType === UserType.SITES && Number(taskUserType) === UserType.GUARD)
+    viewer === UserType.COMPANY ||
+    viewer === UserType.SUPERVISOR ||
+    viewer === UserType.SUB_ADMIN ||
+    viewer === UserType.SITES
   );
 }
 
@@ -88,13 +87,29 @@ export function canAddPenaltyOnIncomplete(
     deadlineAt?: string | Date | null;
     userType?: number | null;
     task?: { userType?: number | null };
+    incompletePenaltyDecision?: number | null;
+    isIncompletePenaltyLocked?: boolean;
+    isSalaryReleasedForTaskMonth?: boolean;
+    hasTaskLinkedPenalty?: boolean;
   } | null | undefined,
   viewerUserType?: number | null
 ): boolean {
-  if (!isTaskIncompleteDisplay(task, viewerUserType)) return false;
+  if (!task) return false;
   const taskUserType = Number(task?.userType ?? task?.task?.userType);
-  // Penalty only for guard incomplete tasks
+  // Penalty only for guard tasks
   if (taskUserType !== UserType.GUARD) return false;
+  if (!canViewIncompleteStatus(viewerUserType, taskUserType)) return false;
+
+  const isIncomplete = isTaskIncompleteDisplay(task, viewerUserType);
+  const isRescheduled = Number(task.status) === TaskStatus.RESCHEDULED;
+  // Incomplete (past deadline) or rescheduled — penalty allowed until decided
+  if (!isIncomplete && !isRescheduled) return false;
+
+  if (task?.isIncompletePenaltyLocked) return false;
+  if (task?.isSalaryReleasedForTaskMonth) return false;
+  const decision = Number(task?.incompletePenaltyDecision);
+  if (decision === 1 || decision === 2) return false; // APPLIED | WAIVED
+
   return (
     viewerUserType === UserType.COMPANY ||
     viewerUserType === UserType.SUPERVISOR ||
@@ -127,4 +142,17 @@ export function canAddTaskOnIncomplete(
     viewerUserType === UserType.SUB_ADMIN ||
     viewerUserType === UserType.SITES
   );
+}
+
+/** Same visibility as Add Task — reschedule is available on incomplete for those managers. */
+export function canRescheduleOnIncomplete(
+  task: {
+    status?: number | null;
+    deadlineAt?: string | Date | null;
+    userType?: number | null;
+    task?: { userType?: number | null };
+  } | null | undefined,
+  viewerUserType?: number | null
+): boolean {
+  return canAddTaskOnIncomplete(task, viewerUserType);
 }

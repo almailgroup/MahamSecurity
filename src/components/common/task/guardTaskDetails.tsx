@@ -30,6 +30,7 @@ import { UserType, TaskType, TaskPriority, TaskActiveStatus, TaskStatus, TaskApp
 import { formatTableRowIndex, formatLocalizedNumber } from "@/utils/numeralUtils";
 import { useAppNavigation } from "@/hooks/useAppNavigation";
 import { formatDateInTimezone } from "@/helpers/timezoneHelper";
+import { formatAppCurrency } from "@/constants/currency";
 import moment from "moment-timezone";
 import DatePickerRange from "@/components/ui/DatePicker";
 import {
@@ -66,6 +67,8 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
     const [addTaskPrefill, setAddTaskPrefill] = useState<any>(null);
     const [penaltyModal, setPenaltyModal] = useState(false);
     const [penaltyGuard, setPenaltyGuard] = useState<any>(null);
+    const [penaltyDefaultDate, setPenaltyDefaultDate] = useState<string | null>(null);
+    const [penaltyScheduledTaskId, setPenaltyScheduledTaskId] = useState<string | null>(null);
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [imagePreviewModal, setImagePreviewModal] = useState(false);
@@ -356,6 +359,30 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
             },
         },
         {
+            id: "taskPenalty",
+            header: t("task.incomplete_penalty") || "Task Penalty",
+            cell: ({ row }) => {
+                const data: any = row.original;
+                const decision = Number(data?.incompletePenaltyDecision);
+                const isApplied = decision === 1;
+                const isWaived = decision === 2;
+                if (!isApplied && !isWaived) {
+                    return <span className="text-muted-foreground">—</span>;
+                }
+                if (isWaived) {
+                    return <Badge variant="lightSecondary">{t("task.incomplete_penalty_waived") || "Skipped"}</Badge>;
+                }
+                return (
+                    <div className="flex flex-col gap-0.5">
+                        <Badge variant="lightDanger">{t("task.incomplete_penalty_applied") || "Applied"}</Badge>
+                        <span className="text-xs text-muted-foreground">
+                            {formatAppCurrency(data?.incompletePenaltyAmount ?? 0)}
+                        </span>
+                    </div>
+                );
+            },
+        },
+        {
             id: "actions",
             header: t("task.actions"),
             cell: ({ row }) => {
@@ -384,6 +411,14 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
                                             variant="lightDanger"
                                             onClick={() => {
                                                 setPenaltyGuard(data?.guard || null);
+                                                const taskDate =
+                                                    formatDateInTimezone(
+                                                        data?.startDate || data?.endDate,
+                                                        companyTimezone,
+                                                        "YYYY-MM-DD"
+                                                    ) || null;
+                                                setPenaltyDefaultDate(taskDate);
+                                                setPenaltyScheduledTaskId(data?._id || null);
                                                 setPenaltyModal(true);
                                             }}
                                         >
@@ -614,13 +649,18 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
                     viewMode={viewMode}
                     onIncompleteAddPenalty={(task) => {
                         setPenaltyGuard(task?.guard || null);
+                        const taskDate =
+                            formatDateInTimezone(task?.startDate || task?.endDate, companyTimezone, "YYYY-MM-DD") ||
+                            null;
+                        setPenaltyDefaultDate(taskDate);
+                        setPenaltyScheduledTaskId(task?._id || null);
                         setPenaltyModal(true);
                     }}
-                    onIncompleteAddTask={(task) => {
+                    onAddTask={(task) => {
                         const taskUserType = Number(task?.userType ?? task?.task?.userType);
                         setAddTaskPrefill({
                             userType: taskUserType,
-                            guard: task?.guard,
+                            guard: taskUserType === UserType.SITES ? (task?.site || task?.guard) : task?.guard,
                             title: "",
                         });
                         setAddTaskModal(true);
@@ -648,9 +688,13 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
                     close={() => {
                         setPenaltyModal(false);
                         setPenaltyGuard(null);
+                        setPenaltyDefaultDate(null);
+                        setPenaltyScheduledTaskId(null);
                     }}
                     guardData={penaltyGuard}
                     t={t}
+                    defaultDate={penaltyDefaultDate}
+                    scheduledTaskId={penaltyScheduledTaskId}
                     onSuccess={() => refetch()}
                 />
             )}

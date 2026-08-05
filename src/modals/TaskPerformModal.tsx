@@ -17,6 +17,7 @@ import { performTaskSchema, performTaskOptionalNoteSchema } from "@/validation/v
 import { getAttemptDocuments, normalizeScheduledTaskAttempts } from "@/helpers/taskAttemptHelper";
 import { useQueryClient } from "react-query";
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
+import { isPastTaskDeadline } from "@/helpers/taskIncompleteHelper";
 
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
@@ -71,6 +72,8 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
    const MAX_TASK_IMAGES = 5;
    const existingImageCount = editableDocuments.filter((img) => !removedImages.includes(img)).length;
    const remainingUploadSlots = Math.max(0, MAX_TASK_IMAGES - existingImageCount);
+   const isPastDeadline = isPastTaskDeadline(editData?.deadlineAt);
+   const cannotCompletePastDeadline = isPastDeadline && currentAttempt?.status !== TaskStatus.COMPLETED;
 
    // Disable save if nothing has changed
    const hasChanges =
@@ -152,6 +155,17 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
 
    const handleSubmit = async (e: React.FormEvent) => {
       e.preventDefault();
+
+      if (status === TaskStatus.COMPLETED && cannotCompletePastDeadline) {
+         Swal.fire({
+            icon: "error",
+            title: t("common.error"),
+            text:
+               t("task.cannot_complete_past_deadline") ||
+               "This task is past its deadline and can no longer be completed.",
+         });
+         return;
+      }
 
       let hasError = false;
       if (status === TaskStatus.COMPLETED || status === TaskStatus.RESCHEDULED) {
@@ -293,13 +307,21 @@ export default function TaskPerformModal({ open, close, editData, t, refetch }: 
                                 {currentAttempt?.status !== TaskStatus.COMPLETED && (
                                    <SelectItem value={TaskStatus.IN_PROGRESS.toString()}>{t("task.in_progress")}</SelectItem>
                                 )}
-                                <SelectItem value={TaskStatus.COMPLETED.toString()}>{t("task.completed")}</SelectItem>
+                                {!cannotCompletePastDeadline && (
+                                   <SelectItem value={TaskStatus.COMPLETED.toString()}>{t("task.completed")}</SelectItem>
+                                )}
                              </SelectGroup>
                           </SelectContent>
                        </Select>
                        {isNonActionableStatus && (
                           <p className="mt-1.5 text-xs text-muted-foreground">
                              {t("task.please_change_status_to_save")}
+                          </p>
+                       )}
+                       {cannotCompletePastDeadline && (
+                          <p className="mt-1.5 text-xs text-red-600">
+                             {t("task.cannot_complete_past_deadline") ||
+                                "This task is past its deadline and can no longer be completed."}
                           </p>
                        )}
                   </div>

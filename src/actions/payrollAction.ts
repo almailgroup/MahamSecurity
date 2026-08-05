@@ -380,6 +380,58 @@ export const releaseSalaryInBulk = async (payload: ReleaseSalaryPayload) => {
   }
 };
 
+export const getIncompleteTasksForSalaryRelease = async (payload: {
+  guardIds: string[];
+  month: number;
+  year: number;
+}) => {
+  try {
+    const response = await createAxiosPrivate().get(ADMIN_API_URL.incompleteTaskPenalties, {
+      params: {
+        month: payload.month,
+        year: payload.year,
+        guardIds: payload.guardIds.join(","),
+      },
+    });
+    return response.data as DataResponse;
+  } catch (error: any) {
+    return JSON.parse(
+      JSON.stringify({
+        error: error.response?.data,
+        status: 2,
+        errorCode: error.response?.status,
+      })
+    );
+  }
+};
+
+export const decideIncompleteTaskPenalties = async (payload: {
+  month: number;
+  year: number;
+  decisions: Array<{
+    scheduledTaskId: string;
+    applyPenalty: boolean;
+    penaltyAmount?: number | null;
+    comments?: string | null;
+  }>;
+}) => {
+  try {
+    const response = await createAxiosPrivate().post(
+      ADMIN_API_URL.decideIncompleteTaskPenalties,
+      payload
+    );
+    return response.data as DataResponse;
+  } catch (error: any) {
+    return JSON.parse(
+      JSON.stringify({
+        error: error.response?.data,
+        status: 2,
+        errorCode: error.response?.status,
+      })
+    );
+  }
+};
+
 export const sendPayslipByEmail = async (payload: ReleaseSalaryPayload) => {
   try {
     const response = await createAxiosPrivate().post(ADMIN_API_URL.sendPayslipByEmail, payload);

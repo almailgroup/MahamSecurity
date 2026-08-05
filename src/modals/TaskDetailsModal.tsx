@@ -31,7 +31,8 @@ import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
 import moment from "moment";
 import Image from "next/image";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { formatDateInTimezone, getTimezoneCurrentDate } from "@/helpers/timezoneHelper";
+import { formatDateInTimezone, getTimezoneCurrentDate, formatPickerDateAsYmd, getTimezoneTodayLocalDate, getTimezoneTodayYmd } from "@/helpers/timezoneHelper";
+import { formatAppCurrency } from "@/constants/currency";
 import { approveScheduledTaskApi } from "@/actions/taskAction";
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 import Swal from "sweetalert2";
@@ -45,6 +46,7 @@ import {
 import {
    canAddPenaltyOnIncomplete,
    canAddTaskOnIncomplete,
+   canRescheduleOnIncomplete,
    isTaskIncompleteDisplay,
 } from "@/helpers/taskIncompleteHelper";
 
@@ -76,6 +78,11 @@ interface TaskData {
    createdAt?: string;
    userType?: number;
    deadlineAt?: string | null;
+   incompletePenaltyDecision?: number | null;
+   incompletePenaltyAmount?: number | null;
+   incompletePenaltyDecidedAt?: string | null;
+   hasTaskLinkedPenalty?: boolean;
+   isIncompletePenaltyLocked?: boolean;
    createdBy?: any;
    createdByName?: string;
    attempts?: ScheduledTaskAttempt[];
@@ -89,6 +96,8 @@ interface Props {
    viewMode?: boolean;
    onIncompleteAddPenalty?: (task: any) => void;
    onIncompleteAddTask?: (task: any) => void;
+   /** Add a new task for the same assignee (incomplete or completed pending approval). */
+   onAddTask?: (task: any) => void;
 }
 
 const getPriorityBadge = (priority: number | undefined, t: (key: string, ...args: any[]) => string) => {
@@ -118,6 +127,7 @@ const TaskDetailsModal: FC<Props> = ({
    viewMode = false,
    onIncompleteAddPenalty,
    onIncompleteAddTask,
+   onAddTask,
 }) => {
    const queryClient = useQueryClient();
    const [btnLoading, setBtnLoading] = useState(false);
@@ -128,6 +138,11 @@ const TaskDetailsModal: FC<Props> = ({
    const isIncomplete = isTaskIncompleteDisplay(editData, adminData?.userType);
    const canPenaltyIncomplete = canAddPenaltyOnIncomplete(editData, adminData?.userType);
    const canAddTaskIncomplete = canAddTaskOnIncomplete(editData, adminData?.userType);
+   const canRescheduleIncomplete = canRescheduleOnIncomplete(editData, adminData?.userType);
+   const isTaskCreator =
+      editData?.task?.createdBy?._id === adminData?._id ||
+      editData?.task?.createdBy === adminData?._id;
+   const handleAddTask = onAddTask || onIncompleteAddTask;
 
    /**
     * Parse a YYYY-MM-DD string directly into a Date object (in local browser time).
@@ -157,7 +172,9 @@ const TaskDetailsModal: FC<Props> = ({
    const [imagePreviewLink, setImagePreviewLink] = useState<string>("");
    const [showRescheduleField, setShowRescheduleField] = useState(false);
    const [rescheduleReason, setRescheduleReason] = useState("");
+   const [rescheduleDate, setRescheduleDate] = useState("");
    const [rescheduleError, setRescheduleError] = useState("");
+   const [rescheduleDateError, setRescheduleDateError] = useState("");
    const attempts = useMemo(() => normalizeScheduledTaskAttempts(editData), [editData]);
    const [selectedAttemptNumber, setSelectedAttemptNumber] = useState(1);
    const selectedAttempt =
@@ -174,8 +191,10 @@ const TaskDetailsModal: FC<Props> = ({
    useEffect(() => {
       setShowRescheduleField(false);
       setRescheduleReason("");
+      setRescheduleDate(getTimezoneTodayYmd(companyTimezone));
       setRescheduleError("");
-   }, [selectedAttemptNumber]);
+      setRescheduleDateError("");
+   }, [selectedAttemptNumber, companyTimezone]);
 
    const schemaAdd = taskAddValidationSchema(t, companyTimezone);
    const schema = schemaAdd;
@@ -337,7 +356,7 @@ const TaskDetailsModal: FC<Props> = ({
       formik.setFieldValue("scheduledTaskDocuments", updatedDocs);
    };
 
-   const handleApproveTask = async (isApproved: number, note?: string) => {
+   const handleApproveTask = async (isApproved: number, note?: string, dateYmd?: string) => {
       const isApproving = isApproved === TaskApprovedStatus.APPROVED;
       const isRescheduling = !!note?.trim();
 
@@ -356,7 +375,12 @@ const TaskDetailsModal: FC<Props> = ({
          const response = await approveScheduledTaskApi({
             scheduledTaskId: editData?._id || "",
             isApproved: isRescheduling ? TaskApprovedStatus.PENDING : isApproved,
-            ...(isRescheduling ? { rescheduleReason: note!.trim() } : {}),
+            ...(isRescheduling
+               ? {
+                    rescheduleReason: note!.trim(),
+                    rescheduleDate: dateYmd || getTimezoneTodayYmd(companyTimezone),
+                 }
+               : {}),
          });
 
          if (response.status === 2) {
@@ -412,7 +436,12 @@ const TaskDetailsModal: FC<Props> = ({
          const response = await approveScheduledTaskApi({
             scheduledTaskId: editData?._id || "",
             isApproved: isRescheduling ? TaskApprovedStatus.PENDING : isApproved,
-            ...(isRescheduling ? { rescheduleReason: note!.trim() } : {})
+            ...(isRescheduling
+               ? {
+                    rescheduleReason: note!.trim(),
+                    rescheduleDate: dateYmd || getTimezoneTodayYmd(companyTimezone),
+                 }
+               : {}),
          });
 
          if (response.status === 2) {
@@ -599,6 +628,47 @@ const TaskDetailsModal: FC<Props> = ({
                                  )}
                               </div>
                            </div>
+
+                           {/* Incomplete task penalty decision */}
+                           {(() => {
+                              const decision = Number(editData?.incompletePenaltyDecision);
+                              const hasDecision = decision === 1 || decision === 2;
+                              if (!hasDecision) return null;
+                              const isApplied = decision === 1;
+                              return (
+                                 <div className="grid grid-cols-2 gap-4">
+                                    <div>
+                                       <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
+                                          {t("task.incomplete_penalty_status") || "Task Penalty"}
+                                       </span>
+                                       <Badge variant={isApplied ? "lightDanger" : "lightSecondary"}>
+                                          {isApplied
+                                             ? t("task.incomplete_penalty_applied") || "Penalty Applied"
+                                             : t("task.incomplete_penalty_waived") || "Penalty Skipped"}
+                                       </Badge>
+                                       {editData?.incompletePenaltyDecidedAt && (
+                                          <p className="text-xs text-muted-foreground mt-1">
+                                             {formatDateInTimezone(
+                                                editData.incompletePenaltyDecidedAt,
+                                                companyTimezone,
+                                                "DD MMM YYYY, hh:mm A"
+                                             )}
+                                          </p>
+                                       )}
+                                    </div>
+                                    <div>
+                                       <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
+                                          {t("task.incomplete_penalty_amount") || "Penalty Amount"}
+                                       </span>
+                                       <span className="text-base font-medium text-foreground">
+                                          {isApplied
+                                             ? formatAppCurrency(editData?.incompletePenaltyAmount ?? 0)
+                                             : "—"}
+                                       </span>
+                                    </div>
+                                 </div>
+                              );
+                           })()}
 
                            {/* Task Documents */}
                            {(() => {
@@ -898,6 +968,26 @@ const TaskDetailsModal: FC<Props> = ({
                               <div className="space-y-4 pt-4 border-t border-border mt-6 w-full">
                                  <div>
                                     <label className="block text-sm font-semibold text-foreground mb-2 text-left">
+                                       {t("task.reschedule_date", "Reschedule Date")} <span className="text-red-500">*</span>
+                                    </label>
+                                    <AdvanceDatePicker
+                                       date={parseLocalYYYYMMDD(rescheduleDate)}
+                                       onDateChange={(date) => {
+                                          setRescheduleDate(date ? formatPickerDateAsYmd(date) ?? "" : "");
+                                          setRescheduleDateError("");
+                                       }}
+                                       minDate={getTimezoneTodayLocalDate(companyTimezone)}
+                                       today={getTimezoneTodayLocalDate(companyTimezone)}
+                                       placeholder={t("task.reschedule_date", "Reschedule Date")}
+                                    />
+                                    {rescheduleDateError && (
+                                       <span className="pt-1 text-red-600 text-xs font-medium block text-left">
+                                          {rescheduleDateError}
+                                       </span>
+                                    )}
+                                 </div>
+                                 <div>
+                                    <label className="block text-sm font-semibold text-foreground mb-2 text-left">
                                        {t("task.reschedule_reason", "Reschedule Reason")} <span className="text-red-500">*</span>
                                     </label>
                                     <Input
@@ -924,8 +1014,9 @@ const TaskDetailsModal: FC<Props> = ({
                                        onClick={() => {
                                           setShowRescheduleField(false);
                                           setRescheduleReason("");
+                                          setRescheduleDate(getTimezoneTodayYmd(companyTimezone));
                                           setRescheduleError("");
-                                          close();
+                                          setRescheduleDateError("");
                                        }}
                                        disabled={btnLoading}
                                        className="flex-1 sm:flex-initial text-xs sm:text-sm sm:px-4"
@@ -939,12 +1030,26 @@ const TaskDetailsModal: FC<Props> = ({
                                        disabled={btnLoading}
                                        onClick={() => {
                                           const trimmedNote = rescheduleReason.trim();
-                                          const validationResult = rescheduleTaskSchema(t).safeParse({ rescheduleReason: trimmedNote });
+                                          const dateYmd = rescheduleDate.trim();
+                                          const validationResult = rescheduleTaskSchema(t).safeParse({
+                                             rescheduleReason: trimmedNote,
+                                             rescheduleDate: dateYmd,
+                                          });
                                           if (!validationResult.success) {
-                                             setRescheduleError(validationResult.error.errors[0].message);
+                                             const errors = validationResult.error.flatten().fieldErrors;
+                                             setRescheduleError(errors.rescheduleReason?.[0] || "");
+                                             setRescheduleDateError(errors.rescheduleDate?.[0] || "");
                                              return;
                                           }
-                                          handleApproveTask(TaskApprovedStatus.PENDING, trimmedNote);
+                                          const todayYmd = getTimezoneTodayYmd(companyTimezone);
+                                          if (dateYmd < todayYmd) {
+                                             setRescheduleDateError(
+                                                t("task.reschedule_date_cannot_be_past") ||
+                                                   "Reschedule date cannot be in the past."
+                                             );
+                                             return;
+                                          }
+                                          handleApproveTask(TaskApprovedStatus.PENDING, trimmedNote, dateYmd);
                                        }}
                                        className="flex-1 sm:flex-initial text-xs sm:text-sm sm:px-4"
                                     >
@@ -965,9 +1070,33 @@ const TaskDetailsModal: FC<Props> = ({
                                  >
                                     {t("common.close")}
                                  </Button>
-                                 {isIncomplete &&
+                                 {(isIncomplete || canPenaltyIncomplete) &&
                                     selectedAttempt?.attemptNumber === latestAttempt?.attemptNumber && (
                                     <>
+                                       {isIncomplete && canRescheduleIncomplete && (
+                                          <Button
+                                             type="button"
+                                             variant="warning"
+                                             size="sm"
+                                             disabled={btnLoading}
+                                             onClick={() => setShowRescheduleField(true)}
+                                             className="flex-1 sm:flex-initial text-xs sm:text-sm sm:px-4"
+                                          >
+                                             {t("task.reschedule", "Reschedule")}
+                                          </Button>
+                                       )}
+                                       {isIncomplete && canAddTaskIncomplete && handleAddTask && (
+                                          <Button
+                                             type="button"
+                                             variant="default"
+                                             size="sm"
+                                             disabled={btnLoading}
+                                             onClick={() => handleAddTask(editData)}
+                                             className="flex-1 sm:flex-initial text-xs sm:text-sm sm:px-4"
+                                          >
+                                             {t("task.add_task")}
+                                          </Button>
+                                       )}
                                        {canPenaltyIncomplete && onIncompleteAddPenalty && (
                                           <Button
                                              type="button"
@@ -980,25 +1109,14 @@ const TaskDetailsModal: FC<Props> = ({
                                              {t("task.add_penalty")}
                                           </Button>
                                        )}
-                                       {canAddTaskIncomplete && onIncompleteAddTask && (
-                                          <Button
-                                             type="button"
-                                             variant="default"
-                                             size="sm"
-                                             disabled={btnLoading}
-                                             onClick={() => onIncompleteAddTask(editData)}
-                                             className="flex-1 sm:flex-initial text-xs sm:text-sm sm:px-4"
-                                          >
-                                             {t("task.add_task")}
-                                          </Button>
-                                       )}
                                     </>
                                  )}
                                  {!isIncomplete &&
+                                    !canPenaltyIncomplete &&
                                     selectedAttempt?.attemptNumber === latestAttempt?.attemptNumber &&
                                     selectedAttempt?.status === TaskStatus.COMPLETED &&
                                     editData?.isApproved === TaskApprovedStatus.PENDING &&
-                                    (editData?.task?.createdBy?._id === adminData?._id || editData?.task?.createdBy === adminData?._id) && (
+                                    isTaskCreator && (
                                     <>
                                        <Button
                                           type="button"
@@ -1010,6 +1128,18 @@ const TaskDetailsModal: FC<Props> = ({
                                        >
                                           {t("task.reschedule", "Reschedule")}
                                        </Button>
+                                       {handleAddTask && (
+                                          <Button
+                                             type="button"
+                                             variant="default"
+                                             size="sm"
+                                             disabled={btnLoading}
+                                             onClick={() => handleAddTask(editData)}
+                                             className="flex-1 sm:flex-initial text-xs sm:text-sm sm:px-4"
+                                          >
+                                             {t("task.add_task")}
+                                          </Button>
+                                       )}
                                        <Button
                                           type="button"
                                           variant="default"

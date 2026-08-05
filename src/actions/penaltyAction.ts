@@ -11,6 +11,7 @@ export interface PenaltyPayload {
   comments: string;
   penaltyAmount: number;
   inspectionId?: string | null;
+  scheduledTaskId?: string | null;
   date?: string;
 }
 

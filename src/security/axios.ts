@@ -197,6 +197,8 @@ const ADMIN_API_URL = {
    monthlyPayrollStatus: path(BASE_URL, "/payroll/monthly-status"),
    payrollGuardList: path(BASE_URL, "/payroll/guard-list"),
    releaseSalaryInBulk: path(BASE_URL, "/payroll/release-bulk"),
+   incompleteTaskPenalties: path(BASE_URL, "/payroll/incomplete-task-penalties"),
+   decideIncompleteTaskPenalties: path(BASE_URL, "/payroll/incomplete-task-penalties/decide"),
    sendPayslipByEmail: path(BASE_URL, "/payroll/send-payslip-email"),
    updateBonusOvertime: path(BASE_URL, "/payroll/update-overtime-bonus"),
    updateSalary: path(BASE_URL, "/payroll/update-salary"),
@@ -216,6 +218,7 @@ const ADMIN_API_URL = {
    updateTaskActiveStatus: path(BASE_URL, "/task/update-task-status"),
    exportTaskSummary: path(BASE_URL, "/task/export-task-summary"),
    exportScheduledTaskDetail: path(BASE_URL, "/task/export-scheduled-task-detail"),
+   incompleteTaskPenaltyList: path(BASE_URL, "/task/incomplete-task-penalties"),
 
    // Role
    roleList: path(BASE_URL, "/role/list"),

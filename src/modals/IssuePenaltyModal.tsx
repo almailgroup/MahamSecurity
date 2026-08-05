@@ -41,9 +41,13 @@ interface Props {
     } | null;
     t: (key: string) => string;
     onSuccess?: () => void;
+    /** Prefill date (YYYY-MM-DD), e.g. incomplete task date for salary-month checks */
+    defaultDate?: string | null;
+    /** Link penalty to one incomplete scheduled task (one penalty per task). */
+    scheduledTaskId?: string | null;
 }
 
-const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess }) => {
+const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, defaultDate, scheduledTaskId }) => {
     const useStore = useAuthStore();
     const { adminData } = useStore();
     const companyTimezone = adminData?.attendanceTimezone || "UTC";
@@ -54,6 +58,8 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess }) 
 
     const todayInCompanyTz = getTimezoneTodayLocalDate(companyTimezone);
     const todayYmdInCompanyTz = getTimezoneTodayYmd(companyTimezone);
+    const resolvedDefaultDate =
+        defaultDate && /^\d{4}-\d{2}-\d{2}$/.test(defaultDate) ? defaultDate : todayYmdInCompanyTz;
     const minPenaltyDateInCompanyTz =
         parseYmdToLocalDate(
             moment
@@ -85,7 +91,7 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess }) 
     }, [open, guardData]);
 
     const { mutateAsync: issuePenalty } = useMutation(
-        async (data: { guardId: string; comments: string; penaltyAmount: number; date?: string }) => {
+        async (data: { guardId: string; comments: string; penaltyAmount: number; date?: string; scheduledTaskId?: string }) => {
             return await createPenaltyApi(data);
         },
         {
@@ -111,7 +117,7 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess }) 
             guardId: guardData?._id || "",
             comments: "",
             sitePenaltyAmount: "" as any,
-            date: todayYmdInCompanyTz,
+            date: resolvedDefaultDate,
         },
         validateOnBlur: true,
         validateOnChange: true,
@@ -124,7 +130,10 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess }) 
                     guardId: values.guardId,
                     comments: values.comments,
                     penaltyAmount: values.sitePenaltyAmount,
-                    date: values.date || undefined,
+                    // Task penalty: no date picker — backend records decidedAt as now
+                    ...(scheduledTaskId
+                        ? { scheduledTaskId }
+                        : { date: values.date || undefined }),
                 });
             } catch {
                 setBtnLoading(false);
@@ -143,9 +152,9 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess }) 
 
     useEffect(() => {
         if (!open) return;
-        setFieldValue("date", todayYmdInCompanyTz);
+        setFieldValue("date", resolvedDefaultDate);
         setSitePenaltyAmountStr("");
-    }, [open, todayYmdInCompanyTz, setFieldValue]);
+    }, [open, resolvedDefaultDate, setFieldValue]);
 
     useHeadlessDialogEscapeClose(open, handleClose);
 
@@ -158,7 +167,11 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess }) 
         >
             <DialogContent className="max-w-md">
                 <DialogHeader>
-                    <DialogTitle>{t("penalty.issue_penalty")}</DialogTitle>
+                    <DialogTitle>
+                        {scheduledTaskId
+                            ? t("task.add_penalty") || "Add Task Penalty"
+                            : t("penalty.issue_penalty")}
+                    </DialogTitle>
                 </DialogHeader>
                 <div className="dialog-body">
                     <FormikProvider value={formik}>
@@ -210,28 +223,30 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess }) 
                                     </div>
                                 )}
 
-                                <div>
-                                    <label htmlFor="date" className="block text-sm font-medium text-foreground mb-1">
-                                        {t("penalty.date") || "Date"}
-                                    </label>
-                                    <AdvanceDatePicker
-                                        date={formik.values.date || undefined}
-                                        onDateChange={(val) => {
-                                            const formatted = val ? formatPickerDateAsYmd(val) ?? "" : "";
-                                            setFieldValue("date", formatted);
-                                            formik.setFieldTouched("date", true, false);
-                                        }}
-                                        placeholder={t("date_time_picker.placeholder") || "DD/MM/YYYY"}
-                                        today={todayInCompanyTz}
-                                        minDate={minPenaltyDateInCompanyTz}
-                                        maxDate={todayInCompanyTz}
-                                    />
-                                    {formik.touched.date && formik.errors.date && (
-                                        <span className="pt-1 text-red-600 text-sm block">
-                                            {formik.errors.date as string}
-                                        </span>
-                                    )}
-                                </div>
+                                {!scheduledTaskId && (
+                                    <div>
+                                        <label htmlFor="date" className="block text-sm font-medium text-foreground mb-1">
+                                            {t("penalty.date") || "Date"}
+                                        </label>
+                                        <AdvanceDatePicker
+                                            date={formik.values.date || undefined}
+                                            onDateChange={(val) => {
+                                                const formatted = val ? formatPickerDateAsYmd(val) ?? "" : "";
+                                                setFieldValue("date", formatted);
+                                                formik.setFieldTouched("date", true, false);
+                                            }}
+                                            placeholder={t("date_time_picker.placeholder") || "DD/MM/YYYY"}
+                                            today={todayInCompanyTz}
+                                            minDate={minPenaltyDateInCompanyTz}
+                                            maxDate={todayInCompanyTz}
+                                        />
+                                        {formik.touched.date && formik.errors.date && (
+                                            <span className="pt-1 text-red-600 text-sm block">
+                                                {formik.errors.date as string}
+                                            </span>
+                                        )}
+                                    </div>
+                                )}
 
                                 <div>
                                     <label htmlFor="comments" className="block text-sm font-medium text-foreground mb-1">

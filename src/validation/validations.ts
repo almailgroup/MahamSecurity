@@ -242,6 +242,13 @@ export const rescheduleTaskSchema = (t: any) =>
          .min(1, { message: t("task.reschedule_reason_required") })
          .min(10, { message: t("task.reschedule_reason_too_short") })
          .max(250, { message: t("task.reschedule_reason_too_long") }),
+      rescheduleDate: z
+         .string()
+         .trim()
+         .min(1, { message: t("task.reschedule_date_required") || "Reschedule date is required." })
+         .regex(/^\d{4}-\d{2}-\d{2}$/, {
+            message: t("task.reschedule_date_invalid") || "Reschedule date is invalid.",
+         }),
    });
 
 export const performTaskSchema = (t: any) =>
