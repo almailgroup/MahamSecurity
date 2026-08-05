@@ -5,36 +5,50 @@ import { SupportTicket } from "../../models/supportTicketModel";
 import { User } from "../../models/userModel";
 import { ComplainType, UserType } from "../enum";
 import { throwError } from "../handler/errorHandler";
-import { getAllCompanyRolesForComplain, getCompanyRolesForComplain, validateComplainRole } from "./complainHelper";
-import { getActiveSiteForGuard, getCompanyRolesForTicket, validateCompanyRole } from "./supportTicketHelper";
+import { getCompanyRolesForComplain, getAllCompanyRolesForComplainCreate, validateComplainRole } from "./complainHelper";
+import {
+    getActiveSiteForGuard,
+    getAdminRolesForTicket,
+    getCompanyRolesForTicket,
+    validateAdminRole,
+    validateCompanyRole,
+} from "./supportTicketHelper";
 
 export type SupportRoleCommonModule = "complain" | "support";
 export type SupportRoleCommonListType = "target" | "assign";
 
 export const getSupportRoleCommonRoles = async (
-    companyId: string,
+    ownerId: string,
     module: SupportRoleCommonModule,
-    listType: SupportRoleCommonListType = "assign"
+    listType: SupportRoleCommonListType = "assign",
+    forAdminSupport = false
 ) => {
     if (module === "complain") {
+        // Add/create: show all active company roles (no permission filter).
+        // Assign/approve: only roles with complaint list + reply permissions.
         if (listType === "target") {
-            const all = await getAllCompanyRolesForComplain(companyId);
-            return all.map(({ _id, roleName }) => ({ _id, roleName }));
+            return getAllCompanyRolesForComplainCreate(ownerId);
         }
-        return getAllCompanyRolesForComplain(companyId);
+        return getCompanyRolesForComplain(ownerId);
     }
-    return getCompanyRolesForTicket(companyId);
+    if (forAdminSupport) {
+        return getAdminRolesForTicket(ownerId);
+    }
+    return getCompanyRolesForTicket(ownerId);
 };
 
 export const validateSupportRoleCommonRole = async (
-    companyId: string,
+    ownerId: string,
     module: SupportRoleCommonModule,
-    roleId: string
+    roleId: string,
+    forAdminSupport = false
 ) => {
     if (module === "complain") {
-        return validateComplainRole(roleId, companyId);
+        return validateComplainRole(roleId, ownerId);
     }
-    const role = await validateCompanyRole(roleId, companyId);
+    const role = forAdminSupport
+        ? await validateAdminRole(roleId, ownerId)
+        : await validateCompanyRole(roleId, ownerId);
     if (!role) {
         throwError("support.invalid_assigned_role", StatusCodes.BAD_REQUEST);
     }
@@ -42,17 +56,18 @@ export const validateSupportRoleCommonRole = async (
 };
 
 export const getSupportRoleCommonRoleUsers = async (
-    companyId: string,
+    ownerId: string,
     module: SupportRoleCommonModule,
-    roleId: string
+    roleId: string,
+    forAdminSupport = false
 ) => {
-    await validateSupportRoleCommonRole(companyId, module, roleId);
+    await validateSupportRoleCommonRole(ownerId, module, roleId, forAdminSupport);
     return User.find({
-        companyId,
+        companyId: ownerId,
         roleId: new mongoose.Types.ObjectId(roleId),
         isActive: 1,
         isDeleted: 0,
-        userType: UserType.SUPERVISOR,
+        userType: forAdminSupport ? UserType.SUB_ADMIN : UserType.SUPERVISOR,
     })
         .select("_id name email mobile profileImage")
         .sort({ name: 1 })

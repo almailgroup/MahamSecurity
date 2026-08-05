@@ -15,6 +15,7 @@ import {
 import { DailyAttendance } from "../../models/dailyAttendanceModel";
 import { getMonthlyAttendanceSummaryData } from "./payrollHelper";
 import { recordDailyAttendanceRejectionAction } from "./dailyAttendanceApprovalActionHelper";
+import { assertPenaltyAmountWithinSalaryLimit } from "./penaltySalaryLimitHelper";
 
 export type RejectionActionInput = {
   actionType: AttendanceRejectionActionType;
@@ -318,6 +319,18 @@ export async function applyAttendanceRejectionAction(params: {
     refDate,
     input
   );
+
+  if (
+    input.actionType === AttendanceRejectionActionType.PENALTY_DEDUCTION &&
+    penaltyAmount > 0
+  ) {
+    await assertPenaltyAmountWithinSalaryLimit(
+      guardId,
+      companyId,
+      refDate,
+      penaltyAmount
+    );
+  }
 
   const salary =
     penaltyAmount > 0

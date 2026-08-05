@@ -13,6 +13,11 @@ export interface IDocument extends MongooseDocument {
     leave: mongoose.Types.ObjectId;
     task: mongoose.Types.ObjectId;
     complain: mongoose.Types.ObjectId;
+    note: mongoose.Types.ObjectId;
+    news: mongoose.Types.ObjectId;
+    incidentReport: mongoose.Types.ObjectId;
+    announcement: mongoose.Types.ObjectId;
+    policy: mongoose.Types.ObjectId;
     isDeleted: number;
 }
 
@@ -25,6 +30,11 @@ export enum UserDocumentType {
     COMPLAIN = 6,
     COMPLAIN_REPLY = 7,
     VISITOR = 8,
+    NOTE = 9,
+    NEWS = 10,
+    INCIDENT_REPORT = 11,
+    ANNOUNCEMENT = 12,
+    POLICY = 13,
 }
 
 const documentSchema = new Schema<IDocument>(
@@ -44,7 +54,7 @@ const documentSchema = new Schema<IDocument>(
         },
         fileUrl: {
             type: String,
-            required: true,
+            required: false,
         },
         fileType: {
             type: String,
@@ -76,6 +86,31 @@ const documentSchema = new Schema<IDocument>(
         complain: {
             type: Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.ComplainModel,
+            required: false,
+        },
+        note: {
+            type: Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.Note,
+            required: false,
+        },
+        news: {
+            type: Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.NewsModel,
+            required: false,
+        },
+        incidentReport: {
+            type: Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.IncidentReportModel,
+            required: false,
+        },
+        announcement: {
+            type: Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.AnnouncementModel,
+            required: false,
+        },
+        policy: {
+            type: Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.PolicyModel,
             required: false,
         },
         isDeleted: {

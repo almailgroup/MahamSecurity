@@ -34,9 +34,22 @@ import profileUpdateRequestValidator from "./profileUpdateRequest/profileUpdateR
 import incidentReportValidator from "./incidentReport/incidentReportValidator";
 import companyLeavePolicyValidator from "./companyLeavePolicy/companyLeavePolicyValidator";
 import feedbackValidator from "./feedback/feedback.validation";
+import newsValidator from "./news/newsValidator";
+import announcementValidator from "./announcement/announcementValidator";
 import penaltyValidator from "./penalty/penaltyValidator";
+import selfieReminderValidator from "./selfieReminder/selfieReminderValidator";
+import adminSettingValidator from "./adminSetting/adminSettingValidator";
+import selfieReminderSettingValidator from "./setting/selfieReminderSettingValidator";
+import sendNotificationValidator from "./sendNotification/sendNotificationValidator";
+import sendEmailValidator from "./sendEmail/sendEmailValidator";
+import policyTemplateValidator from "./policyTemplate/policyTemplateValidator";
+import policyValidator from "./policy/policyValidator";
 
 export default {
+  // Policy template validator
+  policyTemplateValidator: policyTemplateValidator.policyTemplateValidator,
+  // Policy validator
+  policyValidator: policyValidator.policyValidator,
   // User auth validator
   loginValidator: authValidator.loginValidator,
   google2faCheckValidator: authValidator.google2faCheckValidator,
@@ -165,6 +178,8 @@ export default {
   // role validator
   createRoleValidator: roleValidator.createRoleValidator,
   updateRoleValidator: roleValidator.updateRoleValidator,
+  createRoleTemplateValidator: roleValidator.createRoleTemplateValidator,
+  updateRoleTemplateValidator: roleValidator.updateRoleTemplateValidator,
   subAdminRoleValidator: roleValidator.subAdminRoleValidator,
   updatedsubAdminRoleValidator: roleValidator.updatedsubAdminRoleValidator,
 
@@ -186,6 +201,7 @@ export default {
 
   // setting validator
   settingValidator: settingValidator.settingValidator,
+  adminSettingValidator: adminSettingValidator.adminSettingValidator,
 
   // profile update request validator
   createProfileUpdateRequestValidator: profileUpdateRequestValidator.createProfileUpdateRequestValidator,
@@ -203,7 +219,21 @@ export default {
   companyLeavePolicyValidator: companyLeavePolicyValidator.companyLeavePolicyValidator,
   updateLeaveTypeValidator: companyLeavePolicyValidator.updateLeaveTypeValidator,
 
+  // news validator
+  newsValidator: newsValidator.newsValidator,
+
+  // announcement validator
+  announcementValidator: announcementValidator.announcementValidator,
   // penalty validator
   createPenaltyValidator: penaltyValidator.createPenaltyValidator,
   reviewPenaltyValidator: penaltyValidator.reviewPenaltyValidator,
+
+  // selfie reminder validator
+  sendSelfieReminderValidator: selfieReminderValidator.sendSelfieReminderValidator,
+  uploadSelfieReminderValidator: selfieReminderValidator.uploadSelfieReminderValidator,
+  sendNotificationCreateValidator: sendNotificationValidator.sendNotificationCreateValidator,
+  sendEmailCreateValidator: sendEmailValidator.sendEmailCreateValidator,
+
+  // selfie reminder setting validator
+  selfieReminderSettingValidator: selfieReminderSettingValidator.selfieReminderSettingValidator,
 };

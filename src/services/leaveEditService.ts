@@ -187,6 +187,8 @@ const performLeaveCoreUpdate = async (
         session?: ClientSession;
         /** Site/company edits skip medical document requirement. */
         enforceMedicalDocument?: boolean;
+        /** Site/company apply/edit skip eligible-after and advance-notice checks. */
+        enforceApplicantTimingRules?: boolean;
     }
 ) => {
     const session = options?.session;
@@ -265,6 +267,7 @@ const performLeaveCoreUpdate = async (
                     joinDate: guardProfile?.joinDate,
                     attachmentCount: options?.attachmentCount ?? 0,
                     enforceMedicalDocument: options?.enforceMedicalDocument ?? true,
+                    enforceApplicantTimingRules: options?.enforceApplicantTimingRules ?? true,
                 },
                 leave.leaveCode ?? null
             );
@@ -479,6 +482,8 @@ export const editLeaveByActor = async (
         session: options?.session,
         // Site/company/supervisor may apply/edit without medical documents even when leave type requires them.
         enforceMedicalDocument: false,
+        // Same as apply: eligibility + advance-notice apply only when the employee applies.
+        enforceApplicantTimingRules: false,
     });
 
     if (result.unchanged) {

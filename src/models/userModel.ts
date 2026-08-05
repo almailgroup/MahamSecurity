@@ -42,10 +42,18 @@ export interface userModelDoc {
   cityId: mongoose.ObjectId;
   /** Geofence radius from site center, in kilometers. Legacy rows may still hold meter-scale numbers until migrated. */
   allowedRadius?: number;
+  /** Site override: enable/disable selfie reminders (null = inherit company). */
+  selfieReminderEnabled?: boolean | null;
+  /** Site override: mid-shift selfie reminder count (null = inherit company). */
+  selfieReminderCount?: number | null;
+  /** Site override: minutes after reminder to upload (null = inherit company). */
+  selfieActionTimeoutMinutes?: number | null;
   // QR fields — only populated for userType = SITES
   qrKey: string | null;
   qrGeneratedAt: Date | null;
   qrGeneratedBy: mongoose.ObjectId | null;
+  /** Preferred notification / UI language (en|ar|hi|ur). ne|ta temporarily disabled. */
+  language?: string;
 }
 
 const userModelSchema = new Schema<userModelDoc>(
@@ -129,6 +137,21 @@ const userModelSchema = new Schema<userModelDoc>(
       default: null,
       comment: "Geofence radius in kilometers",
     },
+    selfieReminderEnabled: {
+      type: Boolean,
+      default: null,
+      comment: "Site override for selfie reminder enabled; null inherits company",
+    },
+    selfieReminderCount: {
+      type: Number,
+      default: null,
+      comment: "Site override for selfie reminder count; null inherits company",
+    },
+    selfieActionTimeoutMinutes: {
+      type: Number,
+      default: null,
+      comment: "Site override for selfie action timeout minutes; null inherits company",
+    },
     // QR fields — only populated for userType = SITES
     qrKey: {
       type: String,
@@ -143,6 +166,18 @@ const userModelSchema = new Schema<userModelDoc>(
       type: mongoose.Schema.Types.ObjectId,
       ref: AppStatic.modelConstants.UserModel,
       default: null,
+    },
+    language: {
+      type: String,
+      default: "en",
+      enum: [
+        "en",
+        "ar",
+        "hi",
+        "ur",
+        // "ne", // Nepali — temporarily disabled
+        // "ta", // Tamil — temporarily disabled
+      ],
     },
   },
   { timestamps: true }

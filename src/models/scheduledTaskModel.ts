@@ -5,23 +5,56 @@ import { TaskApprovedStatus, TaskStatus, TaskType, UserType } from "../utils/enu
 export interface scheduledTaskModelDoc {
     guardId?: mongoose.Types.ObjectId | null;
     siteId?: mongoose.Types.ObjectId | null;
+    currentSiteId?: mongoose.Types.ObjectId | null;
     scheduleId?: mongoose.Types.ObjectId | null;
     taskId: mongoose.Types.ObjectId;
     startDate: Date;
     endDate: Date;
     type: number;
     userType: number;
-    status: number;
+    status: TaskStatus;
     lastRemindedAt?: Date | null;
-    notes?: {
-        text: string;
-        addedAt: Date;
-        type: number;
-    }[];
-    images: string[];
     isApproved: number;
+    approvedAt?: Date | null;
+    attempts?: {
+        attemptNumber: number;
+        status: TaskStatus;
+        statusHistory: {
+            status: TaskStatus;
+            note?: string;
+            documents: string[];
+            changedAt: Date;
+        }[];
+        rescheduleReason?: string;
+        startedAt?: Date;
+        completedAt?: Date;
+        rescheduledAt?: Date;
+    }[];
     isDeleted: number;
 }
+
+const statusHistorySchema = new Schema(
+    {
+        status: { type: Number, enum: TaskStatus, required: true },
+        note: { type: String, required: false },
+        documents: { type: [String], default: [] },
+        changedAt: { type: Date, default: Date.now },
+    },
+    { _id: false }
+);
+
+const taskAttemptSchema = new Schema(
+    {
+        attemptNumber: { type: Number, required: true },
+        status: { type: Number, enum: TaskStatus, default: TaskStatus.PENDING },
+        statusHistory: { type: [statusHistorySchema], default: [] },
+        rescheduleReason: { type: String, required: false },
+        startedAt: { type: Date, required: false },
+        completedAt: { type: Date, required: false },
+        rescheduledAt: { type: Date, required: false },
+    },
+    { _id: false }
+);
 
 const scheduledTaskModelSchema = new Schema<scheduledTaskModelDoc>(
     {
@@ -32,6 +65,12 @@ const scheduledTaskModelSchema = new Schema<scheduledTaskModelDoc>(
             default: null,
         },
         siteId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.UserModel,
+            required: false,
+            default: null,
+        },
+        currentSiteId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
             required: false,
@@ -58,18 +97,9 @@ const scheduledTaskModelSchema = new Schema<scheduledTaskModelDoc>(
         },
         status: { type: Number, enum: TaskStatus, default: TaskStatus.PENDING },
         lastRemindedAt: { type: Date, default: null },
-        notes: {
-            type: [
-                {
-                    text: { type: String },
-                    addedAt: { type: Date, default: Date.now },
-                    type: { type: Number },
-                },
-            ],
-            default: [],
-        },
-        images: { type: [String], default: [] },
         isApproved: { type: Number, enum: TaskApprovedStatus, default: TaskApprovedStatus.PENDING },
+        approvedAt: { type: Date, default: null },
+        attempts: { type: [taskAttemptSchema], default: [] },
         isDeleted: { type: Number, default: 0, comment: "0 -> No | 1 -> Yes" },
     },
     { timestamps: true }

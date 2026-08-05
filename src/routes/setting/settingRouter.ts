@@ -5,6 +5,7 @@ import apiRouteHandler from "../../utils/handler/routehandler";
 import { RouteProps } from "../../utils/interface/common";
 import { validation } from "../../utils/validations/validateRequest";
 import settingController from "../../controllers/setting/settingController";
+import selfieReminderSettingController from "../../controllers/setting/selfieReminderSettingController";
 import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 
 const settingRoutesArray: RouteProps[] = [
@@ -34,6 +35,27 @@ const settingRoutesArray: RouteProps[] = [
         middleware: [
             JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
             checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["common_setting_view"] }),
+        ],
+    },
+    {
+        method: "get",
+        path: "/selfie-reminder",
+        handler: selfieReminderSettingController.getSelfieReminderSettings,
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({ [UserType.SUPERVISOR]: ["selfie_reminder_setting_view"] }),
+        ],
+    },
+    {
+        method: "put",
+        path: "/selfie-reminder",
+        handler: selfieReminderSettingController.updateSelfieReminderSettings,
+        validation: validation("selfieReminderSettingValidator"),
+        middleware: [
+            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            checkUserPermissionMiddleware({
+                [UserType.SUPERVISOR]: ["selfie_reminder_setting_view", "selfie_reminder_setting_update"],
+            }),
         ],
     },
 ];

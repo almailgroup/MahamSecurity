@@ -42,6 +42,7 @@ import {
 } from "../../utils/helper/attendanceGraceHelper";
 import { AttendanceApproval } from "../../models/attendanceApprovalModel";
 import { sendAttendanceApprovalRequestNotifications } from "../../utils/helper/notificationHelper";
+import { ensureSelfieReminderSlotsForCheckIn } from "../../utils/helper/selfieReminderHelper";
 import QRCodeService from "../../services/qrCodeService";
 import {
   loadManualShiftContext,
@@ -299,6 +300,18 @@ const checkIn = async (req: Request, res: Response) => {
       startOfDay,
       endOfDay
     );
+
+    try {
+      await ensureSelfieReminderSlotsForCheckIn({
+        attendanceId: attendance._id,
+        guardId: userId,
+        companyId: String(scheduling.companyId),
+        schedulingId,
+        checkInAt: checkInTime,
+      });
+    } catch (selfieReminderError) {
+      console.error("Failed to create selfie reminder slots after check-in:", selfieReminderError);
+    }
 
     if (requiresCheckInApproval) {
       await AttendanceApproval.create({
@@ -728,6 +741,12 @@ const manualAttendance = async (req: Request, res: Response) => {
   const lock = await acquireLock(buildManualAttendanceUpdateLockKey(String(attendanceId ?? "")));
   if (!lock) {
     return prepareErrorResponse(req, res, "error.request_in_progress", StatusCodes.CONFLICT);
+  }
+
+  const userType = (req.user as { userType: UserType }).userType;
+  if (userType === UserType.SITES) {
+    await releaseLock(lock);
+    return manualEntryController.submitManualEntryEdit(req, res);
   }
 
   try {

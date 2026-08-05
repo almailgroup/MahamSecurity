@@ -12,7 +12,7 @@ import redisClient from "../../utils/helper/redisHelper";
 export const createAndUpdateSetting = async (req: Request, res: Response) => {
     try {
         const companyId: any = await getCompanyId(req);
-        const { type, days, applyTo, lateCheckInTime, earlyCheckOutTime, profileUpdateThreshold, supportTicketReminderInterval, supportTicketEscalationInterval, complaintReminderMinutes, complaintEscalationMinutes, leavePendingReminderIntervalMinutes, autoCheckoutAfterShiftMinutes, earlyCheckInTime, guardOneTimeTaskReminderMinutes, guardDailyTaskReminderMinutes, guardWeeklyTaskReminderMinutes, siteOneTimeTaskReminderMinutes, siteDailyTaskReminderMinutes, siteWeeklyTaskReminderMinutes } = req.body;
+        const { type, applyTo, lateCheckInTime, earlyCheckOutTime, profileUpdateThreshold, supportTicketReminderInterval, supportTicketEscalationInterval, complaintReminderMinutes, complaintEscalationMinutes, leavePendingReminderIntervalMinutes, autoCheckoutAfterShiftMinutes, earlyCheckInTime, guardOneTimeTaskReminderMinutes, guardDailyTaskReminderMinutes, guardWeeklyTaskReminderMinutes, siteOneTimeTaskReminderMinutes, siteDailyTaskReminderMinutes, siteWeeklyTaskReminderMinutes } = req.body;
 
         const result = await CompnaySetting.updateOne(
             { companyId, type, isDeleted: 0 },
@@ -20,7 +20,6 @@ export const createAndUpdateSetting = async (req: Request, res: Response) => {
                 $set: {
                     companyId,
                     type,
-                    days,
                     lateCheckInTime,
                     earlyCheckInTime,
                     earlyCheckOutTime,
@@ -89,7 +88,6 @@ export const getSetting = async (req: Request, res: Response) => {
             {
                 $project: {
                     type: 1,
-                    days: 1,
                     lateCheckInTime: 1,
                     earlyCheckInTime: 1,
                     earlyCheckOutTime: 1,
@@ -106,6 +104,8 @@ export const getSetting = async (req: Request, res: Response) => {
                     siteOneTimeTaskReminderMinutes: 1,
                     siteDailyTaskReminderMinutes: 1,
                     siteWeeklyTaskReminderMinutes: 1,
+                    selfieReminderCount: 1,
+                    selfieActionTimeoutMinutes: 1,
                     isDeleted: 1,
                     createdAt: 1,
                     updatedAt: 1,

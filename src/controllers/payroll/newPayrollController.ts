@@ -11,7 +11,7 @@ import {
   getCompanyId,
 } from "../../utils/helper/userHelper";
 import { Types } from "mongoose";
-import { LeaveStatus, UserType, SalaryStatus, SettingType, LeaveDurationType, LeaveType, ManualEntryActionType, AttendanceRejectionActionType, ManualEntryRequestStatus, AttendanceApprovalStatus } from "../../utils/enum";
+import { LeaveStatus, UserType, SalaryStatus, SettingType, LeaveDurationType, LeaveType, ManualEntryActionType, AttendanceRejectionActionType, ManualEntryRequestStatus, AttendanceApprovalStatus, PenaltyStatus } from "../../utils/enum";
 import { throwError } from "../../utils/handler/errorHandler";
 import { PayrollSetting } from "../../models/payrollSettingModel";
 import { PayrollHistory } from "../../models/payrollHistoryModel";
@@ -19,7 +19,8 @@ import { DailyAttendance } from "../../models/dailyAttendanceModel";
 import moment from "moment";
 import { calculateTax } from "../../utils/helper/commonHelper";
 import { UserPayload } from "../../utils/interface/user";
-import puppeteer from "puppeteer";
+import { launchPuppeteerBrowser } from "../../utils/helper/puppeteerHelper";
+
 import ejs from "ejs";
 import path from "path";
 import fs from "fs";
@@ -30,7 +31,7 @@ import { toWords } from "number-to-words";
 import { Leave } from "../../models/leaveModel";
 import { ManualEntryRequest } from "../../models/manualEntryRequestModel";
 import { AttendanceApproval } from "../../models/attendanceApprovalModel";
-import { CompnaySetting } from "../../models/SettingModel";
+import { Penalty } from "../../models/penaltyModel";
 import { Salary } from "../../models/salaryModel";
 import {
   formatSalaryResponse,
@@ -41,6 +42,7 @@ import { sendPayslip } from "../../email";
 import { isAttendanceSessionCountable } from "../../utils/helper/attendanceApprovalStatusHelper";
 import { markSalaryAttendanceUpdateForAttendance } from "../../services/attendanceSalaryGuardService";
 import { ENV } from "../../utils/config/envConfig";
+import { preparePayslipPdfI18n } from "../../utils/helper/payslipPdfHelper";
 
 // Get Dashboard summury data
 const getPayrollDashboardSummary = async (req: Request, res: Response) => {
@@ -176,7 +178,6 @@ const getPayrollDashboardSummary = async (req: Request, res: Response) => {
                 {
                   $and: [
                     { $eq: ["$isDeleted", 1] },
-                    { $gte: ["$workedDays", "$salarySetting.days"] },
                   ],
                 },
               ],
@@ -933,7 +934,6 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
               {
                 $and: [
                   { $eq: ["$guard.isDeleted", 1] },
-                  { $gte: ["$totalAttendanceDays", "$salarySetting.days"] },
                 ],
               },
             ],
@@ -1219,6 +1219,25 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
         continue;
       }
 
+      const pendingPenalty = await Penalty.findOne({
+        guardId: guard._id,
+        companyId,
+        status: PenaltyStatus.PENDING,
+        date: {
+          $gte: selectedMonthStart,
+          $lte: selectedMonthEnd,
+        },
+      });
+
+      if (pendingPenalty) {
+        results.push({
+          guardId: guard._id,
+          name: guardName,
+          error: req.t("payroll.penalty_pending_error"),
+        });
+        continue;
+      }
+
       validGuards.push({ guard, guardDetails: guardModel });
     }
 
@@ -1345,11 +1364,6 @@ const sendPayslipEmail = async (req: Request, res: Response) => {
         companyDetails,
         payrollSetting
       ) as any;
-      result.salaryMonth = moment({ month: month - 1 })
-        .format("MMMM")
-        .toUpperCase();
-      result.salaryYear = year;
-      result.guardJoinDate = moment(result?.guard?.guardDetails?.joinDate).format("DD-MM-YYYY");
       result.salaryInWord = toWords(Math.floor(result?.payrollSummary?.netSalary || 0));
       const logoPath = result?.company?.companyDetails?.logo
         ? path.join(__dirname, `../../../uploads/${result?.company?.companyDetails?.logo}`)
@@ -1359,17 +1373,20 @@ const sendPayslipEmail = async (req: Request, res: Response) => {
           ? `data:image/svg+xml;base64,${fs.readFileSync(logoPath).toString("base64")}`
           : null;
 
+      preparePayslipPdfI18n(req, result, month, year);
+
       const filePath = path.join(__dirname, "../../views/salary.ejs");
       const template = fs.readFileSync(filePath, "utf-8");
-      const html = ejs.render(template, result);
-      const browser = await puppeteer.launch({
-        headless: true,
-        ignoreDefaultArgs: ["--disable-extensions"],
-        args: ["--no-sandbox", "--disable-setuid-sandbox"],
-      });
+      const html = ejs.render(template, result, { filename: filePath });
+      const browser = await launchPuppeteerBrowser({ ignoreDefaultArgs: ["--disable-extensions"] });
       const page = await browser.newPage();
-      await page.setContent(html, { waitUntil: "networkidle0" as any });
-      const pdfBuffer = await page.pdf({ format: "A4", printBackground: true });
+      await page.setContent(html, { waitUntil: "domcontentloaded" });
+      const pdfBuffer = await page.pdf({
+        format: "A4",
+        printBackground: true,
+        preferCSSPageSize: true,
+        margin: { top: "0mm", right: "0mm", bottom: "0mm", left: "0mm" },
+      });
       await browser.close();
 
       const newBuffer = Buffer.from(pdfBuffer);
@@ -1611,13 +1628,7 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
     result.salaryReleasedAt = null;
     result.salaryReleasedBy = null;
     result.salaryStatus = null;
-    result.salaryMonth = moment({ month: month - 1 })
-      .format("MMMM")
-      .toUpperCase();
-    result.salaryYear = year;
-    result.salaryStatus = null;
     result.notes = "";
-    result.guardJoinDate = moment(result?.guard?.guardDetails?.joinDate).format("DD-MM-YYYY");
     result.salaryInWord = toWords(Math.floor(result?.payrollSummary?.netSalary || 0));
     const logoPath = result?.company?.companyDetails?.logo
       ? result?.company?.companyDetails?.logo
@@ -1627,20 +1638,21 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
       logoPath
         ? `${ENV.AWS_BASE_URL}/${logoPath}`
         : null;
-    console.log(result);
+
+    preparePayslipPdfI18n(req, result, month, year);
 
     const filePath = path.join(__dirname, "../../views/salary.ejs");
     const template = fs.readFileSync(filePath, "utf-8");
-    const html = ejs.render(template, result);
-    const browser = await puppeteer.launch({
-      headless: true,
-      ignoreDefaultArgs: ["--disable-extensions"],
-      args: ["--no-sandbox", "--disable-setuid-sandbox"],
-      // executablePath: '/usr/bin/chromium-browser',
-    });
+    const html = ejs.render(template, result, { filename: filePath });
+    const browser = await launchPuppeteerBrowser({ ignoreDefaultArgs: ["--disable-extensions"] });
     const page = await browser.newPage();
-    await page.setContent(html, { waitUntil: "networkidle0" as any });
-    const pdfBuffer = await page.pdf({ format: "A4", printBackground: true });
+    await page.setContent(html, { waitUntil: "domcontentloaded" });
+    const pdfBuffer = await page.pdf({
+      format: "A4",
+      printBackground: true,
+      preferCSSPageSize: true,
+      margin: { top: "0mm", right: "0mm", bottom: "0mm", left: "0mm" },
+    });
     await browser.close();
 
     const newBuffer = Buffer.from(pdfBuffer);
@@ -1711,7 +1723,6 @@ const getPayrollMonthlyStatus = async (req: Request, res: Response) => {
           _id: 1,
           joinDate: "$guardDetails.joinDate",
           deletedAt: 1,
-          days: "$salarySetting.days",
         },
       },
     ]);
@@ -1746,13 +1757,7 @@ const getPayrollMonthlyStatus = async (req: Request, res: Response) => {
         const deletedAt = g.deletedAt ? new Date(g.deletedAt) : null;
         if (!joinDate || joinDate > monthEnd) return false;
         if (deletedAt && deletedAt < joinDate) return false;
-
-        const effectiveStart = joinDate > monthStart ? joinDate : monthStart;
-        const effectiveEnd = deletedAt && deletedAt < monthEnd ? deletedAt : monthEnd;
-        const workedDays = Math.ceil(
-          (effectiveEnd.getTime() - effectiveStart.getTime()) / (1000 * 60 * 60 * 24)
-        );
-        return !deletedAt || workedDays >= (g.days || 0);
+        return true;
       });
 
       const eligibleGuardIds = eligibleGuards.map((g) => g._id);

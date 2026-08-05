@@ -116,6 +116,40 @@ const roleRoutesArray: RouteProps[] = [
             checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["sub_admin_list", "sub_admin_update"], [UserType.SUPERVISOR]: ["supervisor_list", "supervisor_update"] }),
         ],
     },
+    {
+        method: "get",
+        path: "/role-templates",
+        handler: roleController.getRoleTemplates,
+        middleware: [
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR]),
+        ],
+    },
+    {
+        method: "post",
+        path: "/role-template/add",
+        handler: roleController.addRoleTemplate,
+        validation: validation("createRoleTemplateValidator"),
+        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN])],
+    },
+    {
+        method: "put",
+        path: "/role-template/edit",
+        handler: roleController.editRoleTemplate,
+        validation: validation("updateRoleTemplateValidator"),
+        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN])],
+    },
+    {
+        method: "put",
+        path: "/role-template/update-status",
+        handler: roleController.updateRoleTemplateStatus,
+        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN])],
+    },
+    {
+        method: "delete",
+        path: "/role-template/delete",
+        handler: roleController.deleteRoleTemplate,
+        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN])],
+    },
 ];
 
 const router = Router();

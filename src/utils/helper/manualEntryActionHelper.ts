@@ -23,6 +23,8 @@ import {
 } from "./attendanceApprovalRejectionHelper";
 import { isAttendanceSessionCountable, hydrateApprovalActorStatuses } from "./attendanceApprovalStatusHelper";
 import { PENALTY_AMOUNT_MAX } from "../constants/penaltyAmountConstants";
+import { formatAppCurrency } from "../constants/currencyConstants";
+import { assertPenaltyAmountWithinSalaryLimit } from "./penaltySalaryLimitHelper";
 import {
   markDailyAttendanceAbsentForDate,
   updateDailyAttendanceForCheckIn,
@@ -56,6 +58,8 @@ export type ApplyManualEntryInput = {
   actorUserType: UserType;
   source: ManualEntrySource;
   manualEntryRequestId?: string | mongoose.Types.ObjectId | null;
+  /** When set (e.g. edit existing punch + action), update this session instead of creating a new overlapping one. */
+  attendanceId?: string | mongoose.Types.ObjectId | null;
   ipAddress?: string;
 };
 
@@ -126,16 +130,22 @@ export type ResolvedAppliedManualEntryFields = {
   appliedPenaltyAmount: number | null;
 };
 
-export function resolveAppliedManualEntryFields(params: {
+export async function resolveAppliedManualEntryFields(params: {
   request: Pick<
     ManualEntryRequestDoc,
-    "actionType" | "checkInTime" | "checkOutTime" | "penaltyAmount"
+    | "actionType"
+    | "checkInTime"
+    | "checkOutTime"
+    | "penaltyAmount"
+    | "guardId"
+    | "companyId"
+    | "date"
   >;
   appliedActionType?: ManualEntryActionType | null;
   appliedCheckInTime?: string | null;
   appliedCheckOutTime?: string | null;
   appliedPenaltyAmount?: number | null;
-}): ResolvedAppliedManualEntryFields {
+}): Promise<ResolvedAppliedManualEntryFields> {
   const appliedActionType = params.appliedActionType ?? params.request.actionType ?? null;
 
   if (appliedActionType === ManualEntryActionType.DELETE_ATTENDANCE) {
@@ -185,6 +195,13 @@ export function resolveAppliedManualEntryFields(params: {
       throw err;
     }
 
+    await assertPenaltyAmountWithinSalaryLimit(
+      params.request.guardId,
+      params.request.companyId,
+      params.request.date,
+      penalty
+    );
+
     return {
       appliedActionType,
       appliedCheckInTime,
@@ -204,13 +221,18 @@ export function resolveAppliedManualEntryFields(params: {
 async function checkAttendanceTimeConflict(
   guardId: string,
   checkInTime: Date,
-  checkOutTime?: Date
+  checkOutTime?: Date,
+  excludeAttendanceId?: string | mongoose.Types.ObjectId | null
 ): Promise<boolean> {
   const timeConflictQuery: Record<string, unknown> = {
     userId: guardId,
     isDeleted: 0,
     $or: [] as Record<string, unknown>[],
   };
+
+  if (excludeAttendanceId) {
+    timeConflictQuery._id = { $ne: excludeAttendanceId };
+  }
 
   if (checkOutTime) {
     timeConflictQuery.$or = [
@@ -351,6 +373,75 @@ export async function assertNoSitePendingManualEntryForGuardDate(params: {
   }
 }
 
+const normalizeManualTimeHm = (value?: string | null): string | null => {
+  if (value == null) return null;
+  const trimmed = String(value).trim();
+  if (!trimmed) return null;
+  const match = trimmed.match(/^(\d{1,2}):(\d{2})/);
+  if (!match) return trimmed;
+  const hh = String(Math.min(23, Math.max(0, Number(match[1])))).padStart(2, "0");
+  const mm = String(Math.min(59, Math.max(0, Number(match[2])))).padStart(2, "0");
+  return `${hh}:${mm}`;
+};
+
+/** Block creating another manual entry with the same check-in/out times for the same guard/day/shift. */
+export async function assertNoDuplicateManualEntrySessionTimes(params: {
+  guardId: string;
+  companyId: string;
+  schedulingId: string;
+  startOfDay: Date;
+  endOfDay: Date;
+  checkInTime?: string | null;
+  checkOutTime?: string | null;
+  excludeRequestId?: string | mongoose.Types.ObjectId;
+}): Promise<void> {
+  const checkInTime = normalizeManualTimeHm(params.checkInTime);
+  const checkOutTime = normalizeManualTimeHm(params.checkOutTime);
+  if (!checkInTime && !checkOutTime) {
+    return;
+  }
+
+  const query: Record<string, unknown> = {
+    guardId: params.guardId,
+    companyId: params.companyId,
+    schedulingId: params.schedulingId,
+    date: { $gte: params.startOfDay, $lte: params.endOfDay },
+    status: {
+      $in: [ManualEntryRequestStatus.PENDING, ManualEntryRequestStatus.APPLIED],
+    },
+    actionType: { $ne: ManualEntryActionType.DELETE_ATTENDANCE },
+    isDeleted: 0,
+  };
+
+  if (params.excludeRequestId) {
+    query._id = { $ne: params.excludeRequestId };
+  }
+
+  const timeMatchers: Record<string, unknown>[] = [
+    {
+      checkInTime,
+      checkOutTime,
+    },
+  ];
+
+  // Applied requests may store times on applied* fields after approve
+  if (checkInTime && checkOutTime) {
+    timeMatchers.push({
+      appliedCheckInTime: checkInTime,
+      appliedCheckOutTime: checkOutTime,
+    });
+  }
+
+  query.$or = timeMatchers;
+
+  const existing = await ManualEntryRequest.findOne(query).select("_id").lean();
+  if (existing) {
+    const err = new Error("attendance.Manual_entry_same_session_time_exists");
+    (err as any).statusCode = StatusCodes.BAD_REQUEST;
+    throw err;
+  }
+}
+
 /** Site request only — link pending request to the day without applying the action. */
 export async function stampPendingManualEntryOnDaily(params: {
   guardId: string;
@@ -359,6 +450,8 @@ export async function stampPendingManualEntryOnDaily(params: {
   startOfDay: Date;
   endOfDay: Date;
   manualEntryRequestId: string | mongoose.Types.ObjectId;
+  /** When true, always link pending id (edit/delete) even if a company action was already applied. */
+  forceStamp?: boolean;
 }) {
   let dailyAttendance = await DailyAttendance.findOne({
     guardId: params.guardId,
@@ -385,7 +478,8 @@ export async function stampPendingManualEntryOnDaily(params: {
     scheduleId: new mongoose.Types.ObjectId(params.schedulingId),
   };
 
-  if (!dailyAttendance.hasManualEntryAction) {
+  // Keep applied company action request id unless this is an edit/delete pending stamp.
+  if (params.forceStamp || !dailyAttendance.hasManualEntryAction) {
     updatePayload.manualEntryRequestId = new mongoose.Types.ObjectId(
       String(params.manualEntryRequestId)
     );
@@ -430,7 +524,8 @@ export async function removeManualEntrySessionsMatchingRequest(params: {
 }): Promise<void> {
   if (
     params.request.actionType === ManualEntryActionType.ABSENT ||
-    params.request.actionType === ManualEntryActionType.DELETE_ATTENDANCE
+    params.request.actionType === ManualEntryActionType.DELETE_ATTENDANCE ||
+    params.request.actionType === ManualEntryActionType.EDIT_ATTENDANCE
   ) {
     return;
   }
@@ -488,7 +583,8 @@ export async function restoreManualEntrySessionsMatchingRequest(params: {
 }): Promise<void> {
   if (
     params.request.actionType === ManualEntryActionType.ABSENT ||
-    params.request.actionType === ManualEntryActionType.DELETE_ATTENDANCE
+    params.request.actionType === ManualEntryActionType.DELETE_ATTENDANCE ||
+    params.request.actionType === ManualEntryActionType.EDIT_ATTENDANCE
   ) {
     return;
   }
@@ -623,6 +719,17 @@ export async function revertManualEntryRequestEffects(params: {
       });
     }
 
+    await clearPendingManualEntryFromDaily({
+      guardId: String(params.request.guardId),
+      companyId: params.companyId,
+      requestId: params.request._id,
+      startOfDay,
+      endOfDay,
+    });
+    return;
+  }
+
+  if (params.request.actionType === ManualEntryActionType.EDIT_ATTENDANCE) {
     await clearPendingManualEntryFromDaily({
       guardId: String(params.request.guardId),
       companyId: params.companyId,
@@ -996,12 +1103,37 @@ export async function applyManualEntryAction(
     isDeleted: 0,
   });
 
+  const replaceAttendanceId = input.attendanceId
+    ? String(input.attendanceId).trim()
+    : "";
+  let existingAttendanceToReplace: mongoose.HydratedDocument<any> | null = null;
+
+  if (replaceAttendanceId) {
+    if (!mongoose.Types.ObjectId.isValid(replaceAttendanceId)) {
+      const err = new Error("attendance.attendance_not_found");
+      (err as any).statusCode = StatusCodes.NOT_FOUND;
+      throw err;
+    }
+
+    existingAttendanceToReplace = await Attendance.findOne({
+      _id: replaceAttendanceId,
+      userId: input.guardId,
+      isDeleted: 0,
+    });
+
+    if (!existingAttendanceToReplace) {
+      const err = new Error("attendance.attendance_not_found");
+      (err as any).statusCode = StatusCodes.NOT_FOUND;
+      throw err;
+    }
+  }
+
   if (dailyAttendanceExisting) {
     const hoursData = await calculateDailyAttendanceHours(
       dailyAttendanceExisting,
       checkInDateTime,
       checkOutDateTime,
-      null
+      existingAttendanceToReplace?._id ?? null
     );
     if (!hoursData) {
       const err = new Error("attendance.Total_attendance_duration_cannot_exceed_24_hours");
@@ -1010,7 +1142,14 @@ export async function applyManualEntryAction(
     }
   }
 
-  if (await checkAttendanceTimeConflict(input.guardId, checkInDateTime, checkOutDateTime)) {
+  if (
+    await checkAttendanceTimeConflict(
+      input.guardId,
+      checkInDateTime,
+      checkOutDateTime,
+      existingAttendanceToReplace?._id ?? null
+    )
+  ) {
     const err = new Error("attendance.Time_conflict_exists");
     (err as any).statusCode = StatusCodes.BAD_REQUEST;
     throw err;
@@ -1018,20 +1157,37 @@ export async function applyManualEntryAction(
 
   const recordEnteredByUserId = await resolveManualEntryRecordEnteredByUserId(input);
 
-  const attendance = new Attendance({
-    userId: input.guardId,
-    schedulingId: scheduling._id,
-    checkIn: checkInDateTime,
-    checkOut: checkOutDateTime,
-    ipAddress: input.ipAddress,
-    isDeleted: 0,
-    manualCheckIn: true,
-    manualCheckInBy: recordEnteredByUserId,
-    manualCheckOut: true,
-    manualCheckOutBy: recordEnteredByUserId,
-  });
-  await attendance.save();
-  attendanceId = attendance._id;
+  let attendance: mongoose.HydratedDocument<any>;
+
+  if (existingAttendanceToReplace) {
+    existingAttendanceToReplace.checkIn = checkInDateTime;
+    existingAttendanceToReplace.checkOut = checkOutDateTime;
+    existingAttendanceToReplace.ipAddress =
+      input.ipAddress || existingAttendanceToReplace.ipAddress;
+    existingAttendanceToReplace.manualCheckIn = true;
+    existingAttendanceToReplace.manualCheckInBy = recordEnteredByUserId;
+    existingAttendanceToReplace.manualCheckOut = true;
+    existingAttendanceToReplace.manualCheckOutBy = recordEnteredByUserId;
+    existingAttendanceToReplace.autoCheckedOut = false;
+    await existingAttendanceToReplace.save();
+    attendance = existingAttendanceToReplace;
+    attendanceId = attendance._id;
+  } else {
+    attendance = new Attendance({
+      userId: input.guardId,
+      schedulingId: scheduling._id,
+      checkIn: checkInDateTime,
+      checkOut: checkOutDateTime,
+      ipAddress: input.ipAddress,
+      isDeleted: 0,
+      manualCheckIn: true,
+      manualCheckInBy: recordEnteredByUserId,
+      manualCheckOut: true,
+      manualCheckOutBy: recordEnteredByUserId,
+    });
+    await attendance.save();
+    attendanceId = attendance._id;
+  }
 
   await updateDailyAttendanceForCheckIn(
     input.guardId,
@@ -1069,6 +1225,13 @@ export async function applyManualEntryAction(
       throw err;
     }
 
+    await assertPenaltyAmountWithinSalaryLimit(
+      input.guardId,
+      input.companyId,
+      startOfDay,
+      penaltyAmount
+    );
+
     await applyPenaltyDeductionToSalary(input.guardId, input.companyId, startOfDay, penaltyAmount);
 
     dailyAttendance = await DailyAttendance.findOne({
@@ -1079,7 +1242,7 @@ export async function applyManualEntryAction(
     });
     if (dailyAttendance) {
       dailyAttendance.notes =
-        input.reason?.trim() || `Manual Entry - Penalty ₹${penaltyAmount}`;
+        input.reason?.trim() || `Manual Entry - Penalty ${formatAppCurrency(penaltyAmount)}`;
     }
   }
 
@@ -1187,6 +1350,16 @@ export async function applyManualAttendanceTimesOnly(
     schedulingId: input.schedulingId,
     date: input.date,
     actionType: null,
+    checkInTime: input.checkInTime,
+    checkOutTime: input.checkOutTime,
+  });
+
+  await assertNoDuplicateManualEntrySessionTimes({
+    guardId: input.guardId,
+    companyId: input.companyId,
+    schedulingId: input.schedulingId,
+    startOfDay,
+    endOfDay,
     checkInTime: input.checkInTime,
     checkOutTime: input.checkOutTime,
   });
@@ -1379,6 +1552,7 @@ export async function createManualEntryRequestRecord(params: {
   requestedBy: string;
   requestedByUserType: UserType;
   source: ManualEntrySource;
+  attendanceId?: string | mongoose.Types.ObjectId | null;
 }): Promise<mongoose.HydratedDocument<ManualEntryRequestDoc>> {
   const companyTz = await getCompanyAttendanceTimezone(params.companyId);
   const zone = resolveAttendanceZone(companyTz);
@@ -1415,6 +1589,13 @@ export async function createManualEntryRequestRecord(params: {
       (err as any).statusCode = StatusCodes.BAD_REQUEST;
       throw err;
     }
+
+    await assertPenaltyAmountWithinSalaryLimit(
+      params.guardId,
+      params.companyId,
+      moment(params.date).toDate(),
+      penaltyAmount
+    );
   }
 
   if (!params.reason?.trim() || params.reason.trim().length < 2) {
@@ -1451,6 +1632,18 @@ export async function createManualEntryRequestRecord(params: {
     checkOutTime: params.checkOutTime,
   });
 
+  if (params.actionType !== ManualEntryActionType.ABSENT) {
+    await assertNoDuplicateManualEntrySessionTimes({
+      guardId: params.guardId,
+      companyId: params.companyId,
+      schedulingId: params.schedulingId,
+      startOfDay,
+      endOfDay,
+      checkInTime: params.checkInTime,
+      checkOutTime: params.checkOutTime,
+    });
+  }
+
   if (params.source === ManualEntrySource.COMPANY_DIRECT) {
     await assertNoSitePendingManualEntryForGuardDate({
       guardId: params.guardId,
@@ -1478,6 +1671,9 @@ export async function createManualEntryRequestRecord(params: {
     source: params.source,
     requestedBy: params.requestedBy,
     requestedByUserType: params.requestedByUserType,
+    attendanceId: params.attendanceId && mongoose.Types.ObjectId.isValid(String(params.attendanceId))
+      ? new mongoose.Types.ObjectId(String(params.attendanceId))
+      : null,
   });
 
   if (params.source === ManualEntrySource.SITE_REQUEST) {
@@ -1890,7 +2086,373 @@ export async function submitSiteAttendanceDeleteRequest(params: {
     startOfDay,
     endOfDay,
     manualEntryRequestId: request._id,
+    forceStamp: true,
   });
 
   return request;
+}
+
+export async function submitSiteAttendanceEditRequest(params: {
+  attendanceId: string;
+  companyId: string;
+  siteId: string;
+  requestedBy: string;
+  type: 1 | 2;
+  time: string;
+  date?: string;
+  reason?: string | null;
+}) {
+  const attendance = await Attendance.findOne({
+    _id: params.attendanceId,
+    isDeleted: 0,
+  }).populate({
+    path: "schedulingId",
+    select: "companyId siteId guardId shiftId",
+    match: { companyId: params.companyId },
+  });
+
+  if (!attendance || !attendance.schedulingId) {
+    const deletedAttendance = await Attendance.findOne({
+      _id: params.attendanceId,
+      isDeleted: 1,
+    }).populate({
+      path: "schedulingId",
+      select: "companyId siteId guardId",
+      match: { companyId: params.companyId },
+    });
+
+    if (deletedAttendance?.schedulingId) {
+      const deletedScheduling = deletedAttendance.schedulingId as unknown as {
+        siteId: mongoose.Types.ObjectId;
+      };
+
+      if (String(deletedScheduling.siteId) === String(params.siteId)) {
+        const err = new Error("attendance.attendance_entry_already_deleted_refresh");
+        (err as any).statusCode = StatusCodes.CONFLICT;
+        throw err;
+      }
+    }
+
+    const err = new Error("attendance.attendance_not_found");
+    (err as any).statusCode = StatusCodes.NOT_FOUND;
+    throw err;
+  }
+
+  const scheduling = attendance.schedulingId as unknown as {
+    _id: mongoose.Types.ObjectId;
+    companyId: mongoose.Types.ObjectId;
+    siteId: mongoose.Types.ObjectId;
+    guardId: mongoose.Types.ObjectId;
+    shiftId: mongoose.Types.ObjectId;
+  };
+
+  if (String(scheduling.siteId) !== String(params.siteId)) {
+    const err = new Error("error.unauthorized");
+    (err as any).statusCode = StatusCodes.FORBIDDEN;
+    throw err;
+  }
+
+  if (await isCompanyDirectManualEntryAttendance(attendance._id)) {
+    const err = new Error("attendance.Manual_entry_company_created_not_editable_by_site");
+    (err as any).statusCode = StatusCodes.FORBIDDEN;
+    throw err;
+  }
+
+  const companyTz = await getCompanyAttendanceTimezone(params.companyId);
+  const zone = resolveAttendanceZone(companyTz);
+  const baseDateStr = params.date
+    ? moment(params.date).format("YYYY-MM-DD")
+    : moment(attendance.checkIn).tz(zone).format("YYYY-MM-DD");
+
+  if (isTodayInCompanyZone(baseDateStr, zone)) {
+    const err = new Error("attendance.Manual_entry_not_allowed_for_today");
+    (err as any).statusCode = StatusCodes.BAD_REQUEST;
+    throw err;
+  }
+
+  const startOfDay = moment.tz(baseDateStr, zone).startOf("day").toDate();
+  const endOfDay = moment.tz(baseDateStr, zone).endOf("day").toDate();
+
+  await assertNoPendingAttendanceApprovalOnSessions([attendance._id]);
+
+  const pendingAddRequest = await ManualEntryRequest.findOne({
+    guardId: scheduling.guardId ?? attendance.userId,
+    schedulingId: scheduling._id,
+    date: { $gte: startOfDay, $lte: endOfDay },
+    status: ManualEntryRequestStatus.PENDING,
+    source: ManualEntrySource.SITE_REQUEST,
+    actionType: {
+      $in: [
+        ManualEntryActionType.PENALTY_DEDUCTION,
+        ManualEntryActionType.HALF_DAY,
+        ManualEntryActionType.ABSENT,
+      ],
+    },
+    isDeleted: 0,
+  });
+
+  if (pendingAddRequest) {
+    const err = new Error("attendance.Manual_entry_cancel_pending_add_first");
+    (err as any).statusCode = StatusCodes.BAD_REQUEST;
+    throw err;
+  }
+
+  const existingPendingEdit = await ManualEntryRequest.findOne({
+    attendanceId: attendance._id,
+    actionType: ManualEntryActionType.EDIT_ATTENDANCE,
+    status: ManualEntryRequestStatus.PENDING,
+    isDeleted: 0,
+  });
+
+  if (existingPendingEdit) {
+    const err = new Error("attendance.Manual_entry_request_already_pending");
+    (err as any).statusCode = StatusCodes.BAD_REQUEST;
+    throw err;
+  }
+
+  const sessionCheckInTime = moment(attendance.checkIn).tz(zone).format("HH:mm");
+  const sessionCheckOutTime = attendance.checkOut
+    ? moment(attendance.checkOut).tz(zone).format("HH:mm")
+    : null;
+
+  const proposedCheckInTime = params.type === 1 ? params.time.trim() : sessionCheckInTime;
+  const proposedCheckOutTime =
+    params.type === 2 ? params.time.trim() : sessionCheckOutTime;
+
+  const referenceMoment = moment.tz(baseDateStr, zone);
+  const shiftContext = await loadManualShiftContext({
+    shiftId: String(scheduling.shiftId),
+    companyId: params.companyId,
+    companyTz,
+    referenceMoment,
+  });
+
+  if (shiftContext.ok === false) {
+    const err = new Error(shiftContext.messageKey);
+    (err as any).statusCode = shiftContext.statusCode;
+    throw err;
+  }
+
+  const proposedCheckInDateTime = parseManualDateTimeInZone(
+    baseDateStr,
+    proposedCheckInTime,
+    zone
+  );
+  let proposedCheckOutDateTime: Date | null = null;
+
+  if (proposedCheckOutTime?.trim()) {
+    proposedCheckOutDateTime = resolveManualCheckOutDateTime(
+      proposedCheckInDateTime,
+      baseDateStr,
+      proposedCheckOutTime.trim(),
+      zone
+    );
+
+    if (proposedCheckOutDateTime <= proposedCheckInDateTime) {
+      const err = new Error("attendance.Check_out_time_must_be_after_check_in");
+      (err as any).statusCode = StatusCodes.BAD_REQUEST;
+      throw err;
+    }
+  } else if (attendance.checkOut && proposedCheckInDateTime >= attendance.checkOut) {
+    const err = new Error("attendance.Check_in_time_must_be_before_check_out");
+    (err as any).statusCode = StatusCodes.BAD_REQUEST;
+    throw err;
+  }
+
+  if (params.type === 1) {
+    const checkInValidation = validateManualCheckInAgainstShift({
+      checkInTime: proposedCheckInDateTime,
+      shiftWindow: shiftContext.shiftWindow,
+      graceSettings: shiftContext.graceSettings,
+    });
+    if (checkInValidation.ok === false) {
+      const err = new Error(checkInValidation.messageKey);
+      (err as any).statusCode = StatusCodes.BAD_REQUEST;
+      throw err;
+    }
+  }
+
+  if (
+    await checkAttendanceTimeConflict(
+      attendance.userId.toString(),
+      proposedCheckInDateTime,
+      proposedCheckOutDateTime ?? undefined,
+      attendance._id
+    )
+  ) {
+    const err = new Error("attendance.Time_conflict_exists");
+    (err as any).statusCode = StatusCodes.BAD_REQUEST;
+    throw err;
+  }
+
+  const request = await ManualEntryRequest.create({
+    guardId: scheduling.guardId ?? attendance.userId,
+    companyId: params.companyId,
+    siteId: params.siteId,
+    schedulingId: scheduling._id,
+    date: startOfDay,
+    actionType: ManualEntryActionType.EDIT_ATTENDANCE,
+    checkInTime: proposedCheckInTime,
+    checkOutTime: proposedCheckOutTime,
+    penaltyAmount: null,
+    reason: params.reason?.trim() || null,
+    status: ManualEntryRequestStatus.PENDING,
+    source: ManualEntrySource.SITE_REQUEST,
+    requestedBy: params.requestedBy,
+    requestedByUserType: UserType.SITES,
+    attendanceId: attendance._id,
+  });
+
+  await stampPendingManualEntryOnDaily({
+    guardId: String(attendance.userId),
+    companyId: params.companyId,
+    schedulingId: String(scheduling._id),
+    startOfDay,
+    endOfDay,
+    manualEntryRequestId: request._id,
+    forceStamp: true,
+  });
+
+  return request;
+}
+
+/** Company approves a site edit request — apply proposed times to the attendance session. */
+export async function finalizeApprovedAttendanceEditRequest(params: {
+  request: ManualEntryRequestRevertRef;
+  companyId: string;
+  actorId: string;
+}): Promise<void> {
+  const companyTz = await getCompanyAttendanceTimezone(params.companyId);
+  const zone = resolveAttendanceZone(companyTz);
+  const baseDateStr = moment(params.request.date).format("YYYY-MM-DD");
+  const startOfDay = moment.tz(baseDateStr, zone).startOf("day").toDate();
+  const endOfDay = moment.tz(baseDateStr, zone).endOf("day").toDate();
+
+  if (!params.request.attendanceId) {
+    const err = new Error("attendance.attendance_not_found");
+    (err as any).statusCode = StatusCodes.NOT_FOUND;
+    throw err;
+  }
+
+  const attendance = await Attendance.findOne({
+    _id: params.request.attendanceId,
+    isDeleted: 0,
+  });
+
+  if (!attendance) {
+    const err = new Error("attendance.attendance_not_found");
+    (err as any).statusCode = StatusCodes.NOT_FOUND;
+    throw err;
+  }
+
+  const originalCheckInStr = moment(attendance.checkIn).tz(zone).format("HH:mm");
+  const originalCheckOutStr = attendance.checkOut
+    ? moment(attendance.checkOut).tz(zone).format("HH:mm")
+    : null;
+
+  const checkInTimeStr = params.request.checkInTime?.trim();
+  if (!checkInTimeStr) {
+    const err = new Error("attendance.At_least_one_time_required");
+    (err as any).statusCode = StatusCodes.BAD_REQUEST;
+    throw err;
+  }
+
+  const checkInDateTime = parseManualDateTimeInZone(baseDateStr, checkInTimeStr, zone);
+  let checkOutDateTime: Date | null = null;
+  const checkOutTimeStr = params.request.checkOutTime?.trim();
+
+  if (checkOutTimeStr) {
+    checkOutDateTime = resolveManualCheckOutDateTime(
+      checkInDateTime,
+      baseDateStr,
+      checkOutTimeStr,
+      zone
+    );
+
+    if (checkOutDateTime <= checkInDateTime) {
+      const err = new Error("attendance.Check_out_time_must_be_after_check_in");
+      (err as any).statusCode = StatusCodes.BAD_REQUEST;
+      throw err;
+    }
+  } else if (attendance.checkOut && checkInDateTime >= attendance.checkOut) {
+    const err = new Error("attendance.Check_in_time_must_be_before_check_out");
+    (err as any).statusCode = StatusCodes.BAD_REQUEST;
+    throw err;
+  }
+
+  if (
+    await checkAttendanceTimeConflict(
+      attendance.userId.toString(),
+      checkInDateTime,
+      checkOutDateTime ?? undefined,
+      attendance._id
+    )
+  ) {
+    const err = new Error("attendance.Time_conflict_exists");
+    (err as any).statusCode = StatusCodes.BAD_REQUEST;
+    throw err;
+  }
+
+  const dailyAttendance = await DailyAttendance.findOne({
+    guardId: attendance.userId,
+    companyId: params.companyId,
+    date: { $gte: startOfDay, $lte: endOfDay },
+    isDeleted: 0,
+  });
+
+  if (dailyAttendance && checkOutDateTime) {
+    const data = await calculateDailyAttendanceHours(
+      dailyAttendance,
+      checkInDateTime,
+      checkOutDateTime,
+      attendance._id
+    );
+    if (!data) {
+      const err = new Error("attendance.Total_attendance_duration_cannot_exceed_24_hours");
+      (err as any).statusCode = StatusCodes.BAD_REQUEST;
+      throw err;
+    }
+  }
+
+  attendance.checkIn = checkInDateTime;
+  if (checkInTimeStr !== originalCheckInStr) {
+    attendance.manualCheckIn = true;
+    attendance.manualCheckInBy = params.actorId as any;
+    attendance.autoCheckedOut = false;
+  }
+
+  if (checkOutTimeStr) {
+    attendance.checkOut = checkOutDateTime!;
+    if (checkOutTimeStr !== originalCheckOutStr) {
+      attendance.manualCheckOut = true;
+      attendance.manualCheckOutBy = params.actorId as any;
+    }
+  }
+
+  await attendance.save();
+
+  if (checkOutDateTime) {
+    await updateDailyAttendanceForCheckOut(attendance._id.toString(), startOfDay, endOfDay);
+  } else {
+    await updateDailyAttendanceForCheckIn(
+      attendance.userId.toString(),
+      attendance.schedulingId.toString(),
+      params.companyId,
+      attendance._id.toString(),
+      startOfDay,
+      endOfDay
+    );
+  }
+
+  if (isAttendanceSessionCountable(attendance)) {
+    await newPayrollController.updateSalaryForAttendance(attendance);
+  }
+
+  await clearPendingManualEntryFromDaily({
+    guardId: String(attendance.userId),
+    companyId: params.companyId,
+    requestId: params.request._id,
+    startOfDay,
+    endOfDay,
+  });
 }

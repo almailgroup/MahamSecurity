@@ -45,6 +45,7 @@ const modelConstants = {
   NotificationModel: "Notification",
   SupportTicketModel: "SupportTicket",
   SupportChatModel: "SupportChat",
+  AdminSettingModel: "AdminSetting",
   SalaryModel: "Salary",
   taxSettingModal: "Tax",
   taskModel: "Task",
@@ -56,11 +57,17 @@ const modelConstants = {
   CompnaySetting: "CompnaySetting",
   ProfileUpdateRequestModel: "ProfileUpdateRequest",
   RoleTemplateModel: "RoleTemplate",
+  PolicyTemplateModel: "PolicyTemplate",
   IncidentReportModel: "IncidentReport",
   ManualEntryRequestModel: "ManualEntryRequest",
   PayrollHistoryModel: "PayrollHistory",
   AccountDeleteRequestModel: "AccountDeleteRequest",
+  NewsModel: "News",
+  AnnouncementModel: "Announcement",
   PenaltyModel: "Penalty",
+  PolicyModel: "Policy",
+  SelfieReminderRequestModel: "SelfieReminderRequest",
+  SendEmailModel: "SendEmail",
 };
 
 export default { modelConstants };

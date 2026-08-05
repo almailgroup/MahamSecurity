@@ -13,6 +13,7 @@ import {
     ComplainReviewStatus,
     ComplainStatus,
     ComplainType,
+    ExportFormat,
     NotificationType,
     UserType,
 } from "../../utils/enum";
@@ -50,6 +51,12 @@ import {
     validateComplainAssignRole,
     applyComplainAssignment,
 } from "../../utils/helper/complainHelper";
+import ExcelJS from "exceljs";
+import ejs from "ejs";
+import path from "path";
+import { launchPuppeteerBrowser } from "../../utils/helper/puppeteerHelper";
+import { exportFileTimestamp } from "../../utils/helper/exportLanguageHelper";
+import { localizeExportDigits } from "../../utils/helper/attendanceExportHelper";
 
 const resolveComplainCompanyId = async (complainDoc: { userId: mongoose.Types.ObjectId; companyId?: mongoose.Types.ObjectId | null }) => {
     if (complainDoc.companyId) return complainDoc.companyId.toString();
@@ -934,6 +941,350 @@ export const reassignComplain = async (req: Request, res: Response) => {
     }
 };
 
+const getComplainStatusLabel = (status: number, t: (key: string) => string) => {
+    switch (Number(status)) {
+        case ComplainStatus.IN_PROGRESS:
+            return t("complain.in_progress") || "In Progress";
+        case ComplainStatus.RESOLVED:
+            return t("complain.resolved") || "Resolved";
+        case ComplainStatus.CLOSED:
+            return t("complain.closed") || "Closed";
+        case ComplainStatus.PENDING:
+        default:
+            return t("complain.pending") || "Pending";
+    }
+};
+
+const getComplainReviewStatusLabel = (reviewStatus: number, t: (key: string) => string) => {
+    switch (Number(reviewStatus)) {
+        case ComplainReviewStatus.APPROVED:
+            return t("complain.approved") || "Approved";
+        case ComplainReviewStatus.ESCALATED:
+            return t("complain.escalated") || "Escalated";
+        case ComplainReviewStatus.PENDING_REVIEW:
+        default:
+            return t("complain.pending") || "Pending";
+    }
+};
+
+const getComplainAssignedToExportLabel = (
+    item: any,
+    t: (key: string) => string
+) => {
+    if (item?.assignedTo?.trim?.()) return String(item.assignedTo).trim();
+
+    const reviewStatus = item?.reviewStatus ?? ComplainReviewStatus.PENDING_REVIEW;
+    if (reviewStatus === ComplainReviewStatus.PENDING_REVIEW) {
+        return item?.assignToRoleData?.roleName || t("complain.pending") || "Pending Review";
+    }
+
+    if (POST_APPROVAL_COMPLAIN_REVIEW_STATUSES.includes(reviewStatus)) {
+        if (item?.assignToRoleData?.roleName) {
+            const userNames = (item.assignToUsersData ?? [])
+                .map((u: any) => u?.name)
+                .filter(Boolean)
+                .join(", ");
+            return userNames
+                ? `${item.assignToRoleData.roleName} (Role) - ${userNames}`
+                : `${item.assignToRoleData.roleName} (Role)`;
+        }
+        if (item?.assignToSiteData?.name) {
+            return `Site: ${item.assignToSiteData.name}`;
+        }
+        if (reviewStatus === ComplainReviewStatus.ESCALATED) {
+            return t("complain.company") || "Company";
+        }
+    }
+
+    return "-";
+};
+
+const fetchComplaintsForExport = async (req: Request) => {
+    const matchStage = await buildComplainListMatch(req);
+    const pipeline: mongoose.PipelineStage[] = [
+        { $match: matchStage },
+        ...buildComplainAssignmentLookupStages(),
+        {
+            $lookup: {
+                from: "users",
+                localField: "userId",
+                foreignField: "_id",
+                as: "user",
+                pipeline: [{ $match: { isDeleted: 0 } }],
+            },
+        },
+        { $unwind: { path: "$user", preserveNullAndEmptyArrays: false } },
+        { $sort: { createdAt: -1 } },
+        {
+            $project: {
+                _id: 1,
+                subject: 1,
+                description: 1,
+                status: 1,
+                reviewStatus: 1,
+                createdAt: 1,
+                assignedTo: 1,
+                assignToRoleData: { roleName: "$assignToRoleData.roleName" },
+                assignToSiteData: { name: "$assignToSiteData.name" },
+                assignToUsersData: 1,
+                user: {
+                    _id: "$user._id",
+                    name: "$user.name",
+                },
+            },
+        },
+    ];
+
+    return complain.aggregate(pipeline);
+};
+
+export const exportComplain = async (req: Request, res: Response) => {
+    try {
+        const exportType = Number(req.query.exportType || ExportFormat.EXCEL);
+        if (![ExportFormat.EXCEL, ExportFormat.PDF].includes(exportType)) {
+            return prepareErrorResponse(
+                req,
+                res,
+                "complain.export.invalid_export_type",
+                StatusCodes.BAD_REQUEST
+            );
+        }
+
+        const complaints = await fetchComplaintsForExport(req);
+        const companyId = await getCompanyId(req);
+        const timezone = resolveAttendanceZone(
+            await getCompanyAttendanceTimezone(String(companyId))
+        );
+        const lng = (req.language || req.headers.lang || "en").toString().split("-")[0];
+        if (typeof req.i18n?.reloadResources === "function") {
+            await req.i18n.reloadResources(lng, "translation");
+        }
+        const fixedT =
+            typeof req.i18n?.getFixedT === "function"
+                ? req.i18n.getFixedT(lng, "translation")
+                : req.t.bind(req);
+
+        const exportFallbacks: Record<string, string> = {
+            "complain.export.report_title": "Complain List Report",
+            "complain.export.guard_report_title": "Employee Complain List Report",
+            "complain.export.site_report_title": "Site Complain List Report",
+            "complain.export.date_range_from_till": "from {{from}} to {{to}}",
+            "complain.export.all_time": "(All Time)",
+            "complain.export.generated_on": "Report generated on: {{datetime}}",
+            "complain.export.total_records": "Total records: {{count}}",
+            "complain.export.id": "ID",
+            "complain.export.employee": "Employee / Site",
+            "complain.export.subject": "Subject",
+            "complain.export.description": "Description",
+            "complain.export.assigned_to": "Assigned To",
+            "complain.export.review_status": "Review Status",
+            "complain.export.status": "Status",
+            "complain.export.created_at": "Created At",
+            "complain.export.no_records": "No complaints found",
+            "complain.pending": "Pending",
+            "complain.in_progress": "In Progress",
+            "complain.resolved": "Resolved",
+            "complain.closed": "Closed",
+            "complain.approved": "Approved",
+            "complain.escalated": "Escalated",
+            "complain.company": "Company",
+        };
+
+        const t = (key: string, options?: Record<string, unknown>): string => {
+            const translated = String(fixedT(key, options as any));
+            if (translated && translated !== key) return translated;
+            const fallback = exportFallbacks[key];
+            if (!fallback) return translated || key;
+            return fallback.replace(/\{\{(\w+)\}\}/g, (_, name: string) =>
+                String(options?.[name] ?? "")
+            );
+        };
+
+        const formatDateTime = (value: Date | string | undefined) => {
+            if (!value) return "-";
+            const date = moment(value).tz(timezone);
+            return date.isValid()
+                ? localizeExportDigits(date.locale(lng).format("DD-MM-YYYY HH:mm"), lng)
+                : "-";
+        };
+
+        const complainType = Number(req.query.complainType);
+        const reportTitleKey =
+            complainType === ComplainType.SITE
+                ? "complain.export.site_report_title"
+                : complainType === ComplainType.GUARD
+                  ? "complain.export.guard_report_title"
+                  : "complain.export.report_title";
+
+        const rows = complaints.map((item: any, index: number) => ({
+            id: localizeExportDigits(index + 1, lng),
+            employee: item?.user?.name || "-",
+            subject: item?.subject || "-",
+            description: item?.description || "-",
+            assignedTo: getComplainAssignedToExportLabel(item, t),
+            reviewStatus: getComplainReviewStatusLabel(item?.reviewStatus, t),
+            status: getComplainStatusLabel(item?.status, t),
+            createdAt: formatDateTime(item?.createdAt),
+        }));
+
+        const owner = await User.findById(
+            req.user.userType === UserType.SITES ? req.user._id : companyId
+        )
+            .select("name")
+            .lean();
+        const companyName = owner?.name || "Company System";
+
+        const fromDate = req.query.fromDate as string;
+        const toDate = req.query.toDate as string;
+        const dateFilter =
+            fromDate && toDate
+                ? t("complain.export.date_range_from_till", {
+                      from: localizeExportDigits(
+                          moment(fromDate).locale(lng).format("DD-MM-YYYY"),
+                          lng
+                      ),
+                      to: localizeExportDigits(moment(toDate).locale(lng).format("DD-MM-YYYY"), lng),
+                  })
+                : t("complain.export.all_time");
+
+        const generatedAt = formatDateTime(new Date());
+        const labels = {
+            reportTitle: t(reportTitleKey),
+            generatedOn: t("complain.export.generated_on", { datetime: generatedAt }),
+            totalRecords: t("complain.export.total_records", {
+                count: localizeExportDigits(rows.length, lng),
+            }),
+            id: t("complain.export.id"),
+            employee: t("complain.export.employee"),
+            subject: t("complain.export.subject"),
+            description: t("complain.export.description"),
+            assignedTo: t("complain.export.assigned_to"),
+            reviewStatus: t("complain.export.review_status"),
+            status: t("complain.export.status"),
+            createdAt: t("complain.export.created_at"),
+            noRecords: t("complain.export.no_records"),
+        };
+
+        const headers = [
+            labels.id,
+            labels.employee,
+            labels.subject,
+            labels.description,
+            labels.assignedTo,
+            labels.reviewStatus,
+            labels.status,
+            labels.createdAt,
+        ];
+
+        if (exportType === ExportFormat.EXCEL) {
+            const workbook = new ExcelJS.Workbook();
+            const sheet = workbook.addWorksheet(labels.reportTitle.slice(0, 31));
+            [6, 22, 22, 30, 22, 14, 14, 18].forEach((width, index) => {
+                sheet.getColumn(index + 1).width = width;
+            });
+            sheet.addRow([]);
+            const companyRow = sheet.addRow([companyName]);
+            sheet.mergeCells(companyRow.number, 1, companyRow.number, 8);
+            companyRow.getCell(1).font = { bold: true, size: 12 };
+
+            const titleRow = sheet.addRow([`${labels.reportTitle} ${dateFilter}`]);
+            sheet.mergeCells(titleRow.number, 1, titleRow.number, 7);
+            titleRow.getCell(1).font = { bold: true, size: 10 };
+            titleRow.getCell(8).value = labels.totalRecords;
+            titleRow.getCell(8).font = { bold: true, size: 10 };
+            titleRow.getCell(8).alignment = { horizontal: "right" };
+
+            const generatedRow = sheet.addRow([labels.generatedOn]);
+            sheet.mergeCells(generatedRow.number, 1, generatedRow.number, 8);
+            generatedRow.getCell(1).font = { size: 9, color: { argb: "FF9CA3AF" } };
+            sheet.addRow([]);
+
+            const headerRow = sheet.addRow(headers);
+            headerRow.font = { bold: true, size: 10 };
+            headerRow.alignment = { wrapText: true, vertical: "middle", horizontal: "center" };
+            headerRow.eachCell((cell) => {
+                cell.fill = {
+                    type: "pattern",
+                    pattern: "solid",
+                    fgColor: { argb: "FFF3F4F6" },
+                };
+            });
+
+            if (!rows.length) {
+                const emptyRow = sheet.addRow([labels.noRecords]);
+                sheet.mergeCells(emptyRow.number, 1, emptyRow.number, 8);
+            } else {
+                rows.forEach((row) => {
+                    sheet.addRow([
+                        row.id,
+                        row.employee,
+                        row.subject,
+                        row.description,
+                        row.assignedTo,
+                        row.reviewStatus,
+                        row.status,
+                        row.createdAt,
+                    ]);
+                });
+            }
+
+            sheet.eachRow((row) => {
+                if (row.number > headerRow.number) {
+                    row.alignment = { vertical: "middle", wrapText: true };
+                }
+            });
+
+            const buffer = await workbook.xlsx.writeBuffer();
+            res.setHeader(
+                "Content-Disposition",
+                `attachment; filename="complain-list-report-${exportFileTimestamp()}.xlsx"`
+            );
+            res.setHeader(
+                "Content-Type",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            );
+            return res.status(StatusCodes.OK).send(buffer);
+        }
+
+        const html = await ejs.renderFile(
+            path.join(__dirname, "../../views/complainListReport.ejs"),
+            {
+                rows,
+                companyName,
+                dateFilter,
+                labels,
+                isRtl: ["ar", "ur"].includes(lng.split("-")[0].toLowerCase()),
+            }
+        );
+        const browser = await launchPuppeteerBrowser();
+        try {
+            const page = await browser.newPage();
+            await page.setContent(html, { waitUntil: "domcontentloaded" });
+            const pdfBuffer = await page.pdf({
+                format: "A4",
+                landscape: true,
+                printBackground: true,
+            });
+            res.setHeader(
+                "Content-Disposition",
+                `attachment; filename="complain-list-report-${exportFileTimestamp()}.pdf"`
+            );
+            res.setHeader("Content-Type", "application/pdf");
+            return res.status(StatusCodes.OK).send(Buffer.from(pdfBuffer));
+        } finally {
+            await browser.close();
+        }
+    } catch (error: any) {
+        console.error("Export complain list error:", error);
+        return prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+};
+
 export default {
     createComplain,
     getComplain,
@@ -943,4 +1294,5 @@ export default {
     getComplainOneDetails,
     approveComplain,
     reassignComplain,
+    exportComplain,
 };

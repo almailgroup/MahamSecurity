@@ -1,7 +1,12 @@
 import { Request, Response } from "express";
 import { Types, PipelineStage } from "mongoose";
+import ExcelJS from "exceljs";
+import ejs from "ejs";
+import { launchPuppeteerBrowser } from "../../utils/helper/puppeteerHelper";
+
+import path from "path";
 import { DailyAttendance } from "../../models/dailyAttendanceModel";
-import { DailyAttendanceType, UserType } from "../../utils/enum";
+import { DailyAttendanceType, ExportFormat, UserType } from "../../utils/enum";
 import { StatusCodes } from "http-status-codes";
 import {
   prepareErrorResponse,
@@ -21,259 +26,324 @@ import {
 import { getCompanyAttendanceTimezone, getCompanyId } from "../../utils/helper/userHelper";
 import { alignDailyAttendanceListRow } from "../../utils/helper/dailyAttendanceHelper";
 import { buildIsWeekOffDateFromGuardStage } from "../../utils/helper/weekoffPlanHelper";
+import {
+  buildAttendanceExportRow,
+  getAttendanceExportBadgeClass,
+  groupAttendanceExportRowsByEmployee,
+  localizeExportDigits,
+} from "../../utils/helper/attendanceExportHelper";
+import {
+  getExportT,
+  isRtlLanguage,
+  resolveExportLanguage,
+  exportFileTimestamp,
+} from "../../utils/helper/exportLanguageHelper";
 import moment from "moment-timezone";
 import { DailyAttendanceStatus } from "../../utils/enum";
+import { User } from "../../models/userModel";
 
-const getDailyAttendanceSummary = async (req: Request, res: Response) => {
-  try {
-    const companyId: any = await getCompanyId(req);
-    const tz = await getCompanyAttendanceTimezone(companyId);
-    const page = parseInt(req.query.page as string);
-    const limit = parseInt(req.query.limit as string);
-    const skip = page && limit ? (page - 1) * limit : 0;
-    const fromDate = req.query.fromDate as string;
-    const toDate = req.query.toDate as string;
-    const guardId = req.query.guardId as string;
-    const status = req.query.status as string;
-    const checkInTiming = req.query.checkInTiming as string;
-    let siteId = req.query.siteId as string;
-    if (req.user.userType === UserType.SITES) {
-      siteId = req.user._id.toString();
-    }
+const fetchDailyAttendanceListRows = async (
+  req: Request,
+  options?: { page?: number; limit?: number; forExport?: boolean }
+) => {
+  const companyId: any = await getCompanyId(req);
+  const tz = await getCompanyAttendanceTimezone(companyId);
+  const page = options?.page;
+  const limit = options?.limit;
+  const skip = page && limit ? (page - 1) * limit : 0;
+  const fromDate = req.query.fromDate as string;
+  const toDate = req.query.toDate as string;
+  const guardId = req.query.guardId as string;
+  const status = req.query.status as string;
+  const checkInTiming = req.query.checkInTiming as string;
+  let siteId = req.query.siteId as string;
+  if (req.user.userType === UserType.SITES) {
+    siteId = req.user._id.toString();
+  }
 
-    const endDate = toDate
-      ? moment
-          .tz(moment(toDate).format("YYYY-MM-DD"), "YYYY-MM-DD", tz)
-          .endOf("day")
-          .toDate()
-      : moment.tz(tz).endOf("day").toDate();
-    const startDate = fromDate
-      ? moment
-          .tz(moment(fromDate).format("YYYY-MM-DD"), "YYYY-MM-DD", tz)
-          .startOf("day")
-          .toDate()
-      : moment.tz(moment(endDate).valueOf(), tz).subtract(30, "days").startOf("day").toDate();
+  const endDate = toDate
+    ? moment.tz(moment(toDate).format("YYYY-MM-DD"), "YYYY-MM-DD", tz).endOf("day").toDate()
+    : moment.tz(tz).endOf("day").toDate();
+  const startDate = fromDate
+    ? moment.tz(moment(fromDate).format("YYYY-MM-DD"), "YYYY-MM-DD", tz).startOf("day").toDate()
+    : moment.tz(moment(endDate).valueOf(), tz).subtract(30, "days").startOf("day").toDate();
 
-    const matchStage: any = {
-      companyId: new Types.ObjectId(companyId),
-      date: { $gte: startDate, $lte: endDate },
-      isActive: 1,
-      isDeleted: 0,
-    };
+  const matchStage: any = {
+    companyId: new Types.ObjectId(companyId),
+    date: { $gte: startDate, $lte: endDate },
+    isActive: 1,
+    isDeleted: 0,
+  };
 
-    if (guardId && Types.ObjectId.isValid(guardId)) {
-      matchStage.guardId = new Types.ObjectId(guardId);
-    }
+  if (guardId && Types.ObjectId.isValid(guardId)) {
+    matchStage.guardId = new Types.ObjectId(guardId);
+  }
 
-    const statusFilter = status ? Number(status) : undefined;
-    const isAbsentFilter = statusFilter === DailyAttendanceStatus.ABSENT;
-    const isOnTimeFilter = checkInTiming === "onTime";
-    const isLateFilter = checkInTiming === "late";
-    const isCheckInTimingFilter = isOnTimeFilter || isLateFilter;
+  const statusFilter = status ? Number(status) : undefined;
+  const isAbsentFilter = statusFilter === DailyAttendanceStatus.ABSENT;
+  const isOnTimeFilter = checkInTiming === "onTime";
+  const isLateFilter = checkInTiming === "late";
+  const isCheckInTimingFilter = isOnTimeFilter || isLateFilter;
 
-    if (statusFilter && !isAbsentFilter && !isCheckInTimingFilter) {
-      matchStage.status = statusFilter;
-    }
+  if (statusFilter && !isAbsentFilter && !isCheckInTimingFilter) {
+    matchStage.status = statusFilter;
+  }
 
-    const pipeline: PipelineStage[] = [
-      { $match: matchStage },
-      {
-        $lookup: {
-          from: "users",
-          let: { attendanceGuardId: "$guardId" },
-          pipeline: [
-            {
-              $match: {
-                $expr: {
-                  $and: [
-                    { $eq: ["$_id", "$$attendanceGuardId"] },
-                    { $eq: ["$companyId", new Types.ObjectId(companyId)] },
-                    { $eq: ["$userType", UserType.GUARD] },
-                    { $eq: ["$isDeleted", 0] },
-                  ],
-                },
+  const pipeline: PipelineStage[] = [
+    { $match: matchStage },
+    {
+      $lookup: {
+        from: "users",
+        let: { attendanceGuardId: "$guardId" },
+        pipeline: [
+          {
+            $match: {
+              $expr: {
+                $and: [
+                  { $eq: ["$_id", "$$attendanceGuardId"] },
+                  { $eq: ["$companyId", new Types.ObjectId(companyId)] },
+                  { $eq: ["$userType", UserType.GUARD] },
+                  { $eq: ["$isDeleted", 0] },
+                ],
               },
             },
-            {
-              $project: {
-                _id: 1,
-                name: 1,
-                email: 1,
-                mobile: 1,
-                profileImage: 1,
-              },
-            },
-          ],
-          as: "guard",
-        },
-      },
-      { $match: { "guard.0": { $exists: true } } },
-      { $unwind: "$guard" },
-      {
-        $lookup: {
-          from: "leaves",
-          localField: "leaveId",
-          foreignField: "_id",
-          pipeline: [
-            {
-              $project: {
-                _id: 1,
-                leaveDate: 1,
-                leaveType: 1,
-                totalDays: 1,
-                reason: 1,
-                status: 1,
-              },
-            },
-          ],
-          as: "leave",
-        },
-      },
-      {
-        $lookup: {
-          from: "holidaysettings",
-          localField: "holidayId",
-          foreignField: "_id",
-          pipeline: [
-            {
-              $project: {
-                _id: 1,
-                title: 1,
-                date: 1,
-              },
-            },
-          ],
-          as: "holiday",
-        },
-      },
-      {
-        $lookup: {
-          from: "schedulings",
-          localField: "scheduleId",
-          foreignField: "_id",
-          pipeline: [
-            {
-              $project: {
-                _id: 1,
-                fromDate: 1,
-                toDate: 1,
-                siteId: 1,
-                shiftId: 1,
-              },
-            },
-          ],
-          as: "schedule",
-        },
-      },
-      buildShiftingLookupStage(),
-      ...(isAbsentFilter ? [buildAbsentGuardListMatchStage(tz)] : []),
-      {
-        $lookup: {
-          from: "users",
-          localField: "schedule.siteId",
-          foreignField: "_id",
-          pipeline: [
-            {
-              $match: {
-                $expr: { $eq: ["$userType", UserType.SITES] },
-              },
-            },
-            {
-              $project: {
-                _id: 1,
-                name: 1,
-                address: 1,
-              },
-            },
-          ],
-          as: "site",
-        },
-      },
-      ...(siteId && Types.ObjectId.isValid(siteId)
-        ? [
-            {
-              $match: {
-                "schedule.siteId": new Types.ObjectId(siteId),
-              },
-            },
-          ]
-        : []),
-      {
-        $lookup: {
-          from: "attendances",
-          let: { attendanceIds: "$attendanceIds" },
-          pipeline: attendanceRecordsLookupPipeline as any,
-          as: "attendances",
-        },
-      },
-      ...(isCheckInTimingFilter ? [buildGuardDayCheckInsLookupStage(tz)] : []),
-      ...(isCheckInTimingFilter
-        ? [buildCheckInTimingMatchStage(tz, isOnTimeFilter ? "onTime" : "late")]
-        : []),
-      {
-        $lookup: {
-          from: "guards",
-          localField: "guardId",
-          foreignField: "user",
-          as: "guardUser",
-        },
-      },
-      { $unwind: { path: "$guardUser", preserveNullAndEmptyArrays: true } },
-      buildIsWeekOffDateFromGuardStage(tz),
-      ...buildPendingManualEntryRequestLookupStages(tz),
-      ...buildAppliedManualEntryRequestLookupStages(),
-      ...buildManualEntryAppliedByLookupStages(),
-      {
-        $project: {
-          _id: 1,
-          date: 1,
-          scheduleId: 1,
-          status: 1,
-          autoAttendanceStatus: {
-            $cond: ["$isWeekoffDate", 5, "$autoAttendanceStatus"],
           },
-          type: 1,
-          notes: 1,
-          hasApprovalRejection: 1,
-          approvalRejectionActionType: 1,
-          hasManualEntryAction: 1,
-          manualEntryActionType: 1,
-          manualEntryPenaltyAmount: 1,
-          manualEntryAppliedByName: 1,
-          manualEntryRequestedByName: 1,
-          manualEntrySource: 1,
-          pendingManualEntryRequest: 1,
-          pendingManualEntryRequests: 1,
-          latestPendingManualEntryActionType: 1,
-          effectiveMinutes: 1,
-          grossMinutes: 1,
-          guard: 1,
-          leave: { $arrayElemAt: ["$leave", 0] },
-          holiday: { $arrayElemAt: ["$holiday", 0] },
-          schedule: { $arrayElemAt: ["$schedule", 0] },
-          site: { $arrayElemAt: ["$site", 0] },
-          shifting: { $arrayElemAt: ["$shifting", 0] },
-          attendances: 1,
-        },
+          {
+            $project: {
+              _id: 1,
+              name: 1,
+              email: 1,
+              mobile: 1,
+              profileImage: 1,
+            },
+          },
+        ],
+        as: "guard",
       },
-      { $sort: { date: -1 } },
-      {
-        $facet: {
-          data: [...(page && limit ? [{ $skip: skip }, { $limit: limit }] : [])],
-          total: [{ $count: "count" }],
-        },
+    },
+    { $match: { "guard.0": { $exists: true } } },
+    { $unwind: "$guard" },
+    {
+      $lookup: {
+        from: "leaves",
+        localField: "leaveId",
+        foreignField: "_id",
+        pipeline: [
+          {
+            $project: {
+              _id: 1,
+              leaveDate: 1,
+              leaveType: 1,
+              totalDays: 1,
+              reason: 1,
+              status: 1,
+            },
+          },
+        ],
+        as: "leave",
       },
-    ];
+    },
+    {
+      $lookup: {
+        from: "holidaysettings",
+        localField: "holidayId",
+        foreignField: "_id",
+        pipeline: [
+          {
+            $project: {
+              _id: 1,
+              title: 1,
+              date: 1,
+            },
+          },
+        ],
+        as: "holiday",
+      },
+    },
+    {
+      $lookup: {
+        from: "schedulings",
+        localField: "scheduleId",
+        foreignField: "_id",
+        pipeline: [
+          {
+            $project: {
+              _id: 1,
+              fromDate: 1,
+              toDate: 1,
+              siteId: 1,
+              shiftId: 1,
+            },
+          },
+        ],
+        as: "schedule",
+      },
+    },
+    buildShiftingLookupStage(),
+    ...(isAbsentFilter ? [buildAbsentGuardListMatchStage(tz)] : []),
+    {
+      $lookup: {
+        from: "users",
+        localField: "schedule.siteId",
+        foreignField: "_id",
+        pipeline: [
+          {
+            $match: {
+              $expr: { $eq: ["$userType", UserType.SITES] },
+            },
+          },
+          {
+            $project: {
+              _id: 1,
+              name: 1,
+              address: 1,
+            },
+          },
+        ],
+        as: "site",
+      },
+    },
+    ...(siteId && Types.ObjectId.isValid(siteId)
+      ? [
+          {
+            $match: {
+              "schedule.siteId": new Types.ObjectId(siteId),
+            },
+          },
+        ]
+      : []),
+    {
+      $lookup: {
+        from: "attendances",
+        let: { attendanceIds: "$attendanceIds" },
+        pipeline: attendanceRecordsLookupPipeline as any,
+        as: "attendances",
+      },
+    },
+    ...(isCheckInTimingFilter ? [buildGuardDayCheckInsLookupStage(tz)] : []),
+    ...(isCheckInTimingFilter
+      ? [buildCheckInTimingMatchStage(tz, isOnTimeFilter ? "onTime" : "late")]
+      : []),
+    {
+      $lookup: {
+        from: "guards",
+        localField: "guardId",
+        foreignField: "user",
+        as: "guardUser",
+      },
+    },
+    { $unwind: { path: "$guardUser", preserveNullAndEmptyArrays: true } },
+    buildIsWeekOffDateFromGuardStage(tz),
+    ...buildPendingManualEntryRequestLookupStages(tz),
+    ...buildAppliedManualEntryRequestLookupStages(),
+    ...buildManualEntryAppliedByLookupStages(),
+    ...(options?.forExport
+      ? ([] as PipelineStage[])
+      : ([
+          {
+            $lookup: {
+              from: "selfiereminderrequests",
+              let: { dailyId: "$_id" },
+              pipeline: [
+                {
+                  $match: {
+                    $expr: {
+                      $and: [
+                        { $eq: ["$dailyAttendanceId", "$$dailyId"] },
+                        { $eq: ["$isDeleted", 0] },
+                        { $ne: ["$selfieImageUrl", null] },
+                        { $ne: ["$selfieImageUrl", ""] },
+                      ],
+                    },
+                  },
+                },
+                {
+                  $project: {
+                    _id: 1,
+                    selfieImageUrl: 1,
+                    selfieUploadedAt: 1,
+                    sentAt: 1,
+                    status: 1,
+                    source: 1,
+                  },
+                },
+                { $sort: { selfieUploadedAt: 1 as const } },
+              ],
+              as: "selfieReminders",
+            },
+          },
+        ] as PipelineStage[])),
+    {
+      $project: {
+        _id: 1,
+        date: 1,
+        scheduleId: 1,
+        status: 1,
+        autoAttendanceStatus: {
+          $cond: ["$isWeekoffDate", 5, "$autoAttendanceStatus"],
+        },
+        type: 1,
+        notes: 1,
+        hasApprovalRejection: 1,
+        approvalRejectionActionType: 1,
+        hasManualEntryAction: 1,
+        manualEntryActionType: 1,
+        manualEntryPenaltyAmount: 1,
+        manualEntryAppliedByName: 1,
+        manualEntryRequestedByName: 1,
+        manualEntrySource: 1,
+        pendingManualEntryRequest: 1,
+        pendingManualEntryRequests: 1,
+        latestPendingManualEntryActionType: 1,
+        effectiveMinutes: 1,
+        grossMinutes: 1,
+        guard: 1,
+        leave: { $arrayElemAt: ["$leave", 0] },
+        holiday: { $arrayElemAt: ["$holiday", 0] },
+        schedule: { $arrayElemAt: ["$schedule", 0] },
+        site: { $arrayElemAt: ["$site", 0] },
+        shifting: { $arrayElemAt: ["$shifting", 0] },
+        attendances: 1,
+        ...(options?.forExport ? {} : { selfieReminders: 1 }),
+      },
+    },
+    { $sort: { date: -1 } },
+    {
+      $facet: {
+        data: [...(page && limit ? [{ $skip: skip }, { $limit: limit }] : [])],
+        total: [{ $count: "count" }],
+      },
+    },
+  ];
 
-    const result = await DailyAttendance.aggregate(pipeline);
-    const attendances = result[0]?.data || [];
-    const total = result[0]?.total[0]?.count || 0;
+  const result = await DailyAttendance.aggregate(pipeline);
+  const attendances = result[0]?.data || [];
+  const total = result[0]?.total[0]?.count || 0;
 
+  if (!options?.forExport) {
     await Promise.all(
       attendances.map((row: Parameters<typeof alignDailyAttendanceListRow>[0]) =>
         alignDailyAttendanceListRow(row, tz, { companyId: String(companyId) })
       )
     );
+  }
+
+  return {
+    attendances,
+    total,
+    companyId: String(companyId),
+    tz,
+    fromDate,
+    toDate,
+    siteId,
+  };
+};
+
+const getDailyAttendanceSummary = async (req: Request, res: Response) => {
+  try {
+    const page = parseInt(req.query.page as string);
+    const limit = parseInt(req.query.limit as string);
+    const { attendances, total } = await fetchDailyAttendanceListRows(req, { page, limit });
 
     return preparePaginationResponse(StatusCodes.OK, req, res, attendances, {
       total,
@@ -282,6 +352,257 @@ const getDailyAttendanceSummary = async (req: Request, res: Response) => {
     });
   } catch (error: any) {
     console.error("Get daily attendance summary error:", error);
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+const exportDailyAttendanceList = async (req: Request, res: Response) => {
+  try {
+    const exportTypeNum = Number(req.query.exportType || ExportFormat.EXCEL);
+    const { attendances, companyId, tz, fromDate, toDate, siteId } =
+      await fetchDailyAttendanceListRows(req, { forExport: true });
+
+    const lng = resolveExportLanguage(req);
+    const fixedT = getExportT(req, lng);
+    const t = (key: string, options?: Record<string, unknown>): string =>
+      String(fixedT(key, options as any));
+
+    const formattedDateRange: string =
+      fromDate && toDate
+        ? t("attendance.export.date_range_from_till", {
+            from: localizeExportDigits(
+              moment(fromDate).locale(lng).format("YYYY-MM-DD"),
+              lng
+            ),
+            to: localizeExportDigits(
+              moment(toDate).locale(lng).format("YYYY-MM-DD"),
+              lng
+            ),
+          })
+        : t("attendance.export.all_time");
+    const generatedAtStr = localizeExportDigits(
+      moment().tz(tz).locale(lng).format("YYYY-MM-DD HH:mm"),
+      lng
+    );
+    const currentUser = (req as any).user;
+    const company = await User.findById(companyId).lean();
+    let companyName = company?.name || "Company System";
+
+    if (siteId) {
+      const site = await User.findById(siteId).lean();
+      if (site) companyName = site.name;
+    } else if (currentUser?.userType === UserType.SITES) {
+      const site = await User.findById(currentUser.id).lean();
+      if (site) companyName = site.name;
+    }
+
+    const exportRows = attendances.map((row: any) =>
+      buildAttendanceExportRow(row, tz, t, lng)
+    );
+    const employeeSections = groupAttendanceExportRowsByEmployee(exportRows, lng);
+    const labels: {
+      listReportTitle: string;
+      reportGeneratedOn: string;
+      totalRecords: string;
+      date: string;
+      day: string;
+      attendance: string;
+      workHrs: string;
+      grossHrs: string;
+      late: string;
+      penalty: string;
+      status: string;
+      totalDays: string;
+      present: string;
+      absent: string;
+      leave: string;
+      weekOff: string;
+      lateCount: string;
+      noRecords: string;
+      employee: (name: string) => string;
+      site: (name: string) => string;
+    } = {
+      listReportTitle: t("attendance.export.list_report_title"),
+      reportGeneratedOn: t("attendance.export.report_generated_on", {
+        datetime: generatedAtStr,
+      }),
+      totalRecords: t("attendance.export.total_records", {
+        count: localizeExportDigits(exportRows.length, lng),
+      }),
+      date: t("attendance.export.date"),
+      day: t("attendance.export.day"),
+      attendance: t("attendance.export.attendance"),
+      workHrs: t("attendance.export.work_hrs"),
+      grossHrs: t("attendance.export.gross_hrs"),
+      late: t("attendance.export.late"),
+      penalty: t("attendance.export.penalty"),
+      status: t("attendance.export.status_label"),
+      totalDays: t("attendance.export.total_days"),
+      present: t("attendance.export.present"),
+      absent: t("attendance.export.absent"),
+      leave: t("attendance.export.leave"),
+      weekOff: t("attendance.export.week_off"),
+      lateCount: t("attendance.export.late_count"),
+      noRecords: t("attendance.export.no_records"),
+      employee: (name: string) => t("attendance.export.employee", { name }),
+      site: (name: string) => t("attendance.export.site", { name }),
+    };
+
+    if (exportTypeNum === ExportFormat.EXCEL) {
+      const workbook = new ExcelJS.Workbook();
+      const sheet = workbook.addWorksheet(labels.listReportTitle);
+
+      sheet.getColumn(1).width = 14;
+      sheet.getColumn(2).width = 8;
+      sheet.getColumn(3).width = 32;
+      sheet.getColumn(4).width = 12;
+      sheet.getColumn(5).width = 12;
+      sheet.getColumn(6).width = 10;
+      sheet.getColumn(7).width = 16;
+      sheet.getColumn(8).width = 22;
+
+      sheet.addRow([]);
+
+      const companyRow = sheet.addRow([]);
+      companyRow.getCell(1).value = companyName;
+      companyRow.getCell(1).font = { bold: true, size: 12 };
+
+      const subtitleRow = sheet.addRow([]);
+      subtitleRow.getCell(1).value = `${labels.listReportTitle} ${formattedDateRange}`;
+      subtitleRow.getCell(1).font = { bold: true, size: 10 };
+      subtitleRow.getCell(8).value = labels.totalRecords;
+      subtitleRow.getCell(8).font = { bold: true, size: 10 };
+      subtitleRow.getCell(8).alignment = { horizontal: "right" };
+
+      const generatedRow = sheet.addRow([]);
+      generatedRow.getCell(1).value = labels.reportGeneratedOn;
+      generatedRow.getCell(1).font = { size: 9, color: { argb: "FF9CA3AF" } };
+
+      sheet.addRow([]);
+
+      const headers = [
+        labels.date,
+        labels.day,
+        labels.attendance,
+        labels.workHrs,
+        labels.grossHrs,
+        labels.late,
+        labels.penalty,
+        labels.status,
+      ];
+
+      if (!employeeSections.length) {
+        sheet.addRow([labels.noRecords]);
+      } else {
+        employeeSections.forEach((section) => {
+          const employeeHeader = sheet.addRow([]);
+          const siteLabel =
+            section.siteName && section.siteName !== "-"
+              ? ` | ${labels.site(section.siteName)}`
+              : "";
+          employeeHeader.getCell(1).value =
+            `${labels.employee(section.employeeName)}${siteLabel}`;
+          employeeHeader.getCell(1).font = { bold: true, size: 11 };
+          sheet.mergeCells(employeeHeader.number, 1, employeeHeader.number, 8);
+
+          const headerRow = sheet.addRow(headers);
+          headerRow.font = { bold: true, size: 10 };
+          headerRow.alignment = { wrapText: true, vertical: "middle", horizontal: "center" };
+          headerRow.eachCell((cell: any) => {
+            cell.fill = {
+              type: "pattern",
+              pattern: "solid",
+              fgColor: { argb: "FFF3F4F6" },
+            };
+          });
+
+          section.rows.forEach((row) => {
+            sheet.addRow([
+              row.date,
+              row.day,
+              row.attendanceHistory,
+              row.workHours,
+              row.grossHours,
+              row.late,
+              row.penalty,
+              row.status,
+            ]);
+          });
+
+          const summaryRow = sheet.addRow([
+            `${labels.totalDays}: ${section.summaryLabels.totalDays}`,
+            `${labels.present}: ${section.summaryLabels.present}`,
+            `${labels.absent}: ${section.summaryLabels.absent}`,
+            `${labels.leave}: ${section.summaryLabels.leave}`,
+            `${labels.weekOff}: ${section.summaryLabels.weekOff}`,
+            `${labels.lateCount}: ${section.summaryLabels.lateCount}`,
+            `${labels.penalty}: ${section.summaryLabels.penaltyCount}`,
+            "",
+          ]);
+          summaryRow.font = { size: 9 };
+          summaryRow.eachCell((cell: any) => {
+            cell.fill = {
+              type: "pattern",
+              pattern: "solid",
+              fgColor: { argb: "FFF9FAFB" },
+            };
+          });
+
+          sheet.addRow([]);
+        });
+      }
+
+      const buffer = await workbook.xlsx.writeBuffer();
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="attendance-list-report-${exportFileTimestamp()}.xlsx"`
+      );
+      res.setHeader(
+        "Content-Type",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      );
+      return res.status(StatusCodes.OK).send(buffer);
+    }
+
+    const sectionsWithBadge = employeeSections.map((section) => ({
+      ...section,
+      rows: section.rows.map((row) => ({
+        ...row,
+        badgeClass: getAttendanceExportBadgeClass(row.statusKey),
+      })),
+    }));
+
+    const html = await ejs.renderFile(path.join(__dirname, "../../views/attendanceListReport.ejs"), {
+      employeeSections: sectionsWithBadge,
+      companyName,
+      dateFilter: formattedDateRange,
+      generatedAt: generatedAtStr,
+      totalRecords: exportRows.length,
+      labels,
+      isRtl: isRtlLanguage(lng),
+    });
+    const browser = await launchPuppeteerBrowser();
+    const pdfPage = await browser.newPage();
+    await pdfPage.setContent(html, { waitUntil: "domcontentloaded" });
+    const pdfBuffer = await pdfPage.pdf({
+      format: "A4",
+      landscape: true,
+      printBackground: true,
+    });
+    await browser.close();
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="attendance-list-report-${exportFileTimestamp()}.pdf"`
+    );
+    res.setHeader("Content-Type", "application/pdf");
+    return res.status(StatusCodes.OK).send(Buffer.from(pdfBuffer));
+  } catch (error: any) {
+    console.error("Export daily attendance list error:", error);
     return prepareErrorResponse(
       req,
       res,
@@ -502,6 +823,9 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
           pendingManualEntryRequest: 1,
           pendingManualEntryRequests: 1,
           latestPendingManualEntryActionType: 1,
+          leaveDurationType: 1,
+          leaveType: 1,
+          hasLeaveApplied: 1,
           effectiveMinutes: 1,
           grossMinutes: 1,
           guard: 1,
@@ -741,6 +1065,7 @@ const getGuardDailyAttendance = async (req: Request, res: Response) => {
 
 export default {
   getDailyAttendanceSummary,
+  exportDailyAttendanceList,
   updateDailyAttendanceStatus,
   getDailyAttendanceDetails,
   getGuardDailyAttendance,

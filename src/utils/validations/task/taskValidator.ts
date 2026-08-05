@@ -191,7 +191,6 @@ export const updateTaskStatusValidator = (req: Request) =>
             note: z
                 .string()
                 .trim()
-                // .min(2, req.t("task.note_min_length"))
                 .optional(),
             scheduleDocument: z
                 .array(z.any(), { required_error: req.t("task.schedule_document_must_be_array") })
@@ -211,7 +210,49 @@ export const updateTaskStatusValidator = (req: Request) =>
                 message: req.t("task.status_required"),
                 path: ["status"],
             }
-        );
+        )
+        .superRefine((data, ctx) => {
+            const note = data.note?.trim();
+            if (data.status === TaskStatus.RESCHEDULED || data.status === TaskStatus.COMPLETED) {
+                if (!note) {
+                    ctx.addIssue({
+                        code: z.ZodIssueCode.custom,
+                        message: req.t("task.notes_required"),
+                        path: ["note"],
+                    });
+                } else {
+                    if (note.length < 2) {
+                        ctx.addIssue({
+                            code: z.ZodIssueCode.custom,
+                            message: req.t("task.notes_min"),
+                            path: ["note"],
+                        });
+                    }
+                    if (note.length > 255) {
+                        ctx.addIssue({
+                            code: z.ZodIssueCode.custom,
+                            message: req.t("task.notes_max"),
+                            path: ["note"],
+                        });
+                    }
+                }
+            } else if (note && note.length > 0) {
+                if (note.length < 2) {
+                    ctx.addIssue({
+                        code: z.ZodIssueCode.custom,
+                        message: req.t("task.notes_min"),
+                        path: ["note"],
+                    });
+                }
+                if (note.length > 255) {
+                    ctx.addIssue({
+                        code: z.ZodIssueCode.custom,
+                        message: req.t("task.notes_max"),
+                        path: ["note"],
+                    });
+                }
+            }
+        });
 // .refine(
 //     (data) => {
 //         if (data.type === 2) {
@@ -226,16 +267,29 @@ export const updateTaskStatusValidator = (req: Request) =>
 // );
 
 export const approveScheduledTaskValidator = (req: Request) =>
-    z.object({
-        scheduledTaskId: z
-            .string({ required_error: req.t("task.task_id_required") })
-            .min(1, req.t("task.task_id_required")),
-        isApproved: z
-            .nativeEnum(TaskApprovedStatus, {
-                required_error: req.t("task.status_required"),
-                invalid_type_error: req.t("task.status_invalid"),
-            }),
-    });
+    z
+        .object({
+            scheduledTaskId: z
+                .string({ required_error: req.t("task.task_id_required") })
+                .min(1, req.t("task.task_id_required")),
+            isApproved: z
+                .nativeEnum(TaskApprovedStatus, {
+                    required_error: req.t("task.status_required"),
+                    invalid_type_error: req.t("task.status_invalid"),
+                }),
+            rescheduleReason: z.string().trim().optional(),
+        })
+        .superRefine((data, ctx) => {
+            const isReschedule = !!data.rescheduleReason?.trim();
+            if (isReschedule) return;
+            if (data.isApproved !== TaskApprovedStatus.APPROVED) {
+                ctx.addIssue({
+                    code: z.ZodIssueCode.custom,
+                    message: req.t("task.status_invalid"),
+                    path: ["isApproved"],
+                });
+            }
+        });
 
 export const updateTaskActiveStatusValidator = (req: Request) =>
     z.object({

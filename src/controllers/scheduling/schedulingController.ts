@@ -21,7 +21,7 @@ import { throwError } from "../../utils/handler/errorHandler";
 import { LeaveStatus, UserType } from "../../utils/enum";
 import { Guard } from "../../models/guardModel";
 import { Instruction } from "../../models/instructionModel";
-import { updateDailyAttendanceForSchedule } from "../../utils/helper/dailyAttendanceHelper";
+import { updateDailyAttendanceForSchedule, recalculateGrossMinutesIfShiftNotStarted } from "../../utils/helper/dailyAttendanceHelper";
 import moment from "moment-timezone";
 import { sendSchedulingNotification } from "../../utils/helper/notificationHelper";
 import { UserPayload } from "../../utils/interface/user";
@@ -150,6 +150,7 @@ async function createScheduling(req: Request, res: Response) {
 async function getAllScheduling(req: Request, res: Response) {
   try {
     const companyId: any = await getCompanyId(req);
+    const { userType, _id: loginUserId } = req.user as UserPayload;
     const companyTimezone = await getCompanyAttendanceTimezone(companyId);
     const page = parseInt(req.query.page as string);
     const limit = parseInt(req.query.limit as string);
@@ -169,7 +170,11 @@ async function getAllScheduling(req: Request, res: Response) {
     };
 
     if (guardId && Types.ObjectId.isValid(guardId)) match.guardId = new Types.ObjectId(guardId);
-    if (siteId && Types.ObjectId.isValid(siteId)) match.siteId = new Types.ObjectId(siteId);
+    if (userType === UserType.SITES) {
+      match.siteId = new Types.ObjectId(String(loginUserId));
+    } else if (siteId && Types.ObjectId.isValid(siteId)) {
+      match.siteId = new Types.ObjectId(siteId);
+    }
     if (shiftId && Types.ObjectId.isValid(shiftId)) match.shiftId = new Types.ObjectId(shiftId);
     if (isCancel !== undefined && !isNaN(parseInt(isCancel))) match.isCancel = parseInt(isCancel);
     if (fromDate || toDate) {
@@ -543,10 +548,12 @@ async function validateRunningSchedulingUpdate(
   },
   timezone: string
 ): Promise<{ isRunning: boolean; allowedUpdates: Partial<typeof updateData> }> {
-  const today = moment.tz(timezone).startOf("day").utc();
+  const todayLocal = moment.tz(timezone).startOf("day");
+  const fromLocal = moment(scheduling.fromDate).tz(timezone).startOf("day");
+  const toLocal = moment(scheduling.toDate).tz(timezone).startOf("day");
 
   const originalIsRunning =
-    moment(scheduling.fromDate).isSameOrBefore(today) && moment(scheduling.toDate).isAfter(today);
+    fromLocal.isSameOrBefore(todayLocal, "day") && toLocal.isSameOrAfter(todayLocal, "day");
 
   if (!originalIsRunning) {
     return { isRunning: false, allowedUpdates: updateData }; // allow full update
@@ -554,21 +561,18 @@ async function validateRunningSchedulingUpdate(
 
   const allowedUpdates: any = {};
 
-  // Allow updating fromDate only if it's strictly in future
-  if (
-    updateData.fromDate &&
-    moment(scheduling.fromDate).isSame(today, "day") &&
-    moment(updateData.fromDate).isAfter(today)
-  ) {
-    allowedUpdates.fromDate = updateData.fromDate;
-  }
+  // From date is locked once the schedule has started (today or earlier).
 
   // Allow toDate only if it is in future
-  if (updateData.toDate && moment(updateData.toDate).isAfter(today)) {
+  if (updateData.toDate && moment(updateData.toDate).tz(timezone).startOf("day").isAfter(todayLocal, "day")) {
     allowedUpdates.toDate = updateData.toDate;
   }
 
-  if (updateData.fromDate && moment(updateData.fromDate).isSame(today, "day")) {
+  // Same calendar from-date submitted again → allow other field updates when no attendance.
+  if (
+    updateData.fromDate &&
+    moment(updateData.fromDate).tz(timezone).startOf("day").isSame(fromLocal, "day")
+  ) {
     allowedUpdates.isValidDate = true;
   }
 
@@ -615,6 +619,12 @@ async function updateScheduling(req: Request, res: Response) {
     });
 
     if (!scheduling) return throwError("scheduling.Scheduling_Not_found", StatusCodes.NOT_FOUND);
+    if (scheduling.isCancel === 2) {
+      return throwError(
+        "scheduling.Cannot_update_cancelled_scheduling",
+        StatusCodes.BAD_REQUEST
+      );
+    }
 
     // Validate instructions if provided
     await validateInstructions(instructions, siteId);
@@ -640,6 +650,7 @@ async function updateScheduling(req: Request, res: Response) {
       // Apply updates to scheduling
       if (allowedUpdates.toDate) scheduling.toDate = allowedUpdates.toDate;
       if (instructions) scheduling.instructions = instructions;
+      const previousShiftId = scheduling.shiftId?.toString();
       const isUpdateFromDate = moment(utcFromDate).isSame(scheduling?.fromDate);
       if (
         attendance &&
@@ -650,12 +661,21 @@ async function updateScheduling(req: Request, res: Response) {
       ) {
         return throwError("scheduling.Cannot_update_running_scheduling", StatusCodes.CONFLICT);
       } else if (!attendance) {
-        // Only update shiftId if guard has not checked in today
+        // Only update assignment/shift if guard has not checked in today
         if (allowedUpdates.fromDate) scheduling.fromDate = allowedUpdates.fromDate;
-        if (allowedUpdates?.isValidDate) {
-          scheduling.guardId = guardId;
-          scheduling.siteId = siteId;
-          scheduling.shiftId = shiftId;
+
+        const fromUnchanged =
+          !utcFromDate ||
+          moment(utcFromDate)
+            .tz(companyTimezone)
+            .startOf("day")
+            .isSame(moment(scheduling.fromDate).tz(companyTimezone).startOf("day"), "day");
+
+        // Allow shift/guard/site change when from-date is unchanged (or explicitly validated)
+        if (allowedUpdates?.isValidDate || fromUnchanged) {
+          if (guardId) scheduling.guardId = guardId;
+          if (siteId) scheduling.siteId = siteId;
+          if (shiftId) scheduling.shiftId = shiftId;
         }
       }
 
@@ -721,9 +741,24 @@ async function updateScheduling(req: Request, res: Response) {
           scheduling.fromDate,
           scheduling.toDate
         );
+        // Refresh gross hours from the new shift when today's shift has not started
+        await recalculateGrossMinutesIfShiftNotStarted({
+          companyId,
+          timezone: companyTimezone,
+          schedulingId: scheduling._id.toString(),
+        });
       }
 
-      return prepareSuccessResponse(StatusCodes.OK, req, res, "scheduling.Scheduling_updated");
+      const shiftChanged =
+        Boolean(shiftId) && previousShiftId && shiftId.toString() !== previousShiftId;
+      return prepareSuccessResponse(
+        StatusCodes.OK,
+        req,
+        res,
+        shiftChanged
+          ? "scheduling.Scheduling_updated_shift_future_only"
+          : "scheduling.Scheduling_updated"
+      );
     }
 
     // For non-running scheduling, proceed with normal update
@@ -731,6 +766,7 @@ async function updateScheduling(req: Request, res: Response) {
     const finalFromDate = utcFromDate || scheduling.fromDate;
     const finalToDate = utcToDate || scheduling.toDate;
     const finalGuardId = guardId || scheduling.guardId;
+    const previousShiftId = scheduling.shiftId?.toString();
 
     // validate only the fields provided
     await validateSchedulingData(companyId, {
@@ -770,8 +806,22 @@ async function updateScheduling(req: Request, res: Response) {
       scheduling.fromDate,
       scheduling.toDate
     );
+    await recalculateGrossMinutesIfShiftNotStarted({
+      companyId,
+      timezone: companyTimezone,
+      schedulingId: scheduling._id.toString(),
+    });
 
-    return prepareSuccessResponse(StatusCodes.OK, req, res, "scheduling.Scheduling_updated");
+    const shiftChanged =
+      Boolean(shiftId) && previousShiftId && shiftId.toString() !== previousShiftId;
+    return prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      shiftChanged
+        ? "scheduling.Scheduling_updated_shift_future_only"
+        : "scheduling.Scheduling_updated"
+    );
   } catch (error: any) {
     return prepareErrorResponse(
       req,
@@ -882,7 +932,7 @@ async function cancelScheduling(req: Request, res: Response) {
         {
           scheduleId: scheduling._id,
           userType: UserType.GUARD,
-          status: { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] }
+          status: { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS, TaskStatus.RESCHEDULED] }
         },
         {
           status: TaskStatus.CANCELED
@@ -902,7 +952,7 @@ async function cancelScheduling(req: Request, res: Response) {
       {
         scheduleId: scheduling._id,
         userType: UserType.GUARD,
-        status: { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] }
+        status: { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS, TaskStatus.RESCHEDULED] }
       },
       {
         status: TaskStatus.CANCELED
@@ -948,6 +998,15 @@ async function deleteScheduling(req: Request, res: Response) {
       return throwError("scheduling.Scheduling_Not_found", StatusCodes.NOT_FOUND);
     }
 
+    const scheduleStart = moment(scheduling.fromDate).tz(companyTimezone).startOf("day");
+    const today = moment.tz(companyTimezone).startOf("day");
+    if (scheduleStart.isSameOrBefore(today)) {
+      return throwError(
+        "scheduling.Cannot_delete_started_scheduling",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
     // Check if guard has already checked in and out for this scheduling
     if (await hasSameDayCheckIn(scheduling._id.toString(), companyTimezone)) {
       return throwError(
@@ -978,7 +1037,7 @@ async function deleteScheduling(req: Request, res: Response) {
       {
         scheduleId: scheduling._id,
         userType: UserType.GUARD,
-        status: { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] }
+        status: { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS, TaskStatus.RESCHEDULED] }
       },
       {
         status: TaskStatus.CANCELED

@@ -12,9 +12,18 @@ export type LeavePolicyRulesContext = {
     attachmentCount: number;
     /** When false, medicalDocumentRequired is not enforced (site/company add/edit). Defaults to true. */
     enforceMedicalDocument?: boolean;
+    /**
+     * When false, eligible-after-join and advance-notice rules are not enforced
+     * (site/company apply/edit on behalf of employee). Defaults to true.
+     */
+    enforceApplicantTimingRules?: boolean;
 };
 
-/** Pick the advance-notice tier for the requested leave duration. */
+/** Pick the advance-notice tier for the requested leave duration.
+ * Uses the highest configured leaveDays that is still <= requested days.
+ * Example (rules 0.5→3, 1→5): 0.5d→0.5 rule, 1d→1 rule, 2d→1 rule (not the 0.5 min).
+ * If requested days are below every tier, uses the smallest configured tier.
+ */
 export const resolveAdvanceNoticeRule = (
     advanceNoticeDays: AdvanceNoticeDay[],
     totalDays: number
@@ -23,8 +32,32 @@ export const resolveAdvanceNoticeRule = (
         return null;
     }
 
-    const sorted = [...advanceNoticeDays].sort((a, b) => b.leaveDays - a.leaveDays);
-    return sorted.find((rule) => rule.leaveDays <= totalDays) ?? sorted[sorted.length - 1];
+    const requestedDays = Number(totalDays);
+    if (!Number.isFinite(requestedDays) || requestedDays <= 0) {
+        return null;
+    }
+
+    const normalized = advanceNoticeDays
+        .map((rule) => ({
+            leaveDays: Number(rule.leaveDays),
+            applyBeforeDays: Number(rule.applyBeforeDays),
+        }))
+        .filter(
+            (rule) =>
+                Number.isFinite(rule.leaveDays) &&
+                rule.leaveDays > 0 &&
+                Number.isFinite(rule.applyBeforeDays) &&
+                rule.applyBeforeDays > 0
+        )
+        .sort((a, b) => b.leaveDays - a.leaveDays);
+
+    if (!normalized.length) {
+        return null;
+    }
+
+    const matched = normalized.find((rule) => rule.leaveDays <= requestedDays);
+    // Below every tier → smallest leaveDays rule (last after desc sort).
+    return matched ?? normalized[normalized.length - 1];
 };
 
 export const validateLeavePolicyRules = (
@@ -38,9 +71,10 @@ export const validateLeavePolicyRules = (
         joinDate,
         attachmentCount,
         enforceMedicalDocument = true,
+        enforceApplicantTimingRules = true,
     } = context;
 
-    if (balance.eligibleAfterDays > 0 && joinDate) {
+    if (enforceApplicantTimingRules && balance.eligibleAfterDays > 0 && joinDate) {
         const eligibleFrom = moment
             .tz(joinDate, attendanceZone)
             .startOf("day")
@@ -58,7 +92,11 @@ export const validateLeavePolicyRules = (
         throwError("leave.medical_document_required", StatusCodes.BAD_REQUEST);
     }
 
-    if (balance.advanceNoticeRequired && balance.advanceNoticeDays?.length) {
+    if (
+        enforceApplicantTimingRules &&
+        balance.advanceNoticeRequired &&
+        balance.advanceNoticeDays?.length
+    ) {
         const rule = resolveAdvanceNoticeRule(balance.advanceNoticeDays, totalDays);
         if (rule) {
             const today = moment.tz(attendanceZone).startOf("day");

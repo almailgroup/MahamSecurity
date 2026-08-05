@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { PayrollSetting } from "../../models/payrollSettingModel";
+import { PayrollHistory } from "../../models/payrollHistoryModel";
 import {
   prepareErrorResponse,
   preparePaginationResponse,
@@ -24,6 +25,8 @@ import { Salary } from "../../models/salaryModel";
 import newPayrollController from "./newPayrollController";
 import moment from "moment";
 import { getPayrollMinDateLimit } from "../../utils/validations/payroll/payrollSettingValidator";
+import { User } from "../../models/userModel";
+import { UserPayload } from "../../utils/interface/user";
 
 // Create payroll setting
 async function createPayrollSetting(req: Request, res: Response) {
@@ -299,56 +302,7 @@ async function getAllPayrollSettings(req: Request, res: Response) {
                       },
                     },
                   },
-                  in: {
-                    $let: {
-                      vars: {
-                        lastMonthObj: {
-                          $arrayElemAt: [
-                            "$$monthsArray",
-                            { $subtract: [{ $size: "$$monthsArray" }, 1] },
-                          ],
-                        },
-                      },
-                      in: {
-                        $cond: [
-                          {
-                            $and: [
-                              { $eq: ["$guardDetails.isDeleted", 1] },
-                              { $ne: ["$deletedDayOfMonth", null] },
-                              { $ne: ["$salarySetting.days", null] },
-                              { $lt: ["$deletedDayOfMonth", "$salarySetting.days"] },
-                              {
-                                $eq: [
-                                  { $year: "$guardDetails.deletedAt" },
-                                  "$$lastMonthObj.year",
-                                ],
-                              },
-                              {
-                                $eq: [
-                                  { $month: "$guardDetails.deletedAt" },
-                                  "$$lastMonthObj.month",
-                                ],
-                              },
-                            ],
-                          },
-                          {
-                            $cond: [
-                              { $gt: [{ $size: "$$monthsArray" }, 1] },
-                              {
-                                $slice: [
-                                  "$$monthsArray",
-                                  0,
-                                  { $subtract: [{ $size: "$$monthsArray" }, 1] },
-                                ],
-                              },
-                              [],
-                            ],
-                          },
-                          "$$monthsArray",
-                        ],
-                      },
-                    },
-                  },
+                  in: "$$monthsArray",
                 },
               },
             ],
@@ -399,43 +353,7 @@ async function getAllPayrollSettings(req: Request, res: Response) {
               { $eq: ["$guardDetails.isDeleted", 0] },
               true,
               {
-                $cond: [
-                  {
-                    $and: [
-                      { $gt: ["$guardDetails.deletedAt", "$joinDate"] },
-                      { $ne: ["$deletedDayOfMonth", null] },
-                      { $ne: ["$salarySetting.days", null] },
-                      {
-                        $or: [
-                          // Deleted month is not in expectedMonths → it was filtered already (worked < 10 days)
-                          {
-                            $not: {
-                              $in: [
-                                {
-                                  $map: {
-                                    input: ["$guardDetails.deletedAt"],
-                                    as: "del",
-                                    in: {
-                                      year: { $year: "$$del" },
-                                      month: { $month: "$$del" },
-                                    },
-                                  },
-                                },
-                                "$expectedMonths",
-                              ],
-                            },
-                          },
-                          // OR deleted month is included in expectedMonths and worked enough
-                          {
-                            $gte: ["$deletedDayOfMonth", "$salarySetting.days"],
-                          },
-                        ],
-                      },
-                    ],
-                  },
-                  true,
-                  false,
-                ],
+                $gt: ["$guardDetails.deletedAt", "$joinDate"],
               },
             ],
           },
@@ -900,6 +818,123 @@ async function getPayrollSettingDateLimit(req: Request, res: Response) {
   }
 }
 
+/**
+ * Combined current payroll setting + historical snapshots for an employee,
+ * newest first. Current setting is always marked isCurrent.
+ */
+async function getPayrollSalaryHistory(req: Request, res: Response) {
+  try {
+    const { userType } = req.user as UserPayload;
+    let guardId = (req.query.guardId as string)?.trim();
+
+    if (userType === UserType.GUARD) {
+      guardId = req.user._id.toString();
+    }
+
+    if (!guardId || !mongoose.Types.ObjectId.isValid(guardId)) {
+      return throwError("validation.guard_id_required", StatusCodes.BAD_REQUEST);
+    }
+
+    let companyIdFromUser: any;
+
+    if ([UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
+      const companyQueryId = (req.query.companyId as string)?.trim();
+      if (companyQueryId && mongoose.Types.ObjectId.isValid(companyQueryId)) {
+        companyIdFromUser = new mongoose.Types.ObjectId(companyQueryId);
+      } else {
+        const guardUser = await User.findOne({
+          _id: guardId,
+          userType: UserType.GUARD,
+        })
+          .select("companyId")
+          .lean();
+        if (!guardUser?.companyId) {
+          return throwError("guard.Guard_not_found", StatusCodes.NOT_FOUND);
+        }
+        companyIdFromUser = guardUser.companyId;
+      }
+    } else {
+      companyIdFromUser = await getCompanyId(req);
+    }
+
+    const guard = await findUserByCompany(guardId, companyIdFromUser.toString(), UserType.GUARD);
+    if (!guard) {
+      return throwError("guard.Guard_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    const employee = await User.findOne({
+      _id: guardId,
+      companyId: companyIdFromUser,
+    })
+      .select("_id name email mobile profileImage")
+      .lean();
+
+    if (!employee) {
+      return throwError("guard.Guard_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    const currentSetting = await PayrollSetting.findOne({
+      guard: new mongoose.Types.ObjectId(guardId),
+      company: companyIdFromUser,
+    })
+      .select(
+        "_id basicWage grossWage netWage effectedDate createdAt updatedAt"
+      )
+      .lean();
+
+    const historyDocs = await PayrollHistory.find({
+      guard: new mongoose.Types.ObjectId(guardId),
+      company: companyIdFromUser,
+    })
+      .select(
+        "_id payrollSetting basicWage grossWage netWage effectedDate createdAt updatedAt"
+      )
+      .sort({ effectedDate: -1, createdAt: -1 })
+      .lean();
+
+    const mapRecord = (doc: any, isCurrent: boolean) => ({
+      _id: doc._id,
+      payrollSettingId: isCurrent ? doc._id : doc.payrollSetting,
+      basicWage: doc.basicWage ?? 0,
+      grossWage: doc.grossWage ?? 0,
+      netWage: doc.netWage ?? 0,
+      effectedDate: doc.effectedDate ?? null,
+      createdAt: doc.createdAt,
+      updatedAt: doc.updatedAt,
+      isCurrent,
+    });
+
+    const allRecords = [
+      ...(currentSetting ? [mapRecord(currentSetting, true)] : []),
+      ...historyDocs.map((doc) => mapRecord(doc, false)),
+    ];
+
+    return await prepareSuccessResponse(
+      StatusCodes.OK,
+      req,
+      res,
+      "payroll.salary_history_fetched",
+      {
+        employee: {
+          _id: employee._id,
+          name: employee.name,
+          email: employee.email,
+          mobile: employee.mobile,
+          profileImage: employee.profileImage,
+        },
+        records: allRecords,
+      }
+    );
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+}
+
 export default {
   createPayrollSetting,
   getAllPayrollSettings,
@@ -908,4 +943,5 @@ export default {
   deletePayrollSetting,
   updateMultipleBankDetails,
   getPayrollSettingDateLimit,
+  getPayrollSalaryHistory,
 };

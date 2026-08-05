@@ -97,6 +97,7 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
     const status = parseOptionalStatusQuery(req.query.status);
     const siteStatusFilter = parseOptionalStatusQuery(req.query.siteStatus);
     const companyStatusFilter = parseOptionalStatusQuery(req.query.companyStatus);
+    const typeFilter = parseOptionalStatusQuery(req.query.type);
     const search = (req.query.search as string)?.trim();
     const fromDate = (req.query.fromDate as string)?.trim();
     const toDate = (req.query.toDate as string)?.trim();
@@ -107,6 +108,13 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
       companyId: new mongoose.Types.ObjectId(String(companyId)),
       isDeleted: 0,
     };
+
+    if (
+      typeFilter === AttendanceApprovalType.LATE_CHECK_IN ||
+      typeFilter === AttendanceApprovalType.EARLY_CHECK_OUT
+    ) {
+      match.type = typeFilter;
+    }
 
     const hasPenalty = req.query.hasPenalty === "true";
     if (hasPenalty) {
@@ -142,6 +150,16 @@ const listAttendanceApprovals = async (req: Request, res: Response) => {
 
     if (userType === UserType.SITES && companyStatusFilter != null) {
       extraFilters.companyStatus = companyStatusFilter;
+    }
+
+    // Site "pending" = actionable for site: site pending AND company still pending.
+    // If company already approved/rejected, do not count/list as site pending.
+    if (
+      userType === UserType.SITES &&
+      status === AttendanceApprovalStatus.PENDING &&
+      extraFilters.companyStatus == null
+    ) {
+      extraFilters.companyStatus = AttendanceApprovalStatus.PENDING;
     }
 
     const extraFiltersArg =

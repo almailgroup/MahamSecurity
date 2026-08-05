@@ -1,11 +1,34 @@
 import mongoose, { Schema, model } from "mongoose";
 import AppStatic from "../utils/common/AppStatic";
 import { NotificationType, UserType } from "../utils/enum";
+
+export type NotificationLocalizedContent = {
+  title?: string;
+  description?: string;
+};
+
 export interface INotification {
   userId: String;
   senderId: String;
-  // title: String;
   message?: String;
+  /**
+   * Full multilingual payload for Send Notification.
+   * Shape: { en: { title, description }, ar: {...}, ... }
+   * Inbox picks by current UI language; push resolves from this at send time.
+   */
+  contents?: Record<string, NotificationLocalizedContent>;
+  /** All recipients for a single Send Notification document (type SEND_NOTIFICATION). */
+  recipientIds?: mongoose.Types.ObjectId[];
+  /** company = roles/owner; site = site users; guard = employees. */
+  targetType?: "company" | "site" | "guard";
+  /** When targetType is company, also notify company owners (admin sender). */
+  targetOwner?: boolean;
+  /** Selected roles or sites at send time (id + display name). */
+  selectedTargets?: { id: string; name: string }[];
+  /** Users who have read a shared Send Notification. */
+  readBy?: mongoose.Types.ObjectId[];
+  /** Users who dismissed a shared Send Notification from their inbox. */
+  deletedBy?: mongoose.Types.ObjectId[];
   notificationType: number;
   userType: number;
   senderType: number;
@@ -35,11 +58,23 @@ export interface INotification {
   guardId?: string | mongoose.ObjectId;
   manualEntryRequestId?: string | mongoose.ObjectId;
   penaltyId?: string | mongoose.ObjectId;
+  selfieReminderId?: string | mongoose.ObjectId;
+  announcementId?: string | mongoose.ObjectId;
+  policyId?: string | mongoose.ObjectId;
+  documentName?: String;
   taskStatus?: number;
   complainStatus?: number;
   rejectionReason?: String;
   isRead?: Boolean;
 }
+
+const selectedTargetSchema = new Schema(
+  {
+    id: { type: String },
+    name: { type: String },
+  },
+  { _id: false }
+);
 
 const notificationSchema = new Schema<INotification>(
   {
@@ -51,12 +86,43 @@ const notificationSchema = new Schema<INotification>(
       type: mongoose.Types.ObjectId,
       ref: AppStatic.modelConstants.UserModel,
     },
-    // title: {
-    //   type: String
-    // },
     message: {
       type: String,
     },
+    // Plain object { en: { title, description }, ar: {...}, ... } — Mixed avoids Map serialization issues in aggregates/JSON.
+    contents: {
+      type: Schema.Types.Mixed,
+    },
+    recipientIds: [
+      {
+        type: mongoose.Types.ObjectId,
+        ref: AppStatic.modelConstants.UserModel,
+      },
+    ],
+    targetType: {
+      type: String,
+      enum: ["company", "site", "guard"],
+    },
+    targetOwner: {
+      type: Boolean,
+      default: false,
+    },
+    selectedTargets: {
+      type: [selectedTargetSchema],
+      default: [],
+    },
+    readBy: [
+      {
+        type: mongoose.Types.ObjectId,
+        ref: AppStatic.modelConstants.UserModel,
+      },
+    ],
+    deletedBy: [
+      {
+        type: mongoose.Types.ObjectId,
+        ref: AppStatic.modelConstants.UserModel,
+      },
+    ],
     taskId: {
       type: mongoose.Types.ObjectId,
       ref: AppStatic.modelConstants.scheduledTaskModel,
@@ -113,6 +179,21 @@ const notificationSchema = new Schema<INotification>(
       type: mongoose.Types.ObjectId,
       ref: AppStatic.modelConstants.PenaltyModel,
     },
+    selfieReminderId: {
+      type: mongoose.Types.ObjectId,
+      ref: AppStatic.modelConstants.SelfieReminderRequestModel,
+    },
+    announcementId: {
+      type: mongoose.Types.ObjectId,
+      ref: AppStatic.modelConstants.AnnouncementModel,
+    },
+    policyId: {
+      type: mongoose.Types.ObjectId,
+      ref: AppStatic.modelConstants.PolicyModel,
+    },
+    documentName: {
+      type: String,
+    },
     taskStatus: {
       type: Number,
     },
@@ -162,6 +243,8 @@ const notificationSchema = new Schema<INotification>(
   }
 );
 notificationSchema.index({ location: "2dsphere" });
+notificationSchema.index({ notificationType: 1, recipientIds: 1 });
+notificationSchema.index({ senderId: 1, notificationType: 1, createdAt: -1 });
 
 export const Notification = model<INotification>(
   AppStatic.modelConstants.NotificationModel,

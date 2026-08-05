@@ -5,6 +5,7 @@ import { validation } from "../../utils/validations/validateRequest";
 import JwtAuth from "../../middlewares/jwtAuth";
 import { UserType } from "../../utils/enum";
 import feedbackController from "../../controllers/feedback/feedback.controller";
+import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 
 const feedbackRoutesArray: RouteProps[] = [
     {
@@ -31,6 +32,7 @@ const feedbackRoutesArray: RouteProps[] = [
                 UserType.ADMIN,
                 UserType.SUB_ADMIN,
             ]),
+            checkUserPermissionMiddleware( { [UserType.SUB_ADMIN]: ["feedback_list"], }, true ),
         ],
     },
 ];

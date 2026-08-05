@@ -50,7 +50,7 @@ const taskRoutesArray: RouteProps[] = [
         path: "/schedule-task-details",
         handler: taskController.getScheduleTaskDetails,
         middleware: [
-            JwtAuth([ UserType.GUARD])
+            JwtAuth([ UserType.GUARD, UserType.SITES]),
         ],
     },
     {
@@ -90,6 +90,18 @@ const taskRoutesArray: RouteProps[] = [
         path: "/update-task-status",
         handler: taskController.updateTaskActiveStatus,
         validation: validation("updateTaskActiveStatusValidator"),
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES])],
+    },
+    {
+        method: "get",
+        path: "/export-task-summary",
+        handler: taskController.exportTaskSummary,
+        middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES])],
+    },
+    {
+        method: "get",
+        path: "/export-scheduled-task-detail",
+        handler: taskController.exportScheduledTaskDetail,
         middleware: [JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES])],
     },
 ];

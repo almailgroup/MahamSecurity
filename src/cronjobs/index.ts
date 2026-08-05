@@ -1,6 +1,5 @@
 import { startAutoCheckoutJob, stopAutoCheckoutJob } from "./autoCheckout";
 import { initializeDailyAttendanceCron } from "./dailyAttendanceCronService";
-import { initializeSelfieAbsentCron } from "./selfieAbsentCron";
 import { initializeSalaryCalculationCron } from "./salaryCalculationCron";
 import { initializeSelfieReminderCron } from "./selfieReminderCron";
 import { initializeTaskSchedulerCron } from "./taskScheduler";
@@ -11,6 +10,7 @@ import { initializeSupportTicketRemiderCron } from "./supportTicketCron";
 import { initializeLeavePendingReminderCron } from "./leavePendingReminderCron";
 import { initializeLeaveYearResetCron } from "./leaveYearResetCron";
 import { initializeTaskReminderCron } from "./taskReminderCron";
+import { initializeGuardDocumentExpiryCron } from "./guardDocumentExpiryCron";
 
 export const initializeCronJobs = () => {
     startAutoCheckoutJob();
@@ -20,12 +20,12 @@ export const initializeCronJobs = () => {
     initializeSalaryCalculationCron();
     initializeComplainEscalationCron();
     initializeSelfieReminderCron();
-    initializeSelfieAbsentCron();
     initializeProfileUpdateRequestCron();
     initializeSupportTicketRemiderCron();
     initializeLeavePendingReminderCron();
     initializeLeaveYearResetCron();
     initializeTaskReminderCron();
+    initializeGuardDocumentExpiryCron();
 };
 
 export const stopCronJobs = () => {

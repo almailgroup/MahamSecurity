@@ -1,9 +1,9 @@
 import { tokenVerificationType } from "../utils/enum";
 import eventEmitter from "../utils/event";
 import { ENV } from "../utils/config/envConfig";
-import { SendPayslip } from "./mailController";
+import { SendCustomEmail, SendPayslip } from "./mailController";
 
-const shouldSendEmail = (): boolean => ["production"].includes(ENV.NODE_ENV ?? "");
+const shouldSendEmail = (): boolean => ["production", "staging"].includes(ENV.NODE_ENV ?? "");
 
 export const sendEmailOtp = async (
   email: string,
@@ -62,5 +62,15 @@ export const sendEmailAndPwdUser = async (
     });
   } catch (err: any) {
     console.log("send mail error : ", err);
+  }
+};
+
+export const sendCustomEmail = async (data: SendCustomEmail) => {
+  if (!shouldSendEmail()) return;
+
+  try {
+    eventEmitter.emit("send_custom_email", data);
+  } catch (err: any) {
+    console.log("send custom mail error : ", err);
   }
 };

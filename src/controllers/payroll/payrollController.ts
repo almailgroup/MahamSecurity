@@ -27,7 +27,8 @@ import { PayrollSetting } from "../../models/payrollSettingModel";
 import moment from "moment";
 import { calculateTax } from "../../utils/helper/commonHelper";
 import { UserPayload } from "../../utils/interface/user";
-import puppeteer from "puppeteer";
+import { launchPuppeteerBrowser } from "../../utils/helper/puppeteerHelper";
+
 import ejs from "ejs";
 import path from "path";
 import fs from "fs";
@@ -35,9 +36,9 @@ import { Guard } from "../../models/guardModel";
 import { Company } from "../../models/companyModel";
 import { User } from "../../models/userModel";
 import { toWords } from "number-to-words";
+import { preparePayslipPdfI18n } from "../../utils/helper/payslipPdfHelper";
 import { Leave } from "../../models/leaveModel";
 import { isEmpty } from "lodash";
-import { CompnaySetting } from "../../models/SettingModel";
 import { sendPayslip } from "../../email";
 import nodemailer from "nodemailer";
 import { ENV } from "../../utils/config/envConfig";
@@ -1316,7 +1317,6 @@ const getPayrollDashboardSummary = async (req: Request, res: Response) => {
                 {
                   $and: [
                     { $eq: ["$isDeleted", 1] },
-                    { $gte: ["$workedDays", "$salarySetting.days"] },
                   ],
                 },
               ],
@@ -1503,29 +1503,6 @@ const getMonthlyAttendanceSummaryInBulk = async (req: Request, res: Response) =>
 
       // Skip if deleted before joining
       if (deletedAt && deletedAt < joinDate) continue;
-
-      const compnaysettings = await CompnaySetting.findOne({
-        companyId: companyId,
-        type: SettingType.ADTTENDANCEDAY,
-        isDeleted: 0,
-      }).lean();
-      const requiredDays = compnaysettings?.days ?? 0;
-
-      // Effective start & end date logic
-      const effectiveStartDate = joinDate > selectedMonthStart ? joinDate : selectedMonthStart;
-      const effectiveEndDate =
-        deletedAt && deletedAt < selectedMonthEnd ? deletedAt : selectedMonthEnd;
-
-      // Calculate worked days
-      const workedDays = Math.ceil(
-        (effectiveEndDate.getTime() - effectiveStartDate.getTime()) / (1000 * 60 * 60 * 24)
-      );
-
-      // Eligibility check
-      const isEligible =
-        guard.isDeleted === 0 || (guard.isDeleted === 1 && workedDays >= requiredDays);
-
-      if (!isEligible) continue;
 
       validGuards.push({ guard, guardModelDetails });
     }
@@ -1796,7 +1773,6 @@ const getPayrollGuardList = async (req: Request, res: Response) => {
               {
                 $and: [
                   { $eq: ["$isDeleted", 1] },
-                  { $gte: ["$workedDays", "$salarySetting.days"] },
                 ],
               },
             ],
@@ -2314,32 +2290,6 @@ const releaseSalaryFromAttendance = async (req: Request, res: Response) => {
       .utc()
       .toDate();
 
-    if (deletedAt) {
-      const compnaysettings = await CompnaySetting.findOne({
-        companyId: companyId,
-        type: SettingType.ADTTENDANCEDAY,
-        isDeleted: 0,
-      }).lean();
-      const requiredDays = compnaysettings?.days ?? 0;
-
-      // Effective start & end date logic
-      const effectiveStartDate = joinDate > selectedMonthStart ? joinDate : selectedMonthStart;
-      const effectiveEndDate =
-        deletedAt && deletedAt < selectedMonthEnd ? deletedAt : selectedMonthEnd;
-
-      // Calculate worked days
-      const workedDays = Math.ceil(
-        (effectiveEndDate.getTime() - effectiveStartDate.getTime()) / (1000 * 60 * 60 * 24)
-      );
-
-      // Eligibility check
-      const isEligible =
-        guard.isDeleted === 0 || (guard.isDeleted === 1 && workedDays >= requiredDays);
-
-      if (!isEligible)
-        return throwError("salary.Cannot_release_before_joinDate", StatusCodes.BAD_REQUEST);
-    }
-
     // Prevent duplicate salary record
     const existingSalary = await Salary.findOne({
       guard: guardId,
@@ -2439,13 +2389,7 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
       throwError("Invalid GuardId's", StatusCodes.INTERNAL_SERVER_ERROR);
     }
 
-    // Eligibility check based on worked days
-    const compnaysettings = await CompnaySetting.findOne({
-      companyId: companyId,
-      type: SettingType.ADTTENDANCEDAY,
-      isDeleted: 0,
-    }).lean();
-    const requiredDays = compnaysettings?.days ?? 0;
+    // Filter guards eligible for the selected month
     const validGuards: { guard: any; guardModelDetails: any }[] = [];
 
     for (const guard of guards) {
@@ -2458,19 +2402,6 @@ const releaseBulkSalary = async (req: Request, res: Response) => {
       const targetMonthEnd = new Date(selectedMonthEnd);
       if (joinDate > targetMonthEnd) continue;
       if (deletedAt && deletedAt < joinDate) continue;
-
-      const effectiveStartDate = joinDate > selectedMonthStart ? joinDate : selectedMonthStart;
-      const effectiveEndDate =
-        deletedAt && deletedAt < selectedMonthEnd ? deletedAt : selectedMonthEnd;
-
-      const workedDays = Math.ceil(
-        (effectiveEndDate.getTime() - effectiveStartDate.getTime()) / (1000 * 60 * 60 * 24)
-      );
-
-      const isEligible =
-        guard.isDeleted === 0 || (guard.isDeleted === 1 && workedDays >= requiredDays);
-
-      if (!isEligible) continue;
 
       validGuards.push({ guard, guardModelDetails });
     }
@@ -2847,13 +2778,7 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
     result.salaryReleasedAt = null;
     result.salaryReleasedBy = null;
     result.salaryStatus = null;
-    result.salaryMonth = moment({ month: month - 1 })
-      .format("MMMM")
-      .toUpperCase();
-    result.salaryYear = year;
-    result.salaryStatus = null;
     result.notes = "";
-    result.guardJoinDate = moment(result?.guard?.guardDetails?.joinDate).format("DD-MM-YYYY");
     result.salaryInWord = toWords(Math.floor(result?.payrollSummary?.netSalary || 0));
     const logoPath = result?.company?.companyDetails?.logo
       ? path.join(__dirname, `../../../uploads/${result?.company?.companyDetails?.logo}`)
@@ -2863,18 +2788,21 @@ const downloadSalaryslip = async (req: Request, res: Response) => {
       logoPath && fs.existsSync(logoPath)
         ? `data:image/svg+xml;base64,${fs.readFileSync(logoPath).toString("base64")}`
         : null;
+
+    preparePayslipPdfI18n(req, result, month, year);
+
     const filePath = path.join(__dirname, "../../views/salary.ejs");
     const template = fs.readFileSync(filePath, "utf-8");
-    const html = ejs.render(template, result);
-    const browser = await puppeteer.launch({
-      headless: true,
-      ignoreDefaultArgs: ["--disable-extensions"],
-      args: ["--no-sandbox", "--disable-setuid-sandbox"],
-      // executablePath: '/usr/bin/chromium-browser',
-    });
+    const html = ejs.render(template, result, { filename: filePath });
+    const browser = await launchPuppeteerBrowser({ ignoreDefaultArgs: ["--disable-extensions"] });
     const page = await browser.newPage();
-    await page.setContent(html, { waitUntil: "networkidle0" as any });
-    const pdfBuffer = await page.pdf({ format: "A4", printBackground: true });
+    await page.setContent(html, { waitUntil: "domcontentloaded" });
+    const pdfBuffer = await page.pdf({
+      format: "A4",
+      printBackground: true,
+      preferCSSPageSize: true,
+      margin: { top: "0mm", right: "0mm", bottom: "0mm", left: "0mm" },
+    });
     await browser.close();
 
     const newBuffer = Buffer.from(pdfBuffer);
@@ -3050,11 +2978,6 @@ const sendEmailFunction = async (req: Request, res: Response) => {
     }
 
     // Add salary status flag
-    result.salaryMonth = moment({ month: month - 1 })
-      .format("MMMM")
-      .toUpperCase();
-    result.salaryYear = year;
-    result.guardJoinDate = moment(result?.guard?.guardDetails?.joinDate).format("DD-MM-YYYY");
     result.salaryInWord = toWords(Math.floor(result?.payrollSummary?.netSalary || 0));
     const logoPath = result?.company?.companyDetails?.logo
       ? path.join(__dirname, `../../../uploads/${result?.company?.companyDetails?.logo}`)
@@ -3064,18 +2987,21 @@ const sendEmailFunction = async (req: Request, res: Response) => {
       logoPath && fs.existsSync(logoPath)
         ? `data:image/svg+xml;base64,${fs.readFileSync(logoPath).toString("base64")}`
         : null;
+
+    preparePayslipPdfI18n(req, result, month, year);
+
     const filePath = path.join(__dirname, "../../views/salary.ejs");
     const template = fs.readFileSync(filePath, "utf-8");
-    const html = ejs.render(template, result);
-    const browser = await puppeteer.launch({
-      headless: true,
-      ignoreDefaultArgs: ["--disable-extensions"],
-      args: ["--no-sandbox", "--disable-setuid-sandbox"],
-      // executablePath: '/usr/bin/chromium-browser',
-    });
+    const html = ejs.render(template, result, { filename: filePath });
+    const browser = await launchPuppeteerBrowser({ ignoreDefaultArgs: ["--disable-extensions"] });
     const page = await browser.newPage();
-    await page.setContent(html, { waitUntil: "networkidle0" as any });
-    const pdfBuffer = await page.pdf({ format: "A4", printBackground: true });
+    await page.setContent(html, { waitUntil: "domcontentloaded" });
+    const pdfBuffer = await page.pdf({
+      format: "A4",
+      printBackground: true,
+      preferCSSPageSize: true,
+      margin: { top: "0mm", right: "0mm", bottom: "0mm", left: "0mm" },
+    });
     await browser.close();
 
     const newBuffer = Buffer.from(pdfBuffer);

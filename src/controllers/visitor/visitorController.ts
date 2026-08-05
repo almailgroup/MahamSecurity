@@ -1,5 +1,9 @@
 import { StatusCodes } from "http-status-codes";
 import { Request, Response } from "express";
+import ExcelJS from "exceljs";
+import ejs from "ejs";
+import { launchPuppeteerBrowser } from "../../utils/helper/puppeteerHelper";
+
 import { Visitor, VisitorVehicle } from "../../models/visitorModel";
 import {
   prepareErrorResponse,
@@ -8,7 +12,7 @@ import {
 } from "../../utils/handler/responseHandler";
 import { UserPayload } from "../../utils/interface/user";
 import { throwError } from "../../utils/handler/errorHandler";
-import { UserType } from "../../utils/enum";
+import { UserType, ExportFormat } from "../../utils/enum";
 import mongoose, { Types } from "mongoose";
 import { getCompanyAttendanceTimezone, getCompanyId } from "../../utils/helper/userHelper";
 import { User } from "../../models/userModel";
@@ -22,6 +26,12 @@ import {
   isVisitorDocumentInput,
   removeVisitorDocuments,
 } from "../../utils/helper/visitorDocumentHelper";
+import { localizeExportDigits } from "../../utils/helper/attendanceExportHelper";
+import {
+  getExportT,
+  resolveExportLanguage,
+  exportFileTimestamp,
+} from "../../utils/helper/exportLanguageHelper";
 import {
   generateUniquePassId,
   resolveVisitorVehiclesForCreate,
@@ -396,7 +406,7 @@ export const updateVisitor = async (req: Request, res: Response) => {
     const companyId = await getCompanyId(req);
     const companyTimezone = await getCompanyAttendanceTimezone(String(companyId));
 
-    const visitor = await Visitor.findOne({ _id: visitorId, guard: userId }).session(session);
+    const visitor = await Visitor.findOne({ _id: visitorId }).session(session);
     if (!visitor) {
       return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
     }
@@ -476,26 +486,30 @@ export const updateVisitor = async (req: Request, res: Response) => {
           return throwError("visitor.civil_id_images_max_two", StatusCodes.BAD_REQUEST);
         }
 
-        // Remove existing civilIdImages within transaction
-        const existingCivilIdDocIds = (visitor.civilIdImages || []).map((doc) => String(doc.fileId));
-        await removeVisitorDocuments(userId, existingCivilIdDocIds, session);
-
-        // Process new civilIdImages (can be new uploads or existing ObjectIds)
+        // STEP 1: Create new civilIdImages FIRST — confirm new docs exist in DB/S3
         const newCivilIdDocs: Types.ObjectId[] = [];
         for (const img of civilIdImages) {
           if (isVisitorDocumentInput(img)) {
+            // New upload: create document record (within transaction)
             const docId = await createVisitorDocument(userId, img, session);
             newCivilIdDocs.push(docId);
           } else if (typeof img === "string" && isObjectIdString(img)) {
+            // Existing ObjectId reference: reuse without re-uploading
             newCivilIdDocs.push(new Types.ObjectId(img));
           } else {
             return throwError("visitor.invalid_civil_id_image", StatusCodes.BAD_REQUEST);
           }
         }
 
+        // STEP 2: Only after new docs are confirmed, remove old ones from S3/Mongo
+        // Safety check in removeVisitorDocuments ensures we don't delete S3 objects
+        // still referenced by the newly created docs (same fileUrl reuse case)
+        const existingCivilIdDocIds = (visitor.civilIdImages || []).map((doc) => String(doc.fileId));
+        await removeVisitorDocuments(userId, existingCivilIdDocIds, session);
+
         visitor.civilIdImages = newCivilIdDocs.map((fileId) => ({ fileId }));
       } else {
-        // civilId is being cleared, remove all civilIdImages
+        // civilId is being cleared: no new docs needed, just remove old images
         const existingCivilIdDocIds = (visitor.civilIdImages || []).map((doc) => String(doc.fileId));
         await removeVisitorDocuments(userId, existingCivilIdDocIds, session);
         visitor.civilIdImages = [];
@@ -521,26 +535,30 @@ export const updateVisitor = async (req: Request, res: Response) => {
           return throwError("visitor.passport_images_max_two", StatusCodes.BAD_REQUEST);
         }
 
-        // Remove existing passportImages within transaction
-        const existingPassportDocIds = (visitor.passportImages || []).map((doc) => String(doc.fileId));
-        await removeVisitorDocuments(userId, existingPassportDocIds, session);
-
-        // Process new passportImages (can be new uploads or existing ObjectIds)
+        // STEP 1: Create new passportImages FIRST — confirm new docs exist in DB/S3
         const newPassportDocs: Types.ObjectId[] = [];
         for (const img of passportImages) {
           if (isVisitorDocumentInput(img)) {
+            // New upload: create document record (within transaction)
             const docId = await createVisitorDocument(userId, img, session);
             newPassportDocs.push(docId);
           } else if (typeof img === "string" && isObjectIdString(img)) {
+            // Existing ObjectId reference: reuse without re-uploading
             newPassportDocs.push(new Types.ObjectId(img));
           } else {
             return throwError("visitor.invalid_passport_image", StatusCodes.BAD_REQUEST);
           }
         }
 
+        // STEP 2: Only after new docs are confirmed, remove old ones from S3/Mongo
+        // Safety check in removeVisitorDocuments ensures we don't delete S3 objects
+        // still referenced by the newly created docs (same fileUrl reuse case)
+        const existingPassportDocIds = (visitor.passportImages || []).map((doc) => String(doc.fileId));
+        await removeVisitorDocuments(userId, existingPassportDocIds, session);
+
         visitor.passportImages = newPassportDocs.map((fileId) => ({ fileId }));
       } else {
-        // passportNumber is being cleared, remove all passportImages
+        // passportNumber is being cleared: no new docs needed, just remove old images
         const existingPassportDocIds = (visitor.passportImages || []).map((doc) => String(doc.fileId));
         await removeVisitorDocuments(userId, existingPassportDocIds, session);
         visitor.passportImages = [];
@@ -560,14 +578,21 @@ export const updateVisitor = async (req: Request, res: Response) => {
       visitor.vehicles = [];
       visitor.hasVehicle = false;
     } else {
-      // vehicles is in body → must be non-empty, full replace (delete old, add new)
+      // vehicles is in body → must be non-empty, full replace (create new, then delete old)
       if (vehicles !== undefined) {
         if (!Array.isArray(vehicles) || vehicles.length === 0) {
           return throwError("validation.vehicle_no_required", StatusCodes.BAD_REQUEST);
         }
+
+        // STEP 1: Create new vehicles (and their images) FIRST — within the same transaction
+        // resolveVisitorVehiclesForCreate handles uploading vehicle images to S3/Mongo
+        const newVehicles = await resolveVisitorVehiclesForCreate(userId, vehicles, session);
+
+        // STEP 2: Only after new vehicle docs are confirmed, remove old vehicle images
+        // Safety check in removeVisitorDocuments skips S3 delete if a key is still referenced
         const existingVehicleDocIds = (visitor.vehicles || []).map((v) => String(v.vehicleImage));
         await removeVisitorDocuments(userId, existingVehicleDocIds, session);
-        const newVehicles = await resolveVisitorVehiclesForCreate(userId, vehicles, session);
+
         visitor.vehicles = newVehicles;
         // auto-set hasVehicle true when vehicles are provided
         visitor.hasVehicle = true;
@@ -897,7 +922,7 @@ export const getPublicVisitorPass = async (req: Request, res: Response) => {
         path: "vehicles.vehicleImage",
         select: "fileUrl fileType fileSize",
       })
-      .select("name email mobile checkIn checkOut visitorPassId purpose hasVehicle vehicles site");
+      .select("name email mobile checkIn checkOut visitorPassId purpose hasVehicle vehicles site notes");
 
     if (!visitor) {
       return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
@@ -922,6 +947,327 @@ export const getPublicVisitorPass = async (req: Request, res: Response) => {
   }
 };
 
+/** Localize Western digits in any string to the script matching the current UI language. */
+const localizeDigitString = (str: string, lng: string): string => localizeExportDigits(str, lng);
+
+const formatLocalizedDateTime = (
+  dateInput: any,
+  timezone: string,
+  lng: string
+): string => {
+  if (!dateInput) return "-";
+  try {
+    const momentDate = moment(dateInput).tz(timezone);
+    if (!momentDate.isValid()) return "-";
+
+    let formatted = momentDate.clone().locale(lng || "en").format("DD-MM-YYYY, hh:mm A");
+
+    if (lng === "ar" || lng === "ur") {
+      formatted = formatted.replace(/\bAM\b/g, "ص").replace(/\bPM\b/g, "م");
+    }
+
+    return localizeExportDigits(formatted, lng);
+  } catch (err) {
+    console.error("formatLocalizedDateTime error:", err);
+    return "-";
+  }
+};
+
+export const exportVisitors = async (req: Request, res: Response) => {
+  try {
+    const { userType, _id } = req.user as UserPayload;
+    const companyId = await getCompanyId(req);
+    const companyTimezone = await getCompanyAttendanceTimezone(String(companyId));
+    const search = (req.query.search as string)?.trim();
+    const guardId = req.query.guardId as string;
+    const siteId = req.query.siteId as string;
+    const fromDate = req.query.fromDate as string;
+    const toDate = req.query.toDate as string;
+    const exportTypeNum = Number(req.query.exportType || ExportFormat.EXCEL);
+
+    const match: any = { isDeleted: 0 };
+
+    if ([UserType.GUARD].includes(userType)) {
+      const scannedHistories = await VisitorScanHistory.find({
+        scannedBy: new Types.ObjectId(_id),
+      }).select("visitor").lean();
+      const scannedVisitorIds = scannedHistories.map((h) => h.visitor);
+      match.$or = [
+        { guard: new Types.ObjectId(_id) },
+        { _id: { $in: scannedVisitorIds } },
+      ];
+    } else if ([UserType.SITES].includes(userType)) {
+      match.site = new Types.ObjectId(_id);
+    } else if ([UserType.COMPANY, UserType.SUPERVISOR].includes(userType)) {
+      if (guardId && Types.ObjectId.isValid(guardId)) {
+        const guardExists = await User.exists({ _id: guardId, companyId, userType: UserType.GUARD, isDeleted: 0 });
+        match.guard = guardExists ? new Types.ObjectId(guardId) : "";
+      } else {
+        const guardIds = await User.distinct("_id", { companyId, userType: UserType.GUARD, isDeleted: 0 });
+        match.guard = { $in: guardIds };
+      }
+      if (siteId && Types.ObjectId.isValid(siteId)) {
+        const siteExists = await User.exists({ _id: siteId, companyId, userType: UserType.SITES, isDeleted: 0 });
+        match.site = siteExists ? new Types.ObjectId(siteId) : "";
+      }
+    } else {
+      return throwError("visitor.visitor_data_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    if (fromDate && toDate) {
+      const queryStartDate = new Date(fromDate);
+      const queryEndDate = new Date(toDate);
+      queryStartDate.setHours(0, 0, 0, 0);
+      queryEndDate.setHours(23, 59, 59, 999);
+      match.checkIn = { $gte: queryStartDate, $lte: queryEndDate };
+    }
+
+    if (search) {
+      match.$or = [
+        { name: { $regex: search, $options: "i" } },
+        { mobile: { $regex: search, $options: "i" } },
+        { "vehicles.vehicleNo": { $regex: search, $options: "i" } },
+        { civilId: { $regex: search, $options: "i" } },
+        { passportNumber: { $regex: search, $options: "i" } },
+        { notes: { $regex: search, $options: "i" } },
+      ];
+    }
+
+    const visitors = await Visitor.aggregate([
+      { $match: match },
+      {
+        $lookup: {
+          from: "users",
+          localField: "guard",
+          foreignField: "_id",
+          pipeline: [{ $project: { name: 1 } }],
+          as: "guardData",
+        },
+      },
+      { $unwind: { path: "$guardData", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: "users",
+          localField: "site",
+          foreignField: "_id",
+          pipeline: [{ $project: { name: 1 } }],
+          as: "siteData",
+        },
+      },
+      { $unwind: { path: "$siteData", preserveNullAndEmptyArrays: true } },
+    ]);
+
+    if (!visitors || visitors.length === 0) {
+      return throwError("visitor.no_visitors_found_to_export", StatusCodes.BAD_REQUEST);
+    }
+
+    const lng = resolveExportLanguage(req);
+    const t = getExportT(req, lng);
+
+    const purposeMap: Record<number, string> = {
+      1: t("visitor.purpose_visitor") || "Visitor",
+      2: t("visitor.purpose_meeting") || "Meeting",
+      3: t("visitor.purpose_delivery") || "Delivery",
+      4: t("visitor.purpose_interview") || "Interview",
+      5: t("visitor.purpose_maintenance") || "Maintenance",
+      6: t("visitor.purpose_other") || "Other",
+    };
+
+    const allTimeStr = t("visitor.all_time") || "All Time";
+    const fromStr = t("visitor.date_from") || "from";
+    const tillStr = t("visitor.date_till") || "till";
+    const formattedDateRange =
+      fromDate && toDate
+        ? `${fromStr} ${fromDate} ${tillStr} ${toDate}`
+        : allTimeStr;
+    const generatedAtStr = localizeDigitString(
+      moment().tz(companyTimezone).locale(lng).format("YYYY-MM-DD HH:mm"),
+      lng
+    );
+    const company = await User.findById(companyId).lean();
+    const companyName = company?.name || "Company System";
+
+    if (exportTypeNum === ExportFormat.EXCEL) {
+      const workbook = new ExcelJS.Workbook();
+      const sheet = workbook.addWorksheet(t("visitor.visitor_report") || "Visitor Report");
+
+      sheet.addRow([]); // Row 1 empty
+
+      const companyRow = sheet.addRow([]);
+      companyRow.getCell(3).value = companyName;
+      companyRow.getCell(3).font = { bold: true, size: 12 };
+      companyRow.getCell(3).alignment = { wrapText: false };
+
+      const subtitleRow = sheet.addRow([]);
+      const visitorReportStr = t("visitor.visitor_report") || "Visitor Report";
+      const reportGeneratedOnStr = t("visitor.report_generated_on") || "Report Generated on";
+      subtitleRow.getCell(3).value = `${visitorReportStr} ${formattedDateRange} - ${reportGeneratedOnStr} ${generatedAtStr}`;
+      subtitleRow.getCell(3).font = { size: 10 };
+      subtitleRow.getCell(3).alignment = { wrapText: false };
+
+      const totalVisitorsStr = t("visitor.total_visitors") || "Total Visitors";
+      subtitleRow.getCell(9).value = `${totalVisitorsStr}: ${visitors.length}`;
+      subtitleRow.getCell(9).font = { bold: true, size: 10 };
+      subtitleRow.getCell(9).alignment = { horizontal: "right" };
+
+      sheet.addRow([]); // Row 4 empty
+      sheet.addRow([]); // Row 5 empty
+
+      const headers = [
+        t("visitor.pass_id") || "Pass ID",
+        t("visitor.visitor_name") || "Visitor Name",
+        t("visitor.mobile") || "Mobile",
+        t("visitor.email") || "Email",
+        t("visitor.purpose") || "Purpose",
+        t("visitor.employee_guard") || "Employee (Guard)",
+        t("visitor.site") || "Site Name",
+        t("visitor.check_in") || "Check In",
+        t("visitor.check_out") || "Check Out",
+        t("visitor.civil_id") || "Civil ID",
+        t("visitor.passport_number") || "Passport Number",
+        t("visitor.vehicle_nos") || "Vehicle Nos",
+      ];
+
+      const headerRow = sheet.addRow(headers);
+      headerRow.font = { bold: true, size: 10 };
+      headerRow.alignment = { wrapText: true, vertical: "middle", horizontal: "center" };
+      headerRow.eachCell((cell: any) => {
+        cell.fill = {
+          type: "pattern",
+          pattern: "solid",
+          fgColor: { argb: "FFF3F4F6" },
+        };
+      });
+
+      sheet.getColumn(1).width = 22;  // Pass ID
+      sheet.getColumn(2).width = 20;  // Visitor Name
+      sheet.getColumn(3).width = 15;  // Mobile
+      sheet.getColumn(4).width = 22;  // Email
+      sheet.getColumn(5).width = 13;  // Purpose
+      sheet.getColumn(6).width = 18;  // Guard
+      sheet.getColumn(7).width = 18;  // Site
+      sheet.getColumn(8).width = 18;  // Check In
+      sheet.getColumn(9).width = 18;  // Check Out
+      sheet.getColumn(10).width = 16; // Civil ID
+      sheet.getColumn(11).width = 16; // Passport Number
+      sheet.getColumn(12).width = 20; // Vehicle Nos
+
+      sheet.columns.forEach((column: any) => {
+        column.alignment = { wrapText: true, vertical: "top" };
+      });
+      companyRow.getCell(3).alignment = { wrapText: false };
+      subtitleRow.getCell(3).alignment = { wrapText: false };
+
+      for (const v of visitors) {
+        const checkIn = formatLocalizedDateTime(v.checkIn, companyTimezone, lng);
+        const checkOut = formatLocalizedDateTime(v.checkOut, companyTimezone, lng);
+        const vehicleNos = v.vehicles?.length
+          ? v.vehicles.map((vh: any) => vh.vehicleNo).join(", ")
+          : "-";
+
+        sheet.addRow([
+          v.visitorPassId || "-",
+          v.name || "-",
+          v.mobile || "-",
+          v.email || "-",
+          purposeMap[v.purpose] || "-",
+          v.guardData?.name || "-",
+          v.siteData?.name || "-",
+          checkIn,
+          checkOut,
+          v.civilId || "-",
+          v.passportNumber || "-",
+          vehicleNos,
+        ]);
+      }
+
+      const buffer = await workbook.xlsx.writeBuffer();
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="visitor-report-${exportFileTimestamp()}.xlsx"`
+      );
+      res.setHeader(
+        "Content-Type",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      );
+      return res.status(StatusCodes.OK).send(buffer);
+    } else {
+      // PDF Export
+      const transformedVisitors = visitors.map((v: any, idx: number) => ({
+        rowNumber: localizeDigitString(String(idx + 1), lng),
+        visitorPassId: v.visitorPassId || "-",
+        name: v.name || "-",
+        mobile: v.mobile || "-",
+        email: v.email || "-",
+        purpose: purposeMap[v.purpose] || "-",
+        guardName: v.guardData?.name || "-",
+        siteName: v.siteData?.name || "-",
+        checkIn: formatLocalizedDateTime(v.checkIn, companyTimezone, lng),
+        checkOut: formatLocalizedDateTime(v.checkOut, companyTimezone, lng),
+        civilId: v.civilId || "-",
+        passportNumber: v.passportNumber || "-",
+        vehicleNos: v.vehicles?.length
+          ? v.vehicles.map((vh: any) => vh.vehicleNo).join(", ")
+          : "-",
+      }));
+
+      const html = await ejs.renderFile(
+        require("path").join(__dirname, "../../views/visitorReport.ejs"),
+        {
+          visitors: transformedVisitors,
+          visitorsCount: localizeDigitString(String(visitors.length), lng),
+          companyName,
+          dateFilter: formattedDateRange,
+          generatedAt: generatedAtStr,
+          titleText: t("visitor.visitor_report") || "Visitor Report",
+          reportText: t("visitor.visitor_report") || "Visitor Report",
+          generatedOnText: t("visitor.report_generated_on") || "Generated on",
+          totalText: t("visitor.total_visitors") || "Total Visitors",
+          noVisitorsText: t("visitor.no_visitors_found") || "No visitors found.",
+          headers: {
+            passId: t("visitor.pass_id") || "Pass ID",
+            name: t("visitor.visitor_name") || "Visitor Name",
+            mobile: t("visitor.mobile") || "Mobile",
+            email: t("visitor.email") || "Email",
+            purpose: t("visitor.purpose") || "Purpose",
+            guard: t("visitor.employee_guard") || "Employee (Guard)",
+            site: t("visitor.site") || "Site",
+            checkIn: t("visitor.check_in") || "Check In",
+            checkOut: t("visitor.check_out") || "Check Out",
+            civilId: t("visitor.civil_id") || "Civil ID",
+            passportNumber: t("visitor.passport_number") || "Passport No.",
+            vehicleNos: t("visitor.vehicle_nos") || "Vehicle Nos",
+          }
+        }
+      );
+
+      const browser = await launchPuppeteerBrowser();
+      const pdfPage = await browser.newPage();
+      await pdfPage.setContent(html, { waitUntil: "domcontentloaded" });
+      const pdfBuffer = await pdfPage.pdf({
+        format: "A4",
+        landscape: true,
+        printBackground: true,
+      });
+      await browser.close();
+
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="visitor-report-${exportFileTimestamp()}.pdf"`
+      );
+      res.setHeader("Content-Type", "application/pdf");
+      return res.status(StatusCodes.OK).send(Buffer.from(pdfBuffer));
+    }
+  } catch (error: any) {
+    return await prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
 export default {
   createVisitor,
   getVisitor,
@@ -931,4 +1277,5 @@ export default {
   scanVisitorQR,
   getVisitorScanHistory,
   getPublicVisitorPass,
+  exportVisitors,
 };

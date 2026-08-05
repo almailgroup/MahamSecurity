@@ -82,6 +82,7 @@ export enum SupportTicketReviewStatus {
 export enum SupportTicketAssignType {
   ROLE = UserType.SUPERVISOR,
   SITE = UserType.SITES,
+  SUB_ADMIN = UserType.SUB_ADMIN,
 }
 
 export enum SupportTicketHistoryAction {
@@ -90,7 +91,6 @@ export enum SupportTicketHistoryAction {
   ASSIGNED = "ASSIGNED",
   REASSIGNED = "REASSIGNED",
   ESCALATED = "ESCALATED",
-  RESOLVED = "RESOLVED",
   CLOSED = "CLOSED",
 }
 
@@ -140,7 +140,12 @@ export enum NotificationType {
   PENALTY_APPROVED = 43,
   PENALTY_REJECTED = 44,
   TASK_APPROVED = 45,
-  TASK_REJECTED = 46,
+  TASK_RESCHEDULED = 46,
+  ANNOUNCEMENT_CREATED = 47,
+  SEND_NOTIFICATION = 48,
+  POLICY_CREATED = 49,
+  DOCUMENT_EXPIRY_REMINDER = 50,
+  DOCUMENT_EXPIRED_REMINDER = 51,
 }
 
 export enum AttendanceApprovalType {
@@ -167,6 +172,7 @@ export enum ManualEntryActionType {
   HALF_DAY = 2,
   ABSENT = 3,
   DELETE_ATTENDANCE = 4,
+  EDIT_ATTENDANCE = 5,
 }
 
 export enum ManualEntryRequestStatus {
@@ -200,6 +206,7 @@ export enum TaskStatus {
   IN_PROGRESS = 2,
   COMPLETED = 3,
   CANCELED = 4,
+  RESCHEDULED = 5,
 }
 
 export enum TaskActiveStatus {
@@ -294,7 +301,6 @@ export enum TaskPriority {
 export enum TaskApprovedStatus {
   PENDING = 0,
   APPROVED = 1,
-  REJECTED = 2,
 }
 
 export enum IncidentActionStatus {
@@ -382,4 +388,30 @@ export enum PenaltyStatus {
   PENDING = 1,
   APPROVED = 2,
   REJECTED = 3,
+}
+
+export enum ExportFormat {
+  EXCEL = 1,
+  PDF = 2,
+}
+/** Mid-shift selfie reminder request lifecycle */
+export enum SelfieReminderStatus {
+  PENDING = 1,
+  SENT = 2,
+  RESPONDED = 3,
+  MISSED = 4,
+}
+
+export enum SelfieReminderSource {
+  SCHEDULED = 1,
+  MANUAL = 2,
+}
+
+export enum SelfieReminderActionStatus {
+  PENDING = 1,
+}
+
+export enum AnnouncementListType {
+  CREATED = "created",
+  ASSIGNED = "assigned",
 }

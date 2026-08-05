@@ -1,4 +1,8 @@
 import { Request, Response } from "express";
+import ExcelJS from "exceljs";
+import ejs from "ejs";
+import { launchPuppeteerBrowser } from "../../utils/helper/puppeteerHelper";
+
 import { sendNotification } from "../notification/notificationController";
 import mongoose from "mongoose";
 import { Task } from "../../models/taskModel";
@@ -9,6 +13,7 @@ import {
   prepareSuccessResponse,
 } from "../../utils/handler/responseHandler";
 import { StatusCodes } from "http-status-codes";
+import { throwError } from "../../utils/handler/errorHandler";
 import uploadHelper from "../../utils/helper/uploadHelper";
 import {
   findSupervisorsByCompany,
@@ -25,13 +30,38 @@ import {
   resolveAttendanceZone,
 } from "../../utils/helper/attendanceDateHelper";
 import { User } from "../../models/userModel";
-import { NotificationType, UserType, TaskType, TaskStatus, TaskActiveStatus, TaskPriority, TaskApprovedStatus } from "../../utils/enum";
+import { NotificationType, UserType, TaskType, TaskStatus, TaskActiveStatus, TaskPriority, TaskApprovedStatus, ExportFormat } from "../../utils/enum";
 import moment from "moment-timezone";
+import {
+  buildTaskDetailExportLabels,
+  buildTaskSummaryExportLabels,
+  formatTaskExportDate,
+  formatTaskExportDateTime,
+  getTaskExportActiveStatusLabel,
+  getTaskExportApprovalStatusLabel,
+  getTaskExportAssigneeTypeLabel,
+  getTaskExportPriorityLabel,
+  getTaskExportScheduleStatusLabel,
+  getTaskExportTypeLabel,
+  localizeExportDigits,
+} from "../../utils/helper/taskExportHelper";
+import {
+  getExportT,
+  isRtlLanguage,
+  resolveExportLanguage,
+  exportFileTimestamp,
+} from "../../utils/helper/exportLanguageHelper";
 import { ScheduledTask } from "../../models/scheduledTaskModel";
 import { Scheduling } from "../../models/schedulingModel";
 import { UserPayload } from "../../utils/interface/user";
 import { createScheduledTask, isGuardUnavailableForTaskOnDate } from "../../cronjobs/taskScheduler";
 import { checkUserPermission, isPermission } from "../../middlewares/userPermission";
+import {
+  appendTaskAttemptStatus,
+  createNextTaskAttempt,
+  currentAttemptHasCompletionEvidence,
+  getCurrentTaskAttempt,
+} from "../../utils/helper/taskAttemptHelper";
 
 // Helper function to schedule immediate task if needed
 // const scheduleImmediateTaskIfNeeded = async (task: any, isUpdate = false) => {
@@ -177,7 +207,7 @@ const scheduleImmediateTaskIfNeeded = async (
 
         if (isUpdate) {
           // Only update if it's pending or in progress
-          filter.status = { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] };
+          filter.status = { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS, TaskStatus.RESCHEDULED] };
           const update = {
             $set: {
               startDate: startTime,
@@ -190,7 +220,18 @@ const scheduleImmediateTaskIfNeeded = async (
           const result = await ScheduledTask.updateOne(filter, update);
 
           if (result.matchedCount === 0) {
-            await createScheduledTask(task, startTime, endTime);
+            // Do not recreate if any execution already exists for this day
+            // (e.g. COMPLETED / CANCELED) — otherwise editing the main task
+            // creates a duplicate pending entry for the same date.
+            const anyExistsForDay = await ScheduledTask.exists({
+              taskId: task._id,
+              startDate: { $gte: startTime, $lte: endTime },
+              endDate: { $gte: startTime, $lte: endTime },
+              isDeleted: 0,
+            });
+            if (!anyExistsForDay) {
+              await createScheduledTask(task, startTime, endTime);
+            }
           }
         } else {
           await createScheduledTask(task, startTime, endTime);
@@ -223,7 +264,7 @@ const scheduleImmediateTaskIfNeeded = async (
 
         if (isUpdate) {
           // Only update if it's pending or in progress
-          filter.status = { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] };
+          filter.status = { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS, TaskStatus.RESCHEDULED] };
           const update = {
             $set: {
               startDate: startTime,
@@ -236,7 +277,18 @@ const scheduleImmediateTaskIfNeeded = async (
           const result = await ScheduledTask.updateOne(filter, update);
 
           if (result.matchedCount === 0) {
-            await createScheduledTask(task, startTime, endTime);
+            // Do not recreate if any execution already exists for this day
+            // (e.g. COMPLETED / CANCELED) — otherwise editing the main task
+            // creates a duplicate pending entry for the same date.
+            const anyExistsForDay = await ScheduledTask.exists({
+              taskId: task._id,
+              startDate: { $gte: startTime, $lte: endTime },
+              endDate: { $gte: startTime, $lte: endTime },
+              isDeleted: 0,
+            });
+            if (!anyExistsForDay) {
+              await createScheduledTask(task, startTime, endTime);
+            }
           }
         } else {
           await createScheduledTask(task, startTime, endTime);
@@ -252,7 +304,7 @@ const scheduleImmediateTaskIfNeeded = async (
       if (isTodayActive) {
         if (isUpdate) {
           // Issue 9: Handle ONE_TIME updates properly without unconditionally creating duplicates
-          const filter = { taskId: task._id, isDeleted: 0, status: { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS] } };
+          const filter = { taskId: task._id, isDeleted: 0, status: { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS, TaskStatus.RESCHEDULED] } };
           const result = await ScheduledTask.updateMany(filter, { $set: { startDate: task.startDate, endDate: task.endDate, updatedAt: new Date() } });
           if (result.matchedCount === 0) {
             const anyExists = await ScheduledTask.exists({ taskId: task._id, isDeleted: 0 });
@@ -373,12 +425,19 @@ export const getActiveSchedulesForGuard = async (req: Request, res: Response) =>
       })
       .sort({ fromDate: 1 });
 
+    const lng = resolveExportLanguage(req);
     const formattedSchedules = activeSchedules
       .filter(schedule => schedule.siteId)
       .map(schedule => {
         const siteName = (schedule.siteId as any)?.name || "Unknown Site";
-        const fromDateFormatted = moment(schedule.fromDate).format("DD-MMM-YYYY");
-        const toDateFormatted = moment(schedule.toDate).format("DD-MMM-YYYY");
+        const fromDateFormatted = localizeExportDigits(
+          moment.tz(schedule.fromDate, companyAttendanceTz).locale(lng).format("DD-MMM-YYYY"),
+          lng
+        );
+        const toDateFormatted = localizeExportDigits(
+          moment.tz(schedule.toDate, companyAttendanceTz).locale(lng).format("DD-MMM-YYYY"),
+          lng
+        );
         return {
           scheduleId: schedule._id,
           label: `${siteName} | ${fromDateFormatted} → ${toDateFormatted}`,
@@ -589,7 +648,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
         const activeScheduledTasks = await ScheduledTask.findOne({
           taskId: task._id,
           isDeleted: 0,
-          status: { $in: [TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED] }
+          status: { $in: [TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED, TaskStatus.RESCHEDULED] }
         });
         if (activeScheduledTasks) {
           return prepareErrorResponse(req, res, "task.cannot_modify_performed_task", StatusCodes.BAD_REQUEST);
@@ -674,7 +733,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
           const startedTask = await ScheduledTask.exists({ 
             taskId: task._id, 
             isDeleted: 0, 
-            status: { $in: [TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED] } 
+            status: { $in: [TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED, TaskStatus.RESCHEDULED] } 
           });
           if (startedTask) {
             return prepareErrorResponse(req, res, "task.cannot_change_start_date_after_started", StatusCodes.BAD_REQUEST);
@@ -906,6 +965,7 @@ export const createAndUpdateTask = async (req: Request, res: Response) => {
       task = await Task.create({
         guardId: assignedUserType === UserType.GUARD ? guardId : null,
         siteId: assignedUserType === UserType.SITES ? siteId : null,
+        currentSiteId: assignedUserType === UserType.GUARD ? (selectedSchedule?.siteId || null) : null,
         scheduleId: finalScheduleId,
         title,
         description,
@@ -978,48 +1038,18 @@ export const getTask = async (req: Request, res: Response) => {
     const reqUser = (req as any).user;
     if (reqUser?.userType === UserType.SITES) {
       const siteIdObj = new mongoose.Types.ObjectId(reqUser.id);
-      const allSiteSchedules = await Scheduling.find({
-        siteId: siteIdObj
-      }).lean();
-
-      const activeSchedules = allSiteSchedules.filter((s: any) => s.isDeleted === 0 && s.isCancel === 1);
-      const allowedGuardIds = [...new Set(activeSchedules.map((s: any) => s.guardId?.toString()).filter(Boolean))].map(
-        (idStr) => new mongoose.Types.ObjectId(idStr)
-      );
-
-      const siteScheduleIds = allSiteSchedules.map((s: any) => s._id);
-
       matchStage.$or = [
         { siteId: siteIdObj },
-        { scheduleId: { $in: siteScheduleIds } },
-        {
-          guardId: { $in: allowedGuardIds },
-          scheduleId: { $exists: false } // or null
-        },
-        {
-          guardId: { $in: allowedGuardIds },
-          scheduleId: null
-        }
+        { currentSiteId: siteIdObj }
       ];
     }
 
     if (siteIdParam) {
       const siteIdObj = new mongoose.Types.ObjectId(siteIdParam);
-      const allSiteSchedules = await Scheduling.find({
-        siteId: siteIdObj
-      }).lean();
-
-      const allowedGuardIds = [...new Set(allSiteSchedules.map((s: any) => s.guardId?.toString()).filter(Boolean))].map(
-        (idStr) => new mongoose.Types.ObjectId(idStr)
-      );
-      const siteScheduleIds = allSiteSchedules.map((s: any) => s._id);
-
       const filterQuery = {
         $or: [
           { siteId: siteIdObj },
-          { scheduleId: { $in: siteScheduleIds } },
-          { guardId: { $in: allowedGuardIds }, scheduleId: { $exists: false } },
-          { guardId: { $in: allowedGuardIds }, scheduleId: null }
+          { currentSiteId: siteIdObj }
         ]
       };
 
@@ -1224,7 +1254,7 @@ export const getTask = async (req: Request, res: Response) => {
                 $expr: {
                   $and: [
                     { $eq: ["$taskId", "$$taskId"] },
-                    { $in: ["$status", [TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED]] },
+                    { $in: ["$status", [TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED, TaskStatus.RESCHEDULED]] },
                     { $eq: ["$isDeleted", 0] }
                   ]
                 }
@@ -1235,9 +1265,55 @@ export const getTask = async (req: Request, res: Response) => {
           as: "startedScheduledTasks"
         }
       },
+      // Sub-task totals (scheduled tasks) + pending approval count
+      {
+        $lookup: {
+          from: "scheduledtasks",
+          let: { taskId: "$_id" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ["$taskId", "$$taskId"] },
+                    { $eq: ["$isDeleted", 0] },
+                  ],
+                },
+              },
+            },
+            {
+              $group: {
+                _id: null,
+                total: { $sum: 1 },
+                pendingApproval: {
+                  $sum: {
+                    $cond: [
+                      {
+                        $and: [
+                          { $eq: ["$status", TaskStatus.COMPLETED] },
+                          { $eq: ["$isApproved", TaskApprovedStatus.PENDING] },
+                        ],
+                      },
+                      1,
+                      0,
+                    ],
+                  },
+                },
+              },
+            },
+          ],
+          as: "scheduledTaskStats",
+        },
+      },
       {
         $addFields: {
-          hasStartedScheduledTasks: { $gt: [{ $size: "$startedScheduledTasks" }, 0] }
+          hasStartedScheduledTasks: { $gt: [{ $size: "$startedScheduledTasks" }, 0] },
+          scheduledTaskCount: {
+            $ifNull: [{ $arrayElemAt: ["$scheduledTaskStats.total", 0] }, 0],
+          },
+          pendingApprovalCount: {
+            $ifNull: [{ $arrayElemAt: ["$scheduledTaskStats.pendingApproval", 0] }, 0],
+          },
         }
       },
       // Group by task to ensure uniqueness
@@ -1258,6 +1334,8 @@ export const getTask = async (req: Request, res: Response) => {
           daysOfWeek: { $first: "$daysOfWeek" },
           createdAt: { $first: "$createdAt" },
           hasStartedScheduledTasks: { $first: "$hasStartedScheduledTasks" },
+          scheduledTaskCount: { $first: "$scheduledTaskCount" },
+          pendingApprovalCount: { $first: "$pendingApprovalCount" },
           guard: {
             $first: {
               _id: "$guardInfo._id",
@@ -1301,6 +1379,8 @@ export const getTask = async (req: Request, res: Response) => {
                 daysOfWeek: 1,
                 createdAt: 1,
                 hasStartedScheduledTasks: 1,
+                scheduledTaskCount: 1,
+                pendingApprovalCount: 1,
                 guard: 1,
                 createdBy: 1,
                 scheduleObj: 1,
@@ -1329,8 +1409,8 @@ export const getTask = async (req: Request, res: Response) => {
     const tasks = result[0]?.data?.map((t: any) => {
       if (t.scheduleObj) {
         const siteName = t.scheduleObj.siteInfo?.name || "Unknown Site";
-        const fromDateFormatted = moment(t.scheduleObj.fromDate).format("DD-MMM-YYYY");
-        const toDateFormatted = moment(t.scheduleObj.toDate).format("DD-MMM-YYYY");
+        const fromDateFormatted = moment(t.scheduleObj.fromDate).format("DD-MM-YYYY");
+        const toDateFormatted = moment(t.scheduleObj.toDate).format("DD-MM-YYYY");
         t.scheduleLabel = `${siteName} | ${fromDateFormatted} to ${toDateFormatted}`;
       }
       return t;
@@ -1437,6 +1517,29 @@ export const getTaskDetails = async (req: Request, res: Response) => {
       {
         $lookup: {
           from: "users",
+          localField: "task.createdBy",
+          foreignField: "_id",
+          as: "creatorInfo",
+        },
+      },
+      {
+        $addFields: {
+          "task.createdBy": {
+            $let: {
+              vars: {
+                creator: { $arrayElemAt: ["$creatorInfo", 0] },
+              },
+              in: {
+                _id: "$$creator._id",
+                name: "$$creator.name",
+              },
+            },
+          },
+        },
+      },
+      {
+        $lookup: {
+          from: "users",
           let: { guardId: "$guardId", siteId: "$siteId" },
           pipeline: [
             {
@@ -1466,6 +1569,37 @@ export const getTaskDetails = async (req: Request, res: Response) => {
       {
         $match: {
           "guard.companyId": new mongoose.Types.ObjectId(companyId),
+        },
+      },
+
+      // Lookup documents uploaded when the task was created
+      {
+        $lookup: {
+          from: "documents",
+          let: { taskId: "$taskId" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ["$task", "$$taskId"] },
+                    { $eq: ["$type", UserDocumentType.TASK] },
+                    { $eq: ["$isDeleted", 0] },
+                  ],
+                },
+              },
+            },
+            {
+              $project: {
+                _id: 1,
+                name: 1,
+                fileUrl: 1,
+                fileType: 1,
+                fileSize: 1,
+              },
+            },
+          ],
+          as: "taskDocuments",
         },
       },
 
@@ -1505,15 +1639,16 @@ export const getTaskDetails = async (req: Request, res: Response) => {
           startDate: 1,
           endDate: 1,
           type: 1,
-          notes: 1,
+          attempts: 1,
           status: 1,
           isApproved: 1,
+          approvedAt: 1,
           scheduleId: 1,
           userType: 1,
-          images: 1,
           guard: 1,
           task: 1,
           createdAt: 1,
+          taskDocuments: 1,
           scheduledTaskDocuments: 1,
         },
       },
@@ -1549,20 +1684,31 @@ export const getTaskDetails = async (req: Request, res: Response) => {
 // Get single scheduled task details
 export const getScheduleTaskDetails = async (req: Request, res: Response) => {
   try {
-    const { _id: userId } = req.user as UserPayload;
+    const { _id: userId, userType } = req.user as UserPayload;
     const scheduledTaskId = req.query.scheduledTaskId as string;
 
     if (!scheduledTaskId || !mongoose.Types.ObjectId.isValid(scheduledTaskId)) {
       return prepareErrorResponse(req, res, "task.Invalid_Scheduled_Task_Id", StatusCodes.BAD_REQUEST);
     }
 
+    const matchStage: any = {
+      _id: new mongoose.Types.ObjectId(scheduledTaskId),
+      isDeleted: 0,
+    };
+
+    if (userType === UserType.SITES) {
+      const siteIdObj = new mongoose.Types.ObjectId(String(userId));
+      matchStage.$or = [
+        { siteId: siteIdObj },
+        { currentSiteId: siteIdObj },
+      ];
+    } else if (userType === UserType.GUARD) {
+      matchStage.guardId = new mongoose.Types.ObjectId(String(userId));
+    }
+
     const result = await ScheduledTask.aggregate([
       {
-        $match: {
-          _id: new mongoose.Types.ObjectId(scheduledTaskId),
-          isDeleted: 0,
-          guardId: new mongoose.Types.ObjectId(userId)
-        },
+        $match: matchStage,
       },
       {
         $lookup: {
@@ -1628,9 +1774,10 @@ export const getScheduleTaskDetails = async (req: Request, res: Response) => {
           startDate: 1,
           endDate: 1,
           type: 1,
-          notes: 1,
+          attempts: 1,
           status: 1,
           isApproved: 1,
+          approvedAt: 1,
           scheduleId: 1,
           userType: 1,
           task: 1,
@@ -1843,12 +1990,12 @@ export const getScheduledTask = async (req: Request, res: Response) => {
           startDate: 1,
           endDate: 1,
           type: 1,
-          notes: 1,
+          attempts: 1,
           status: 1,
           isApproved: 1,
+          approvedAt: 1,
           scheduleId: 1,
           userType: 1,
-          images: 1,
           guard: 1,
           task: 1,
           createdAt: 1,
@@ -1916,8 +2063,6 @@ export const updateTask = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "task.task_already_cancelled", StatusCodes.BAD_REQUEST);
     }
 
-
-
     const task: any = await ScheduledTask.findOne(queryFilter)
       .populate({ path: "guardId", select: "companyId name" })
       .populate({ path: "siteId", select: "companyId name" })
@@ -1927,14 +2072,17 @@ export const updateTask = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "task.Task_Not_found", StatusCodes.NOT_FOUND);
     }
 
+    const currentAttempt = getCurrentTaskAttempt(task);
+    let eventDocuments: string[] = [];
+    const eventStatus = (status ?? currentAttempt.status) as TaskStatus;
+
     if (type === 1 || type === 3) {
-      if (task.status === TaskStatus.IN_PROGRESS && status === TaskStatus.PENDING) {
+      if (currentAttempt.status === TaskStatus.IN_PROGRESS && status === TaskStatus.PENDING) {
         return prepareErrorResponse(req, res, "task.Cannot_revert_to_pending", StatusCodes.BAD_REQUEST);
       }
-      if (task.status === TaskStatus.COMPLETED && (status === TaskStatus.PENDING || status === TaskStatus.IN_PROGRESS)) {
+      if (currentAttempt.status === TaskStatus.COMPLETED && (status === TaskStatus.PENDING || status === TaskStatus.IN_PROGRESS)) {
         return prepareErrorResponse(req, res, "task.Cannot_revert_from_completed", StatusCodes.BAD_REQUEST);
       }
-      task.status = status;
       // const companyId = task?.guardId?.companyId?.toString() || task?.siteId?.companyId?.toString();
       // const taskTitle = task?.taskId?.title;
       // const taskMongoId = task?._id?.toString();
@@ -2006,35 +2154,22 @@ export const updateTask = async (req: Request, res: Response) => {
     }
 
     if (type === 2 || type === 3) {
-      if (note && note.trim().length > 0) {
-        if (!task.notes) task.notes = [];
-        // Use the status passed from frontend to correctly tag this note (e.g. 3 for completed, 2 for in-progress)
-        const noteStatus = req.body.status ?? type;
-
-        if (noteStatus === TaskStatus.IN_PROGRESS) {
-          const existingNoteIndex = task.notes.findIndex((n: any) => n.type === TaskStatus.IN_PROGRESS);
-          if (existingNoteIndex !== -1) {
-            task.notes[existingNoteIndex].text = note;
-            task.notes[existingNoteIndex].addedAt = new Date();
-            task.markModified('notes');
-          } else {
-            task.notes.push({ text: note, addedAt: new Date(), type: noteStatus });
-          }
-        } else {
-          task.notes.push({ text: note, addedAt: new Date(), type: noteStatus });
-        }
-      }
-
-      // Also support direct images array if sent (set this first so new uploads can be appended)
-      if (req.body.images && Array.isArray(req.body.images)) {
-        task.images = req.body.images;
+      const imagesProvided = Array.isArray(req.body.images);
+      if (imagesProvided) {
+        eventDocuments = req.body.images.filter(
+          (image: unknown): image is string => typeof image === "string" && image.length > 0
+        );
       }
 
       if (Array.isArray(scheduleremoveDocument) && scheduleremoveDocument.length > 0) {
-        // Fetch paths of removed documents to filter them out from images
         const removedDocs = await Document.find({ _id: { $in: scheduleremoveDocument } }).select("fileUrl");
-        const removedUrls = removedDocs.map(d => d.fileUrl);
-        task.images = (task.images || []).filter((img: string) => !removedUrls.includes(img));
+        const removedUrls = removedDocs.map((document) => document.fileUrl);
+        currentAttempt.statusHistory.forEach((historyEntry: any) => {
+          historyEntry.documents = (historyEntry.documents || []).filter(
+            (document: string) => !removedUrls.includes(document)
+          );
+        });
+        task.markModified("attempts");
 
         await uploadHelper.removeDocuments(
           scheduleremoveDocument,
@@ -2050,18 +2185,71 @@ export const updateTask = async (req: Request, res: Response) => {
           UserDocumentType.SCHEDULED_TASK,
           taskId
         );
-        // Append new images URLs
         const newUrls = scheduleDocument.map(doc => doc.path).filter(Boolean);
-        task.images = [...(task.images || []), ...newUrls];
+        eventDocuments = [...new Set([...eventDocuments, ...newUrls])] as string[];
+      }
+
+      // Persist image removals only while updating In Progress (images is the remaining list).
+      if (imagesProvided && eventStatus === TaskStatus.IN_PROGRESS) {
+        const previousDocuments = [
+          ...new Set(
+            (currentAttempt.statusHistory || []).flatMap((entry: any) =>
+              Array.isArray(entry.documents) ? entry.documents : []
+            )
+          ),
+        ];
+        const keptDocuments = new Set(eventDocuments);
+        const removedByPath = previousDocuments.filter(
+          (document: string) => !keptDocuments.has(document)
+        );
+
+        if (removedByPath.length > 0) {
+          currentAttempt.statusHistory.forEach((historyEntry: any) => {
+            historyEntry.documents = (historyEntry.documents || []).filter(
+              (document: string) => !removedByPath.includes(document)
+            );
+          });
+          task.markModified("attempts");
+
+          const removedDocs = await Document.find({
+            fileUrl: { $in: removedByPath },
+            user: userId,
+            type: UserDocumentType.SCHEDULED_TASK,
+            isDeleted: 0,
+          }).select("_id");
+
+          if (removedDocs.length > 0) {
+            await uploadHelper.removeDocuments(
+              removedDocs.map((document) => document._id.toString()),
+              userId.toString(),
+              UserDocumentType.SCHEDULED_TASK
+            );
+          }
+        }
       }
     }
 
-    if (task.status === 3) {
-      const hasNote = task.notes && task.notes.length > 0;
-      const taskDocs = await Document.find({ task: task._id, type: UserDocumentType.SCHEDULED_TASK, isDeleted: 0 }).lean();
-      const hasImages = (task.images && task.images.length > 0) || taskDocs.length > 0;
+    const shouldRecordAttemptEvent =
+      type === 1 ||
+      type === 3 ||
+      !!note?.trim() ||
+      eventDocuments.length > 0 ||
+      (Array.isArray(scheduleremoveDocument) && scheduleremoveDocument.length > 0) ||
+      (Array.isArray(req.body.images) && (type === 2 || type === 3));
 
-      if (!hasNote || !hasImages) {
+    if (shouldRecordAttemptEvent) {
+      appendTaskAttemptStatus(task, eventStatus, {
+        note: note?.trim() || undefined,
+        documents: eventDocuments,
+        replaceDocuments:
+          eventStatus === TaskStatus.IN_PROGRESS &&
+          (type === 2 || type === 3) &&
+          Array.isArray(req.body.images),
+      });
+    }
+
+    if (eventStatus === TaskStatus.COMPLETED) {
+      if (!currentAttemptHasCompletionEvidence(task)) {
         return prepareErrorResponse(req, res, "task.note_and_document_required", StatusCodes.BAD_REQUEST);
       }
     }
@@ -2070,8 +2258,8 @@ export const updateTask = async (req: Request, res: Response) => {
 
     if (type === 1 || type === 3) {
       const createdBy = task?.taskId?.createdBy?.toString();
-      // Send notification ONLY to the creator of the task
-      if (createdBy) {
+      // Send notification ONLY to the creator of the task (Excluding IN_PROGRESS status update)
+      if (createdBy && status === TaskStatus.COMPLETED) {
         await sendNotification({
           senderId: userId?.toString(),
           recipientId: createdBy,
@@ -2142,7 +2330,7 @@ export const deletetask = async (req: Request, res: Response) => {
     const activeScheduledTasks = await ScheduledTask.findOne({
       taskId: task._id,
       isDeleted: 0,
-      status: { $in: [TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED] }
+      status: { $in: [TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED, TaskStatus.RESCHEDULED] }
     });
 
     if (activeScheduledTasks) {
@@ -2189,7 +2377,11 @@ export const deleteScheduledTask = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "task.Scheduled_Task_Not_found", StatusCodes.NOT_FOUND);
     }
 
-    if (task.status === TaskStatus.IN_PROGRESS || task.status === TaskStatus.COMPLETED) {
+    if (
+      task.status === TaskStatus.IN_PROGRESS ||
+      task.status === TaskStatus.COMPLETED ||
+      task.status === TaskStatus.RESCHEDULED
+    ) {
       return prepareErrorResponse(req, res, "task.cannot_delete_performed_task", StatusCodes.BAD_REQUEST);
     }
 
@@ -2240,15 +2432,26 @@ export const approveScheduledTask = async (req: Request, res: Response) => {
       return prepareErrorResponse(req, res, "task.task_already_approved_rejected", StatusCodes.BAD_REQUEST);
     }
 
-    if (scheduledTask.status === TaskStatus.COMPLETED) {
-      scheduledTask.isApproved = isApproved;
+    const currentAttempt = getCurrentTaskAttempt(scheduledTask);
+
+    if (currentAttempt.status === TaskStatus.COMPLETED) {
+      if (isApproved === TaskApprovedStatus.APPROVED) {
+        scheduledTask.isApproved = TaskApprovedStatus.APPROVED;
+        scheduledTask.approvedAt = new Date();
+      } else if (isApproved === TaskApprovedStatus.PENDING && req.body.rescheduleReason?.trim()) {
+        createNextTaskAttempt(scheduledTask, req.body.rescheduleReason.trim());
+      } else {
+        return prepareErrorResponse(req, res, "task.reschedule_reason_required", StatusCodes.BAD_REQUEST);
+      }
     } else {
       return prepareErrorResponse(req, res, "task.not_completed_cannot_approve", StatusCodes.BAD_REQUEST);
     }
 
     await scheduledTask.save();
 
-    const notificationType = isApproved === TaskApprovedStatus.APPROVED ? NotificationType.TASK_APPROVED : NotificationType.TASK_REJECTED;
+    const notificationType = isApproved === TaskApprovedStatus.APPROVED
+      ? NotificationType.TASK_APPROVED
+      : NotificationType.TASK_RESCHEDULED;
     const recipientId = scheduledTask.userType === UserType.SITES ? scheduledTask.siteId : scheduledTask.guardId;
 
     if (recipientId) {
@@ -2299,11 +2502,489 @@ export const updateTaskActiveStatus = async (req: Request, res: Response) => {
     await task.save();
 
     await ScheduledTask.updateMany(
-      { taskId: task._id, isDeleted: 0, status: TaskStatus.PENDING },
+      {
+        taskId: task._id,
+        isDeleted: 0,
+        status: { $in: [TaskStatus.PENDING, TaskStatus.IN_PROGRESS, TaskStatus.RESCHEDULED] },
+      },
       { $set: { status: TaskStatus.CANCELED } }
     );
 
     return prepareSuccessResponse(StatusCodes.OK, req, res, "task.task_status_updated");
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error", error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
+export const exportTaskSummary = async (req: Request, res: Response) => {
+  try {
+    const companyId: any = await getCompanyId(req);
+    const {
+      search,
+      status,
+      type,
+      pendingApproval,
+      startDate,
+      endDate,
+      siteId,
+      createdBy,
+      guardId,
+      userType,
+      exportType,
+    } = req.query as any;
+
+    const exportTypeNum = Number(exportType || ExportFormat.EXCEL); // 1 for Excel, 2 for PDF
+
+    const companyAttendanceTz = await getCompanyAttendanceTimezone(companyId);
+    let matchCondition: any = { isDeleted: 0 };
+
+    const reqUser = (req as any).user;
+    if (reqUser?.userType === UserType.SITES) {
+      matchCondition.userType = UserType.GUARD;
+      const siteIdObj = new mongoose.Types.ObjectId(reqUser.id);
+      matchCondition.$or = [
+        { siteId: siteIdObj },
+        { currentSiteId: siteIdObj }
+      ];
+    }
+
+    const siteIdParam = siteId;
+    if (siteIdParam) {
+      const siteIdObj = new mongoose.Types.ObjectId(siteIdParam);
+      const filterQuery = {
+        $or: [
+          { siteId: siteIdObj },
+          { currentSiteId: siteIdObj }
+        ]
+      };
+
+      if (matchCondition.$or) {
+        matchCondition.$and = [
+          { $or: matchCondition.$or },
+          filterQuery
+        ];
+        delete matchCondition.$or;
+      } else {
+        matchCondition.$or = filterQuery.$or;
+      }
+    } else if (guardId) {
+      const guardIdObj = new mongoose.Types.ObjectId(guardId);
+      const filterQuery = {
+        $or: [
+          { guardId: guardIdObj },
+          { siteId: guardIdObj }
+        ]
+      };
+
+      if (matchCondition.$or) {
+        matchCondition.$and = [
+          { $or: matchCondition.$or },
+          filterQuery
+        ];
+        delete matchCondition.$or;
+      } else {
+        matchCondition.$or = filterQuery.$or;
+      }
+    }
+    if (type) {
+      matchCondition.type = +type;
+    }
+    if (userType) {
+      matchCondition.userType = +userType;
+    }
+    if (status) {
+      matchCondition.status = +status;
+    }
+    if (startDate && endDate) {
+      const filterStart = normalizeJoinDateToStoredInstant(startDate, companyAttendanceTz);
+      const filterEnd = normalizeCompanyLocalDayEndToStoredInstant(endDate, companyAttendanceTz);
+      matchCondition.startDate = { $lte: filterEnd };
+      matchCondition.endDate = { $gte: filterStart };
+    } else if (startDate) {
+      const filterStart = normalizeJoinDateToStoredInstant(startDate, companyAttendanceTz);
+      matchCondition.endDate = { $gte: filterStart };
+    } else if (endDate) {
+      const filterEnd = normalizeCompanyLocalDayEndToStoredInstant(endDate, companyAttendanceTz);
+      matchCondition.startDate = { $lte: filterEnd };
+    }
+
+    let statsMatchExpr: any[] = [
+      { $eq: ["$taskId", "$$taskId"] },
+      { $eq: ["$isDeleted", 0] }
+    ];
+
+    if (startDate || endDate) {
+      const tzFormat = companyAttendanceTz;
+
+      let dateMatch: any = {};
+      if (startDate) {
+        const startMoment = moment.tz(startDate, tzFormat).startOf("day");
+        dateMatch.$gte = startMoment.toDate();
+      }
+      if (endDate) {
+        const endMoment = moment.tz(endDate, tzFormat).endOf("day");
+        dateMatch.$lte = endMoment.toDate();
+      }
+
+      statsMatchExpr.push({
+        $and: [
+          { $gte: ["$startDate", dateMatch.$gte || new Date(0)] },
+          { $lte: ["$startDate", dateMatch.$lte || new Date("9999-12-31")] }
+        ]
+      });
+    }
+
+    let sortOrder: any = -1;
+    if (pendingApproval === String(TaskApprovedStatus.PENDING)) {
+      statsMatchExpr.push({ $eq: ["$isApproved", TaskApprovedStatus.PENDING] });
+      statsMatchExpr.push({ $eq: ["$status", TaskStatus.COMPLETED] });
+    }
+
+    const pipeline: any[] = [
+      { $match: matchCondition },
+      ...(pendingApproval === String(TaskApprovedStatus.PENDING) ? [
+        {
+          $lookup: {
+            from: "scheduledtasks",
+            let: { tId: "$_id" },
+            pipeline: [
+              {
+                $match: {
+                  $expr: {
+                    $and: [
+                      { $eq: ["$taskId", "$$tId"] },
+                      { $eq: ["$status", TaskStatus.COMPLETED] },
+                      { $eq: ["$isApproved", TaskApprovedStatus.PENDING] },
+                      { $eq: ["$isDeleted", 0] },
+                    ]
+                  }
+                }
+              },
+              { $sort: { updatedAt: -1 } },
+              { $limit: 1 }
+            ],
+            as: "pendingApprovals"
+          }
+        },
+        { $match: { "pendingApprovals.0": { $exists: true } } },
+        { $addFields: { latestPendingDate: { $arrayElemAt: ["$pendingApprovals.updatedAt", 0] } } }
+      ] : []),
+      // Lookup task documents
+      {
+        $lookup: {
+          from: "documents",
+          let: { taskId: "$_id" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ["$task", "$$taskId"] },
+                    { $eq: ["$type", UserDocumentType.TASK] },
+                    { $eq: ["$isDeleted", 0] },
+                  ],
+                },
+              },
+            },
+          ],
+          as: "taskDocuments",
+        },
+      },
+      {
+        $lookup: {
+          from: "users",
+          let: { guardId: "$guardId", siteId: "$siteId" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $or: [
+                    { $eq: ["$_id", "$$guardId"] },
+                    { $eq: ["$_id", "$$siteId"] }
+                  ]
+                }
+              }
+            }
+          ],
+          as: "guardInfo",
+        },
+      },
+      { $unwind: { path: "$guardInfo", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: "users",
+          localField: "createdBy",
+          foreignField: "_id",
+          as: "creatorInfo",
+        },
+      },
+      { $unwind: { path: "$creatorInfo", preserveNullAndEmptyArrays: true } },
+      {
+        $match: {
+          "guardInfo.companyId": new mongoose.Types.ObjectId(companyId),
+          "guardInfo.isDeleted": 0,
+        },
+      },
+      ...(createdBy ? [{ $match: { "creatorInfo.name": { $regex: createdBy, $options: "i" } } }] : []),
+      ...(search ? [{
+        $match: {
+          $or: [
+            { title: { $regex: search, $options: "i" } },
+            { "guardInfo.name": { $regex: search, $options: "i" } }
+          ]
+        }
+      }] : []),
+      {
+        $lookup: {
+          from: "scheduledtasks",
+          let: { taskId: "$_id" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: statsMatchExpr
+                }
+              }
+            },
+            {
+              $group: {
+                _id: null,
+                pending: { $sum: { $cond: [{ $in: ["$status", [TaskStatus.PENDING, TaskStatus.RESCHEDULED]] }, 1, 0] } },
+                inProgress: { $sum: { $cond: [{ $eq: ["$status", TaskStatus.IN_PROGRESS] }, 1, 0] } },
+                completed: { $sum: { $cond: [{ $eq: ["$status", TaskStatus.COMPLETED] }, 1, 0] } },
+                cancelled: { $sum: { $cond: [{ $eq: ["$status", TaskStatus.CANCELED] }, 1, 0] } },
+                approved: { $sum: { $cond: [{ $and: [{ $eq: ["$status", TaskStatus.COMPLETED] }, { $eq: ["$isApproved", TaskApprovedStatus.APPROVED] }] }, 1, 0] } },
+                pendingApproval: { $sum: { $cond: [{ $and: [{ $eq: ["$status", TaskStatus.COMPLETED] }, { $eq: ["$isApproved", TaskApprovedStatus.PENDING] }] }, 1, 0] } },
+                rescheduled: { $sum: { $cond: [{ $eq: ["$status", TaskStatus.RESCHEDULED] }, 1, 0] } }
+              }
+            }
+          ],
+          as: "stats"
+        }
+      },
+      { $unwind: { path: "$stats", preserveNullAndEmptyArrays: true } },
+      {
+        $project: {
+          _id: 1,
+          title: 1,
+          description: 1,
+          startDate: 1,
+          endDate: 1,
+          type: 1,
+          status: 1,
+          priority: 1,
+          userType: 1,
+          createdAt: 1,
+          guard: {
+            name: "$guardInfo.name",
+            isActive: "$guardInfo.isActive"
+          },
+          createdBy: {
+            name: "$creatorInfo.name"
+          },
+          documentsCount: { $size: "$taskDocuments" },
+          pendingCount: { $ifNull: ["$stats.pending", 0] },
+          inProgressCount: { $ifNull: ["$stats.inProgress", 0] },
+          completedCount: { $ifNull: ["$stats.completed", 0] },
+          cancelledCount: { $ifNull: ["$stats.cancelled", 0] },
+          approvedCount: { $ifNull: ["$stats.approved", 0] },
+          pendingApprovalCount: { $ifNull: ["$stats.pendingApproval", 0] },
+          rescheduledCount: { $ifNull: ["$stats.rescheduled", 0] }
+        }
+      },
+      { $sort: pendingApproval === String(TaskApprovedStatus.PENDING) ? { latestPendingDate: -1 } : { createdAt: sortOrder } }
+    ];
+
+    const tasks = await Task.aggregate(pipeline);
+    if (!tasks || tasks.length === 0) {
+      return throwError("task.no_tasks_found_to_export", StatusCodes.BAD_REQUEST);
+    }
+
+    const lng = resolveExportLanguage(req);
+    const fixedT = getExportT(req, lng);
+    const t = (key: string, options?: Record<string, unknown>): string =>
+      String(fixedT(key, options as any));
+
+    const formattedDateRange =
+      startDate && endDate
+        ? t("task.export.date_range_from_till", {
+            from: localizeExportDigits(
+              moment(startDate as string).locale(lng).format("YYYY-MM-DD"),
+              lng
+            ),
+            to: localizeExportDigits(
+              moment(endDate as string).locale(lng).format("YYYY-MM-DD"),
+              lng
+            ),
+          })
+        : t("task.export.all_time");
+    const generatedAtStr = formatTaskExportDateTime(new Date(), companyAttendanceTz, lng);
+    const currentUser = (req as any).user;
+    const company = await User.findById(companyId).lean();
+    let companyName = company?.name || "Company System";
+
+    if (siteIdParam) {
+      const site = await User.findById(siteIdParam).lean();
+      if (site) companyName = site.name;
+    } else if (currentUser?.userType === UserType.SITES) {
+      const site = await User.findById(currentUser.id).lean();
+      if (site) companyName = site.name;
+    }
+
+    const labels = buildTaskSummaryExportLabels(t, lng, tasks.length);
+
+    if (exportTypeNum === ExportFormat.EXCEL) {
+      // Excel Export
+      const workbook = new ExcelJS.Workbook();
+      const sheet = workbook.addWorksheet(labels.summaryReportTitle);
+
+      sheet.addRow([]); // Row 1 is empty
+
+      const companyRow = sheet.addRow([]);
+      companyRow.getCell(3).value = companyName;
+      companyRow.getCell(3).font = { bold: true, size: 12 };
+      companyRow.getCell(3).alignment = { wrapText: false };
+
+      const subtitleRow = sheet.addRow([]);
+      subtitleRow.getCell(3).value = `${labels.summaryReportTitle} ${formattedDateRange} - ${labels.reportGeneratedOnPrefix} ${generatedAtStr}`;
+      subtitleRow.getCell(3).font = { size: 10 };
+      subtitleRow.getCell(3).alignment = { wrapText: false };
+
+      subtitleRow.getCell(17).value = labels.totalTasks;
+      subtitleRow.getCell(17).font = { bold: true, size: 10 };
+      subtitleRow.getCell(17).alignment = { horizontal: 'right' };
+
+      sheet.addRow([]); // Row 4 is empty
+      sheet.addRow([]); // Row 5 is empty
+
+      const headers = [
+        labels.title,
+        labels.description,
+        labels.priority,
+        labels.type,
+        labels.assigneeType,
+        labels.employeeSite,
+        labels.startDate,
+        labels.endDate,
+        labels.status,
+        labels.documentsCount,
+        labels.pendingTasks,
+        labels.inProgressTasks,
+        labels.completedTasks,
+        labels.cancelledTasks,
+        labels.approvedTasks,
+        labels.pendingApprovalTasks,
+        labels.rescheduledTasks,
+      ];
+
+      const headerRow = sheet.addRow(headers);
+      headerRow.font = { bold: true, size: 10 };
+      headerRow.alignment = { wrapText: true, vertical: 'middle', horizontal: 'center' };
+      headerRow.eachCell((cell: any) => {
+        cell.fill = {
+          type: 'pattern',
+          pattern: 'solid',
+          fgColor: { argb: 'FFF3F4F6' }
+        };
+      });
+
+      sheet.getColumn(1).width = 25; // Title
+      sheet.getColumn(2).width = 35; // Description
+      sheet.getColumn(3).width = 10; // Priority
+      sheet.getColumn(4).width = 10; // Type
+      sheet.getColumn(5).width = 12; // Assignee Type
+      sheet.getColumn(6).width = 15; // Employee / Site
+      sheet.getColumn(7).width = 12; // Start Date
+      sheet.getColumn(8).width = 12; // End Date
+      sheet.getColumn(9).width = 10; // Status
+      sheet.getColumn(10).width = 10; // Documents
+      sheet.getColumn(11).width = 10; // Pending
+      sheet.getColumn(12).width = 10; // In Progress
+      sheet.getColumn(13).width = 10; // Completed
+      sheet.getColumn(14).width = 10; // Cancelled
+      sheet.getColumn(15).width = 10; // Approved
+      sheet.getColumn(16).width = 10; // Pending Approval
+      sheet.getColumn(17).width = 12; // Rescheduled
+
+      sheet.columns.forEach((column: any) => {
+        column.alignment = { wrapText: true, vertical: 'top' };
+      });
+
+      companyRow.getCell(3).alignment = { wrapText: false };
+      subtitleRow.getCell(3).alignment = { wrapText: false };
+
+      for (const task of tasks) {
+        sheet.addRow([
+          task.title,
+          task.description || "-",
+          getTaskExportPriorityLabel(task.priority, t),
+          getTaskExportTypeLabel(task.type, t),
+          getTaskExportAssigneeTypeLabel(task.userType, t),
+          task.guard?.name || "-",
+          formatTaskExportDate(task.startDate, companyAttendanceTz, lng),
+          formatTaskExportDate(task.endDate, companyAttendanceTz, lng),
+          getTaskExportActiveStatusLabel(task.status, t),
+          localizeExportDigits(task.documentsCount, lng),
+          localizeExportDigits(task.pendingCount, lng),
+          localizeExportDigits(task.inProgressCount, lng),
+          localizeExportDigits(task.completedCount, lng),
+          localizeExportDigits(task.cancelledCount, lng),
+          localizeExportDigits(task.approvedCount, lng),
+          localizeExportDigits(task.pendingApprovalCount, lng),
+          localizeExportDigits(task.rescheduledCount, lng),
+        ]);
+      }
+
+      const buffer = await workbook.xlsx.writeBuffer();
+      res.setHeader("Content-Disposition", `attachment; filename="task-summary-report-${exportFileTimestamp()}.xlsx"`);
+      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+      return res.status(StatusCodes.OK).send(buffer);
+    } else {
+      // PDF Export
+      const transformedTasks = tasks.map((task: any) => {
+        const isActive = task.status === TaskActiveStatus.ACTIVE;
+        return {
+          ...task,
+          type: getTaskExportTypeLabel(task.type, t),
+          priority: getTaskExportPriorityLabel(task.priority, t),
+          assigneeType: getTaskExportAssigneeTypeLabel(task.userType, t),
+          assigneeName: task.guard?.name || "-",
+          status: getTaskExportActiveStatusLabel(task.status, t),
+          isActive,
+          startDate: formatTaskExportDate(task.startDate, companyAttendanceTz, lng),
+          endDate: formatTaskExportDate(task.endDate, companyAttendanceTz, lng),
+          documentsCount: localizeExportDigits(task.documentsCount, lng),
+          pendingCount: localizeExportDigits(task.pendingCount, lng),
+          inProgressCount: localizeExportDigits(task.inProgressCount, lng),
+          completedCount: localizeExportDigits(task.completedCount, lng),
+          cancelledCount: localizeExportDigits(task.cancelledCount, lng),
+          approvedCount: localizeExportDigits(task.approvedCount, lng),
+          pendingApprovalCount: localizeExportDigits(task.pendingApprovalCount, lng),
+          rescheduledCount: localizeExportDigits(task.rescheduledCount, lng),
+        };
+      });
+
+      const html = await ejs.renderFile(require("path").join(__dirname, "../../views/taskSummaryReport.ejs"), {
+        tasks: transformedTasks,
+        companyName,
+        dateFilter: formattedDateRange,
+        generatedAt: generatedAtStr,
+        labels,
+        isRtl: isRtlLanguage(lng),
+      });
+      const browser = await launchPuppeteerBrowser();
+      const pdfPage = await browser.newPage();
+      await pdfPage.setContent(html, { waitUntil: "domcontentloaded" });
+      const pdfBuffer = await pdfPage.pdf({ format: "A4", landscape: true, printBackground: true });
+      await browser.close();
+      res.setHeader("Content-Disposition", `attachment; filename="task-summary-report-${exportFileTimestamp()}.pdf"`);
+      res.setHeader("Content-Type", "application/pdf");
+      return res.status(200).send(Buffer.from(pdfBuffer));
+    }
   } catch (error: any) {
     return prepareErrorResponse(
       req,
@@ -2313,6 +2994,293 @@ export const updateTaskActiveStatus = async (req: Request, res: Response) => {
     );
   }
 };
+
+// Export Scheduled Task Detail (Excel or PDF)
+export const exportScheduledTaskDetail = async (req: Request, res: Response) => {
+  try {
+    const currentUser = (req as any).user;
+    const companyId: any = await getCompanyId(req);
+    const companyAttendanceTz = await getCompanyAttendanceTimezone(String(companyId));
+    const taskId = req.query.taskId as string;
+    const search = (req.query.search as string)?.trim();
+    const type = req.query.type as string;
+    const status = req.query.status as string;
+    const guardId = req.query.guardId as string;
+    const startDate = req.query.startDate as string;
+    const endDate = req.query.endDate as string;
+    const isApproved = req.query.isApproved as string;
+    const exportType = req.query.exportType as string;
+
+    const exportTypeNum = Number(exportType || ExportFormat.EXCEL); // 1 for Excel, 2 for PDF
+
+    const match: any = {
+      isDeleted: 0,
+    };
+    if (currentUser?.userType === UserType.SITES) {
+      match.userType = UserType.GUARD;
+      const siteIdObj = new mongoose.Types.ObjectId(currentUser.id);
+      match.$or = [
+        { siteId: siteIdObj },
+        { currentSiteId: siteIdObj }
+      ];
+    }
+    if (taskId && mongoose.Types.ObjectId.isValid(taskId)) {
+      match.taskId = new mongoose.Types.ObjectId(taskId);
+    }
+
+    if (startDate && endDate) {
+      const filterStart = normalizeJoinDateToStoredInstant(startDate, companyAttendanceTz);
+      const filterEnd = normalizeCompanyLocalDayEndToStoredInstant(endDate, companyAttendanceTz);
+      match.startDate = { $gte: filterStart, $lte: filterEnd };
+      match.endDate = { $lte: filterEnd };
+    } else if (startDate) {
+      match.startDate = { $gte: normalizeJoinDateToStoredInstant(startDate, companyAttendanceTz) };
+    } else if (endDate) {
+      match.endDate = { $lte: normalizeCompanyLocalDayEndToStoredInstant(endDate, companyAttendanceTz) };
+    }
+    if (type) match.type = +type;
+    if (guardId && mongoose.Types.ObjectId.isValid(guardId)) match.guardId = new mongoose.Types.ObjectId(guardId);
+    if (status) match.status = +status;
+    if (isApproved) match.isApproved = +isApproved;
+
+    const details = await ScheduledTask.aggregate([
+      { $match: match },
+      {
+        $lookup: {
+          from: "tasks",
+          localField: "taskId",
+          foreignField: "_id",
+          as: "task",
+        },
+      },
+      { $unwind: { path: "$task", preserveNullAndEmptyArrays: true } },
+      { $match: { "task.isDeleted": 0 } },
+      {
+        $lookup: {
+          from: "users",
+          let: { guardId: "$guardId", siteId: "$siteId" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $or: [
+                    { $eq: ["$_id", "$$guardId"] },
+                    { $eq: ["$_id", "$$siteId"] }
+                  ]
+                }
+              }
+            },
+            { $project: { _id: 1, name: 1, companyId: 1 } },
+          ],
+          as: "guard",
+        },
+      },
+      { $unwind: { path: "$guard", preserveNullAndEmptyArrays: true } },
+      { $match: { "guard.companyId": new mongoose.Types.ObjectId(companyId) } },
+      ...(search ? [{
+        $match: {
+          $or: [
+            { "task.title": { $regex: search, $options: "i" } },
+            { "guard.name": { $regex: search, $options: "i" } }
+          ]
+        }
+      }] : []),
+      { $sort: { createdAt: -1, startDate: -1 } }
+    ]);
+
+    const lng = resolveExportLanguage(req);
+    const fixedT = getExportT(req, lng);
+    const t = (key: string, options?: Record<string, unknown>): string =>
+      String(fixedT(key, options as any));
+
+    const formattedDateRange =
+      startDate && endDate
+        ? t("task.export.date_range_from_till", {
+            from: localizeExportDigits(
+              moment(startDate).locale(lng).format("YYYY-MM-DD"),
+              lng
+            ),
+            to: localizeExportDigits(
+              moment(endDate).locale(lng).format("YYYY-MM-DD"),
+              lng
+            ),
+          })
+        : t("task.export.all_time");
+    const generatedAtStr = formatTaskExportDateTime(new Date(), companyAttendanceTz, lng);
+    const company = await User.findById(companyId).lean();
+    let companyName = company?.name || "Company System";
+    if (currentUser?.userType === UserType.SITES) {
+      const site = await User.findById(currentUser.id).lean();
+      if (site) companyName = site.name;
+    }
+
+    const labels = buildTaskDetailExportLabels(t, lng, details.length);
+
+    if (exportTypeNum === ExportFormat.EXCEL) {
+      // Excel Export
+      const workbook = new ExcelJS.Workbook();
+      const sheet = workbook.addWorksheet(labels.detailReportTitle);
+
+      sheet.addRow([]); // Row 1 is empty
+
+      const companyRow = sheet.addRow([]);
+      companyRow.getCell(3).value = companyName;
+      companyRow.getCell(3).font = { bold: true, size: 12 };
+      companyRow.getCell(3).alignment = { wrapText: false };
+
+      const subtitleRow = sheet.addRow([]);
+      subtitleRow.getCell(3).value = `${labels.detailReportTitle} ${formattedDateRange} - ${labels.reportGeneratedOnPrefix} ${generatedAtStr}`;
+      subtitleRow.getCell(3).font = { size: 10 };
+      subtitleRow.getCell(3).alignment = { wrapText: false };
+
+      subtitleRow.getCell(11).value = labels.totalRecords;
+      subtitleRow.getCell(11).font = { bold: true, size: 10 };
+      subtitleRow.getCell(11).alignment = { horizontal: 'right' };
+
+      sheet.addRow([]); // Row 4 is empty
+      sheet.addRow([]); // Row 5 is empty
+
+      const headers = [
+        labels.title,
+        labels.description,
+        labels.assigneeType,
+        labels.guardName,
+        labels.startDate,
+        labels.endDate,
+        labels.status,
+        labels.completedAt,
+        labels.guardNotes,
+        labels.photosCount,
+        labels.approvalStatus,
+      ];
+
+      const headerRow = sheet.addRow(headers);
+      headerRow.font = { bold: true, size: 10 };
+      headerRow.alignment = { wrapText: true, vertical: 'middle', horizontal: 'center' };
+      headerRow.eachCell((cell: any) => {
+        cell.fill = {
+          type: 'pattern',
+          pattern: 'solid',
+          fgColor: { argb: 'FFF3F4F6' }
+        };
+      });
+
+      sheet.getColumn(1).width = 25; // Title
+      sheet.getColumn(2).width = 35; // Description
+      sheet.getColumn(3).width = 12; // Assignee Type
+      sheet.getColumn(4).width = 15; // Guard Name
+      sheet.getColumn(5).width = 12; // Start Date
+      sheet.getColumn(6).width = 12; // End Date
+      sheet.getColumn(7).width = 10; // Status
+      sheet.getColumn(8).width = 15; // Completed At
+      sheet.getColumn(9).width = 40; // Guard Notes
+      sheet.getColumn(10).width = 35; // Rescheduled Reason
+      sheet.getColumn(11).width = 12; // Approval Status
+
+      sheet.columns.forEach((column: any) => {
+        column.alignment = { wrapText: true, vertical: 'top' };
+      });
+
+      companyRow.getCell(3).alignment = { wrapText: false };
+      subtitleRow.getCell(3).alignment = { wrapText: false };
+
+      for (const d of details) {
+        const guardNotesLabel =
+          d.notes && d.notes.length > 0
+            ? d.notes
+                .map((n: any) => {
+                  const noteType =
+                    n.type === TaskStatus.IN_PROGRESS
+                      ? ` (${labels.inProgressNotes})`
+                      : n.type === TaskStatus.COMPLETED
+                        ? ` (${labels.completedNotes})`
+                        : "";
+                  return `- ${n.text}${noteType}`;
+                })
+                .join("\n")
+            : "-";
+        const photosCount = d.images ? d.images.length : 0;
+        const completedAtLabel =
+          d.status === TaskStatus.COMPLETED && d.updatedAt
+            ? formatTaskExportDateTime(d.updatedAt, companyAttendanceTz, lng)
+            : "-";
+
+        sheet.addRow([
+          d.task?.title || "-",
+          d.task?.description || "-",
+          getTaskExportAssigneeTypeLabel(d.userType, t),
+          d.guard?.name || "-",
+          formatTaskExportDate(d.startDate, companyAttendanceTz, lng),
+          formatTaskExportDate(d.endDate, companyAttendanceTz, lng),
+          getTaskExportScheduleStatusLabel(d.status, t),
+          completedAtLabel,
+          guardNotesLabel,
+          localizeExportDigits(photosCount, lng),
+          getTaskExportApprovalStatusLabel(d.isApproved ?? TaskApprovedStatus.PENDING, t),
+        ]);
+      }
+
+      const buffer = await workbook.xlsx.writeBuffer();
+      res.setHeader("Content-Disposition", `attachment; filename="task-detail-report-${exportFileTimestamp()}.xlsx"`);
+      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+      return res.status(StatusCodes.OK).send(buffer);
+    } else {
+      // PDF Export
+      const transformedDetails = details.map((d: any) => {
+        const guardNotesLabel =
+          d.notes && d.notes.length > 0
+            ? d.notes.map((n: any) => `- ${n.text}`).join("<br/>")
+            : "-";
+        const photosCount = d.images ? d.images.length : 0;
+        const completedAtLabel =
+          d.status === TaskStatus.COMPLETED && d.updatedAt
+            ? formatTaskExportDateTime(d.updatedAt, companyAttendanceTz, lng)
+            : "-";
+        return {
+          ...d,
+          title: d.task?.title || "-",
+          description: d.task?.description || "-",
+          assigneeType: getTaskExportAssigneeTypeLabel(d.userType, t),
+          guardName: d.guard?.name || "-",
+          startDate: formatTaskExportDate(d.startDate, companyAttendanceTz, lng),
+          endDate: formatTaskExportDate(d.endDate, companyAttendanceTz, lng),
+          status: getTaskExportScheduleStatusLabel(d.status, t),
+          statusCode: d.status,
+          completedAt: completedAtLabel,
+          approvalStatus: getTaskExportApprovalStatusLabel(d.isApproved ?? 0, t),
+          approvalStatusCode: d.isApproved ?? 0,
+          photosCount: localizeExportDigits(photosCount, lng),
+          guardNotes: guardNotesLabel,
+        };
+      });
+
+      const html = await ejs.renderFile(require("path").join(__dirname, "../../views/taskDetailReport.ejs"), {
+        details: transformedDetails,
+        companyName,
+        dateFilter: formattedDateRange,
+        generatedAt: generatedAtStr,
+        labels,
+        isRtl: isRtlLanguage(lng),
+      });
+      const browser = await launchPuppeteerBrowser();
+      const pdfPage = await browser.newPage();
+      await pdfPage.setContent(html, { waitUntil: "domcontentloaded" });
+      const pdfBuffer = await pdfPage.pdf({ format: "A4", landscape: true, printBackground: true });
+      await browser.close();
+      res.setHeader("Content-Disposition", `attachment; filename="task-detail-report-${exportFileTimestamp()}.pdf"`);
+      res.setHeader("Content-Type", "application/pdf");
+      return res.status(200).send(Buffer.from(pdfBuffer));
+    }
+  } catch (error: any) {
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+};
+
 
 export default {
   createAndUpdateTask,
@@ -2326,4 +3294,6 @@ export default {
   getActiveSchedulesForGuard,
   approveScheduledTask,
   updateTaskActiveStatus,
+  exportTaskSummary,
+  exportScheduledTaskDetail,
 };

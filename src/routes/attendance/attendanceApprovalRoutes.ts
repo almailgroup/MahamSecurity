@@ -6,13 +6,22 @@ import { UserType } from "../../utils/enum";
 import JwtAuth from "../../middlewares/jwtAuth";
 import attendanceApprovalController from "../../controllers/attendance/attendanceApprovalController";
 import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
-import { SUPERVISOR_ATTENDANCE_PERMISSIONS } from "../../utils/helper/attendancePermissionHelper";
+
+const attendanceApprovalListMiddleware = [
+  JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
+  checkUserPermissionMiddleware(
+    {
+      [UserType.SUPERVISOR]: ["attendance_approval_list"],
+    },
+    true
+  ),
+];
 
 const attendanceApprovalActionMiddleware = [
   JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
   checkUserPermissionMiddleware(
     {
-      [UserType.SUPERVISOR]: [...SUPERVISOR_ATTENDANCE_PERMISSIONS],
+      [UserType.SUPERVISOR]: ["attendance_approval_add"],
     },
     true
   ),
@@ -23,13 +32,13 @@ const attendanceApprovalRoutesArray: RouteProps[] = [
     method: "get",
     path: "/list",
     handler: attendanceApprovalController.listAttendanceApprovals,
-    middleware: [JwtAuth([UserType.COMPANY, UserType.SITES, UserType.SUPERVISOR])],
+    middleware: attendanceApprovalListMiddleware,
   },
   {
     method: "get",
     path: "/detail",
     handler: attendanceApprovalController.getAttendanceApprovalDetail,
-    middleware: [JwtAuth([UserType.COMPANY, UserType.SITES, UserType.SUPERVISOR])],
+    middleware: attendanceApprovalListMiddleware,
   },
   {
     method: "post",

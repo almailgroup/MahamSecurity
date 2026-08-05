@@ -17,9 +17,19 @@ import { Scheduling } from "../../models/schedulingModel";
 import moment from "moment";
 
 export const GUARD_SITE_USER_TYPES = [UserType.GUARD, UserType.SITES];
+export const COMPANY_ADMIN_TICKET_USER_TYPES = [UserType.COMPANY, UserType.SUPERVISOR];
 
 export const isGuardOrSiteTicket = (userType: number) =>
     GUARD_SITE_USER_TYPES.includes(userType);
+
+export const isCompanyAdminTicket = (userType: number) =>
+    COMPANY_ADMIN_TICKET_USER_TYPES.includes(userType);
+
+const ADMIN_SUPPORT_PERMISSIONS = [
+    "admin_support_ticket_list",
+    "admin_support_ticket_view_chat",
+    "admin_support_ticket_send_message",
+];
 
 export type SupportTicketAuditUserRef = {
     user: mongoose.Types.ObjectId | string | null;
@@ -154,7 +164,7 @@ export const getCompanyRolesForTicket = async (companyId: string) => {
             roleName: role.roleName,
             hasSupportPermission,
         };
-    });
+    }).filter((role) => role.hasSupportPermission).map(({ _id, roleName }) => ({ _id, roleName, hasSupportPermission: true }));
 };
 
 export const getCeoRoleUsers = async (companyId: string) => {
@@ -365,7 +375,15 @@ export const buildSupportTicketAssignmentLookupStages = (): PipelineStage[] => [
                         $switch: {
                             branches: [
                                 {
-                                    case: { $eq: ["$assignType", SupportTicketAssignType.ROLE] },
+                                    case: {
+                                        $in: [
+                                            "$assignType",
+                                            [
+                                                SupportTicketAssignType.ROLE,
+                                                SupportTicketAssignType.SUB_ADMIN,
+                                            ],
+                                        ],
+                                    },
                                     then: "$assignToRoleData.roleName",
                                 },
                                 {
@@ -381,7 +399,18 @@ export const buildSupportTicketAssignmentLookupStages = (): PipelineStage[] => [
                             default: {
                                 $cond: {
                                     if: { $eq: ["$reviewStatus", SupportTicketReviewStatus.ESCALATED] },
-                                    then: "Company",
+                                    then: {
+                                        $cond: {
+                                            if: {
+                                                $in: [
+                                                    "$userType",
+                                                    COMPANY_ADMIN_TICKET_USER_TYPES,
+                                                ],
+                                            },
+                                            then: "Admin",
+                                            else: "Company",
+                                        },
+                                    },
                                     else: null,
                                 }
                             },
@@ -601,4 +630,343 @@ export const applyTicketAssignment = async (params: {
     });
 
     return recipients;
+};
+
+export const validateAdminRole = async (roleId: string, adminOwnerId: string) => {
+    return Role.findOne({
+        _id: roleId,
+        userId: new mongoose.Types.ObjectId(adminOwnerId),
+        isDeleted: 0,
+        status: 1,
+    });
+};
+
+export const validateAdminRoleSupportPermission = async (
+    roleId: string | mongoose.Types.ObjectId,
+    adminOwnerId: string
+) => {
+    const supportPermissions = await Permission.find({
+        permissionName: { $in: ADMIN_SUPPORT_PERMISSIONS },
+        isDeleted: 0,
+        status: 1,
+    }).select("_id");
+
+    if (supportPermissions.length !== ADMIN_SUPPORT_PERMISSIONS.length) return false;
+
+    const supportPermissionIds = supportPermissions.map((p) => p._id.toString());
+
+    const role = await Role.findOne({
+        _id: roleId,
+        userId: new mongoose.Types.ObjectId(adminOwnerId),
+        isDeleted: 0,
+        status: 1,
+    }).select("permissionIds");
+
+    if (!role) return false;
+
+    const rolePermissionIds = role.permissionIds.map((id) => id.toString());
+    return supportPermissionIds.every((id) => rolePermissionIds.includes(id));
+};
+
+export const getAdminRolesForTicket = async (adminOwnerId: string) => {
+    const supportPermissions = await Permission.find({
+        permissionName: { $in: ADMIN_SUPPORT_PERMISSIONS },
+        isDeleted: 0,
+        status: 1,
+    }).select("_id");
+
+    const supportPermissionIds = supportPermissions.map((p) => p._id.toString());
+
+    const roles = await Role.find({
+        userId: new mongoose.Types.ObjectId(adminOwnerId),
+        isDeleted: 0,
+        status: 1,
+    })
+        .select("_id roleName permissionIds")
+        .sort({ roleName: 1 })
+        .lean();
+
+    return roles.map((role) => {
+        const rolePermissionIds = (role.permissionIds || []).map((id) => id.toString());
+        const hasSupportPermission =
+            supportPermissions.length === ADMIN_SUPPORT_PERMISSIONS.length &&
+            supportPermissionIds.every((id) => rolePermissionIds.includes(id));
+
+        return {
+            _id: role._id.toString(),
+            roleName: role.roleName,
+            hasSupportPermission,
+        };
+    })
+        .filter((role) => role.hasSupportPermission)
+        .map(({ _id, roleName }) => ({ _id, roleName, hasSupportPermission: true }));
+};
+
+export const getSubAdminUsersByRoleId = async (roleId: string, adminOwnerId: string) => {
+    const users = await User.find({
+        companyId: adminOwnerId,
+        roleId: new mongoose.Types.ObjectId(roleId),
+        userType: UserType.SUB_ADMIN,
+        isActive: 1,
+        isDeleted: 0,
+    }).select("_id userType");
+
+    return users.map((u) => ({ id: u._id.toString(), type: u.userType }));
+};
+
+export const validateAdminAssignToUserIds = async (
+    userIds: string[] | undefined,
+    roleId: string,
+    adminOwnerId: string
+) => {
+    if (!userIds?.length) {
+        return [];
+    }
+    const validUsers = await User.find({
+        _id: { $in: userIds.map((id) => new mongoose.Types.ObjectId(id)) },
+        companyId: adminOwnerId,
+        roleId: new mongoose.Types.ObjectId(roleId),
+        isActive: 1,
+        isDeleted: 0,
+        userType: UserType.SUB_ADMIN,
+    }).select("_id");
+
+    if (validUsers.length !== userIds.length) {
+        throwError("support.invalid_assigned_users", StatusCodes.BAD_REQUEST);
+    }
+    return validUsers.map((u) => u._id);
+};
+
+export const getAdminAssignmentRecipients = async (params: {
+    assignToRoleId?: mongoose.Types.ObjectId | string | null;
+    assignToUserIds?: mongoose.Types.ObjectId[] | string[] | null;
+    adminOwnerId: string;
+}) => {
+    const recipients: { id: string; type: number }[] = [];
+
+    if (params.assignToUserIds?.length) {
+        for (const userId of params.assignToUserIds) {
+            recipients.push({ id: userId.toString(), type: UserType.SUB_ADMIN });
+        }
+        return recipients;
+    }
+
+    if (params.assignToRoleId) {
+        const roleUsers = await getSubAdminUsersByRoleId(
+            params.assignToRoleId.toString(),
+            params.adminOwnerId
+        );
+        recipients.push(...roleUsers);
+    }
+
+    return recipients;
+};
+
+export const isAdminTicketAssignedToSupport = (ticket: {
+    userType?: number;
+    reviewStatus?: number | null;
+    assignToRoleId?: any;
+    assignToUserIds?: any[] | null;
+}) =>
+    isCompanyAdminTicket(ticket.userType ?? 0) &&
+    ticket.reviewStatus === SupportTicketReviewStatus.APPROVED &&
+    !!(ticket.assignToRoleId || (ticket.assignToUserIds && ticket.assignToUserIds.length > 0));
+
+export const canAdminInteractWithCompanyTicket = (ticket: {
+    userType?: number;
+    status?: number;
+    reviewStatus?: number | null;
+}) =>
+    isCompanyAdminTicket(ticket.userType ?? 0) &&
+    ticket.status !== SupportTicketStatus.CLOSE &&
+    ticket.reviewStatus !== SupportTicketReviewStatus.APPROVED;
+
+export const canAdminAssignCompanyTicket = (ticket: {
+    userType?: number;
+    status?: number;
+    reviewStatus?: number | null;
+    assignToRoleId?: any;
+    assignToUserIds?: any[] | null;
+}) => {
+    if (
+        !isCompanyAdminTicket(ticket.userType ?? 0) ||
+        ticket.status === SupportTicketStatus.CLOSE
+    ) {
+        return false;
+    }
+
+    if (ticket.reviewStatus === SupportTicketReviewStatus.ESCALATED) {
+        return true;
+    }
+
+    return (
+        ticket.reviewStatus === SupportTicketReviewStatus.PENDING_REVIEW &&
+        !ticket.assignToRoleId &&
+        !(ticket.assignToUserIds?.length)
+    );
+};
+
+export const buildSubAdminTicketAccessFilter = (
+    roleId: any,
+    userId: string | mongoose.Types.ObjectId
+) => {
+    const assignedToUser = {
+        assignToUserIds: new mongoose.Types.ObjectId(String(userId)),
+        reviewStatus: SupportTicketReviewStatus.APPROVED,
+        userType: { $in: COMPANY_ADMIN_TICKET_USER_TYPES },
+    };
+
+    if (!roleId) {
+        return assignedToUser;
+    }
+
+    return {
+        $or: [
+            assignedToUser,
+            {
+                assignToRoleId: new mongoose.Types.ObjectId(String(roleId)),
+                assignType: SupportTicketAssignType.SUB_ADMIN,
+                reviewStatus: SupportTicketReviewStatus.APPROVED,
+                userType: { $in: COMPANY_ADMIN_TICKET_USER_TYPES },
+                $or: [{ assignToUserIds: { $size: 0 } }, { assignToUserIds: { $exists: false } }],
+            },
+        ],
+    };
+};
+
+export const subAdminHasAccessToTicket = (
+    ticket: {
+        assignToRoleId?: any;
+        assignToUserIds?: any[] | null;
+        assignType?: number | null;
+        reviewStatus?: number | null;
+        userType?: number;
+    },
+    userId: string,
+    roleId?: any
+) => {
+    if (!isCompanyAdminTicket(ticket.userType ?? 0)) return false;
+    if (ticket.reviewStatus !== SupportTicketReviewStatus.APPROVED) return false;
+
+    if (ticket.assignToUserIds?.length) {
+        return ticket.assignToUserIds.some((id) => id.toString() === userId);
+    }
+
+    if (
+        ticket.assignType === SupportTicketAssignType.SUB_ADMIN &&
+        roleId &&
+        ticket.assignToRoleId
+    ) {
+        return ticket.assignToRoleId.toString() === roleId.toString();
+    }
+
+    return false;
+};
+
+export const applyAdminTicketAssignment = async (params: {
+    ticket: any;
+    assignToRoleId: string;
+    assignToUserIds?: string[];
+    assignmentNotes?: string | null;
+    adminOwnerId: string;
+    actionBy: { user: mongoose.Types.ObjectId | string; userType: number };
+    isReassign?: boolean;
+}) => {
+    if (!params.assignToRoleId || !mongoose.Types.ObjectId.isValid(params.assignToRoleId)) {
+        throwError("support.assign_role_required", StatusCodes.BAD_REQUEST);
+    }
+
+    const role = await validateAdminRole(params.assignToRoleId, params.adminOwnerId);
+    if (!role) {
+        throwError("support.invalid_assigned_role", StatusCodes.BAD_REQUEST);
+    }
+
+    const hasPermission = await validateAdminRoleSupportPermission(
+        params.assignToRoleId,
+        params.adminOwnerId
+    );
+    if (!hasPermission) {
+        throwError("support.role_no_support_permission", StatusCodes.BAD_REQUEST);
+    }
+
+    const assignToUserIds = await validateAdminAssignToUserIds(
+        params.assignToUserIds,
+        params.assignToRoleId,
+        params.adminOwnerId
+    );
+
+    const updatePayload: Record<string, unknown> = {
+        assignType: SupportTicketAssignType.SUB_ADMIN,
+        assignToRoleId: params.assignToRoleId,
+        assignToSiteId: null,
+        assignToUserIds,
+        assignmentNotes: params.assignmentNotes?.trim() || null,
+        reviewStatus: SupportTicketReviewStatus.APPROVED,
+        assignedAt: new Date(),
+        lastReminderAt: null,
+        escalatedAt: null,
+        approvedAt: params.ticket.approvedAt || new Date(),
+    };
+
+    await SupportTicket.updateOne({ _id: params.ticket._id }, { $set: updatePayload });
+
+    const actionAssignUser =
+        params.assignToUserIds?.length && mongoose.Types.ObjectId.isValid(params.assignToUserIds[0])
+            ? params.assignToUserIds[0]
+            : null;
+
+    await addSupportTicketHistoryLog({
+        ticketId: params.ticket._id,
+        actionBy: params.actionBy,
+        actionAssign: { user: params.assignToRoleId, userType: UserType.SUB_ADMIN },
+        actionAssignUser,
+        fromStatus: params.ticket.reviewStatus ?? SupportTicketReviewStatus.PENDING_REVIEW,
+        toStatus: SupportTicketReviewStatus.APPROVED,
+        action: params.isReassign
+            ? SupportTicketHistoryAction.REASSIGNED
+            : SupportTicketHistoryAction.ASSIGNED,
+        notes: params.assignmentNotes,
+    });
+
+    return getAdminAssignmentRecipients({
+        assignToRoleId: params.assignToRoleId,
+        assignToUserIds,
+        adminOwnerId: params.adminOwnerId,
+    });
+};
+
+export const reassignAdminTicketToAdmin = async (params: {
+    ticket: any;
+    escalationMinutes: number;
+}) => {
+    const updateFields: Record<string, unknown> = {
+        escalatedAt: new Date(),
+        reviewStatus: SupportTicketReviewStatus.ESCALATED,
+        assignedAt: new Date(),
+        lastReminderAt: null,
+        assignType: null,
+        assignToRoleId: null,
+        assignToSiteId: null,
+        assignToUserIds: [],
+    };
+
+    await SupportTicket.updateOne({ _id: params.ticket._id }, { $set: updateFields });
+
+    await addSupportTicketHistoryLog({
+        ticketId: params.ticket._id,
+        actionBy: { user: null, userType: null },
+        fromStatus: params.ticket.reviewStatus ?? SupportTicketReviewStatus.APPROVED,
+        toStatus: SupportTicketReviewStatus.ESCALATED,
+        action: SupportTicketHistoryAction.ESCALATED,
+        notes: `Automatic reassignment to Admin after ${params.escalationMinutes} minutes with no response.`,
+    });
+};
+
+export const getAdminUsers = async () => {
+    const admins = await User.find({
+        userType: UserType.ADMIN,
+        isDeleted: 0,
+    }).select("_id userType");
+
+    return admins.map((a) => ({ id: a._id.toString(), type: a.userType }));
 };

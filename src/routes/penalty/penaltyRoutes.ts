@@ -6,8 +6,10 @@ import JwtAuth from "../../middlewares/jwtAuth";
 import { UserType } from "../../utils/enum";
 import {
   createPenalty,
+  exportPenalties,
   getPenalties,
   getPenaltyById,
+  getPenaltySalaryLimitByGuard,
   reviewPenalty,
 } from "../../controllers/penalty/penaltyController";
 
@@ -40,6 +42,45 @@ const penaltyRoutesArray: RouteProps[] = [
       checkUserPermissionMiddleware({
         [UserType.SUPERVISOR]: ["penalty_list"],
       }),
+    ],
+  },
+  {
+    method: "get",
+    path: "/export",
+    handler: exportPenalties,
+    middleware: [
+      JwtAuth([
+        UserType.COMPANY,
+        UserType.SUPERVISOR,
+        UserType.SITES,
+        UserType.GUARD,
+      ]),
+      checkUserPermissionMiddleware({
+        [UserType.SUPERVISOR]: ["penalty_list"],
+      }),
+    ],
+  },
+  {
+    method: "get",
+    path: "/salary-limit/:guardId",
+    handler: getPenaltySalaryLimitByGuard,
+    middleware: [
+      JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES]),
+      checkUserPermissionMiddleware(
+        {
+          [UserType.SUPERVISOR]: [
+            "penalty_add",
+            "penalty_review",
+            "penalty_list",
+            "penalty_view",
+            "attendance_approval_list",
+            "attendance_approval_add",
+            "manual_entry_list",
+            "manual_entry_add",
+          ],
+        },
+        true
+      ),
     ],
   },
   {

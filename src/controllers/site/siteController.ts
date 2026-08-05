@@ -27,6 +27,7 @@ import { sendEmailAndPwdUser } from "../../email";
 import { Company } from "../../models/companyModel";
 import QRCodeService from "../../services/qrCodeService";
 import { cancelAndDeactivateTasksForUser } from "../../utils/helper/taskHelper";
+import { isPermission } from "../../middlewares/userPermission";
 function parseGeoPoint(latitude: unknown, longitude: unknown): { type: "Point"; coordinates: [number, number] } | null {
     if (latitude === undefined || longitude === undefined || latitude === null || longitude === null) {
         return null;
@@ -60,6 +61,8 @@ async function createSite(req: Request, res: Response) {
             latitude,
             longitude,
             allowedRadius,
+            selfieReminderCount,
+            selfieActionTimeoutMinutes,
             displayAddress,
         } = req.body;
 
@@ -86,6 +89,20 @@ async function createSite(req: Request, res: Response) {
             address: { fullAddress: address, city, state, country, displayAddress },
             location: geo,
             allowedRadius: typeof allowedRadius === "number" ? allowedRadius : Number(allowedRadius),
+            ...(selfieReminderCount !== undefined &&
+            selfieReminderCount !== null &&
+            selfieReminderCount !== ""
+                ? {
+                      selfieReminderCount: Number(selfieReminderCount),
+                  }
+                : {}),
+            ...(selfieActionTimeoutMinutes !== undefined &&
+            selfieActionTimeoutMinutes !== null &&
+            selfieActionTimeoutMinutes !== ""
+                ? {
+                      selfieActionTimeoutMinutes: Number(selfieActionTimeoutMinutes),
+                  }
+                : {}),
         };
         const findCmp: any = await Company.findOne({
             company: companyIdFromUser,
@@ -180,6 +197,8 @@ async function getAllSites(req: Request, res: Response) {
                                 address: 1,
                                 location: 1,
                                 allowedRadius: 1,
+                                selfieReminderCount: 1,
+                                selfieActionTimeoutMinutes: 1,
                                 isActive: 1,
                                 createdAt: 1,
                                 updatedAt: 1,
@@ -212,7 +231,7 @@ async function getAllSites(req: Request, res: Response) {
 // Get site by ID
 async function getSiteById(req: Request, res: Response) {
     try {
-        const { userType } = req.user as UserPayload;
+        const { _id: userId, userType } = req.user as UserPayload;
         const companyIdFromUser = await getCompanyId(req);
         const siteId = req.query.siteId as string;
 
@@ -230,6 +249,13 @@ async function getSiteById(req: Request, res: Response) {
             matchStage.companyId = companyIdFromUser;
         }
 
+        // Supervisors need site_qr to receive the QR secret; others keep existing access.
+        const canAccessQR =
+            userType !== UserType.SUPERVISOR ||
+            (await isPermission(userId.toString(), userType, {
+                [UserType.SUPERVISOR]: ["site_qr"],
+            }));
+
         const site = await User.findOne(matchStage).select({
             name: 1,
             email: 1,
@@ -244,9 +270,11 @@ async function getSiteById(req: Request, res: Response) {
             cityId: 1,
             location: 1,
             allowedRadius: 1,
-            qrKey: 1,
-            qrGeneratedAt: 1,
-            qrGeneratedBy: 1,
+            selfieReminderCount: 1,
+            selfieActionTimeoutMinutes: 1,
+            ...(canAccessQR
+                ? { qrKey: 1, qrGeneratedAt: 1, qrGeneratedBy: 1 }
+                : {}),
         });
 
         if (!site) {
@@ -283,6 +311,8 @@ async function updateSite(req: Request, res: Response) {
             latitude,
             longitude,
             allowedRadius,
+            selfieReminderCount,
+            selfieActionTimeoutMinutes,
             displayAddress,
         } = req.body;
 
@@ -340,6 +370,24 @@ async function updateSite(req: Request, res: Response) {
                 typeof allowedRadius === "number" ? allowedRadius : parseFloat(String(allowedRadius).trim());
             if (Number.isFinite(r)) {
                 updateData.allowedRadius = r;
+            }
+        }
+
+        if (selfieReminderCount !== undefined) {
+            if (selfieReminderCount === null || selfieReminderCount === "") {
+                updateData.selfieReminderCount = null;
+            } else {
+                const n = Number(selfieReminderCount);
+                if (Number.isFinite(n)) updateData.selfieReminderCount = n;
+            }
+        }
+
+        if (selfieActionTimeoutMinutes !== undefined) {
+            if (selfieActionTimeoutMinutes === null || selfieActionTimeoutMinutes === "") {
+                updateData.selfieActionTimeoutMinutes = null;
+            } else {
+                const n = Number(selfieActionTimeoutMinutes);
+                if (Number.isFinite(n)) updateData.selfieActionTimeoutMinutes = n;
             }
         }
 

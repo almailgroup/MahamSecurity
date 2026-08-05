@@ -7,6 +7,7 @@ import { User } from "../../models/userModel";
 import { ManualEntryActionType, ManualEntryRequestStatus, ManualEntrySource } from "../enum";
 import { resolveAttendanceZone } from "./attendanceDateHelper";
 import { getCompanyAttendanceTimezone } from "./userHelper";
+import { formatAppCurrency } from "../constants/currencyConstants";
 
 type ManualEntryRequestRecord = ManualEntryRequestDoc & {
   _id: mongoose.Types.ObjectId;
@@ -28,6 +29,7 @@ export type ManualEntryShiftRequestAction = {
   penaltyAmount?: number | null;
   createdAt?: Date;
   performedByName?: string;
+  performedByUserType?: number | null;
   performedAt?: Date;
   supersededByRequestId?: string;
   supersededByRequestNumber?: number;
@@ -53,6 +55,7 @@ export type ManualEntryHistoryItem = {
   requestNumber: number;
   performedAt: Date;
   performedByName: string;
+  performedByUserType?: number | null;
   previousActionLabel: string;
   newActionLabel: string;
   remark?: string | null;
@@ -107,6 +110,9 @@ export function formatManualEntryRequestActionLabel(request: {
     case ManualEntryActionType.DELETE_ATTENDANCE:
       label = "Delete Attendance";
       break;
+    case ManualEntryActionType.EDIT_ATTENDANCE:
+      label = "Edit Attendance";
+      break;
     default:
       label = "Unknown";
   }
@@ -117,7 +123,7 @@ export function formatManualEntryRequestActionLabel(request: {
       : request.penaltyAmount;
 
   if (actionType === ManualEntryActionType.PENALTY_DEDUCTION && penaltyAmount) {
-    label += ` ₹${penaltyAmount}`;
+    label += ` ${formatAppCurrency(penaltyAmount)}`;
   }
 
   const checkIn = request.checkInTime?.trim() || "";
@@ -161,7 +167,7 @@ function formatManualEntryActionTypeOnly(request: {
     ? request.appliedActionType ?? request.actionType
     : request.actionType;
 
-  if (!actionType) return "Pending";
+  if (!actionType) return "Manual entry";
 
   let label = "Unknown";
   switch (actionType) {
@@ -177,6 +183,9 @@ function formatManualEntryActionTypeOnly(request: {
     case ManualEntryActionType.DELETE_ATTENDANCE:
       label = "Delete Attendance";
       break;
+    case ManualEntryActionType.EDIT_ATTENDANCE:
+      label = "Edit Attendance";
+      break;
     default:
       label = "Unknown";
   }
@@ -186,7 +195,7 @@ function formatManualEntryActionTypeOnly(request: {
     : request.penaltyAmount;
 
   if (actionType === ManualEntryActionType.PENALTY_DEDUCTION && penaltyAmount) {
-    label += ` ₹${penaltyAmount}`;
+    label += ` ${formatAppCurrency(penaltyAmount)}`;
   }
 
   const checkIn = (request.useAppliedFields
@@ -208,9 +217,11 @@ function formatManualEntryActionTypeOnly(request: {
   return label;
 }
 
-async function resolvePerformerNames(
+type PerformerInfo = { name: string; userType?: number | null };
+
+async function resolvePerformers(
   performerIds: Array<mongoose.Types.ObjectId | string | null | undefined>
-): Promise<Map<string, string>> {
+): Promise<Map<string, PerformerInfo>> {
   const uniqueIds = [
     ...new Set(
       performerIds
@@ -220,43 +231,69 @@ async function resolvePerformerNames(
   ];
   if (!uniqueIds.length) return new Map();
 
-  const users = await User.find({ _id: { $in: uniqueIds } }).select("name").lean();
-  const map = new Map<string, string>();
+  const users = await User.find({ _id: { $in: uniqueIds } })
+    .select("name userType")
+    .lean();
+  const map = new Map<string, PerformerInfo>();
   for (const user of users) {
-    map.set(String(user._id), user.name ?? "Unknown");
+    map.set(String(user._id), {
+      name: user.name ?? "Unknown",
+      userType: user.userType ?? null,
+    });
   }
   return map;
 }
 
+function getPerformerName(
+  performerMap: Map<string, PerformerInfo>,
+  id?: mongoose.Types.ObjectId | string | null,
+  fallback = "Unknown"
+): string {
+  if (!id) return fallback;
+  return performerMap.get(String(id))?.name ?? fallback;
+}
+
+function getPerformerUserType(
+  performerMap: Map<string, PerformerInfo>,
+  id?: mongoose.Types.ObjectId | string | null
+): number | null {
+  if (!id) return null;
+  return performerMap.get(String(id))?.userType ?? null;
+}
+
 function resolveManualEntryRequestPerformedMeta(
   request: ManualEntryRequestDoc,
-  performerMap: Map<string, string>,
+  performerMap: Map<string, PerformerInfo>,
   status: ManualEntryRequestStatus
-): { performedByName?: string; performedAt?: Date } {
+): { performedByName?: string; performedByUserType?: number | null; performedAt?: Date } {
   if (request.rejectedAt) {
     return {
       performedAt: request.rejectedAt,
-      performedByName: performerMap.get(String(request.rejectedBy)) ?? "Company",
+      performedByName: getPerformerName(performerMap, request.rejectedBy, "Company"),
+      performedByUserType: getPerformerUserType(performerMap, request.rejectedBy),
     };
   }
 
   if (request.appliedAt) {
     return {
       performedAt: request.appliedAt,
-      performedByName: performerMap.get(String(request.appliedBy)) ?? "Company",
+      performedByName: getPerformerName(performerMap, request.appliedBy, "Company"),
+      performedByUserType: getPerformerUserType(performerMap, request.appliedBy),
     };
   }
 
   if (status === ManualEntryRequestStatus.CANCELLED) {
     return {
       performedAt: request.updatedAt ?? request.createdAt,
-      performedByName: performerMap.get(String(request.requestedBy)) ?? "Site",
+      performedByName: getPerformerName(performerMap, request.requestedBy, "Site"),
+      performedByUserType: getPerformerUserType(performerMap, request.requestedBy),
     };
   }
 
   return {
     performedAt: request.createdAt,
-    performedByName: performerMap.get(String(request.requestedBy)) ?? "Site",
+    performedByName: getPerformerName(performerMap, request.requestedBy, "Site"),
+    performedByUserType: getPerformerUserType(performerMap, request.requestedBy),
   };
 }
 
@@ -266,13 +303,14 @@ type SupersededByMeta = {
   supersededByRequestLabel: string;
   performedAt?: Date;
   performedByName?: string;
+  performedByUserType?: number | null;
 };
 
 function resolveSupersededByMeta(
   request: ManualEntryRequestDoc,
   requests: ManualEntryRequestDoc[],
   latestAppliedRequest: ManualEntryRequestDoc | undefined,
-  performerMap: Map<string, string>,
+  performerMap: Map<string, PerformerInfo>,
   resolveDisplayStatus?: (request: ManualEntryRequestDoc) => ManualEntryRequestStatus
 ): SupersededByMeta | undefined {
   if (!resolveDisplayStatus || !latestAppliedRequest) return undefined;
@@ -289,26 +327,27 @@ function resolveSupersededByMeta(
     supersededByRequestNumber: supersedingIndex + 1,
     supersededByRequestLabel: requestOrdinalLabel(supersedingIndex),
     performedAt: latestAppliedRequest.appliedAt ?? latestAppliedRequest.updatedAt,
-    performedByName: performerMap.get(String(latestAppliedRequest.appliedBy)) ?? "Company",
+    performedByName: getPerformerName(performerMap, latestAppliedRequest.appliedBy, "Company"),
+    performedByUserType: getPerformerUserType(performerMap, latestAppliedRequest.appliedBy),
   };
 }
 
 function buildHistoryEntriesForRequest(
   request: ManualEntryRequestDoc,
   index: number,
-  performerMap: Map<string, string>,
+  performerMap: Map<string, PerformerInfo>,
   supersededBy?: SupersededByMeta
 ): ManualEntryHistoryItem[] {
   const requestId = getManualEntryRequestId(request);
   const requestLabel = requestOrdinalLabel(index);
   const requestNumber = index + 1;
-  const siteActionLabel = formatManualEntryActionTypeOnly(request);
+  const actionLabel = formatManualEntryActionTypeOnly(request);
   const entries: ManualEntryHistoryItem[] = [];
 
   const submitLabel =
     request.source === ManualEntrySource.COMPANY_DIRECT
-      ? `Company applied · ${siteActionLabel}`
-      : `Site requested · ${siteActionLabel}`;
+      ? `Company applied: ${actionLabel}`
+      : `Site submitted: ${actionLabel}`;
 
   entries.push({
     _id: `${requestId}-submitted`,
@@ -316,7 +355,8 @@ function buildHistoryEntriesForRequest(
     requestLabel,
     requestNumber,
     performedAt: request.createdAt ?? new Date(),
-    performedByName: performerMap.get(String(request.requestedBy)) ?? "Unknown",
+    performedByName: getPerformerName(performerMap, request.requestedBy),
+    performedByUserType: getPerformerUserType(performerMap, request.requestedBy),
     previousActionLabel: "—",
     newActionLabel: submitLabel,
   });
@@ -343,9 +383,10 @@ function buildHistoryEntriesForRequest(
       requestLabel,
       requestNumber,
       performedAt: request.appliedAt,
-      performedByName: performerMap.get(String(request.appliedBy)) ?? "Company",
-      previousActionLabel: `Pending · ${siteActionLabel}`,
-      newActionLabel: `Applied · ${appliedLabel}`,
+      performedByName: getPerformerName(performerMap, request.appliedBy, "Company"),
+      performedByUserType: getPerformerUserType(performerMap, request.appliedBy),
+      previousActionLabel: "Waiting for company approval",
+      newActionLabel: `Company approved: ${appliedLabel}`,
     });
   } else if (request.status === ManualEntryRequestStatus.REJECTED && request.rejectedAt) {
     entries.push({
@@ -354,9 +395,10 @@ function buildHistoryEntriesForRequest(
       requestLabel,
       requestNumber,
       performedAt: request.rejectedAt,
-      performedByName: performerMap.get(String(request.rejectedBy)) ?? "Company",
-      previousActionLabel: `Pending · ${siteActionLabel}`,
-      newActionLabel: "Rejected",
+      performedByName: getPerformerName(performerMap, request.rejectedBy, "Company"),
+      performedByUserType: getPerformerUserType(performerMap, request.rejectedBy),
+      previousActionLabel: "Waiting for company approval",
+      newActionLabel: "Company rejected",
       remark: request.rejectionReason ?? null,
     });
   } else if (request.status === ManualEntryRequestStatus.CANCELLED) {
@@ -366,15 +408,16 @@ function buildHistoryEntriesForRequest(
       requestLabel,
       requestNumber,
       performedAt: request.updatedAt ?? request.createdAt ?? new Date(),
-      performedByName: performerMap.get(String(request.requestedBy)) ?? "Site",
-      previousActionLabel: `Pending · ${siteActionLabel}`,
-      newActionLabel: "Cancelled",
+      performedByName: getPerformerName(performerMap, request.requestedBy, "Site"),
+      performedByUserType: getPerformerUserType(performerMap, request.requestedBy),
+      previousActionLabel: "Waiting for company approval",
+      newActionLabel: "Cancelled by site",
     });
   }
 
   if (supersededBy) {
     const previousLabel =
-      entries.length > 0 ? entries[entries.length - 1].newActionLabel : siteActionLabel;
+      entries.length > 0 ? entries[entries.length - 1].newActionLabel : actionLabel;
     entries.push({
       _id: `${requestId}-superseded`,
       manualEntryRequestId: requestId,
@@ -382,6 +425,7 @@ function buildHistoryEntriesForRequest(
       requestNumber,
       performedAt: supersededBy.performedAt ?? request.updatedAt ?? request.appliedAt ?? new Date(),
       performedByName: supersededBy.performedByName ?? "Company",
+      performedByUserType: supersededBy.performedByUserType ?? null,
       previousActionLabel: previousLabel,
       newActionLabel: "Replaced",
       supersededByRequestNumber: supersededBy.supersededByRequestNumber,
@@ -394,7 +438,7 @@ function buildHistoryEntriesForRequest(
 
 function buildManualEntryHistoryFromRequests(
   requests: ManualEntryRequestDoc[],
-  performerMap: Map<string, string>,
+  performerMap: Map<string, PerformerInfo>,
   triggerRequestId?: string,
   resolveDisplayStatus?: (request: ManualEntryRequestDoc) => ManualEntryRequestStatus,
   normalizeRequestStatus?: (request: ManualEntryRequestDoc) => ManualEntryRequestStatus,
@@ -553,7 +597,7 @@ export async function buildManualEntryShiftContextForDay(params: {
     return status;
   };
 
-  const performerMap = await resolvePerformerNames(
+  const performerMap = await resolvePerformers(
     requests.flatMap((request) => [request.requestedBy, request.appliedBy, request.rejectedBy])
   );
 
@@ -595,6 +639,7 @@ export async function buildManualEntryShiftContextForDay(params: {
       penaltyAmount: penaltyAmount ?? null,
       createdAt: request.createdAt,
       performedByName: performedMeta.performedByName,
+      performedByUserType: performedMeta.performedByUserType,
       performedAt: performedMeta.performedAt,
       supersededByRequestId: supersededBy?.supersededByRequestId,
       supersededByRequestNumber: supersededBy?.supersededByRequestNumber,

@@ -1,15 +1,55 @@
 import { StatusCodes } from "http-status-codes";
 import { Request, Response } from "express";
+import ExcelJS from "exceljs";
+import ejs from "ejs";
+import { launchPuppeteerBrowser } from "../../utils/helper/puppeteerHelper";
+
+import moment from "moment-timezone";
 import { IncidentReport } from "../../models/incidentReportModel";
+import { Document as IncidentDocumentModel, UserDocumentType } from "../../models/documentModel";
 import { UserPayload } from "../../utils/interface/user";
-import { IncidentActionStatus, NotificationType, UserType } from "../../utils/enum";
+import { IncidentActionStatus, NotificationType, UserType, ExportFormat } from "../../utils/enum";
 import { sendNotification } from "../notification/notificationController";
 import { prepareErrorResponse, prepareSuccessResponse, preparePaginationResponse } from "../../utils/handler/responseHandler";
-import { getCompanyId } from "../../utils/helper/userHelper";
+import { throwError } from "../../utils/handler/errorHandler";
+import { getCompanyId, getCompanyAttendanceTimezone } from "../../utils/helper/userHelper";
 import { acquireLock, releaseLock } from "../../utils/redisLock";
 import { Guard } from "../../models/guardModel";
 import { User } from "../../models/userModel";
-import mongoose from "mongoose";
+import mongoose, { Types } from "mongoose";
+import uploadHelper from "../../utils/helper/uploadHelper";
+import { localizeExportDigits } from "../../utils/helper/attendanceExportHelper";
+import {
+    getExportT,
+    isRtlLanguage,
+    resolveExportLanguage,
+    exportFileTimestamp,
+} from "../../utils/helper/exportLanguageHelper";
+
+const localizeDigitString = (str: string, lng: string): string => localizeExportDigits(str, lng);
+
+const formatLocalizedDateTime = (
+    dateInput: any,
+    timezone: string,
+    lng: string
+): string => {
+    if (!dateInput) return "-";
+    try {
+        const momentDate = moment(dateInput).tz(timezone);
+        if (!momentDate.isValid()) return "-";
+
+        let formatted = momentDate.clone().locale(lng || "en").format("DD-MM-YYYY, hh:mm A");
+
+        if (lng === "ar" || lng === "ur") {
+            formatted = formatted.replace(/\bAM\b/g, "ص").replace(/\bPM\b/g, "م");
+        }
+
+        return localizeExportDigits(formatted, lng);
+    } catch (err) {
+        console.error("formatLocalizedDateTime error:", err);
+        return "-";
+    }
+};
 function parseGeoPoint(latitude: unknown, longitude: unknown): { type: "Point"; coordinates: [number, number] } | null {
     if (latitude === undefined || longitude === undefined || latitude === null || longitude === null) {
         return null;
@@ -134,14 +174,14 @@ export const addCompanyIncidentResponse = async (req: Request, res: Response) =>
         await Promise.all(
             notifyTargets.map((recipientId) =>
                 sendNotification({
-                    senderId:         userId.toString(),
-                    recipientId:      recipientId!,
+                    senderId: userId.toString(),
+                    recipientId: recipientId!,
                     notificationType: NotificationType.INCIDENT_REPORT_COMPANY_RESPONSE,
-                    message:          response,
+                    message: response,
                     incidentReportId: incidentReportId.toString(),
-                    siteId:           incident.siteId.toString(),
-                    status:           action,
-                    siteStatus:       incident.siteStatus ?? null,
+                    siteId: incident.siteId.toString(),
+                    status: action,
+                    siteStatus: incident.siteStatus ?? null,
                 })
             )
         );
@@ -222,14 +262,14 @@ export const updateCompanyIncidentResponse = async (req: Request, res: Response)
         await Promise.all(
             notifyTargetsUpdate.map((recipientId) =>
                 sendNotification({
-                    senderId:         userId.toString(),
-                    recipientId:      recipientId!,
+                    senderId: userId.toString(),
+                    recipientId: recipientId!,
                     notificationType: NotificationType.INCIDENT_REPORT_COMPANY_RESPONSE,
-                    message:          response,
+                    message: response,
                     incidentReportId: incidentReportId.toString(),
-                    siteId:           incident.siteId.toString(),
-                    status:           action,
-                    siteStatus:       incident.siteStatus ?? null,
+                    siteId: incident.siteId.toString(),
+                    status: action,
+                    siteStatus: incident.siteStatus ?? null,
                 })
             )
         );
@@ -301,14 +341,14 @@ export const addSiteIncidentResponse = async (req: Request, res: Response) => {
         await Promise.all(
             notifySiteAdd.map((recipientId) =>
                 sendNotification({
-                    senderId:         userId.toString(),
-                    recipientId:      recipientId!,
+                    senderId: userId.toString(),
+                    recipientId: recipientId!,
                     notificationType: NotificationType.INCIDENT_REPORT_SITE_RESPONSE,
-                    message:          response,
+                    message: response,
                     incidentReportId: incidentReportId.toString(),
-                    siteId:           incident.siteId.toString(),
-                    status:           incident.status ?? null,
-                    siteStatus:       action,
+                    siteId: incident.siteId.toString(),
+                    status: incident.status ?? null,
+                    siteStatus: action,
                 })
             )
         );
@@ -389,14 +429,14 @@ export const updateSiteIncidentResponse = async (req: Request, res: Response) =>
         await Promise.all(
             notifySiteUpdate.map((recipientId) =>
                 sendNotification({
-                    senderId:         userId.toString(),
-                    recipientId:      recipientId!,
+                    senderId: userId.toString(),
+                    recipientId: recipientId!,
                     notificationType: NotificationType.INCIDENT_REPORT_SITE_RESPONSE,
-                    message:          response,
+                    message: response,
                     incidentReportId: incidentReportId.toString(),
-                    siteId:           incident.siteId.toString(),
-                    status:           incident.status ?? null,
-                    siteStatus:       action,
+                    siteId: incident.siteId.toString(),
+                    status: incident.status ?? null,
+                    siteStatus: action,
                 })
             )
         );
@@ -436,16 +476,24 @@ export const createIncidentReport = async (req: Request, res: Response) => {
         const {
             subject,
             description,
-            document,
             address,
         } = req.body;
+
+        // Accept both "document" and "documents" keys from frontend
+        const rawDoc = req.body.document ?? req.body.documents;
+        const normalizedDocs = Array.isArray(rawDoc)
+            ? rawDoc.map((doc: any) => ({
+                ...doc,
+                path: doc.fileUrl || "",
+            }))
+            : [];
 
         let siteId = null;
         let companyId = null;
         let guardId = null;
 
         if (userType === UserType.GUARD) {
-            const guardData: any = await Guard.findOne({
+            const guardData = await Guard.findOne({
                 user: new mongoose.Types.ObjectId(userId),
             }).select("_id user siteId companyId");
 
@@ -456,6 +504,13 @@ export const createIncidentReport = async (req: Request, res: Response) => {
                     "guard.Guard_not_found",
                     StatusCodes.NOT_FOUND
                 );
+            }
+            if (!guardData.companyId) {
+                const userData = await User.findById(userId).select("companyId");
+
+                if (userData?.companyId) {
+                    guardData.companyId = userData.companyId;
+                }
             }
 
             siteId = guardData.siteId;
@@ -477,7 +532,7 @@ export const createIncidentReport = async (req: Request, res: Response) => {
             siteId = userId;
             companyId = siteUser.companyId;
         }
-        console.log(siteId, 'siteId', companyId, 'companyId', guardId, 'guardId');
+
         const lat = req.body.latitude ?? address?.latitude;
         const lng = req.body.longitude ?? address?.longitude;
         const geo = parseGeoPoint(lat, lng);
@@ -490,33 +545,33 @@ export const createIncidentReport = async (req: Request, res: Response) => {
         const incidentData = await IncidentReport.create({
             siteId,
             companyId,
-            // Guard create kare to guardId avse    
-            // Site create kare ane guard select kare to guardId avse
-            // Site guard select na kare to null rehse
             guardId: guardId || null,
-
-            createdByType:
-                userType === UserType.SITES
-                    ? UserType.SITES
-                    : UserType.GUARD,
-
+            createdByType: userType === UserType.SITES ? UserType.SITES : UserType.GUARD,
             createdById: userId,
-
             subject: subject?.trim(),
             description: description?.trim(),
-            document,
             address: cleanAddress,
             location: finalLocation,
             isDeleted: 0,
-
             siteResponse: [],
             companyResponse: [],
         });
-        console.log(incidentData, 'incidentData');
+
+        // Store documents in Document collection (same as news/note flow)
+        if (normalizedDocs.length > 0) {
+            await uploadHelper.createDocuments(
+                normalizedDocs,
+                new Types.ObjectId(userId.toString()),
+                UserDocumentType.INCIDENT_REPORT,
+                undefined,
+                undefined,
+                undefined,
+                undefined,
+                new Types.ObjectId(incidentData._id.toString())
+            );
+        }
+
         if (userType === UserType.GUARD) {
-
-            // Existing flow - no changes
-
             await sendNotification({
                 senderId: userId,
                 recipientId: siteId,
@@ -536,12 +591,7 @@ export const createIncidentReport = async (req: Request, res: Response) => {
                     siteId,
                 });
             }
-
-
         } else if (userType === UserType.SITES) {
-
-            // If guard selected then notify guard
-
             if (guardId) {
                 await sendNotification({
                     senderId: userId,
@@ -552,9 +602,6 @@ export const createIncidentReport = async (req: Request, res: Response) => {
                     siteId,
                 });
             }
-
-            // Always notify company
-
             await sendNotification({
                 senderId: userId,
                 recipientId: companyId,
@@ -588,14 +635,19 @@ export const updateIncidentReport = async (req: Request, res: Response) => {
         const { _id: userId } = req.user as UserPayload;
         const {
             incidentReportId,
-            // siteId,
-            // companyId,
-            // guardId,
             subject,
             description,
-            document,
             address,
         } = req.body;
+
+        // Accept both "document" and "documents" keys from frontend
+        const rawDoc = req.body.document ?? req.body.documents;
+        const normalizedDocs = Array.isArray(rawDoc)
+            ? rawDoc.map((doc: any) => ({
+                ...doc,
+                path: doc.path || doc.fileUrl || doc.url || "",
+            }))
+            : [];
 
         if (!incidentReportId) {
             return await prepareErrorResponse(
@@ -635,14 +687,8 @@ export const updateIncidentReport = async (req: Request, res: Response) => {
         const lastCompany = companyEntries[companyEntries.length - 1];
         const lastSite = siteEntries[siteEntries.length - 1];
 
-        const companyAction = lastCompany?.action;
-        const siteAction = lastSite?.action;
-
-        const companyActionTaken =
-            companyAction && companyAction !== IncidentActionStatus.PENDING;
-
-        const siteActionTaken =
-            siteAction && siteAction !== IncidentActionStatus.PENDING;
+        const companyActionTaken = lastCompany?.action && lastCompany.action !== IncidentActionStatus.PENDING;
+        const siteActionTaken = lastSite?.action && lastSite.action !== IncidentActionStatus.PENDING;
 
         if (companyActionTaken || siteActionTaken) {
             return await prepareErrorResponse(
@@ -654,12 +700,8 @@ export const updateIncidentReport = async (req: Request, res: Response) => {
         }
 
         const updateData: any = {};
-        // if (siteId !== undefined) updateData.siteId = siteId;
-        // if (companyId !== undefined) updateData.companyId = companyId;
-        // if (guardId !== undefined) updateData.guardId = guardId || null;
         if (subject !== undefined) updateData.subject = subject.trim();
         if (description !== undefined) updateData.description = description.trim();
-        if (document !== undefined) updateData.document = document;
 
         if (address !== undefined) {
             const cleanAddress = { ...address };
@@ -671,22 +713,73 @@ export const updateIncidentReport = async (req: Request, res: Response) => {
         const lat = req.body.latitude ?? address?.latitude;
         const lng = req.body.longitude ?? address?.longitude;
         const geo = parseGeoPoint(lat, lng);
-        if (geo) {
-            updateData.location = geo;
-        }
+        if (geo) updateData.location = geo;
 
-        const updatedIncident = await IncidentReport.findByIdAndUpdate(
-            incidentReportId,
-            { $set: updateData },
-            { new: true }
-        );
+        await IncidentReport.findByIdAndUpdate(incidentReportId, { $set: updateData }, { new: true });
+
+        // ── Document flow (same as news/note) ─────────────────────────────────
+        if (normalizedDocs.length > 0) {
+            const existingDocs = await IncidentDocumentModel.find({
+                incidentReport: new Types.ObjectId(incidentReportId),
+                type: UserDocumentType.INCIDENT_REPORT,
+                isDeleted: 0,
+            });
+
+            // Soft-delete docs not in new list
+            const incomingPaths = normalizedDocs.map((d: any) => d.path).filter(Boolean);
+            const docsToDelete = existingDocs.filter((doc) => !incomingPaths.includes(doc.fileUrl));
+            if (docsToDelete.length > 0) {
+                await uploadHelper.removeDocuments(
+                    docsToDelete.map((d) => d._id.toString()),
+                    userId.toString(),
+                    UserDocumentType.INCIDENT_REPORT
+                );
+            }
+
+            for (const newDoc of normalizedDocs) {
+                const match = existingDocs.find((doc) => doc.fileUrl === newDoc.path);
+                if (match) {
+                    await IncidentDocumentModel.findByIdAndUpdate(match._id, {
+                        name: newDoc.name,
+                        fileUrl: newDoc.path,
+                        fileType: newDoc.type,
+                        fileSize: newDoc.size,
+                        thumbnail: newDoc.thumbnail ?? null,
+                    });
+                } else {
+                    await uploadHelper.createDocuments(
+                        [newDoc],
+                        new Types.ObjectId(userId.toString()),
+                        UserDocumentType.INCIDENT_REPORT,
+                        undefined,
+                        undefined,
+                        undefined,
+                        undefined,
+                        new Types.ObjectId(incidentReportId)
+                    );
+                }
+            }
+        } else if (normalizedDocs.length === 0 && Array.isArray(rawDoc)) {
+            // Empty array sent → remove all existing docs
+            const existingDocs = await IncidentDocumentModel.find({
+                incidentReport: new Types.ObjectId(incidentReportId),
+                type: UserDocumentType.INCIDENT_REPORT,
+                isDeleted: 0,
+            });
+            if (existingDocs.length > 0) {
+                await uploadHelper.removeDocuments(
+                    existingDocs.map((d) => d._id.toString()),
+                    userId.toString(),
+                    UserDocumentType.INCIDENT_REPORT
+                );
+            }
+        }
 
         return await prepareSuccessResponse(
             StatusCodes.OK,
             req,
             res,
             "incident.Incident_updated_successfully",
-            updatedIncident
         );
     } catch (error: any) {
         return await prepareErrorResponse(
@@ -765,6 +858,21 @@ export const deleteIncidentReport = async (req: Request, res: Response) => {
             $set: { isDeleted: 1 },
         });
 
+        // Soft-delete all linked documents
+        const linkedDocs = await IncidentDocumentModel.find({
+            incidentReport: new Types.ObjectId(incidentReportId),
+            type: UserDocumentType.INCIDENT_REPORT,
+            isDeleted: 0,
+        }).select("_id").lean();
+
+        if (linkedDocs.length > 0) {
+            await uploadHelper.removeDocuments(
+                linkedDocs.map((d: any) => d._id.toString()),
+                userId.toString(),
+                UserDocumentType.INCIDENT_REPORT
+            );
+        }
+
         return await prepareSuccessResponse(
             StatusCodes.OK,
             req,
@@ -791,33 +899,79 @@ export const listIncidentReports = async (req: Request, res: Response) => {
         const page = parseInt(req.query.page as string) || 1;
         const limit = parseInt(req.query.limit as string) || 10;
         const skip = (page - 1) * limit;
-        const reportType = req.query.reportType !== undefined ? parseInt(req.query.reportType as string) : undefined;
+        const reportTypeRaw = req.query.reportType;
+        let reportType: number | undefined;
+        if (reportTypeRaw !== undefined) {
+            const parsed = parseInt(reportTypeRaw as string);
+            if (!isNaN(parsed)) {
+                reportType = parsed;
+            } else if (reportTypeRaw === "site") {
+                reportType = UserType.SITES;
+            } else if (reportTypeRaw === "guard") {
+                reportType = UserType.GUARD;
+            }
+        }
+        const companyIdParam = req.query.companyId as string;
         const siteIdParam = req.query.siteId as string;
-        console.log("report type", reportType);
+        const guardIdParam = req.query.guardId as string;
+        const fromDate = req.query.fromDate as string;
+        const toDate = req.query.toDate as string;
+        const statusParam = req.query.status as string;
 
         const matchCondition: any = {
             isDeleted: 0,
         };
 
-        // Filter by createdByType if reportType is passed from frontend
-        if (reportType !== undefined && !isNaN(reportType)) {
+        if (reportType !== undefined) {
             matchCondition.createdByType = reportType;
-            console.log("matchCondition.createdByType = reportType", matchCondition.createdByType);
         }
 
         if (userType === UserType.SITES) {
-            matchCondition.siteId = userId;
-        }
-
-        if (userType === UserType.COMPANY) {
-            matchCondition.companyId = userId;
+            matchCondition.siteId = new mongoose.Types.ObjectId(userId.toString());
+            const companyId = await getCompanyId(req);
+            if (companyId) {
+                matchCondition.companyId = new mongoose.Types.ObjectId(companyId.toString());
+            }
+        } else if (userType === UserType.GUARD) {
+            matchCondition.guardId = new mongoose.Types.ObjectId(userId.toString());
+            const companyId = await getCompanyId(req);
+            if (companyId) {
+                matchCondition.companyId = new mongoose.Types.ObjectId(companyId.toString());
+            }
+        } else {
+            const companyId = await getCompanyId(req);
+            if (companyId) {
+                matchCondition.companyId = new mongoose.Types.ObjectId(companyId.toString());
+            }
             if (siteIdParam && mongoose.Types.ObjectId.isValid(siteIdParam)) {
                 matchCondition.siteId = new mongoose.Types.ObjectId(siteIdParam);
             }
         }
 
-        if (userType === UserType.GUARD) {
-            matchCondition.guardId = userId;
+        if (guardIdParam && mongoose.Types.ObjectId.isValid(guardIdParam)) {
+            matchCondition.guardId = new mongoose.Types.ObjectId(guardIdParam);
+        }
+
+        // Status filter — matches company-side status field
+        const validStatuses = Object.values(IncidentActionStatus) as string[];
+        if (statusParam && validStatuses.includes(statusParam)) {
+            matchCondition.status = statusParam;
+        }
+
+        if (fromDate && toDate) {
+            const queryStartDate = new Date(fromDate);
+            const queryEndDate = new Date(toDate);
+            queryStartDate.setHours(0, 0, 0, 0);
+            queryEndDate.setHours(23, 59, 59, 999);
+            matchCondition.createdAt = { $gte: queryStartDate, $lte: queryEndDate };
+        } else if (fromDate) {
+            const queryStartDate = new Date(fromDate);
+            queryStartDate.setHours(0, 0, 0, 0);
+            matchCondition.createdAt = { $gte: queryStartDate };
+        } else if (toDate) {
+            const queryEndDate = new Date(toDate);
+            queryEndDate.setHours(23, 59, 59, 999);
+            matchCondition.createdAt = { $lte: queryEndDate };
         }
 
         if (search) {
@@ -862,11 +1016,30 @@ export const listIncidentReports = async (req: Request, res: Response) => {
         //     };
         // });
 
+        // Fetch documents for all incidents in one query (same as news/note flow)
+        const incidentIds = data.map((n: any) => n._id);
+        const allDocs = await IncidentDocumentModel.find({
+            incidentReport: { $in: incidentIds },
+            type: UserDocumentType.INCIDENT_REPORT,
+            isDeleted: 0,
+        }).lean();
+
+        const docsByIncidentId = allDocs.reduce((acc: any, doc: any) => {
+            const key = doc.incidentReport.toString();
+            if (!acc[key]) acc[key] = [];
+            acc[key].push(doc);
+            return acc;
+        }, {});
+
         return await preparePaginationResponse(
             StatusCodes.OK,
             req,
             res,
-            data,
+            data.map((item: any) => ({
+                ...item,
+                document: docsByIncidentId[item._id.toString()] || [],
+                documents: docsByIncidentId[item._id.toString()] || [],
+            })),
             {
                 total,
                 page,
@@ -882,6 +1055,347 @@ export const listIncidentReports = async (req: Request, res: Response) => {
         );
     }
 };
+export const exportIncidentReports = async (req: Request, res: Response) => {
+    try {
+        const { _id: userId, userType } = req.user as UserPayload;
+        const companyId = await getCompanyId(req);
+        const companyTimezone = await getCompanyAttendanceTimezone(String(companyId));
+
+        const search = (req.query.search as string)?.trim();
+        const reportTypeRaw = req.query.reportType;
+        let reportType: number | undefined;
+        if (reportTypeRaw !== undefined) {
+            const parsed = parseInt(reportTypeRaw as string);
+            if (!isNaN(parsed)) {
+                reportType = parsed;
+            } else if (reportTypeRaw === "site") {
+                reportType = UserType.SITES;
+            } else if (reportTypeRaw === "guard") {
+                reportType = UserType.GUARD;
+            }
+        }
+        const siteIdParam = req.query.siteId as string;
+        const guardIdParam = req.query.guardId as string;
+        const fromDate = req.query.fromDate as string;
+        const toDate = req.query.toDate as string;
+        const exportTypeNum = Number(req.query.exportType || ExportFormat.EXCEL);
+
+        const matchCondition: any = {
+            isDeleted: 0,
+        };
+
+        if (reportType !== undefined) {
+            matchCondition.createdByType = reportType;
+        }
+
+        if (userType === UserType.SITES) {
+            matchCondition.siteId = userId;
+        }
+
+        if (userType === UserType.COMPANY || userType === UserType.SUPERVISOR) {
+            matchCondition.companyId = companyId;
+            if (siteIdParam && mongoose.Types.ObjectId.isValid(siteIdParam)) {
+                matchCondition.siteId = new mongoose.Types.ObjectId(siteIdParam);
+            }
+        }
+
+        if (userType === UserType.GUARD) {
+            matchCondition.guardId = userId;
+        }
+
+        if (guardIdParam && mongoose.Types.ObjectId.isValid(guardIdParam)) {
+            matchCondition.guardId = new mongoose.Types.ObjectId(guardIdParam);
+        }
+
+        if (fromDate && toDate) {
+            const queryStartDate = new Date(fromDate);
+            const queryEndDate = new Date(toDate);
+            queryStartDate.setHours(0, 0, 0, 0);
+            queryEndDate.setHours(23, 59, 59, 999);
+            matchCondition.createdAt = { $gte: queryStartDate, $lte: queryEndDate };
+        } else if (fromDate) {
+            const queryStartDate = new Date(fromDate);
+            queryStartDate.setHours(0, 0, 0, 0);
+            matchCondition.createdAt = { $gte: queryStartDate };
+        } else if (toDate) {
+            const queryEndDate = new Date(toDate);
+            queryEndDate.setHours(23, 59, 59, 999);
+            matchCondition.createdAt = { $lte: queryEndDate };
+        }
+
+        if (search) {
+            matchCondition.$or = [
+                { subject: { $regex: search, $options: "i" } },
+                { description: { $regex: search, $options: "i" } },
+            ];
+        }
+
+        const reports = await IncidentReport.find(matchCondition)
+            .populate({
+                path: "siteId",
+                select: "name email companyName userType",
+            })
+            .populate({
+                path: "companyId",
+                select: "name email companyName userType",
+            })
+            .populate({
+                path: "guardId",
+                select: "name email companyName userType",
+            })
+            .sort({ createdAt: -1 })
+            .lean() as any;
+
+        if (!reports || reports.length === 0) {
+            return throwError("incident.no_reports_found_to_export", StatusCodes.BAD_REQUEST);
+        }
+
+        const lng = resolveExportLanguage(req);
+        const fixedT = getExportT(req, lng);
+        const t = (key: string, options?: Record<string, unknown>): string =>
+            String(fixedT(key, options as any));
+
+        const getStatusLabel = (status: string) => {
+            if (status === "pending") return t("incident.export.status_pending");
+            if (status === "open") return t("incident.export.status_open");
+            if (status === "underInvestigation") return t("incident.export.status_under_investigation");
+            if (status === "close") return t("incident.export.status_close");
+            return t("incident.export.status_unknown");
+        };
+
+        const getStatusClass = (status: string) => {
+            if (status === "pending") return "badge-secondary";
+            if (status === "open") return "badge-info";
+            if (status === "underInvestigation") return "badge-warning";
+            if (status === "close") return "badge-success";
+            return "badge-secondary";
+        };
+
+        const formattedDateRange =
+            fromDate && toDate
+                ? t("incident.export.date_range_from_till", {
+                    from: localizeDigitString(moment(fromDate).locale(lng).format("YYYY-MM-DD"), lng),
+                    to: localizeDigitString(moment(toDate).locale(lng).format("YYYY-MM-DD"), lng),
+                })
+                : t("incident.export.all_time");
+
+        const generatedAtStr = formatLocalizedDateTime(new Date(), companyTimezone, lng);
+
+        const company = await User.findById(companyId).lean();
+        let companyName = company?.name || "Company System";
+
+        if (siteIdParam) {
+            const site = await User.findById(siteIdParam).lean();
+            if (site) companyName = site.name;
+        } else if (userType === UserType.SITES) {
+            const site = await User.findById(userId).lean();
+            if (site) companyName = site.name;
+        }
+
+        const reportTitle = reportType === UserType.SITES
+            ? t("incident.export.site_report_title")
+            : t("incident.export.guard_report_title");
+
+
+        const labels = {
+            reportTitle,
+            dateFilter: t("incident.export.date_range"),
+            generatedOn: t("incident.export.report_generated_on"),
+            subject: t("incident.export.subject"),
+            description: t("incident.export.description"),
+            creatorType: t("incident.export.creator_type"),
+            guardName: t("incident.export.guard_name"),
+            siteName: t("incident.export.site_name"),
+            createdAt: t("incident.export.created_at"),
+            siteStatus: t("incident.export.site_status"),
+            companyStatus: t("incident.export.company_status"),
+            noReports: t("incident.export.no_reports"),
+        };
+
+        const totalText = t("incident.export.total_reports", { count: localizeDigitString(String(reports.length), lng) });
+
+        const isSiteReport = reportType === UserType.SITES;
+        const isSiteDownloader = userType === UserType.SITES;
+
+        const showGuardNameCol = !isSiteReport;
+        const showSiteNameCol = !isSiteDownloader;
+        const showSiteStatusCol = !isSiteReport;
+
+        if (exportTypeNum === ExportFormat.EXCEL) {
+            const workbook = new ExcelJS.Workbook();
+            const sheet = workbook.addWorksheet(reportTitle);
+
+            sheet.addRow([]);
+
+            const companyRow = sheet.addRow([]);
+            companyRow.getCell(3).value = companyName;
+            companyRow.getCell(3).font = { bold: true, size: 12 };
+
+            const subtitleRow = sheet.addRow([]);
+            subtitleRow.getCell(3).value = `${reportTitle} ${formattedDateRange} - ${labels.generatedOn} ${generatedAtStr}`;
+            subtitleRow.getCell(3).font = { size: 10 };
+
+            let totalCols = 5;
+            if (showGuardNameCol) totalCols++;
+            if (showSiteNameCol) totalCols++;
+            if (showSiteStatusCol) totalCols++;
+
+            subtitleRow.getCell(totalCols).value = totalText;
+            subtitleRow.getCell(totalCols).font = { bold: true, size: 10 };
+            subtitleRow.getCell(totalCols).alignment = { horizontal: "right" };
+
+            sheet.addRow([]);
+            sheet.addRow([]);
+
+            const headers = [
+                "#",
+                labels.subject,
+                labels.description,
+            ];
+            if (showGuardNameCol) {
+                headers.push(labels.guardName);
+            }
+            if (showSiteNameCol) {
+                headers.push(labels.siteName);
+            }
+            headers.push(labels.createdAt);
+            if (showSiteStatusCol) {
+                headers.push(labels.siteStatus);
+            }
+            headers.push(labels.companyStatus);
+
+            const headerRow = sheet.addRow(headers);
+            headerRow.font = { bold: true, size: 10 };
+            headerRow.alignment = { wrapText: true, vertical: "middle", horizontal: "center" };
+            headerRow.eachCell((cell: any) => {
+                cell.fill = {
+                    type: "pattern",
+                    pattern: "solid",
+                    fgColor: { argb: "FFF3F4F6" },
+                };
+            });
+
+            // Set column widths dynamically
+            let colIdx = 1;
+            sheet.getColumn(colIdx++).width = 6;   // #
+            sheet.getColumn(colIdx++).width = 25;  // Subject
+            sheet.getColumn(colIdx++).width = 35;  // Description
+            if (showGuardNameCol) {
+                sheet.getColumn(colIdx++).width = 20;  // Guard Name
+            }
+            if (showSiteNameCol) {
+                sheet.getColumn(colIdx++).width = 20;  // Site Name
+            }
+            sheet.getColumn(colIdx++).width = 20;  // Created At
+            if (showSiteStatusCol) {
+                sheet.getColumn(colIdx++).width = 15;  // Site Status
+            }
+            sheet.getColumn(colIdx++).width = 15;  // Company Status
+
+            sheet.columns.forEach((column: any) => {
+                column.alignment = { wrapText: true, vertical: "top" };
+            });
+
+            companyRow.getCell(3).alignment = { wrapText: false };
+            subtitleRow.getCell(3).alignment = { wrapText: false };
+
+            let rowIdx = 1;
+            for (const r of reports) {
+                const createdAtFormatted = formatLocalizedDateTime(r.createdAt, companyTimezone, lng);
+                const isGuardReport = r.createdByType === UserType.GUARD;
+
+                const rowData = [
+                    localizeDigitString(String(rowIdx++), lng),
+                    r.subject || "-",
+                    r.description || "-",
+                ];
+                if (showGuardNameCol) {
+                    rowData.push((r.guardId as any)?.name || "-");
+                }
+                if (showSiteNameCol) {
+                    rowData.push((r.siteId as any)?.name || "-");
+                }
+                rowData.push(createdAtFormatted);
+                if (showSiteStatusCol) {
+                    rowData.push(isGuardReport ? getStatusLabel(r.siteStatus || "pending") : "-");
+                }
+                rowData.push(getStatusLabel(r.status || "pending"));
+
+                sheet.addRow(rowData);
+            }
+
+            const buffer = await workbook.xlsx.writeBuffer();
+            res.setHeader(
+                "Content-Disposition",
+                `attachment; filename="incident-report-${exportFileTimestamp()}.xlsx"`
+            );
+            res.setHeader(
+                "Content-Type",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            );
+            return res.status(StatusCodes.OK).send(buffer);
+        } else {
+            // PDF Export
+            const transformedReports = reports.map((r: any, idx: number) => {
+                const isGuardReport = r.createdByType === UserType.GUARD;
+                return {
+                    rowNumber: localizeDigitString(String(idx + 1), lng),
+                    subject: r.subject || "-",
+                    description: r.description || "-",
+                    guardName: (r.guardId as any)?.name || "-",
+                    siteName: (r.siteId as any)?.name || "-",
+                    createdAt: formatLocalizedDateTime(r.createdAt, companyTimezone, lng),
+                    showSiteStatus: isGuardReport,
+                    siteStatus: getStatusLabel(r.siteStatus || "pending"),
+                    siteStatusClass: getStatusClass(r.siteStatus || "pending"),
+                    companyStatus: getStatusLabel(r.status || "pending"),
+                    companyStatusClass: getStatusClass(r.status || "pending")
+                };
+            });
+
+            const html = await ejs.renderFile(
+                require("path").join(__dirname, "../../views/incidentReport.ejs"),
+                {
+                    reports: transformedReports,
+                    companyName,
+                    dateFilter: formattedDateRange,
+                    generatedAt: generatedAtStr,
+                    labels,
+                    totalText,
+                    isRtl: isRtlLanguage(lng),
+                    showGuardNameCol,
+                    showSiteNameCol,
+                    showSiteStatusCol,
+                }
+            );
+
+            const browser = await launchPuppeteerBrowser();
+            const pdfPage = await browser.newPage();
+            await pdfPage.setContent(html, { waitUntil: "domcontentloaded" });
+            const pdfBuffer = await pdfPage.pdf({
+                format: "A4",
+                landscape: true,
+                printBackground: true,
+            });
+            await browser.close();
+
+            res.setHeader(
+                "Content-Disposition",
+                `attachment; filename="incident-report-${exportFileTimestamp()}.pdf"`
+            );
+            res.setHeader("Content-Type", "application/pdf");
+            return res.status(StatusCodes.OK).send(Buffer.from(pdfBuffer));
+        }
+    } catch (error: any) {
+        return await prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+};
+
 export default {
     createIncidentReport,
     updateIncidentReport,
@@ -891,4 +1405,5 @@ export default {
     updateCompanyIncidentResponse,
     addSiteIncidentResponse,
     updateSiteIncidentResponse,
+    exportIncidentReports,
 };

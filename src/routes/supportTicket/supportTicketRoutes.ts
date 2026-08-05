@@ -83,7 +83,7 @@ const supportTicketRoutesArray: RouteProps[] = [
         handler: supportChatController.assignTicket,
         validation: validation("assignTicketValidator"),
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR]),
+            JwtAuth([UserType.ADMIN, UserType.COMPANY, UserType.SUPERVISOR]),
             checkUserPermissionMiddleware({
                 [UserType.SUPERVISOR]: ["supervisor_support_ticket_list"],
             }),
@@ -94,8 +94,34 @@ const supportTicketRoutesArray: RouteProps[] = [
         path: "/escalation-history",
         handler: supportChatController.getEscalationHistory,
         middleware: [
-            JwtAuth([UserType.COMPANY, UserType.SUPERVISOR, UserType.GUARD, UserType.SITES]),
+            JwtAuth([
+                UserType.ADMIN,
+                UserType.SUB_ADMIN,
+                UserType.COMPANY,
+                UserType.SUPERVISOR,
+                UserType.GUARD,
+                UserType.SITES,
+            ]),
             checkUserPermissionMiddleware({
+                [UserType.SUB_ADMIN]: ["admin_support_ticket_list"],
+                [UserType.SUPERVISOR]: ["supervisor_support_ticket_list"],
+            }),
+        ],
+    },
+    {
+        method: "get",
+        path: "/export-ticket",
+        handler: supportChatController.exportSupportTickets,
+        middleware: [
+            JwtAuth([
+                UserType.ADMIN,
+                UserType.SUB_ADMIN,
+                UserType.COMPANY,
+                UserType.SUPERVISOR,
+                UserType.SITES,
+            ]),
+            checkUserPermissionMiddleware({
+                [UserType.SUB_ADMIN]: ["admin_support_ticket_list"],
                 [UserType.SUPERVISOR]: ["supervisor_support_ticket_list"],
             }),
         ],
