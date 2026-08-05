@@ -1852,6 +1852,10 @@
     "no_ceo_user_assigned_warning": "मुख्य कार्यकारी भूमिकामा कुनै प्रयोगकर्ता तोकिएको छैन।",
     "approve_ticket": "टिकट स्वीकृत गर्नुहोस्",
     "assign_ticket": "टिकट तोक्नुहोस्",
+    "assign_incident_report": "घटना रिपोर्ट तोक्नुहोस्",
+    "no_incident_permission": "घटना रिपोर्ट अनुमति छैन",
+    "role_no_incident_permission_warning": "चयन गरिएको भूमिकासँग घटना रिपोर्ट अनुमति छैन।",
+    "select_incident_role_hint": "यस घटना रिपोर्ट सम्हाल्न भूमिका र प्रयोगकर्ताहरू छान्नुहोस्।",
     "approve_success": "टिकट सफलतापूर्वक स्वीकृत भयो",
     "approve_failed": "टिकट स्वीकृत गर्न असफल भयो",
     "review_status": "पुनरावलोकन स्थिति",
@@ -2811,7 +2815,19 @@
     "site_daily_task_reminder": "साइट दैनिक कार्य स्मरण (मिनेट)",
     "enter_site_daily_task_reminder": "साइट दैनिक कार्य स्मरण राख्नुहोस्",
     "site_weekly_task_reminder": "साइट साप्ताहिक कार्य स्मरण (मिनेट)",
-    "enter_site_weekly_task_reminder": "साइट साप्ताहिक कार्य स्मरण राख्नुहोस्"
+    "enter_site_weekly_task_reminder": "साइट साप्ताहिक कार्य स्मरण राख्नुहोस्",
+    "incident_report_reminder_interval": "घटना प्रतिवेदन स्मरण (मिनेट)",
+    "enter_incident_report_reminder_interval": "घटना प्रतिवेदन स्मरण समय राख्नुहोस्",
+    "incident_report_reminder_interval_note": "तोकेपछि कुनै कारबाही नगरिएमा तोकिएको व्यक्तिलाई स्मरण पठाउन मिनेटमा समय (जस्तै: 1440 = 24 घण्टा)।",
+    "incident_report_escalation_interval": "घटना प्रतिवेदन माथिल्लो तह (मिनेट)",
+    "enter_incident_report_escalation_interval": "घटना प्रतिवेदन माथिल्लो तह समय राख्नुहोस्",
+    "incident_report_escalation_interval_note": "तोकेपछि तोकिएको व्यक्तिलाई हटाई कम्पनीलाई पुनः तोक्न सूचित गर्न मिनेटमा समय (जस्तै: 2880 = 48 घण्टा)।",
+    "incidentReportReminderMinutes_required": "घटना प्रतिवेदन स्मरण समय आवश्यक छ",
+    "incidentReportReminderMinutes_min": "अन्तराल कम्तिमा 5 मिनेट हुनुपर्छ",
+    "incidentReportReminderMinutes_max": "अन्तराल 10080 मिनेट (7 दिन) भन्दा बढी हुनु हुँदैन",
+    "incidentReportEscalationMinutes_required": "घटना प्रतिवेदन माथिल्लो तह समय आवश्यक छ",
+    "incidentReportEscalationMinutes_min": "अन्तराल कम्तिमा 5 मिनेट हुनुपर्छ",
+    "incidentReportEscalationMinutes_max": "अन्तराल 10080 मिनेट (7 दिन) भन्दा बढी हुनु हुँदैन"
   },
   "error": {
     "select_only_svg_file": "कृपया SVG फाइल मात्र छान्नुहोस्",
@@ -3162,7 +3178,9 @@
     "guard_information": "कर्मचारी जानकारी",
     "guard_optional": "ऐच्छिक",
     "guard_required": "कर्मचारी आवश्यक छ",
-    "previous_responses": "अघिल्ला प्रतिक्रियाहरू"
+    "previous_responses": "अघिल्ला प्रतिक्रियाहरू",
+    "assignment_history": "असाइनमेन्ट इतिहास",
+    "no_assignment_history": "कुनै असाइनमेन्ट इतिहास फेला परेन"
   },
   "employee_activation_request": {
     "employee_activation_requests": "खाता हटाउने अनुरोध",

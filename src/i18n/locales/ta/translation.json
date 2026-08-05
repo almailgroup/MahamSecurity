@@ -1852,6 +1852,10 @@
     "no_ceo_user_assigned_warning": "முதன்மைக் தலைமை அதிகாரி பங்கிற்கு பயனர் ஒதுக்கப்படவில்லை.",
     "approve_ticket": "டிக்கெட்டை அங்கீகரி",
     "assign_ticket": "டிக்கெட்டை ஒதுக்கு",
+    "assign_incident_report": "சம்பவ அறிக்கையை ஒதுக்கு",
+    "no_incident_permission": "சம்பவ அறிக்கை அனுமதி இல்லை",
+    "role_no_incident_permission_warning": "தேர்ந்தெடுக்கப்பட்ட பங்கிற்கு சம்பவ அறிக்கை அனுமதி இல்லை.",
+    "select_incident_role_hint": "இந்த சம்பவ அறிக்கையைக் கையாள பங்கு மற்றும் பயனர்களைத் தேர்ந்தெடுக்கவும்.",
     "approve_success": "டிக்கெட் வெற்றிகரமாக அங்கீகரிக்கப்பட்டது",
     "approve_failed": "டிக்கெட்டை அங்கீகரிக்க முடியவில்லை",
     "review_status": "மதிப்பாய்வு நிலை",
@@ -2811,7 +2815,19 @@
     "site_daily_task_reminder": "தளம் தினசரி பணி நினைவூட்டல் (நிமிடங்கள்)",
     "enter_site_daily_task_reminder": "தளம் தினசரி பணி நினைவூட்டலை உள்ளிடவும்",
     "site_weekly_task_reminder": "தளம் வாராந்திர பணி நினைவூட்டல் (நிமிடங்கள்)",
-    "enter_site_weekly_task_reminder": "தளம் வாராந்திர பணி நினைவூட்டலை உள்ளிடவும்"
+    "enter_site_weekly_task_reminder": "தளம் வாராந்திர பணி நினைவூட்டலை உள்ளிடவும்",
+    "incident_report_reminder_interval": "சம்பவ அறிக்கை நினைவூட்டல் (நிமிடங்கள்)",
+    "enter_incident_report_reminder_interval": "சம்பவ அறிக்கை நினைவூட்டல் நேரத்தை உள்ளிடவும்",
+    "incident_report_reminder_interval_note": "நியமிக்கப்பட்ட பிறகு நடவடிக்கை எடுக்கவில்லை என்றால் நியமிக்கப்பட்டவருக்கு நினைவூட்டல் அனுப்பும் நேரம் நிமிடங்களில் (எ.கா: 1440 = 24 மணி நேரம்).",
+    "incident_report_escalation_interval": "சம்பவ அறிக்கை மேல்முறையீடு (நிமிடங்கள்)",
+    "enter_incident_report_escalation_interval": "சம்பவ அறிக்கை மேல்முறையீட்டு நேரத்தை உள்ளிடவும்",
+    "incident_report_escalation_interval_note": "நியமிக்கப்பட்ட பிறகு நியமிக்கப்பட்டவரை நீக்கி நிறுவனத்திற்கு மீண்டும் நியமிக்க அறிவிப்பு அனுப்பும் நேரம் நிமிடங்களில் (எ.கா: 2880 = 48 மணி நேரம்).",
+    "incidentReportReminderMinutes_required": "சம்பவ அறிக்கை நினைவூட்டல் நேரம் தேவை",
+    "incidentReportReminderMinutes_min": "இடைவெளி குறைந்தபட்சம் 5 நிமிடங்களாக இருக்க வேண்டும்",
+    "incidentReportReminderMinutes_max": "இடைவெளி 10080 நிமிடங்களை (7 நாட்கள்) தாண்டக்கூடாது",
+    "incidentReportEscalationMinutes_required": "சம்பவ அறிக்கை மேல்முறையீட்டு நேரம் தேவை",
+    "incidentReportEscalationMinutes_min": "இடைவெளி குறைந்தபட்சம் 5 நிமிடங்களாக இருக்க வேண்டும்",
+    "incidentReportEscalationMinutes_max": "இடைவெளி 10080 நிமிடங்களை (7 நாட்கள்) தாண்டக்கூடாது"
   },
   "error": {
     "select_only_svg_file": "SVG கோப்பை மட்டுமே தேர்ந்தெடுக்கவும்",
@@ -3162,7 +3178,9 @@
     "guard_information": "பணியாளர் தகவல்",
     "guard_optional": "விருப்பத்தின் பேரில்",
     "guard_required": "பணியாளர் தேவை",
-    "previous_responses": "முந்தைய பதில்கள்"
+    "previous_responses": "முந்தைய பதில்கள்",
+    "assignment_history": "ஒதுக்கீட்டு வரலாறு",
+    "no_assignment_history": "ஒதுக்கீட்டு வரலாறு எதுவும் கிடைக்கவில்லை"
   },
   "employee_activation_request": {
     "employee_activation_requests": "கணக்கு நீக்கக் கோரிக்கை",

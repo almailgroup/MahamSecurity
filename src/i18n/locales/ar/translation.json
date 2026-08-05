@@ -1988,6 +1988,10 @@
     "fetching_role_users": "جاري جلب المستخدمين، يرجى الانتظار...",
     "approve_ticket": "الموافقة على التذكرة",
     "assign_ticket": "تعيين التذكرة",
+    "assign_incident_report": "تعيين تقرير الحادث",
+    "no_incident_permission": "لا يوجد إذن لتقرير الحادث",
+    "role_no_incident_permission_warning": "الدور المحدد لا يملك إذن تقرير الحادث.",
+    "select_incident_role_hint": "حدد دورًا ومستخدمًا واحدًا أو أكثر للتعامل مع تقرير الحادث هذا.",
     "approve_success": "تمت الموافقة على التذكرة بنجاح",
     "approve_failed": "فشلت الموافقة على التذكرة",
     "review_status": "حالة المراجعة",
@@ -2949,7 +2953,19 @@
     "site_daily_task_reminder": "تذكير المهمة اليومية للموقع (دقائق)",
     "enter_site_daily_task_reminder": "أدخل تذكير المهمة اليومية للموقع",
     "site_weekly_task_reminder": "تذكير المهمة الأسبوعية للموقع (دقائق)",
-    "enter_site_weekly_task_reminder": "أدخل تذكير المهمة الأسبوعية للموقع"
+    "enter_site_weekly_task_reminder": "أدخل تذكير المهمة الأسبوعية للموقع",
+    "incident_report_reminder_interval": "تذكير تقرير الحادثة (دقائق)",
+    "enter_incident_report_reminder_interval": "أدخل وقت تذكير تقرير الحادثة",
+    "incident_report_reminder_interval_note": "الوقت بالدقائق بعد التعيين قبل إرسال تذكير إلى الشخص المعين إذا لم يتخذ أي إجراء (مثال: 1440 = 24 ساعة).",
+    "incident_report_escalation_interval": "تصعيد تقرير الحادثة (دقائق)",
+    "enter_incident_report_escalation_interval": "أدخل وقت تصعيد تقرير الحادثة",
+    "incident_report_escalation_interval_note": "الوقت بالدقائق بعد التعيين قبل إلغاء تعيين الشخص المعين وإخطار الشركة لإعادة التعيين (مثال: 2880 = 48 ساعة).",
+    "incidentReportReminderMinutes_required": "وقت تذكير تقرير الحادثة مطلوب",
+    "incidentReportReminderMinutes_min": "يجب أن تكون الفترة 5 دقائق على الأقل",
+    "incidentReportReminderMinutes_max": "يجب ألا تتجاوز الفترة 10080 دقيقة (7 أيام)",
+    "incidentReportEscalationMinutes_required": "وقت تصعيد تقرير الحادثة مطلوب",
+    "incidentReportEscalationMinutes_min": "يجب أن تكون الفترة 5 دقائق على الأقل",
+    "incidentReportEscalationMinutes_max": "يجب ألا تتجاوز الفترة 10080 دقيقة (7 أيام)"
   },
   "error": {
     "select_only_svg_file": "يرجى اختيار ملفات SVG فقط",
@@ -3300,7 +3316,9 @@
     "guard_information": "معلومات الموظف",
     "guard_optional": "اختياري",
     "guard_required": "الموظف مطلوب",
-    "previous_responses": "الردود السابقة"
+    "previous_responses": "الردود السابقة",
+    "assignment_history": "سجل التعيين",
+    "no_assignment_history": "لم يتم العثور على سجل تعيين"
   },
   "employee_activation_request": {
     "employee_activation_requests": "طلب حذف الحساب",
