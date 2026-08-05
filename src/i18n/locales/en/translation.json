@@ -2074,6 +2074,7 @@
     "cannot_review_released_salary": "Cannot approve penalty, the salary for the applicable month and year is already released.",
     "date_invalid": "Invalid penalty date.",
     "future_date_not_allowed": "Future date is not allowed.",
+    "date_out_of_allowed_range": "Penalty date must be within the current or previous month.",
     "salary_required": "Please add salary details first before taking a penalty action.",
     "amount_exceeds_daily_salary": "Penalty amount cannot exceed one-day salary.",
     "salary_limit_retrieved": "Penalty salary limit retrieved successfully.",

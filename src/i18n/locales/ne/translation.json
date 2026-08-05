@@ -2068,6 +2068,7 @@
     "cannot_review_released_salary": "सम्बन्धित महिनाको तलब जारी भइसकेकाले जरिवाना स्वीकृत गर्न सकिँदैन।",
     "date_invalid": "अमान्य जरिवाना मिति।",
     "future_date_not_allowed": "भविष्यको मिति अनुमति छैन।",
+    "date_out_of_allowed_range": "जरिवाना मिति हालको वा अघिल्लो महिनाभित्र हुनुपर्छ।",
     "export": {
       "report_title": "जरिवाना सूची प्रतिवेदन",
       "date_range_from_till": "{{from}} देखि {{to}} सम्म",

@@ -60,6 +60,7 @@ export const createPenalty = async (req: Request, res: Response) => {
 
     const resolvedCompanyId = await getCompanyId(req);
     const companyTimezone = await getCompanyAttendanceTimezone(String(resolvedCompanyId));
+    const attendanceZone = resolveAttendanceZone(companyTimezone);
     let siteId: any = null;
 
     if (loggedInUser.userType === UserType.SITES) {
@@ -75,12 +76,33 @@ export const createPenalty = async (req: Request, res: Response) => {
       return await prepareErrorResponse(req, res, "guard.guard_not_assigned_to_any_site", StatusCodes.BAD_REQUEST);
     }
 
-    const penaltyDate = date
-      ? normalizeJoinDateToStoredInstant(date, companyTimezone)
-      : normalizeJoinDateToStoredInstant(
-          moment.tz(companyTimezone).format("YYYY-MM-DD"),
-          companyTimezone
-        );
+    const penaltyDateYmd = date
+      ? String(date).trim()
+      : moment.tz(attendanceZone).format("YYYY-MM-DD");
+    const selectedDay = moment.tz(penaltyDateYmd, "YYYY-MM-DD", attendanceZone).startOf("day");
+    if (!selectedDay.isValid()) {
+      return await prepareErrorResponse(req, res, "penalty.date_invalid", StatusCodes.BAD_REQUEST);
+    }
+    const today = moment.tz(attendanceZone).startOf("day");
+    const minAllowedDay = moment.tz(attendanceZone).subtract(1, "month").startOf("month");
+    if (selectedDay.isAfter(today, "day")) {
+      return await prepareErrorResponse(
+        req,
+        res,
+        "penalty.future_date_not_allowed",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+    if (selectedDay.isBefore(minAllowedDay, "day")) {
+      return await prepareErrorResponse(
+        req,
+        res,
+        "penalty.date_out_of_allowed_range",
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    const penaltyDate = normalizeJoinDateToStoredInstant(penaltyDateYmd, companyTimezone);
 
     await assertPenaltyAmountWithinSalaryLimit(
       guardId,
