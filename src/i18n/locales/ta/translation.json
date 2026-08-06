@@ -123,6 +123,7 @@
     "account_delete_request_already_deleted": "கணக்கு நீக்கல் கோரிக்கை ஏற்கனவே நீக்கப்பட்டுவிட்டது.",
     "you_are_not_authorized_to_delete_this_request": "இந்தக் கோரிக்கையை நீக்க உங்களுக்கு அனுமதி இல்லை.",
     "company_already_acted_cannot_delete_request": "நிறுவனம் ஏற்கனவே இந்தக் கோரிக்கையின் மீது நடவடிக்கை எடுத்துவிட்டது. நீங்கள் இப்போது அதை நீக்க முடியாது.",
+    "company_already_acted_cannot_change": "நிறுவனம் ஏற்கனவே இந்தக் கோரிக்கையின் மீது நடவடிக்கை எடுத்துவிட்டது. நீங்கள் இப்போது அதை மாற்ற முடியாது.",
     "you_are_not_authorized": "உங்களுக்கு அனுமதி இல்லை"
   },
   "validation": {

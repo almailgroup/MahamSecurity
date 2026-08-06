@@ -123,6 +123,7 @@
     "account_delete_request_already_deleted": "Account delete request has already been deleted.",
     "you_are_not_authorized_to_delete_this_request": "You are not authorized to delete this request.",
     "company_already_acted_cannot_delete_request": "Company has already taken action on this request. You cannot delete it now.",
+    "company_already_acted_cannot_change": "Company has already taken action on this request. You cannot change it now.",
     "you_are_not_authorized": "You are not authorized"
   },
   "validation": {

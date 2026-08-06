@@ -123,6 +123,7 @@
     "account_delete_request_already_deleted": "تم حذف طلب حذف الحساب مسبقاً.",
     "you_are_not_authorized_to_delete_this_request": "غير مصرح لك بحذف هذا الطلب.",
     "company_already_acted_cannot_delete_request": "اتخذت الشركة إجراءً بالفعل على هذا الطلب. لا يمكنك حذفه الآن.",
+    "company_already_acted_cannot_change": "اتخذت الشركة إجراءً بالفعل على هذا الطلب. لا يمكنك تغييره الآن.",
     "you_are_not_authorized": "أنت غير مخول"
   },
   "validation": {
