@@ -10,8 +10,8 @@ export interface incidentAssignmentUserRef {
 
 export interface incidentAssignmentHistoryEntry {
     assignedBy: incidentAssignmentUserRef;
-    assignedTo: incidentAssignmentUserRef;
-    previousAssignee: incidentAssignmentUserRef | null;
+    assignedTo: incidentAssignmentUserRef[];
+    previousAssignee: incidentAssignmentUserRef[] | null;
     assignmentNotes?: string | null;
     action: IncidentAssignmentAction;
     createdAt: Date;
@@ -49,12 +49,12 @@ const incidentAssignmentHistoryEntrySchema = new Schema<incidentAssignmentHistor
             default: () => ({ user: null, userType: null, name: null }),
         },
         assignedTo: {
-            type: userRefSubSchema,
-            default: () => ({ user: null, userType: null, name: null }),
+            type: [userRefSubSchema],
+            default: [],
         },
         previousAssignee: {
-            type: userRefSubSchema,
-            default: null,
+            type: [userRefSubSchema],
+            default: [],
         },
         assignmentNotes: { type: String, default: null, trim: true },
         action: {

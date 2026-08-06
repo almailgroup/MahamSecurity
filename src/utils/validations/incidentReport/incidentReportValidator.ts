@@ -121,6 +121,7 @@ const assignIncidentReportValidator = (req: Request) =>
     assignToUserId: z.string().optional(),
     assignToUserIds: z.array(z.string()).optional(),
     assignToRoleId: z.string().optional(),
+    roleCode: z.string().optional(),
     assignTo: z.string().optional(),
     assignType: z.number().optional(),
     assignmentNotes: z.string().trim().optional().nullable(),

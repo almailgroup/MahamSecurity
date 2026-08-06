@@ -40,7 +40,8 @@ export interface incidentReportModelDoc {
         type: string;
         coordinates: [number, number];
     };
-    assignedTo?: mongoose.Schema.Types.ObjectId;
+    assignedTo?: mongoose.Schema.Types.ObjectId[];
+    assignedToRoleId?: mongoose.Schema.Types.ObjectId | null;
     siteResponse?: IncidentResponseEntry[] | null;
     companyResponse?: IncidentResponseEntry[] | null;
     siteStatus: IncidentActionStatus;
@@ -130,8 +131,16 @@ const incidentReportSchema = new Schema<incidentReportModelDoc>(
 
         // Current assignee of the incident report
         assignedTo: {
-            type: mongoose.Schema.Types.ObjectId,
+            type: [mongoose.Schema.Types.ObjectId],
             ref: AppStatic.modelConstants.UserModel,
+            default: null,
+            index: true,
+        },
+
+        // Role of the current assignee
+        assignedToRoleId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: AppStatic.modelConstants.RoleTemplateModel,
             default: null,
             index: true,
         },

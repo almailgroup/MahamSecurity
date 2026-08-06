@@ -17,6 +17,7 @@ import { getCompanyId, getCompanyAttendanceTimezone } from "../../utils/helper/u
 import { acquireLock, releaseLock } from "../../utils/redisLock";
 import { Guard } from "../../models/guardModel";
 import { User } from "../../models/userModel";
+import { RoleTemplate } from "../../models/roleTemplateModel";
 import mongoose, { Types } from "mongoose";
 import uploadHelper from "../../utils/helper/uploadHelper";
 import { localizeExportDigits } from "../../utils/helper/attendanceExportHelper";
@@ -26,6 +27,7 @@ import {
     resolveExportLanguage,
     exportFileTimestamp,
 } from "../../utils/helper/exportLanguageHelper";
+import { Role } from "../../models/roleModel";
 
 const localizeDigitString = (str: string, lng: string): string => localizeExportDigits(str, lng);
 
@@ -912,17 +914,35 @@ export const listIncidentReports = async (req: Request, res: Response) => {
                 reportType = UserType.GUARD;
             }
         }
+
+        const SUPERVISOR_ROLE_ID = "6a718318ed53a9ca17829500";
         const companyIdParam = req.query.companyId as string;
         const siteIdParam = req.query.siteId as string;
         const guardIdParam = req.query.guardId as string;
         const fromDate = req.query.fromDate as string;
         const toDate = req.query.toDate as string;
         const statusParam = req.query.status as string;
+        let roleId: any = req.user.roleId;
+
+        if (roleId) {
+            const role = await Role.findById(roleId).select("roleCode");
+
+            if (role) {
+                const roleTemplate = await RoleTemplate.findOne({
+                    roleCode: role.roleCode,
+                }).select("_id");
+
+                if (roleTemplate) {
+                    roleId = roleTemplate._id;
+                }
+            }
+        }
+console.log("roleId", roleId);
+
 
         const matchCondition: any = {
             isDeleted: 0,
         };
-
         if (reportType !== undefined) {
             matchCondition.createdByType = reportType;
         }
@@ -951,6 +971,14 @@ export const listIncidentReports = async (req: Request, res: Response) => {
 
         if (guardIdParam && mongoose.Types.ObjectId.isValid(guardIdParam)) {
             matchCondition.guardId = new mongoose.Types.ObjectId(guardIdParam);
+        }
+
+        // Supervisor → Only assigned incidents
+        if (
+            userType === UserType.SUPERVISOR &&
+            roleId?.toString() == SUPERVISOR_ROLE_ID
+        ) {
+            matchCondition.assignedTo = new mongoose.Types.ObjectId(userId.toString());
         }
 
         // Status filter — matches company-side status field
@@ -1399,104 +1427,92 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
 
 export const assignIncidentReport = async (req: Request, res: Response) => {
     try {
-        const { incidentReportId, assignToUserId: singleAssignToUserId, assignToUserIds, assignmentNotes } = req.body;
+        const { incidentReportId, assignToUserIds, assignmentNotes, roleCode } = req.body;
         const { _id: userId } = req.user as UserPayload;
+        console.log("req.body", req.body);
+
 
         const targetUserIds: string[] = Array.isArray(assignToUserIds) && assignToUserIds.length > 0
-            ? assignToUserIds
-            : singleAssignToUserId
-            ? [singleAssignToUserId]
-            : [];
+            && assignToUserIds
 
-        const assignToUserId = targetUserIds[0];
 
-        if (!incidentReportId || !assignToUserId) {
-            return await prepareErrorResponse(
-                req,
-                res,
-                "error.Missing_required_parameters",
-                StatusCodes.BAD_REQUEST
-            );
+        if (!incidentReportId || !targetUserIds.length) {
+            return await prepareErrorResponse(req, res, "error.Missing_required_parameters", StatusCodes.BAD_REQUEST);
         }
 
-        if (!mongoose.Types.ObjectId.isValid(incidentReportId) || !mongoose.Types.ObjectId.isValid(assignToUserId)) {
-            return await prepareErrorResponse(
-                req,
-                res,
-                "incident.Invalid_incident_report_id",
-                StatusCodes.BAD_REQUEST
-            );
+        if (!mongoose.Types.ObjectId.isValid(incidentReportId)) {
+            return await prepareErrorResponse(req, res, "incident.Invalid_incident_report_id", StatusCodes.BAD_REQUEST);
+        }
+
+        // Validate all provided user IDs are valid ObjectIds
+        const invalidId = targetUserIds.find((id) => !mongoose.Types.ObjectId.isValid(id));
+        if (invalidId) {
+            return await prepareErrorResponse(req, res, "incident.Invalid_incident_report_id", StatusCodes.BAD_REQUEST);
         }
 
         const { incident, companyId } = await findCompanyIncidentReport(req, incidentReportId);
 
         if (!incident) {
-            return await prepareErrorResponse(
-                req,
-                res,
-                "incident.Incident_not_found",
-                StatusCodes.NOT_FOUND
-            );
+            return await prepareErrorResponse(req, res, "incident.Incident_not_found", StatusCodes.NOT_FOUND);
         }
 
         if (isIncidentClosedByCompany(incident)) {
-            return await prepareErrorResponse(
-                req,
-                res,
-                "incident.Incident_closed_by_company",
-                StatusCodes.BAD_REQUEST
-            );
+            return await prepareErrorResponse(req, res, "incident.Incident_closed_by_company", StatusCodes.BAD_REQUEST);
         }
 
-        // Validate target user exists and belongs to the company
-        const assignToUser = await User.findOne({
-            _id: new mongoose.Types.ObjectId(assignToUserId),
+        // Validate all target users exist and belong to the company
+        const assignToUsers = await User.find({
+            _id: { $in: targetUserIds.map((id) => new mongoose.Types.ObjectId(id)) },
             companyId: new mongoose.Types.ObjectId(companyId.toString()),
             isDeleted: 0,
         }).select("_id name userType");
 
-        if (!assignToUser) {
-            return await prepareErrorResponse(
-                req,
-                res,
-                "user.User_not_found",
-                StatusCodes.NOT_FOUND
-            );
+        if (assignToUsers.length !== targetUserIds.length) {
+            return await prepareErrorResponse(req, res, "user.User_not_found", StatusCodes.NOT_FOUND);
         }
 
         const assignedByUser = await User.findById(userId).select("_id name userType");
 
-        let previousAssigneeUser = null;
-        if (incident.assignedTo) {
-            previousAssigneeUser = await User.findById(incident.assignedTo).select("_id name userType");
-        }
-
-        const isReassignment = Boolean(incident.assignedTo);
+        const previousAssigneeIds = Array.isArray(incident.assignedTo) ? incident.assignedTo : [];
+        const isReassignment = previousAssigneeIds.length > 0;
         const action = isReassignment ? IncidentAssignmentAction.REASSIGNED : IncidentAssignmentAction.ASSIGNED;
 
-        // Update current assignee in IncidentReport
-        incident.assignedTo = assignToUser._id as any;
+        // Update assignedTo array and role on IncidentReport, reset reminder timestamp
+        incident.assignedTo = assignToUsers.map((u) => u._id) as any;
+
+        // Resolve roleCode -> RoleTemplate._id
+        let resolvedRoleId = null;
+        if (roleCode) {
+            const roleTemplate = await RoleTemplate.findOne({ defaultName: roleCode, isDeleted: 0 }).select("_id").lean();
+            resolvedRoleId = roleTemplate ? roleTemplate._id : null;
+        }
+        incident.assignedToRoleId = resolvedRoleId as any;
+
+        incident.incidentLastReminderAt = null;
         await incident.save();
 
-        // Save entry into IncidentAssignmentHistory
+        // Build previousAssignee list for history
+        const previousAssigneeUsers = isReassignment
+            ? await User.find({ _id: { $in: previousAssigneeIds } }).select("_id name userType").lean()
+            : [];
+
+        // Save one history entry listing all assignees
         const historyEntry = {
             assignedBy: {
                 user: assignedByUser ? assignedByUser._id : new mongoose.Types.ObjectId(userId.toString()),
                 userType: assignedByUser?.userType ?? null,
                 name: assignedByUser?.name ?? null,
             },
-            assignedTo: {
-                user: assignToUser._id,
-                userType: assignToUser.userType ?? null,
-                name: assignToUser.name ?? null,
-            },
-            previousAssignee: previousAssigneeUser
-                ? {
-                    user: previousAssigneeUser._id,
-                    userType: previousAssigneeUser.userType ?? null,
-                    name: previousAssigneeUser.name ?? null,
-                }
-                : null,
+            assignedTo: assignToUsers.map((u) => ({
+                user: u._id,
+                userType: u.userType ?? null,
+                name: u.name ?? null,
+            })),
+            previousAssignee: previousAssigneeUsers.map((u: any) => ({
+                user: u._id,
+                userType: u.userType ?? null,
+                name: u.name ?? null,
+            })),
             assignmentNotes: assignmentNotes ? assignmentNotes.trim() : null,
             action,
             createdAt: new Date(),
@@ -1508,32 +1524,21 @@ export const assignIncidentReport = async (req: Request, res: Response) => {
             { upsert: true, new: true }
         );
 
-        // Send in-app and push notification to assigned user
-        await sendNotification({
-            senderId: userId.toString(),
-            recipientId: assignToUser._id.toString(),
-            notificationType: NotificationType.INCIDENT_REPORT_ASSIGNED,
-            message: incident.subject,
-            incidentReportId: incident._id.toString(),
-            siteId: incident.siteId ? incident.siteId.toString() : null,
-        });
+        // Send notification to each assigned user
+        for (const assignToUser of assignToUsers) {
+            await sendNotification({
+                senderId: userId.toString(),
+                recipientId: assignToUser._id.toString(),
+                notificationType: NotificationType.INCIDENT_REPORT_ASSIGNED,
+                message: incident.subject,
+                incidentReportId: incident._id.toString(),
+                siteId: incident.siteId ? incident.siteId.toString() : null,
+            });
+        }
 
-        return await prepareSuccessResponse(
-            StatusCodes.OK,
-            req,
-            res,
-            isReassignment
-                ? "incident.Incident_reassigned_successfully"
-                : "incident.Incident_assigned_successfully",
-            incident
-        );
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, isReassignment ? "incident.Incident_reassigned_successfully" : "incident.Incident_assigned_successfully", incident);
     } catch (error: any) {
-        return await prepareErrorResponse(
-            req,
-            res,
-            error?.message || "error.internal_server_error",
-            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-        );
+        return await prepareErrorResponse(req, res, error?.message || "error.internal_server_error", error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR);
     }
 };
 
@@ -1542,43 +1547,22 @@ export const getIncidentAssignmentHistory = async (req: Request, res: Response) 
         const incidentReportId = (req.query.incidentReportId as string) || req.body.incidentReportId;
 
         if (!incidentReportId || !mongoose.Types.ObjectId.isValid(incidentReportId)) {
-            return await prepareErrorResponse(
-                req,
-                res,
-                "incident.Invalid_incident_report_id",
-                StatusCodes.BAD_REQUEST
-            );
+            return await prepareErrorResponse(req, res, "incident.Invalid_incident_report_id", StatusCodes.BAD_REQUEST);
         }
 
         const { incident } = await findCompanyIncidentReport(req, incidentReportId);
 
         if (!incident) {
-            return await prepareErrorResponse(
-                req,
-                res,
-                "incident.Incident_not_found",
-                StatusCodes.NOT_FOUND
-            );
+            return await prepareErrorResponse(req, res, "incident.Incident_not_found", StatusCodes.NOT_FOUND);
         }
 
         const historyDoc = await IncidentAssignmentHistory.findOne({
             incidentReportId: new mongoose.Types.ObjectId(incidentReportId),
         });
 
-        return await prepareSuccessResponse(
-            StatusCodes.OK,
-            req,
-            res,
-            "incident.Incident_assignment_history_fetched_successfully",
-            historyDoc ? historyDoc.history : []
-        );
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "incident.Incident_assignment_history_fetched_successfully", historyDoc ? historyDoc.history : []);
     } catch (error: any) {
-        return await prepareErrorResponse(
-            req,
-            res,
-            error?.message || "error.internal_server_error",
-            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-        );
+        return await prepareErrorResponse(req, res, error?.message || "error.internal_server_error", error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR);
     }
 };
 

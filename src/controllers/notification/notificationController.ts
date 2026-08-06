@@ -943,6 +943,55 @@ export const sendNotification = async (data: any) => {
       break;
     }
 
+    case NotificationType.INCIDENT_REPORT_ASSIGNED: {
+      title = "Incident Report Assigned";
+      body = `An incident report has been assigned to you: "${message || "Incident"}"`;
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.INCIDENT_REPORT_ASSIGNED,
+        incidentReportId,
+        siteId,
+      });
+      break;
+    }
+
+    case NotificationType.INCIDENT_REMINDER: {
+      title = "Incident Report Reminder";
+      body = message || "Please respond to your assigned incident report.";
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.INCIDENT_REMINDER,
+        incidentReportId,
+      });
+      break;
+    }
+
+    case NotificationType.INCIDENT_AUTO_UNASSIGNED: {
+      title = "Incident Report Auto-Unassigned";
+      body = message || "An incident report has been automatically unassigned due to inactivity.";
+
+      notification = await createNotification({
+        userId: recipientId,
+        senderId,
+        userType: receiverData?.userType,
+        senderType: senderData?.userType,
+        message: body,
+        notificationType: NotificationType.INCIDENT_AUTO_UNASSIGNED,
+        incidentReportId,
+      });
+      break;
+    }
+
     case NotificationType.PENALTY_ISSUED: {
       title = "New Penalty Request Issued";
       body = `A new penalty request has been issued for ${data?.guardName || "guard"}. Site Penalty Amount: ${data?.sitePenaltyAmount || 0}.`;
