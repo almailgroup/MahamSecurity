@@ -767,7 +767,8 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                             (adminData?.userType === UserType.SUB_ADMIN &&
                                                 permissions.includes("admin_support_ticket_close")) ||
                                             (adminData?.userType === UserType.SUPERVISOR &&
-                                                permissions.includes("supervisor_support_ticket_close")))
+                                                (![UserType.GUARD, UserType.SITES].includes(userData?.userType) ||
+                                                    permissions.includes("supervisor_support_ticket_close"))))
                                     ) ||
                                     (adminData?.userType === UserType.SITES && userData?.assignToSiteId === adminData?.id)
                                 ) && (
@@ -1088,7 +1089,8 @@ export default function ChatCompo({ toggle, setToggle, backArrowClass }: ChatCom
                                         ([UserType.SUB_ADMIN].includes(adminData.userType) &&
                                             permissions.includes("admin_support_ticket_send_message")) ||
                                         ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                                            permissions.includes("supervisor_support_ticket_send_message"))) && (
+                                            (![UserType.GUARD, UserType.SITES].includes(userData?.userType) ||
+                                                permissions.includes("supervisor_support_ticket_send_message")))) && (
                                             <CardFooter className="p-2 xl:p-4 gap-2 border-t relative">
                                                 {selectedFiles.length > 0 && (
                                                     <div className="absolute bottom-full left-0 w-full pb-2 sm:pb-3 pt-3 sm:pt-5 px-3 bg-background text-white">

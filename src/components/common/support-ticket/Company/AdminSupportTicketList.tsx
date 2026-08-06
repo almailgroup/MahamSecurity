@@ -158,10 +158,9 @@ const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
         },
     ];
     const isCompany = [UserType.COMPANY].includes(adminData.userType);
-    const isSupervisorWithPermissions =
-        [UserType.SUPERVISOR].includes(adminData.userType) && permissions.includes("supervisor_support_ticket_view_chat");
+    const isSupervisor = [UserType.SUPERVISOR].includes(adminData.userType);
     {
-        (isCompany || isSupervisorWithPermissions) &&
+        (isCompany || isSupervisor) &&
             columns.push({
                 id: "actions",
                 header: t("general_module.action"),
@@ -265,9 +264,7 @@ const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
                     </>
                 }
                 headerActions={
-                    ([UserType.COMPANY].includes(adminData.userType) ||
-                        ([UserType.SUPERVISOR].includes(adminData.userType) &&
-                            permissions.includes("supervisor_support_ticket_add"))) && (
+                    [UserType.COMPANY, UserType.SUPERVISOR].includes(adminData.userType) && (
                         <Button type="button" onClick={() => setOpenModal(true)}>
                             <Plus className="mr-2 h-4 w-4" />
                             {t("ticket.ticket_create")}

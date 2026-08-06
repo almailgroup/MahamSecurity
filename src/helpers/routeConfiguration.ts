@@ -101,9 +101,8 @@ export const routeArray = [
       routeName: "/support-ticket/chat",
       permissionName: [
          { admin: ["admin_support_ticket_list", "admin_support_ticket_view_chat"] },
-         { company: ["supervisor_support_ticket_list", "supervisor_support_ticket_view_chat"] },
       ],
-      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES],
+      userType: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES, UserType.GUARD],
    },
    {
       routeName: "/cms",
@@ -400,7 +399,7 @@ export const routeArray = [
    },
    {
       routeName: "/support-ticket/admin",
-      permissionName: [{ company: ["supervisor_support_ticket_list"] }],
+      permissionName: [],
       userType: [UserType.COMPANY, UserType.SUPERVISOR],
    },
    {
