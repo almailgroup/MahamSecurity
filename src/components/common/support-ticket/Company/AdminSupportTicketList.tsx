@@ -21,7 +21,9 @@ import { formatDateInTimezone } from "@/helpers/timezoneHelper";
 import { formatTableRowIndex } from "@/utils/numeralUtils";
 import DatePickerRange from "@/components/ui/DatePicker";
 import SupportTicketHistoryModal from "@/modals/SupportTicketHistoryModal";
-
+import { getTicketAssignedToLabel } from "@/helpers/supportTicketHelper";
+import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
+import { ToggleableTitle } from "@/components/common/ToggleableTitle";
 
 const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const [searchText, setSearchText] = useState("");
@@ -122,17 +124,25 @@ const AdminSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: strin
         {
             accessorKey: "subject",
             header: t("ticket.subject"),
-            cell: ({ getValue }) => {
-                const value = getValue() as string;
-                const truncated = value.length > 30 ? value.slice(0, 30) + "..." : value;
-                return <div title={value}>{truncated}</div>;
-            },
+            cell: ({ getValue }) => <ToggleableTitle title={(getValue() as string) || ""} t={t} />,
         },
         {
             accessorKey: "ticketNo",
             header: t("ticket.ticket_no"),
         },
-
+        {
+            accessorKey: "assignedTo",
+            header: t("ticket.assigned_to"),
+            cell: ({ row }) => (
+                <TableTruncatedCell
+                    value={getTicketAssignedToLabel(
+                        row.original,
+                        t("ticket.assigned_to_admin"),
+                        true
+                    )}
+                />
+            ),
+        },
         {
             accessorKey: "status",
             header: t("general_module.status"),

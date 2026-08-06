@@ -145,27 +145,17 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
             <div className="flex flex-col gap-6">
                 {/* Header section */}
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-card p-4 rounded-xl border border-border shadow-sm min-w-0 overflow-hidden">
-                    <div className="flex items-center gap-3 min-w-0 flex-1 overflow-hidden">
-                        <Button
-                            variant="outline"
-                            size="icon-md"
-                            onClick={() => navigateTo(complainListPath)}
-                            className="h-9 w-9 shrink-0 rounded-lg"
-                        >
-                            <ArrowLeft className="w-5 h-5" />
-                        </Button>
-                        <div className="min-w-0 flex-1 overflow-hidden">
-                            <h1 className="text-xl font-semibold tracking-tight truncate">
-                                {complainData?.subject || t("complain.complain_details")}
-                            </h1>
-                            <p className="text-sm text-muted-foreground mt-0.5 flex min-w-0 items-baseline gap-1.5 overflow-hidden">
-                                <span className="shrink-0 whitespace-nowrap">{t("site.site_name")}:</span>
-                                <TableTruncatedCell
-                                    value={complainData?.user?.name}
-                                    className="font-medium text-foreground min-w-0 flex-1 w-auto max-w-full"
-                                />
-                            </p>
-                        </div>
+                    <div className="min-w-0 flex-1 overflow-hidden">
+                        <h1 className="text-xl font-semibold tracking-tight truncate">
+                            {complainData?.subject || t("complain.complain_details")}
+                        </h1>
+                        <p className="text-sm text-muted-foreground mt-0.5 flex min-w-0 items-baseline gap-1.5 overflow-hidden">
+                            <span className="shrink-0 whitespace-nowrap">{t("site.site_name")}:</span>
+                            <TableTruncatedCell
+                                value={complainData?.user?.name}
+                                className="font-medium text-foreground min-w-0 flex-1 w-auto max-w-full"
+                            />
+                        </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
                         {showApprove && (
@@ -194,6 +184,13 @@ const ComplainDetails = ({ t }: { t: TranslationFunction }) => {
                                 {t("complain.reply")}
                             </Button>
                         )}
+                        <Button
+                            className="ps-2"
+                            size="sm"
+                            onClick={() => navigateTo(complainListPath)}
+                        >
+                            <ArrowLeft className="me-1" /> {t("general_module.back")}
+                        </Button>
                     </div>
                 </div>
 

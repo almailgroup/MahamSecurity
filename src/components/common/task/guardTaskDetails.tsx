@@ -224,6 +224,16 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
         }
     );
 
+    const handleBack = () => {
+        if (typeof window !== "undefined" && window.history.length > 1) {
+            router.back();
+        } else if (adminData?.userType === UserType.SITES) {
+            navigateTo("task?userType=5");
+        } else {
+            navigateTo("task");
+        }
+    };
+
     const handleSearch = (value: string) => {
         setSearchText(value);
         setCurrentPage(1); // Reset to first page when searching
@@ -553,7 +563,7 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
                                 )}
                             </div>)}
 
-                        <Button className="absolute top-6 right-6 ps-2" size="sm" onClick={() => navigateTo("task")}>
+                        <Button className="absolute top-6 right-6 ps-2" size="sm" onClick={handleBack}>
                             <ArrowLeft className="me-1" /> {t("general_module.back")}
                         </Button>
                     </div>

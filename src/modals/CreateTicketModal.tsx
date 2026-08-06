@@ -279,7 +279,7 @@ const CreateTicketModal: FC<Props> = ({ open, close, t, requireAssignTo = false 
                                        </Select>
                                     ) : (
                                        <div className="p-3 border border-red-500/25 bg-red-500/10 text-red-600 dark:text-red-400 rounded-md text-xs">
-                                          {t("ticket.no_roles_found")}
+                                          {t("ticket.no_support_roles_available")}
                                        </div>
                                     )}
                                     <ErrorMessage name="assignToRoleId" component="span" className="pt-1 text-red-600 text-sm" />
@@ -341,7 +341,11 @@ const CreateTicketModal: FC<Props> = ({ open, close, t, requireAssignTo = false 
                               </div>
 
                            </div><DialogFooter>
-                              <Button type="submit" disabled={btnLoading} className="w-full">
+                              <Button
+                                 type="submit"
+                                 disabled={btnLoading || (requireAssignTo && (rolesResponse ?? []).length === 0)}
+                                 className="w-full"
+                              >
                                  {btnLoading ? <Loader className="w-4 h-4 animate-spin" /> : t("site.submit")}
                               </Button>
                            </DialogFooter></form>

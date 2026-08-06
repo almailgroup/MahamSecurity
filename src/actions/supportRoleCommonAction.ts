@@ -4,7 +4,7 @@ import { ADMIN_API_URL } from "@/security/axios";
 import { createAxiosPrivate } from "@/security/useAxios";
 import type { DataResponse } from "@/actions/complainTypes";
 
-export type SupportRoleCommonModule = "complain" | "support";
+export type SupportRoleCommonModule = "complain" | "support" | "incident-reports";
 export type SupportRoleCommonListType = "target" | "assign";
 
 export async function fetchSupportRoleCommonRoles(

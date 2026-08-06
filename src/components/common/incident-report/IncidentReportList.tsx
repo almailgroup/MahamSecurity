@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "react-query";
 import { useSearchParams } from "next/navigation";
 import type { ColumnDef } from "@tanstack/react-table";
-import { EyeIcon, MessageSquareText, Plus, Edit, Trash2, User, CalendarDays, FileText, CheckCircle2, AlignLeft, Building2, MessageCircle, Paperclip, Download } from "lucide-react";
+import { EyeIcon, MessageSquareText, Plus, Edit, Trash2, User, CalendarDays, FileText, CheckCircle2, AlignLeft, Building2, MessageCircle, Paperclip, Download, UserPlus, History } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { DataTable } from "../tables/DataTable";
@@ -36,6 +36,8 @@ import Swal from "sweetalert2";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { IncidentReportFormModal } from "./IncidentReportForm";
 import IncidentReportResponse from "./IncidentReportResponse";
+import AssignIncidentReportModal from "@/modals/AssignIncidentReportModal";
+import IncidentReportAssignHistoryModal from "@/modals/IncidentReportAssignHistoryModal";
 import { Badge } from "@/components/ui/badge";
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
 import {
@@ -527,6 +529,8 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
     const [selectedReport, setSelectedReport] = useState<IncidentReportPayload | null>(null);
     const [viewReport, setViewReport] = useState<IncidentReportPayload | null>(null);
     const [editReport, setEditReport] = useState<IncidentReportPayload | null>(null);
+    const [assignReport, setAssignReport] = useState<IncidentReportPayload | null>(null);
+    const [historyReport, setHistoryReport] = useState<IncidentReportPayload | null>(null);
 
     const useStore = useAuthStore();
     const { adminData } = useStore();
@@ -942,6 +946,42 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
                                     <p>{t("general_module.view")}</p>
                                 </TooltipContent>
                             </Tooltip>
+                            {!isSiteUser &&
+                                ([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY].includes(adminData?.userType) ||
+                                    ([UserType.SUPERVISOR].includes(adminData?.userType) && permissions.includes("incident_report_assign"))) && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button
+                                            size="icon-sm"
+                                            variant="lightSuccess"
+                                            onClick={() => setAssignReport(row.original)}
+                                        >
+                                            <UserPlus size={20} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("ticket.assign_ticket")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
+                            {!isSiteUser &&
+                                ([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY].includes(adminData?.userType) ||
+                                    ([UserType.SUPERVISOR].includes(adminData?.userType) && permissions.includes("incident_report_history"))) && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button
+                                            size="icon-sm"
+                                            variant="lightSecondary"
+                                            onClick={() => setHistoryReport(row.original)}
+                                        >
+                                            <History size={20} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("incident_report.assignment_history") || "Assignment History"}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
                             {canManageResponse && showResponseActions && canAddEditResponse && (
                                 <Tooltip>
                                     <TooltipTrigger asChild>
@@ -1178,6 +1218,19 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
                     }}
                 />
             )}
+
+            <AssignIncidentReportModal
+                open={!!assignReport}
+                close={() => setAssignReport(null)}
+                report={assignReport}
+                t={t}
+            />
+            <IncidentReportAssignHistoryModal
+                open={!!historyReport}
+                close={() => setHistoryReport(null)}
+                report={historyReport}
+                t={t}
+            />
         </>
     );
 };

@@ -350,6 +350,8 @@ const ADMIN_API_URL = {
    addCompanyIncidentReportResponse: path(BASE_URL, "/incident-report/add-company-incident-response"),
    updateSiteIncidentReportResponse: path(BASE_URL, "/incident-report/update-site-incident-response"),
    updateCompanyIncidentReportResponse: path(BASE_URL, "/incident-report/update-company-incident-response"),
+   assignIncidentReport: path(BASE_URL, "/incident-report/assign-incident-report"),
+   getIncidentAssignmentHistory: path(BASE_URL, "/incident-report/incident-assignment-history"),
 
    // Send Notification
    sendNotificationList: path(BASE_URL, "/send-notification/list"),
