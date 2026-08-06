@@ -539,7 +539,7 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
                 }
                 headerActions={
                     <>
-                        {adminData?.userType !== UserType.SITES && (
+                        {adminData?.userType !== UserType.SITES && total > 0 && (
                             <>
                                 <Button
                                     type="button"

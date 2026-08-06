@@ -372,6 +372,7 @@ const SiteSupportTicket = ({ t, lng }: { t: (key: string) => string; lng: string
                     <div className="flex flex-wrap items-center gap-2">
                         <SupportTicketExportButtons
                             t={t}
+                            hasData={total > 0}
                             params={{
                                 search: searchText,
                                 status: filterOption,

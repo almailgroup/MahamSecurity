@@ -614,28 +614,30 @@ const TaskDetailsList = ({ t, lng }: { t: (key: string) => string; lng: string }
                 isLoading={isFetching}
                 loadingComponent={<Loading />}
                 headerActions={
-                    <div className="flex gap-2">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={handleExportExcel}
-                            disabled={isDownloadingExcel}
-                        >
-                            <Download className="mr-2 h-4 w-4" />
-                            {isDownloadingExcel ? t("common.downloading") || "Downloading..." : t("common.export_excel") || "Export Excel"}
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={handleExportPdf}
-                            disabled={isDownloadingPdf}
-                        >
-                            <Download className="mr-2 h-4 w-4" />
-                            {isDownloadingPdf ? t("common.downloading") || "Downloading..." : t("common.export_pdf") || "Export PDF"}
-                        </Button>
-                    </div>
+                    displayTotal > 0 ? (
+                        <div className="flex gap-2">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={handleExportExcel}
+                                disabled={isDownloadingExcel}
+                            >
+                                <Download className="mr-2 h-4 w-4" />
+                                {isDownloadingExcel ? t("common.downloading") || "Downloading..." : t("common.export_excel") || "Export Excel"}
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={handleExportPdf}
+                                disabled={isDownloadingPdf}
+                            >
+                                <Download className="mr-2 h-4 w-4" />
+                                {isDownloadingPdf ? t("common.downloading") || "Downloading..." : t("common.export_pdf") || "Export PDF"}
+                            </Button>
+                        </div>
+                    ) : null
                 }
             />
 

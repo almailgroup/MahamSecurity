@@ -20,11 +20,20 @@ export type SupportTicketExportParams = {
 type SupportTicketExportButtonsProps = {
     t: (key: string) => string;
     params: SupportTicketExportParams;
+    hasData?: boolean;
 };
 
-const SupportTicketExportButtons = ({ t, params }: SupportTicketExportButtonsProps) => {
+const SupportTicketExportButtons = ({
+    t,
+    params,
+    hasData = true,
+}: SupportTicketExportButtonsProps) => {
     const [isDownloadingExcel, setIsDownloadingExcel] = useState(false);
     const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+
+    if (!hasData) {
+        return null;
+    }
 
     const handleExport = async (exportType: ExportFormat) => {
         const isExcel = exportType === ExportFormat.EXCEL;

@@ -890,7 +890,8 @@ const ComplainList = ({ t, lng, complainType }: ComplainListProps) => {
                 }
                 headerActions={
                     <div className="flex flex-wrap items-center gap-2">
-                        {!(adminData?.userType === UserType.SITES && complainType === ComplainType.SITE) && (
+                        {!(adminData?.userType === UserType.SITES && complainType === ComplainType.SITE) &&
+                            total > 0 && (
                             <>
                                 <Button
                                     type="button"
