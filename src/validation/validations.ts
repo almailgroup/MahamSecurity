@@ -3084,13 +3084,13 @@ export const adminSettingValidationSchema = (t: any) =>
          .number({
             invalid_type_error: t("common_setting.incidentReportReminderMinutes_required"),
          })
-         .min(5, { message: t("common_setting.incidentReportReminderMinutes_min") })
+         .min(15, { message: t("common_setting.incidentReportReminderMinutes_min") })
          .max(10080, { message: t("common_setting.incidentReportReminderMinutes_max") }),
       incidentAutoUnassignMinutes: z
          .number({
             invalid_type_error: t("common_setting.incidentReportEscalationMinutes_required"),
          })
-         .min(5, { message: t("common_setting.incidentReportEscalationMinutes_min") })
+         .min(60, { message: t("common_setting.incidentReportEscalationMinutes_min") })
          .max(10080, { message: t("common_setting.incidentReportEscalationMinutes_max") }),
    }).refine(
       (data) => data.supportTicketReminderInterval < data.supportTicketEscalationInterval,

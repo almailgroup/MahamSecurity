@@ -2963,10 +2963,10 @@
     "enter_incident_report_escalation_interval": "واقعہ رپورٹ ایسکیلیشن کا وقت درج کریں",
     "incident_report_escalation_interval_note": "تفویض کے بعد منٹوں میں وقت جس کے بعد تفویض شدہ شخص کو ہٹا دیا جائے اور کمپنی کو دوبارہ تفویض کرنے کی اطلاع دی جائے (مثال: 2880 = 48 گھنٹے)۔",
     "incidentReportReminderMinutes_required": "واقعہ رپورٹ یاد دہانی کا وقت ضروری ہے",
-    "incidentReportReminderMinutes_min": "وقفہ کم از کم 5 منٹ ہونا چاہیے",
+    "incidentReportReminderMinutes_min": "وقفہ کم از کم 15 منٹ ہونا چاہیے",
     "incidentReportReminderMinutes_max": "وقفہ 10080 منٹ (7 دن) سے زیادہ نہیں ہونا چاہیے",
     "incidentReportEscalationMinutes_required": "واقعہ رپورٹ ایسکیلیشن کا وقت ضروری ہے",
-    "incidentReportEscalationMinutes_min": "وقفہ کم از کم 5 منٹ ہونا چاہیے",
+    "incidentReportEscalationMinutes_min": "وقفہ کم از کم 60 منٹ (1 گھنٹہ) ہونا چاہیے",
     "incidentReportEscalationMinutes_max": "وقفہ 10080 منٹ (7 دن) سے زیادہ نہیں ہونا چاہیے",
     "incidentReminderLessThanEscalation": "واقعہ رپورٹ یاد دہانی ایسکیلیشن وقفہ سے کم ہونی چاہیے۔"
   },

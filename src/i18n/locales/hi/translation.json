@@ -3032,10 +3032,10 @@
     "enter_incident_report_escalation_interval": "घटना रिपोर्ट एस्केलेशन समय दर्ज करें",
     "incident_report_escalation_interval_note": "असाइन करने के बाद मिनटों में वह समय जब असाइन व्यक्ति को हटाकर कंपनी को पुनः असाइन करने की सूचना दी जाए (उदा: 2880 = 48 घंटे)।",
     "incidentReportReminderMinutes_required": "घटना रिपोर्ट अनुस्मारक समय आवश्यक है",
-    "incidentReportReminderMinutes_min": "अंतराल कम से कम 5 मिनट होना चाहिए",
+    "incidentReportReminderMinutes_min": "अंतराल कम से कम 15 मिनट होना चाहिए",
     "incidentReportReminderMinutes_max": "अंतराल 10080 मिनट (7 दिन) से अधिक नहीं होना चाहिए",
     "incidentReportEscalationMinutes_required": "घटना रिपोर्ट एस्केलेशन समय आवश्यक है",
-    "incidentReportEscalationMinutes_min": "अंतराल कम से कम 5 मिनट होना चाहिए",
+    "incidentReportEscalationMinutes_min": "अंतराल कम से कम 60 मिनट (1 घंटा) होना चाहिए",
     "incidentReportEscalationMinutes_max": "अंतराल 10080 मिनट (7 दिन) से अधिक नहीं होना चाहिए",
     "incidentReminderLessThanEscalation": "घटना रिपोर्ट अनुस्मारक एस्केलेशन अंतराल से कम होना चाहिए।"
   },

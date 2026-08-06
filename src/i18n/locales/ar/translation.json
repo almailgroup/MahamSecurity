@@ -2963,10 +2963,10 @@
     "enter_incident_report_escalation_interval": "أدخل وقت تصعيد تقرير الحادثة",
     "incident_report_escalation_interval_note": "الوقت بالدقائق بعد التعيين قبل إلغاء تعيين الشخص المعين وإخطار الشركة لإعادة التعيين (مثال: 2880 = 48 ساعة).",
     "incidentReportReminderMinutes_required": "وقت تذكير تقرير الحادثة مطلوب",
-    "incidentReportReminderMinutes_min": "يجب أن تكون الفترة 5 دقائق على الأقل",
+    "incidentReportReminderMinutes_min": "يجب أن تكون الفترة 15 دقيقة على الأقل",
     "incidentReportReminderMinutes_max": "يجب ألا تتجاوز الفترة 10080 دقيقة (7 أيام)",
     "incidentReportEscalationMinutes_required": "وقت تصعيد تقرير الحادثة مطلوب",
-    "incidentReportEscalationMinutes_min": "يجب أن تكون الفترة 5 دقائق على الأقل",
+    "incidentReportEscalationMinutes_min": "يجب أن تكون الفترة 60 دقيقة (1 ساعة) على الأقل",
     "incidentReportEscalationMinutes_max": "يجب ألا تتجاوز الفترة 10080 دقيقة (7 أيام)",
     "incidentReminderLessThanEscalation": "يجب أن يكون تذكير تقرير الحادثة أقل من فترة التصعيد."
   },

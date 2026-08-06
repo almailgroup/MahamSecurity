@@ -3032,10 +3032,10 @@
     "enter_incident_report_escalation_interval": "Enter incident report escalation time",
     "incident_report_escalation_interval_note": "Time in minutes after assignment before the assigned person is unassigned and the company is notified to re-assign (e.g. 2880 = 48 hours).",
     "incidentReportReminderMinutes_required": "Incident report reminder time is required",
-    "incidentReportReminderMinutes_min": "Interval must be at least 5 minutes",
+    "incidentReportReminderMinutes_min": "Interval must be at least 15 minutes",
     "incidentReportReminderMinutes_max": "Interval must not exceed 10080 minutes (7 days)",
     "incidentReportEscalationMinutes_required": "Incident report escalation time is required",
-    "incidentReportEscalationMinutes_min": "Interval must be at least 5 minutes",
+    "incidentReportEscalationMinutes_min": "Interval must be at least 60 minutes (1 hour)",
     "incidentReportEscalationMinutes_max": "Interval must not exceed 10080 minutes (7 days)",
     "incidentReminderLessThanEscalation": "Incident report reminder must be less than the escalation interval."
   },
