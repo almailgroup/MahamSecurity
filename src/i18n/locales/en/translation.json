@@ -1888,9 +1888,9 @@
     "selfieActionTimeoutMinutes_max": "Selfie action timeout cannot exceed 120 minutes.",
     "selfieActionTimeoutMinutes_required_when_enabled": "Action timeout is required when selfie reminders are enabled (minimum 3 minutes).",
     "selfieReminderEnabled_required": "Selfie reminder enabled is required.",
-    "incidentReportReminderMinutes_min": "Incident report reminder interval must be at least 5 minutes.",
+    "incidentReportReminderMinutes_min": "Incident report reminder interval must be at least 15 minutes.",
     "incidentReportReminderMinutes_max": "Incident report reminder interval must not exceed 10080 minutes (7 Days).",
-    "incidentReportEscalationMinutes_min": "Incident report escalation interval must be at least 5 minutes.",
+    "incidentReportEscalationMinutes_min": "Incident report escalation interval must be at least 60 minutes (1 hour).",
     "incidentReportEscalationMinutes_max": "Incident report escalation interval must not exceed 10080 minutes (7 Days).",
     "incidentReminderLessThanEscalation": "Incident report reminder interval must be less than the escalation interval."
   },

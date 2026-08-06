@@ -251,15 +251,11 @@ async function handleAutoUnassign(
     const historyEntry: incidentAssignmentHistoryEntry = {
         assignedBy: {
             user: null,
-            userType: null,
-            name: null,
         },
         assignedTo: [],
         previousAssignee: previousAssignee
             ? [{
                 user: previousAssignee._id as mongoose.Types.ObjectId,
-                userType: (previousAssignee as any).userType ?? null,
-                name: (previousAssignee as any).name ?? null,
             }]
             : [],
         assignmentNotes: `Automatically unassigned after ${autoUnassignMinutes} minutes of inactivity.`,

@@ -4,8 +4,6 @@ import { IncidentAssignmentAction } from "../utils/enum";
 
 export interface incidentAssignmentUserRef {
     user: mongoose.Types.ObjectId | null;
-    userType: number | null;
-    name: string | null;
 }
 
 export interface incidentAssignmentHistoryEntry {
@@ -28,15 +26,6 @@ const userRefSubSchema = new Schema<incidentAssignmentUserRef>(
             type: mongoose.Schema.Types.ObjectId,
             ref: AppStatic.modelConstants.UserModel,
             default: null,
-        },
-        userType: {
-            type: Number,
-            default: null,
-        },
-        name: {
-            type: String,
-            default: null,
-            trim: true,
         },
     },
     { _id: false }

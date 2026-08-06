@@ -135,12 +135,12 @@ const SettingSchema: Schema = new Schema(
         incidentReminderMinutes: {
             type: Number,
             default: 1440,
-            min: 1,
+            min: 15,
         },
         incidentAutoUnassignMinutes: {
             type: Number,
             default: 2880,
-            min: 1,
+            min: 60,
         },
         isDeleted: { type: Number, default: 0, comment: "0 -> No | 1 -> Yes" },
     },

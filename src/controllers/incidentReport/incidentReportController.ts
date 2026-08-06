@@ -937,8 +937,6 @@ export const listIncidentReports = async (req: Request, res: Response) => {
                 }
             }
         }
-console.log("roleId", roleId);
-
 
         const matchCondition: any = {
             isDeleted: 0,
@@ -1500,18 +1498,12 @@ export const assignIncidentReport = async (req: Request, res: Response) => {
         const historyEntry = {
             assignedBy: {
                 user: assignedByUser ? assignedByUser._id : new mongoose.Types.ObjectId(userId.toString()),
-                userType: assignedByUser?.userType ?? null,
-                name: assignedByUser?.name ?? null,
             },
             assignedTo: assignToUsers.map((u) => ({
                 user: u._id,
-                userType: u.userType ?? null,
-                name: u.name ?? null,
             })),
             previousAssignee: previousAssigneeUsers.map((u: any) => ({
                 user: u._id,
-                userType: u.userType ?? null,
-                name: u.name ?? null,
             })),
             assignmentNotes: assignmentNotes ? assignmentNotes.trim() : null,
             action,
@@ -1560,7 +1552,40 @@ export const getIncidentAssignmentHistory = async (req: Request, res: Response) 
             incidentReportId: new mongoose.Types.ObjectId(incidentReportId),
         });
 
-        return await prepareSuccessResponse(StatusCodes.OK, req, res, "incident.Incident_assignment_history_fetched_successfully", historyDoc ? historyDoc.history : []);
+        if (!historyDoc) {
+            return await prepareSuccessResponse(StatusCodes.OK, req, res, "incident.Incident_assignment_history_fetched_successfully", []);
+        }
+
+        // Collect all unique user IDs from all history entries in one pass
+        const allUserIdSet = new Set<string>();
+        for (const entry of historyDoc.history as any[]) {
+            if (entry.assignedBy?.user) allUserIdSet.add(entry.assignedBy.user.toString());
+            for (const a of entry.assignedTo || []) if (a.user) allUserIdSet.add(a.user.toString());
+            for (const p of entry.previousAssignee || []) if (p.user) allUserIdSet.add(p.user.toString());
+        }
+
+        const userDocs = await User.find({ _id: { $in: [...allUserIdSet] } })
+            .select("_id name userType")
+            .lean();
+
+        const userMap = new Map(userDocs.map((u: any) => [u._id.toString(), { name: u.name, userType: u.userType }]));
+
+        const enrichedHistory = (historyDoc.history as any[]).map((entry) => ({
+            ...entry.toObject(),
+            assignedBy: entry.assignedBy?.user
+                ? { user: entry.assignedBy.user, ...userMap.get(entry.assignedBy.user.toString()) }
+                : { user: null },
+            assignedTo: (entry.assignedTo || []).map((a: any) => ({
+                user: a.user,
+                ...(a.user ? userMap.get(a.user.toString()) : {}),
+            })),
+            previousAssignee: (entry.previousAssignee || []).map((p: any) => ({
+                user: p.user,
+                ...(p.user ? userMap.get(p.user.toString()) : {}),
+            })),
+        }));
+
+        return await prepareSuccessResponse(StatusCodes.OK, req, res, "incident.Incident_assignment_history_fetched_successfully", enrichedHistory);
     } catch (error: any) {
         return await prepareErrorResponse(req, res, error?.message || "error.internal_server_error", error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR);
     }
