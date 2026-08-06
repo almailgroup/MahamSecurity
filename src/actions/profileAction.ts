@@ -268,6 +268,8 @@ export interface CreateAttendanceSettingsPayload {
     siteOneTimeTaskReminderMinutes?: number;
     siteDailyTaskReminderMinutes?: number;
     siteWeeklyTaskReminderMinutes?: number;
+    incidentReminderMinutes?: number;
+    incidentAutoUnassignMinutes?: number;
     applyTo?: 0 | 1;
 }
 

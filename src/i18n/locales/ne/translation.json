@@ -2827,7 +2827,8 @@
     "incidentReportReminderMinutes_max": "अन्तराल 10080 मिनेट (7 दिन) भन्दा बढी हुनु हुँदैन",
     "incidentReportEscalationMinutes_required": "घटना प्रतिवेदन माथिल्लो तह समय आवश्यक छ",
     "incidentReportEscalationMinutes_min": "अन्तराल कम्तिमा 5 मिनेट हुनुपर्छ",
-    "incidentReportEscalationMinutes_max": "अन्तराल 10080 मिनेट (7 दिन) भन्दा बढी हुनु हुँदैन"
+    "incidentReportEscalationMinutes_max": "अन्तराल 10080 मिनेट (7 दिन) भन्दा बढी हुनु हुँदैन",
+    "incidentReminderLessThanEscalation": "घटना प्रतिवेदन स्मरण एस्केलेसन अन्तराल भन्दा कम हुनुपर्छ।"
   },
   "error": {
     "select_only_svg_file": "कृपया SVG फाइल मात्र छान्नुहोस्",

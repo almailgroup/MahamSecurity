@@ -2059,7 +2059,9 @@
     "admin_assign_hint": "حدد دور دعم ومستخدمًا واحدًا أو أكثر للتعامل مع هذه التذكرة.",
     "admin_multi_user_assignment_hint": "اختياري. إذا لم يتم تحديد مستخدم، يمكن لجميع المسؤولين الفرعيين النشطين في هذا الدور الوصول إلى التذكرة.",
     "assigned_to_admin": "المسؤول",
-    "admin_assigned_view_only": "هذه التذكرة معينة لمستخدمين آخرين. يمكنك عرض سجل المحادثة."
+    "admin_assigned_view_only": "هذه التذكرة معينة لمستخدمين آخرين. يمكنك عرض سجل المحادثة.",
+    "assigned_by": "تم التعيين بواسطة",
+    "action": "الإجراء"
   },
   "file": {
     "max_files": "تقدر ترفع حد أقصى 5 ملفات",
@@ -2965,7 +2967,8 @@
     "incidentReportReminderMinutes_max": "يجب ألا تتجاوز الفترة 10080 دقيقة (7 أيام)",
     "incidentReportEscalationMinutes_required": "وقت تصعيد تقرير الحادثة مطلوب",
     "incidentReportEscalationMinutes_min": "يجب أن تكون الفترة 5 دقائق على الأقل",
-    "incidentReportEscalationMinutes_max": "يجب ألا تتجاوز الفترة 10080 دقيقة (7 أيام)"
+    "incidentReportEscalationMinutes_max": "يجب ألا تتجاوز الفترة 10080 دقيقة (7 أيام)",
+    "incidentReminderLessThanEscalation": "يجب أن يكون تذكير تقرير الحادثة أقل من فترة التصعيد."
   },
   "error": {
     "select_only_svg_file": "يرجى اختيار ملفات SVG فقط",

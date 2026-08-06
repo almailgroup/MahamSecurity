@@ -2059,7 +2059,9 @@
     "admin_assign_hint": "اس ٹکٹ کو سنبھالنے کے لیے ایک سپورٹ کردار اور ایک یا زیادہ صارفین منتخب کریں۔",
     "admin_multi_user_assignment_hint": "اختیاری۔ اگر کوئی صارف منتخب نہ کیا جائے تو اس کردار کے تمام فعال سب ایڈمن ٹکٹ دیکھ سکتے ہیں۔",
     "assigned_to_admin": "ایڈمن",
-    "admin_assigned_view_only": "یہ ٹکٹ دیگر صارفین کو تفویض ہے۔ آپ چیٹ کی تاریخ دیکھ سکتے ہیں۔"
+    "admin_assigned_view_only": "یہ ٹکٹ دیگر صارفین کو تفویض ہے۔ آپ چیٹ کی تاریخ دیکھ سکتے ہیں۔",
+    "assigned_by": "کی طرف سے تفویض کیا گیا",
+    "action": "کارروائی"
   },
   "file": {
     "max_files": "آپ زیادہ سے زیادہ صرف 5 فائلیں اپ لوڈ کر سکتے ہیں!",
@@ -2965,7 +2967,8 @@
     "incidentReportReminderMinutes_max": "وقفہ 10080 منٹ (7 دن) سے زیادہ نہیں ہونا چاہیے",
     "incidentReportEscalationMinutes_required": "واقعہ رپورٹ ایسکیلیشن کا وقت ضروری ہے",
     "incidentReportEscalationMinutes_min": "وقفہ کم از کم 5 منٹ ہونا چاہیے",
-    "incidentReportEscalationMinutes_max": "وقفہ 10080 منٹ (7 دن) سے زیادہ نہیں ہونا چاہیے"
+    "incidentReportEscalationMinutes_max": "وقفہ 10080 منٹ (7 دن) سے زیادہ نہیں ہونا چاہیے",
+    "incidentReminderLessThanEscalation": "واقعہ رپورٹ یاد دہانی ایسکیلیشن وقفہ سے کم ہونی چاہیے۔"
   },
   "error": {
     "select_only_svg_file": "براہ کرم صرف svg فائل منتخب کریں۔",

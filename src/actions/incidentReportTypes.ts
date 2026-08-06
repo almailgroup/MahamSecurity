@@ -49,6 +49,8 @@ export interface IncidentReportPayload {
     _id: string;
     title?: string;
     subject?: string;
+    assignedTo?: string[];
+    assignedToRoleId?: string;
     description?: string;
     address?: string | IncidentReportAddress;
     latitude?: string | number;

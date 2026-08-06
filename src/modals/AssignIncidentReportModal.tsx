@@ -30,6 +30,7 @@ interface Props {
 type RoleOption = {
     _id: string;
     roleName: string;
+    roleCode?: string;
     hasSupportPermission?: boolean;
     hasIncidentReportPermission?: boolean;
 };
@@ -41,7 +42,6 @@ const isRolePermissionDenied = (role: RoleOption) => {
     return role.hasSupportPermission === false;
 };
 
-const ASSIGN_TYPE_SUB_ADMIN = 3;
 
 const AssignIncidentReportModal: FC<Props> = ({ open, close, report, t }) => {
     const queryClient = useQueryClient();
@@ -65,7 +65,17 @@ const AssignIncidentReportModal: FC<Props> = ({ open, close, report, t }) => {
     const roles = useMemo(() => (rolesResponse ?? []) as RoleOption[], [rolesResponse]);
     const rolesLoaded = rolesResponse !== undefined;
 
-    const selectedRole = roles.find((role) => role._id === assignToRoleId);
+    // Auto-select the first role with incident permission when roles are loaded
+    useEffect(() => {
+        if (open && rolesLoaded && roles.length > 0 && !assignToRoleId) {
+            const firstValidRole = roles.find((role) => !isRolePermissionDenied(role));
+            if (firstValidRole) {
+                setAssignToRoleId(firstValidRole._id);
+            }
+        }
+    }, [open, rolesLoaded, roles, assignToRoleId]);
+
+    const selectedRole = roles.find((role) => role._id == assignToRoleId);
     const isSelectedRoleInvalid = !!(
         rolesLoaded &&
         assignToRoleId &&
@@ -98,8 +108,8 @@ const AssignIncidentReportModal: FC<Props> = ({ open, close, report, t }) => {
     useEffect(() => {
         if (!open) return;
         setAssignmentNotes("");
-        setAssignToUserIds([]);
-        setAssignToRoleId("");
+        setAssignToUserIds(report?.assignedTo ?? []);
+        setAssignToRoleId(report?.assignedToRoleId ?? "");
     }, [open]);
 
     const handleRoleChange = (roleId: string) => {
@@ -159,10 +169,8 @@ const AssignIncidentReportModal: FC<Props> = ({ open, close, report, t }) => {
         }
 
         await assignReport({
-            ticketId: report._id,
             incidentReportId: report._id,
-            assignType: ASSIGN_TYPE_SUB_ADMIN,
-            assignTo: assignToRoleId,
+            roleCode: selectedRole?.roleName,
             assignToUserIds,
             assignmentNotes: assignmentNotes.trim() || undefined,
         });

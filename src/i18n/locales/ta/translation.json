@@ -2827,7 +2827,8 @@
     "incidentReportReminderMinutes_max": "இடைவெளி 10080 நிமிடங்களை (7 நாட்கள்) தாண்டக்கூடாது",
     "incidentReportEscalationMinutes_required": "சம்பவ அறிக்கை மேல்முறையீட்டு நேரம் தேவை",
     "incidentReportEscalationMinutes_min": "இடைவெளி குறைந்தபட்சம் 5 நிமிடங்களாக இருக்க வேண்டும்",
-    "incidentReportEscalationMinutes_max": "இடைவெளி 10080 நிமிடங்களை (7 நாட்கள்) தாண்டக்கூடாது"
+    "incidentReportEscalationMinutes_max": "இடைவெளி 10080 நிமிடங்களை (7 நாட்கள்) தாண்டக்கூடாது",
+    "incidentReminderLessThanEscalation": "சம்பவ அறிக்கை நினைவூட்டல் உயர் மட்ட மாற்ற இடைவெளியை விட குறைவாக இருக்க வேண்டும்."
   },
   "error": {
     "select_only_svg_file": "SVG கோப்பை மட்டுமே தேர்ந்தெடுக்கவும்",
