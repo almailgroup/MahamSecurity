@@ -1718,7 +1718,8 @@
     "Type_invalid": "قسم ایک درست نمبر ہونی چاہیے۔",
     "Type_positive": "قسم 0 سے زیادہ ہونی چاہیے۔",
     "Type_required": "قسم درکار ہے!",
-    "Invalid_permission_ids": "اجازت نامے کی غلط شناخت۔"
+    "Invalid_permission_ids": "اجازت نامے کی غلط شناخت۔",
+    "module_access_denied": "آپ کے پاس اس ماڈیول تک رسائی کے لیے مطلوبہ اجازتیں نہیں ہیں۔"
   },
   "role": {
     "roleId_required": "کردار کی شناخت درکار ہے۔",

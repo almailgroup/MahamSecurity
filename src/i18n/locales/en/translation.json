@@ -1718,7 +1718,8 @@
     "Type_invalid": "Type must be a valid number.",
     "Type_positive": "Type must be greater than 0.",
     "Type_required": "Type is required!",
-    "Invalid_permission_ids": "Invalid permission Ids."
+    "Invalid_permission_ids": "Invalid permission Ids.",
+    "module_access_denied": "You do not have the required permissions to access this module."
   },
   "role": {
     "roleId_required": "Role id is required.",

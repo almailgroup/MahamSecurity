@@ -1718,7 +1718,8 @@
     "Type_invalid": "النوع لازم يكون رقم صالح",
     "Type_positive": "النوع لازم يكون أكبر من صفر",
     "Type_required": "النوع مطلوب",
-    "Invalid_permission_ids": "معرّفات الصلاحيات غير صالحة"
+    "Invalid_permission_ids": "معرّفات الصلاحيات غير صالحة",
+    "module_access_denied": "ليس لديك الصلاحيات المطلوبة للوصول إلى هذه الوحدة."
   },
   "role": {
     "roleId_required": "معرّف الدور مطلوب",

@@ -1712,7 +1712,8 @@
     "Type_invalid": "प्रकार मान्य सङ्ख्या हुनुपर्छ।",
     "Type_positive": "प्रकार ० भन्दा बढी हुनुपर्छ।",
     "Type_required": "प्रकार आवश्यक छ!",
-    "Invalid_permission_ids": "अमान्य अनुमति आईडीहरू।"
+    "Invalid_permission_ids": "अमान्य अनुमति आईडीहरू।",
+    "module_access_denied": "तपाईंसँग यो मोड्युल पहुँच गर्न आवश्यक अनुमतिहरू छैनन्।"
   },
   "role": {
     "roleId_required": "भूमिका आईडी आवश्यक छ।",

@@ -1718,7 +1718,8 @@
     "Type_invalid": "प्रकार एक वैध संख्या होनी चाहिए.",
     "Type_positive": "प्रकार 0 से बड़ा होना चाहिए.",
     "Type_required": "प्रकार आवश्यक है!",
-    "Invalid_permission_ids": "अमान्य अनुमति आईडी."
+    "Invalid_permission_ids": "अमान्य अनुमति आईडी.",
+    "module_access_denied": "इस मॉड्यूल तक पहुँचने के लिए आपके पास आवश्यक अनुमतियाँ नहीं हैं।"
   },
   "role": {
     "roleId_required": "भूमिका आईडी आवश्यक है.",

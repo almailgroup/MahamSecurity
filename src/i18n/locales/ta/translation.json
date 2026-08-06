@@ -1712,7 +1712,8 @@
     "Type_invalid": "வகை செல்லுபடியாகும் எண்ணாக இருக்க வேண்டும்.",
     "Type_positive": "வகை 0 ஐ விட அதிகமாக இருக்க வேண்டும்.",
     "Type_required": "வகை தேவை!",
-    "Invalid_permission_ids": "தவறான அனுமதி ஐடிகள்."
+    "Invalid_permission_ids": "தவறான அனுமதி ஐடிகள்.",
+    "module_access_denied": "இந்த தொகுதியை அணுக உங்களுக்கு தேவையான அனுமதிகள் இல்லை."
   },
   "role": {
     "roleId_required": "பங்கு ஐடி தேவை.",
