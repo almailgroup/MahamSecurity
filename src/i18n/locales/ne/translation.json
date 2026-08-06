@@ -1614,6 +1614,8 @@
     "reschedule_date_cannot_be_past": "पुनः तालिका मिति विगतमा हुन सक्दैन।",
     "cannot_complete_past_deadline": "यो कार्यको समयसीमा सकिएको छ र अब पूरा गर्न सकिँदैन। कृपया पुनः तालिका बनाउनुहोस् वा नयाँ कार्य सिर्जना गर्नुहोस्।",
     "cannot_reschedule_task": "हालको अवस्थामा यो कार्य पुनः तालिका गर्न सकिँदैन।",
+    "guard_must_check_in": "यो कार्य अपडेट गर्नु अघि तपाईंले चेक-इन गर्नुपर्छ।",
+    "cannot_update_while_pending": "कार्य अपडेट गर्नु अघि स्थिति पेन्डिङबाट परिवर्तन गर्नुहोस्।",
     "notes_required": "Notes is आवश्यक छ.",
     "notes_min": "Notes must be at least 2 characters long.",
     "notes_max": "Notes cannot exceed 255 characters.",

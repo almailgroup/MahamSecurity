@@ -53,6 +53,7 @@ import {
 } from "../../utils/helper/exportLanguageHelper";
 import { ScheduledTask } from "../../models/scheduledTaskModel";
 import { Scheduling } from "../../models/schedulingModel";
+import { Attendance } from "../../models/attendanceModel";
 import { UserPayload } from "../../utils/interface/user";
 import { createScheduledTask, isGuardUnavailableForTaskOnDate } from "../../cronjobs/taskScheduler";
 import { checkUserPermission, isPermission } from "../../middlewares/userPermission";
@@ -2140,6 +2141,44 @@ export const updateTask = async (req: Request, res: Response) => {
     }
 
     const currentAttempt = getCurrentTaskAttempt(task);
+
+    // Guard-only: must be checked in at API call time (company TZ), and cannot keep/set Pending status.
+    if (userType === UserType.GUARD) {
+      const companyIdForAttendance: any =
+        task?.guardId?.companyId?.toString() || (await getCompanyId(req));
+      const companyAttendanceTz = await getCompanyAttendanceTimezone(String(companyIdForAttendance));
+      const attendanceZone = resolveAttendanceZone(companyAttendanceTz);
+      const apiCallTime = moment.tz(attendanceZone).toDate();
+
+      const activeAttendance = await Attendance.findOne({
+        userId,
+        isDeleted: 0,
+        autoCheckedOut: false,
+        checkIn: { $lte: apiCallTime },
+        checkOut: null,
+      }).select("_id");
+
+      if (!activeAttendance) {
+        return prepareErrorResponse(req, res, "task.guard_must_check_in", StatusCodes.BAD_REQUEST);
+      }
+
+      if (status === TaskStatus.PENDING) {
+        return prepareErrorResponse(req, res, "task.Cannot_revert_to_pending", StatusCodes.BAD_REQUEST);
+      }
+
+      if (
+        currentAttempt.status === TaskStatus.PENDING &&
+        (status === undefined || status === null || status === TaskStatus.PENDING)
+      ) {
+        return prepareErrorResponse(
+          req,
+          res,
+          "task.cannot_update_while_pending",
+          StatusCodes.BAD_REQUEST
+        );
+      }
+    }
+
     let eventDocuments: string[] = [];
     const eventStatus = (status ?? currentAttempt.status) as TaskStatus;
 

@@ -1614,6 +1614,8 @@
     "reschedule_date_cannot_be_past": "மறுதிட்டமிடல் தேதி கடந்த காலத்தில் இருக்கக்கூடாது.",
     "cannot_complete_past_deadline": "இந்த பணியின் காலக்கெடு முடிந்துவிட்டது; இனி முடிக்க முடியாது. மறுதிட்டமிடவும் அல்லது புதிய பணியை உருவாக்கவும்.",
     "cannot_reschedule_task": "தற்போதைய நிலையில் இந்த பணியை மறுதிட்டமிட முடியாது.",
+    "guard_must_check_in": "இந்த பணியை புதுப்பிக்கும் முன் நீங்கள் வருகைப் பதிவு செய்ய வேண்டும்.",
+    "cannot_update_while_pending": "பணியைப் புதுப்பிக்கும் முன் நிலையை நிலுவையிலிருந்து மாற்றவும்.",
     "notes_required": "Notes is தேவை.",
     "notes_min": "Notes must be at least 2 characters long.",
     "notes_max": "Notes cannot exceed 255 characters.",
