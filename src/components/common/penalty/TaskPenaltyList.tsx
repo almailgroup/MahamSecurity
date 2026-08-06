@@ -5,7 +5,10 @@ import { useQuery } from "react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { EyeIcon } from "lucide-react";
 import { DataTable } from "@/components/common/tables/DataTable";
-import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCell";
+import {
+    DATA_TABLE_TRUNCATABLE_CLASS,
+    TableTruncatedCell,
+} from "@/components/common/tables/TableTruncatedCell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import DatePickerRange from "@/components/ui/DatePicker";
@@ -107,14 +110,14 @@ const TaskPenaltyList = ({ t, lng }: Props) => {
                     const decision = Number(row.original?.incompletePenaltyDecision);
                     if (decision === IncompleteTaskPenaltyDecision.APPLIED) {
                         return (
-                            <Badge variant="lightDanger">
+                            <Badge variant="lightDanger" className="whitespace-nowrap">
                                 {t("task.incomplete_penalty_applied") || "Penalty Applied"}
                             </Badge>
                         );
                     }
                     if (decision === IncompleteTaskPenaltyDecision.WAIVED) {
                         return (
-                            <Badge variant="lightSecondary">
+                            <Badge variant="lightWarning" className="whitespace-nowrap">
                                 {t("task.incomplete_penalty_waived") || "Penalty Skipped"}
                             </Badge>
                         );
@@ -189,6 +192,7 @@ const TaskPenaltyList = ({ t, lng }: Props) => {
 
     return (
         <DataTable
+            tableClass={DATA_TABLE_TRUNCATABLE_CLASS}
             columns={columns}
             data={listData?.data || []}
             searchKey="guard.name"

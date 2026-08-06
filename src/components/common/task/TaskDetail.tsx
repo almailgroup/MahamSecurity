@@ -286,11 +286,18 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
                 return <ToggleableTitle title={title} t={t} />;
             }
         },
-        {
-            accessorKey: "guard.name",
-            header: t("task.guard_name"),
-            cell: ({ row }) => <TableTruncatedCell value={row.original.guard?.name} />,
-        },
+        // Site login: this list is site tasks — "Employee Name" would show the site name, so hide it.
+        ...(adminData?.userType !== UserType.SITES
+            ? [
+                  {
+                      accessorKey: "guard.name",
+                      header: t("task.guard_name"),
+                      cell: ({ row }) => (
+                          <TableTruncatedCell value={row.original.guard?.name} />
+                      ),
+                  } as ColumnDef<task>,
+              ]
+            : []),
         {
             accessorKey: "type",
             header: t("task.type"),

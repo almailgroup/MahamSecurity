@@ -404,27 +404,34 @@ export default function NotesList({
                 <div>{convertToArabicNumerals(String(row.index + 1 + limit * (currentPage - 1)), lng)}</div>
             ),
         },
-        {
-            accessorKey: "userId.name",
-            header: resolveNoteNameLabel(noteApiUserType, t),
-            cell: ({ row }: any) => {
-                const note = row.original as NoteItem;
-                const label = resolveNoteNameByType(note, noteApiUserType);
-                if (!isGuardNoteType && !isSiteNoteType) {
-                    return <div>{label}</div>;
-                }
-                return (
-                    <EntityDetailLink
-                        kind={isSiteNoteType ? "site" : "guard"}
-                        name={label}
-                        entityId={resolveEntityId(note.guardId) || resolveEntityId(note.userId)}
-                        lng={lng}
-                        webUser={webUser}
-                        companyId={detailLinkCompanyId}
-                    />
-                );
-            },
-        },
+        // Site login viewing site notes: site name is always the logged-in site — hide column.
+        ...(!(isSiteNoteType && adminData?.userType === UserType.SITES)
+            ? [
+                  {
+                      accessorKey: "userId.name",
+                      header: resolveNoteNameLabel(noteApiUserType, t),
+                      cell: ({ row }: any) => {
+                          const note = row.original as NoteItem;
+                          const label = resolveNoteNameByType(note, noteApiUserType);
+                          if (!isGuardNoteType && !isSiteNoteType) {
+                              return <div>{label}</div>;
+                          }
+                          return (
+                              <EntityDetailLink
+                                  kind={isSiteNoteType ? "site" : "guard"}
+                                  name={label}
+                                  entityId={
+                                      resolveEntityId(note.guardId) || resolveEntityId(note.userId)
+                                  }
+                                  lng={lng}
+                                  webUser={webUser}
+                                  companyId={detailLinkCompanyId}
+                              />
+                          );
+                      },
+                  } as ColumnDef<NoteItem>,
+              ]
+            : []),
         {
             accessorKey: "title",
             header: t("notes.title"),

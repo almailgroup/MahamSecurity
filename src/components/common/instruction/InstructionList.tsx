@@ -27,8 +27,12 @@ import { useParams } from "next/navigation";
 type guardType = {
     _id: string;
     title: string;
+    description?: string;
     isActive: boolean;
 };
+
+const stripHtml = (html: string): string =>
+    html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
 
 const InstructionList = ({ t, lng }: { t: (key: string) => string; lng: string }) => {
     const params = useParams() as { webUser?: string };
@@ -195,6 +199,8 @@ const InstructionList = ({ t, lng }: { t: (key: string) => string; lng: string }
         }
     };
 
+    const isSiteLogin = adminData?.userType === UserType.SITES;
+
     // Base columns without actions
     const columns: ColumnDef<guardType>[] = [
         {
@@ -204,67 +210,79 @@ const InstructionList = ({ t, lng }: { t: (key: string) => string; lng: string }
                 <div>{formatTableRowIndex(row.index, limit, currentPage, lng)}</div>
             ),
         },
-        {
-            accessorKey: "site.name",
-            header: t("instruction.site"),
-            cell: ({ row }) => {
-                const data: any = row.original;
-                const siteStatus = data.site?.isActive;
-                const siteName = data.site?.name || data.name;
-                const siteDetailId = data.site?._id || data.siteId;
-                const companyId =
-                    data.companyId ||
-                    adminData?.companyId ||
-                    (adminData?.userType === UserType.COMPANY ? adminData?._id : undefined);
-                const siteDetailHref = siteDetailId
-                    ? `/${lng}/${webUser}/site/view?id=${siteDetailId}${
-                          companyId ? `&companyId=${companyId}` : ""
-                      }`
-                    : null;
+        ...(!isSiteLogin
+            ? [
+                  {
+                      accessorKey: "site.name",
+                      header: t("instruction.site"),
+                      cell: ({ row }) => {
+                          const data: any = row.original;
+                          const siteStatus = data.site?.isActive;
+                          const siteName = data.site?.name || data.name;
+                          const siteDetailId = data.site?._id || data.siteId;
+                          const companyId =
+                              data.companyId ||
+                              adminData?.companyId ||
+                              (adminData?.userType === UserType.COMPANY
+                                  ? adminData?._id
+                                  : undefined);
+                          const siteDetailHref = siteDetailId
+                              ? `/${lng}/${webUser}/site/view?id=${siteDetailId}${
+                                    companyId ? `&companyId=${companyId}` : ""
+                                }`
+                              : null;
 
-                return (
-                    <div className="flex min-w-0 flex-col items-start gap-1">
-                        {siteDetailHref && siteName ? (
-                            <a
-                                href={siteDetailHref}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                data-table-truncate="true"
-                                className="block w-full min-w-0 truncate text-sm text-foreground no-underline hover:underline hover:text-foreground visited:text-foreground visited:no-underline active:text-foreground active:no-underline focus:text-foreground focus:no-underline focus-visible:outline-none"
-                                title={siteName}
-                            >
-                                {siteName}
-                            </a>
-                        ) : (
-                            <TableTruncatedCell
-                                value={siteName}
-                                className="text-sm"
-                            />
-                        )}
-                        {siteStatus !== 1 && siteStatus !== undefined && (
-                            <Badge variant="lightDanger" className="text-xs px-1.5 py-0.5">
-                                {t("common.inactived")}
-                            </Badge>
-                        )}
-                    </div>
-                );
-            },
-        },
-        // {
-        //     accessorKey: "site.name",
-        //     header: t("instruction.site"),
-        // },
+                          return (
+                              <div className="flex min-w-0 flex-col items-start gap-1">
+                                  {siteDetailHref && siteName ? (
+                                      <a
+                                          href={siteDetailHref}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          data-table-truncate="true"
+                                          className="block w-full min-w-0 truncate text-sm text-foreground no-underline hover:underline hover:text-foreground visited:text-foreground visited:no-underline active:text-foreground active:no-underline focus:text-foreground focus:no-underline focus-visible:outline-none"
+                                          title={siteName}
+                                      >
+                                          {siteName}
+                                      </a>
+                                  ) : (
+                                      <TableTruncatedCell value={siteName} className="text-sm" />
+                                  )}
+                                  {siteStatus !== 1 && siteStatus !== undefined && (
+                                      <Badge
+                                          variant="lightDanger"
+                                          className="text-xs px-1.5 py-0.5"
+                                      >
+                                          {t("common.inactived")}
+                                      </Badge>
+                                  )}
+                              </div>
+                          );
+                      },
+                  } as ColumnDef<guardType>,
+              ]
+            : []),
         {
             accessorKey: "title",
             header: t("instruction.title"),
             cell: ({ row }) => <TableTruncatedCell value={row.original.title} />,
+        },
+        {
+            accessorKey: "description",
+            header: t("instruction.description"),
+            cell: ({ row }) => {
+                const plain = stripHtml(String(row.original.description || ""));
+                return <TableTruncatedCell value={plain} wide />;
+            },
         },
     ];
 
     const isCompany = [UserType.COMPANY, UserType.SITES].includes(adminData.userType);
     const isSupervisorWithPermissions =
         [UserType.SUPERVISOR].includes(adminData.userType) &&
-        (permissions.includes("instruction_update") || permissions.includes("instruction_delete"));
+        (permissions.includes("instruction_update") ||
+            permissions.includes("instruction_delete") ||
+            permissions.includes("instruction_list"));
 
     {
         (isCompany || isSupervisorWithPermissions) &&
@@ -300,6 +318,21 @@ const InstructionList = ({ t, lng }: { t: (key: string) => string; lng: string }
                     return (
                         <TooltipProvider>
                             <div className="flex items-center gap-2">
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button
+                                            size="icon-sm"
+                                            variant="lightPrimary"
+                                            onClick={() => handleViewData(row.original)}
+                                        >
+                                            <EyeIcon size={20} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t("task.view")}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+
                                 {siteStatus == 1 &&
                                     ([UserType.COMPANY].includes(adminData.userType) ||
                                         ([UserType.SUPERVISOR].includes(adminData.userType) &&
@@ -329,7 +362,10 @@ const InstructionList = ({ t, lng }: { t: (key: string) => string; lng: string }
                                                     size="icon-sm"
                                                     variant="lightDanger"
                                                     onClick={() =>
-                                                        handleDelete({ _id: String(row.original._id), title: row.original.title })
+                                                        handleDelete({
+                                                            _id: String(row.original._id),
+                                                            title: row.original.title,
+                                                        })
                                                     }
                                                 >
                                                     <Trash2 size={20} />

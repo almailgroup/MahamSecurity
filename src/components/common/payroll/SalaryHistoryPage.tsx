@@ -1,15 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useQuery } from "react-query";
-import { useParams, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Mail, Phone, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Loading from "../loader";
 import { handleApiError } from "@/lib/validation";
-import { useAppNavigation } from "@/hooks/useAppNavigation";
 import {
     getPayrollSalaryHistory,
     type SalaryHistoryEmployee,
@@ -22,12 +21,14 @@ import { TableTruncatedCell } from "@/components/common/tables/TableTruncatedCel
 const BASE_URL = process.env.NEXT_PUBLIC_IMAGE_API_BASE_URL;
 
 const SalaryHistoryPage = ({ t }: { t: (key: string) => string }) => {
-    const { navigateTo } = useAppNavigation();
-    const params = useParams() as { lng: string };
-    const { lng } = params;
+    const router = useRouter();
     const searchParams = useSearchParams() as { get: (key: string) => string | null };
     const guardId = searchParams.get("guardId") || "";
-    const companyId = searchParams.get("companyId") || "";
+    const companyIdRaw = searchParams.get("companyId") || "";
+    const companyId =
+        companyIdRaw && companyIdRaw !== "null" && companyIdRaw !== "undefined"
+            ? companyIdRaw
+            : "";
 
     const { data, isFetching, isError, error, refetch } = useQuery(
         useMemo(
@@ -65,11 +66,7 @@ const SalaryHistoryPage = ({ t }: { t: (key: string) => string }) => {
     const records = data?.records ?? [];
 
     const handleBack = () => {
-        if (companyId) {
-            navigateTo(`guard/view?id=${guardId}&companyId=${companyId}`);
-            return;
-        }
-        navigateTo("payroll/list");
+        router.back();
     };
 
     if (!guardId) {
@@ -90,7 +87,7 @@ const SalaryHistoryPage = ({ t }: { t: (key: string) => string }) => {
 
     return (
         <div className="space-y-4">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center justify-end">
                 <Button variant="outline" size="sm" onClick={handleBack}>
                     <ArrowLeft className="me-1 size-4" />
                     {t("general_module.back")}

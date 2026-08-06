@@ -641,7 +641,10 @@ const TaskDetailsModal: FC<Props> = ({
                                        <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
                                           {t("task.incomplete_penalty_status") || "Task Penalty"}
                                        </span>
-                                       <Badge variant={isApplied ? "lightDanger" : "lightSecondary"}>
+                                       <Badge
+                                          variant={isApplied ? "lightDanger" : "lightWarning"}
+                                          className="whitespace-nowrap"
+                                       >
                                           {isApplied
                                              ? t("task.incomplete_penalty_applied") || "Penalty Applied"
                                              : t("task.incomplete_penalty_waived") || "Penalty Skipped"}
