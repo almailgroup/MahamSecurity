@@ -3321,7 +3321,8 @@
     "guard_required": "الموظف مطلوب",
     "previous_responses": "الردود السابقة",
     "assignment_history": "سجل التعيين",
-    "no_assignment_history": "لم يتم العثور على سجل تعيين"
+    "no_assignment_history": "لم يتم العثور على سجل تعيين",
+    "assign_incident":"تعيين تقرير الحادث"
   },
   "employee_activation_request": {
     "employee_activation_requests": "طلب حذف الحساب",

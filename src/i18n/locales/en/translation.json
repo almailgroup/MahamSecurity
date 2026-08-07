@@ -3390,7 +3390,8 @@
     "guard_required": "Employee is required",
     "previous_responses": "previous responses",
     "assignment_history": "Assignment History",
-    "no_assignment_history": "No assignment history found"
+    "no_assignment_history": "No assignment history found",
+    "assign_incident":"Assign Incident Report"
   },
   "employee_activation_request": {
     "employee_activation_requests": "Account Delete Request",

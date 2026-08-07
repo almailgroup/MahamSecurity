@@ -3390,7 +3390,8 @@
     "guard_required": "कर्मचारी आवश्यक है",
     "previous_responses": "पिछले जवाब",
     "assignment_history": "असाइनमेंट इतिहास",
-    "no_assignment_history": "कोई असाइनमेंट इतिहास नहीं मिला"
+    "no_assignment_history": "कोई असाइनमेंट इतिहास नहीं मिला",
+    "assign_incident":"घटना रिपोर्ट असाइन करें"
   },
   "employee_activation_request": {
     "employee_activation_requests": "अकाउंट डिलीट करने का अनुरोध",

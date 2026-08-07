@@ -960,7 +960,7 @@ const IncidentReportList = ({ t, lng, reportType = IncidentReportType.SITE }: In
                                         </Button>
                                     </TooltipTrigger>
                                     <TooltipContent>
-                                        <p>{t("ticket.assign_ticket")}</p>
+                                        <p>{t("incident_report.assign_incident")}</p>
                                     </TooltipContent>
                                 </Tooltip>
                             )}

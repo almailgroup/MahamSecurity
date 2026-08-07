@@ -209,7 +209,7 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                             <p className="text-xs text-gray-500 mt-1" title={t("common_setting.early_checkin_note")}>{t("common_setting.early_checkin_note")}</p>
                                             <ErrorMessage name="earlyCheckInTime" component="span" className="text-red-600 text-sm block mt-1" />
                                         </div>
-                                       
+
                                         <div>
                                             <label htmlFor="earlyCheckOutTime" className="block text-md font-medium mb-2">
                                                 {t("common_setting.early_checkout_time")}
@@ -383,6 +383,40 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                             <ErrorMessage name="complaintEscalationMinutes" component="span" className="text-red-600 text-sm block mt-1" />
                                         </div>
                                         <div>
+                                            <label htmlFor="leavePendingReminderIntervalMinutes" className="block text-md font-medium mb-2">
+                                                {t("common_setting.leave_pending_reminder_interval")}
+                                            </label>
+                                            <Input
+                                                id="leavePendingReminderIntervalMinutes"
+                                                type="text"
+                                                inputMode="numeric"
+                                                pattern="\d*"
+                                                maxLength={5}
+                                                placeholder={t("common_setting.enter_leave_pending_reminder_interval")}
+                                                {...getFieldProps("leavePendingReminderIntervalMinutes")}
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    if (/^\d*$/.test(value)) {
+                                                        setFieldValue(
+                                                            "leavePendingReminderIntervalMinutes",
+                                                            value === "" ? "" : parseInt(value)
+                                                        );
+                                                    }
+                                                }}
+                                            />
+                                            <p
+                                                className="text-xs text-gray-500 mt-1"
+                                                title={t("common_setting.leave_pending_reminder_interval_note")}
+                                            >
+                                                {t("common_setting.leave_pending_reminder_interval_note")}
+                                            </p>
+                                            <ErrorMessage
+                                                name="leavePendingReminderIntervalMinutes"
+                                                component="span"
+                                                className="text-red-600 text-sm block mt-1"
+                                            />
+                                        </div>
+                                        <div>
                                             <label htmlFor="incidentReminderMinutes" className="block text-md font-medium mb-2">
                                                 {t("common_setting.incident_report_reminder_interval")}
                                             </label>
@@ -425,40 +459,6 @@ const CommonSetting = ({ t }: { t: (key: string) => string }) => {
                                             />
                                             <p className="text-xs text-gray-500 mt-1" title={t("common_setting.incident_report_escalation_interval_note")}>{t("common_setting.incident_report_escalation_interval_note")}</p>
                                             <ErrorMessage name="incidentAutoUnassignMinutes" component="span" className="text-red-600 text-sm block mt-1" />
-                                        </div>
-                                        <div>
-                                            <label htmlFor="leavePendingReminderIntervalMinutes" className="block text-md font-medium mb-2">
-                                                {t("common_setting.leave_pending_reminder_interval")}
-                                            </label>
-                                            <Input
-                                                id="leavePendingReminderIntervalMinutes"
-                                                type="text"
-                                                inputMode="numeric"
-                                                pattern="\d*"
-                                                maxLength={5}
-                                                placeholder={t("common_setting.enter_leave_pending_reminder_interval")}
-                                                {...getFieldProps("leavePendingReminderIntervalMinutes")}
-                                                onChange={(e) => {
-                                                    const value = e.target.value;
-                                                    if (/^\d*$/.test(value)) {
-                                                        setFieldValue(
-                                                            "leavePendingReminderIntervalMinutes",
-                                                            value === "" ? "" : parseInt(value)
-                                                        );
-                                                    }
-                                                }}
-                                            />
-                                            <p
-                                                className="text-xs text-gray-500 mt-1"
-                                                title={t("common_setting.leave_pending_reminder_interval_note")}
-                                            >
-                                                {t("common_setting.leave_pending_reminder_interval_note")}
-                                            </p>
-                                            <ErrorMessage
-                                                name="leavePendingReminderIntervalMinutes"
-                                                component="span"
-                                                className="text-red-600 text-sm block mt-1"
-                                            />
                                         </div>
                                         <div className="xl:col-start-1">
                                             <label htmlFor="guardOneTimeTaskReminderMinutes" className="block text-md font-medium mb-2">

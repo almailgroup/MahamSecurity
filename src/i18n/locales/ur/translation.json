@@ -3321,7 +3321,8 @@
     "guard_required": "ملازم درکار ہے",
     "previous_responses": "پچھلے جوابات",
     "assignment_history": "تفویض کی تاریخ",
-    "no_assignment_history": "کوئی تفویض کی تاریخ نہیں ملی"
+    "no_assignment_history": "کوئی تفویض کی تاریخ نہیں ملی",
+    "assign_incident":"واقعہ کی رپورٹ تفویض کریں"  
   },
   "employee_activation_request": {
     "employee_activation_requests": "اکاؤنٹ حذف کرنے کی درخواست",
