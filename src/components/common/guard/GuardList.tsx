@@ -101,13 +101,18 @@ const GuardList = ({
             [companyId, userType]
         ),
         async () => {
-            const params: Record<string, string | number> = { page: 1, limit: 500 };
+            const params: Record<string, string | number | boolean> = {
+                page: 1,
+                limit: 500,
+                // Filter dropdown only — do not require employee_type_list for employee list access
+                isPermission: true,
+            };
             if (companyId && [UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
                 params.companyId = companyId;
             }
             const response = await getGuardTypeList(params);
             if (response?.status === 2) {
-                handleApiError(response);
+                // Avoid redirecting to permission_denied for optional filter data
                 return [];
             }
             return (response.data as { _id: string; title: string }[]) ?? [];
@@ -130,13 +135,17 @@ const GuardList = ({
             [companyId, userType]
         ),
         async () => {
-            const params: Record<string, string | number> = { page: 1, limit: 500 };
+            const params: Record<string, string | number | boolean> = {
+                page: 1,
+                limit: 500,
+                // Filter dropdown only — do not require site_list for employee list access
+                isPermission: true,
+            };
             if (companyId && [UserType.ADMIN, UserType.SUB_ADMIN].includes(userType)) {
                 params.companyId = companyId;
             }
             const response = await sitesList(params);
             if (response?.status === 2) {
-                handleApiError(response);
                 return [];
             }
             return (response.data as { _id: string; name: string }[]) ?? [];
@@ -349,19 +358,31 @@ const GuardList = ({
             const [guardTypeRes, siteRes, leavePolicyRes] = await Promise.all([
                 getGuardTypeList({ page: 1, limit: 500, isPermission: true }),
                 sitesList({ page: 1, limit: 500, isPermission: true }),
-                getLeavePoliciesApi({ page: 1, limit: 500 }),
+                getLeavePoliciesApi({ page: 1, limit: 500, isPermission: true }),
             ]);
 
             if (guardTypeRes?.status === 2) {
-                handleApiError(guardTypeRes);
+                toast.error(
+                    (typeof guardTypeRes?.error === "string" && guardTypeRes.error) ||
+                        guardTypeRes?.error?.error ||
+                        t("guard_module.prerequisites_missing_employee_type")
+                );
                 return;
             }
             if (siteRes?.status === 2) {
-                handleApiError(siteRes);
+                toast.error(
+                    (typeof siteRes?.error === "string" && siteRes.error) ||
+                        siteRes?.error?.error ||
+                        t("guard_module.prerequisites_missing_site")
+                );
                 return;
             }
             if (leavePolicyRes?.status === 2) {
-                handleApiError(leavePolicyRes);
+                toast.error(
+                    (typeof leavePolicyRes?.error === "string" && leavePolicyRes.error) ||
+                        leavePolicyRes?.error?.error ||
+                        t("guard_module.prerequisites_missing_leave_policy")
+                );
                 return;
             }
 

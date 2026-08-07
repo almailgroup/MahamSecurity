@@ -1740,6 +1740,7 @@
     "reschedule_date_required": "पुनर्निर्धारण तिथि आवश्यक है।",
     "reschedule_date_invalid": "पुनर्निर्धारण तिथि अमान्य है।",
     "reschedule_date_cannot_be_past": "पुनर्निर्धारण तिथि अतीत में नहीं हो सकती।",
+    "reschedule_date_outside_schedule": "पुनर्निर्धारण तिथि लिंक्ड शेड्यूल तिथि सीमा के भीतर होनी चाहिए।",
     "cannot_complete_past_deadline": "इस कार्य की समय-सीमा बीत चुकी है और अब इसे पूरा नहीं किया जा सकता।",
     "incomplete_penalty": "कार्य जुर्माना",
     "incomplete_penalty_status": "कार्य जुर्माना",

@@ -1533,6 +1533,7 @@
     "reschedule_date_required": "पुनः तालिका मिति आवश्यक छ।",
     "reschedule_date_invalid": "पुनः तालिका मिति अमान्य छ।",
     "reschedule_date_cannot_be_past": "पुनः तालिका मिति विगतमा हुन सक्दैन।",
+    "reschedule_date_outside_schedule": "पुनः तालिका मिति लिंक गरिएको तालिका मिति दायरा भित्र हुनुपर्छ।",
     "cannot_complete_past_deadline": "यो कार्यको समयसीमा सकिएको छ र अब पूरा गर्न सकिँदैन।",
     "incomplete_penalty": "कार्य जरिवाना",
     "incomplete_penalty_status": "कार्य जरिवाना",

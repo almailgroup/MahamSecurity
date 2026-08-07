@@ -1671,6 +1671,7 @@
     "reschedule_date_required": "تاريخ إعادة الجدولة مطلوب.",
     "reschedule_date_invalid": "تاريخ إعادة الجدولة غير صالح.",
     "reschedule_date_cannot_be_past": "لا يمكن أن يكون تاريخ إعادة الجدولة في الماضي.",
+    "reschedule_date_outside_schedule": "يجب أن يكون تاريخ إعادة الجدولة ضمن نطاق تواريخ الجدول المرتبط.",
     "cannot_complete_past_deadline": "انتهت مهلة هذه المهمة ولا يمكن إكمالها بعد الآن.",
     "incomplete_penalty": "غرامة المهمة",
     "incomplete_penalty_status": "غرامة المهمة",

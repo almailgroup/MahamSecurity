@@ -79,54 +79,56 @@ const MiddlewareProvider = ({ children }: { children: ReactNode }) => {
          route.push(`/${lng}/${webUser}/dashboard`);
          return;
       }
-      const permissionGranted = routeArray.some((route: any) => {
-         const isMatchingRoute = route?.routeName === cleanPathname;
+      const currentUserType = Number(adminData?.userType);
+      const permissionGranted = routeArray.some((routeItem: any) => {
+         const isMatchingRoute = routeItem?.routeName === cleanPathname;
          if (!isMatchingRoute) {
             return false;
          }
-         const isAdminUser = [UserType.SITES, UserType.COMPANY, UserType.ADMIN].includes(adminData?.userType);
+         const isAdminUser = [UserType.SITES, UserType.COMPANY, UserType.ADMIN].includes(currentUserType);
          if (isAdminUser) {
-            return route?.userType.includes(adminData?.userType);
+            return routeItem?.userType.includes(currentUserType);
          }
-         if (route?.permissionName?.length) {
-            if ([UserType.SUB_ADMIN].includes(adminData?.userType)) {
+         if (routeItem?.permissionName?.length) {
+            if ([UserType.SUB_ADMIN].includes(currentUserType)) {
                const adminPermissions =
-                  route?.permissionName?.find((item: any) => item.hasOwnProperty("admin"))?.admin || [];
+                  routeItem?.permissionName?.find((item: any) => item.hasOwnProperty("admin"))?.admin || [];
                if (adminPermissions?.length) {
-                  if (route?.differentMatch) {
+                  if (routeItem?.differentMatch) {
                      return (
                         adminPermissions?.some((pem: string) => permissions.includes(pem)) &&
-                        route?.userType.includes(adminData?.userType)
+                        routeItem?.userType.includes(currentUserType)
                      );
                   } else {
                      return (
                         adminPermissions?.every((pem: string) => permissions.includes(pem)) &&
-                        route?.userType.includes(adminData?.userType)
+                        routeItem?.userType.includes(currentUserType)
                      );
                   }
                }
-               return route?.userType.includes(adminData?.userType);
+               return routeItem?.userType.includes(currentUserType);
             }
-            if ([UserType.SUPERVISOR].includes(adminData?.userType)) {
+            if ([UserType.SUPERVISOR].includes(currentUserType)) {
                const companyPermissions =
-                  route?.permissionName?.find((item: any) => item.hasOwnProperty("company"))?.company || [];
+                  routeItem?.permissionName?.find((item: any) => item.hasOwnProperty("company"))?.company || [];
                if (companyPermissions?.length) {
-                  if (route?.differentMatch) {
+                  if (routeItem?.differentMatch) {
                      return (
                         companyPermissions?.some((pem: string) => permissions.includes(pem)) &&
-                        route?.userType.includes(adminData?.userType)
+                        routeItem?.userType.includes(currentUserType)
                      );
                   } else {
                      return (
                         companyPermissions?.every((pem: string) => permissions.includes(pem)) &&
-                        route?.userType.includes(adminData?.userType)
+                        routeItem?.userType.includes(currentUserType)
                      );
                   }
                }
-               return route?.userType.includes(adminData?.userType);
+               return routeItem?.userType.includes(currentUserType);
             }
+            return false;
          } else {
-            return true;
+            return routeItem?.userType?.includes(currentUserType) ?? true;
          }
       });
 

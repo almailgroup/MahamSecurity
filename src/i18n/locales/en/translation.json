@@ -1741,6 +1741,8 @@
     "reschedule_date_required": "Reschedule date is required.",
     "reschedule_date_invalid": "Reschedule date is invalid.",
     "reschedule_date_cannot_be_past": "Reschedule date cannot be in the past.",
+    "reschedule_date_outside_schedule": "Reschedule date must be within the linked schedule date range.",
+    "reschedule_date_outside_schedule": "Reschedule date must be within the linked schedule date range.",
     "cannot_complete_past_deadline": "This task is past its deadline and can no longer be completed.",
     "incomplete_penalty": "Task Penalty",
     "incomplete_penalty_status": "Task Penalty",

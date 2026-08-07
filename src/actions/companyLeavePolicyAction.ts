@@ -25,6 +25,7 @@ export interface LeavePolicyListParams {
     limit?: number;
     search?: string;
     leaveYearType?: CompanyLeaveYearType;
+    isPermission?: boolean;
 }
 
 export interface LeaveTypeListParams {

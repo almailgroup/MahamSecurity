@@ -177,16 +177,16 @@ const IssuePenaltyModal: FC<Props> = ({ open, close, guardData, t, onSuccess, de
                     <FormikProvider value={formik}>
                         <form onSubmit={handleSubmit} className="flex flex-col">
                             <div className="px-6 pt-4 pb-4 space-y-4">
-                                {guardData ? (
+                                {guardData?._id ? (
                                     <div>
                                         <label className="block text-sm font-medium text-muted-foreground mb-1">
                                             {t("penalty.guard_name")}
                                         </label>
                                         <Input
                                             type="text"
-                                            value={guardData.name || ""}
+                                            value={(guardData.name || "").trim() || "-"}
                                             disabled
-                                            className="bg-muted text-muted-foreground cursor-not-allowed"
+                                            className="bg-muted text-foreground cursor-not-allowed"
                                         />
                                     </div>
                                 ) : (

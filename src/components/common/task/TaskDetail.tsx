@@ -380,7 +380,12 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
                                             size="icon-sm"
                                             variant="lightDanger"
                                             onClick={() => {
-                                                setPenaltyGuard(data?.guard || null);
+                                                const assignee = data?.guard;
+                                                setPenaltyGuard(
+                                                    assignee?._id
+                                                        ? { _id: assignee._id, name: assignee.name || "" }
+                                                        : null
+                                                );
                                                 const taskDate =
                                                     formatDateInTimezone(
                                                         data?.startDate || data?.endDate,
@@ -581,7 +586,12 @@ const TaskDetailList = ({ t, lng }: { t: (key: string) => string; lng: string })
                     t={t}
                     viewMode={viewMode}
                     onIncompleteAddPenalty={(task) => {
-                        setPenaltyGuard(task?.guard || null);
+                        const assignee = task?.guard;
+                        setPenaltyGuard(
+                            assignee?._id
+                                ? { _id: assignee._id, name: assignee.name || "" }
+                                : null
+                        );
                         const taskDate =
                             formatDateInTimezone(task?.startDate || task?.endDate, companyTimezone, "YYYY-MM-DD") ||
                             null;

@@ -23,10 +23,25 @@ import { formatLocalizedNumber } from "@/utils/numeralUtils";
 
 import DashboardSosAlerts from "@/components/common/dashboard/DashboardSosAlerts";
 
+type DashboardModuleVisibility = {
+  sites: boolean;
+  employees: boolean;
+  attendance: boolean;
+  attendanceApproval: boolean;
+  leave: boolean;
+  manualEntry: boolean;
+  profileRequest: boolean;
+  complain: boolean;
+  supportTicketManaged: boolean;
+  penalty: boolean;
+  missedSelfie: boolean;
+};
+
 type TodayAttendanceCardsProps = {
   t: (key: string) => string;
   lng: string;
   variant: "company" | "site";
+  visibility: DashboardModuleVisibility;
   attendanceCountData?: {
     onTime?: number;
     onDuty?: number;
@@ -50,6 +65,7 @@ const TodayAttendanceCards = ({
   t,
   lng,
   variant,
+  visibility,
   attendanceCountData,
 }: TodayAttendanceCardsProps) => {
   const params = useParams() as { lng: string; webUser: string };
@@ -61,216 +77,264 @@ const TodayAttendanceCards = ({
   const redirectIfCount = (count: number | undefined, path: string) =>
     (count ?? 0) > 0 ? () => openInNewTab(path) : undefined;
 
+  const showTodayStats = visibility.attendance;
+  const showPendingApprovals = visibility.attendanceApproval;
+  const showPendingLeave = visibility.leave;
+  const showPendingManualEntry = variant === "company" && visibility.manualEntry;
+  const showPendingProfile = visibility.profileRequest;
+  const showPendingEmployeeComplaints = visibility.complain;
+  const showPendingSiteComplaints = variant === "company" && visibility.complain;
+  const showPendingEmployeeTickets = visibility.supportTicketManaged;
+  const showPendingSiteTickets = variant === "company" && visibility.supportTicketManaged;
+  const showPendingPenalties = variant === "company" && visibility.penalty;
+  const showPendingMissedSelfie = variant === "company" && visibility.missedSelfie;
+
+  const showPendingSection =
+    showPendingApprovals ||
+    showPendingLeave ||
+    showPendingManualEntry ||
+    showPendingProfile ||
+    showPendingEmployeeComplaints ||
+    showPendingSiteComplaints ||
+    showPendingEmployeeTickets ||
+    showPendingSiteTickets ||
+    showPendingPenalties ||
+    showPendingMissedSelfie;
+
+  if (!showTodayStats && !showPendingSection) {
+    return null;
+  }
+
   return (
     <div className="col-span-full">
-      <p className="text-sm font-medium text-muted-foreground mb-3">{t("dashboard.today")}</p>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 2xl:gap-6">
-        <ProjectInfoCard
-          className={"!border-s-green-500"}
-          countClassName={"text-green-600"}
-          iconClassName={"bg-green-100 text-green-600"}
-          icon={<Clock size={28} />}
-          title={t("dashboard.on_time_guards")}
-          count={formatLocalizedNumber(attendanceCountData?.onTime ?? 0, lng)}
-          badgeVariant={"lightPrimary"}
-          onClick={redirectIfCount(
-            attendanceCountData?.onTime,
-            "/attendance?checkInTiming=onTime&today=1"
-          )}
-        />
-        <ProjectInfoCard
-          className={"!border-s-orange-500"}
-          countClassName={"text-orange-600"}
-          iconClassName={"bg-orange-100 text-orange-600"}
-          icon={<Timer size={28} />}
-          title={t("dashboard.late_checkins")}
-          count={formatLocalizedNumber(attendanceCountData?.late ?? 0, lng)}
-          badgeVariant={"lightPrimary"}
-          onClick={redirectIfCount(
-            attendanceCountData?.late,
-            "/attendance?checkInTiming=late&today=1"
-          )}
-        />
-        <ProjectInfoCard
-          className={"!border-s-red-500"}
-          countClassName={"text-red-600"}
-          iconClassName={"bg-red-100 text-red-600"}
-          icon={<UserX size={28} />}
-          title={t("dashboard.absent_guards")}
-          count={formatLocalizedNumber(attendanceCountData?.notIn ?? 0, lng)}
-          badgeVariant={"lightPrimary"}
-          onClick={redirectIfCount(
-            attendanceCountData?.notIn,
-            `/attendance?status=${DailyAttendanceStatus.ABSENT}&today=1`
-          )}
-        />
-        <ProjectInfoCard
-          className={"!border-s-blue-500"}
-          countClassName={"text-blue-600"}
-          iconClassName={"bg-blue-100 text-blue-600"}
-          icon={<CalendarOff size={28} />}
-          title={t("dashboard.leave_guards")}
-          count={formatLocalizedNumber(attendanceCountData?.onLeave ?? 0, lng)}
-          badgeVariant={"lightPrimary"}
-          onClick={redirectIfCount(
-            attendanceCountData?.onLeave,
-            `/attendance?status=${DailyAttendanceStatus.LEAVE}&today=1`
-          )}
-        />
-      </div>
-      <p className="text-sm font-medium text-muted-foreground mb-3 mt-6">{t("dashboard.pending_requests")}</p>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 2xl:gap-6">
-        <ProjectInfoCard
-          className={"!border-s-amber-500"}
-          countClassName={"text-amber-600"}
-          iconClassName={"bg-amber-100 text-amber-600"}
-          icon={<ClipboardCheck size={28} />}
-          title={t("dashboard.pending_attendance_approvals")}
-          count={formatLocalizedNumber(attendanceCountData?.pendingApprovals ?? 0, lng)}
-          badgeVariant={"lightPrimary"}
-          onClick={redirectIfCount(
-            attendanceCountData?.pendingApprovals,
-            variant === "site"
-              ? `/attendance-approval?siteStatus=${AttendanceApprovalStatus.PENDING}&companyStatus=${AttendanceApprovalStatus.PENDING}`
-              : `/attendance-approval?companyStatus=${AttendanceApprovalStatus.PENDING}`
-          )}
-        />
-        <ProjectInfoCard
-          className={"!border-s-purple-500"}
-          countClassName={"text-purple-600"}
-          iconClassName={"bg-purple-100 text-purple-600"}
-          icon={<CalendarClock size={28} />}
-          title={t("dashboard.pending_leave_requests")}
-          count={formatLocalizedNumber(attendanceCountData?.pendingLeaveRequests ?? 0, lng)}
-          badgeVariant={"lightPrimary"}
-          onClick={redirectIfCount(
-            attendanceCountData?.pendingLeaveRequests,
-            variant === "site"
-              ? `/leave?siteStatus=${LeaveStatus.PENDING}&companyStatus=${LeaveStatus.PENDING}`
-              : `/leave?companyStatus=${LeaveStatus.PENDING}`
-          )}
-        />
-        {variant === "company" ? (
-          <ProjectInfoCard
-            className={"!border-s-teal-500"}
-            countClassName={"text-teal-600"}
-            iconClassName={"bg-teal-100 text-teal-600"}
-            icon={<PenLine size={28} />}
-            title={t("dashboard.pending_manual_entries")}
-            count={formatLocalizedNumber(attendanceCountData?.pendingManualEntries ?? 0, lng)}
-            badgeVariant={"lightPrimary"}
-            onClick={redirectIfCount(
-              attendanceCountData?.pendingManualEntries,
-              `/manual-entry?status=${ManualEntryRequestStatus.PENDING}`
-            )}
-          />
-        ) : null}
-        <ProjectInfoCard
-          className={"!border-s-rose-500"}
-          countClassName={"text-rose-600"}
-          iconClassName={"bg-rose-100 text-rose-600"}
-          icon={<UserPen size={28} />}
-          title={t("dashboard.pending_profile_requests")}
-          count={formatLocalizedNumber(attendanceCountData?.pendingProfileRequests ?? 0, lng)}
-          badgeVariant={"lightPrimary"}
-          onClick={redirectIfCount(
-            attendanceCountData?.pendingProfileRequests,
-            variant === "site"
-              ? `/profile-update-requests?siteStatus=${ProfileUpdateStatus.PENDING}`
-              : `/profile-update-requests?companyStatus=${ProfileUpdateStatus.PENDING}`
-          )}
-        />
-        <ProjectInfoCard
-          className={"!border-s-indigo-500"}
-          countClassName={"text-indigo-600"}
-          iconClassName={"bg-indigo-100 text-indigo-600"}
-          icon={<MessageSquareWarning size={28} />}
-          title={t("dashboard.pending_employee_complaints")}
-          count={formatLocalizedNumber(attendanceCountData?.pendingEmployeeComplaints ?? 0, lng)}
-          badgeVariant={"lightPrimary"}
-          onClick={redirectIfCount(
-            attendanceCountData?.pendingEmployeeComplaints,
-            variant === "site"
-              ? "/complain/guard"
-              : `/complain/guard?reviewStatus=${ComplainReviewStatus.PENDING_REVIEW}`
-          )}
-        />
-        {variant === "company" ? (
-          <ProjectInfoCard
-            className={"!border-s-violet-500"}
-            countClassName={"text-violet-600"}
-            iconClassName={"bg-violet-100 text-violet-600"}
-            icon={<MapPin size={28} />}
-            title={t("dashboard.pending_site_complaints")}
-            count={formatLocalizedNumber(attendanceCountData?.pendingSiteComplaints ?? 0, lng)}
-            badgeVariant={"lightPrimary"}
-            onClick={redirectIfCount(
-              attendanceCountData?.pendingSiteComplaints,
-              `/complain/site?reviewStatus=${ComplainReviewStatus.PENDING_REVIEW}`
-            )}
-          />
-        ) : null}
-        <ProjectInfoCard
-          className={"!border-s-sky-500"}
-          countClassName={"text-sky-600"}
-          iconClassName={"bg-sky-100 text-sky-600"}
-          icon={<Headset size={28} />}
-          title={t("dashboard.pending_employee_support_tickets")}
-          count={formatLocalizedNumber(attendanceCountData?.pendingEmployeeSupportTickets ?? 0, lng)}
-          badgeVariant={"lightPrimary"}
-          onClick={redirectIfCount(
-            attendanceCountData?.pendingEmployeeSupportTickets,
-            variant === "site"
-              ? "/support-ticket/guards"
-              : `/support-ticket/guard?reviewStatus=${ComplainReviewStatus.PENDING_REVIEW}`
-          )}
-        />
-        {variant === "company" ? (
-          <ProjectInfoCard
-            className={"!border-s-blue-500"}
-            countClassName={"text-blue-600"}
-            iconClassName={"bg-blue-100 text-blue-600"}
-            icon={<Building2 size={28} />}
-            title={t("dashboard.pending_site_support_tickets")}
-            count={formatLocalizedNumber(attendanceCountData?.pendingSiteSupportTickets ?? 0, lng)}
-            badgeVariant={"lightPrimary"}
-            onClick={redirectIfCount(
-              attendanceCountData?.pendingSiteSupportTickets,
-              `/support-ticket/site?reviewStatus=${ComplainReviewStatus.PENDING_REVIEW}`
-            )}
-          />
-        ) : null}
-        {variant === "company" ? (
-          <ProjectInfoCard
-            className={"!border-s-yellow-500"}
-            countClassName={"text-yellow-600"}
-            iconClassName={"bg-yellow-100 text-yellow-600"}
-            icon={<Banknote size={28} />}
-            title={t("dashboard.pending_penalty_requests")}
-            count={formatLocalizedNumber(attendanceCountData?.pendingPenalties ?? 0, lng)}
-            badgeVariant={"lightPrimary"}
-            onClick={redirectIfCount(
-              attendanceCountData?.pendingPenalties,
-              `/penalties/list?status=PENDING`
-            )}
-          />
-        ) : null}
-        {variant === "company" ? (
-          <ProjectInfoCard
-            className={"!border-s-fuchsia-500"}
-            countClassName={"text-fuchsia-600"}
-            iconClassName={"bg-fuchsia-100 text-fuchsia-600"}
-            icon={<Camera size={28} />}
-            title={t("dashboard.pending_missed_selfie_actions")}
-            count={formatLocalizedNumber(attendanceCountData?.pendingMissedSelfieActions ?? 0, lng)}
-            badgeVariant={"lightPrimary"}
-            onClick={redirectIfCount(
-              attendanceCountData?.pendingMissedSelfieActions,
-              "/selfie-reminders/missed"
-            )}
-          />
-        ) : null}
-      </div>
+      {showTodayStats ? (
+        <>
+          <p className="text-sm font-medium text-muted-foreground mb-3">{t("dashboard.today")}</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 2xl:gap-6">
+            <ProjectInfoCard
+              className={"!border-s-green-500"}
+              countClassName={"text-green-600"}
+              iconClassName={"bg-green-100 text-green-600"}
+              icon={<Clock size={28} />}
+              title={t("dashboard.on_time_guards")}
+              count={formatLocalizedNumber(attendanceCountData?.onTime ?? 0, lng)}
+              badgeVariant={"lightPrimary"}
+              onClick={redirectIfCount(
+                attendanceCountData?.onTime,
+                "/attendance?checkInTiming=onTime&today=1"
+              )}
+            />
+            <ProjectInfoCard
+              className={"!border-s-orange-500"}
+              countClassName={"text-orange-600"}
+              iconClassName={"bg-orange-100 text-orange-600"}
+              icon={<Timer size={28} />}
+              title={t("dashboard.late_checkins")}
+              count={formatLocalizedNumber(attendanceCountData?.late ?? 0, lng)}
+              badgeVariant={"lightPrimary"}
+              onClick={redirectIfCount(
+                attendanceCountData?.late,
+                "/attendance?checkInTiming=late&today=1"
+              )}
+            />
+            <ProjectInfoCard
+              className={"!border-s-red-500"}
+              countClassName={"text-red-600"}
+              iconClassName={"bg-red-100 text-red-600"}
+              icon={<UserX size={28} />}
+              title={t("dashboard.absent_guards")}
+              count={formatLocalizedNumber(attendanceCountData?.notIn ?? 0, lng)}
+              badgeVariant={"lightPrimary"}
+              onClick={redirectIfCount(
+                attendanceCountData?.notIn,
+                `/attendance?status=${DailyAttendanceStatus.ABSENT}&today=1`
+              )}
+            />
+            <ProjectInfoCard
+              className={"!border-s-blue-500"}
+              countClassName={"text-blue-600"}
+              iconClassName={"bg-blue-100 text-blue-600"}
+              icon={<CalendarOff size={28} />}
+              title={t("dashboard.leave_guards")}
+              count={formatLocalizedNumber(attendanceCountData?.onLeave ?? 0, lng)}
+              badgeVariant={"lightPrimary"}
+              onClick={redirectIfCount(
+                attendanceCountData?.onLeave,
+                `/attendance?status=${DailyAttendanceStatus.LEAVE}&today=1`
+              )}
+            />
+          </div>
+        </>
+      ) : null}
+      {showPendingSection ? (
+        <>
+          <p className={`text-sm font-medium text-muted-foreground mb-3 ${showTodayStats ? "mt-6" : ""}`}>
+            {t("dashboard.pending_requests")}
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 2xl:gap-6">
+            {showPendingApprovals ? (
+              <ProjectInfoCard
+                className={"!border-s-amber-500"}
+                countClassName={"text-amber-600"}
+                iconClassName={"bg-amber-100 text-amber-600"}
+                icon={<ClipboardCheck size={28} />}
+                title={t("dashboard.pending_attendance_approvals")}
+                count={formatLocalizedNumber(attendanceCountData?.pendingApprovals ?? 0, lng)}
+                badgeVariant={"lightPrimary"}
+                onClick={redirectIfCount(
+                  attendanceCountData?.pendingApprovals,
+                  variant === "site"
+                    ? `/attendance-approval?siteStatus=${AttendanceApprovalStatus.PENDING}&companyStatus=${AttendanceApprovalStatus.PENDING}`
+                    : `/attendance-approval?companyStatus=${AttendanceApprovalStatus.PENDING}`
+                )}
+              />
+            ) : null}
+            {showPendingLeave ? (
+              <ProjectInfoCard
+                className={"!border-s-purple-500"}
+                countClassName={"text-purple-600"}
+                iconClassName={"bg-purple-100 text-purple-600"}
+                icon={<CalendarClock size={28} />}
+                title={t("dashboard.pending_leave_requests")}
+                count={formatLocalizedNumber(attendanceCountData?.pendingLeaveRequests ?? 0, lng)}
+                badgeVariant={"lightPrimary"}
+                onClick={redirectIfCount(
+                  attendanceCountData?.pendingLeaveRequests,
+                  variant === "site"
+                    ? `/leave?siteStatus=${LeaveStatus.PENDING}&companyStatus=${LeaveStatus.PENDING}`
+                    : `/leave?companyStatus=${LeaveStatus.PENDING}`
+                )}
+              />
+            ) : null}
+            {showPendingManualEntry ? (
+              <ProjectInfoCard
+                className={"!border-s-teal-500"}
+                countClassName={"text-teal-600"}
+                iconClassName={"bg-teal-100 text-teal-600"}
+                icon={<PenLine size={28} />}
+                title={t("dashboard.pending_manual_entries")}
+                count={formatLocalizedNumber(attendanceCountData?.pendingManualEntries ?? 0, lng)}
+                badgeVariant={"lightPrimary"}
+                onClick={redirectIfCount(
+                  attendanceCountData?.pendingManualEntries,
+                  `/manual-entry?status=${ManualEntryRequestStatus.PENDING}`
+                )}
+              />
+            ) : null}
+            {showPendingProfile ? (
+              <ProjectInfoCard
+                className={"!border-s-rose-500"}
+                countClassName={"text-rose-600"}
+                iconClassName={"bg-rose-100 text-rose-600"}
+                icon={<UserPen size={28} />}
+                title={t("dashboard.pending_profile_requests")}
+                count={formatLocalizedNumber(attendanceCountData?.pendingProfileRequests ?? 0, lng)}
+                badgeVariant={"lightPrimary"}
+                onClick={redirectIfCount(
+                  attendanceCountData?.pendingProfileRequests,
+                  variant === "site"
+                    ? `/profile-update-requests?siteStatus=${ProfileUpdateStatus.PENDING}`
+                    : `/profile-update-requests?companyStatus=${ProfileUpdateStatus.PENDING}`
+                )}
+              />
+            ) : null}
+            {showPendingEmployeeComplaints ? (
+              <ProjectInfoCard
+                className={"!border-s-indigo-500"}
+                countClassName={"text-indigo-600"}
+                iconClassName={"bg-indigo-100 text-indigo-600"}
+                icon={<MessageSquareWarning size={28} />}
+                title={t("dashboard.pending_employee_complaints")}
+                count={formatLocalizedNumber(attendanceCountData?.pendingEmployeeComplaints ?? 0, lng)}
+                badgeVariant={"lightPrimary"}
+                onClick={redirectIfCount(
+                  attendanceCountData?.pendingEmployeeComplaints,
+                  variant === "site"
+                    ? "/complain/guard"
+                    : `/complain/guard?reviewStatus=${ComplainReviewStatus.PENDING_REVIEW}`
+                )}
+              />
+            ) : null}
+            {showPendingSiteComplaints ? (
+              <ProjectInfoCard
+                className={"!border-s-violet-500"}
+                countClassName={"text-violet-600"}
+                iconClassName={"bg-violet-100 text-violet-600"}
+                icon={<MapPin size={28} />}
+                title={t("dashboard.pending_site_complaints")}
+                count={formatLocalizedNumber(attendanceCountData?.pendingSiteComplaints ?? 0, lng)}
+                badgeVariant={"lightPrimary"}
+                onClick={redirectIfCount(
+                  attendanceCountData?.pendingSiteComplaints,
+                  `/complain/site?reviewStatus=${ComplainReviewStatus.PENDING_REVIEW}`
+                )}
+              />
+            ) : null}
+            {showPendingEmployeeTickets ? (
+              <ProjectInfoCard
+                className={"!border-s-sky-500"}
+                countClassName={"text-sky-600"}
+                iconClassName={"bg-sky-100 text-sky-600"}
+                icon={<Headset size={28} />}
+                title={t("dashboard.pending_employee_support_tickets")}
+                count={formatLocalizedNumber(attendanceCountData?.pendingEmployeeSupportTickets ?? 0, lng)}
+                badgeVariant={"lightPrimary"}
+                onClick={redirectIfCount(
+                  attendanceCountData?.pendingEmployeeSupportTickets,
+                  variant === "site"
+                    ? "/support-ticket/guards"
+                    : `/support-ticket/guard?reviewStatus=${ComplainReviewStatus.PENDING_REVIEW}`
+                )}
+              />
+            ) : null}
+            {showPendingSiteTickets ? (
+              <ProjectInfoCard
+                className={"!border-s-blue-500"}
+                countClassName={"text-blue-600"}
+                iconClassName={"bg-blue-100 text-blue-600"}
+                icon={<Building2 size={28} />}
+                title={t("dashboard.pending_site_support_tickets")}
+                count={formatLocalizedNumber(attendanceCountData?.pendingSiteSupportTickets ?? 0, lng)}
+                badgeVariant={"lightPrimary"}
+                onClick={redirectIfCount(
+                  attendanceCountData?.pendingSiteSupportTickets,
+                  `/support-ticket/site?reviewStatus=${ComplainReviewStatus.PENDING_REVIEW}`
+                )}
+              />
+            ) : null}
+            {showPendingPenalties ? (
+              <ProjectInfoCard
+                className={"!border-s-yellow-500"}
+                countClassName={"text-yellow-600"}
+                iconClassName={"bg-yellow-100 text-yellow-600"}
+                icon={<Banknote size={28} />}
+                title={t("dashboard.pending_penalty_requests")}
+                count={formatLocalizedNumber(attendanceCountData?.pendingPenalties ?? 0, lng)}
+                badgeVariant={"lightPrimary"}
+                onClick={redirectIfCount(
+                  attendanceCountData?.pendingPenalties,
+                  `/penalties/list?status=PENDING`
+                )}
+              />
+            ) : null}
+            {showPendingMissedSelfie ? (
+              <ProjectInfoCard
+                className={"!border-s-fuchsia-500"}
+                countClassName={"text-fuchsia-600"}
+                iconClassName={"bg-fuchsia-100 text-fuchsia-600"}
+                icon={<Camera size={28} />}
+                title={t("dashboard.pending_missed_selfie_actions")}
+                count={formatLocalizedNumber(attendanceCountData?.pendingMissedSelfieActions ?? 0, lng)}
+                badgeVariant={"lightPrimary"}
+                onClick={redirectIfCount(
+                  attendanceCountData?.pendingMissedSelfieActions,
+                  "/selfie-reminders/missed"
+                )}
+              />
+            ) : null}
+          </div>
+        </>
+      ) : null}
     </div>
   );
 };
@@ -283,6 +347,29 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
   const userType = adminData?.userType;
   const { permissions } = permissionProvider();
   const routeParams = useParams() as { lng: string; webUser: string };
+  const isCompany = userType === UserType.COMPANY;
+  const isSupervisor = userType === UserType.SUPERVISOR;
+  const isSite = userType === UserType.SITES;
+
+  // Mirror sidebar menu permission gates so dashboard only shows allowed modules
+  const moduleVisibility: DashboardModuleVisibility = {
+    sites: isCompany || isSite || (isSupervisor && permissions.includes("site_list")),
+    employees: isCompany || isSite || (isSupervisor && permissions.includes("employee_list")),
+    attendance: isCompany || isSite || (isSupervisor && permissions.includes("attendance_list")),
+    attendanceApproval:
+      isCompany || isSite || (isSupervisor && permissions.includes("attendance_approval_list")),
+    leave: isCompany || isSite || (isSupervisor && permissions.includes("leave_list")),
+    manualEntry: isCompany || (isSupervisor && permissions.includes("manual_entry_list")),
+    profileRequest:
+      isCompany || isSite || (isSupervisor && permissions.includes("view_request_profile_list")),
+    complain: isCompany || isSite || (isSupervisor && permissions.includes("complaint_list")),
+    supportTicketManaged:
+      isCompany ||
+      isSite ||
+      (isSupervisor && permissions.includes("supervisor_support_ticket_list")),
+    penalty: isCompany || (isSupervisor && permissions.includes("penalty_list")),
+    missedSelfie: isCompany || (isSupervisor && permissions.includes("missed_selfie_list")),
+  };
 
   const openCompanySupportTickets = () => {
     window.open(
@@ -291,9 +378,6 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
       "noopener,noreferrer"
     );
   };
-
-  const redirectIfCount = (count: number | undefined, action: () => void) =>
-    (count ?? 0) > 0 ? action : undefined;
 
   const openEmployeeList = (isActive?: boolean) => {
     const query = isActive ? "?isActive=1" : "";
@@ -367,6 +451,17 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
     }
   );
 
+  const needsAttendanceSummary =
+    moduleVisibility.attendance ||
+    moduleVisibility.attendanceApproval ||
+    moduleVisibility.leave ||
+    moduleVisibility.manualEntry ||
+    moduleVisibility.profileRequest ||
+    moduleVisibility.complain ||
+    moduleVisibility.supportTicketManaged ||
+    moduleVisibility.penalty ||
+    moduleVisibility.missedSelfie;
+
   const { data: attendanceCountData } = useQuery(
     useMemo(() => ["todayAttendanceSummary"], []),
     async () => {
@@ -377,7 +472,9 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
       return response?.data;
     },
     {
-      enabled: [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType),
+      enabled:
+        [UserType.COMPANY, UserType.SUPERVISOR, UserType.SITES].includes(userType) &&
+        needsAttendanceSummary,
       refetchOnWindowFocus: false,
     }
   );
@@ -449,28 +546,31 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
           </>
         );
       case 3:
-      case 4: // Company
+      case 4: // Company / Supervisor
         return (
           <>
-            <ProjectInfoCard
-              className={"!border-s-primary"}
-              countClassName={"text-primary"}
-              iconClassName={"bg-primary/20 text-primary dark:bg-white/10 dark:text-white"}
-              icon={<MapPin size={28} />}
-              title={t("dashboard.total_sites")}
-              count={formatLocalizedNumber(cardData?.sites?.totalSites ?? 0, lng)}
-              badgeCount={`${formatLocalizedNumber(cardData?.sites?.todaySites ?? 0, lng)} ${t(
-                "dashboard.today"
-              )}`}
-              badgeVariant={"lightPrimary"}
-              text={t("dashboard.new_sites_today")}
-            />
-            {renderTotalEmployeeCard()}
-            {renderActiveEmployeeCard()}
+            {moduleVisibility.sites ? (
+              <ProjectInfoCard
+                className={"!border-s-primary"}
+                countClassName={"text-primary"}
+                iconClassName={"bg-primary/20 text-primary dark:bg-white/10 dark:text-white"}
+                icon={<MapPin size={28} />}
+                title={t("dashboard.total_sites")}
+                count={formatLocalizedNumber(cardData?.sites?.totalSites ?? 0, lng)}
+                badgeCount={`${formatLocalizedNumber(cardData?.sites?.todaySites ?? 0, lng)} ${t(
+                  "dashboard.today"
+                )}`}
+                badgeVariant={"lightPrimary"}
+                text={t("dashboard.new_sites_today")}
+              />
+            ) : null}
+            {moduleVisibility.employees ? renderTotalEmployeeCard() : null}
+            {moduleVisibility.employees ? renderActiveEmployeeCard() : null}
             <TodayAttendanceCards
               t={t}
               lng={lng}
               variant="company"
+              visibility={moduleVisibility}
               attendanceCountData={attendanceCountData}
             />
           </>
@@ -478,7 +578,7 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
       case 8: // Site
         return (
           <>
-            {renderTotalEmployeeCard()}
+            {moduleVisibility.employees ? renderTotalEmployeeCard() : null}
             <ProjectInfoCard
               className={"!border-s-primary"}
               countClassName={"text-primary"}
@@ -505,11 +605,12 @@ const DashboardPage = ({ t, lng }: { t: (key: string) => string; lng: string }) 
               badgeVariant={"lightPrimary"}
               text={t("dashboard.new_tasks_today")}
             />
-            {renderActiveEmployeeCard()}
+            {moduleVisibility.employees ? renderActiveEmployeeCard() : null}
             <TodayAttendanceCards
               t={t}
               lng={lng}
               variant="site"
+              visibility={moduleVisibility}
               attendanceCountData={attendanceCountData}
             />
           </>

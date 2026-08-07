@@ -1533,6 +1533,7 @@
     "reschedule_date_required": "மறுதிட்டமிடல் தேதி தேவை.",
     "reschedule_date_invalid": "மறுதிட்டமிடல் தேதி தவறானது.",
     "reschedule_date_cannot_be_past": "மறுதிட்டமிடல் தேதி கடந்த காலத்தில் இருக்கக்கூடாது.",
+    "reschedule_date_outside_schedule": "மறுதிட்டமிடல் தேதி இணைக்கப்பட்ட அட்டவணை தேதி வரம்பிற்குள் இருக்க வேண்டும்.",
     "cannot_complete_past_deadline": "இந்த பணியின் காலக்கெடு முடிந்துவிட்டது; இனி முடிக்க முடியாது.",
     "incomplete_penalty": "பணி அபராதம்",
     "incomplete_penalty_status": "பணி அபராதம்",

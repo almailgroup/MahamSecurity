@@ -1671,6 +1671,7 @@
     "reschedule_date_required": "دوبارہ شیڈول کی تاریخ درکار ہے۔",
     "reschedule_date_invalid": "دوبارہ شیڈول کی تاریخ غیر درست ہے۔",
     "reschedule_date_cannot_be_past": "دوبارہ شیڈول کی تاریخ ماضی میں نہیں ہو سکتی۔",
+    "reschedule_date_outside_schedule": "دوبارہ شیڈول کی تاریخ منسلک شیڈول کی تاریخ کی حد کے اندر ہونی چاہیے۔",
     "cannot_complete_past_deadline": "اس ٹاسک کی آخری تاریخ گزر چکی ہے اور اب اسے مکمل نہیں کیا جا سکتا۔",
     "incomplete_penalty": "ٹاسک جرمانہ",
     "incomplete_penalty_status": "ٹاسک جرمانہ",

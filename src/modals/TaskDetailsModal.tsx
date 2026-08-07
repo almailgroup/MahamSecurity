@@ -31,7 +31,7 @@ import { AdvanceDatePicker } from "@/components/ui/AdvanceDatePicker";
 import moment from "moment";
 import Image from "next/image";
 import { useAuthStore } from "@/hooks/useAuthStore";
-import { formatDateInTimezone, getTimezoneCurrentDate, formatPickerDateAsYmd, getTimezoneTodayLocalDate, getTimezoneTodayYmd } from "@/helpers/timezoneHelper";
+import { formatDateInTimezone, getTimezoneCurrentDate, formatPickerDateAsYmd, getTimezoneTodayLocalDate, getTimezoneTodayYmd, parseYmdToLocalDate } from "@/helpers/timezoneHelper";
 import { formatAppCurrency } from "@/constants/currency";
 import { approveScheduledTaskApi } from "@/actions/taskAction";
 import { SIDEBAR_PENDING_COUNTS_QUERY_KEY } from "@/hooks/useSidebarPendingCounts";
@@ -86,6 +86,12 @@ interface TaskData {
    createdBy?: any;
    createdByName?: string;
    attempts?: ScheduledTaskAttempt[];
+   scheduleId?: string;
+   schedule?: {
+      _id?: string;
+      fromDate?: string | Date;
+      toDate?: string | Date;
+   } | null;
 }
 
 interface Props {
@@ -155,6 +161,34 @@ const TaskDetailsModal: FC<Props> = ({
       const date = new Date(year, month - 1, day);
       return isNaN(date.getTime()) ? undefined : date;
    };
+
+   /** Reschedule date must stay inside the linked schedule (or parent task) range. */
+   const rescheduleScheduleBounds = useMemo(() => {
+      const fromRaw =
+         editData?.schedule?.fromDate ||
+         editData?.task?.schedule?.fromDate ||
+         editData?.task?.startDate;
+      const toRaw =
+         editData?.schedule?.toDate ||
+         editData?.task?.schedule?.toDate ||
+         editData?.task?.endDate;
+      const fromYmd = fromRaw
+         ? formatDateInTimezone(fromRaw, companyTimezone, "YYYY-MM-DD")
+         : null;
+      const toYmd = toRaw
+         ? formatDateInTimezone(toRaw, companyTimezone, "YYYY-MM-DD")
+         : null;
+      const todayYmd = getTimezoneTodayYmd(companyTimezone);
+      const minYmd =
+         fromYmd && fromYmd > todayYmd ? fromYmd : todayYmd;
+      return {
+         fromYmd,
+         toYmd,
+         minYmd,
+         minDate: parseYmdToLocalDate(minYmd) ?? getTimezoneTodayLocalDate(companyTimezone),
+         maxDate: toYmd ? parseYmdToLocalDate(toYmd) ?? undefined : undefined,
+      };
+   }, [editData?.schedule, editData?.task, companyTimezone]);
 
    const todayInCompanyTz = (() => {
       const ymd = formatDateInTimezone(getTimezoneCurrentDate(companyTimezone), companyTimezone, "YYYY-MM-DD");
@@ -979,7 +1013,8 @@ const TaskDetailsModal: FC<Props> = ({
                                           setRescheduleDate(date ? formatPickerDateAsYmd(date) ?? "" : "");
                                           setRescheduleDateError("");
                                        }}
-                                       minDate={getTimezoneTodayLocalDate(companyTimezone)}
+                                       minDate={rescheduleScheduleBounds.minDate}
+                                       maxDate={rescheduleScheduleBounds.maxDate}
                                        today={getTimezoneTodayLocalDate(companyTimezone)}
                                        placeholder={t("task.reschedule_date", "Reschedule Date")}
                                     />
@@ -1049,6 +1084,26 @@ const TaskDetailsModal: FC<Props> = ({
                                              setRescheduleDateError(
                                                 t("task.reschedule_date_cannot_be_past") ||
                                                    "Reschedule date cannot be in the past."
+                                             );
+                                             return;
+                                          }
+                                          if (
+                                             rescheduleScheduleBounds.fromYmd &&
+                                             dateYmd < rescheduleScheduleBounds.fromYmd
+                                          ) {
+                                             setRescheduleDateError(
+                                                t("task.reschedule_date_outside_schedule") ||
+                                                   "Reschedule date must be within the linked schedule date range."
+                                             );
+                                             return;
+                                          }
+                                          if (
+                                             rescheduleScheduleBounds.toYmd &&
+                                             dateYmd > rescheduleScheduleBounds.toYmd
+                                          ) {
+                                             setRescheduleDateError(
+                                                t("task.reschedule_date_outside_schedule") ||
+                                                   "Reschedule date must be within the linked schedule date range."
                                              );
                                              return;
                                           }
